@@ -15641,10 +15641,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>專輯藝人</value>
     <comment>Field label</comment>
   </data>
-  <data name="GroupAlbums.Hint" xml:space="preserve">
-    <value>{0} 張專輯，{1} 首歌曲。將儲存到檔案的「專輯」和「專輯藝人」標籤中。</value>
-    <comment>{0} album count, {1} song count</comment>
-  </data>
   <data name="GroupAlbums.Confirm" xml:space="preserve">
     <value>合併</value>
     <comment>Confirm button</comment>
