@@ -15653,10 +15653,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>فنان الألبوم</value>
     <comment>Field label</comment>
   </data>
-  <data name="GroupAlbums.Hint" xml:space="preserve">
-    <value>الألبومات: {0}، الأغاني: {1}. يُحفظ في وسمَي «الألبوم» و«فنان الألبوم» في الملفات.</value>
-    <comment>{0} album count, {1} song count</comment>
-  </data>
   <data name="GroupAlbums.Confirm" xml:space="preserve">
     <value>تجميع</value>
     <comment>Confirm button</comment>
