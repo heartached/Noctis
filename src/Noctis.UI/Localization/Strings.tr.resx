@@ -15602,10 +15602,6 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value>
     <value>Albüm Sanatçısı</value>
     <comment>Field label</comment>
   </data>
-  <data name="GroupAlbums.Hint" xml:space="preserve">
-    <value>{0} albüm, {1} şarkı. Dosyaların Albüm ve Albüm Sanatçısı etiketlerine kaydedilir.</value>
-    <comment>{0} album count, {1} song count</comment>
-  </data>
   <data name="GroupAlbums.Confirm" xml:space="preserve">
     <value>Birleştir</value>
     <comment>Confirm button</comment>
