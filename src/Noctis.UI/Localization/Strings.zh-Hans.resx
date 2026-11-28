@@ -15657,10 +15657,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>专辑艺人</value>
     <comment>Field label</comment>
   </data>
-  <data name="GroupAlbums.Hint" xml:space="preserve">
-    <value>{0} 张专辑，{1} 首歌曲。将保存到文件的“专辑”和“专辑艺人”标签中。</value>
-    <comment>{0} album count, {1} song count</comment>
-  </data>
   <data name="GroupAlbums.Confirm" xml:space="preserve">
     <value>合并</value>
     <comment>Confirm button</comment>
