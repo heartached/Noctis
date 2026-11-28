@@ -15322,10 +15322,6 @@ Créer une playlist nommée « {0} » avec ces titres ?</value>
     <value>Artiste de l'album</value>
     <comment>Field label</comment>
   </data>
-  <data name="GroupAlbums.Hint" xml:space="preserve">
-    <value>{0} albums, {1} titres. Enregistré dans les tags Album et Artiste de l'album des fichiers.</value>
-    <comment>{0} album count, {1} song count</comment>
-  </data>
   <data name="GroupAlbums.Confirm" xml:space="preserve">
     <value>Regrouper</value>
     <comment>Confirm button</comment>
