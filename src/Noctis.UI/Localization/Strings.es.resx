@@ -15508,10 +15508,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
     <value>Artista del álbum</value>
     <comment>Field label</comment>
   </data>
-  <data name="GroupAlbums.Hint" xml:space="preserve">
-    <value>{0} álbumes, {1} canciones. Se guarda en las etiquetas Álbum y Artista del álbum de los archivos.</value>
-    <comment>{0} album count, {1} song count</comment>
-  </data>
   <data name="GroupAlbums.Confirm" xml:space="preserve">
     <value>Agrupar</value>
     <comment>Confirm button</comment>
