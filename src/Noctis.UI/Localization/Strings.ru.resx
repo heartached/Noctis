@@ -15662,10 +15662,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Исполнитель альбома</value>
     <comment>Field label</comment>
   </data>
-  <data name="GroupAlbums.Hint" xml:space="preserve">
-    <value>Альбомов: {0}, песен: {1}. Сохраняется в теги «Альбом» и «Исполнитель альбома» файлов.</value>
-    <comment>{0} album count, {1} song count</comment>
-  </data>
   <data name="GroupAlbums.Confirm" xml:space="preserve">
     <value>Объединить</value>
     <comment>Confirm button</comment>
