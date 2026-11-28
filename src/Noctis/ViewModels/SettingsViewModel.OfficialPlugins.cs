@@ -86,12 +86,52 @@ public partial class SettingsViewModel
             ShowOfficialPlugins(load.Catalog);
         }
         finally { IsOfficialPluginsLoading = false; }
+        await ConfirmPinnedOfficialPluginsAsync(client);
+    }
+
+    /// <summary>
+    /// Install records from 1.7.3 and older had no folder hash; the host pinned the folder it found
+    /// at first load (PluginHost.PinLegacyRecords). With the list in hand, each such copy's listed
+    /// zip is downloaded once (size and SHA-256 checked against the list, as for an install) and
+    /// settles it: the folder is the listed build, or it is a local copy from now on. A failed
+    /// download (offline) leaves it pinned and the next page open tries again.
+    /// </summary>
+    private async Task ConfirmPinnedOfficialPluginsAsync(PluginCatalogClient client)
+    {
+        if (Plugins is null) return;
+        var changed = false;
+        foreach (var item in OfficialPlugins.ToList())
+        {
+            if (item.Installed is not { } copy || item.IsBusy || !Plugins.NeedsPinnedConfirmation(copy, item.Entry)) continue;
+            string? zip = null;
+            try
+            {
+                zip = await Task.Run(() => client.DownloadAsync(item.Entry, null, CancellationToken.None));
+                Plugins.ConfirmPinnedInstall(copy, zip);
+                changed = true;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Services.DebugLogger.Warn(Services.DebugLogger.Category.State, "Plugins", $"confirm {item.Entry.Id}: {ex.Message}");
+            }
+            finally
+            {
+                if (zip is not null)
+                {
+                    try { File.Delete(zip); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* temp folder */ }
+                }
+            }
+        }
+        if (changed) RefreshOfficialPluginStates();
     }
 
     private void ShowOfficialPlugins(PluginCatalog catalog)
     {
         // A download in progress keeps its row; the new list shows on the next refresh.
         if (OfficialPlugins.Any(p => p.IsBusy)) return;
+        // The loader checks the same list the cards do (one trust check, PluginHost.IsTrustedOfficial).
+        Plugins?.SetOfficialList(catalog);
         OfficialPlugins.Clear();
         foreach (var entry in catalog.Plugins) OfficialPlugins.Add(new OfficialPluginItem(entry));
         RefreshOfficialPluginStates();
@@ -112,7 +152,7 @@ public partial class SettingsViewModel
                 // against the list at install time (PluginHost.IsVerifiedOfficial) is the official
                 // one; any other (installed from a file, a hand-copied build, a zip rebuilt since)
                 // shows on this card as a local copy: no verified mark, Replace with official, and
-                // it still needs the Community switch to run (PluginHost.IsTrustedOfficial).
+                // it needs the Community switch to run (PluginHost.IsTrustedOfficial, the same check).
                 var verified = copy is not null && (!item.IsOfficial || Plugins.IsVerifiedOfficial(copy, item.Entry));
                 item.HasUnverifiedCopy = copy is not null && !verified;
                 item.Installed = copy;

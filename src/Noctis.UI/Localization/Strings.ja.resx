@@ -5805,6 +5805,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>検索 (Ctrl+F)</value>
     <comment>ToolTip.Tip in SidebarView.axaml</comment>
   </data>
+  <data name="Sidebar.GripTip" xml:space="preserve"><value>クリックで折りたたみ/展開 (Ctrl+B)、ドラッグで幅を変更</value><comment>ToolTip.Tip in MainWindow.axaml (sidebar edge)</comment></data>
   <data name="Sidebar.Search" xml:space="preserve">
     <value>検索</value>
     <comment>Text in SidebarView.axaml</comment>
@@ -6564,6 +6565,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Plugins.Detail.Enabled" xml:space="preserve"><value>有効</value></data>
   <data name="Plugins.Detail.EnableLine" xml:space="preserve"><value>オフにすると、削除せずにプラグインを停止できます。</value></data>
   <data name="Plugins.Detail.RestrictedLine" xml:space="preserve"><value>使用するにはコミュニティプラグインをオンにしてください。</value></data>
+  <data name="Plugins.Detail.LocalCopyRestrictedLine" xml:space="preserve"><value>このコピーは未確認のため、コミュニティプラグインがオフの間はオフのままです。使用するには公式版に置き換えてください。</value></data>
   <data name="Plugins.Detail.Files" xml:space="preserve"><value>プラグインのファイル</value></data>
   <data name="Plugins.Detail.FilesLine" xml:space="preserve"><value>削除しても、別の選択をしない限り設定とデータは残ります。</value></data>
   <data name="Plugins.Detail.More" xml:space="preserve"><value>その他</value></data>
@@ -8622,6 +8624,14 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Mobile.AnimatedCovers.Off" xml:space="preserve"><value>オフ</value></data>
   <data name="Mobile.AnimatedCovers.WifiOnly" xml:space="preserve"><value>Wi-Fiのみ</value></data>
   <data name="Mobile.AnimatedCovers.Always" xml:space="preserve"><value>常に</value></data>
+  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>再生中のカバー表示で再生されます。アルバムのフォルダーの cover.mp4 / cover.webm、アルバムの ⋯ メニューで選んだ動画、またはコンピューターから。</value></data>
+  <data name="Mobile.ChooseAnimatedCover" xml:space="preserve"><value>アニメーションカバーを選択…</value></data>
+  <data name="Mobile.RemoveAnimatedCover" xml:space="preserve"><value>アニメーションカバーを削除</value></data>
+  <data name="Mobile.AnimatedCoverSet" xml:space="preserve"><value>アニメーションカバーを設定しました。再生中で再生されます。</value></data>
+  <data name="Mobile.AnimatedCoverSetButOff" xml:space="preserve"><value>アニメーションカバーを設定しました。表示するには設定でアニメーションカバーをオンにしてください。</value></data>
+  <data name="Mobile.AnimatedCoverNotVideo" xml:space="preserve"><value>このファイルは MP4 または WebM の動画ではありません。</value></data>
+  <data name="Mobile.AnimatedCoverTooBig" xml:space="preserve"><value>この動画は 200 MB を超えています。</value></data>
+  <data name="Mobile.AnimatedCoverFailed" xml:space="preserve"><value>動画を保存できませんでした。</value></data>
   <data name="Mobile.Settings.NowPlayingBrightness" xml:space="preserve"><value>再生中の背景</value></data>
   <data name="Mobile.Settings.NowPlayingBrightnessName" xml:space="preserve"><value>再生中の背景の明るさ</value></data>
   <data name="Mobile.Settings.NowPlayingBrightnessHint" xml:space="preserve"><value>再生画面の背景を暗くまたは明るく</value></data>
@@ -8750,6 +8760,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Mobile.Artist.MostPlayed" xml:space="preserve"><value>最も再生した作品</value></data>
   <data name="Mobile.Artist.LatestEp" xml:space="preserve"><value>最新EP</value></data>
   <data name="Mobile.Artist.LatestSingle" xml:space="preserve"><value>最新シングル</value></data>
+  <data name="Mobile.Artist.Biography" xml:space="preserve"><value>バイオグラフィ</value></data>
   <data name="Mobile.Player.UnreachableSkipping" xml:space="preserve"><value>コンピューターに接続できません。ダウンロード済みの曲を再生しています。</value></data>
   <data name="Mobile.Player.UnreachableStopped" xml:space="preserve"><value>コンピューターに接続できません。コンピューターでNoctisを開くか、ダウンロード済みの曲を再生してください。</value></data>
   <data name="Mobile.Player.TooManyErrors" xml:space="preserve"><value>複数の曲を続けて再生できなかったため、再生を停止しました。</value></data>
@@ -9054,6 +9065,11 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Mobile.Settings.SongRows.Ratings" xml:space="preserve"><value>評価</value></data>
   <data name="Mobile.Settings.SongRows.Favorites" xml:space="preserve"><value>お気に入り</value></data>
   <data name="Mobile.Settings.SongRowsHint" xml:space="preserve"><value>曲の行の最後に星かハート</value></data>
+  <data name="Mobile.Settings.ScanSchedule" xml:space="preserve"><value>ライブラリのスキャン</value><comment>Settings › Library row: when a start of the app rescans the folders</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.EveryStart" xml:space="preserve"><value>起動するたび</value><comment>Scan Library choice: a scan at each start</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.Daily" xml:space="preserve"><value>毎日</value><comment>Scan Library choice: at the first start of a day</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.Weekly" xml:space="preserve"><value>毎週</value><comment>Scan Library choice: at a start 7+ days after the last scan</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.Manual" xml:space="preserve"><value>手動のみ</value><comment>Scan Library choice: only with Rescan Library</comment></data>
   <data name="Mobile.Rate" xml:space="preserve"><value>評価</value></data>
   <data name="Mobile.RateStars" xml:space="preserve"><value>5段階中{0}で評価</value></data>
   <data name="Mobile.ClearRating" xml:space="preserve"><value>評価を消去</value></data>
@@ -9433,10 +9449,14 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="GroupAlbums.Title" xml:space="preserve"><value>1つのアルバムにまとめる</value><comment>Dialog title</comment></data>
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>アルバム</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>アルバムアーティスト</value><comment>Field label</comment></data>
-  <data name="GroupAlbums.Hint" xml:space="preserve"><value>アルバム{0}枚、{1}曲。ファイルの「アルバム」と「アルバムアーティスト」タグに保存されます。</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.Hint" xml:space="preserve"><value>アルバム{0}枚、{1}曲が1つのアルバムになります。ファイルの「アルバム」と「アルバムアーティスト」タグが変更されます。元に戻すには、アルバムのメニューの「まとめを元に戻す」を使います。</value><comment>{0} album count, {1} song count</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>まとめる</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>同じ名前のアルバムはほかにありません。アルバムのグリッドで、まとめたいアルバムを Ctrl を押しながらクリックし、そのうちの1つを右クリックしてください。</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>Noctis 内ではまとめましたが、一部のファイル ({0}) を保存できませんでした (読み取り専用か、別のアプリで開かれています)。そのファイルが変更されると、次回のスキャンで元のアルバムに戻ります。</value><comment>{0} file count; list of file names follows</comment></data>
+  <data name="GroupAlbums.Undo" xml:space="preserve"><value>まとめを元に戻す</value><comment>Album menu row and dialog title: puts back what Group into One Album / Move to Album changed</comment></data>
+  <data name="GroupAlbums.UndoConfirm" xml:space="preserve"><value>{0}曲がまとめる前のアルバムに戻り、ファイルのタグも元に戻ります:</value><comment>{0} song count; a list of 'Album — Album Artist' lines follows</comment></data>
+  <data name="GroupAlbums.UndoButton" xml:space="preserve"><value>元に戻す</value><comment>Confirm button of the Undo Grouping dialog</comment></data>
+  <data name="GroupAlbums.UndoNotWritten" xml:space="preserve"><value>Noctis 内では元に戻しましたが、一部のファイル ({0}) を保存できませんでした (読み取り専用か、別のアプリで開かれています)。次に Noctis を起動したときにもう一度試します。</value><comment>{0} file count; list of file names follows</comment></data>
   <!-- LyricShareDialog Lyrics Page -->
   <data name="LyricShare.LyricsPage" xml:space="preserve"><value>歌詞ページ</value><comment>Share style option</comment></data>
   <data name="LyricShare.LyricsPageTip" xml:space="preserve"><value>歌詞ページのように全画面で動く歌詞</value></data>
@@ -9633,4 +9653,5 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>アーティストビデオ</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>アーティストの Apple Music ビデオがあれば、ページの背景で再生します。開いたアーティストごとに検索します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>アーティストビデオを削除</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>ビデオを読み込み中…</value><comment>Text in ArtistDetailView.axaml</comment></data>
 </root>

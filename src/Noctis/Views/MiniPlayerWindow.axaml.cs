@@ -78,13 +78,30 @@ public partial class MiniPlayerWindow : Window
     // how much of the current geometry belongs to it. Placement is persisted with both
     // backed out, or quitting with the queue open would restore an oversized empty card.
     private double _drawerHeight;
+    /// <summary>Upward shift the open drawer needed, in screen pixels (like Position).</summary>
     private double _drawerShiftY;
 
     private MiniPlayerViewModel? Vm => DataContext as MiniPlayerViewModel;
 
+    /// <summary>Every form's seek slider (one per form and design, all the same shared class).</summary>
+    internal Slider[] SeekSliders => new[] { BarSeekSlider, CardSeekSlider, LargeSeekSlider, LyricsSeekSlider, PillSeekSlider, SleeveSeekSlider };
+
+    /// <summary>Every volume slider: the Full Artwork card's permanent bar and each form's swap-in row.</summary>
+    internal Slider[] VolumeSliders => new[] { LargeVolumeSlider, BarVolumeSlider, CardVolumeSlider, LyricsVolumeSlider, PillVolumeSlider, SleeveVolumeSlider };
+
+    /// <summary>Every form's transport row (shuffle | prev play next | repeat).</summary>
+    internal Grid[] TransportRows => new[] { BarTransport, CardTransport, LargeTransport, LyricsTransport, PillTransport, SleeveTransport };
+
     public MiniPlayerWindow()
     {
+        _lyricsScroll = new LyricsScrollDriver(this, () => LyricsScroll, () => LyricsItems,
+            () => LyricsStack.Margin.Top, () => LyricsScrollDriver.PageAnchorRatio,
+            () => Vm?.Lyrics, m => LyricsView.Trace("mini " + m));
         InitializeComponent();
+        // The page's manual-scroll detection and Ctrl+wheel timing offset (LyricsScrollDriver).
+        LyricsScroll.PropertyChanged += OnLyricsOffsetChanged;
+        LyricsScroll.PointerWheelChanged += OnLyricsWheel;
+        LyricsScroll.AddHandler(PointerWheelChangedEvent, OnLyricsOffsetWheel, RoutingStrategies.Tunnel);
         // Plugin API 1.8: a lyrics renderer chosen in Settings draws these lines (none: untouched).
         Controls.PluginLyricLines.Attach(LyricsItems, Noctis.Plugins.LyricsSurface.MiniPlayer, () => (DataContext as MiniPlayerViewModel)?.Lyrics);
 
@@ -123,7 +140,7 @@ public partial class MiniPlayerWindow : Window
         // Seek commits follow the same BeginSeek/EndSeek protocol as the playback bar
         // so drags update the UI live and send a single debounced seek on release.
         // Every form has its own seek slider; wire all of them the same way.
-        foreach (var slider in new[] { SeekSlider, BarSeekSlider, LargeSeekSlider, LyricsSeekSlider, PillSeekSlider, SleeveSeekSlider })
+        foreach (var slider in SeekSliders)
         {
             slider.AddHandler(PointerPressedEvent, OnSeekPointerPressed, RoutingStrategies.Tunnel);
             slider.AddHandler(PointerReleasedEvent, OnSeekPointerReleased, RoutingStrategies.Tunnel);
@@ -132,10 +149,13 @@ public partial class MiniPlayerWindow : Window
 
         // Volume sliders commit once on release so VLC isn't hammered with rapid
         // changes mid-drag (anti-crackle), mirroring the playback bar.
-        foreach (var slider in new[] { LargeVolumeSlider, DrawerVolumeSlider })
+        foreach (var slider in VolumeSliders)
         {
             slider.AddHandler(PointerReleasedEvent, (_, _) => Vm?.Player.CommitVolume(), RoutingStrategies.Tunnel);
             slider.PointerCaptureLost += (_, _) => Vm?.Player.CommitVolume();
+            // A pointer resting on the swapped-in volume row keeps it up (VolumeAutoHide).
+            if (slider.Parent is Control row)
+                row.PointerMoved += (_, _) => Vm?.KeepVolumeShown();
         }
 
         // The "…" menu has light dismiss disabled (it would unmap without the close
@@ -176,12 +196,6 @@ public partial class MiniPlayerWindow : Window
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnPreviewKeyUp, RoutingStrategies.Tunnel);
 
-        // Time readouts show only while the pointer is over the card (style class
-        // "pointer-in", see Window.Styles). The WINDOW's enter/leave, not any child's,
-        // so moving between controls inside the card never blinks them.
-        PointerEntered += (_, _) => Classes.Set("pointer-in", true);
-        PointerExited += (_, _) => Classes.Set("pointer-in", false);
-
         // RootBorder's ClipToBounds is off (so the close badge can overhang the corner),
         // which makes these explicit geometries the only thing holding the artwork /
         // acrylic layers to the rounded outline. Kept in sync with the resizable window.
@@ -194,6 +208,9 @@ public partial class MiniPlayerWindow : Window
         // LargeArtClip / LyricsArtClip need no clip of their own any more: both forms'
         // artwork is now full bleed, so RootPanel's rounded clip above is what rounds it.
 
+        // Nothing is bound until a form is shown (SetFormBound).
+        foreach (var root in FormRoots) SetFormBound(root, false);
+
         _flow = new FlowingArtworkAnimator(this, MiniFlowBackdrop, MiniFlowLayer1, MiniFlowLayer2, MiniBeatGlow, GetBeatContext);
 
         _classicRootFill = RootBorder.Background;
@@ -205,9 +222,11 @@ public partial class MiniPlayerWindow : Window
         // pass; LayoutUpdated above is the catch-all a frame later.
         FormGrid.SizeChanged += (_, _) => SyncDesignGround();
         PillFormRoot.SizeChanged += (_, _) => SyncDesignGround();
-        PillTransport.SizeChanged += (_, e) => SyncPillToggles(e.NewSize.Width);
+        foreach (var row in TransportRows)
+            row.SizeChanged += (_, e) => SyncTransportToggles((Grid)e.Source!, e.NewSize.Width);
         SleeveFormRoot.SizeChanged += (_, _) => SyncDesignGround();
         ActualThemeVariantChanged += (_, _) => SyncDrawerPalette();
+        SyncDrawerPalette();
         LargeFrostBand.OpacityMask = _largeFrostMask;
         LargeFrostScrim.Background = _largeFrostScrim;
         LyricsFrostBand.OpacityMask = _lyricsFrostMask;
@@ -268,8 +287,10 @@ public partial class MiniPlayerWindow : Window
             // half of this, the offset clamp at 0 stalled the first half-viewport of
             // lines against the top edge, where the presenter's clip cut them off.
             var v = e.NewSize.Height;
+            // The lyrics page's run-out padding and anchor (LyricsScrollDriver), so the
+            // active line lands at the same place in both views.
             LyricsStack.Margin = new Thickness(
-                0, Math.Round(v * LyricsAnchorRatio), 8, Math.Round(v * (1 - LyricsAnchorRatio)) + 24);
+                0, Math.Round(v * LyricsScrollDriver.TopPadRatio), 8, Math.Round(v * LyricsScrollDriver.BottomPadRatio));
         };
 
         // The form follows the window size; ClientSize covers both live resize drags
@@ -400,6 +421,7 @@ public partial class MiniPlayerWindow : Window
             _hookedVm.Lyrics.LyricsWindowMoving -= OnLyricsWindowMoving;
             _hookedVm.Lyrics.LyricsWindowMoved -= OnLyricsWindowMoved;
             _hookedVm.Player.PropertyChanged -= OnPlayerPropertyChanged;
+            _hookedVm.Player.Seeked -= OnPlayerSeeked;
             _hookedVm.FormResizeRequested -= OnFormResizeRequested;
             _hookedVm.Settings.PropertyChanged -= OnSettingsPropertyChanged;
         }
@@ -414,17 +436,24 @@ public partial class MiniPlayerWindow : Window
         _hookedVm.Lyrics.LyricsWindowMoving += OnLyricsWindowMoving;
         _hookedVm.Lyrics.LyricsWindowMoved += OnLyricsWindowMoved;
         _hookedVm.Player.PropertyChanged += OnPlayerPropertyChanged;
+        _hookedVm.Player.Seeked += OnPlayerSeeked;
         _hookedVm.FormResizeRequested += OnFormResizeRequested;
         _hookedVm.Settings.PropertyChanged += OnSettingsPropertyChanged;
         UpdateDesignSegment();
         ApplyTransparencyHint();
         ApplyPin();
         Classes.Set("plain-track-links", !_hookedVm.Settings.AccentTrackLinks);
+        SyncWaveformClass();
 
         // A DataContext arriving after Opened would otherwise leave every form hidden.
         SyncFormVisual();
         UpdateFlowAnimationState();
     }
+
+    /// <summary>Waveform seek bar (GitHub #93) on every form at once: one window class the
+    /// shared seek styles key on, instead of a Classes binding per slider.</summary>
+    private void SyncWaveformClass() =>
+        Classes.Set("waveform-seek", Vm?.Player.WaveformSeekBarEnabled == true);
 
     // ── Pin (Windows) ──
     // Pinned: no minimize box, so Show desktop / Minimize all pass the window over (it keeps
@@ -468,7 +497,10 @@ public partial class MiniPlayerWindow : Window
                 // close re-inflated the window to an obsolete size (the card came back
                 // huge after hiding lyrics).
                 if (_lastVmForm == MiniPlayerForm.Lyrics && Vm?.Form != MiniPlayerForm.Lyrics)
+                {
                     _preLyricsSize = null;
+                    LeaveLyricsScroll();
+                }
                 _lastVmForm = Vm?.Form;
 
                 SyncFormVisual();
@@ -485,7 +517,27 @@ public partial class MiniPlayerWindow : Window
     {
         switch (e.PropertyName)
         {
-            case nameof(LyricsViewModel.ScrollLineIndex) when Vm?.IsLyricsForm == true && !_windowAnchor.IsMoving:
+            // Plain (unsynced) lyrics have no active line: the list stays still, as on the
+            // page. Following ScrollLineIndex there scrolled the PLAIN list to the synced
+            // index, which the plain list does not share (placeholders shift it).
+            case nameof(LyricsViewModel.ScrollLineIndex) when Vm is { IsLyricsForm: true, Lyrics.IsSyncTabSelected: true } && !_windowAnchor.IsMoving:
+                CenterActiveLyric(animated: true);
+                break;
+            // Switching Synced/Plain: land on the line playing in either list (the page's
+            // mapping), with following back on, as the page does.
+            case nameof(LyricsViewModel.IsSyncTabSelected) when Vm is { IsLyricsForm: true } tabVm:
+                _lyricsScroll.LastScrolledIndex = -1;
+                _lyricsScroll.Cancel();
+                _lyricsScroll.CancelAutoFollowResumeTimer();
+                tabVm.Lyrics.IsAutoFollowPaused = false;
+                Avalonia.Threading.Dispatcher.UIThread.Post(
+                    () => CenterActiveLyric(animated: true),
+                    Avalonia.Threading.DispatcherPriority.Loaded);
+                break;
+            // Follow pill, the auto-return timer or a committed seek: re-anchor now (the page's rule).
+            case nameof(LyricsViewModel.IsAutoFollowPaused) when Vm is { IsLyricsForm: true, Lyrics.IsAutoFollowPaused: false }:
+                _lyricsScroll.CancelAutoFollowResumeTimer();
+                _lyricsScroll.LastScrolledIndex = -1;
                 CenterActiveLyric(animated: true);
                 break;
             case nameof(LyricsViewModel.IsColorModeArtwork):
@@ -501,7 +553,9 @@ public partial class MiniPlayerWindow : Window
     private void OnLyricsWindowMoving(object? sender, EventArgs e)
     {
         if (Vm is not { IsLyricsForm: true } vm) return;
-        _lyricsChaseRunning = false;
+        _lyricsScroll.Cancel();
+        // The offset settles to the restored value; nothing in between is the user's.
+        _lyricsScroll.IsProgrammaticScroll = true;
         var index = vm.Lyrics.ScrollLineIndex;
         var preferred = index >= 0 && index < vm.Lyrics.LyricLines.Count && vm.Lyrics.IsSyncTabSelected
             ? vm.Lyrics.LyricLines[index]
@@ -513,7 +567,10 @@ public partial class MiniPlayerWindow : Window
     {
         if (!_windowAnchor.IsMoving) return;
         var followed = _windowAnchor.Preferred;
-        if (!_windowAnchor.Restore(LyricsItems, LyricsScroll, y => LyricsScroll.Offset = new Vector(0, y)))
+        bool kept;
+        try { kept = _windowAnchor.Restore(LyricsItems, LyricsScroll, y => _lyricsScroll.ApplyOffset(LyricsScroll, y)); }
+        finally { _lyricsScroll.IsProgrammaticScroll = false; }
+        if (!kept)
             CenterActiveLyric(animated: false);
         // The move came with a line change: chase the new line as usual.
         else if (Vm is { } vm && vm.Lyrics.ScrollLineIndex is var index and >= 0
@@ -536,6 +593,8 @@ public partial class MiniPlayerWindow : Window
     {
         if (e.PropertyName == nameof(PlayerViewModel.State))
             UpdatePillSpin();
+        if (e.PropertyName == nameof(PlayerViewModel.WaveformSeekBarEnabled))
+            SyncWaveformClass();
         // The layers' visibility is bound in XAML; this only parks/resumes the loop.
         if (e.PropertyName is nameof(PlayerViewModel.LyricsFlowingLightEnabled)
                 or nameof(PlayerViewModel.LyricsFlowingStyle)
@@ -784,6 +843,7 @@ public partial class MiniPlayerWindow : Window
                 if (_visibleForm == prev) return;
                 outgoing.IsVisible = false;
                 outgoing.RenderTransform = FormPoseEnter;
+                SetFormBound(outgoing, false);
             }, FormFadeDuration);
         }
 
@@ -822,6 +882,7 @@ public partial class MiniPlayerWindow : Window
     private void ShowIncomingForm(MiniPlayerForm next)
     {
         var incoming = FormRoot(next);
+        SetFormBound(incoming, true);
         incoming.IsVisible = true;
         SyncChrome(next);
         UpdatePillSpin();
@@ -833,6 +894,24 @@ public partial class MiniPlayerWindow : Window
             incoming.Opacity = 1;
             incoming.RenderTransform = FormPoseRest;
         }, Avalonia.Threading.DispatcherPriority.Render);
+    }
+
+    /// <summary>Every form root, in MiniPlayerForm order.</summary>
+    internal Control[] FormRoots => new Control[]
+        { IconFormRoot, BarFormRoot, CardFormRoot, LargeIconFormRoot, LyricsFormRoot, PillFormRoot, SleeveFormRoot };
+
+    /// <summary>
+    /// Only the form on screen is bound. A hidden form's root carries a null DataContext, so
+    /// none of its bindings listen to the player: a position tick, a track change or a new
+    /// cover touches the visible form only (all seven used to update their sliders, labels,
+    /// marquees and artwork loads on every tick and every track — MiniPlayerUnifiedControlsTests
+    /// measures it). Showing a form clears the local value, so it inherits the window's view
+    /// model again and every binding re-reads the current state before it fades in.
+    /// </summary>
+    private static void SetFormBound(Control root, bool bound)
+    {
+        if (bound) root.ClearValue(DataContextProperty);
+        else if (root.DataContext != null || !root.IsSet(DataContextProperty)) root.DataContext = null;
     }
 
     private Control FormRoot(MiniPlayerForm form) => form switch
@@ -1035,6 +1114,7 @@ public partial class MiniPlayerWindow : Window
         ("MiniDrawerBadgeFill", "SystemControlForegroundBaseLowBrush"),
         ("MiniDrawerBadgeText", "SystemControlForegroundBaseHighBrush"),
         ("MiniDrawerTrack", "SystemControlForegroundBaseMediumLowBrush"),
+        ("MiniGlyph", "SystemControlForegroundBaseMediumHighBrush"),
     };
 
     private void SyncDrawerPalette()
@@ -1042,10 +1122,21 @@ public partial class MiniPlayerWindow : Window
         var design = Vm is { IsDesignForm: true };
         foreach (var (key, theme) in DesignDrawerPalette)
         {
-            if (design && this.TryFindResource(theme, ActualThemeVariant, out var brush) && brush is IBrush b)
-                DrawerSheet.Resources[key] = b;
+            if (this.TryFindResource(theme, ActualThemeVariant, out var brush) && brush is IBrush b)
+            {
+                // The design roots always sit on the theme-coloured card: their controls
+                // read the theme ink under the same keys the classic forms read white.
+                PillFormRoot.Resources[key] = b;
+                SleeveFormRoot.Resources[key] = b;
+                if (design) DrawerSheet.Resources[key] = b;
+                else DrawerSheet.Resources.Remove(key);
+            }
             else
+            {
+                PillFormRoot.Resources.Remove(key);
+                SleeveFormRoot.Resources.Remove(key);
                 DrawerSheet.Resources.Remove(key);
+            }
         }
     }
 
@@ -1340,7 +1431,8 @@ public partial class MiniPlayerWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        _lyricsChaseRunning = false;
+        LeaveLyricsScroll();
+        _lyricsScroll.Stop();
         _lyricsFontTimer?.Stop();
         _pillSpinner?.Stop();
         _flow?.Dispose();
@@ -1360,6 +1452,7 @@ public partial class MiniPlayerWindow : Window
             _hookedVm.Lyrics.LyricsWindowMoving -= OnLyricsWindowMoving;
             _hookedVm.Lyrics.LyricsWindowMoved -= OnLyricsWindowMoved;
             _hookedVm.Player.PropertyChanged -= OnPlayerPropertyChanged;
+            _hookedVm.Player.Seeked -= OnPlayerSeeked;
             _hookedVm.FormResizeRequested -= OnFormResizeRequested;
             // The settings VM outlives this window; a later toggle must not reach it.
             _hookedVm.Settings.PropertyChanged -= OnSettingsPropertyChanged;
@@ -1470,23 +1563,31 @@ public partial class MiniPlayerWindow : Window
 
     private void OnRootPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e) => _armedDrag = null;
 
-    /// <summary>Least room between a Pill toggle and the transport beside it.</summary>
-    private const double PillToggleGap = 4;
+    /// <summary>Least room between a toggle and the transport beside it.</summary>
+    private const double TransportToggleGap = 4;
 
     /// <summary>
-    /// The Pill's Shuffle / Repeat need ~190 px beside prev / play / next — the canonical card
-    /// has it, but the window resizes down to 160 wide. Narrower than that the toggles step
-    /// aside and the row is the three buttons it was before them, rather than five that
-    /// overlap. Their slots are Auto columns of a stretched grid, so hiding them does not
-    /// change the width this reads.
+    /// Shuffle / Repeat need ~194 px beside prev / play / next. Every canonical size has it,
+    /// but the window resizes down to 160 wide (and the lyrics split's art column to 190).
+    /// Narrower than that the toggles step aside and the row is the three transport buttons,
+    /// rather than five that overlap. Same rule on every form's row. Their slots are Auto
+    /// columns of a stretched grid, so hiding them does not change the width this reads.
     /// </summary>
-    private void SyncPillToggles(double width)
+    internal static void SyncTransportToggles(Grid row, double width)
     {
-        var need = PillShuffleButton.Width + PillRepeatButton.Width
-                   + PillTransportCenter.DesiredSize.Width + 2 * PillToggleGap;
+        Button? shuffle = null, repeat = null;
+        StackPanel? center = null;
+        foreach (var child in row.Children)
+        {
+            if (child is Button b && b.Classes.Contains("mini-shuffle")) shuffle = b;
+            else if (child is Button r && r.Classes.Contains("mini-repeat")) repeat = r;
+            else if (child is StackPanel sp && sp.Classes.Contains("mini-transport-center")) center = sp;
+        }
+        if (shuffle == null || repeat == null || center == null) return;
+        var need = shuffle.Width + repeat.Width + center.DesiredSize.Width + 2 * TransportToggleGap;
         var show = width >= need;
-        PillShuffleButton.IsVisible = show;
-        PillRepeatButton.IsVisible = show;
+        shuffle.IsVisible = show;
+        repeat.IsVisible = show;
     }
 
     // ── Queue drawer: drag to reorder, Delete to remove ──────────
@@ -1799,8 +1900,10 @@ public partial class MiniPlayerWindow : Window
         // window's tunnel handler (which swallows the press, so no Click arrives).
         _menuCloseGeneration++;
 
-        // The large-icon form's button sits low on the card, so its menu opens upward.
-        var openUp = Vm?.IsLargeIconForm == true;
+        // A button in the lower half of the card (Full Artwork, the lyrics split, the Sleeve's
+        // title row) opens its menu upward, over the card, instead of down past the window.
+        var openUp = anchor.TranslatePoint(new Point(0, anchor.Bounds.Height / 2), this) is { } mid
+                     && mid.Y > ClientSize.Height / 2;
         MorePopup.Placement = openUp ? PlacementMode.TopEdgeAlignedRight : PlacementMode.BottomEdgeAlignedRight;
         MorePopup.VerticalOffset = openUp ? -6 : 6;
         MorePopup.PlacementTarget = anchor;
@@ -1892,7 +1995,6 @@ public partial class MiniPlayerWindow : Window
     {
         MiniDrawer.Queue => 200,
         MiniDrawer.Search => 240,
-        MiniDrawer.Volume => 64,
         _ => 0,
     };
 
@@ -2005,13 +2107,7 @@ public partial class MiniPlayerWindow : Window
         // the whole expanded card stays visible, and give the shift back when it collapses.
         var targetShift = 0.0;
         if (delta > 0 && Screens.ScreenFromWindow(this) is { } screen)
-        {
-            var scaling = screen.Scaling <= 0 ? 1 : screen.Scaling;
-            var bottom = Position.Y + (fromHeight + delta) * scaling;
-            var overflow = bottom - screen.WorkingArea.Bottom;
-            if (overflow > 0)
-                targetShift = Math.Min(overflow / scaling, Math.Max(0, (Position.Y - screen.WorkingArea.Y) / scaling));
-        }
+            targetShift = DrawerShiftPixels(Position.Y, fromHeight + delta, screen.Scaling, screen.WorkingArea);
 
         var generation = ++_resizeAnimationGeneration;
         const double durationMs = 240;
@@ -2054,6 +2150,22 @@ public partial class MiniPlayerWindow : Window
             CapturePlacement();
         }
         RequestGeometryFrame(Frame);
+    }
+
+    /// <summary>
+    /// How many screen PIXELS the window moves up so a card <paramref name="expandedHeight"/>
+    /// DIPs tall, its top at <paramref name="positionY"/>, ends inside the work area (never
+    /// above its top). Pixels, because the shift is applied to and backed out of Position,
+    /// which is in pixels. It was returned in DIPs (overflow / scaling) and then added to the
+    /// pixel Y as is: on the owner's 125% monitor an opened drawer moved the card up only 80%
+    /// of the way (its bottom stayed under the taskbar) and the saved Y was off by the rest.
+    /// </summary>
+    internal static double DrawerShiftPixels(int positionY, double expandedHeight, double scaling, PixelRect workArea)
+    {
+        var s = scaling > 0 && double.IsFinite(scaling) ? scaling : 1;
+        var bottom = positionY + Math.Round(expandedHeight * s);
+        var overflow = bottom - workArea.Bottom;
+        return overflow > 0 ? Math.Min(overflow, Math.Max(0, positionY - workArea.Y)) : 0;
     }
 
     /// <summary>In-flight drawer animation: generation tag (only honored while it matches
@@ -2132,84 +2244,68 @@ public partial class MiniPlayerWindow : Window
             Avalonia.Threading.DispatcherPriority.Loaded);
     }
 
-    /// <summary>Anchor for the active lyric line, as a fraction of the viewport height —
-    /// slightly above centre, like the Apple Music mini player. The run-out padding in
-    /// LyricsScroll.SizeChanged is derived from the same ratio so every line can reach it.</summary>
-    private const double LyricsAnchorRatio = 0.42;
+    /// <summary>The lyrics page's scroll engine, driving this window's lyrics column: the same
+    /// tempo-spring glide with cascading lines, scrub/seek chase, anchor, and auto-follow pause
+    /// with the page's resume rules (LyricsScrollDriver).</summary>
+    private readonly LyricsScrollDriver _lyricsScroll;
 
-    /// <summary>Scrolls the active lyric line to the anchor point of the panel.</summary>
+    /// <summary>The scroll driver (tests).</summary>
+    internal LyricsScrollDriver LyricsScrollEngine => _lyricsScroll;
+
+    /// <summary>Scrolls to the line playing: animated as the page glides/chases, or a jump.
+    /// Plain lyrics land on the synced line mapped into the plain list.</summary>
     private void CenterActiveLyric(bool animated)
     {
         var vm = Vm;
         if (vm == null) return;
-
-        var index = vm.Lyrics.ScrollLineIndex;
-        if (index < 0) return;
-
-        var container = LyricsItems.ContainerFromIndex(index);
-        if (container == null) return;
-
-        var top = container.TranslatePoint(new Point(0, 0), LyricsItems);
-        if (top == null) return;
-
-        // Offset lives in extent space, which includes the wrapper StackPanel's top
-        // margin (the run-out padding) — TranslatePoint against LyricsItems does not,
-        // so add it back or every target lands short by the pad height (the lyrics
-        // page corrects the same way with LyricsItemsControl.Margin.Top).
-        var target = top.Value.Y + LyricsStack.Margin.Top + container.Bounds.Height / 2
-                     - LyricsScroll.Viewport.Height * LyricsAnchorRatio;
-        var max = Math.Max(0, LyricsScroll.Extent.Height - LyricsScroll.Viewport.Height);
-        target = Math.Clamp(target, 0, max);
-
+        var index = vm.Lyrics.IsSyncTabSelected
+            ? vm.Lyrics.ScrollLineIndex
+            : LyricsView.MapSyncedToUnsyncedIndex(vm.Lyrics);
+        if (index < 0)
+        {
+            if (!vm.Lyrics.IsSyncTabSelected)
+            {
+                _lyricsScroll.Cancel();
+                _lyricsScroll.ApplyOffset(LyricsScroll, 0);
+            }
+            return;
+        }
         if (!animated)
         {
-            _lyricsChaseRunning = false;
-            LyricsScroll.Offset = new Vector(0, target);
+            _lyricsScroll.Cancel();
+            _lyricsScroll.LastScrolledIndex = index;
+            _lyricsScroll.JumpNow(index);
             return;
         }
-
-        // Exponential chase (same idea as the lyrics page / SmoothScrollBehavior): a
-        // new active line only moves the goalpost, so back-to-back updates during a
-        // timeline scrub retarget the glide mid-flight instead of restarting it from
-        // zero velocity — the flow never stutters. Stepped on the compositor frame clock
-        // with real dt, so the decay per second is the same at 60 and 250 Hz.
-        _lyricsChaseTarget = target;
-        if (_lyricsChaseRunning) return;
-        _lyricsChaseRunning = true;
-        _lyricsChaseLastTicks = System.Diagnostics.Stopwatch.GetTimestamp();
-        RequestAnimationFrame(LyricsChaseFrame);
+        _lyricsScroll.ScrollToLine(index);
     }
 
-    private double _lyricsChaseTarget;
-    private bool _lyricsChaseRunning;
-    private long _lyricsChaseLastTicks;
-    // 10 % of the remaining distance per ~15 ms tick, as before: τ = 0.015 / −ln(0.9).
-    private const double LyricsChaseTauSeconds = 0.142;
-
-    private void LyricsChaseFrame(TimeSpan _)
+    private void OnLyricsOffsetChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (!_lyricsChaseRunning) return;
+        if (e.Property == ScrollViewer.OffsetProperty && e.NewValue is Vector v)
+            _lyricsScroll.OnOffsetChanged(v);
+    }
 
-        var now = System.Diagnostics.Stopwatch.GetTimestamp();
-        // Clamped so a stalled UI thread cannot produce one huge jump.
-        var dt = Math.Min((now - _lyricsChaseLastTicks) / (double)System.Diagnostics.Stopwatch.Frequency, 0.1);
-        _lyricsChaseLastTicks = now;
+    private void OnLyricsWheel(object? sender, PointerWheelEventArgs e) => _lyricsScroll.OnWheel();
 
-        var current = LyricsScroll.Offset.Y;
-        var remaining = _lyricsChaseTarget - current;
-        if (Math.Abs(remaining) < 0.5)
-        {
-            LyricsScroll.Offset = new Vector(0, _lyricsChaseTarget);
-            _lyricsChaseRunning = false;
-            return;
-        }
-        LyricsScroll.Offset = new Vector(0, current + remaining * (1 - Math.Exp(-dt / LyricsChaseTauSeconds)));
-        // Coerced write = target unreachable (extent shrank); a chase that cannot land must not keep the compositor rendering.
-        if (Math.Abs(LyricsScroll.Offset.Y - current) < 1e-6)
-        {
-            _lyricsChaseRunning = false;
-            return;
-        }
-        RequestAnimationFrame(LyricsChaseFrame);
+    // Ctrl/⌘+wheel over the lyrics: the page's timing-offset nudge (same step, same store).
+    private void OnLyricsOffsetWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (LyricsScrollDriver.TryNudgeOffset(Vm?.Lyrics, LyricsScroll, e))
+            e.Handled = true;
+    }
+
+    private void OnPlayerSeeked(object? sender, TimeSpan target) => _lyricsScroll.NoteSeekCommitted();
+
+    /// <summary>Leaving the lyrics column (other form, or closing): stop its motion and hand
+    /// following back, so a pause made here does not strand the lyrics page (they share the
+    /// view model's IsAutoFollowPaused).</summary>
+    private void LeaveLyricsScroll()
+    {
+        _lyricsScroll.Cancel();
+        _lyricsScroll.CancelAutoFollowResumeTimer();
+        _lyricsScroll.LastScrolledIndex = -1;
+        if (_hookedVm?.Lyrics is { IsAutoFollowPaused: true } lyrics)
+            lyrics.IsAutoFollowPaused = false;
     }
 }

@@ -67,6 +67,7 @@ public partial class MainWindowViewModel : ViewModelBase
     partial void OnIsSettingsModalOpenChanged(bool value)
     {
         UpdateSectionActiveFlags();
+        Sidebar.IsSettingsSheetOpen = value;
         // An artist page's hero video holds still under the sheet (ArtistDetailViewModel.IsCovered).
         if (CurrentView is ArtistDetailViewModel coveredArtist) coveredArtist.IsCovered = value;
         // A plugin view open in place of its page goes with the sheet (its control is released).
@@ -550,18 +551,22 @@ public partial class MainWindowViewModel : ViewModelBase
         // API 1.9: plugins (Album Roulette) read and play the media servers' albums (GitHub #268).
         Plugins.MediaServer = mediaServer;
         Plugins.PlayHistorySource = () => _playHistory.Events;
-        Plugins.AlbumOpener = albumId =>
-        {
-            if (_library.GetAlbumById(albumId) is not { } album) return false;
-            OpenAlbumDetail(album);
-            if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime { MainWindow: { } window })
+        // API 1.3 ShowAlbum / 1.10 ShowTrack: the album page, then Settings closes (a plugin's view
+        // is usually shown inside the sheet, which covered the page: Show did nothing, owner 11-27).
+        var pluginNavigator = new PluginLibraryNavigator(_library,
+            (album, revealTrackId) => OpenAlbumDetail(album, revealTrackId: revealTrackId),
+            () => { if (IsSettingsModalOpen) CloseSettings(); },
+            () =>
             {
-                if (window.WindowState == Avalonia.Controls.WindowState.Minimized) window.WindowState = Avalonia.Controls.WindowState.Normal;
-                if (!window.IsVisible) window.Show();
-                window.Activate();
-            }
-            return true;
-        };
+                if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime { MainWindow: { } window })
+                {
+                    if (window.WindowState == Avalonia.Controls.WindowState.Minimized) window.WindowState = Avalonia.Controls.WindowState.Normal;
+                    if (!window.IsVisible) window.Show();
+                    window.Activate();
+                }
+            });
+        Plugins.AlbumOpener = pluginNavigator.ShowAlbum;
+        Plugins.TrackOpener = pluginNavigator.ShowTrack;
         TrackContextMenuBuilder.ArtistPhotoSource = name => HomeViewModel.CachedArtistPhoto(name, _library, _artistImageService);
         Plugins.NotificationRequested += (_, notice) =>
             TransientStatus.Show(nameof(PluginNotice), v => PluginNotice = v, $"{notice.PluginName}: {notice.Message}", TimeSpan.FromSeconds(4));
@@ -1217,6 +1222,14 @@ public partial class MainWindowViewModel : ViewModelBase
         // hand them back once everything has gone quiet (see MemoryTrim). While music
         // plays the trim must not block: a forced compacting GC stalls the render thread.
         Services.MemoryTrim.IsAudioPlaying = () => Player.IsPlaying;
+        // GC latency follows playback (background-only gen2 while music plays), and a
+        // compacting trim skipped while playing runs once it stops (see SetAudioPlaying).
+        Services.MemoryTrim.SetAudioPlaying(Player.IsPlaying);
+        Player.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PlayerViewModel.State))
+                Services.MemoryTrim.SetAudioPlaying(Player.IsPlaying);
+        };
         Services.MemoryTrim.RequestAfterIdle("startup");
 
         // Refresh non-visible content VMs so their data is ready when navigated to.

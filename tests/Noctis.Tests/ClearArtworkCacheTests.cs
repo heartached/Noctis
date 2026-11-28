@@ -148,6 +148,65 @@ public class ClearArtworkCacheTests : IDisposable
         Assert.True(DominantColorExtractor.ExtractEdgeBackgroundColorFromFile(kept).HasValue);
     }
 
+    /// <summary>
+    /// 11-27 follow-up: Clear Artwork Cache rebuilds the albums (NotifyMetadataChanged, on its
+    /// own task) while the heal is already writing the covers back. A cover written back before
+    /// that rebuild keeps the album's ArtworkPath the very same string, so a cover on screen
+    /// that the clear had reloaded as missing was never told the file was there again: the
+    /// binding re-sets an equal path, which is no change. Here the steps in that order.
+    /// </summary>
+    [AvaloniaFact]
+    public void CoverWrittenBackAtTheSamePath_AfterTheClearShowedItMissing_IsShownAgain()
+    {
+        var persistence = new PersistenceService(_root);
+        var albumId = Guid.NewGuid();
+        var path = persistence.GetArtworkPath(albumId);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var png = File.ReadAllBytes(WritePng("png-source.png"));
+        File.WriteAllBytes(path, png);
+
+        var image = new Noctis.Controls.CachedImage { Width = 64, Height = 64, DecodeWidth = 64, SourcePath = path };
+        var window = new Avalonia.Controls.Window { Width = 200, Height = 200, Content = image };
+        Action<string> written = ArtworkCache.FileWritten;
+        PersistenceService.ArtworkSaved += written; // what App.OnFrameworkInitializationCompleted wires
+        try
+        {
+            window.Show();
+            PumpUntil(() => image.Source is not null);
+            Assert.NotNull(image.Source);
+
+            // The clear: the file goes, the folder is forgotten, the control reloads and finds nothing.
+            File.Delete(path);
+            ArtworkCache.ForgetFolder(Path.GetDirectoryName(path)!);
+            PumpUntil(() => image.Source is null);
+            Assert.Null(image.Source);
+
+            // The heal writes the cover back before the albums are rebuilt; the rebuilt album
+            // hands the binding the same path.
+            persistence.SaveArtwork(albumId, png);
+            image.SourcePath = path;
+            PumpUntil(() => image.Source is not null);
+
+            Assert.NotNull(image.Source);
+        }
+        finally
+        {
+            PersistenceService.ArtworkSaved -= written;
+            window.Close();
+        }
+    }
+
+    private static void PumpUntil(Func<bool> done, double seconds = 60)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (!done() && sw.Elapsed < TimeSpan.FromSeconds(seconds))
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(10);
+        }
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    }
+
     /// <summary>Reset Everything deletes cache/ with the thumbnail folder in it, which only a
     /// launch created: every later thumbnail failed to save.</summary>
     [Fact]
@@ -257,5 +316,83 @@ public class ClearArtworkCacheLibraryTests : IDisposable
         Assert.Equal(TaggedArt, File.ReadAllBytes(taggedArt));
         Assert.False(File.Exists(plainArt));
         Assert.All(library.Tracks.Where(t => t.Album == "Plain Album"), t => Assert.Null(t.AlbumArtworkPath));
+    }
+
+    /// <summary>Deezer stand-in: every artist search finds one account whose photo downloads.</summary>
+    private sealed class PortraitDeezer : HttpMessageHandler
+    {
+        public int PhotoDownloads;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var url = request.RequestUri!.ToString();
+            if (url.StartsWith("https://api.deezer.com/search/artist", StringComparison.Ordinal))
+                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{ "data": [ { "id": 7, "name": "Nova", "nb_fan": 5, "picture_xl": "https://images.example/nova.jpg" } ] }""",
+                        System.Text.Encoding.UTF8, "application/json")
+                });
+            if (request.RequestUri.Host == "images.example")
+            {
+                Interlocked.Increment(ref PhotoDownloads);
+                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new ByteArrayContent(PortraitBytes) { Headers = { ContentType = new("image/jpeg") } }
+                });
+            }
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
+        }
+    }
+
+    // JPEG magic (the download's image check), and over the 5 KB placeholder purge.
+    private static readonly byte[] PortraitBytes =
+        new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }.Concat(Enumerable.Repeat((byte)0x42, 8000)).ToArray();
+
+    private static void PumpUntil(Func<bool> done, double seconds = 60)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (!done() && sw.Elapsed < TimeSpan.FromSeconds(seconds))
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(10);
+        }
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public async Task Clear_WithAnArtistPageOpen_ThePageFetchesItsPortraitAgain()
+    {
+        // 11-27: Settings opens over the page. With an artist page behind it, Clear Artwork
+        // Cache left the hero on the placeholder until the page was closed and opened again:
+        // the page held the deleted file's path and nothing told it to look the photo up again.
+        var persistence = new PersistenceService(_root);
+        var handler = new PortraitDeezer();
+        var images = new ArtistImageService(new HttpClient(handler), persistence);
+        await images.PlaceholderPurge;
+        var portrait = images.GetCachedImagePath(LibraryService.ComputeArtistId("Nova"));
+        File.WriteAllBytes(portrait, PortraitBytes);
+
+        var lib = new FakeLibraryService();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, new TestPersistenceService(), new FakeAnimatedCoverService());
+        var page = new ArtistDetailViewModel("Nova", lib, player, images: images);
+        Assert.Equal(portrait, page.ImagePath);
+
+        var shown = new List<string?>();
+        page.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ArtistDetailViewModel.ImagePath)) shown.Add(page.ImagePath);
+        };
+        var settings = new SettingsViewModel(persistence, lib, new NoOpPlayHistoryService()) { ArtistImagesForClear = images };
+        await settings.LoadAsync();
+        await settings.ClearArtworkCacheAsync();
+        Assert.False(File.Exists(portrait));
+
+        PumpUntil(() => File.Exists(portrait) && shown.LastOrDefault() == portrait);
+
+        Assert.True(File.Exists(portrait), "the open artist page never fetched its photo again");
+        Assert.Equal(1, handler.PhotoDownloads);
+        // Bounced through null: the image control reloads the same path only on a change.
+        Assert.Equal(new string?[] { null, portrait }, shown);
+        page.Dispose();
     }
 }

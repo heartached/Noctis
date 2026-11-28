@@ -2184,6 +2184,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Sidebar.RemoveFolderKeepPlaylists" xml:space="preserve"><value>Удалить папку (оставить плейлисты)</value><comment>Header in SidebarView.axaml</comment></data>
   <data name="Sidebar.BackTip" xml:space="preserve"><value>Назад</value><comment>ToolTip.Tip in SidebarView.axaml</comment></data>
   <data name="Sidebar.SearchCtrlFTip" xml:space="preserve"><value>Поиск (Ctrl+F)</value><comment>ToolTip.Tip in SidebarView.axaml</comment></data>
+  <data name="Sidebar.GripTip" xml:space="preserve"><value>Нажмите, чтобы свернуть или развернуть (Ctrl+B), перетащите, чтобы изменить ширину</value><comment>ToolTip.Tip in MainWindow.axaml (sidebar edge)</comment></data>
   <data name="Sidebar.Search" xml:space="preserve"><value>Поиск</value><comment>Text in SidebarView.axaml</comment></data>
   <data name="Sidebar.SearchSyntaxTip" xml:space="preserve"><value>Слова ищутся в любом поле: «radiohead ok computer», «rock 1994».
 Уточните слово тегом: artist:madonna remix
@@ -2586,6 +2587,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Plugins.Detail.Enabled" xml:space="preserve"><value>Включён</value></data>
   <data name="Plugins.Detail.EnableLine" xml:space="preserve"><value>Выключите, чтобы остановить плагин, не удаляя его.</value></data>
   <data name="Plugins.Detail.RestrictedLine" xml:space="preserve"><value>Включите плагины сообщества, чтобы им пользоваться.</value></data>
+  <data name="Plugins.Detail.LocalCopyRestrictedLine" xml:space="preserve"><value>Эта копия не проверена, поэтому она выключена, пока выключены плагины сообщества. Чтобы пользоваться ею, замените её официальной.</value></data>
   <data name="Plugins.Detail.Files" xml:space="preserve"><value>Файлы плагина</value></data>
   <data name="Plugins.Detail.FilesLine" xml:space="preserve"><value>При удалении его настройки и данные сохраняются, если вы не выберете иное.</value></data>
   <data name="Plugins.Detail.More" xml:space="preserve"><value>Ещё</value></data>
@@ -3630,6 +3632,14 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Mobile.AnimatedCovers.Off" xml:space="preserve"><value>Выкл.</value></data>
   <data name="Mobile.AnimatedCovers.WifiOnly" xml:space="preserve"><value>Только Wi-Fi</value></data>
   <data name="Mobile.AnimatedCovers.Always" xml:space="preserve"><value>Всегда</value></data>
+  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>Играет на экране «Сейчас играет» в стиле «Обложка». Берётся из cover.mp4 или cover.webm в папке альбома, из видео, выбранного в меню ⋯ альбома, или с компьютера.</value></data>
+  <data name="Mobile.ChooseAnimatedCover" xml:space="preserve"><value>Выбрать анимированную обложку…</value></data>
+  <data name="Mobile.RemoveAnimatedCover" xml:space="preserve"><value>Удалить анимированную обложку</value></data>
+  <data name="Mobile.AnimatedCoverSet" xml:space="preserve"><value>Анимированная обложка задана. Она играет на экране «Сейчас играет».</value></data>
+  <data name="Mobile.AnimatedCoverSetButOff" xml:space="preserve"><value>Анимированная обложка задана. Включите «Анимированные обложки» в настройках, чтобы её видеть.</value></data>
+  <data name="Mobile.AnimatedCoverNotVideo" xml:space="preserve"><value>Этот файл не является видео MP4 или WebM.</value></data>
+  <data name="Mobile.AnimatedCoverTooBig" xml:space="preserve"><value>Это видео больше 200 МБ.</value></data>
+  <data name="Mobile.AnimatedCoverFailed" xml:space="preserve"><value>Не удалось сохранить видео.</value></data>
   <data name="Mobile.Settings.NowPlayingBrightness" xml:space="preserve"><value>Фон плеера</value></data>
   <data name="Mobile.Settings.NowPlayingBrightnessName" xml:space="preserve"><value>Яркость фона плеера</value></data>
   <data name="Mobile.Settings.NowPlayingBrightnessHint" xml:space="preserve"><value>Темнее или светлее цвета за экраном воспроизведения</value></data>
@@ -3758,6 +3768,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Mobile.Artist.MostPlayed" xml:space="preserve"><value>ЧАЩЕ ВСЕГО</value></data>
   <data name="Mobile.Artist.LatestEp" xml:space="preserve"><value>НОВЫЙ EP</value></data>
   <data name="Mobile.Artist.LatestSingle" xml:space="preserve"><value>НОВЫЙ СИНГЛ</value></data>
+  <data name="Mobile.Artist.Biography" xml:space="preserve"><value>Биография</value></data>
   <data name="Mobile.Player.UnreachableSkipping" xml:space="preserve"><value>Нет связи с компьютером. Играют скачанные песни.</value></data>
   <data name="Mobile.Player.UnreachableStopped" xml:space="preserve"><value>Нет связи с компьютером. Откройте на нём Noctis или слушайте скачанные песни.</value></data>
   <data name="Mobile.Player.TooManyErrors" xml:space="preserve"><value>Несколько песен подряд не удалось воспроизвести, поэтому воспроизведение остановлено.</value></data>
@@ -4062,6 +4073,11 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Mobile.Settings.SongRows.Ratings" xml:space="preserve"><value>Оценки</value></data>
   <data name="Mobile.Settings.SongRows.Favorites" xml:space="preserve"><value>Избранное</value></data>
   <data name="Mobile.Settings.SongRowsHint" xml:space="preserve"><value>Звёзды или сердце в конце каждой строки песни</value></data>
+  <data name="Mobile.Settings.ScanSchedule" xml:space="preserve"><value>Сканирование медиатеки</value><comment>Settings › Library row: when a start of the app rescans the folders</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.EveryStart" xml:space="preserve"><value>При каждом запуске</value><comment>Scan Library choice: a scan at each start</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.Daily" xml:space="preserve"><value>Ежедневно</value><comment>Scan Library choice: at the first start of a day</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.Weekly" xml:space="preserve"><value>Еженедельно</value><comment>Scan Library choice: at a start 7+ days after the last scan</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.Manual" xml:space="preserve"><value>Только вручную</value><comment>Scan Library choice: only with Rescan Library</comment></data>
   <data name="Mobile.Rate" xml:space="preserve"><value>Оценить</value></data>
   <data name="Mobile.RateStars" xml:space="preserve"><value>Оценка {0} из 5</value></data>
   <data name="Mobile.ClearRating" xml:space="preserve"><value>Сбросить оценку</value></data>
@@ -4441,11 +4457,15 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="GroupAlbums.Title" xml:space="preserve"><value>Объединить в один альбом</value><comment>Dialog title</comment></data>
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>Альбом</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>Исполнитель альбома</value><comment>Field label</comment></data>
-  <data name="GroupAlbums.Hint" xml:space="preserve"><value>Альбомов: {0}, песен: {1}. Сохраняется в теги «Альбом» и «Исполнитель альбома» файлов.</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.Hint" xml:space="preserve"><value>Альбомов: {0}, песен: {1} — они станут одним альбомом. Теги «Альбом» и «Исполнитель альбома» в файлах изменятся. Отменить это можно пунктом «Отменить объединение» в меню альбома.</value><comment>{0} album count, {1} song count</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>Объединить</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>Других альбомов с таким названием нет. В сетке альбомов выделите нужные альбомы щелчком с Ctrl, затем щёлкните правой кнопкой по одному из них.</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.SelectHintMac" xml:space="preserve"><value>Других альбомов с таким названием нет. В сетке альбомов выделите нужные альбомы щелчком с ⌘, затем щёлкните правой кнопкой по одному из них.</value><comment>GroupAlbums.SelectHint on macOS, where Ctrl-click is a right-click and ⌘-click adds to the selection</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>Объединено в Noctis, но не удалось сохранить файлов: {0} (только для чтения или открыты в другом приложении). Если такой файл изменится, при следующем сканировании он вернётся в прежний альбом.</value><comment>{0} file count; list of file names follows</comment></data>
+  <data name="GroupAlbums.Undo" xml:space="preserve"><value>Отменить объединение</value><comment>Album menu row and dialog title: puts back what Group into One Album / Move to Album changed</comment></data>
+  <data name="GroupAlbums.UndoConfirm" xml:space="preserve"><value>Песен: {0}. Они вернутся в альбомы, в которых были до объединения, а их файлам вернутся прежние теги:</value><comment>{0} song count; a list of 'Album — Album Artist' lines follows</comment></data>
+  <data name="GroupAlbums.UndoButton" xml:space="preserve"><value>Вернуть</value><comment>Confirm button of the Undo Grouping dialog</comment></data>
+  <data name="GroupAlbums.UndoNotWritten" xml:space="preserve"><value>Отменено в Noctis, но не удалось сохранить файлов: {0} (только для чтения или открыты в другом приложении). Noctis попробует снова при следующем запуске.</value><comment>{0} file count; list of file names follows</comment></data>
   <!-- LyricShareDialog Lyrics Page -->
   <data name="LyricShare.LyricsPage" xml:space="preserve"><value>Lyrics Page</value><comment>Share style option</comment></data>
   <data name="LyricShare.LyricsPageTip" xml:space="preserve"><value>Full-screen moving lyrics, like the lyrics page</value></data>
@@ -4632,4 +4652,5 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>Видео исполнителей</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>Воспроизводит видео исполнителя из Apple Music за его страницей, если оно есть. Ищет каждого исполнителя, которого вы открываете.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Удалить видео исполнителя</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Загрузка видео…</value><comment>Text in ArtistDetailView.axaml</comment></data>
 </root>

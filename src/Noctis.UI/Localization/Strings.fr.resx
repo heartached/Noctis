@@ -2177,6 +2177,7 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
   <data name="Sidebar.RemoveFolderKeepPlaylists" xml:space="preserve"><value>Retirer le dossier (garder les playlists)</value><comment>Header in SidebarView.axaml</comment></data>
   <data name="Sidebar.BackTip" xml:space="preserve"><value>Retour</value><comment>ToolTip.Tip in SidebarView.axaml</comment></data>
   <data name="Sidebar.SearchCtrlFTip" xml:space="preserve"><value>Rechercher (Ctrl+F)</value><comment>ToolTip.Tip in SidebarView.axaml</comment></data>
+  <data name="Sidebar.GripTip" xml:space="preserve"><value>Cliquez pour réduire ou développer (Ctrl+B), faites glisser pour redimensionner</value><comment>ToolTip.Tip in MainWindow.axaml (sidebar edge)</comment></data>
   <data name="Sidebar.Search" xml:space="preserve"><value>Rechercher</value><comment>Text in SidebarView.axaml</comment></data>
   <data name="Sidebar.SearchSyntaxTip" xml:space="preserve"><value>Les mots peuvent correspondre à n'importe quel champ : "radiohead ok computer", "rock 1994".
 Limitez un mot avec un tag : artist:madonna remix
@@ -2579,6 +2580,7 @@ Années : year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar s
   <data name="Plugins.Detail.Enabled" xml:space="preserve"><value>Activée</value></data>
   <data name="Plugins.Detail.EnableLine" xml:space="preserve"><value>Désactivez-la pour arrêter l'extension sans la supprimer.</value></data>
   <data name="Plugins.Detail.RestrictedLine" xml:space="preserve"><value>Activez les extensions de la communauté pour l'utiliser.</value></data>
+  <data name="Plugins.Detail.LocalCopyRestrictedLine" xml:space="preserve"><value>Cette copie n'est pas vérifiée : elle reste désactivée tant que les extensions de la communauté le sont. Remplacez-la par l'officielle pour l'utiliser.</value></data>
   <data name="Plugins.Detail.Files" xml:space="preserve"><value>Fichiers de l'extension</value></data>
   <data name="Plugins.Detail.FilesLine" xml:space="preserve"><value>La désinstaller conserve ses paramètres et données, sauf si vous choisissez autrement.</value></data>
   <data name="Plugins.Detail.More" xml:space="preserve"><value>Plus</value></data>
@@ -3621,6 +3623,14 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Mobile.AnimatedCovers.Off" xml:space="preserve"><value>Désactivé</value><comment>Animated Covers choice: never, the still cover only</comment></data>
   <data name="Mobile.AnimatedCovers.WifiOnly" xml:space="preserve"><value>Wi-Fi uniquement</value><comment>Animated Covers choice: the computer's loops download on Wi-Fi only</comment></data>
   <data name="Mobile.AnimatedCovers.Always" xml:space="preserve"><value>Toujours</value><comment>Animated Covers choice: the computer's loops download on mobile data too</comment></data>
+  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>S’affiche dans À l’écoute avec le style Pochette. Vient de cover.mp4 ou cover.webm dans le dossier de l’album, d’une vidéo choisie dans le menu ⋯ de l’album ou de votre ordinateur.</value><comment>Subtitle under Settings &gt; Animated Covers: where the loops show and where they come from. Keep cover.mp4 / cover.webm as file names</comment></data>
+  <data name="Mobile.ChooseAnimatedCover" xml:space="preserve"><value>Choisir une pochette animée…</value><comment>Album menu action: pick a video on the phone as the album's animated cover</comment></data>
+  <data name="Mobile.RemoveAnimatedCover" xml:space="preserve"><value>Retirer la pochette animée</value><comment>Album menu action: forget the video chosen as the album's animated cover</comment></data>
+  <data name="Mobile.AnimatedCoverSet" xml:space="preserve"><value>Pochette animée définie. Elle s’affiche dans À l’écoute.</value><comment>Notice after choosing an album's animated cover</comment></data>
+  <data name="Mobile.AnimatedCoverSetButOff" xml:space="preserve"><value>Pochette animée définie. Activez Pochettes animées dans les Paramètres pour la voir.</value><comment>Notice after choosing an album's animated cover while Settings &gt; Animated Covers is Off</comment></data>
+  <data name="Mobile.AnimatedCoverNotVideo" xml:space="preserve"><value>Ce fichier n’est pas une vidéo MP4 ou WebM.</value><comment>Notice: the picked file is not a video Noctis can use as an animated cover</comment></data>
+  <data name="Mobile.AnimatedCoverTooBig" xml:space="preserve"><value>Cette vidéo dépasse 200 Mo.</value><comment>Notice: the picked video is larger than the 200 MB limit</comment></data>
+  <data name="Mobile.AnimatedCoverFailed" xml:space="preserve"><value>La vidéo n’a pas pu être enregistrée.</value><comment>Notice: the picked video could not be copied into the app</comment></data>
   <data name="Mobile.Settings.NowPlayingBrightness" xml:space="preserve"><value>Fond de la lecture en cours</value><comment>Settings row: a slider for how dark or bright the Now Playing background is</comment></data>
   <data name="Mobile.Settings.NowPlayingBrightnessName" xml:space="preserve"><value>Luminosité du fond de la lecture en cours</value><comment>Screen reader name of the slider</comment></data>
   <data name="Mobile.Settings.NowPlayingBrightnessHint" xml:space="preserve"><value>Couleurs plus sombres ou plus claires derrière À l’écoute</value><comment>Footnote under the slider</comment></data>
@@ -3749,6 +3759,7 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Mobile.Artist.MostPlayed" xml:space="preserve"><value>LE PLUS ÉCOUTÉ</value><comment>Artist page card kicker</comment></data>
   <data name="Mobile.Artist.LatestEp" xml:space="preserve"><value>DERNIER EP</value><comment>Artist page card kicker</comment></data>
   <data name="Mobile.Artist.LatestSingle" xml:space="preserve"><value>DERNIER SINGLE</value><comment>Artist page card kicker</comment></data>
+  <data name="Mobile.Artist.Biography" xml:space="preserve"><value>Biographie</value><comment>Artist page: the biography sheet's line under the artist's name</comment></data>
   <data name="Mobile.Player.UnreachableSkipping" xml:space="preserve"><value>Impossible de joindre votre ordinateur. Lecture de vos morceaux téléchargés.</value><comment>Player banner</comment></data>
   <data name="Mobile.Player.UnreachableStopped" xml:space="preserve"><value>Impossible de joindre votre ordinateur. Ouvrez-y Noctis, ou écoutez les morceaux téléchargés.</value><comment>Player banner</comment></data>
   <data name="Mobile.Player.TooManyErrors" xml:space="preserve"><value>Plusieurs morceaux d’affilée n’ont pas pu être lus, la lecture s’est donc arrêtée.</value><comment>Player banner</comment></data>
@@ -4053,6 +4064,11 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Mobile.Settings.SongRows.Ratings" xml:space="preserve"><value>Notes</value><comment>Show in Song Rows choice: star ratings</comment></data>
   <data name="Mobile.Settings.SongRows.Favorites" xml:space="preserve"><value>Favoris</value><comment>Show in Song Rows choice: a heart on favorites</comment></data>
   <data name="Mobile.Settings.SongRowsHint" xml:space="preserve"><value>Étoiles ou cœur au bout de chaque ligne de titre</value><comment>Library group footnote</comment></data>
+  <data name="Mobile.Settings.ScanSchedule" xml:space="preserve"><value>Analyser la bibliothèque</value><comment>Settings › Library row: when a start of the app rescans the folders</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.EveryStart" xml:space="preserve"><value>À chaque démarrage</value><comment>Scan Library choice: a scan at each start</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.Daily" xml:space="preserve"><value>Tous les jours</value><comment>Scan Library choice: at the first start of a day</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.Weekly" xml:space="preserve"><value>Toutes les semaines</value><comment>Scan Library choice: at a start 7+ days after the last scan</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.Manual" xml:space="preserve"><value>Manuellement uniquement</value><comment>Scan Library choice: only with Rescan Library</comment></data>
   <data name="Mobile.Rate" xml:space="preserve"><value>Noter</value><comment>Song menu row: set the star rating</comment></data>
   <data name="Mobile.RateStars" xml:space="preserve"><value>Noter {0} sur 5</value><comment>Screen reader for a star in the song menu. {0} = 1-5</comment></data>
   <data name="Mobile.ClearRating" xml:space="preserve"><value>Effacer la note</value><comment>Song menu: remove the rating</comment></data>
@@ -4432,10 +4448,14 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="GroupAlbums.Title" xml:space="preserve"><value>Regrouper en un seul album</value><comment>Dialog title</comment></data>
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>Album</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>Artiste de l'album</value><comment>Field label</comment></data>
-  <data name="GroupAlbums.Hint" xml:space="preserve"><value>{0} albums, {1} titres. Enregistré dans les tags Album et Artiste de l'album des fichiers.</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.Hint" xml:space="preserve"><value>{0} albums, {1} titres deviennent un seul album. Les tags Album et Artiste de l'album des fichiers sont modifiés. Pour revenir en arrière, utilisez « Annuler le regroupement » dans le menu de l'album.</value><comment>{0} album count, {1} song count</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>Regrouper</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>Aucun autre album ne porte ce nom. Faites Ctrl+clic sur les albums qui vont ensemble dans la grille Albums, puis faites un clic droit sur l'un d'eux.</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>Regroupés dans Noctis, mais certains fichiers ({0}) n'ont pas pu être enregistrés (en lecture seule ou ouverts dans une autre application). Si un tel fichier change, il retourne dans son ancien album à la prochaine analyse.</value><comment>{0} file count; list of file names follows</comment></data>
+  <data name="GroupAlbums.Undo" xml:space="preserve"><value>Annuler le regroupement</value><comment>Album menu row and dialog title: puts back what Group into One Album / Move to Album changed</comment></data>
+  <data name="GroupAlbums.UndoConfirm" xml:space="preserve"><value>{0} titre retourne dans l’album où il était avant le regroupement, et son fichier retrouve ses anciens tags :|{0} titres retournent dans les albums où ils étaient avant le regroupement, et leurs fichiers retrouvent leurs anciens tags :</value><comment>{0} song count; a list of 'Album — Album Artist' lines follows</comment></data>
+  <data name="GroupAlbums.UndoButton" xml:space="preserve"><value>Dégrouper</value><comment>Confirm button of the Undo Grouping dialog</comment></data>
+  <data name="GroupAlbums.UndoNotWritten" xml:space="preserve"><value>Annulé dans Noctis, mais certains fichiers ({0}) n'ont pas pu être enregistrés (en lecture seule ou ouverts dans une autre application). Noctis réessaiera à son prochain démarrage.</value><comment>{0} file count; list of file names follows</comment></data>
   <!-- LyricShareDialog Lyrics Page -->
   <data name="LyricShare.LyricsPage" xml:space="preserve"><value>Page des paroles</value><comment>Share style option</comment></data>
   <data name="LyricShare.LyricsPageTip" xml:space="preserve"><value>Paroles animées en plein écran, comme sur la page des paroles</value></data>
@@ -4632,4 +4652,5 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>Vidéos d'artistes</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>Lit la vidéo Apple Music d'un artiste derrière sa page lorsqu'elle existe. Recherche chaque artiste que vous ouvrez.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Supprimer la vidéo de l'artiste</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Chargement de la vidéo…</value><comment>Text in ArtistDetailView.axaml</comment></data>
 </root>

@@ -37,6 +37,15 @@ public class AppSettings : IJsonOnDeserializing
     /// takes every song Android's media index knows (MediaStore), besides the folders.</summary>
     public bool PhoneAllMusic { get; set; }
 
+    /// <summary>Phone, Settings › Library › Scan Library: how often a start rescans while
+    /// <see cref="ScanOnStartup"/> is on, "" (every start, the default), "Daily" or "Weekly"
+    /// (Mobile ScanSchedules). ScanOnStartup off is Manual Only.</summary>
+    public string PhoneScanSchedule { get; set; } = "";
+
+    /// <summary>Phone: when the last library scan finished (UTC), started or asked for; Daily and
+    /// Weekly count from it, Settings › Rescan Library shows it.</summary>
+    public DateTime? PhoneLastScanUtc { get; set; }
+
     /// <summary>GitHub #71: whether files/folders dropped onto Noctis are moved into the
     /// managed "Noctis Imports" folder and added to the library (true, the original
     /// behaviour) or played/queued from where they are without touching the library.
@@ -124,9 +133,12 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>Plugin id → setting key → value (invariant text) for settings declared in plugin.json.</summary>
     public Dictionary<string, Dictionary<string, string>> PluginSettingValues { get; set; } = new();
 
-    /// <summary>Plugin id → "version|sha256" of an installed copy whose zip matched its official
-    /// listing (plugins/index.json, author Noctis) at install time. Only these show the verified
-    /// mark in Settings → Plugins; written by the plugin host on install, dropped on remove.</summary>
+    /// <summary>Plugin id → "version|zip sha256|payload hash" of an installed copy whose zip matched
+    /// its official listing (plugins/index.json, author Noctis) at install time; the payload hash is
+    /// of the files installed (PluginPayloadHash), checked at every load. A fourth part "pinned"
+    /// marks a payload hash taken at first load from a record written by 1.7.3 or older, until the
+    /// listed zip confirms it. Only these show the verified mark in Settings → Plugins; written by
+    /// the plugin host on install, dropped on remove.</summary>
     public Dictionary<string, string> VerifiedOfficialPlugins { get; set; } = new();
 
     /// <summary>
@@ -1127,6 +1139,10 @@ public class AppSettings : IJsonOnDeserializing
     /// Off by default to preserve the compact icon rail.</summary>
     public bool SidebarAlwaysExpanded { get; set; } = false;
 
+    /// <summary>Width of the expanded sidebar in DIPs (Discord 11-27): its right edge drags.
+    /// See <see cref="SidebarWidthMetrics"/> for the range.</summary>
+    public double SidebarExpandedWidth { get; set; } = SidebarWidthMetrics.Default;
+
     /// <summary>GitHub #233: the sidebar is hidden entirely (the page takes the full width) and
     /// slides in over the page while the pointer is at the left window edge or on it. Off by
     /// default. Settings greys it out while <see cref="SidebarAlwaysExpanded"/> is on, and
@@ -1792,6 +1808,7 @@ public class AppSettings : IJsonOnDeserializing
         if (PlaybackBarWidth == 626) PlaybackBarWidth = 536;
         PlaybackBarSkipSeconds = PlaybackBarSkipSeconds is 10 or 15 or 30 ? PlaybackBarSkipSeconds : 15;
         QueuePanelWidth = QueuePanelMetrics.Clamp(QueuePanelWidth);
+        SidebarExpandedWidth = SidebarWidthMetrics.Clamp(SidebarExpandedWidth);
     }
 
     /// <summary>

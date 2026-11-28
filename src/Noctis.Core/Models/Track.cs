@@ -209,6 +209,25 @@ public partial class Track : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool AlbumGroupingUnwritten { get; set; }
 
+    /// <summary>
+    /// Undo Grouping (Discord 11-27): what this song had before "Group into One Album" or "Move to
+    /// Album" changed it (<see cref="AlbumGroupUndo"/>). Null when no grouping changed it, or when
+    /// the song was edited since (see <see cref="Services.AlbumUndo"/>). Not written while null, so
+    /// old library files load as they are.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AlbumGroupUndo? GroupUndo { get; set; }
+
+    /// <summary>
+    /// The Group into One Album / Move to Album / Undo Grouping write this song's file has not
+    /// taken yet (it was read-only or held open; <see cref="AlbumGroupingUnwritten"/> is set too).
+    /// The next pass writes exactly it, then clears both; so does any other save of the file
+    /// before then, which writes it first (<see cref="Services.PendingAlbumWrites"/>). Null when
+    /// nothing is pending.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Services.AlbumFileWrite? PendingAlbumWrite { get; set; }
+
     /// <summary>File size in bytes, used for change detection during rescan.</summary>
     public long FileSize { get; set; }
 

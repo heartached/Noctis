@@ -2598,6 +2598,9 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private double _albumTileTargetSize = 220;
     [ObservableProperty] private bool _sidebarHoverExpand = true;
     [ObservableProperty] private bool _sidebarAlwaysExpanded = false;
+    /// <summary>Discord 11-27: the expanded sidebar's width, set by dragging its right edge
+    /// (SidebarResizeGrip) through <see cref="SetSidebarExpandedWidth"/>.</summary>
+    [ObservableProperty] private double _sidebarExpandedWidth = SidebarWidthMetrics.Default;
     /// <summary>GitHub #233: hide the sidebar until the pointer reaches the left window edge
     /// (MainWindow.UpdateSidebarHidden, SidebarEdgePeek).</summary>
     [ObservableProperty] private bool _sidebarAutoHide;
@@ -4050,6 +4053,7 @@ public partial class SettingsViewModel : ViewModelBase
                 Helpers.AlbumGridMetrics.MinTargetSize, Helpers.AlbumGridMetrics.MaxTargetSize);
             SidebarHoverExpand = _settings.SidebarHoverExpand;
             SidebarAlwaysExpanded = _settings.SidebarAlwaysExpanded;
+            SidebarExpandedWidth = SidebarWidthMetrics.Clamp(_settings.SidebarExpandedWidth);
             SidebarAutoHide = _settings.SidebarAutoHide;
             NewPlaylistsAtTop = _settings.NewPlaylistsAtTop;
             RemoveEmptyPlaylistFolders = _settings.RemoveEmptyPlaylistFolders;
@@ -4290,8 +4294,16 @@ public partial class SettingsViewModel : ViewModelBase
             var saveStart = Stopwatch.GetTimestamp();
             var onDisk = await MergeExternalSettingChangesAsync();
             SyncToSettings();
+            // The file work runs on the thread pool (Task.Run). Awaited from here, the
+            // persistence calls continued on the UI thread: the parse, DPAPI, backup copy,
+            // ACL and serialize all ran there — 108 ms for a cold save, 12 ms warm, measured
+            // (MiniPlayerUnifiedControlsTests), and the owner's log showed a 274 ms stall
+            // right after picking a mini player design (that pick saves at once).
             if (onDisk is null)
             {
+                // No file to merge with (a first save, or an unreadable file): the whole live
+                // object is written, so it is serialized here on the UI thread, where nothing
+                // else can change it meanwhile. Rare, unlike the update below.
                 await _persistence.SaveSettingsAsync(_settings);
             }
             else
@@ -4302,10 +4314,13 @@ public partial class SettingsViewModel : ViewModelBase
                 // against that read (taken here, on the UI thread), onto the file as it is under
                 // the gate.
                 var changes = ChangesSinceMerge(onDisk);
-                await _persistence.UpdateSettingsAsync(current =>
+                // The file work (load under the gate, settings.json.bak copy, computers.json
+                // write, DPAPI, serialize) on the thread pool: with the gate free it all ran
+                // synchronously on the UI thread up to the final write.
+                await Task.Run(() => _persistence.UpdateSettingsAsync(current =>
                 {
                     foreach (var (prop, value) in changes) prop.SetValue(current, value);
-                });
+                }));
             }
             UiStallWatchdog.ReportIfSlow("SettingsSave", saveStart);
         }
@@ -4384,7 +4399,11 @@ public partial class SettingsViewModel : ViewModelBase
     {
         try
         {
-            var onDisk = await _persistence.LoadSettingsAsync();
+            // On the thread pool: the load deserializes settings.json, reads computers.json and
+            // DPAPI-decrypts the sign-ins, and its continuations used to come back here on the UI
+            // thread (11-27 log: Slow.SettingsSave ms=289 next to a UI.Stall of 274 ms after a
+            // mini player menu click). The merge below stays on the caller, where _settings lives.
+            var onDisk = await Task.Run(() => _persistence.LoadSettingsAsync());
             if (onDisk == null) return null;
 
             foreach (var prop in MergedSettingsProperties)
@@ -4673,6 +4692,7 @@ public partial class SettingsViewModel : ViewModelBase
             Helpers.AlbumGridMetrics.MinTargetSize, Helpers.AlbumGridMetrics.MaxTargetSize);
         _settings.SidebarHoverExpand = SidebarHoverExpand;
         _settings.SidebarAlwaysExpanded = SidebarAlwaysExpanded;
+        _settings.SidebarExpandedWidth = SidebarWidthMetrics.Clamp(SidebarExpandedWidth);
         _settings.SidebarAutoHide = SidebarAutoHide;
         _settings.NewPlaylistsAtTop = NewPlaylistsAtTop;
         _settings.RemoveEmptyPlaylistFolders = RemoveEmptyPlaylistFolders;
@@ -5798,6 +5818,21 @@ public partial class SettingsViewModel : ViewModelBase
         if (SidebarAutoHide || SidebarAlwaysExpanded == pinned) return false;
         SidebarAlwaysExpanded = pinned;
         return true;
+    }
+
+    /// <summary>Persists a finished drag of the sidebar's edge (Discord 11-27). MainWindow
+    /// lays the sidebar out at the new width.</summary>
+    public void SetSidebarExpandedWidth(double width) => SidebarExpandedWidth = SidebarWidthMetrics.Clamp(width);
+
+    partial void OnSidebarExpandedWidthChanged(double value)
+    {
+        var clamped = SidebarWidthMetrics.Clamp(value);
+        if (clamped != value)
+        {
+            SidebarExpandedWidth = clamped;
+            return;
+        }
+        if (_settingsLoaded && !_suspendSettingPersistence) QueueSettingsSave();
     }
 
     partial void OnSidebarAlwaysExpandedChanged(bool value)
@@ -9434,6 +9469,7 @@ public partial class SettingsViewModel : ViewModelBase
             MiniPlayerAlbumMarqueeEnabled = true;
             SidebarHoverExpand = defaultSettings.SidebarHoverExpand;
             SidebarAlwaysExpanded = defaultSettings.SidebarAlwaysExpanded;
+            SidebarExpandedWidth = defaultSettings.SidebarExpandedWidth;
             SidebarAutoHide = defaultSettings.SidebarAutoHide;
             NewPlaylistsAtTop = defaultSettings.NewPlaylistsAtTop;
             RemoveEmptyPlaylistFolders = defaultSettings.RemoveEmptyPlaylistFolders;

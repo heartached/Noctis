@@ -65,6 +65,7 @@ public class KaraokeRestingWords : Control
     private object? _measuredKey;                       // what _cellSizes were measured with
     private Rect[] _cells = Array.Empty<Rect>();       // arranged cell slots
     private double[] _scales = Array.Empty<double>();  // DownOnly Viewbox scale per cell
+    private double[] _glyphs = Array.Empty<double>();  // the trimmed word's width (what is drawn)
     private TextLayout?[] _layouts = Array.Empty<TextLayout?>();
     private IBrush? _layoutBrush;
 
@@ -118,8 +119,10 @@ public class KaraokeRestingWords : Control
             _cellSizes = new Size[count];
             _cells = new Rect[count];
             _scales = new double[count];
+            _glyphs = new double[count];
             _layouts = new TextLayout?[count];
         }
+        var typeface = new Typeface(_measurer.FontFamily, _measurer.FontStyle, _measurer.FontWeight, _measurer.FontStretch);
         // The template's Viewbox measures its word with no constraint.
         for (int i = 0; i < count; i++)
         {
@@ -128,6 +131,11 @@ public class KaraokeRestingWords : Control
             _measurer.Padding = WordOverflowPaddingConverter.PaddingFor(w);
             _measurer.Measure(Size.Infinity);
             _cellSizes[i] = _measurer.DesiredSize;
+            // What KaraokeWordText draws, measured as it measures it (its _glyphWidth): the trimmed
+            // word. The same number, so the two place a row's words on the same pixels.
+            var trimmed = (w.Text ?? string.Empty).TrimEnd();
+            using (var glyphs = new TextLayout(trimmed, typeface, _measurer.FontSize, Brushes.White, flowDirection: KaraokeWordText.ParagraphOf(trimmed)))
+                _glyphs[i] = glyphs.WidthIncludingTrailingWhitespace;
         }
         _measurer.Text = string.Empty;
         _measurer.Padding = default;
@@ -218,27 +226,51 @@ public class KaraokeRestingWords : Control
 
     private void ArrangeLine(int start, int end, double v, double lineV, double available)
     {
-        double u = 0;
-        if (ItemsAlignment != WrapPanelItemsAlignment.Start)
-        {
-            double total = 0;
-            for (int i = start; i < end; i++) total += Cell(_cellSizes[i], available).Size.Width;
-            u = ItemsAlignment == WrapPanelItemsAlignment.Center ? (available - total) / 2 : available - total;
-        }
-        // Arrange puts each cell on the pixel grid (a centred row can start mid-pixel).
-        var dpi = UseLayoutRounding ? LayoutHelper.GetLayoutScale(this) : 0;
-        var rtl = RightToLeft;
+        // Placed by the rule the live word layer places its rows by (LyricRowPlacement).
+        var n = end - start;
+        if (n <= 0) return;   // a word wider than the row breaks before itself: an empty row
+        Span<double> buffer = n <= 64 ? stackalloc double[n * 2] : new double[n * 2];
+        var widths = buffer[..n];
+        var xs = buffer[n..];
         for (int i = start; i < end; i++)
         {
             var (size, scale) = Cell(_cellSizes[i], available);
-            var x = rtl ? available - u - size.Width : u;
-            _cells[i] = dpi > 0
-                ? new Rect(LayoutHelper.RoundLayoutValue(x, dpi), LayoutHelper.RoundLayoutValue(v, dpi), size.Width, lineV)
-                : new Rect(x, v, size.Width, lineV);
+            widths[i - start] = size.Width;
             _scales[i] = scale;
-            u += size.Width;
         }
+        var (firstLeft, firstRight) = GlyphsIn(start);
+        var (lastLeft, lastRight) = GlyphsIn(end - 1);
+        // Arrange puts each cell on the pixel grid (a centred row can start mid-pixel).
+        var dpi = UseLayoutRounding ? LayoutHelper.GetLayoutScale(this) : 0;
+        LyricRowPlacement.Place(widths, firstLeft, firstRight, lastLeft, lastRight, available, ItemsAlignment, RightToLeft, dpi, xs);
+        var y = dpi > 0 ? LayoutHelper.RoundLayoutValue(v, dpi) : v;
+        for (int i = start; i < end; i++)
+            _cells[i] = new Rect(xs[i - start], y, widths[i - start], lineV);
     }
+
+    /// <summary>Where word <paramref name="i"/>'s glyphs start and end inside its cell, scaled as
+    /// the cell is (KaraokeWordText.GlyphSpan).</summary>
+    private (double Left, double Right) GlyphsIn(int i)
+    {
+        var left = GlyphOffset(i, WordOverflowPaddingConverter.PaddingFor(Words![i])) * _scales[i];
+        return (left, left + _glyphs[i] * _scales[i]);
+    }
+
+    /// <summary>Tests: word <paramref name="i"/>'s arranged cell.</summary>
+    internal Rect CellOf(int i) => _cells[i];
+
+    /// <summary>Tests: where word <paramref name="i"/>'s glyphs start and end as drawn.</summary>
+    internal (double Left, double Right) GlyphSpan(int i)
+    {
+        var pad = WordOverflowPaddingConverter.PaddingFor(Words![i]);
+        var left = _cells[i].X + GlyphOffset(i, pad) * _scales[i];
+        return (left, left + _glyphs[i] * _scales[i]);
+    }
+
+    /// <summary>Where word <paramref name="i"/>'s glyphs start in its cell, unscaled: after its
+    /// padding, and for a right-to-left word at the right end of the cell (KaraokeWordText).</summary>
+    private double GlyphOffset(int i, Thickness pad) =>
+        RightToLeft ? Math.Max(pad.Left, _cellSizes[i].Width - pad.Right - _glyphs[i]) : pad.Left;
 
     public override void Render(DrawingContext context)
     {
@@ -256,11 +288,11 @@ public class KaraokeRestingWords : Control
             // What KaraokeWordText draws at rest: the trimmed word at the cell's padding origin.
             var text = (words[i].Text ?? string.Empty).TrimEnd();
             if (text.Length == 0) continue;
-            var layout = _layouts[i] ??= new TextLayout(text, typeface, _measurer.FontSize, brush);
+            var layout = _layouts[i] ??= new TextLayout(text, typeface, _measurer.FontSize, brush, flowDirection: KaraokeWordText.ParagraphOf(text));
             var pad = WordOverflowPaddingConverter.PaddingFor(words[i]);
             var cell = _cells[i];
             var scale = _scales[i];
-            var transform = Matrix.CreateTranslation(pad.Left, pad.Top);
+            var transform = Matrix.CreateTranslation(GlyphOffset(i, pad), pad.Top);
             // ReSharper disable once CompareOfFloatsByEqualityOperator
             if (scale != 1) transform *= Matrix.CreateScale(scale, scale);
             transform *= Matrix.CreateTranslation(cell.X, cell.Y);

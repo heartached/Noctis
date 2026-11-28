@@ -130,6 +130,91 @@ public class LibraryService : ILibraryService
         _tagWriter = tagWriter;
         _syncRecorder = syncRecorder;
         _fileSystem = fileSystem ?? new LocalFileSystemSource();
+        PendingAlbumWrites.Register(this, FindPendingAlbumWrite, PendingAlbumWriteHonoured);
+    }
+
+    /// <summary>
+    /// Every song with a pending album write, hidden folders' and the Inbox's too, by
+    /// <see cref="PendingKey"/>. Kept apart from the id lookup (<see cref="_trackIndex"/>),
+    /// which holds the visible songs only (RebuildIndexesCoreAsync), so a hidden song's waiting
+    /// write was never found and the next save of its file skipped it. Filled when a write is
+    /// left pending and on every rebuild (songs loaded with one); a song no longer in the
+    /// library drops out at the next rebuild.
+    /// </summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Track> _pendingAlbumFiles =
+        new(PathComparison.Comparer);
+
+    /// <summary>
+    /// A file path as the library compares them: the full path (<see cref="NormalizePath"/>, as
+    /// a scan and <see cref="TrackIdForPath"/> take it), matched with <see cref="PathComparison"/>
+    /// (case-insensitive on Windows and macOS, case-sensitive on Linux). A long
+    /// path or UNC prefix ("\\?\C:\…", "\\?\UNC\server\…") is taken off first, so the same
+    /// file matches however a writer spells it. Links are not resolved, as the scan does not.
+    /// </summary>
+    internal static string PendingKey(string path)
+    {
+        var p = path;
+        if (p.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) p = @"\\" + p[8..];
+        else if (p.StartsWith(@"\\?\", StringComparison.Ordinal) || p.StartsWith(@"\\.\", StringComparison.Ordinal)) p = p[4..];
+        return TryNormalizePath(p) ?? p;
+    }
+
+    /// <summary>The library's song at <paramref name="path"/> with a pending album write
+    /// (<see cref="PendingAlbumWrites"/>), or null. Every tag save of any file asks: one path
+    /// normalisation and one dictionary lookup, nothing at all while no write is pending.</summary>
+    private Track? FindPendingAlbumWrite(string path)
+    {
+        if (_pendingAlbumFiles.IsEmpty) return null;
+        return _pendingAlbumFiles.TryGetValue(PendingKey(path), out var t) && t.PendingAlbumWrite != null ? t : null;
+    }
+
+    /// <summary>Rebuild: every song carrying a pending album write is findable; songs that left
+    /// the library (removed, or replaced by a rescan of their file) are not.</summary>
+    private void IndexPendingAlbumWrites(IReadOnlyList<Track> allTracks)
+    {
+        foreach (var t in allTracks)
+            if (t.PendingAlbumWrite != null)
+                _pendingAlbumFiles[PendingKey(t.FilePath)] = t;
+        if (_pendingAlbumFiles.IsEmpty) return;
+        var live = new HashSet<Track>(allTracks, ReferenceEqualityComparer.Instance);
+        foreach (var (key, t) in _pendingAlbumFiles)
+            if (t.PendingAlbumWrite == null || !live.Contains(t))
+                _pendingAlbumFiles.TryRemove(new KeyValuePair<string, Track>(key, t));
+    }
+
+    /// <summary>Sets (or clears) <paramref name="t"/>'s pending album write and its retry flag.</summary>
+    private void SetPendingAlbumWrite(Track t, AlbumFileWrite? write)
+    {
+        t.PendingAlbumWrite = write;
+        t.AlbumGroupingUnwritten = write != null;
+        var key = PendingKey(t.FilePath);
+        if (write != null) _pendingAlbumFiles[key] = t;
+        else _pendingAlbumFiles.TryRemove(new KeyValuePair<string, Track>(key, t));
+    }
+
+    /// <summary>
+    /// The song's file took its pending album write (the retry pass, or another save of the file
+    /// that wrote it first): what the grouping's tags replaced goes to Undo, and the write is done.
+    /// A write replaced meanwhile (grouped or undone again) is left for its own turn.
+    /// </summary>
+    private void PendingAlbumWriteDone(Track t, AlbumFileWrite write, RawTagSnapshot? replaced)
+    {
+        if (!ReferenceEquals(t.PendingAlbumWrite, write)) return;
+        if (replaced != null && write.Tags != null && t.GroupUndo is { } undo && AlbumUndo.Applies(t, undo))
+            undo.Raw = AlbumUndo.Keep(undo.Raw, replaced);
+        SetPendingAlbumWrite(t, null);
+    }
+
+    private void PendingAlbumWriteHonoured(Track t, AlbumFileWrite write, RawTagSnapshot? replaced)
+    {
+        if (!ReferenceEquals(t.PendingAlbumWrite, write)) return;
+        PendingAlbumWriteDone(t, write, replaced);
+        DebugLog.Write("Library", "Album grouping: a waiting album write went into another save of the file");
+        _ = Task.Run(async () =>
+        {
+            try { await SaveAsync().ConfigureAwait(false); }
+            catch (Exception ex) { DebugLog.Write("Library", $"Album grouping: save after a waiting write failed: {ex.Message}"); }
+        });
     }
 
     /// <summary>Batches rating/lyrics tag writes until the user is idle (null = write immediately).</summary>
@@ -1226,36 +1311,55 @@ public class LibraryService : ILibraryService
     // and two passes at once would just read the same files twice.
     private int _artworkBackfillActive;
 
+    // Set by every request. A pass walks the list of missing covers it took when it
+    // started, so a request arriving while it runs used to be dropped: Clear Artwork Cache
+    // during the startup heal deleted the covers that pass had already written and its own
+    // heal returned at the guard, leaving those albums bare until the next scan. The pass
+    // running now goes round once more instead, over a fresh list.
+    private int _artworkBackfillRequested;
+
     /// <inheritdoc />
     public async Task<int> BackfillMissingArtworkAsync(CancellationToken ct = default)
     {
-        if (Interlocked.CompareExchange(ref _artworkBackfillActive, 1, 0) != 0)
-            return 0;
-        try
+        Interlocked.Exchange(ref _artworkBackfillRequested, 1);
+        var total = 0;
+        // Re-checked after the guard is released: a request that found it held just before
+        // the release is otherwise answered by nobody.
+        while (Volatile.Read(ref _artworkBackfillRequested) == 1
+               && Interlocked.CompareExchange(ref _artworkBackfillActive, 1, 0) == 0)
         {
-            var tracks = _tracks;
-            if (tracks.Count == 0) return 0;
-
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(_shutdownCts.Token, ct);
-            var extracted = await ExtractArtworkProgressivelyAsync(tracks, linked.Token);
-            if (extracted > 0 && !linked.Token.IsCancellationRequested)
+            try
             {
-                // Persist the rebuilt indexes: the launch fast path restores each
-                // album's ArtworkPath straight from the index cache without checking
-                // disk, so an unpersisted heal would look lost again on next start.
-                await RebuildIndexesAsync(reuseUnchangedAlbums: true);
-                LibraryUpdated?.Invoke(this, EventArgs.Empty);
+                while (Interlocked.Exchange(ref _artworkBackfillRequested, 0) == 1)
+                {
+                    var tracks = _tracks;
+                    if (tracks.Count == 0) continue;
+
+                    using var linked = CancellationTokenSource.CreateLinkedTokenSource(_shutdownCts.Token, ct);
+                    var extracted = await ExtractArtworkProgressivelyAsync(tracks, linked.Token);
+                    total += extracted;
+                    if (extracted > 0 && !linked.Token.IsCancellationRequested)
+                    {
+                        // Persist the rebuilt indexes: the launch fast path restores each
+                        // album's ArtworkPath straight from the index cache without checking
+                        // disk, so an unpersisted heal would look lost again on next start.
+                        await RebuildIndexesAsync(reuseUnchangedAlbums: true);
+                        LibraryUpdated?.Invoke(this, EventArgs.Empty);
+                    }
+                    // Cancelled: a request still pending is left for the next caller.
+                    if (linked.Token.IsCancellationRequested) return total;
+                }
             }
-            return extracted;
+            catch (OperationCanceledException)
+            {
+                return total;
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _artworkBackfillActive, 0);
+            }
         }
-        catch (OperationCanceledException)
-        {
-            return 0;
-        }
-        finally
-        {
-            Interlocked.Exchange(ref _artworkBackfillActive, 0);
-        }
+        return total;
     }
 
     public async Task ImportFilesAsync(IEnumerable<string> filePaths, CancellationToken ct = default, IProgress<int>? progress = null)
@@ -2682,6 +2786,10 @@ public class LibraryService : ILibraryService
             // does not depend on what is shown. A no-op once the library is grouped.
             // GitHub #193: switched off (or no longer a candidate), a grouped song goes back to
             // the album it had before; a no-op once nothing is grouped.
+            // Undo Grouping: a song edited since its grouping drops what it had before (it no
+            // longer applies, and Undo must never overwrite the newer edit).
+            AlbumUndo.Prune(allTracks);
+            IndexPendingAlbumWrites(allTracks);
             albumMoves = AlbumGrouping.Restore(allTracks, grouping);
             if (grouping)
             {
@@ -3135,12 +3243,18 @@ public class LibraryService : ILibraryService
                 {
                     if (token.IsCancellationRequested) break;
                     var ok = false;
+                    var pending = t.PendingAlbumWrite;
+                    RawTagSnapshot? replaced = null;
                     if (t.HasFilesystemPath && !t.IsRemoteStream && t.SourceType is SourceType.Local or SourceType.Smb)
                     {
                         try
                         {
+                            // A grouping or Undo Grouping write the file has not taken: exactly
+                            // that write (its numbering, year, removed tags too), nothing else.
                             if (File.Exists(t.FilePath) && !File.GetAttributes(t.FilePath).HasFlag(FileAttributes.ReadOnly))
-                                ok = _metadata.WriteAlbumGrouping(t.FilePath, t.Album, t.AlbumArtist);
+                                ok = pending != null
+                                    ? _metadata.WriteAlbumTags(t.FilePath, pending, background: true, out replaced)
+                                    : _metadata.WriteAlbumGrouping(t.FilePath, t.Album, t.AlbumArtist);
                         }
                         catch (Exception ex)
                         {
@@ -3150,6 +3264,14 @@ public class LibraryService : ILibraryService
                     if (!ok)
                     {
                         unwritten.Add(t.HasFilesystemPath ? Path.GetFileName(t.FilePath) : t.Title);
+                        continue;
+                    }
+                    if (pending != null)
+                    {
+                        // What the grouping replaced, for Undo; the song's own state was set when
+                        // it was grouped (or undone) and stays.
+                        PendingAlbumWriteDone(t, pending, replaced);
+                        written.Add(t);
                         continue;
                     }
                     // The file names the album now: a real tag, never put back by Restore.
@@ -3220,7 +3342,7 @@ public class LibraryService : ILibraryService
                 t.AlbumArtist = albumArtist;
                 return true;
             },
-            write: t => _metadata.WriteTrackMetadata(t),
+            tagsFor: _ => AlbumTagWrite.Group(album, albumArtist),
             logLabel: "Group into album (#178)");
     }
 
@@ -3264,20 +3386,22 @@ public class LibraryService : ILibraryService
                 AlbumMove.Apply(plans[t]);
                 return true;
             },
-            write: t => identity != null ? _metadata.WriteTrackMetadata(t, identity) : _metadata.WriteTrackMetadata(t),
+            tagsFor: t => AlbumTagWrite.Move(plans[t], identity),
             logLabel: "Move to album (#239)");
     }
 
     /// <summary>
     /// The shared body of Group into One Album (#178) and Move to Album (#239): each of
     /// <paramref name="targets"/> that <paramref name="apply"/> changes (it sets the new values
-    /// on the track and returns true) is written by <paramref name="write"/> and re-keyed to the
-    /// album. A file that cannot be written still moves in the library, is listed in the result
-    /// and is tried again later (Album and Album Artist only). Cached covers follow, then the
-    /// library is rebuilt, saved and LibraryUpdated raised.
+    /// on the track and returns true) gets the album tags <paramref name="tagsFor"/> gives written
+    /// into its file, those only (<see cref="IMetadataService.WriteAlbumTags"/>), and is re-keyed
+    /// to the album. A file that cannot be written still moves in the library, is listed in the
+    /// result and keeps the write (<see cref="Track.PendingAlbumWrite"/>) for the next pass.
+    /// Cached covers follow, then the library is rebuilt, saved and LibraryUpdated raised. Each
+    /// changed song keeps what it had before (<see cref="AlbumUndo"/>) for Undo Grouping.
     /// </summary>
     private async Task<AlbumGroupResult> ReAlbumAsync(List<Track> targets, string album, string albumArtist,
-        Func<Track, bool> apply, Func<Track, bool> write, string logLabel)
+        Func<Track, bool> apply, Func<Track, AlbumTagWrite> tagsFor, string logLabel)
     {
         var albumId = Track.ComputeAlbumId(albumArtist, album);
         var moves = new List<AlbumGrouping.Move>();
@@ -3288,27 +3412,45 @@ public class LibraryService : ILibraryService
         {
             foreach (var t in targets)
             {
+                var undo = AlbumUndo.Begin(t);
                 if (!apply(t)) continue;
                 grouped++;
-                // Through the metadata editor's writer, so every other tag is kept as the
-                // editor would. Streams and phone documents have no file to write here.
+                // Only the album tags: the song's other tags in the file stay as the file has
+                // them (the whole-song writer also wrote its artist with "feat." names merged,
+                // one composer of several, an analysed BPM and a Noctis-only rating). A write
+                // the file has not taken yet goes first. Streams and phone documents have no
+                // file to write here.
+                var pending = t.PendingAlbumWrite;
+                var file = new AlbumFileWrite
+                {
+                    Restore = pending?.Restore,
+                    RestoreValues = pending?.RestoreValues,
+                    Tags = pending?.Tags is { } earlier ? earlier.Then(tagsFor(t)) : tagsFor(t),
+                    Expected = AlbumUndo.Capture(t),
+                };
                 var written = false;
+                RawTagSnapshot? replaced = null;
                 if (t.HasFilesystemPath && !t.IsRemoteStream)
                 {
-                    try { written = write(t); }
+                    try { written = _metadata.WriteAlbumTags(t.FilePath, file, background: false, out replaced); }
                     catch (Exception ex) { DebugLog.Write("Library", $"{logLabel}: write failed for '{t.FilePath}': {ex.Message}"); }
                 }
                 if (!written)
                     unwritten.Add(t.HasFilesystemPath ? Path.GetFileName(t.FilePath) : t.Title);
                 // GitHub #201: a file that could be written later (read-only or held open now)
-                // is tried again by the next pass; streams and phone documents never can be.
-                t.AlbumGroupingUnwritten = !written && t.HasFilesystemPath && !t.IsRemoteStream
-                                           && t.SourceType is SourceType.Local or SourceType.Smb;
+                // is tried again by the next pass, with this same write; streams and phone
+                // documents never can be.
+                var retry = !written && t.HasFilesystemPath && !t.IsRemoteStream
+                            && t.SourceType is SourceType.Local or SourceType.Smb;
+                SetPendingAlbumWrite(t, retry ? file : null);
                 // The user's album artist: the grouping pass must not re-key it, written or not.
                 t.AlbumArtistFromTag = true;
+                // The album name is the file's own tag now, not its folder's.
+                if (written) t.AlbumFromFolder = false;
                 if (t.AlbumId != albumId)
                     moves.Add(new AlbumGrouping.Move(t.Id, t.AlbumId, albumId));
                 t.AlbumId = albumId;
+                AlbumUndo.Finish(t, undo, written ? replaced : null);
             }
         }, CancellationToken.None);
 
@@ -3327,6 +3469,61 @@ public class LibraryService : ILibraryService
             (unwritten.Count > 0 ? $", {unwritten.Count} file(s) not written" : ""));
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
         return new AlbumGroupResult(albumId, grouped, unwritten);
+    }
+
+    /// <inheritdoc />
+    public async Task<AlbumGroupResult> UndoAlbumGroupingAsync(IReadOnlyList<Track> tracks, CancellationToken ct = default)
+    {
+        var targets = AlbumUndo.UndoableSongs(tracks ?? Array.Empty<Track>());
+        if (targets.Count == 0)
+            return new AlbumGroupResult(Guid.Empty, 0, Array.Empty<string>());
+
+        var moves = new List<AlbumGrouping.Move>();
+        var unwritten = new List<string>();
+        await Task.Run(() =>
+        {
+            foreach (var t in targets)
+            {
+                var undo = t.GroupUndo!;
+                AlbumUndo.RestoreTags(t, undo);
+                // The file's entries the groupings replaced, put back exactly as they were. A
+                // grouping the file never took (still pending) is simply dropped: then there is
+                // nothing in the file to put back.
+                var file = AlbumUndo.FileWrite(undo, t.PendingAlbumWrite);
+                if (file != null) file.Expected = AlbumUndo.Capture(t);
+                var written = file == null;
+                if (file != null && t.HasFilesystemPath && !t.IsRemoteStream)
+                {
+                    try { written = _metadata.WriteAlbumTags(t.FilePath, file, background: false, out _); }
+                    catch (Exception ex) { DebugLog.Write("Library", $"Undo grouping: write failed for '{t.FilePath}': {ex.Message}"); }
+                }
+                if (!written)
+                    unwritten.Add(t.HasFilesystemPath ? Path.GetFileName(t.FilePath) : t.Title);
+                // As a grouping (GitHub #201): a file that can be written later gets this same
+                // write from the next pass, removed tags included.
+                var retry = !written && t.HasFilesystemPath && !t.IsRemoteStream
+                            && t.SourceType is SourceType.Local or SourceType.Smb;
+                SetPendingAlbumWrite(t, retry ? file : null);
+                var from = t.AlbumId;
+                AlbumUndo.RestoreState(t, undo);
+                if (from != t.AlbumId)
+                    moves.Add(new AlbumGrouping.Move(t.Id, from, t.AlbumId));
+            }
+        }, CancellationToken.None);
+
+        // Cached covers and pins go back the way ReAlbumAsync carried them forward.
+        await Task.Run(() => CarryAlbumKeyedFiles(_persistence, moves), CancellationToken.None);
+        foreach (var t in targets) t.NotifyMetadataUpdated();
+        await RebuildIndexesAsync();
+        await SaveAsync();
+        try { await _sqliteIndex.UpsertTracksAsync(targets, CancellationToken.None); }
+        catch (Exception ex) { DebugLog.Write("Library", $"Undo grouping: index update failed: {ex.Message}"); }
+        if (moves.Count > 0)
+            await RepointPinnedAlbumsAsync(moves, _tracks);
+        DebugLog.Write("Library", $"Undo grouping: {targets.Count} song(s) back on their own album" +
+            (unwritten.Count > 0 ? $", {unwritten.Count} file(s) not written" : ""));
+        LibraryUpdated?.Invoke(this, EventArgs.Empty);
+        return new AlbumGroupResult(Guid.Empty, targets.Count, unwritten);
     }
 
     /// <summary>
@@ -3503,6 +3700,9 @@ public class LibraryService : ILibraryService
         target.AddedIndividually = source.AddedIndividually;
         // A song re-tagged while it waits in the Inbox stays there.
         target.IsInInbox = source.IsInInbox;
+        // Undo Grouping: a grouped file reads back as grouped (every tag save re-imports it), and
+        // keeps what it had before; one re-tagged elsewhere since does not.
+        AlbumUndo.Carry(source, target);
 
         // Analysis results are expensive to produce (a full ffmpeg decode per track) and
         // are not always round-trippable through file tags, so carry them across a

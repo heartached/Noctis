@@ -166,6 +166,8 @@ public class KaraokeWordText : TextBlock
         IsEmphasis = word.IsEmphasis;
         HeldDurationMs = word.HeldDurationMs;
         IsLastInLine = word.IsLastInLine;
+        // A Persian word fills from its right (#269); the desktop binds this, the phone follows it.
+        RightToLeft = word.IsRightToLeft;
         OnValueChanged(ProgressProperty);
         OnValueChanged(LiftProperty);
         OnValueChanged(EmphasisMsProperty);
@@ -318,6 +320,40 @@ public class KaraokeWordText : TextBlock
     internal int PieceCount { get { EnsurePieces(); return _pieces.Count; } }
     internal WordDrawMode EffectMode { get { EnsurePieces(); return _effect is null ? WordDrawMode.Native : _mode; } }
 
+    /// <summary>
+    /// How far right of the text origin a right-to-left word is drawn: to the right end of its
+    /// cell, so its trailing space (the gap to the next word in reading order) falls on its left
+    /// and the line's first word meets the line's right edge (#269).
+    /// </summary>
+    private double RightToLeftOffset
+    {
+        get
+        {
+            var scale = Avalonia.Layout.LayoutHelper.GetLayoutScale(this);
+            var padding = Avalonia.Layout.LayoutHelper.RoundLayoutThickness(Padding, scale);
+            return Math.Max(0, Bounds.Width - padding.Left - padding.Right - _glyphWidth);
+        }
+    }
+
+    /// <summary>Where the word's glyphs start and end in this control, as drawn (LyricWrapPanel
+    /// aligns rows by them).</summary>
+    internal (double Left, double Right) GlyphSpan
+    {
+        get
+        {
+            if (_dirty)
+            {
+                EnsurePieces();
+                UpdateStops();
+            }
+            var left = TextOrigin().X + (RightToLeft ? RightToLeftOffset : 0);
+            return (left, left + _glyphWidth);
+        }
+    }
+
+    /// <summary>Tests: the layout the word (in one piece) is drawn from.</summary>
+    internal TextLayout? WordLayout { get { EnsurePieces(); return _pieces.Count == 1 ? _pieces[0].Layout : null; } }
+
     /// <summary>Tests: every piece was last drawn in one colour (no gradient).</summary>
     internal bool DrawnUniform => _pieces.Count > 0 && _pieces.TrueForAll(p => p.DrawnUniform);
 
@@ -408,7 +444,7 @@ public class KaraokeWordText : TextBlock
 
         var sweep = (Text ?? string.Empty).TrimEnd();
         var typeface = new Typeface(FontFamily, FontStyle, FontWeight, FontStretch);
-        using var word = new TextLayout(sweep, typeface, FontSize, Brushes.White);
+        using var word = new TextLayout(sweep, typeface, FontSize, Brushes.White, flowDirection: ParagraphOf(sweep));
         _glyphWidth = word.WidthIncludingTrailingWhitespace;
         _layoutHeight = word.Height;
         _effect = null;
@@ -452,6 +488,15 @@ public class KaraokeWordText : TextBlock
         }
     }
 
+    /// <summary>
+    /// The paragraph direction a word is laid out in: its own, by its first letter. In a
+    /// left-to-right paragraph Avalonia gives a joiner (ZWNJ, ZWJ) the paragraph's level, not its
+    /// neighbours', and the halves of "می‌خواهم" on either side of it were drawn swapped
+    /// ("خواهم‌می", #269); in a right-to-left one they keep their order.
+    /// </summary>
+    internal static FlowDirection ParagraphOf(string text) =>
+        Noctis.Helpers.RightToLeftScript.StartsRightToLeft(text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
     private Piece MakePiece(string text, Typeface typeface, double x, double width)
     {
         // Absolute endpoints across the piece's own advance: stop offsets are then plain
@@ -465,9 +510,9 @@ public class KaraokeWordText : TextBlock
         var solid = new SolidColorBrush(Colors.White);
         return new Piece
         {
-            Layout = new TextLayout(text, typeface, FontSize, brush),
+            Layout = new TextLayout(text, typeface, FontSize, brush, flowDirection: ParagraphOf(text)),
             Brush = brush,
-            SolidLayout = new TextLayout(text, typeface, FontSize, solid),
+            SolidLayout = new TextLayout(text, typeface, FontSize, solid, flowDirection: ParagraphOf(text)),
             Solid = solid,
             X = x,
             Width = Math.Max(1, width),
@@ -712,6 +757,7 @@ public class KaraokeWordText : TextBlock
             UpdateStops();
         }
         if (_pieces.Count == 0 || _glyphWidth <= 0) return;
+        if (RightToLeft) origin = new Point(origin.X + RightToLeftOffset, origin.Y);
 
         if (Posed)
         {

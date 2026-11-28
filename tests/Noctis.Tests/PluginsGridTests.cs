@@ -270,7 +270,8 @@ public class PluginsGridTests : IDisposable
         Assert.True(m.Vm.OfficialCards.Single().IsInstalled);
         Assert.True(m.Vm.OfficialCards.Single().IsOfficial);
         Assert.False(m.Vm.OfficialCards.Single().IsLocalCopy);
-        Assert.Equal("1.0.0|" + listing.Entry.Sha256, _box.Settings.VerifiedOfficialPlugins[OfficialId]);
+        Assert.Equal("1.0.0|" + listing.Entry.Sha256 + "|" + PluginPayloadHash.OfFolder(installed.Directory, keepsDataInFolder: false),
+            _box.Settings.VerifiedOfficialPlugins[OfficialId]);
 
         // Remove drops the record; the official zip installed by hand is verified again (same SHA).
         m.Host.Remove(installed, deleteData: true);
@@ -336,6 +337,10 @@ public class PluginsGridTests : IDisposable
         Assert.True(m.Vm.ShowOfficialSection);
         Assert.Contains(card, m.Vm.OfficialCards);
         Assert.Equal(Loc.T("Plugins.Card.Blocked"), card.ChipText);
+        // The page says why, and its Replace with official stays on offer.
+        Assert.Equal(Loc.T("Plugins.Detail.LocalCopyRestrictedLine"), card.EnableLine);
+        Assert.True(card.ShowInlineButton);
+        Assert.Equal(Loc.T("Plugins.Get.Replace"), card.Listing!.ButtonText);
 
         // A copy installed from the list whose zip was rebuilt at the same version since (A-B Loop,
         // 8c402942): the list's hash wins, so it is a local copy too, still the one card.
@@ -345,6 +350,38 @@ public class PluginsGridTests : IDisposable
         await m.Vm.LoadOfficialPluginsAsync();
         Assert.Single(m.Vm.OfficialCards.Concat(m.Vm.CommunityCards), c => c.Id == OfficialId);
         Assert.True(m.Vm.OfficialCards.Single().IsLocalCopy);
+        // 11-27: and it no longer runs with Community plugins off (the loader checks the same hash).
+        Assert.False(m.Host.IsTrustedOfficial(m.Host.FindById(OfficialId)!));
+        m.Host.SetCommunityPluginsEnabled(false);
+        Assert.True(m.Host.FindById(OfficialId)!.IsRestricted);
+    }
+
+    /// <summary>11-27 follow-up: a record from 1.7.3 (no folder hash) over a build copied in by hand.
+    /// The first load pins what it finds; opening the Plugins page downloads the listed zip once,
+    /// and the copy shows as a local copy from then on.</summary>
+    [AvaloniaFact]
+    public async Task PinnedRecord_TheListedZipIsDownloadedOnce_AndAHandCopiedBuildBecomesALocalCopy()
+    {
+        using var m = Mount();
+        var officialZip = File.ReadAllBytes(Zip("official.zip", OfficialId, "1.0.0", "Noctis"));
+        Publish(m, officialZip);
+        await m.Vm.LoadOfficialPluginsAsync();
+        var listing = m.Vm.OfficialPlugins.Single(o => o.Entry.Id == OfficialId);
+        await m.Vm.InstallOfficialPluginAsync(listing);
+        Assert.False(listing.HasUnverifiedCopy);
+
+        _box.Settings.VerifiedOfficialPlugins[OfficialId] = "1.0.0|" + listing.Entry.Sha256;
+        File.WriteAllBytes(Path.Combine(m.Host.FindById(OfficialId)!.Directory, "Test.Plugin.dll"), new byte[] { 7 });
+        m.Host.LoadAll();
+        Assert.EndsWith("|pinned", _box.Settings.VerifiedOfficialPlugins[OfficialId]);
+
+        await m.Vm.LoadOfficialPluginsAsync();
+
+        Assert.DoesNotContain("pinned", _box.Settings.VerifiedOfficialPlugins[OfficialId]);
+        listing = m.Vm.OfficialPlugins.Single(o => o.Entry.Id == OfficialId); // the list was shown anew
+        Assert.True(listing.HasUnverifiedCopy);
+        Assert.True(m.Vm.OfficialCards.Single(c => c.Id == OfficialId).IsLocalCopy);
+        Assert.Equal(Loc.T("Plugins.Get.Replace"), listing.ButtonText);
     }
 
     /// <summary>Every card has a state pill (owner 11-26: three official cards had none because
@@ -1345,6 +1382,68 @@ public class PluginsGridTests : IDisposable
             m.Vm.OpenPluginCardCommand.Execute(m.Vm.CommunityCards.Single(c => c.Id == "dev.test.hand"));
             Settle(window);
             AssertInside(view.FindControl<StackPanel>("PluginDetailPage")!, "page");
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// Discord 11-27: on a narrow 3-column grid the corner pill ("Not installed") was laid over the
+    /// card body and the top of the centred icon ran into it. The pill now has its own row: at
+    /// every width, with the longest status of any language, it stays clear of the icon and
+    /// inside its card, on official and community cards alike, and a row's cards stay one height.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(1300)]
+    [InlineData(700)]
+    [InlineData(640)]
+    [InlineData(580)]
+    [InlineData(420)]
+    public async Task Chip_NeverTouchesTheIcon_AtAnyWidth(double windowWidth)
+    {
+        using var m = Mount();
+        Publish(m, File.ReadAllBytes(Zip("official.zip", OfficialId, "1.0.0", "Noctis")));
+        _box.WriteFolder("dev.test.hand", PluginSandbox.Manifest(id: "dev.test.hand", name: "Hand Made", author: "Someone"), ("Test.Plugin.dll", new byte[] { 1 }));
+        m.Host.LoadAll();
+        await m.Vm.LoadOfficialPluginsAsync();
+        m.Vm.SelectedSettingsTab = SettingsViewModel.TabPlugins;
+        var view = new SettingsView { DataContext = m.Vm };
+        var window = new Window { Width = windowWidth, Height = 900, Content = view };
+        try
+        {
+            window.Show();
+            Settle(window);
+            var cards = view.FindControl<StackPanel>("PluginsListPage")!.GetVisualDescendants().OfType<Button>()
+                .Where(b => b.Classes.Contains("plugin-card")).ToList();
+            Assert.Contains(cards, c => ((PluginCardItem)c.DataContext!).IsOfficial);
+            Assert.Contains(cards, c => !((PluginCardItem)c.DataContext!).IsOfficial);
+
+            // As shown, then with the longest pill text in any language (tr / es "Not for this OS").
+            foreach (var longest in new[] { (string?)null, "Bu işletim sistemi için değil", "No disponible en este sistema" })
+            {
+                foreach (var card in cards)
+                {
+                    var chip = card.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("plugin-chip"));
+                    Assert.True(chip.IsEffectivelyVisible);
+                    if (longest != null) ((TextBlock)chip.Child!).Text = longest;
+                }
+                window.UpdateLayout();
+
+                foreach (var card in cards)
+                {
+                    var item = (PluginCardItem)card.DataContext!;
+                    var chip = card.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("plugin-chip"));
+                    var icon = card.GetVisualDescendants().OfType<Panel>().Single(p => p.Width == 60 && p.Height == 60);
+                    Rect In(Control c) => new(c.TranslatePoint(new Point(0, 0), card)!.Value, c.Bounds.Size);
+                    var chipRect = In(chip);
+                    var iconRect = In(icon);
+                    var label = $"{windowWidth} '{((TextBlock)chip.Child!).Text}' on {item.Id}: chip {chipRect}, icon {iconRect}, card {card.Bounds.Size}";
+                    Assert.True(chipRect.Bottom + 4 <= iconRect.Top, label);
+                    Assert.True(chipRect.Left >= 0 && chipRect.Right <= card.Bounds.Width && chipRect.Top >= 0, label);
+                }
+                // One height per row (the grid's cells are uniform; the pill row is on every card).
+                foreach (var row in cards.GroupBy(c => Math.Round(c.TranslatePoint(new Point(0, 0), view)!.Value.Y)))
+                    Assert.Single(row.Select(c => Math.Round(c.Bounds.Height)).Distinct());
+            }
         }
         finally { window.Close(); }
     }

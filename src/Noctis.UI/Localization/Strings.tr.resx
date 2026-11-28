@@ -2175,6 +2175,7 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="Sidebar.RemoveFolderKeepPlaylists" xml:space="preserve"><value>Klasörü Kaldır (çalma listelerini tut)</value><comment>Header in SidebarView.axaml</comment></data>
   <data name="Sidebar.BackTip" xml:space="preserve"><value>Geri</value><comment>ToolTip.Tip in SidebarView.axaml</comment></data>
   <data name="Sidebar.SearchCtrlFTip" xml:space="preserve"><value>Ara (Ctrl+F)</value><comment>ToolTip.Tip in SidebarView.axaml</comment></data>
+  <data name="Sidebar.GripTip" xml:space="preserve"><value>Daraltmak veya genişletmek için tıklayın (Ctrl+B), boyutlandırmak için sürükleyin</value><comment>ToolTip.Tip in MainWindow.axaml (sidebar edge)</comment></data>
   <data name="Sidebar.Search" xml:space="preserve"><value>Ara</value><comment>Text in SidebarView.axaml</comment></data>
   <data name="Sidebar.SearchSyntaxTip" xml:space="preserve"><value>Kelimeler herhangi bir alanla eşleşebilir: "radiohead ok computer", "rock 1994".
 Bir kelimeyi etiketle daralt: artist:madonna remix
@@ -2576,6 +2577,7 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="Plugins.Detail.Enabled" xml:space="preserve"><value>Etkin</value></data>
   <data name="Plugins.Detail.EnableLine" xml:space="preserve"><value>Eklentiyi kaldırmadan durdurmak için kapat.</value></data>
   <data name="Plugins.Detail.RestrictedLine" xml:space="preserve"><value>Kullanmak için Topluluk eklentilerini aç.</value></data>
+  <data name="Plugins.Detail.LocalCopyRestrictedLine" xml:space="preserve"><value>Bu kopya doğrulanmadı, bu yüzden Topluluk eklentileri kapalıyken kapalı kalır. Kullanmak için resmi sürümle değiştir.</value></data>
   <data name="Plugins.Detail.Files" xml:space="preserve"><value>Eklenti dosyaları</value></data>
   <data name="Plugins.Detail.FilesLine" xml:space="preserve"><value>Kaldırmak, aksini seçmediğin sürece ayarlarını ve verilerini korur.</value></data>
   <data name="Plugins.Detail.More" xml:space="preserve"><value>Daha fazla</value></data>
@@ -3674,6 +3676,14 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Mobile.AnimatedCovers.Off" xml:space="preserve"><value>Kapalı</value></data>
   <data name="Mobile.AnimatedCovers.WifiOnly" xml:space="preserve"><value>Yalnızca Wi-Fi</value></data>
   <data name="Mobile.AnimatedCovers.Always" xml:space="preserve"><value>Her Zaman</value></data>
+  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>Şimdi Çalıyor ekranında Kapak stilinde oynar. Albüm klasöründeki cover.mp4 veya cover.webm, albümün ⋯ menüsünden seçilen bir video ya da bilgisayarından gelir.</value></data>
+  <data name="Mobile.ChooseAnimatedCover" xml:space="preserve"><value>Hareketli Kapak Seç…</value></data>
+  <data name="Mobile.RemoveAnimatedCover" xml:space="preserve"><value>Hareketli Kapağı Kaldır</value></data>
+  <data name="Mobile.AnimatedCoverSet" xml:space="preserve"><value>Hareketli kapak ayarlandı. Şimdi Çalıyor ekranında oynar.</value></data>
+  <data name="Mobile.AnimatedCoverSetButOff" xml:space="preserve"><value>Hareketli kapak ayarlandı. Görmek için Ayarlar'da Hareketli Kapaklar'ı açın.</value></data>
+  <data name="Mobile.AnimatedCoverNotVideo" xml:space="preserve"><value>Bu dosya bir MP4 veya WebM videosu değil.</value></data>
+  <data name="Mobile.AnimatedCoverTooBig" xml:space="preserve"><value>Bu video 200 MB'tan büyük.</value></data>
+  <data name="Mobile.AnimatedCoverFailed" xml:space="preserve"><value>Video kaydedilemedi.</value></data>
   <data name="Mobile.Settings.NowPlayingBrightness" xml:space="preserve"><value>Şimdi Çalıyor Arka Planı</value></data>
   <data name="Mobile.Settings.NowPlayingBrightnessName" xml:space="preserve"><value>Şimdi Çalıyor arka plan parlaklığı</value></data>
   <data name="Mobile.Settings.NowPlayingBrightnessHint" xml:space="preserve"><value>Şimdi Çalıyor ekranının arkasında daha koyu ya da açık renkler</value></data>
@@ -3802,6 +3812,7 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Mobile.Artist.MostPlayed" xml:space="preserve"><value>EN ÇOK ÇALINAN</value></data>
   <data name="Mobile.Artist.LatestEp" xml:space="preserve"><value>EN YENİ EP</value></data>
   <data name="Mobile.Artist.LatestSingle" xml:space="preserve"><value>EN YENİ SINGLE</value></data>
+  <data name="Mobile.Artist.Biography" xml:space="preserve"><value>Biyografi</value></data>
   <data name="Mobile.Player.UnreachableSkipping" xml:space="preserve"><value>Bilgisayarına ulaşılamıyor. İndirdiğin şarkılar çalınıyor.</value></data>
   <data name="Mobile.Player.UnreachableStopped" xml:space="preserve"><value>Bilgisayarına ulaşılamıyor. Orada Noctis’i aç ya da indirdiğin şarkıları çal.</value></data>
   <data name="Mobile.Player.TooManyErrors" xml:space="preserve"><value>Art arda birkaç şarkı çalınamadı, bu yüzden çalma durduruldu.</value></data>
@@ -4106,6 +4117,11 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Mobile.Settings.SongRows.Ratings" xml:space="preserve"><value>Puanlar</value></data>
   <data name="Mobile.Settings.SongRows.Favorites" xml:space="preserve"><value>Favoriler</value></data>
   <data name="Mobile.Settings.SongRowsHint" xml:space="preserve"><value>Her şarkı satırının sonunda yıldızlar ya da kalp</value></data>
+  <data name="Mobile.Settings.ScanSchedule" xml:space="preserve"><value>Kitaplığı Tara</value><comment>Settings › Library row: when a start of the app rescans the folders</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.EveryStart" xml:space="preserve"><value>Her Açılışta</value><comment>Scan Library choice: a scan at each start</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.Daily" xml:space="preserve"><value>Günlük</value><comment>Scan Library choice: at the first start of a day</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.Weekly" xml:space="preserve"><value>Haftalık</value><comment>Scan Library choice: at a start 7+ days after the last scan</comment></data>
+  <data name="Mobile.Settings.ScanSchedule.Manual" xml:space="preserve"><value>Yalnızca Elle</value><comment>Scan Library choice: only with Rescan Library</comment></data>
   <data name="Mobile.Rate" xml:space="preserve"><value>Puanla</value></data>
   <data name="Mobile.RateStars" xml:space="preserve"><value>5 üzerinden {0} puan ver</value></data>
   <data name="Mobile.ClearRating" xml:space="preserve"><value>Puanı temizle</value></data>
@@ -4485,10 +4501,14 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="GroupAlbums.Title" xml:space="preserve"><value>Tek Albümde Birleştir</value><comment>Dialog title</comment></data>
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>Albüm</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>Albüm Sanatçısı</value><comment>Field label</comment></data>
-  <data name="GroupAlbums.Hint" xml:space="preserve"><value>{0} albüm, {1} şarkı. Dosyaların Albüm ve Albüm Sanatçısı etiketlerine kaydedilir.</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.Hint" xml:space="preserve"><value>{0} albüm, {1} şarkı tek albüm olur. Dosyaların Albüm ve Albüm Sanatçısı etiketleri değiştirilir. Geri almak için albümün menüsündeki “Birleştirmeyi Geri Al” seçeneğini kullan.</value><comment>{0} album count, {1} song count</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>Birleştir</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>Bu adda başka albüm yok. Albümler ızgarasında birbirine ait albümlere Ctrl tuşuyla tıkla, ardından birine sağ tıkla.</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>Noctis'te birleştirildi, ancak bazı dosyalar ({0}) kaydedilemedi (salt okunur veya başka bir uygulamada açık). Böyle bir dosya değişirse sonraki taramada eski albümüne döner.</value><comment>{0} file count; list of file names follows</comment></data>
+  <data name="GroupAlbums.Undo" xml:space="preserve"><value>Birleştirmeyi Geri Al</value><comment>Album menu row and dialog title: puts back what Group into One Album / Move to Album changed</comment></data>
+  <data name="GroupAlbums.UndoConfirm" xml:space="preserve"><value>{0} şarkı birleştirmeden önceki albümlerine döner ve dosyaları eski etiketlerine kavuşur:</value><comment>{0} song count; a list of 'Album — Album Artist' lines follows</comment></data>
+  <data name="GroupAlbums.UndoButton" xml:space="preserve"><value>Geri Al</value><comment>Confirm button of the Undo Grouping dialog</comment></data>
+  <data name="GroupAlbums.UndoNotWritten" xml:space="preserve"><value>Noctis'te geri alındı, ancak bazı dosyalar ({0}) kaydedilemedi (salt okunur veya başka bir uygulamada açık). Noctis bir sonraki açılışta yeniden deneyecek.</value><comment>{0} file count; list of file names follows</comment></data>
   <!-- LyricShareDialog Lyrics Page -->
   <data name="LyricShare.LyricsPage" xml:space="preserve"><value>Söz Sayfası</value><comment>Share style option</comment></data>
   <data name="LyricShare.LyricsPageTip" xml:space="preserve"><value>Söz sayfası gibi tam ekran hareketli sözler</value></data>
@@ -4685,4 +4705,5 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>Sanatçı Videoları</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>Varsa sanatçının Apple Music videosunu sayfasının arkasında oynatır. Açtığın her sanatçıyı arar.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Sanatçı Videosunu Kaldır</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Video yükleniyor…</value><comment>Text in ArtistDetailView.axaml</comment></data>
 </root>

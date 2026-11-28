@@ -95,9 +95,20 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     /// <summary>The lines the page shows: synced, or plain (pre-activated, never swept).</summary>
     public BulkObservableCollection<LyricLine> Lines { get; } = new();
 
-    /// <summary>The way the lines read, by their own letters (<see cref="ScriptDirection"/>): an
-    /// Arabic song's lines sit right, an English song's left, whatever the phone's language.</summary>
-    [ObservableProperty] private Avalonia.Media.FlowDirection _linesFlowDirection;
+    /// <summary>
+    /// Marks which lines read right to left, by their own letters and the desktop's rule
+    /// (TextDirection.LineDirections, #269): a Persian line sits right with its words from the
+    /// right, an English line left, whatever the song's other lines or the phone's language.
+    /// </summary>
+    internal static void ApplyLineDirections(IReadOnlyList<LyricLine> lines)
+    {
+        var texts = new string[lines.Count];
+        for (var i = 0; i < texts.Length; i++) texts[i] = lines[i].Text ?? "";
+        var rtl = new bool[texts.Length];
+        Noctis.Controls.TextDirection.LineDirections(texts, rtl);
+        for (var i = 0; i < texts.Length; i++)
+            if (lines[i].IsRightToLeft != rtl[i]) lines[i].SetRightToLeft(rtl[i]);
+    }
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(WantsFrames))] private bool _isSynced;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(ShowsEmptyState))] private bool _hasLyrics;
@@ -425,9 +436,26 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>What each song's lookup found (no sidecar, its tags' lyrics), so its next play skips
+    /// those slow provider calls (<see cref="LyricsLookupCache"/>). Phone songs only: a desktop
+    /// song's lyrics come from the desktop (RemoteLyricsFileAccess), which may gain them later.</summary>
+    public LyricsLookupCache Lookups { get; } = new();
+
+    /// <summary>A rescan finished: sidecars may have come or gone, so every song is looked up
+    /// afresh (folder listings too).</summary>
+    public void ForgetLookups()
+    {
+        Lookups.Clear();
+        _files.ForgetFolders();
+    }
+
     private async Task LoadAsync(Track? track)
     {
         var generation = ++_generation;
+        // Loading before anything is cleared, and the result in place before it ends: the empty
+        // state ("No Lyrics") never shows for a song still being looked up, not even between two
+        // of these writes (beta 6: blank, then "No Lyrics" for a moment, then the lyrics).
+        IsLoading = track != null;
         _timeline.Reset();
         _clock.Reset();
         ActiveLineIndex = -1;
@@ -443,19 +471,19 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         IsInstrumental = false;
         OnlineLookupFailed = false;
         Source = LyricsSource.None;
-        if (track == null)
-        {
-            IsLoading = false;
-            return;
-        }
+        if (track == null) return;
 
-        IsLoading = true;
         var join = JoinSplitWords;
         var prepare = PrepareTrack;
+        var lookups = Lookups;
         LoadedLyrics result;
         try
         {
-            result = await _runBackground(() => LyricsLoader.Load(Prepared(track, prepare), _files, join));
+            result = await _runBackground(() =>
+            {
+                var prepared = Prepared(track, prepare);
+                return LyricsLoader.Load(prepared, _files, join, prepared.SourceType == SourceType.NoctisServer ? null : lookups);
+            });
         }
         catch (Exception ex)
         {
@@ -498,16 +526,16 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
             }
         }
 
-        IsLoading = false;
         Source = result.Source;
+        ApplyLineDirections(result.Lines);
         Lines.ReplaceAll(result.Lines);
-        LinesFlowDirection = ScriptDirection.Of(result.Lines.Select(l => l.Text));
         _hasWordTiming = result.Lines.Any(l => l.HasWords || l.HasBackgroundWords || l.HasTransliterationWords);
         IsSynced = result.IsSynced;
         HasLyrics = result.Lines.Count > 0;
         IsRawFallback = result.Source == LyricsSource.SidecarUnparsed;
         HasTranslations = result.Lines.Any(l => l.HasTranslation);
         HasRomanizations = result.Lines.Any(l => l.HasTransliteration);
+        IsLoading = false;
         if (IsSynced)
         {
             ApplyOpacities(-1);

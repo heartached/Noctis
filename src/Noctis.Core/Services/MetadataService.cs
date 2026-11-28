@@ -711,8 +711,84 @@ public class MetadataService : IMetadataService
         => WriteTrackMetadataCore(track, targetFilePath, titleOverride, genreEdited: false);
 
     /// <inheritdoc />
-    public bool WriteTrackMetadata(Track track, AlbumIdentityTags albumIdentity)
-        => WriteTrackMetadataCore(track, track.FilePath, null, genreEdited: false, albumIdentity);
+    public bool WriteAlbumTags(string filePath, AlbumFileWrite write, bool background, out RawTagSnapshot? replaced)
+    {
+        RawTagSnapshot? changed = null;
+        try
+        {
+            // This write already holds any write still pending for the file (the caller merged it).
+            SaveTagsAtomicallyOrThrow(filePath, file => changed = ApplyAlbumFileWrite(file, write),
+                releaseOpenFile: !background, // a background pass must not put a gap in the playing track
+                applyPendingAlbumWrite: false);
+            replaced = changed;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Metadata", $"Album tags write failed for '{filePath}': {ex.Message}");
+            replaced = null;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// <paramref name="write"/> on an open file: a failed Undo Grouping's original entries first
+    /// (the file is back as it was), then the grouping's album tags. Returns what the album tags
+    /// replaced, recorded from there (null when there were none to set).
+    /// </summary>
+    private static RawTagSnapshot? ApplyAlbumFileWrite(TagLib.File file, AlbumFileWrite write)
+    {
+        if (write.Restore != null)
+        {
+            if (write.Restore.OtherBlocks && write.RestoreValues != null)
+                foreach (var block in OtherTagBlocks(file))
+                    ApplyAlbumTags(block, null, write.RestoreValues);
+            RawTagState.Restore(file, write.Restore);
+        }
+        if (write.Tags == null) return null;
+        var before = RawTagState.Capture(file);
+        ApplyAlbumTags(file.Tag, file, write.Tags);
+        return RawTagState.Replaced(before, RawTagState.Capture(file));
+    }
+
+    /// <summary>The tag blocks <see cref="RawTagState"/> does not keep raw (none of the formats
+    /// the library takes has one; Matroska, for one).</summary>
+    private static IEnumerable<TagLib.Tag> OtherTagBlocks(TagLib.File file)
+    {
+        foreach (var type in new[] { TagLib.TagTypes.Matroska, TagLib.TagTypes.AudibleMetadata, TagLib.TagTypes.XMP })
+            if ((file.TagTypes & type) != 0 && file.GetTag(type) is { } tag)
+                yield return tag;
+    }
+
+    /// <summary>
+    /// Sets only <paramref name="write"/>'s fields on <paramref name="tag"/> (the file's combined
+    /// tag, or one block); the compilation, release type and identity tags need the
+    /// <paramref name="file"/> and are left out without one.
+    /// </summary>
+    private static void ApplyAlbumTags(TagLib.Tag tag, TagLib.File? file, AlbumTagWrite write)
+    {
+        var f = write.Fields;
+        if (f.HasFlag(AlbumTagFields.Album))
+            tag.Album = string.IsNullOrEmpty(write.Album) ? null : write.Album;
+        if (f.HasFlag(AlbumTagFields.AlbumArtist))
+            tag.AlbumArtists = string.IsNullOrWhiteSpace(write.AlbumArtist) ? Array.Empty<string>() : SplitArtistList(write.AlbumArtist);
+        if (f.HasFlag(AlbumTagFields.Numbering))
+        {
+            tag.Track = (uint)Math.Max(0, write.TrackNumber);
+            tag.TrackCount = (uint)Math.Max(0, write.TrackCount);
+            tag.Disc = (uint)Math.Max(0, write.DiscNumber);
+            tag.DiscCount = (uint)Math.Max(0, write.DiscCount);
+        }
+        if (f.HasFlag(AlbumTagFields.Year))
+        {
+            tag.Year = (uint)Math.Max(0, write.Year);
+            if (write.Year > 0 && file != null) WriteFullReleaseDate(file, write.ReleaseDate, write.Year);
+        }
+        if (file == null) return;
+        if (f.HasFlag(AlbumTagFields.Compilation)) ExtendedTagIO.WriteIsCompilation(file, write.IsCompilation);
+        if (f.HasFlag(AlbumTagFields.ReleaseType)) ExtendedTagIO.WriteReleaseTypeOverride(file, write.ReleaseTypeOverride);
+        if (f.HasFlag(AlbumTagFields.Identity)) WriteAlbumIdentity(file, write.Identity ?? AlbumIdentityTags.None);
+    }
 
     /// <inheritdoc />
     public AlbumIdentityTags? ReadAlbumIdentity(string filePath)
@@ -745,39 +821,61 @@ public class MetadataService : IMetadataService
         tag.MusicBrainzReleaseId = identity.MusicBrainzReleaseId;
         tag.MusicBrainzReleaseGroupId = identity.MusicBrainzReleaseGroupId;
         if (identity.MusicBrainzReleaseArtistId != null) tag.MusicBrainzReleaseArtistId = identity.MusicBrainzReleaseArtistId;
-        else ClearReleaseArtistId(tag);
+        else ClearReleaseArtistId(file);
     }
 
     // TagLib# 2.3.0: XiphComment.MusicBrainzReleaseArtistId = null throws NullReferenceException
-    // (FLAC / Ogg), so the field is removed by name there; other tag types take the null.
-    private static void ClearReleaseArtistId(TagLib.Tag tag)
+    // (FLAC / Ogg), so the field is removed by name there; AppleTag throws too and takes an empty
+    // value (which removes the atom). Each block is reached on its own: Ogg's grouped comment is
+    // no CombinedTag, so a Move to Album into an album without that id failed on every Ogg,
+    // Opus and M4A file ("Object reference not set", the file kept its old album).
+    private static void ClearReleaseArtistId(TagLib.File file)
     {
-        switch (tag)
+        foreach (var type in new[] { TagLib.TagTypes.Id3v2, TagLib.TagTypes.Xiph, TagLib.TagTypes.Apple,
+                     TagLib.TagTypes.Ape, TagLib.TagTypes.Asf })
         {
-            case TagLib.Ogg.XiphComment xiph:
-                xiph.RemoveField("MUSICBRAINZ_ALBUMARTISTID");
-                break;
-            case TagLib.CombinedTag combined:
-                foreach (var inner in combined.Tags) ClearReleaseArtistId(inner);
-                break;
-            default:
-                tag.MusicBrainzReleaseArtistId = null;
-                break;
+            if ((file.TagTypes & type) == 0 || file.GetTag(type) is not { } tag) continue;
+            switch (tag)
+            {
+                case TagLib.Ogg.XiphComment xiph:
+                    xiph.RemoveField("MUSICBRAINZ_ALBUMARTISTID");
+                    break;
+                case TagLib.Mpeg4.AppleTag apple:
+                    apple.MusicBrainzReleaseArtistId = string.Empty;
+                    break;
+                default:
+                    tag.MusicBrainzReleaseArtistId = null;
+                    break;
+            }
         }
     }
 
-    private bool WriteTrackMetadataCore(Track track, string targetFilePath, string? titleOverride, bool genreEdited,
-        AlbumIdentityTags? albumIdentity = null)
+    private bool WriteTrackMetadataCore(Track track, string targetFilePath, string? titleOverride, bool genreEdited)
     {
+        // A grouping or Undo Grouping write the song's file has not taken yet goes into this same
+        // save first (SaveTagsAtomicallyOrThrow); its album fields then stay as it left them
+        // unless the song's own value changed since (an Edit Info edit of that field wins). A
+        // waiting Undo's removed album artist tag stays removed.
+        var expected = string.Equals(targetFilePath, track.FilePath, StringComparison.Ordinal)
+            ? PendingAlbumWrites.Find(targetFilePath)?.Write.Expected
+            : null;
+        var writeAlbum = expected == null || !string.Equals(track.Album, expected.Album, StringComparison.Ordinal);
+        var writeAlbumArtist = expected == null || !string.Equals(track.AlbumArtist, expected.AlbumArtist, StringComparison.Ordinal);
+        var writeNumbering = expected == null || track.TrackNumber != expected.TrackNumber || track.TrackCount != expected.TrackCount
+                             || track.DiscNumber != expected.DiscNumber || track.DiscCount != expected.DiscCount;
+        var writeYear = expected == null || track.Year != expected.Year
+                        || !string.Equals(track.ReleaseDate, expected.ReleaseDate, StringComparison.Ordinal);
+        var writeCompilation = expected == null || track.IsCompilation != expected.IsCompilation;
+        var writeReleaseType = expected == null || track.IsReleaseTypeOverridden != expected.IsReleaseTypeOverridden
+                               || (track.IsReleaseTypeOverridden && track.ReleaseType != expected.ReleaseType);
         var ok = SaveTagsAtomically(targetFilePath, file =>
         {
             var tag = file.Tag;
-            if (albumIdentity != null) WriteAlbumIdentity(file, albumIdentity);
 
             tag.Title = string.IsNullOrEmpty(titleOverride) ? track.Title : titleOverride;
             tag.Performers = SplitArtistList(track.Artist);
-            tag.AlbumArtists = SplitArtistList(track.AlbumArtist);
-            tag.Album = track.Album;
+            if (writeAlbumArtist) tag.AlbumArtists = SplitArtistList(track.AlbumArtist);
+            if (writeAlbum) tag.Album = track.Album;
             // The model holds every genre joined with "; " (GitHub #123 follow-up, 2026-10-10);
             // each one is written as its own value. Rewritten only when the list changed, so an
             // ordinary save leaves the file's genre field exactly as it was. Outside an editor
@@ -790,16 +888,19 @@ public class MetadataService : IMetadataService
                                       && newGenres.All(g => fileGenres.Contains(g, StringComparer.OrdinalIgnoreCase));
             if (!newGenres.SequenceEqual(fileGenres, StringComparer.Ordinal) && !wouldOnlyDropGenres)
                 tag.Genres = newGenres;
-            tag.Track = (uint)Math.Max(0, track.TrackNumber);
-            tag.TrackCount = (uint)Math.Max(0, track.TrackCount);
-            tag.Disc = (uint)Math.Max(0, track.DiscNumber);
-            tag.DiscCount = (uint)Math.Max(0, track.DiscCount);
+            if (writeNumbering)
+            {
+                tag.Track = (uint)Math.Max(0, track.TrackNumber);
+                tag.TrackCount = (uint)Math.Max(0, track.TrackCount);
+                tag.Disc = (uint)Math.Max(0, track.DiscNumber);
+                tag.DiscCount = (uint)Math.Max(0, track.DiscCount);
+            }
             tag.BeatsPerMinute = (uint)Math.Max(0, track.Bpm);
             // Year 0 means "unknown", not "erase": a track read before Noctis found the
             // file's date (a WAV's full ICRD date read as 0 up to 1.5.6) had every lyrics,
             // rating or tag save empty the date frames in the file (Discord Tangent, "album
             // dates going missing"). Clearing a year on purpose goes through ClearYear.
-            if (track.Year > 0)
+            if (writeYear && track.Year > 0)
             {
                 tag.Year = (uint)track.Year;
                 // TagLib's Year setter stamps a bare "2004" into the very frame the full
@@ -822,8 +923,8 @@ public class MetadataService : IMetadataService
             tag.Grouping = string.IsNullOrWhiteSpace(track.Grouping) ? null : track.Grouping;
             tag.Copyright = string.IsNullOrWhiteSpace(track.Copyright) ? null : track.Copyright;
 
-            ExtendedTagIO.WriteIsCompilation(file, track.IsCompilation);
-            ExtendedTagIO.WriteReleaseTypeOverride(file, track.IsReleaseTypeOverridden ? track.ReleaseType : null);
+            if (writeCompilation) ExtendedTagIO.WriteIsCompilation(file, track.IsCompilation);
+            if (writeReleaseType) ExtendedTagIO.WriteReleaseTypeOverride(file, track.IsReleaseTypeOverridden ? track.ReleaseType : null);
             ExtendedTagIO.WriteShowComposer(file, track.ShowComposerInAllViews);
             ExtendedTagIO.WriteUseWorkAndMovement(file, track.UseWorkAndMovement);
             ExtendedTagIO.WriteWorkName(file, track.WorkName);
@@ -840,14 +941,15 @@ public class MetadataService : IMetadataService
         // The album artist is now in the file's own tag (written above), so the album-grouping
         // pass must treat it as a real tag from here on, as the next scan of the file will
         // (GitHub #178). Only for the track's own file: a converter writes to a new one.
-        if (ok && !string.IsNullOrWhiteSpace(track.AlbumArtist)
+        if (ok && writeAlbumArtist && !string.IsNullOrWhiteSpace(track.AlbumArtist)
             && string.Equals(targetFilePath, track.FilePath, StringComparison.Ordinal))
-        {
             track.AlbumArtistFromTag = true;
-            track.AlbumGroupingUnwritten = false; // the file names its album now (GitHub #201)
-        }
+        // The file names its album now (GitHub #201), unless a pending album write is still
+        // waiting (it was not found to honour above): the next pass keeps trying it.
+        if (ok && track.PendingAlbumWrite == null && string.Equals(targetFilePath, track.FilePath, StringComparison.Ordinal))
+            track.AlbumGroupingUnwritten = false;
         // Likewise the album name: a folder name written above is the file's album tag now.
-        if (ok && Track.IsRealAlbumName(track.Album)
+        if (ok && writeAlbum && Track.IsRealAlbumName(track.Album)
             && string.Equals(targetFilePath, track.FilePath, StringComparison.Ordinal))
             track.AlbumFromFolder = false;
         // The file's artist tag now holds the credit as indexed (merged names included), so
@@ -961,8 +1063,13 @@ public class MetadataService : IMetadataService
     /// <see cref="ReplaceWithCopy"/>): a background write must not put a gap in the music.
     /// </summary>
     internal static void SaveTagsAtomicallyOrThrow(string targetFilePath, Action<TagLib.File> applyTags,
-        bool releaseOpenFile = true)
+        bool releaseOpenFile = true, bool applyPendingAlbumWrite = true)
     {
+        // Undo Grouping follow-up: a grouping or Undo Grouping write the file has not taken yet
+        // (Track.PendingAlbumWrite) goes first, in this same save, whatever else saves the file
+        // (a rating, lyrics, Edit Info, ReplayGain): it is honoured, not dropped.
+        var pending = applyPendingAlbumWrite ? PendingAlbumWrites.Find(targetFilePath) : null;
+        RawTagSnapshot? pendingReplaced = null;
         // Same directory keeps the rename on one filesystem (so it is atomic); the
         // leading dot hides the transient file; the original extension is preserved
         // so TagLib still detects the format from the work copy.
@@ -987,12 +1094,14 @@ public class MetadataService : IMetadataService
 
             using (var file = TagLib.File.Create(tempPath))
             {
+                if (pending != null) pendingReplaced = ApplyAlbumFileWrite(file, pending.Write);
                 applyTags(file);
                 TagLibFileTypes.UpgradeId3v22(file);
                 file.Save();
             }
             TagLibFileTypes.RepairAiffFormSize(tempPath);
             ReplaceWithCopy(tempPath, targetFilePath, releaseOpenFile);
+            pending?.Honoured(pendingReplaced);
         }
         catch
         {

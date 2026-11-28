@@ -65,6 +65,61 @@ public class LyricVoiceToTextAlignmentConverter : IValueConverter
         throw new NotImplementedException();
 }
 
+/// <summary>
+/// [Voice, IsRightToLeft] → a plain-text line's alignment, mirrored for a right-to-left line like
+/// <see cref="LyricLineAlignmentConverter"/>: a wrapped Persian line's rows sit against the right
+/// edge, as its word rows do (LyricWrapPanel).
+/// </summary>
+public class LyricLineTextAlignmentConverter : IMultiValueConverter
+{
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var voice = values.Count > 0 && values[0] is LyricVoice v ? v : LyricVoice.Default;
+        var rtl = values.Count > 1 && values[1] is true;
+        return voice switch
+        {
+            LyricVoice.Group => TextAlignment.Center,
+            LyricVoice.Voice2 => rtl ? TextAlignment.Left : TextAlignment.Right,
+            _ => rtl ? TextAlignment.Right : TextAlignment.Left,
+        };
+    }
+}
+
+/// <summary>IsRightToLeft → the line's paragraph direction, so a Persian line with an English word
+/// in it orders its runs from the right and keeps its punctuation at its end.</summary>
+public class LyricLineFlowDirectionConverter : IValueConverter
+{
+    public static readonly LyricLineFlowDirectionConverter Instance = new();
+
+    // Boxed once: a phone row handed its next line converts again (RowItemsControl).
+    internal static readonly object RightToLeft = FlowDirection.RightToLeft;
+    internal static readonly object LeftToRight = FlowDirection.LeftToRight;
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is true ? RightToLeft : LeftToRight;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotImplementedException();
+}
+
+/// <summary>
+/// A secondary row's text → its own paragraph direction, by its first letter: an English
+/// translation under a Persian line reads left to right, a Persian one under an English line right
+/// to left, wherever the row sits (LyricLine.Side).
+/// </summary>
+public class LyricTextFlowDirectionConverter : IValueConverter
+{
+    public static readonly LyricTextFlowDirectionConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Noctis.Controls.TextDirection.FirstStrong(value as string) == FlowDirection.RightToLeft
+            ? LyricLineFlowDirectionConverter.RightToLeft
+            : LyricLineFlowDirectionConverter.LeftToRight;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotImplementedException();
+}
+
 /// <summary>Karaoke word rows inside the WrapPanel follow the line's edge the same way.</summary>
 public class LyricVoiceToItemsAlignmentConverter : IValueConverter
 {
