@@ -15653,10 +15653,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>アルバムアーティスト</value>
     <comment>Field label</comment>
   </data>
-  <data name="GroupAlbums.Hint" xml:space="preserve">
-    <value>アルバム{0}枚、{1}曲。ファイルの「アルバム」と「アルバムアーティスト」タグに保存されます。</value>
-    <comment>{0} album count, {1} song count</comment>
-  </data>
   <data name="GroupAlbums.Confirm" xml:space="preserve">
     <value>まとめる</value>
     <comment>Confirm button</comment>
