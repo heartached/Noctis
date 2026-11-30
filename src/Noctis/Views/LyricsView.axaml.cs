@@ -38,6 +38,9 @@ public partial class LyricsView : UserControl
 
     /// <summary>True while this view is counted in the VM's visible-surface tally.</summary>
     private bool _countedAsVisible;
+    /// <summary>The view model this page counted itself visible with, and the check it passed.</summary>
+    private LyricsViewModel? _countedVm;
+    private Func<bool>? _coveredCheck;
     /// <summary>The Background Color pop-up while it is up (one at a time).</summary>
     private LyricsBackgroundColorDialog? _colorDialog;
     private bool _isNarrowMode;
@@ -162,9 +165,15 @@ public partial class LyricsView : UserControl
         // per-frame word clock only run while something can actually display them.
         if (DataContext is LyricsViewModel attachVm)
         {
-            attachVm.SetLyricsSurfaceVisible(true);
+            // Owner 11-30: under the Settings sheet's still copy nothing here can be seen; the
+            // view model asks this check (live, never latched) before running the sweep or the
+            // line updates, and SheetCover.Changed tells it to look again.
+            _coveredCheck ??= () => SheetCover.IsCovered(this);
+            attachVm.SetLyricsSurfaceVisible(true, _coveredCheck);
+            _countedVm = attachVm;
             _countedAsVisible = true;
         }
+        SheetCover.Changed += OnSheetCoverChanged;
 
         // Watch window min/maximize/restore so we can re-anchor the active line cleanly.
         if (e.Root is Window window)
@@ -236,10 +245,13 @@ public partial class LyricsView : UserControl
             _hostWindow = null;
         }
 
+        SheetCover.Changed -= OnSheetCoverChanged;
         if (_countedAsVisible)
         {
             _countedAsVisible = false;
-            (DataContext as LyricsViewModel)?.SetLyricsSurfaceVisible(false);
+            if (_countedVm is { } counted && _coveredCheck is { } check) counted.SetLyricsSurfaceVisible(false, check);
+            else (DataContext as LyricsViewModel)?.SetLyricsSurfaceVisible(false);
+            _countedVm = null;
         }
 
         // The artwork flow only makes sense while this page can be seen.
@@ -965,6 +977,14 @@ public partial class LyricsView : UserControl
     // loaded/enabled falls back to Drift so the toggle never shows nothing. Like Drift and
     // Kawarp, a plugin layer belongs to the Artwork mode: over Solid or Gradient it would
     // hide the colour the user picked.
+    /// <summary>The Settings sheet's still copy went up or came down over the app.</summary>
+    private void OnSheetCoverChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is not LyricsViewModel vm) return;
+        vm.RefreshSurfaceCover();
+        UpdateFlowAnimationState(vm);
+    }
+
     private void UpdateFlowAnimationState(LyricsViewModel vm)
     {
         // A music video behind the lyrics or full size covers the artwork stack the same way.

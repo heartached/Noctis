@@ -164,6 +164,7 @@ public sealed class SpectrumVisualizer : Control
             return;
         }
         StopVisibilityPoll();
+        if (ParkWhileCovered()) return;
         _running = true;
         _lastFrameMs = _clock.Elapsed.TotalMilliseconds;
         topLevel.RequestAnimationFrame(OnFrame);
@@ -181,6 +182,11 @@ public sealed class SpectrumVisualizer : Control
         {
             _running = false;
             StartVisibilityPoll();
+            return;
+        }
+        if (ParkWhileCovered())
+        {
+            _running = false;
             return;
         }
 
@@ -296,8 +302,36 @@ public sealed class SpectrumVisualizer : Control
         ctx.DrawGeometry(brush, null, geometry);
     }
 
+    private bool _watchingCover;
+
+    /// <summary>Owner 11-30: under the Settings sheet's still copy the bars hold their levels
+    /// and carry on from the live meter once it comes down.</summary>
+    private bool ParkWhileCovered()
+    {
+        if (!Noctis.Helpers.SheetCover.IsCovered(this)) return false;
+        if (!_watchingCover)
+        {
+            _watchingCover = true;
+            Noctis.Helpers.SheetCover.Changed += OnSheetCoverChanged;
+        }
+        return true;
+    }
+
+    private void OnSheetCoverChanged(object? sender, EventArgs e)
+    {
+        if (Noctis.Helpers.SheetCover.IsCovered(this)) return;
+        _watchingCover = false;
+        Noctis.Helpers.SheetCover.Changed -= OnSheetCoverChanged;
+        OnGateChanged();
+    }
+
     private void Rest()
     {
+        if (_watchingCover)
+        {
+            _watchingCover = false;
+            Noctis.Helpers.SheetCover.Changed -= OnSheetCoverChanged;
+        }
         _running = false;
         StopVisibilityPoll();
         Array.Clear(_shown);

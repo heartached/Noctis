@@ -53,6 +53,10 @@ public partial class LyricsPanelView : UserControl
 
     /// <summary>True while this panel is counted in the VM's visible-surface tally.</summary>
     private bool _countedAsVisible;
+    /// <summary>Owner 11-30: tells the view model, when asked, whether the Settings sheet's still
+    /// copy covers this panel (SheetCover). Live, never latched.</summary>
+    private Func<bool>? _coveredCheck;
+    private Func<bool> CoveredCheck => _coveredCheck ??= () => SheetCover.IsCovered(this);
 
     /// <summary>
     /// False while the side panel is closed. The view is built once and stays attached
@@ -82,16 +86,18 @@ public partial class LyricsPanelView : UserControl
             // per-frame word clock run only while something can display them.
             if (_shown && !_countedAsVisible && _vm != null)
             {
-                _vm.SetLyricsSurfaceVisible(true);
+                _vm.SetLyricsSurfaceVisible(true, CoveredCheck);
                 _countedAsVisible = true;
             }
 
             if (_vm is { ScrollLineIndex: >= 0 } vm)
                 JumpToLineWhenReady(vm.ScrollLineIndex);
             UpdateFlowAnimationState();
+            SheetCover.Changed += OnSheetCoverChanged;
         };
         DetachedFromVisualTree += (_, _) =>
         {
+            SheetCover.Changed -= OnSheetCoverChanged;
             CancelScrollAnimation();
             CancelFollowResumeTimer();
             _flow.Enabled = false;
@@ -99,7 +105,7 @@ public partial class LyricsPanelView : UserControl
             if (_countedAsVisible)
             {
                 _countedAsVisible = false;
-                _vm?.SetLyricsSurfaceVisible(false);
+                _vm?.SetLyricsSurfaceVisible(false, CoveredCheck);
             }
         };
 
@@ -151,13 +157,13 @@ public partial class LyricsPanelView : UserControl
         _shown = shown;
         if (shown && !_countedAsVisible && _vm != null && this.VisualRoot != null)
         {
-            _vm.SetLyricsSurfaceVisible(true);
+            _vm.SetLyricsSurfaceVisible(true, CoveredCheck);
             _countedAsVisible = true;
         }
         else if (!shown && _countedAsVisible)
         {
             _countedAsVisible = false;
-            _vm?.SetLyricsSurfaceVisible(false);
+            _vm?.SetLyricsSurfaceVisible(false, CoveredCheck);
         }
         UpdateFlowAnimationState();
     }
@@ -165,6 +171,13 @@ public partial class LyricsPanelView : UserControl
     // ── Flowing-artwork background ──
     // Runs while the panel is attached and shown, the Artwork background mode is on
     // and the Settings toggle is on.
+
+    /// <summary>The Settings sheet's still copy went up or came down over the app.</summary>
+    private void OnSheetCoverChanged(object? sender, EventArgs e)
+    {
+        _vm?.RefreshSurfaceCover();
+        UpdateFlowAnimationState();
+    }
 
     private void UpdateFlowAnimationState()
     {

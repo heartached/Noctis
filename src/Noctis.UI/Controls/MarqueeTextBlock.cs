@@ -401,6 +401,7 @@ public class MarqueeTextBlock : UserControl
 
     private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
     {
+        UnwatchCover();
         GlobalSettingsChanged -= OnGlobalSettingsChanged;
         if (_scroller != null)
             _scroller.ScrollChanged -= OnHostScrollChanged;
@@ -578,6 +579,33 @@ public class MarqueeTextBlock : UserControl
         QueueNextFrame();
     }
 
+    private bool _watchingCover;
+
+    private void WatchCover()
+    {
+        if (_watchingCover) return;
+        _watchingCover = true;
+        SheetCover.Changed += OnSheetCoverChanged;
+    }
+
+    private void UnwatchCover()
+    {
+        if (!_watchingCover) return;
+        _watchingCover = false;
+        SheetCover.Changed -= OnSheetCoverChanged;
+    }
+
+    private void OnSheetCoverChanged(object? sender, EventArgs e)
+    {
+        if (SheetCover.IsCovered(this)) return;
+        UnwatchCover();
+        // Resume the lap mid-way, from the offset it held.
+        if (_isRunning || VisualRoot == null || !IsScrollEnabled || _overflow <= OverflowThreshold) return;
+        _isRunning = true;
+        _lastFrameTimestamp = Stopwatch.GetTimestamp();
+        QueueNextFrame();
+    }
+
     private void StopScrolling()
     {
         _isRunning = false;
@@ -602,6 +630,15 @@ public class MarqueeTextBlock : UserControl
     {
         _isFrameQueued = false;
         if (!_isRunning) return;
+
+        // Owner 11-30: under the Settings sheet's still copy the text holds where it is (no
+        // reset: the copy shows it there) and carries on from there once the copy comes down.
+        if (SheetCover.IsCovered(this))
+        {
+            StopScrolling();
+            WatchCover();
+            return;
+        }
 
         if (!IsScrollEnabled || _overflow <= OverflowThreshold || VisualRoot == null)
         {
