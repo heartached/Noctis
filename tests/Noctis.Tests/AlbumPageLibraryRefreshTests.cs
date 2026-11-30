@@ -126,4 +126,44 @@ public class AlbumPageLibraryRefreshTests
         Assert.Same(reread, vm.Tracks.Single());
         Assert.Same(reread, vm.DiscGroups.Single().Tracks.Single());
     }
+    // 11-29: album pages kept in Back history (up to 30) stay subscribed, and each one
+    // rebuilt itself on every library change while hidden (measured 0-4 ms per page per
+    // change, plus a File.Exists on the cover, on the UI thread). A hidden page now waits
+    // and catches up once when it is shown again, as artist pages already did.
+    [AvaloniaFact]
+    public void HiddenPage_CatchesUpWhenShownAgain()
+    {
+        var t1 = NewTrack("One", 1);
+        var album = NewAlbum(Guid.NewGuid(), new List<Track> { t1 });
+        var (vm, lib) = OpenPage(album);
+
+        vm.IsActive = false; // navigated away; the page stays in history
+        var reread = NewTrack("One (Remastered)", 1);
+        reread.Id = t1.Id;
+        Publish(lib, NewAlbum(album.Id, new List<Track> { reread }));
+        Assert.Same(t1, vm.Tracks.Single()); // not rebuilt while hidden
+
+        vm.IsActive = true; // Back
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(reread, vm.Tracks.Single());
+    }
+
+    [AvaloniaFact]
+    public void HiddenPage_WhoseAlbumWasRemoved_LeavesOnlyWhenShown()
+    {
+        var album = NewAlbum(Guid.NewGuid(), new List<Track> { NewTrack("One", 1) });
+        var (vm, lib) = OpenPage(album);
+        var backRequests = 0;
+        vm.BackRequested += (_, _) => backRequests++;
+
+        vm.IsActive = false;
+        ((List<Album>)lib.Albums).Clear();
+        lib.RaiseLibraryUpdated();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(0, backRequests); // a hidden page must not navigate the shown one back
+
+        vm.IsActive = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, backRequests);
+    }
 }

@@ -821,7 +821,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _coveredRefreshTimer.Tick += (_, _) =>
         {
             _coveredRefreshTimer.Stop();
-            if (IsSettingsModalOpen) RefreshCoveredSection();
+            if (IsSettingsModalOpen) UiStallWatchdog.Time("CoveredRefresh", RefreshCoveredSection);
         };
         _library.LibraryUpdated += (_, _) => Dispatcher.UIThread.Post(() =>
         {
@@ -2004,8 +2004,17 @@ public partial class MainWindowViewModel : ViewModelBase
             artistPage.IsActive = true;
         }
         // GitHub #167: an album page fetches its animated cover only while it is on screen.
-        if (oldValue is AlbumDetailViewModel leftAlbumPage && !ReferenceEquals(oldValue, newValue)) leftAlbumPage.StopAutoFetch();
-        if (newValue is AlbumDetailViewModel albumPage) albumPage.StartAutoFetch();
+        if (oldValue is AlbumDetailViewModel leftAlbumPage && !ReferenceEquals(oldValue, newValue))
+        {
+            leftAlbumPage.StopAutoFetch();
+            // Kept in history: library changes wait until it is shown again.
+            leftAlbumPage.IsActive = false;
+        }
+        if (newValue is AlbumDetailViewModel albumPage)
+        {
+            albumPage.IsActive = true;
+            albumPage.StartAutoFetch();
+        }
         // The pill text a page that can't filter was shown with (see OnSearchTextChanged).
         if (newValue is not ISearchable) _unsearchablePageSearchText = TopBar?.SearchText ?? string.Empty;
 

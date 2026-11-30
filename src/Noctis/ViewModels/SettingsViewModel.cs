@@ -3585,7 +3585,7 @@ public partial class SettingsViewModel : ViewModelBase
         // Hiding/showing a folder (Folders view) republishes the library; the list is in
         // memory, so this is a cheap compare on every other LibraryUpdated.
         SyncHiddenLibraryFolders();
-        _library.LibraryUpdated += (_, _) => Dispatcher.UIThread.Post(SyncHiddenLibraryFolders);
+        _library.LibraryUpdated += (_, _) => Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("SettingsHiddenFolders", SyncHiddenLibraryFolders));
 
         _library.MusicFoldersChanged += (_, folders) =>
         {
@@ -4282,6 +4282,9 @@ public partial class SettingsViewModel : ViewModelBase
         return Loc.T("Settings.DataFolderNewerVersion", newer);
     }
 
+    /// <summary>UI-thread milliseconds of the save in progress (under _saveLock), for Slow.SettingsSave.</summary>
+    private double _saveUiMs;
+
     /// <summary>Saves current settings to disk.</summary>
     public async Task SaveAsync()
     {
@@ -4292,7 +4295,9 @@ public partial class SettingsViewModel : ViewModelBase
         try
         {
             var saveStart = Stopwatch.GetTimestamp();
+            _saveUiMs = 0;
             var onDisk = await MergeExternalSettingChangesAsync();
+            var uiStart = Stopwatch.GetTimestamp();
             SyncToSettings();
             // The file work runs on the thread pool (Task.Run). Awaited from here, the
             // persistence calls continued on the UI thread: the parse, DPAPI, backup copy,
@@ -4304,7 +4309,9 @@ public partial class SettingsViewModel : ViewModelBase
                 // No file to merge with (a first save, or an unreadable file): the whole live
                 // object is written, so it is serialized here on the UI thread, where nothing
                 // else can change it meanwhile. Rare, unlike the update below.
-                await _persistence.SaveSettingsAsync(_settings);
+                var write = _persistence.SaveSettingsAsync(_settings);
+                _saveUiMs += Stopwatch.GetElapsedTime(uiStart).TotalMilliseconds;
+                await write;
             }
             else
             {
@@ -4314,6 +4321,7 @@ public partial class SettingsViewModel : ViewModelBase
                 // against that read (taken here, on the UI thread), onto the file as it is under
                 // the gate.
                 var changes = ChangesSinceMerge(onDisk);
+                _saveUiMs += Stopwatch.GetElapsedTime(uiStart).TotalMilliseconds;
                 // The file work (load under the gate, settings.json.bak copy, computers.json
                 // write, DPAPI, serialize) on the thread pool: with the gate free it all ran
                 // synchronously on the UI thread up to the final write.
@@ -4322,7 +4330,10 @@ public partial class SettingsViewModel : ViewModelBase
                     foreach (var (prop, value) in changes) prop.SetValue(current, value);
                 }));
             }
-            UiStallWatchdog.ReportIfSlow("SettingsSave", saveStart);
+            // ms is the whole save, file work on the pool and waits for the settings.json gate
+            // included; uiMs is the part that ran on the calling (UI) thread.
+            UiStallWatchdog.ReportIfSlow("SettingsSave", saveStart,
+                string.Create(System.Globalization.CultureInfo.InvariantCulture, $"uiMs={_saveUiMs:0}"));
         }
         catch (Exception ex)
         {
@@ -4406,11 +4417,13 @@ public partial class SettingsViewModel : ViewModelBase
             var onDisk = await Task.Run(() => _persistence.LoadSettingsAsync());
             if (onDisk == null) return null;
 
+            var mergeStart = Stopwatch.GetTimestamp();
             foreach (var prop in MergedSettingsProperties)
             {
                 if (ProcessOwnedPlacementKeys.Contains(prop.Name)) continue;
                 prop.SetValue(_settings, prop.GetValue(onDisk));
             }
+            _saveUiMs += Stopwatch.GetElapsedTime(mergeStart).TotalMilliseconds;
             return onDisk;
         }
         catch (Exception ex)

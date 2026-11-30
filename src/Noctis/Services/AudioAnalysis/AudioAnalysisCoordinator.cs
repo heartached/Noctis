@@ -31,6 +31,16 @@ public sealed class AudioAnalysisCoordinator
 
     private CancellationTokenSource? _cts;
     private Task? _run;
+
+    // Tracks checked against their file this session that are still missing BPM or key (the
+    // result was below the confidence thresholds, or the decode failed), keyed by path, with
+    // the library's size and mtime for the file at the time. Every LibraryUpdated starts a
+    // pass, and these stay "pending" for good: each pass re-walked them all (File.Exists,
+    // FileInfo, a SQLite lookup per track; 4,930 of 7,260 tracks in the 11-29 log, 40 passes
+    // in 15 minutes) and applied nothing. They are skipped until the library's stamps for
+    // the file change, i.e. until the file is rewritten and re-imported.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Size, DateTime Modified)> _settled =
+        new(StringComparer.OrdinalIgnoreCase);
     private readonly object _startLock = new();
 
     public AudioAnalysisCoordinator(
@@ -64,6 +74,12 @@ public sealed class AudioAnalysisCoordinator
             var token = _cts.Token;
             _run = Task.Run(() => RunAsync(token));
         }
+    }
+
+    /// <summary>The pass in progress or last run. Internal for tests.</summary>
+    internal Task? CurrentRun
+    {
+        get { lock (_startLock) return _run; }
     }
 
     public void Stop()
@@ -104,7 +120,8 @@ public sealed class AudioAnalysisCoordinator
             catch (InvalidOperationException) { return; }
         }
 
-        DebugLogger.Info(DebugLogger.Category.Playback, "Backfill.Start", $"pending={pending.Count}");
+        if (pending.Count == 0) return;
+        DebugLogger.Info(DebugLogger.Category.Playback, "Backfill.Start", $"pending={pending.Count}, settled={_settled.Count}");
 
         bool anyWritten = false;
         foreach (var track in pending)
@@ -142,6 +159,7 @@ public sealed class AudioAnalysisCoordinator
 
                     if (result.Failed)
                     {
+                        _settled[track.FilePath] = (track.FileSize, track.LastModified);
                         await Task.Delay(PerFileThrottleMs, ct);
                         continue;
                     }
@@ -184,6 +202,10 @@ public sealed class AudioAnalysisCoordinator
                     }
                 }
 
+                // Still missing a value: nothing more to learn from this file until it changes.
+                if (NeedsAnalysis(track))
+                    _settled[track.FilePath] = (track.FileSize, track.LastModified);
+
                 // Throttle: yield CPU between files so playback/UI stay responsive.
                 // Only after real work — applying it to cache hits cost 150ms per already
                 // known track on every pass.
@@ -211,8 +233,11 @@ public sealed class AudioAnalysisCoordinator
 
     private List<Track> SnapshotPending() =>
         _library.Tracks
-            .Where(t => t.SourceType == SourceType.Local && NeedsAnalysis(t))
+            .Where(t => t.SourceType == SourceType.Local && NeedsAnalysis(t) && !IsSettled(t))
             .ToList();
+
+    private bool IsSettled(Track t) =>
+        _settled.TryGetValue(t.FilePath, out var stamp) && stamp.Size == t.FileSize && stamp.Modified == t.LastModified;
 
     /// <summary>
     /// Writes the detected tempo/key into the file's tags. Returns true when the file

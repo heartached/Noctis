@@ -3222,6 +3222,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     {
         Dispatcher.UIThread.Post(() =>
         {
+            using var timing = UiStallWatchdog.Measure("LyricsLibraryUpdate");
             RefreshHeaderCredits(); // the album's grouped track count can change with a scan
             if (_currentTrack == null) return;
 
