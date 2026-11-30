@@ -103,7 +103,7 @@ public class SharedTrackCoversTests : IDisposable
         HardLinks.Enabled = false; // a volume without hard links (FAT, exFAT, a network share)
         Assert.False(SharedTrackCovers.LinkOver(a, b));
         Assert.Equal(Picture(2), File.ReadAllBytes(b));
-        Assert.Empty(Directory.EnumerateFiles(_dir, ".*.lnk"));
+        Assert.Empty(Directory.EnumerateFiles(_dir, ".*.sharing"));
     }
 
     // ── The pass over the copies already on disk ──
@@ -228,11 +228,11 @@ public class SharedTrackCoversTests : IDisposable
 
         Assert.Equal(before, HashEveryName()); // every song still shows the same bytes
         // A real kill also skips the cleanup of the link being made: leave one behind.
-        var leftover = Path.Combine(_dir, $".b.jpg.{Guid.NewGuid():N}.lnk");
+        var leftover = Path.Combine(_dir, $".b.jpg.{Guid.NewGuid():N}.sharing");
         Assert.True(HardLinks.TryCreate(leftover, Path.Combine(_dir, "a.jpg")));
         var next = SharedTrackCovers.Run(_dir, CancellationToken.None);
         Assert.Equal(before, HashEveryName());
-        Assert.Empty(Directory.EnumerateFiles(_dir, ".*.lnk"));
+        Assert.Empty(Directory.EnumerateFiles(_dir, ".*.sharing"));
         Assert.True(HardLinks.SameFile(Path.Combine(_dir, "a.jpg"), Path.Combine(_dir, "b.jpg")));
         Assert.True(HardLinks.SameFile(Path.Combine(_dir, "a.jpg"), Path.Combine(_dir, "c.jpg")));
         Assert.Equal(3u, HardLinks.Identity(Path.Combine(_dir, "a.jpg"))!.Value.Links);

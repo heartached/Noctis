@@ -25,8 +25,8 @@ public static class SharedTrackCovers
     /// a process killed at that instant.</summary>
     internal static Action<string, string>? StageHook { get; set; }
 
-    /// <summary>A link being made: ".&lt;name&gt;.&lt;32 hex&gt;.lnk" beside the name. Never ends in ".jpg".</summary>
-    private static readonly Regex TempName = new(@"^\..+\.[0-9a-f]{32}\.lnk$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    /// <summary>A link being made: ".&lt;name&gt;.&lt;32 hex&gt;.sharing" beside the name. Never ends in ".jpg".</summary>
+    private static readonly Regex TempName = new(@"^\..+\.[0-9a-f]{32}\.sharing$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly int[] RetryDelaysMs = [25, 100, 400];
 
@@ -39,7 +39,7 @@ public static class SharedTrackCovers
     {
         var dir = Path.GetDirectoryName(target);
         if (string.IsNullOrEmpty(dir)) return false;
-        var temp = Path.Combine(dir, $".{Path.GetFileName(target)}.{Guid.NewGuid():N}.lnk");
+        var temp = Path.Combine(dir, $".{Path.GetFileName(target)}.{Guid.NewGuid():N}.sharing");
         if (!HardLinks.TryCreate(temp, source)) return false;
         try
         {
