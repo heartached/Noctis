@@ -61,6 +61,28 @@ public class SettingsStatisticsTabTests : IDisposable
         Assert.Equal("1:15:00", vm.AvgTrackLength);
     }
 
+    // HEAD: Expected "1,500", Actual "1.5K", and "3d 3h 0m" where the page says "75h 0m": the
+    // tab had its own formatters for the same two all-time figures (11-30).
+    [AvaloniaFact]
+    public async Task PlaysAndTimeListened_ReadLikeTheStatisticsPage()
+    {
+        var library = new FakeLibraryService();
+        var song = new Track { Title = "A", Artist = "X", Album = "Y", Duration = TimeSpan.FromMinutes(3) };
+        library.TrackList.Add(song);
+        var start = DateTime.UtcNow.AddDays(-200);
+        var log = Enumerable.Range(0, 1500)
+            .Select(i => StatisticsNumbersTests.Play(song.Id, "A", "X", start.AddHours(i * 3)))
+            .ToArray();
+
+        var vm = await Refreshed(library, log);
+        var page = new StatisticsViewModel(library, new StatisticsNumbersTests.History(log)) { Period = ListeningPeriod.AllTime };
+        StatisticsNumbersTests.Refresh(page);
+
+        Assert.Equal("1,500", vm.TotalPlays);
+        Assert.Equal(page.PlaysText, vm.TotalPlays);
+        Assert.Equal(page.ListeningTimeText, vm.TimeListened);
+    }
+
     [AvaloniaFact]
     public async Task EmptyLibrary_ReadsZero()
     {

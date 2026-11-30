@@ -690,7 +690,9 @@ public partial class StatisticsViewModel : ViewModelBase
 
     private static string? NonEmpty(string? path) => string.IsNullOrEmpty(path) ? null : path;
 
-    private static string Count(long count) => count.ToString("N0", CultureInfo.CurrentCulture);
+    /// <summary>A count with the culture's digit grouping ("123,456"): every figure on this page
+    /// and on the Settings › Statistics tab.</summary>
+    internal static string Count(long count) => count.ToString("N0", CultureInfo.CurrentCulture);
 
     internal static string PlaysLabel(int plays) =>
         plays == 1 ? Loc.T("Stats.PlayCountOne") : Loc.T("Stats.PlayCountMany", Count(plays));
@@ -710,11 +712,12 @@ public partial class StatisticsViewModel : ViewModelBase
         return $"{pct.ToString("0.#", CultureInfo.CurrentCulture)}%";
     }
 
-    private static string FormatClock(TimeSpan span) =>
+    /// <summary>"4:00", or "1:15:00" from an hour up (m\:ss alone dropped the hours).</summary>
+    internal static string FormatClock(TimeSpan span) =>
         span.TotalHours >= 1 ? span.ToString(@"h\:mm\:ss") : span.ToString(@"m\:ss");
 
     /// <summary>Library size: days for a big library ("11d 0h 7m").</summary>
-    private static string FormatDuration(TimeSpan duration)
+    internal static string FormatDuration(TimeSpan duration)
     {
         if (duration.TotalDays >= 1)
             return $"{(int)duration.TotalDays}d {duration.Hours}h {duration.Minutes}m";

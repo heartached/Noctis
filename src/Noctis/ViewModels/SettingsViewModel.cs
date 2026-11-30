@@ -8489,13 +8489,15 @@ public partial class SettingsViewModel : ViewModelBase
             TotalArtists: artistCount,
             TotalAlbums: albums.Count,
             TotalFileSize: FormatLibrarySize(totalBytes),
-            TotalListeningTime: FormatDuration(TimeSpan.FromTicks(totalDurationTicks)),
-            TotalPlays: FormatCount(report.Plays),
-            TimeListened: FormatDuration(TimeSpan.FromTicks(report.ListenedTicks)),
+            // The Statistics page's formatters, so both show a figure the same way: this tab said
+            // "3.4K" and "6d 8h 50m" where the page (All Time) said "3,412" and "152h 50m" (11-30).
+            TotalListeningTime: StatisticsViewModel.FormatDuration(TimeSpan.FromTicks(totalDurationTicks)),
+            TotalPlays: StatisticsViewModel.Count(report.Plays),
+            TimeListened: StatisticsViewModel.FormatListening(TimeSpan.FromTicks(report.ListenedTicks)),
             // The library's average, like the Statistics page's tile of the same name. It was
             // the average logged play, where a play of a song no longer in the library counts
             // as 3.5 min (ListeningStatsCalculator), so the two tiles disagreed.
-            AvgTrackLength: tracks.Count > 0 ? FormatClock(TimeSpan.FromTicks(totalDurationTicks / tracks.Count)) : "0:00",
+            AvgTrackLength: tracks.Count > 0 ? StatisticsViewModel.FormatClock(TimeSpan.FromTicks(totalDurationTicks / tracks.Count)) : "0:00",
             LikedTracks: likedCount,
             LosslessCount: losslessCount,
             LossyCount: tracks.Count - losslessCount,
@@ -8547,32 +8549,12 @@ public partial class SettingsViewModel : ViewModelBase
             items[i].Rank = i + 1;
     }
 
-    /// <summary>"4:00", or "1:15:00" from an hour up (m\:ss alone dropped the hours).</summary>
-    private static string FormatClock(TimeSpan span) =>
-        span.TotalHours >= 1 ? span.ToString(@"h\:mm\:ss") : span.ToString(@"m\:ss");
-
-    private static string FormatCount(long count)
-    {
-        if (count >= 1_000_000) return $"{count / 1_000_000.0:0.#}M";
-        if (count >= 1_000) return $"{count / 1_000.0:0.#}K";
-        return count.ToString();
-    }
-
     private static string FormatLibrarySize(long bytes)
     {
         if (bytes >= 1L << 40) return $"{bytes / (double)(1L << 40):F1} TB";
         if (bytes >= 1L << 30) return $"{bytes / (double)(1L << 30):F1} GB";
         if (bytes >= 1L << 20) return $"{bytes / (double)(1L << 20):F0} MB";
         return $"{bytes / (double)(1L << 10):F0} KB";
-    }
-
-    private static string FormatDuration(TimeSpan duration)
-    {
-        if (duration.TotalDays >= 1)
-            return $"{(int)duration.TotalDays}d {duration.Hours}h {duration.Minutes}m";
-        if (duration.TotalHours >= 1)
-            return $"{(int)duration.TotalHours}h {duration.Minutes}m";
-        return $"{(int)duration.TotalMinutes} min";
     }
 
     public async Task RefreshPlaylistCountAsync()
