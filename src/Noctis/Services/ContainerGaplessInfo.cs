@@ -548,27 +548,10 @@ internal sealed record ContainerGaplessInfo(
     internal static bool TryParseMp4(Stream stream, out ContainerGaplessInfo? info)
     {
         info = null;
-        long moovStart = -1, moovSize = 0;
-        long pos = 0;
-        var len = stream.Length;
-        var hdr = new byte[16];
-        while (pos + 8 <= len)
-        {
-            stream.Position = pos;
-            if (stream.ReadAtLeast(hdr, 16, throwOnEndOfStream: false) < 8) return false;
-            long size = BinaryPrimitives.ReadUInt32BigEndian(hdr);
-            var headerLen = 8;
-            if (size == 1) { size = (long)BinaryPrimitives.ReadUInt64BigEndian(hdr.AsSpan(8)); headerLen = 16; }
-            else if (size == 0) size = len - pos;
-            if (size < headerLen || pos + size > len) return false;
-            if (hdr.AsSpan(4, 4).SequenceEqual("moov"u8)) { moovStart = pos; moovSize = size; break; }
-            pos += size;
-        }
-        if (moovStart < 0 || moovSize > MaxMoovBytes) return false;
-        var moov = new byte[moovSize];
-        stream.Position = moovStart;
-        if (stream.ReadAtLeast(moov, moov.Length, throwOnEndOfStream: false) < moov.Length) return false;
-        return TryParseMoov(moov, moovStart, out info);
+        // Pooled and without the cover (see Mp4Moov): every other byte at its file offset, so
+        // the patch offsets are the same as from a plain read of the box.
+        using var moov = Mp4Moov.Read(stream, MaxMoovBytes);
+        return moov != null && TryParseMoov(moov.Box, moov.FileOffset, out info);
     }
 
     /// <summary>Parses a whole 'moov' box (header included) found at <paramref name="fileOffset"/>. Pure.</summary>

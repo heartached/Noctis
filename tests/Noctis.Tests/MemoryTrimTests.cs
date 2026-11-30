@@ -350,7 +350,9 @@ public class MemoryTrimTests
     }
 
     [Theory]
-    [InlineData("Services/VlcAudioPlayer.cs", "ReadReplayGainTags(")]
+    // The player's ReplayGain read goes through the shared light reader (11-29); its TagLib
+    // fallback is the one that must stay picture-lazy.
+    [InlineData("../Noctis.Core/Services/ReplayGainTags.cs", "public static ReplayGainValues? ReadFile(")]
     [InlineData("../Noctis.Core/Services/MetadataService.cs", "ReadFileInfo(")]
     [InlineData("../Noctis.Core/Services/MetadataService.cs", "ReadTrackMetadata(string filePath, out byte[]? embeddedArt)")]
     public void TagReadsThatDoNotNeedPictures_OpenFilesWithPictureLazy(string relPath, string method)
