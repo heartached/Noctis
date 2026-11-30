@@ -79,6 +79,10 @@ public interface IAudioPlayer : IDisposable
     /// <summary>True while audio is actually flowing through an exclusive-mode device stream.</summary>
     bool ExclusiveModeActive { get; }
 
+    /// <summary>True while the exclusive stream runs at another rate than the source's (the
+    /// device does not take it; the player converts). Not bit-perfect then.</summary>
+    bool ExclusiveRateConverted => false;
+
     /// <summary>
     /// Exclusive Mode is on in Settings but this session fell back to shared output (the
     /// device could not be opened, or it went away). The saved choice is kept; turning it

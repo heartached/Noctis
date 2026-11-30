@@ -3187,7 +3187,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         };
 
         var dspActive = (rgOn && Math.Abs(rgDb) > 0.01) || eqOn || soundCheckOn || crossfadeOn;
-        if (exclusive && !dspActive && volumeUnity)
+        if (exclusive && !_audioPlayer.ExclusiveRateConverted && !dspActive && volumeUnity)
         {
             SignalPathQuality = "Bit-perfect";
             SignalPathColor = "#B197FC"; // violet — untouched samples reach the DAC
