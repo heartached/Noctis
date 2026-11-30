@@ -857,6 +857,10 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                     // the app under it; see BlurredBackdrop.TargetHost / Hole.
                     _settingsScrim.TargetHost = this.FindControl<Panel>("AppContentHost");
                     _settingsScrim.Hole = this.FindControl<Controls.GlassPanel>("SettingsGlass");
+                    // Owner 11-29: scrolling Settings with a song playing retook the blur ~21 times
+                    // a second, a missed frame each; retakes now wait for the scroll to settle.
+                    if (this.FindControl<Border>("SettingsCard") is { } card)
+                        _settingsScrim.HoldRetakesWhileScrolling(card);
                 }
                 _settingsGlass = this.FindControl<Controls.GlassPanel>("SettingsGlass");
                 _settingsCard = this.FindControl<Border>("SettingsCard");

@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -711,6 +712,56 @@ public class BlurredBackdrop : Panel
     /// frame a retake showed is not seen as a change (see ChangeProbe), this catches it.</summary>
     internal static readonly TimeSpan TrailingRetakeDelay = TimeSpan.FromMilliseconds(150);
 
+    /// <summary>
+    /// Owner 11-29 ("scrolling inside of the settings feels like 30fps"): while the sheet's own
+    /// content scrolls, a retake waits until the scroll has been still this long. A retake renders
+    /// the whole app twice (two composition snapshots, ~10 ms each to land, measured) and replaces
+    /// the frame in every band; with a song playing (the island's progress just below the card
+    /// counts as a change behind) that ran ~21 times a second through the scroll and cost a
+    /// missed frame each time (250 Hz: 83 frames over 8 ms in 5.5 s of scrolling, against 0-2 with
+    /// nothing playing). The blurred app outside the card holds still meanwhile and catches up
+    /// once the scroll settles. See <see cref="HoldRetakesWhileScrolling"/>.
+    /// </summary>
+    internal static readonly TimeSpan ScrollRetakeQuiet = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>Longest a scroll holds the retakes back: a scroll that goes on longer still lets one
+    /// through this often, so the blur never falls further behind than this.</summary>
+    internal static readonly TimeSpan ScrollRetakeMaxHold = TimeSpan.FromSeconds(1);
+
+    /// <summary>Stopwatch timestamps: the latest scroll step of the sheet, and when the current hold
+    /// began (0 = none).</summary>
+    private long _lastSheetScroll, _scrollHoldStart;
+
+    /// <summary>
+    /// Holds this layer's stand-in retakes back while a ScrollViewer inside <paramref name="sheet"/>
+    /// scrolls (<see cref="ScrollRetakeQuiet"/>, <see cref="ScrollRetakeMaxHold"/>). Only offset
+    /// changes count; the handler costs a timestamp per scroll step.
+    /// </summary>
+    public void HoldRetakesWhileScrolling(Interactive sheet) =>
+        sheet.AddHandler(ScrollViewer.ScrollChangedEvent, (_, e) =>
+        {
+            if (e.OffsetDelta != default) NoteSheetScrolled();
+        }, RoutingStrategies.Bubble, handledEventsToo: true);
+
+    internal void NoteSheetScrolled()
+    {
+        var now = Stopwatch.GetTimestamp();
+        if (_scrollHoldStart == 0 || Stopwatch.GetElapsedTime(_lastSheetScroll, now) >= ScrollRetakeQuiet)
+            _scrollHoldStart = now;
+        _lastSheetScroll = now;
+    }
+
+    /// <summary>How much longer a scroll of the sheet holds the next retake back (zero: none).</summary>
+    private TimeSpan ScrollHoldLeft()
+    {
+        if (_scrollHoldStart == 0) return TimeSpan.Zero;
+        var now = Stopwatch.GetTimestamp();
+        var quietLeft = ScrollRetakeQuiet - Stopwatch.GetElapsedTime(_lastSheetScroll, now);
+        var capLeft = ScrollRetakeMaxHold - Stopwatch.GetElapsedTime(_scrollHoldStart, now);
+        if (quietLeft <= TimeSpan.Zero || capLeft <= TimeSpan.Zero) return TimeSpan.Zero;
+        return quietLeft < capLeft ? quietLeft : capLeft;
+    }
+
     /// <summary>The stand-in renders Target at this many device pixels per blur sigma at least,
     /// and at no less than <see cref="MinStandInScale"/> of the screen's density.</summary>
     internal const double StandInPixelsPerSigma = 4, MinStandInScale = 0.125;
@@ -761,8 +812,9 @@ public class BlurredBackdrop : Panel
     /// Gaussian of it is the same picture) blurred by the same Skia blur at that resolution and
     /// stretched back. It is drawn only outside the sheet's opaque surface and retaken when
     /// something behind changes (<see cref="ChangeProbe"/>), at most every <see cref="RetakeInterval"/>,
-    /// so with nothing moving it costs nothing, and scrolling the sheet never touches it. The
-    /// open and close fades run on the live blur as before.
+    /// so with nothing moving it costs nothing, and scrolling the sheet never touches it (nor, while
+    /// it scrolls, does a change behind: <see cref="ScrollRetakeQuiet"/>). The open and close fades
+    /// run on the live blur as before.
     /// </summary>
     private bool CanStandIn =>
         _live && !_blurHidden && !_handingOff && LiveEffectRadius > 0 && Opacity >= 1 && IsEffectivelyVisible
@@ -866,6 +918,14 @@ public class BlurredBackdrop : Panel
                 var wait = _lastRetake + (long)(RetakeInterval.TotalSeconds * Stopwatch.Frequency) - Stopwatch.GetTimestamp();
                 if (wait > 0) await Task.Delay(TimeSpan.FromSeconds(wait / (double)Stopwatch.Frequency));
                 if (epoch != _standInEpoch) return;
+                // The sheet is scrolling: wait for it to settle (or for the hold's cap).
+                for (var hold = ScrollHoldLeft(); hold > TimeSpan.Zero; hold = ScrollHoldLeft())
+                {
+                    await Task.Delay(hold);
+                    if (epoch != _standInEpoch) return;
+                }
+                // A retake let through by the cap starts the next hold's clock.
+                if (_scrollHoldStart != 0) _scrollHoldStart = Stopwatch.GetTimestamp();
                 // Start to start: a retake takes a couple of frames itself (two renders, each
                 // landing after a frame), so counting from its end would halve the rate.
                 _lastRetake = Stopwatch.GetTimestamp();
@@ -888,6 +948,11 @@ public class BlurredBackdrop : Panel
     {
         await Task.Delay(TrailingRetakeDelay);
         if (epoch != _standInEpoch) return;
+        for (var hold = ScrollHoldLeft(); hold > TimeSpan.Zero; hold = ScrollHoldLeft())
+        {
+            await Task.Delay(hold);
+            if (epoch != _standInEpoch) return;
+        }
         if (_retaking is null) await RetakeOnceAsync(epoch);
         if (epoch == _standInEpoch) _trailingQueued = false;
     }

@@ -1,0 +1,414 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Rendering.SceneGraph;
+using Avalonia.Skia;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Noctis.ViewModels;
+
+namespace Noctis.Helpers;
+
+/// <summary>
+/// Diagnostic, off unless NOCTIS_SCROLL_BENCH holds a plan: drives a scripted wheel scroll (25
+/// notches down and up, 40 ms apart, three times) through the path a real wheel takes (on Windows a
+/// WM_MOUSEWHEEL posted to the window at the middle of the target ScrollViewer, so the hit test,
+/// pointer-over and SmoothScrollBehavior's tunnel handler all run; elsewhere the routed event is
+/// raised there) and measures both threads while the content moves: the UI thread's animation
+/// frames, and on the render thread the frames actually drawn (two custom draw ops bracket the
+/// whole scene: the first and the last thing the window draws) with their draw time and dirty area.
+/// Only frames in which the offset moved count, so a short page that sits at its end for part of
+/// the pattern is not read as slow. One CSV line per scroll run goes to NOCTIS_SCROLL_BENCH_OUT,
+/// per-frame data to raw-LABEL.csv beside it, both written between runs. Nothing is created and
+/// nothing runs when the variable is not set.
+///
+/// Plan: steps separated by ';' — wait:MS, nav:KEY (sidebar key, e.g. albums), settings:TAB
+/// (opens the sheet on that tab), close, glass:on|off, theme:NAME, play (silent: volume 0 and
+/// muted first; NOCTIS_SCROLL_BENCH_TRACK names the file), pause, cycles:N, wheel:posted|routed,
+/// gpusync:on|off (the closing op waits for the GPU, so the draw time includes its work),
+/// warmlog / warmdump:NAME (Settings page warm-up slices), scroll:LABEL, quit.
+/// </summary>
+internal static class ScrollBench
+{
+    private const int Notches = 25, NotchMs = 40;
+    private static int Cycles = 3;
+    private static string? RawDir;
+
+    public static void StartIfAsked(Window window)
+    {
+        var plan = Environment.GetEnvironmentVariable("NOCTIS_SCROLL_BENCH");
+        if (string.IsNullOrWhiteSpace(plan)) return;
+        var outPath = Environment.GetEnvironmentVariable("NOCTIS_SCROLL_BENCH_OUT");
+        if (string.IsNullOrWhiteSpace(outPath)) outPath = Path.Combine(Path.GetTempPath(), "noctis_scrollbench.csv");
+        RawDir = Path.GetDirectoryName(Path.GetFullPath(outPath));
+        _ = RunAsync(window, plan, outPath);
+    }
+
+    private static async Task RunAsync(Window window, string plan, string outPath)
+    {
+        StreamWriter? output = null;
+        try
+        {
+            output = new StreamWriter(outPath, append: false, Encoding.UTF8) { AutoFlush = true };
+            output.WriteLine("label,glass,playing,ui_moving_frames,moving_s,ui_fps,ui_p50,ui_p95,ui_p99,ui_max,ui_over8,ui_over17,"
+                             + "rt_frames,rt_fps,draw_p50,draw_p95,draw_max,dirty_avg_pct,gc0,gc1,gc2,gc_pause_ms,offset_travel,standin,retakes");
+            var brackets = Bracket.Install(window);
+            var vm = window.DataContext as MainWindowViewModel;
+            foreach (var raw in plan.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var colon = raw.IndexOf(':');
+                var verb = colon < 0 ? raw : raw[..colon];
+                var arg = colon < 0 ? "" : raw[(colon + 1)..];
+                switch (verb)
+                {
+                    case "wait":
+                        await Task.Delay(int.Parse(arg, CultureInfo.InvariantCulture));
+                        break;
+                    case "nav":
+                        if (vm is not null && vm.IsSettingsModalOpen) vm.CloseSettingsCommand.Execute(null);
+                        vm?.NavigateCommand.Execute(arg);
+                        await Task.Delay(1500);
+                        break;
+                    case "settings":
+                        if (vm is null) break;
+                        if (!vm.IsSettingsModalOpen) vm.OpenSettingsCommand.Execute(null);
+                        vm.Settings.SelectSettingsTabCommand.Execute(arg);
+                        await Task.Delay(1500);
+                        break;
+                    case "close":
+                        vm?.CloseSettingsCommand.Execute(null);
+                        await Task.Delay(800);
+                        break;
+                    case "glass":
+                        if (vm is not null) vm.Settings.LiquidGlassEnabled = arg == "on";
+                        await Task.Delay(1500);
+                        break;
+                    case "play":
+                        // Silent only: volume 0 and muted, checked before playing.
+                        if (vm is null) break;
+                        vm.Player.Volume = 0;
+                        vm.Player.IsMuted = true;
+                        if (vm.Player.Volume != 0 || !vm.Player.IsMuted) { output.WriteLine("play,refused-not-silent"); break; }
+                        if (!vm.Player.IsPlaying)
+                        {
+                            var lib = App.Services?.GetService(typeof(Noctis.Services.ILibraryService)) as Noctis.Services.ILibraryService;
+                            // NOCTIS_SCROLL_BENCH_TRACK: a file of silence to play (the library's own files may be missing).
+                            var benchFile = Environment.GetEnvironmentVariable("NOCTIS_SCROLL_BENCH_TRACK");
+                            var track = !string.IsNullOrEmpty(benchFile) && File.Exists(benchFile)
+                                ? new Noctis.Models.Track { FilePath = benchFile, Title = "Bench", Artist = "Bench", Album = "Bench", Duration = TimeSpan.FromMinutes(10) }
+                                : vm.Player.CurrentTrack ?? lib?.Tracks.FirstOrDefault(t => File.Exists(t.FilePath));
+                            if (track is not null) vm.Player.PlayFrom(track, TimeSpan.FromSeconds(30));
+                        }
+                        await Task.Delay(2500);
+                        break;
+                    case "pause":
+                        if (vm?.Player.IsPlaying == true) vm.Player.PlayPauseCommand.Execute(null);
+                        await Task.Delay(500);
+                        break;
+                    case "theme":
+                        if (vm is null) break;
+                        switch (arg)
+                        {
+                            case "Gray": vm.Settings.SetGrayThemeCommand.Execute(null); break;
+                            case "Dark": vm.Settings.SetDarkThemeCommand.Execute(null); break;
+                            case "Light": vm.Settings.SetLightThemeCommand.Execute(null); break;
+                            case "Midnight": vm.Settings.SetMidnightThemeCommand.Execute(null); break;
+                            case "Ink": vm.Settings.SetInkThemeCommand.Execute(null); break;
+                            case "Smoke": vm.Settings.SetSmokeThemeCommand.Execute(null); break;
+                        }
+                        await Task.Delay(1500);
+                        break;
+                    case "warmlog":
+                        Noctis.Views.SettingsView.RecordWarmSlices = true;
+                        break;
+                    case "warmdump":
+                        if (window.GetVisualDescendants().OfType<Noctis.Views.SettingsView>().FirstOrDefault() is { } sview && RawDir is { } wd)
+                        {
+                            using var w = new StreamWriter(Path.Combine(wd, $"warm-{arg}.csv"), false, Encoding.UTF8);
+                            w.WriteLine("ms,bytes,gc_pause_ms,tab,step");
+                            foreach (var (ms, bytes, gcp, tab, step) in sview.WarmSlicesForTests)
+                                w.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{ms:0.00},{bytes},{gcp:0.00},{tab},{step.Replace(',', ' ')}"));
+                        }
+                        break;
+                    case "cycles":
+                        Cycles = int.Parse(arg, CultureInfo.InvariantCulture);
+                        break;
+                    case "wheel":
+                        Posted = arg == "posted" && OperatingSystem.IsWindows();
+                        break;
+                    case "gpusync":
+                        Bracket.GpuSync = arg == "on";
+                        break;
+                    case "scroll":
+                        var line = await ScrollRunAsync(window, vm, brackets, arg);
+                        output.WriteLine(line);
+                        break;
+                    case "quit":
+                        if (vm?.Player.IsPlaying == true) vm.Player.PlayPauseCommand.Execute(null);
+                        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime life)
+                            life.Shutdown();
+                        return;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            try { output?.WriteLine("error," + ex.GetType().Name + "," + ex.Message.Replace(',', ' ')); } catch { }
+        }
+        finally
+        {
+            output?.Dispose();
+        }
+    }
+
+    /// <summary>The ScrollViewer the wheel goes to: the Settings page while the sheet is up, else the
+    /// largest visible scrollable one in the app content.</summary>
+    private static ScrollViewer? FindTarget(Window window, MainWindowViewModel? vm)
+    {
+        if (vm is { IsSettingsModalOpen: true })
+            return window.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(s => s.Name == "SettingsScrollViewer");
+        return window.GetVisualDescendants().OfType<ScrollViewer>()
+            .Where(s => s.IsEffectivelyVisible && s.Extent.Height > s.Viewport.Height + 1 && SmoothScrollBehavior.GetIsEnabled(s))
+            .OrderByDescending(s => s.Viewport.Width * s.Viewport.Height)
+            .FirstOrDefault();
+    }
+
+    private static async Task<string> ScrollRunAsync(Window window, MainWindowViewModel? vm, Bracket brackets, string label)
+    {
+        var sv = FindTarget(window, vm);
+        if (sv is null) return $"{label},no-target";
+        // Start from the top so every run covers the same content.
+        sv.Offset = new Vector(sv.Offset.X, 0);
+        await Task.Delay(600);
+
+        var ui = new List<(long T, double Y)>(4096);
+        var running = true;
+        void OnFrame(TimeSpan _)
+        {
+            ui.Add((Stopwatch.GetTimestamp(), sv.Offset.Y));
+            if (running) window.RequestAnimationFrame(OnFrame);
+        }
+        window.RequestAnimationFrame(OnFrame);
+
+        var gc0 = GC.CollectionCount(0); var gc1 = GC.CollectionCount(1); var gc2 = GC.CollectionCount(2);
+        var pause = GC.GetTotalPauseDuration();
+        var scrim = window.FindControl<Noctis.Controls.BlurredBackdrop>("SettingsScrim");
+        var retakes = scrim?.RetakeCount ?? 0;
+        brackets.Begin();
+        var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true);
+        for (var c = 0; c < Cycles; c++)
+        {
+            foreach (var dir in new[] { -1, 1 })
+            {
+                for (var i = 0; i < Notches; i++)
+                {
+                    RaiseNotch(window, sv, pointer, dir);
+                    await Task.Delay(NotchMs);
+                }
+                await Task.Delay(500);
+            }
+        }
+        await Task.Delay(300);
+        running = false;
+        var rt = brackets.End();
+        var gcPause = (GC.GetTotalPauseDuration() - pause).TotalMilliseconds;
+
+        // Moving windows: consecutive UI frames whose offset differs.
+        var moving = new List<(long From, long To)>();
+        var uiIntervals = new List<double>();
+        double travel = 0;
+        for (var i = 1; i < ui.Count; i++)
+        {
+            var dy = Math.Abs(ui[i].Y - ui[i - 1].Y);
+            if (dy < 0.01) continue;
+            travel += dy;
+            var ms = Stopwatch.GetElapsedTime(ui[i - 1].T, ui[i].T).TotalMilliseconds;
+            uiIntervals.Add(ms);
+            moving.Add((ui[i - 1].T, ui[i].T));
+        }
+        bool InMoving(long t)
+        {
+            foreach (var (from, to) in moving) if (t > from && t <= to) return true;
+            return false;
+        }
+        var movingSeconds = uiIntervals.Sum() / 1000.0;
+        var draw = new List<double>();
+        var dirty = new List<double>();
+        var rtFrames = 0;
+        foreach (var f in rt)
+        {
+            if (!InMoving(f.Start)) continue;
+            rtFrames++;
+            draw.Add(Stopwatch.GetElapsedTime(f.Start, f.End).TotalMilliseconds);
+            dirty.Add(f.DirtyFraction);
+        }
+        if (RawDir is { } rawDir)
+        {
+            try
+            {
+                using var raw = new StreamWriter(Path.Combine(rawDir, $"raw-{label}.csv"), false, Encoding.UTF8);
+                var t0 = ui.Count > 0 ? ui[0].T : 0;
+                double Ms(long t) => (t - t0) * 1000.0 / Stopwatch.Frequency;
+                raw.WriteLine("kind,t_ms,a,b,c,d,e");
+                foreach (var (t, y) in ui) raw.WriteLine(string.Create(CultureInfo.InvariantCulture, $"ui,{Ms(t):0.000},{y:0.00},,,,"));
+                foreach (var f in rt)
+                    raw.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                        $"rt,{Ms(f.Start):0.000},{Ms(f.End):0.000},{f.Clip.Left} {f.Clip.Top} {f.Clip.Right} {f.Clip.Bottom},{f.Whole.Left:0} {f.Whole.Top:0} {f.Whole.Right:0} {f.Whole.Bottom:0},,"));
+            }
+            catch (IOException) { }
+        }
+        uiIntervals.Sort();
+        draw.Sort();
+        static double P(List<double> v, double p) => v.Count == 0 ? double.NaN : v[Math.Min(v.Count - 1, (int)(v.Count * p))];
+        var inv = CultureInfo.InvariantCulture;
+        var glass = vm?.Settings.LiquidGlassEnabled == true ? "on" : "off";
+        var playing = vm?.Player.IsPlaying == true ? "yes" : "no";
+        return string.Create(inv,
+            $"{label},{glass},{playing},{uiIntervals.Count},{movingSeconds:0.00},{(movingSeconds > 0 ? uiIntervals.Count / movingSeconds : 0):0.0},"
+            + $"{P(uiIntervals, .5):0.00},{P(uiIntervals, .95):0.00},{P(uiIntervals, .99):0.00},{(uiIntervals.Count > 0 ? uiIntervals[^1] : 0):0.00},"
+            + $"{uiIntervals.Count(x => x > 8)},{uiIntervals.Count(x => x > 17)},"
+            + $"{rtFrames},{(movingSeconds > 0 ? rtFrames / movingSeconds : 0):0.0},{P(draw, .5):0.00},{P(draw, .95):0.00},{(draw.Count > 0 ? draw[^1] : 0):0.00},"
+            + $"{(dirty.Count > 0 ? dirty.Average() * 100 : 0):0.0},{GC.CollectionCount(0) - gc0},{GC.CollectionCount(1) - gc1},{GC.CollectionCount(2) - gc2},{gcPause:0.0},{travel:0},{scrim?.IsStandingIn == true},{(scrim?.RetakeCount ?? 0) - retakes}");
+    }
+
+    /// <summary>Routed (raise the event on the element) or posted (a WM_MOUSEWHEEL to the window, the
+    /// real input path: hit test, pointer-over at the wheel's point, then the same routed event).</summary>
+    private static bool Posted = OperatingSystem.IsWindows();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool PostMessageW(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+    private static void RaiseNotch(Window window, ScrollViewer sv, IPointer pointer, int direction)
+    {
+        var center = new Point(sv.Bounds.Width / 2, sv.Bounds.Height / 2);
+        if (sv.TranslatePoint(center, window) is not { } at) return;
+        if (Posted && window.TryGetPlatformHandle()?.Handle is { } hwnd && hwnd != IntPtr.Zero)
+        {
+            var screen = window.PointToScreen(at);
+            var wParam = (IntPtr)((direction * 120) << 16);
+            var lParam = (IntPtr)((screen.Y << 16) | (screen.X & 0xFFFF));
+            PostMessageW(hwnd, 0x020A, wParam, lParam);
+            return;
+        }
+        var source = window.InputHitTest(at) as Interactive ?? sv;
+        source.RaiseEvent(new PointerWheelEventArgs(
+            source, pointer, window, at, (ulong)Environment.TickCount64,
+            new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other),
+            KeyModifiers.None, new Vector(0, direction))
+        { RoutedEvent = InputElement.PointerWheelChangedEvent });
+    }
+
+    /// <summary>Two full-window controls, the first and the last the window draws, whose draw ops
+    /// time each rendered frame on the render thread.</summary>
+    private sealed class Bracket
+    {
+        public static volatile bool GpuSync;
+        private readonly Frame[] _frames = new Frame[16384];
+        private int _count = -1;
+        private long _start;
+        private Rect _clip;
+        private SkiaSharp.SKRectI _clipRect;
+        private SkiaSharp.SKRect _wholeRect;
+
+        public struct Frame
+        {
+            public long Start, End;
+            public double DirtyFraction;
+            public SkiaSharp.SKRectI Clip;
+            public SkiaSharp.SKRect Whole;
+        }
+
+        public static Bracket Install(Window window)
+        {
+            var b = new Bracket();
+            if (window.Content is Panel root)
+            {
+                root.Children.Insert(0, new Marker(b, first: true));
+                root.Children.Add(new Marker(b, first: false) { ZIndex = int.MaxValue });
+            }
+            return b;
+        }
+
+        public void Begin() => Volatile.Write(ref _count, 0);
+
+        public List<Frame> End()
+        {
+            var n = Interlocked.Exchange(ref _count, -1);
+            return _frames.Take(Math.Clamp(n, 0, _frames.Length)).ToList();
+        }
+
+        private void OnStart(double dirtyFraction, SkiaSharp.SKRectI clip, SkiaSharp.SKRect whole)
+        {
+            _clipRect = clip;
+            _wholeRect = whole;
+            _start = Stopwatch.GetTimestamp();
+            _clip = new Rect(0, 0, dirtyFraction, 0);
+        }
+
+        private void OnEnd(ImmediateDrawingContext context)
+        {
+            if (GpuSync && context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is { } feature)
+            {
+                using var lease = feature.Lease();
+                lease.GrContext?.Flush(true, true);
+            }
+            var end = Stopwatch.GetTimestamp();
+            var n = Volatile.Read(ref _count);
+            if (n < 0 || n >= _frames.Length || _start == 0) return;
+            _frames[n] = new Frame { Start = _start, End = end, DirtyFraction = _clip.Width, Clip = _clipRect, Whole = _wholeRect };
+            Volatile.Write(ref _count, n + 1);
+            _start = 0;
+        }
+
+        private sealed class Marker : Control
+        {
+            private readonly Bracket _owner;
+            private readonly bool _first;
+            public Marker(Bracket owner, bool first)
+            {
+                _owner = owner;
+                _first = first;
+                IsHitTestVisible = false;
+            }
+
+            public override void Render(DrawingContext context) => context.Custom(new Op(new Rect(Bounds.Size), this));
+
+            private sealed class Op(Rect bounds, Marker marker) : ICustomDrawOperation
+            {
+                public Rect Bounds { get; } = bounds;
+                public bool HitTest(Point p) => false;
+                public bool Equals(ICustomDrawOperation? other) => other is Op o && o.Bounds == Bounds && ReferenceEquals(o._marker, _marker);
+                private readonly Marker _marker = marker;
+                public void Dispose() { }
+                public void Render(ImmediateDrawingContext context)
+                {
+                    if (!_marker._first)
+                    {
+                        _marker._owner.OnEnd(context);
+                        return;
+                    }
+                    var fraction = 1.0;
+                    SkiaSharp.SKRectI clipRect = default;
+                    SkiaSharp.SKRect wholeRect = default;
+                    if (context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is { } feature)
+                    {
+                        using var lease = feature.Lease();
+                        var clip = lease.SkCanvas.DeviceClipBounds;
+                        var whole = lease.SkCanvas.TotalMatrix.MapRect(new SkiaSharp.SKRect(0, 0, (float)Bounds.Width, (float)Bounds.Height));
+                        var size = (double)whole.Width * whole.Height;
+                        fraction = size > 0 ? Math.Min(1, clip.Width * (double)clip.Height / size) : double.NaN;
+                        clipRect = clip;
+                        wholeRect = whole;
+                    }
+                    _marker._owner.OnStart(fraction, clipRect, wholeRect);
+                }
+            }
+        }
+    }
+}
