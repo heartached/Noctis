@@ -38,9 +38,9 @@ internal static class EngineResampler
         return Math.Clamp(size, BaseSincSize, MaxSincSize);
     }
 
-    internal static WdlResampler Create(int inRate, int outRate)
+    internal static EngineWdlResampler Create(int inRate, int outRate)
     {
-        var r = new WdlResampler();
+        var r = new EngineWdlResampler();
         r.SetMode(true, 0, true, SincSize(inRate, outRate), SincInterpSize);
         r.SetFilterParms();
         // Input-driven: the stage hands over exactly the frames it has. In output-driven mode
@@ -56,7 +56,7 @@ internal static class EngineResampler
     /// Feeds <paramref name="inFrames"/> interleaved frames of <paramref name="input"/> and
     /// writes what comes out to <paramref name="output"/> (grown when needed). Returns the frames made.
     /// </summary>
-    internal static int Process(WdlResampler r, float[] input, int inFrames, int channels, ref float[] output, double outPerIn)
+    internal static int Process(EngineWdlResampler r, float[] input, int inFrames, int channels, ref float[] output, double outPerIn)
     {
         if (inFrames <= 0) return 0;
         var maxOut = (int)Math.Ceiling(inFrames * outPerIn) + MaxSincSize;
@@ -144,7 +144,7 @@ internal sealed class GaplessRateStage : ISampleProvider
 {
     private readonly ISampleProvider _source;
     private readonly GaplessSegmentFeed _feed;
-    private readonly WdlResampler? _wdl;
+    private readonly EngineWdlResampler? _wdl;
     private readonly int _inRate;
     private readonly int _channels;
     private readonly double _outPerIn;
