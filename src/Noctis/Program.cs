@@ -187,8 +187,12 @@ internal class Program
             // a build that throws inside the lifetime start (the catch below).
             App.StartupFailure?.Throw();
 
-            // Cleanup
-            provider.Dispose();
+            // Cleanup, bounded: the window is gone and the state is saved, but the process (and
+            // the single-instance guard with it) lives until this returns. Disposing the audio
+            // player sat in libvlc_release for over 8 s once (11-29 dump of a session closed
+            // during a library storm; the user saw no window for ~a minute and a relaunch went
+            // to the exiting process). Past the deadline the process exits anyway.
+            DisposeWithDeadline(provider, ServiceDisposeDeadline);
 
             // The lifetime exited under its own power (window close, tray quit,
             // OS session end after the shutdown save) — the only clean-exit path
@@ -219,6 +223,37 @@ internal class Program
                 ShowStartupErrorAlert(ex.Message, Path.Combine(AppPaths.DataRoot, "crash.log"));
             }
         }
+    }
+
+    /// <summary>How long disposing the services may hold the exit (see Main).</summary>
+    internal static readonly TimeSpan ServiceDisposeDeadline = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Disposes <paramref name="disposable"/> on a background thread and waits at most
+    /// <paramref name="deadline"/>; true when it finished. A dispose that throws in time
+    /// rethrows here, as the inline dispose did. Internal for tests.
+    /// </summary>
+    internal static bool DisposeWithDeadline(IDisposable disposable, TimeSpan deadline)
+    {
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo? failure = null;
+        var worker = new Thread(() =>
+        {
+            try { disposable.Dispose(); }
+            catch (Exception ex) { failure = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex); }
+        }) { IsBackground = true, Name = "Noctis service dispose" };
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        worker.Start();
+        if (!worker.Join(deadline))
+        {
+            Services.DebugLog.Write("Shutdown",
+                $"disposing the services did not finish within {deadline.TotalSeconds:0} s: exiting anyway");
+            return false;
+        }
+        var ms = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        if (ms > 1000)
+            Services.DebugLog.Write("Shutdown", $"disposing the services took {ms:0} ms");
+        failure?.Throw();
+        return true;
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
