@@ -284,7 +284,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable
             _refreshPending = true;
             return;
         }
-        RefreshFromLibrary();
+        UiStallWatchdog.Time("AlbumPageRefresh", RefreshFromLibrary);
     }
 
     /// <summary>Fires when the user wants to view a track's album (may differ from current album).</summary>
@@ -367,7 +367,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable
         _libraryUpdatedHandler = (_, _) =>
         {
             if (_library.IsPublishingPartial) return;
-            Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("AlbumPageRefresh", OnLibraryUpdated));
+            Dispatcher.UIThread.Post(OnLibraryUpdated);
         };
         _library.LibraryUpdated += _libraryUpdatedHandler;
 
