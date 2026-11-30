@@ -180,6 +180,7 @@ public partial class App : Application
             {
                 Noctis.Services.StartupTrace.Mark("starting-window-shown");
                 var starting = new StartingWindow();
+                starting.OpenOnSavedMonitor(Noctis.Helpers.AppPaths.DataRoot);
                 desktop.MainWindow = starting;
                 Noctis.Helpers.AudioWarmupGate.RunWhenWarm(AudioWarmup!,
                     action => Avalonia.Threading.Dispatcher.UIThread.Post(action),
