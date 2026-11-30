@@ -62,6 +62,30 @@ public static class HardLinks
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
+    /// <summary>
+    /// Bytes <paramref name="files"/> take on disk: a file with several names among them counts
+    /// once (Settings › Storage summed every name, so shared covers showed as if still copied).
+    /// Off Windows, or for a file whose identity cannot be read, its length counts as before.
+    /// </summary>
+    public static long DiskBytes(IEnumerable<string> files)
+    {
+        long total = 0;
+        HashSet<(ulong, ulong)>? seen = null;
+        foreach (var file in files)
+        {
+            long length;
+            try { length = new FileInfo(file).Length; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+            if (OperatingSystem.IsWindows() && Identity(file) is { Links: > 1 } id)
+            {
+                seen ??= new HashSet<(ulong, ulong)>();
+                if (!seen.Add((id.Volume, id.Index))) continue;
+            }
+            total += length;
+        }
+        return total;
+    }
+
     /// <summary>Whether two names are the same file on disk.</summary>
     public static bool SameFile(string a, string b)
     {

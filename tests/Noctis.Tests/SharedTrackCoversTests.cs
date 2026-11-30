@@ -85,6 +85,17 @@ public class SharedTrackCoversTests : IDisposable
     }
 
     [Fact]
+    public void StorageSize_CountsASharedFileOnce()
+    {
+        SkipUnlessWindows();
+        var picture = Picture(1);
+        var a = Cover("a", picture);
+        Assert.True(SharedTrackCovers.LinkOver(a, Path.Combine(_dir, "b.jpg")));
+        Cover("c", Picture(2, 100));
+        Assert.Equal(picture.Length + 100L, HardLinks.DiskBytes(Directory.EnumerateFiles(_dir)));
+    }
+
+    [Fact]
     public void NoLinkPossible_NothingChanges()
     {
         var a = Cover("a", Picture(1));
