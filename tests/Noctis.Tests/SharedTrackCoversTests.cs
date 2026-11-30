@@ -130,7 +130,86 @@ public class SharedTrackCoversTests : IDisposable
         var second = SharedTrackCovers.Run(_dir, CancellationToken.None);
         Assert.Equal(0, second.Relinked);
         Assert.Equal(0L, second.BytesFreed);
+        Assert.Equal(0, second.Hashed); // nothing new: no cover read, not even "d" against "a"
+        var third = SharedTrackCovers.Run(_dir, CancellationToken.None);
+        Assert.Equal(0, third.Hashed);
+        Assert.Equal(0, third.Relinked);
         Assert.Equal(before, HashEveryName());
+    }
+
+    [Fact]
+    public void ARunWithNothingNew_OpensNoCover()
+    {
+        SkipUnlessWindows();
+        var same = Picture(1);
+        Cover("a", same); Cover("b", same);
+        Cover("c", Picture(2)); Cover("d", Picture(3)); // same size, different pictures
+        SharedTrackCovers.Run(_dir, CancellationToken.None);
+
+        // Every cover locked against any open: a run that opened one would skip it and count it.
+        // One lock per file on disk ("b" is "a" now).
+        var locks = new[] { "a", "c", "d" }
+            .Select(n => new FileStream(Path.Combine(_dir, n + ".jpg"), FileMode.Open, FileAccess.Read, FileShare.None)).ToList();
+        try
+        {
+            var next = SharedTrackCovers.Run(_dir, CancellationToken.None);
+            Assert.Equal(0, next.Hashed);
+            Assert.Equal(0, next.Skipped);
+        }
+        finally { locks.ForEach(l => l.Dispose()); }
+    }
+
+    [Fact]
+    public void ACoverChangedSinceTheLastRun_IsReadAgain_AndShared()
+    {
+        SkipUnlessWindows();
+        var same = Picture(1);
+        Cover("a", same); Cover("b", same);
+        var c = Cover("c", Picture(2));
+        SharedTrackCovers.Run(_dir, CancellationToken.None);
+
+        AtomicFileWriter.WriteAllBytes(c, same); // a rescan gave "c" the shared picture
+        var next = SharedTrackCovers.Run(_dir, CancellationToken.None);
+        Assert.Equal(1, next.Hashed);
+        Assert.Equal(1, next.Relinked);
+        Assert.True(HardLinks.SameFile(Path.Combine(_dir, "a.jpg"), c));
+        Assert.Equal(0, SharedTrackCovers.Run(_dir, CancellationToken.None).Hashed);
+    }
+
+    [Fact]
+    public void ABrokenStateFile_OnlyCostsAReadOfTheCovers()
+    {
+        SkipUnlessWindows();
+        var same = Picture(1);
+        Cover("a", same); Cover("b", same); Cover("c", Picture(2));
+        SharedTrackCovers.Run(_dir, CancellationToken.None);
+        File.WriteAllText(Path.Combine(_dir, SharedTrackCovers.StateFileName), "{ not json");
+        var before = HashEveryName();
+
+        var next = SharedTrackCovers.Run(_dir, CancellationToken.None);
+        Assert.Equal(0, next.Relinked);
+        Assert.Equal(before, HashEveryName());
+        Assert.Equal(0, SharedTrackCovers.Run(_dir, CancellationToken.None).Hashed);
+    }
+
+    [Fact]
+    public void ARunStoppedPartWay_DoesNotReadAgainWhatItHashed()
+    {
+        SkipUnlessWindows();
+        for (var i = 0; i < 6; i++) Cover("x" + i, Picture(10 + i)); // six different pictures, one size
+        var was = SharedTrackCovers.SaveEvery;
+        SharedTrackCovers.SaveEvery = 2;
+        try
+        {
+            var hashedBeforeKill = 0;
+            SharedTrackCovers.StageHook = null;
+            using var cts = new CancellationTokenSource();
+            var first = SharedTrackCovers.Run(_dir, cts.Token, () => { if (++hashedBeforeKill > 4) cts.Cancel(); });
+            Assert.True(first.Hashed >= 4);
+            var resumed = SharedTrackCovers.Run(_dir, CancellationToken.None);
+            Assert.Equal(6 - first.Hashed, resumed.Hashed);
+        }
+        finally { SharedTrackCovers.SaveEvery = was; }
     }
 
     [Theory]
@@ -274,6 +353,37 @@ public class SharedTrackCoversTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task ScansAfterThePass_WriteNothing_AndRepointNothing()
+    {
+        SkipUnlessWindows();
+        Wav("1.wav", 1, AlbumArt); Wav("2.wav", 2, AlbumArt); Wav("3.wav", 3, AlbumArt);
+        Wav("4.wav", 4, OddArt); Wav("5.wav", 5, OddArt);
+        var persistence = new TestPersistence();
+        using (persistence)
+        {
+            var library = new LibraryService(new MetadataService(), persistence, new SqliteLibraryIndexService(persistence), new FakeAuditTrail());
+            var music = Path.Combine(_dir, "music");
+            await library.ScanAsync(new[] { music });
+            var tracksDir = Path.GetDirectoryName(((IPersistenceService)persistence).GetTrackArtworkPath(Guid.Empty))!;
+            SharedTrackCovers.Run(tracksDir, CancellationToken.None);
+
+            (string, ulong, long)[] Snapshot() => Directory.EnumerateFiles(tracksDir).OrderBy(f => f)
+                .Select(f => (Path.GetFileName(f), HardLinks.Identity(f)!.Value.Index, File.GetLastWriteTimeUtc(f).Ticks)).ToArray();
+            var settled = Snapshot();
+
+            await library.ScanAsync(new[] { music });
+            Assert.Equal(settled, Snapshot());
+            await library.ScanAsync(new[] { music });
+            Assert.Equal(settled, Snapshot());
+            var pass = SharedTrackCovers.Run(tracksDir, CancellationToken.None);
+            Assert.Equal(0, pass.Relinked);
+            Assert.Equal(0, pass.Hashed);
+            Assert.Equal(settled, Snapshot());
+        }
+    }
+
+
     private sealed class TestPersistence : IPersistenceService, IDisposable
     {
         public string DataDirectory { get; }
@@ -317,5 +427,56 @@ public class SharedTrackCoversTests : IDisposable
     private sealed class FakeAuditTrail : IAuditTrailService
     {
         public Task AppendAsync(AuditEvent auditEvent, CancellationToken ct = default) => Task.CompletedTask;
+    }
+}
+
+/// <summary>The thumbnail cache keys a cover by its size and write time: a re-pointed name takes the
+/// kept file's write time, so each shared song's thumbnail is decoded again, once.</summary>
+[Collection("ArtworkCache")]
+public class SharedTrackCoversThumbnailTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "NoctisTests", "covers-" + Guid.NewGuid().ToString("N"));
+    public SharedTrackCoversThumbnailTests() => Directory.CreateDirectory(_dir);
+    public void Dispose() { try { Directory.Delete(_dir, true); } catch { } }
+    private static void SkipUnlessWindows() => Assert.SkipUnless(OperatingSystem.IsWindows(), "hard links: Windows only");
+
+    [Fact]
+    public void AThumbnail_IsMadeAgainOnce_ForASongWhoseNameWasRepointed()
+    {
+        SkipUnlessWindows();
+        var thumbs = Path.Combine(_dir, "thumbs");
+        ArtworkThumbnailCache.Enable(thumbs);
+        try
+        {
+            var png = CoverPng(1200);
+            var a = Path.Combine(_dir, "a.jpg");
+            var b = Path.Combine(_dir, "b.jpg");
+            File.WriteAllBytes(a, png);
+            File.SetLastWriteTimeUtc(a, DateTime.UtcNow.AddHours(-1));
+            File.WriteAllBytes(b, png);
+            using (ArtworkThumbnailCache.DecodeToWidth(b, 256)) { }
+            var made = Directory.GetFiles(thumbs).Length;
+            Assert.Equal(1, made);
+
+            Assert.True(SharedTrackCovers.Run(_dir, CancellationToken.None).Relinked == 1);
+            Assert.True(HardLinks.SameFile(a, b));
+
+            // "b" now has "a"'s write time: its thumbnail is made again, once.
+            using (ArtworkThumbnailCache.DecodeToWidth(b, 256)) { }
+            Assert.Equal(made + 1, Directory.GetFiles(thumbs).Length);
+            for (var i = 0; i < 3; i++)
+                using (ArtworkThumbnailCache.DecodeToWidth(b, 256)) { }
+            Assert.Equal(made + 1, Directory.GetFiles(thumbs).Length);
+        }
+        finally { ArtworkThumbnailCache.Disable(); }
+    }
+
+    private static byte[] CoverPng(int size)
+    {
+        using var bitmap = new SkiaSharp.SKBitmap(size, size);
+        using (var canvas = new SkiaSharp.SKCanvas(bitmap))
+            canvas.Clear(new SkiaSharp.SKColor(200, 40, 60));
+        using var data = bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
     }
 }

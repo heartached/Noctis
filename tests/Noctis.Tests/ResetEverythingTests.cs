@@ -50,7 +50,7 @@ public class ResetEverythingTests : IDisposable
         "artist_video_no_autofetch.json", "artist_video_autofetch_ledger.json", "artist_video_index.json",
         "artist_video_shrink_tried.json", "music_video_choices.json", "musixmatch_token", "computers.json", "replaygain-backfill.progress", "label-backfill.progress",
         "genre-backfill.progress", "library.json.corrupt-20261101-120000", "settings.json.bak",
-        "artwork/album.jpg", "artwork/artists/a.jpg", "artwork/similar/s.jpg", "animated_covers/a.mp4",
+        "artwork/album.jpg", "artwork/tracks/t.jpg", "artwork/tracks/shared_covers.json", "artwork/artists/a.jpg", "artwork/similar/s.jpg", "animated_covers/a.mp4",
         "playlist_covers/p.jpg", "cache/artwork_thumbs/t.png", "cache/waveforms/w.bin",
         "cache/lastfm_album_descriptions.json", "audit/2026-11.jsonl", "artist_info/a.json",
         "artist_info/a.mbid", "artist_bios/a.json", "lyrics_cache/a.lrc", "lyrics_store/a.json",
@@ -188,6 +188,7 @@ public class ResetEverythingTests : IDisposable
             // Inside folders the reset deletes.
             ["lastfm_album_descriptions.json"] = "cache/", ["lastfm_taste.json"] = "cache/",
             ["lastfm_stats.json"] = "cache/", ["events.jsonl"] = "audit/",
+            ["shared_covers.json"] = "artwork/tracks/ (shared per-song covers' hashes)",
             // Kept on purpose (SettingsViewModel.Reset.cs, KEPT).
             [".instance.lock"] = "kept", ["session.log"] = "kept", ["local-api.json"] = "kept",
             ["auto-update.json"] = "kept", ["app_written_sidecars.json"] = "kept", ["users.db"] = "kept",

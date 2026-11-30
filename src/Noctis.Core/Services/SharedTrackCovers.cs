@@ -105,86 +105,190 @@ public static class SharedTrackCovers
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    /// <summary>What a <see cref="Run"/> did.</summary>
-    public sealed record Result(int Files, int Pictures, int Relinked, long BytesFreed, int Skipped, int LeftoversRemoved, TimeSpan Elapsed);
+    /// <summary>What a <see cref="Run"/> did. <see cref="Hashed"/>: files whose content was read to
+    /// hash it (a run with nothing new hashes none).</summary>
+    public sealed record Result(int Files, int Pictures, int Relinked, long BytesFreed, int Skipped, int LeftoversRemoved,
+        TimeSpan Elapsed, int Hashed = 0);
+
+    /// <summary>
+    /// What earlier runs learnt, beside the covers (so Clear Artwork Cache and Reset, which delete
+    /// the artwork folder, take it with them): per name, the size, write time and file it named when
+    /// its content was hashed, and that hash. A name whose size and time are unchanged is not opened
+    /// or read again; one that changed is.
+    /// </summary>
+    internal const string StateFileName = "shared_covers.json";
+
+    internal sealed record Known(long Length, long WriteTicks, ulong Index, string Hash);
+
+    /// <summary>Test seam: hashes in a run are saved after this many new ones (and at the end), so a
+    /// run stopped part-way does not read again what it already hashed.</summary>
+    internal static int SaveEvery { get; set; } = 64;
+
+    private static Dictionary<string, Known> LoadState(string path)
+    {
+        try
+        {
+            if (File.Exists(path)
+                && System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, Known>>(File.ReadAllText(path)) is { } loaded)
+                return new Dictionary<string, Known>(loaded, StringComparer.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or NotSupportedException) { }
+        return new Dictionary<string, Known>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static void SaveState(string path, Dictionary<string, Known> state)
+    {
+        try { AtomicFileWriter.WriteAllBytes(path, System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(state)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the next run hashes again */ }
+    }
+
+    private sealed record Cover(string Path, string Name, long Length, long WriteTicks);
 
     /// <summary>
     /// Shares the identical cover files in <paramref name="folder"/> (its "*.jpg" files, not
-    /// sub-folders): files are grouped by size, then by content hash, and every name in a group is
-    /// pointed at one file once a full byte comparison agrees and the name is unchanged since it
-    /// was read. Names already sharing a file are not read again, so a second run reads nothing it
-    /// did not change. Anything in doubt (unreadable, locked, changed meanwhile, no link possible)
-    /// is left as it is. <paramref name="pace"/> runs between files (the caller's yield).
+    /// sub-folders): files are grouped by size, names already sharing a file (same file index) count
+    /// once, the rest are grouped by content hash, and every name in a group is pointed at one file
+    /// once a full byte comparison agrees and the name is unchanged since it was read. What a run
+    /// learns is remembered (<see cref="StateFileName"/>), so a run with nothing new lists the folder
+    /// and opens no file. Anything in doubt (unreadable, locked, changed meanwhile, no link possible)
+    /// is left as it is. <paramref name="pace"/> runs before each file read (the caller's yield).
     /// </summary>
     public static Result Run(string folder, CancellationToken ct, Action? pace = null)
     {
         var started = System.Diagnostics.Stopwatch.StartNew();
-        int files = 0, pictures = 0, relinked = 0, skipped = 0, leftovers = 0;
+        int files = 0, pictures = 0, relinked = 0, skipped = 0, leftovers = 0, hashed = 0;
         long freed = 0;
         if (!OperatingSystem.IsWindows() || !Directory.Exists(folder))
             return new Result(0, 0, 0, 0, 0, 0, started.Elapsed);
 
-        // Links a stopped run was making: the name they were meant for still has its own bytes.
-        foreach (var path in SafeEnumerate(folder, "*"))
+        var covers = new List<Cover>();
+        try
         {
-            if (!TempName.IsMatch(Path.GetFileName(path))) continue;
-            try { File.Delete(path); leftovers++; }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            foreach (var info in new DirectoryInfo(folder).EnumerateFiles())
+            {
+                var name = info.Name;
+                if (TempName.IsMatch(name))
+                {
+                    // A link a stopped run was making: the name it was meant for still has its own bytes.
+                    try { info.Delete(); leftovers++; }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                    continue;
+                }
+                // Only real cover names ("*.jpg" would also match ".jpgx" on Windows).
+                if (!name.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || name.StartsWith('.')) continue;
+                covers.Add(new Cover(info.FullName, name, info.Length, info.LastWriteTimeUtc.Ticks));
+            }
         }
-
-        var covers = new List<(string Path, long Length)>();
-        foreach (var path in SafeEnumerate(folder, "*.jpg"))
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // "*.jpg" also matches longer extensions on Windows (".jpgx"); only real cover names.
-            var name = Path.GetFileName(path);
-            if (!name.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || name.StartsWith('.')) continue;
-            try { covers.Add((path, new FileInfo(path).Length)); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { skipped++; }
+            return new Result(0, 0, 0, 0, 0, leftovers, started.Elapsed);
         }
         files = covers.Count;
+
+        var statePath = Path.Combine(folder, StateFileName);
+        var known = LoadState(statePath);
+        var next = new Dictionary<string, Known>(StringComparer.OrdinalIgnoreCase);
+        var unsaved = 0;
+        var dirty = false;
+
+        Known? Unchanged(Cover c) =>
+            known.TryGetValue(c.Name, out var k) && k.Length == c.Length && k.WriteTicks == c.WriteTicks ? k : null;
+
+        // The file a name points at: from what a run saw when the name is unchanged since, else opened.
+        ulong? IndexOf(Cover c) => Unchanged(c)?.Index ?? HardLinks.Identity(c.Path)?.Index;
+
+        string? HashOf(Cover c, ulong index)
+        {
+            if (Unchanged(c) is { } k && k.Index == index)
+            {
+                next[c.Name] = k;
+                return k.Hash;
+            }
+            pace?.Invoke();
+            var hash = FingerprintOf(c.Path);
+            if (hash is null) return null;
+            hashed++;
+            next[c.Name] = new Known(c.Length, c.WriteTicks, index, hash);
+            dirty = true;
+            if (++unsaved >= SaveEvery)
+            {
+                SaveState(statePath, Merge(known, next));
+                unsaved = 0;
+            }
+            return hash;
+        }
 
         foreach (var sameSize in covers.GroupBy(c => c.Length).Where(g => g.Count() > 1))
         {
             if (ct.IsCancellationRequested) break;
             // Names already sharing a file are one candidate; a name that cannot be opened is left.
-            var byFile = new Dictionary<(ulong, ulong), List<string>>();
-            foreach (var (path, _) in sameSize)
+            var byFile = new Dictionary<ulong, List<Cover>>();
+            foreach (var c in sameSize)
             {
-                if (HardLinks.Identity(path) is { } id) Add(byFile, (id.Volume, id.Index), path);
+                if (IndexOf(c) is { } index) Add(byFile, index, c);
                 else skipped++;
             }
-            if (byFile.Count < 2) continue;
+            if (byFile.Count < 2)
+            {
+                // All one file already: what is known about its names stays known.
+                foreach (var c in sameSize)
+                    if (Unchanged(c) is { } k) next[c.Name] = k;
+                continue;
+            }
 
-            var byHash = new Dictionary<string, List<List<string>>>(StringComparer.Ordinal);
-            foreach (var names in byFile.Values)
+            var byHash = new Dictionary<string, List<(ulong Index, List<Cover> Names)>>(StringComparer.Ordinal);
+            foreach (var (index, names) in byFile)
             {
                 if (ct.IsCancellationRequested) break;
-                pace?.Invoke();
-                if (FingerprintOf(names[0]) is { } hash) Add(byHash, hash, names);
+                if (HashOf(names[0], index) is { } hash)
+                {
+                    Add(byHash, hash, (index, names));
+                    foreach (var other in names.Skip(1))
+                        next[other.Name] = new Known(other.Length, other.WriteTicks, index, hash);
+                }
                 else skipped += names.Count;
             }
 
-            foreach (var group in byHash.Values)
+            foreach (var (hash, group) in byHash)
             {
                 pictures++;
                 if (group.Count < 2) continue;
                 // Keep the file most names already share: fewest names to move.
-                var keep = group.OrderByDescending(n => n.Count).First();
-                foreach (var names in group)
+                var keep = group.OrderByDescending(g => g.Names.Count).First();
+                var keepInfo = new FileInfo(keep.Names[0].Path);
+                foreach (var (_, names) in group)
                 {
-                    if (ReferenceEquals(names, keep)) continue;
+                    if (ReferenceEquals(names, keep.Names)) continue;
                     if (ct.IsCancellationRequested) break;
-                    pace?.Invoke();
                     foreach (var name in names)
                     {
                         if (ct.IsCancellationRequested) break;
-                        if (RelinkIfUnchanged(keep[0], name, out var freedHere)) { relinked++; freed += freedHere; }
+                        pace?.Invoke();
+                        if (RelinkIfUnchanged(keep.Names[0].Path, name.Path, out var freedHere))
+                        {
+                            relinked++;
+                            freed += freedHere;
+                            // The name now carries the kept file's size, time and identity.
+                            keepInfo.Refresh();
+                            next[name.Name] = new Known(keepInfo.Length, keepInfo.LastWriteTimeUtc.Ticks, keep.Index, hash);
+                            dirty = true;
+                        }
                         else skipped++;
                     }
                 }
             }
         }
-        return new Result(files, pictures, relinked, freed, skipped, leftovers, started.Elapsed);
+        // Names gone from the folder are dropped; a stopped run keeps everything it knew.
+        if (ct.IsCancellationRequested) next = Merge(known, next);
+        if (dirty || next.Count != known.Count) SaveState(statePath, next);
+        return new Result(files, pictures, relinked, freed, skipped, leftovers, started.Elapsed, hashed);
+    }
+
+    private static Dictionary<string, Known> Merge(Dictionary<string, Known> known, Dictionary<string, Known> next)
+    {
+        var merged = new Dictionary<string, Known>(known, StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, k) in next) merged[name] = k;
+        return merged;
     }
 
     /// <summary>Points <paramref name="name"/> at <paramref name="keep"/>'s file when it still is the
