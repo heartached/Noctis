@@ -530,4 +530,95 @@ public class EndOfTrackHarnessTests : IDisposable
         }
         _o.WriteLine($"median {times.OrderBy(x => x).ElementAt(times.Count / 2)} ms, worst {times.Max()} ms");
     }
+
+    /// <summary>
+    /// Seek landing on FLAC at several rates and depths (lead review R2). The file is a
+    /// staircase: every millisecond holds one constant level pair (L = ms mod 20000, R = ms /
+    /// 20000, offset), which survives the engine's rate conversion mid-step, so the first
+    /// decodable millisecond after each seek junction tells where audio resumed, to ~1 ms.
+    /// Measured 11-29 (avformat, the forced demuxer): 7-166 ms late, one "buffer too late"
+    /// drop per seek; a per-file native flac demuxer (tried, not kept) lands 1-78 ms early
+    /// instead (44.1 kHz: -46..+61 ms). Neither is exact: a known bug, not fixed.
+    /// </summary>
+    [Theory]
+    [InlineData(44100, 16)]
+    [InlineData(48000, 16)]
+    [InlineData(96000, 24)]
+    [InlineData(192000, 24)]
+    public void Seek_LandingAccuracy_FlacRates(int rate, int bits)
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipWhen(EngineOff, "engine harness");
+        var ffmpeg = new AudioConverterService(() => string.Empty, new MetadataService()).GetFfmpegPath();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on this machine");
+        const int Seconds = 40;
+        var wav = Path.Combine(_dir, $"stair{rate}.wav");
+        using (var w = new WaveFileWriter(wav, new WaveFormat(rate, 16, 2)))
+        {
+            var perMs = rate / 1000;
+            var buf = new byte[Seconds * 1000 * perMs * 4];
+            var k = 0;
+            for (var ms = 0; ms < Seconds * 1000; ms++)
+            {
+                var l = (short)(ms % 20000 - 10000);
+                var r = (short)(ms / 20000 * 1000 - 10000);
+                for (var i = 0; i < perMs; i++)
+                {
+                    BitConverter.TryWriteBytes(buf.AsSpan(k), l); k += 2;
+                    BitConverter.TryWriteBytes(buf.AsSpan(k), r); k += 2;
+                }
+            }
+            w.Write(buf, 0, buf.Length);
+        }
+        var flac = Path.Combine(_dir, $"stair{rate}.flac");
+        var psi = new ProcessStartInfo(ffmpeg!) { UseShellExecute = false, RedirectStandardError = true, CreateNoWindow = true };
+        foreach (var arg in new[] { "-y", "-v", "error", "-i", wav, "-c:a", "flac", "-sample_fmt", bits == 24 ? "s32" : "s16", flac }) psi.ArgumentList.Add(arg);
+        using (var p = Process.Start(psi)!) { p.StandardError.ReadToEnd(); p.WaitForExit(); }
+        Assert.True(File.Exists(flac), "ffmpeg made no flac");
+
+        using var player = NewPlayer();
+        long heard = 0;
+        player.PositionChanged += (_, pos) => Interlocked.Exchange(ref heard, (long)pos.TotalMilliseconds);
+        player.Play(flac);
+        var sw = Stopwatch.StartNew();
+        while (Interlocked.Read(ref heard) < 1500 && sw.ElapsedMilliseconds < 10000) Thread.Sleep(10);
+        var targets = new[] { 10000L, 20000L, 15000L, 30000L, 25000L, 33371L, 12345L };
+        foreach (var t in targets)
+        {
+            Note($"Seek {t}");
+            player.Seek(TimeSpan.FromMilliseconds(t));
+            Thread.Sleep(1200);
+        }
+        player.Stop();
+
+        // Decode: a frame whose L/R are (within 0.3 LSB) one staircase step.
+        List<float[]> blocks;
+        lock (_render) blocks = _render.Select(b => b.Frames).ToList();
+        var msIdx = new List<int>();
+        foreach (var b in blocks)
+            for (var i = 0; i + 1 < b.Length; i += 2)
+            {
+                double lv = b[i] * 32768.0, rv = b[i + 1] * 32768.0;
+                var lr = Math.Round(lv); var rr = Math.Round(rv);
+                var ok = Math.Abs(lv - lr) < 0.3 && Math.Abs(rv - rr) < 0.3 && (Math.Abs(lv) > 1e-3 || Math.Abs(rv) > 1e-3);
+                var hi = (int)rr + 10000;
+                msIdx.Add(ok && hi % 1000 == 0 && lr is >= -10000 and < 10000 ? hi / 1000 * 20000 + (int)lr + 10000 : -1);
+            }
+        var late = new List<double>();
+        var cursor = 0;
+        foreach (var t in targets)
+        {
+            // The first decodable ms near the target after the previous landing.
+            var found = -1;
+            for (var i = cursor; i < msIdx.Count; i++)
+                if (msIdx[i] >= 0 && Math.Abs(msIdx[i] - t) < 600 && (i == 0 || msIdx[i - 1] < 0 || Math.Abs(msIdx[i - 1] - msIdx[i]) > 1))
+                { found = i; break; }
+            if (found < 0) { _o.WriteLine($"target {t}: no landing found"); continue; }
+            cursor = found + 1;
+            late.Add(msIdx[found] - t);
+            _o.WriteLine($"{rate} Hz/{bits}: target {t} ms -> first step {msIdx[found]} ms, late by {msIdx[found] - t} ms");
+        }
+        _o.WriteLine($"{rate} Hz/{bits}: late min {late.DefaultIfEmpty(double.NaN).Min()} max {late.DefaultIfEmpty(double.NaN).Max()} ms, buffer-too-late drops: {LogCount("vlc Warning main: buffer too late")}");
+        Assert.Equal(targets.Length, late.Count);
+    }
 }
