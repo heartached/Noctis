@@ -252,6 +252,8 @@ public partial class App : Application
 
             desktop.MainWindow = mainWindow;
             AttachRenderDiagnostics(mainWindow);
+            // Diagnostic (no-op unless NOCTIS_DRIVE names a folder): scripted navigation for memory runs.
+            MemoryProbeDriver.StartIfAsked(mainWindow, mainVm, Services!.GetRequiredService<ILibraryService>());
 
             // Background BPM/key analysis: kick a backfill pass after each library
             // update (initial scan, incremental rescans, imports), plus one now to
