@@ -582,6 +582,39 @@ public class NoctisServerTests : IAsyncLifetime
         Assert.Equal("ok", (await Get("getUser")).GetProperty("status").GetString());
     }
 
+    /// <summary>
+    /// The client address is the TCP peer's, never a request header: X-Forwarded-For, Forwarded
+    /// and X-Real-IP neither make a caller look like another address (here a public one, which
+    /// the home-network rule would refuse) nor give each bad password a fresh login brake.
+    /// </summary>
+    [Fact]
+    public async Task ClientAddress_IsTheConnection_NotAForwardedHeader()
+    {
+        await using var server = new NoctisServer(_lib, _users, "test") { PrivateClientsOnly = true };
+        await server.StartAsync(0, certificate: null, bindAddress: IPAddress.Loopback);
+        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{server.Port}/") };
+        var ct = TestContext.Current.CancellationToken;
+
+        HttpRequestMessage Spoofed(string url, string address)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.TryAddWithoutValidation("X-Forwarded-For", address);
+            request.Headers.TryAddWithoutValidation("Forwarded", $"for={address}");
+            request.Headers.TryAddWithoutValidation("X-Real-IP", address);
+            return request;
+        }
+
+        // A public address in the headers: still answered (the peer is loopback).
+        using (var r = await http.SendAsync(Spoofed($"rest/ping.view?f=json&apiKey={_apiKey}", "8.8.8.8"), ct))
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+
+        // Eight bad passwords, each "from" another address: the brake still holds the ninth.
+        for (var i = 1; i <= LoginThrottle.MaxFailures; i++)
+            using (await http.SendAsync(Spoofed("rest/getLicense.view?f=json&u=alice&p=nope", $"203.0.113.{i}"), ct)) { }
+        using (var r = await http.SendAsync(Spoofed("rest/getLicense.view?f=json&u=alice&p=nope", "203.0.113.99"), ct))
+            Assert.Equal((HttpStatusCode)429, r.StatusCode);
+    }
+
     private static bool Contains(byte[] haystack, byte[] needle)
         => Enumerable.Range(0, haystack.Length - needle.Length + 1).Any(i => haystack.Skip(i).Take(needle.Length).SequenceEqual(needle));
 
