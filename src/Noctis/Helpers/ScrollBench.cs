@@ -173,7 +173,7 @@ internal static class ScrollBench
                         break;
                     }
                     case "idle":
-                        output.WriteLine(await IdleRunAsync(window, vm, arg));
+                        output.WriteLine(await IdleRunAsync(window, vm, brackets, arg));
                         break;
                     case "quit":
                         if (vm?.Player.IsPlaying == true) vm.Player.PlayPauseCommand.Execute(null);
@@ -312,7 +312,7 @@ internal static class ScrollBench
 
     /// <summary>idle:LABEL[@MS] — nobody touches the app for MS (default 12000): process CPU, private
     /// bytes (sampled every 500 ms), managed bytes allocated, collections and stand-in retakes.</summary>
-    private static async Task<string> IdleRunAsync(Window window, MainWindowViewModel? vm, string arg)
+    private static async Task<string> IdleRunAsync(Window window, MainWindowViewModel? vm, Bracket brackets, string arg)
     {
         var at = arg.IndexOf('@');
         var label = at < 0 ? arg : arg[..at];
@@ -326,6 +326,7 @@ internal static class ScrollBench
         var cpu = proc.TotalProcessorTime;
         var privStart = proc.PrivateMemorySize64;
         var privMax = privStart;
+        brackets.Begin();
         var sw = Stopwatch.StartNew();
         while (sw.ElapsedMilliseconds < ms)
         {
@@ -333,15 +334,33 @@ internal static class ScrollBench
             proc.Refresh();
             privMax = Math.Max(privMax, proc.PrivateMemorySize64);
         }
+        var frames = brackets.End();
         proc.Refresh();
         var cpuPct = (proc.TotalProcessorTime - cpu).TotalMilliseconds / sw.Elapsed.TotalMilliseconds * 100;
+        // Render-thread frames drawn meanwhile and the device pixels they repainted.
+        double dirtyPx = 0;
+        foreach (var f in frames) dirtyPx += (double)f.Clip.Width * f.Clip.Height;
+        if (RawDir is { } rawDir)
+        {
+            try
+            {
+                using var raw = new StreamWriter(Path.Combine(rawDir, $"raw-idle-{label}.csv"), false, Encoding.UTF8);
+                raw.WriteLine("t_ms,draw_ms,clip");
+                var t0 = frames.Count > 0 ? frames[0].Start : 0;
+                foreach (var f in frames)
+                    raw.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                        $"{(f.Start - t0) * 1000.0 / Stopwatch.Frequency:0.0},{Stopwatch.GetElapsedTime(f.Start, f.End).TotalMilliseconds:0.000},{f.Clip.Left} {f.Clip.Top} {f.Clip.Right} {f.Clip.Bottom}"));
+            }
+            catch (IOException) { }
+        }
         var n = (scrim?.RetakeCount ?? 0) - retakes;
         var allocMb = (GC.GetTotalAllocatedBytes(precise: false) - alloc) / 1048576.0;
         var glass = vm?.Settings.LiquidGlassEnabled == true ? "on" : "off";
         var playing = vm?.Player.IsPlaying == true ? "yes" : "no";
         return string.Create(CultureInfo.InvariantCulture,
             $"idle,{label},{glass},{playing},cpu_pct={cpuPct:0.0},priv_start_mb={privStart / 1048576.0:0},priv_end_mb={proc.PrivateMemorySize64 / 1048576.0:0},priv_max_mb={privMax / 1048576.0:0},"
-            + $"alloc_mb={allocMb:0.0},gc={GC.CollectionCount(0) - gc0}/{GC.CollectionCount(1) - gc1}/{GC.CollectionCount(2) - gc2},retakes={n},alloc_per_retake_kb={(n > 0 ? allocMb * 1024 / n : 0):0}");
+            + $"alloc_mb={allocMb:0.0},gc={GC.CollectionCount(0) - gc0}/{GC.CollectionCount(1) - gc1}/{GC.CollectionCount(2) - gc2},retakes={n},alloc_per_retake_kb={(n > 0 ? allocMb * 1024 / n : 0):0},"
+            + $"rt_frames_per_s={frames.Count / sw.Elapsed.TotalSeconds:0.0},dirty_mpx_per_s={dirtyPx / 1e6 / sw.Elapsed.TotalSeconds:0.00}");
     }
 
     private static void RaiseNotch(Window window, ScrollViewer sv, IPointer pointer, int direction)
