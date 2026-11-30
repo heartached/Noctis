@@ -87,6 +87,13 @@ public class MemoryTrimTests
     public void TheCompaction_OnlyWhenNothingCanBeHeard(bool playing, bool? background, long idleMs, bool expected) =>
         Assert.Equal(expected, MemoryTrim.MayCompact(playing, background, idleMs, TimeSpan.FromSeconds(60)));
 
+    [Theory]
+    [InlineData(24L << 20, false)] // 11-29 session: 357 ms pause for 32 MB back
+    [InlineData(64L << 20, true)]
+    [InlineData(400L << 20, true)]
+    public void TheCompaction_OnlyWhenTheHeapIsFragmented(long fragmented, bool expected) =>
+        Assert.Equal(expected, MemoryTrim.WorthCompacting(fragmented));
+
     [Fact]
     public async Task Desktop_PausedAMinute_CompactsOnce_AndNeverWhilePlaying()
     {
@@ -198,8 +205,11 @@ public class MemoryTrimTests
         var quiet = MemoryTrim.Quiet;
         var isPlaying = MemoryTrim.IsAudioPlaying;
         var original = System.Runtime.GCSettings.LatencyMode;
-        var keep = new byte[80][];
-        for (var i = 0; i < keep.Length; i++) keep[i] = new byte[1 << 20]; // past MinHeapToCollect
+        // Past MinHeapToCollect, so only the playing check can skip the collection. Small objects:
+        // dead large arrays left behind made the next test's requested gen2 run blocking.
+        var keep = new System.Collections.Generic.List<object[]>();
+        while (GC.GetTotalMemory(false) < MemoryTrim.MinHeapToCollect + (16L << 20))
+            keep.Add(new object[] { new string('x', 40), new byte[120] });
         MemoryTrim.Quiet = TimeSpan.FromMilliseconds(50);
         MemoryTrim.IsAudioPlaying = () => true;
         try
@@ -215,6 +225,10 @@ public class MemoryTrimTests
             MemoryTrim.Quiet = quiet;
             System.Runtime.GCSettings.LatencyMode = original;
             GC.KeepAlive(keep);
+            // Leave no dead heap behind: the next test sizes its live heap with GetTotalMemory,
+            // which counts the dead, and a requested gen2 on a mostly dead heap runs blocking.
+            keep.Clear();
+            GC.Collect();
         }
     }
 

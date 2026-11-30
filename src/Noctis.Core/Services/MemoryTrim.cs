@@ -309,6 +309,17 @@ public static class MemoryTrim
     /// skips it. A Play pressed during the collection only starts that much later; no audio is
     /// due yet. Returns the log line, or null when it did not run.
     /// </summary>
+    /// <summary>
+    /// Free space inside the heap below which the compaction is skipped: it suspends every thread
+    /// for about 1.3 ms per live MB (357 ms on a 275 MB heap, 11-29) and gave back 32 MB of private
+    /// memory when the heap was 24 MB fragmented. The runtime still compacts on its own later if
+    /// it judges the heap fragmented once the mode is back to normal.
+    /// </summary>
+    internal const long MinFragmentationToCompact = 64L * 1024 * 1024;
+
+    /// <summary>Pure; internal for tests.</summary>
+    internal static bool WorthCompacting(long fragmentedBytes) => fragmentedBytes >= MinFragmentationToCompact;
+
     // The idle trim has run with playback idle for LongIdle: the mode goes back to what it was.
     private static void ReleaseHoldIfIdle()
     {
@@ -342,6 +353,8 @@ public static class MemoryTrim
             }
             Mp4Moov.ReleaseSpare(); // the track-start readers' buffer: rented again at the next start
             var before = GC.GetGCMemoryInfo();
+            if (!WorthCompacting(before.FragmentedBytes))
+                return $"no compacting collection: {before.FragmentedBytes / 1048576} MB fragmented, heap {before.HeapSizeBytes / 1048576} MB";
             var pauseBefore = GC.GetTotalPauseDuration();
             GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
             GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
