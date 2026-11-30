@@ -2743,22 +2743,16 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// Internal for tests (InternalsVisibleTo Noctis.Tests).</summary>
     internal static (double? track, double? album) ReadReplayGainTags(string filePath)
     {
-        try
-        {
-            // PictureLazy: this runs on every track start and only wants two text
-            // frames. The default read style materialises every embedded picture
-            // (a 16 MB cover PNG became a 16 MB dead array per track change).
-            using var file = TagLib.File.Create(filePath, TagLib.ReadStyle.Average | TagLib.ReadStyle.PictureLazy);
-            // The shared reader (Noctis.Core): the library's ReplayGain column reads the same values.
-            var rg = ReplayGainTags.Read(file);
+        // This runs on every track start and only wants two text values. The shared light reader
+        // (the library's ReplayGain column reads the same values): a FLAC's comment block alone,
+        // an MP4's freeform atoms from the moov without the cover, TagLib with lazy pictures for
+        // the rest. TagLib on an MP4 materialised the cover even with lazy pictures: 182 MB of
+        // large objects in a 5-minute skip session (11-29 trace).
+        if (ReplayGainTags.ReadFile(filePath) is { } rg)
             return (rg.TrackGainDb, rg.AlbumGainDb);
-        }
-        catch (Exception ex)
-        {
-            DebugLogger.Warn(DebugLogger.Category.Playback, "ReplayGain.TagReadFailed",
-                $"{ex.GetType().Name}, file={Path.GetFileName(filePath)}");
-            return (null, null);
-        }
+        DebugLogger.Warn(DebugLogger.Category.Playback, "ReplayGain.TagReadFailed",
+            $"unreadable now, file={Path.GetFileName(filePath)}");
+        return (null, null);
     }
 
     public void SetCrossfade(bool enabled, int durationSeconds, AutoMixFadeCurve fadeCurve = AutoMixFadeCurve.SmoothEase, bool fadeOut = true, bool overlap = false)

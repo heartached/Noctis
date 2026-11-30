@@ -51,10 +51,14 @@ public static class Mp4ChapterReader
     {
         try
         {
-            var moov = ReadTopLevelBox(stream, "moov");
-            if (moov == null) return Array.Empty<TrackChapter>();
-            var chapters = ReadChapterTrack(stream, moov);
-            if (chapters.Count == 0) chapters = ReadNeroChapters(moov);
+            // Without the cover (see Mp4Moov): this ran at every track start and copied a
+            // cover-sized moov onto the large object heap each time.
+            var box = Mp4Moov.Read(stream, MaxMoovBytes + 16);
+            if (box == null || box.FileLength - box.HeaderLength > MaxMoovBytes) return Array.Empty<TrackChapter>();
+            var moov = box.Buffer;
+            var root = new Box("moov", box.HeaderLength, box.Length);
+            var chapters = ReadChapterTrack(stream, moov, root);
+            if (chapters.Count == 0) chapters = ReadNeroChapters(moov, root);
             chapters.Sort((a, b) => a.Start.CompareTo(b.Start));
             return chapters;
         }
@@ -149,9 +153,8 @@ public static class Mp4ChapterReader
 
     // ── QuickTime chapter track ──
 
-    private static List<TrackChapter> ReadChapterTrack(Stream stream, byte[] moov)
+    private static List<TrackChapter> ReadChapterTrack(Stream stream, byte[] moov, Box root)
     {
-        var root = new Box("moov", 0, moov.Length);
         var tracks = Children(moov, root.Start, root.End).Where(b => b.Type == "trak").ToList();
 
         var chapterIds = new List<uint>();
@@ -293,10 +296,10 @@ public static class Mp4ChapterReader
 
     // ── Nero chapters (moov/udta/chpl) ──
 
-    private static List<TrackChapter> ReadNeroChapters(byte[] moov)
+    private static List<TrackChapter> ReadNeroChapters(byte[] moov, Box root)
     {
         var result = new List<TrackChapter>();
-        if (Descend(moov, new Box("moov", 0, moov.Length), "udta", "chpl") is not { } chpl) return result;
+        if (Descend(moov, root, "udta", "chpl") is not { } chpl) return result;
         // version (1) + flags (3), then — in version 1, which every writer uses — 4 reserved bytes.
         var p = chpl.Start + 4 + (moov[chpl.Start] != 0 ? 4 : 0);
         if (p >= chpl.End) return result;

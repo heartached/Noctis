@@ -306,7 +306,7 @@ public sealed class SmtcService : IDisposable
             try
             {
                 RandomAccessStreamReference? thumbnail = null;
-                if (!string.IsNullOrEmpty(path) && ThumbnailBytes(path) is { } bytes)
+                if (!string.IsNullOrEmpty(path))
                 {
                     // Copy into a WinRT in-memory stream: the overlay clones the
                     // stream when it renders, and the .NET FileStream adapter does
@@ -314,10 +314,16 @@ public sealed class SmtcService : IDisposable
                     // reference keeps the memory stream alive after we return.
                     var memory = new InMemoryRandomAccessStream();
                     var writer = memory.AsStreamForWrite(); // do not dispose: closes `memory`
-                    writer.Write(bytes);
-                    writer.Flush();
-                    memory.Seek(0);
-                    thumbnail = RandomAccessStreamReference.CreateFromStream(memory);
+                    if (WriteThumbnail(path, writer))
+                    {
+                        writer.Flush();
+                        memory.Seek(0);
+                        thumbnail = RandomAccessStreamReference.CreateFromStream(memory);
+                    }
+                    else
+                    {
+                        memory.Dispose();
+                    }
                 }
 
                 // A newer track/art superseded this load — drop it.
@@ -376,24 +382,48 @@ public sealed class SmtcService : IDisposable
     /// </summary>
     internal static byte[]? ThumbnailBytes(string path)
     {
+        using var ms = new MemoryStream();
+        return WriteThumbnail(path, ms) ? ms.ToArray() : null;
+    }
+
+    /// <summary>Below the large object heap's 85,000-byte threshold: each copy chunk is plain gen0 garbage.</summary>
+    internal const int ThumbnailCopyChunkBytes = 64 * 1024;
+
+    /// <summary>
+    /// <see cref="ThumbnailBytes"/> written to <paramref name="destination"/> in
+    /// <see cref="ThumbnailCopyChunkBytes"/> chunks, straight from Skia's encoded data or the file.
+    /// The managed copy (SKData.ToArray, File.ReadAllBytes) and the stream adapter's
+    /// whole-write rental were 1-2 MB large objects per song change, about 55 MB in a 5-minute
+    /// skip session (11-29 trace). False when there is nothing to send.
+    /// </summary>
+    internal static bool WriteThumbnail(string path, Stream destination)
+    {
         try
         {
             var info = new FileInfo(path);
-            if (!info.Exists) return null;
+            if (!info.Exists) return false;
             if (info.Length > ThumbnailPassThroughBytes)
             {
                 using var bitmap = ArtworkThumbnailCache.DecodeToWidth(path, ThumbnailWidth);
                 if (bitmap is { Width: > 0 })
                 {
                     using var data = bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
-                    if (data is { Size: > 0 }) return data.ToArray();
+                    if (data is { Size: > 0 })
+                    {
+                        using var png = data.AsStream();
+                        png.CopyTo(destination, ThumbnailCopyChunkBytes);
+                        return true;
+                    }
                 }
             }
-            return File.ReadAllBytes(path);
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
+                bufferSize: 1, FileOptions.SequentialScan);
+            file.CopyTo(destination, ThumbnailCopyChunkBytes);
+            return true;
         }
         catch
         {
-            return null;
+            return false;
         }
     }
 }

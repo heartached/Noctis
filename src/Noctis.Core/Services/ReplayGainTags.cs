@@ -100,6 +100,19 @@ public static class ReplayGainTags
                 // Locked or vanished: let the TagLib path decide.
             }
         }
+        if (IsMp4(ext))
+        {
+            try
+            {
+                using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                if (TryReadMp4(stream, out var mp4))
+                    return mp4;
+            }
+            catch (Exception)
+            {
+                // Locked or vanished: let the TagLib path decide.
+            }
+        }
         try
         {
             using var file = TagLib.File.Create(filePath, TagLib.ReadStyle.None | TagLib.ReadStyle.PictureLazy);
@@ -132,6 +145,31 @@ public static class ReplayGainTags
         double? R128(string key) => fields.TryGetValue(key, out var v) ? ParseR128(v[0]) : null;
         values = new ReplayGainValues(Field("REPLAYGAIN_TRACK_GAIN") ?? R128("R128_TRACK_GAIN"), Field("REPLAYGAIN_TRACK_PEAK"),
             Field("REPLAYGAIN_ALBUM_GAIN") ?? R128("R128_ALBUM_GAIN"));
+        return true;
+    }
+
+    private static bool IsMp4(string ext) =>
+        ext.Equals(".m4a", StringComparison.OrdinalIgnoreCase) || ext.Equals(".m4b", StringComparison.OrdinalIgnoreCase) ||
+        ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase) || ext.Equals(".alac", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The MP4 fields <see cref="Read"/> takes from the iTunes freeform atoms, read from the moov
+    /// without the cover (<see cref="Mp4Moov"/>). TagLib# materialises the 'covr' data even with
+    /// lazy pictures, and this ran at every track start: 182 MB of large objects in a 5-minute
+    /// skip session of the owner's ALAC files (11-29 trace). False means "ask TagLib": no
+    /// readable top-level moov.
+    /// </summary>
+    internal static bool TryReadMp4(Stream stream, out ReplayGainValues values)
+    {
+        values = ReplayGainValues.None;
+        var moov = Mp4Moov.Read(stream, 64L << 20);
+        if (moov == null) return false;
+        const string Mean = "com.apple.iTunes";
+        var track = ParseDb(moov.GetDashBox(Mean, "REPLAYGAIN_TRACK_GAIN"));
+        var peak = ParseDb(moov.GetDashBox(Mean, "REPLAYGAIN_TRACK_PEAK"));
+        var album = ParseDb(moov.GetDashBox(Mean, "REPLAYGAIN_ALBUM_GAIN"));
+        track ??= ParseITunNorm(moov.GetDashBox(Mean, "iTunNORM"));
+        values = new ReplayGainValues(track, peak, album);
         return true;
     }
 

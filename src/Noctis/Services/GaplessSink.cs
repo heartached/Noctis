@@ -301,8 +301,10 @@ public sealed class GaplessSink : IDisposable
     /// </summary>
     internal static string RenderStallLine(double gapMs, double gcPauseMs, int gen0, int gen1, int gen2,
         bool playing, int queuedMs) =>
-        $"gapMs={gapMs:F1}, gcPauseMs={gcPauseMs:F1}, gcs={gen0}/{gen1}/{gen2}, " +
-        $"playing={playing}, queuedMs={queuedMs}, underrun={IsUnderrun(gapMs, queuedMs)}";
+        // Invariant: on a comma-decimal Windows "{x:F1}" printed "27,0", and the log readers expect a dot.
+        string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"gapMs={gapMs:F1}, gcPauseMs={gcPauseMs:F1}, gcs={gen0}/{gen1}/{gen2}, " +
+            $"playing={playing}, queuedMs={queuedMs}, underrun={IsUnderrun(gapMs, queuedMs)}");
 
     /// <summary>
     /// The RenderStall line's tail when a collection sat in the gap: the last GC's generation and
@@ -315,10 +317,11 @@ public sealed class GaplessSink : IDisposable
     {
         var maxPause = 0.0;
         foreach (var p in info.PauseDurations) maxPause = Math.Max(maxPause, p.TotalMilliseconds);
-        return $"lastGc=gen{info.Generation}{(info.Concurrent ? " bg" : "")}{(info.Compacted ? " compacted" : "")}, " +
-               $"lastPauseMs={maxPause:F1}, promotedMB={info.PromotedBytes / 1048576.0:F1}, " +
-               $"heapMB={info.HeapSizeBytes / 1048576}, committedMB={info.TotalCommittedBytes / 1048576}, " +
-               $"fragmentedMB={info.FragmentedBytes / 1048576}, latency={mode}";
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"lastGc=gen{info.Generation}{(info.Concurrent ? " bg" : "")}{(info.Compacted ? " compacted" : "")}, " +
+            $"lastPauseMs={maxPause:F1}, promotedMB={info.PromotedBytes / 1048576.0:F1}, " +
+            $"heapMB={info.HeapSizeBytes / 1048576}, committedMB={info.TotalCommittedBytes / 1048576}, " +
+            $"fragmentedMB={info.FragmentedBytes / 1048576}, latency={mode}");
     }
 
     /// <summary>Whether a render gap of <paramref name="gapMs"/> drained <paramref name="queuedMs"/> of queued audio. Pure; internal for tests.</summary>
