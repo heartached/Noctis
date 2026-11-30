@@ -183,6 +183,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // block pending. A jump between consecutive blocks means VLC dropped audio
     // upstream and the hole is butt-spliced into the ring.
     private readonly long[] _engineExpectedPts = new long[2];
+    // Exact seek landing on fixed-block FLAC (see EngineSeekTrimFrames): per slot, the input's
+    // block size (0 = not such a file) and the position its next head block must start at
+    // (-1 = nothing to trim).
+    private readonly int[] _engineSeekBlockFrames = new int[2];
+    private readonly long[] _engineHeadCutBaseMs = { -1, -1 };
     // Per slot: the upmix matrix spreading a stereo input on a multichannel engine (decoder
     // thread only), rebuilt when the segment or Settings → Upmix changes.
     private readonly (GaplessTrackSegment? Seg, UpmixMode Mode, UpmixSampleProvider.Spreader? Spreader)[] _engineSpread =
@@ -497,6 +502,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     // Pending seek — applied inside PlayInternal after _player.Play() to avoid race
     private long _pendingSeekMs = -1;
+    private long _playRequestGeneration; // see Play(): a superseded queued Play() is skipped
+    private long _lastSeekRestartTick = long.MinValue / 2; // see Seek(): a burst after a restart restarts too
+    private const int SeekBurstRestartMs = 400;
 
     // Skip cancellation — cancelled when a new Play() is requested so any
     // in-progress fade or parse aborts immediately for instant track switching.
@@ -3452,6 +3460,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // cannot consume a restart-paused request meant for this call.
         var startPaused = _restartPausedRequest;
         _restartPausedRequest = false;
+        // The start position too: two Play()s queued back to back (a burst of seeks that
+        // each restart the input) used to share the one field, so the first worker opened at
+        // the second one's position and the second at 0 (harness 11-29: three seeks 50 ms
+        // apart near the end of a track, playback went back to 0:00).
+        var startMs = Interlocked.Exchange(ref _pendingSeekMs, -1);
+        var generation = Interlocked.Increment(ref _playRequestGeneration);
 
         // All heavy work on ThreadPool, serialized by the lock.
         ThreadPool.QueueUserWorkItem(_ =>
@@ -3472,6 +3486,15 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     Thread.Sleep(holdMs);
                     if (_disposed) return;
                 }
+                // A newer Play() is queued behind this one: opening this input would only be
+                // heard for as long as that one takes to open (harness 11-29: a burst of three
+                // seeks after the end played the middle target for ~0.6 s before the last).
+                if (generation != Interlocked.Read(ref _playRequestGeneration))
+                {
+                    DebugLogger.Info(DebugLogger.Category.Playback, "VLC.Play.Superseded", $"path={LogName(filePath)}");
+                    return;
+                }
+                Interlocked.Exchange(ref _pendingSeekMs, startMs);
                 PlayInternal(filePath, startPaused, fallbackPath);
             }
             finally
@@ -4934,6 +4957,25 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 }
                 _engineExpectedPts[slot] = pts + (long)count * 1_000_000 / seg.SampleRate;
 
+                // The first block after a seek (or an open at a position) starts at the block
+                // boundary before the target: drop the frames ahead of it, so the audio starts
+                // at the target the segment's position already names.
+                if (expectedPts == 0)
+                {
+                    var cutBaseMs = Interlocked.Exchange(ref _engineHeadCutBaseMs[slot], -1);
+                    var cut = cutBaseMs > 0
+                        ? EngineSeekTrimFrames(cutBaseMs, seg.SampleRate, (int)count, _engineSeekBlockFrames[slot], seg.UpstreamResampler)
+                        : 0;
+                    if (cut > 0)
+                    {
+                        var drop = cut * sink.Channels;
+                        Array.Copy(buf, drop, buf, 0, sampleCount - drop);
+                        sampleCount -= drop;
+                        DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "GaplessEngine.SeekTrim",
+                            $"slot={slot}, targetMs={cutBaseMs}, cutFrames={cut}, blockFrames={count}");
+                    }
+                }
+
                 if (_engineInTap is { } inTap)
                 {
                     try
@@ -5239,8 +5281,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // would eat the un-played tail mid-splice. A drained segment is
             // final — ignore the flush.
             if (seg != null && !seg.EndOfStream)
-                seg.Flush(Interlocked.Read(ref _enginePendingBaseMs[slot]),
-                    seg.UpstreamResampler ? seg.SampleRate * EngineSeekResamplerTailMs / 1000 : 0);
+            {
+                var baseMs = Interlocked.Read(ref _enginePendingBaseMs[slot]);
+                seg.Flush(baseMs, seg.UpstreamResampler ? seg.SampleRate * EngineSeekResamplerTailMs / 1000 : 0);
+                Interlocked.Exchange(ref _engineHeadCutBaseMs[slot], baseMs > 0 ? baseMs : -1);
+            }
         }
         catch { /* libvlc thread */ }
     }
@@ -5410,6 +5455,120 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     private Mp3FrameScan.Damage[]? KnownMp3Damage(string path) =>
         _mp3Damage.TryGetValue(path, out var known) && known.Runs.Length > 0 ? known.Runs : null;
 
+    /// <summary>
+    /// Frames to cut from the head block after a seek to <paramref name="targetMs"/> on a
+    /// fixed-block-size FLAC input. LibVLC's avformat FLAC demuxer resumes at the block holding
+    /// the target, but then dropped that whole block as "buffer too late" (the clock is restarted
+    /// after the seek's buffering): audio resumed at the NEXT block, 42-166 ms past the target
+    /// while the timeline said the target (harness 11-29). With the delay option set on these
+    /// inputs (EngineFlacSeekDesyncMs) the block is kept, so the head block starts at
+    /// floor(target / B) * B, and target mod B frames are not the track's yet. Only for a full
+    /// head block at the source rate; 0 otherwise. Pure; internal for tests.
+    /// </summary>
+    internal static int EngineSeekTrimFrames(long targetMs, int sampleRate, int headBlockFrames, int blockFrames, bool rateConverted)
+    {
+        if (targetMs <= 0 || blockFrames <= 0 || rateConverted || headBlockFrames != blockFrames)
+            return 0;
+        var targetFrames = targetMs * sampleRate / 1000;
+        return (int)(targetFrames % blockFrames);
+    }
+
+    /// <summary>
+    /// Shifts the dates LibVLC gives a fixed-block FLAC input's audio, by this much: the first
+    /// block after a seek arrived 86-171 ms "late" against the restarted clock and was dropped
+    /// (amem renders nothing by date, so the shift itself is inaudible). See EngineSeekTrimFrames.
+    /// </summary>
+    internal const int EngineFlacSeekDesyncMs = 500;
+
+    // The delay option and the head trim go together: one without the other lands a block off.
+    private bool FlacSeekTrimEnabled =>
+        _gaplessEngine && Environment.GetEnvironmentVariable("NOCTIS_FLAC_SEEK_TRIM") != "0";
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Bytes, long Ticks, int Block)> _flacBlockFrames =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The fixed block size of a local FLAC file (STREAMINFO min == max) or of the
+    /// ALAC track of an MP4 (its frame length), else 0.</summary>
+    private int FlacFixedBlockFrames(string path)
+    {
+        try
+        {
+            if (IsPathlessMedia(path)) return 0;
+            var ext = Path.GetExtension(path);
+            var isFlac = ext.Equals(".flac", StringComparison.OrdinalIgnoreCase);
+            var isMp4 = ext.Equals(".m4a", StringComparison.OrdinalIgnoreCase) || ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase) ||
+                        ext.Equals(".alac", StringComparison.OrdinalIgnoreCase);
+            if (!isFlac && !isMp4) return 0;
+            var info = new FileInfo(path);
+            if (!info.Exists) return 0;
+            if (_flacBlockFrames.TryGetValue(path, out var known) && known.Bytes == info.Length && known.Ticks == info.LastWriteTimeUtc.Ticks)
+                return known.Block;
+            int block;
+            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096))
+                block = isFlac ? FlacFixedBlockFrames(fs) : Mp4AlacFrameLength(fs);
+            _flacBlockFrames[path] = (info.Length, info.LastWriteTimeUtc.Ticks, block);
+            return block;
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>Reads STREAMINFO (after an ID3v2 tag, if any). Pure; internal for tests.</summary>
+    internal static int FlacFixedBlockFrames(Stream s)
+    {
+        var head = new byte[10];
+        if (s.Read(head, 0, 10) < 10) return 0;
+        long start = 0;
+        if (head[0] == (byte)'I' && head[1] == (byte)'D' && head[2] == (byte)'3')
+            start = 10 + ((head[6] & 0x7F) << 21 | (head[7] & 0x7F) << 14 | (head[8] & 0x7F) << 7 | (head[9] & 0x7F));
+        s.Seek(start, SeekOrigin.Begin);
+        var b = new byte[12];
+        if (s.Read(b, 0, 12) < 12) return 0;
+        if (b[0] != (byte)'f' || b[1] != (byte)'L' || b[2] != (byte)'a' || b[3] != (byte)'C') return 0;
+        if ((b[4] & 0x7F) != 0) return 0; // STREAMINFO comes first
+        var min = b[8] << 8 | b[9];
+        var max = b[10] << 8 | b[11];
+        return min == max && min >= 16 ? min : 0;
+    }
+
+    /// <summary>
+    /// The frame length of the ALAC track of an MP4 (the 36-byte 'alac' box inside the 'alac'
+    /// sample entry: version/flags, then frameLength), else 0. Pure; internal for tests.
+    /// </summary>
+    internal static int Mp4AlacFrameLength(Stream s)
+    {
+        const int maxMoov = 64 << 20;
+        long pos = 0;
+        var len = s.Length;
+        var hdr = new byte[16];
+        while (pos + 8 <= len)
+        {
+            s.Position = pos;
+            if (s.ReadAtLeast(hdr, 16, throwOnEndOfStream: false) < 8) return 0;
+            long size = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(hdr);
+            var headerLen = 8;
+            if (size == 1) { size = (long)System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(hdr.AsSpan(8)); headerLen = 16; }
+            else if (size == 0) size = len - pos;
+            if (size < headerLen || pos + size > len) return 0;
+            if (hdr.AsSpan(4, 4).SequenceEqual("moov"u8))
+            {
+                if (size > maxMoov) return 0;
+                var moov = new byte[size];
+                s.Position = pos;
+                if (s.ReadAtLeast(moov, moov.Length, throwOnEndOfStream: false) < moov.Length) return 0;
+                for (var i = 0; i + 16 <= moov.Length; i++)
+                    if (moov[i + 4] == (byte)'a' && moov[i + 5] == (byte)'l' && moov[i + 6] == (byte)'a' && moov[i + 7] == (byte)'c' &&
+                        System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(moov.AsSpan(i)) == 36)
+                    {
+                        var frames = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(moov.AsSpan(i + 12));
+                        return frames is >= 16 and <= 65536 ? (int)frames : 0;
+                    }
+                return 0;
+            }
+            pos += size;
+        }
+        return 0;
+    }
+
     internal static long EngineReportedLengthMs(long vlcLengthMs, bool inputEnded, long deliveredMs)
     {
         if (deliveredMs <= 0)
@@ -5441,6 +5600,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         _engineExpectedPts[slot] = 0; // fresh input: next block is a head block
         _enginePauseDate[slot] = 0;
         Volatile.Write(ref _engineEndAnnounced[slot], false);
+        _engineSeekBlockFrames[slot] = FlacSeekTrimEnabled ? FlacFixedBlockFrames(path) : 0;
+        Interlocked.Exchange(ref _engineHeadCutBaseMs[slot], basePositionMs > 0 ? basePositionMs : -1);
         var rate = _engineNativeRate && sourceRate > 0 ? AmemRate.Fit(Math.Max(sourceRate, 8000)) : sink.SampleRate;
         var seg = new GaplessTrackSegment(
             rate, sink.Channels, slot, capacitySeconds: 20, Math.Max(0, basePositionMs));
@@ -6348,6 +6509,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 var clamped = (long)Math.Clamp(position.TotalMilliseconds, 0, maxMs);
                 if (clamped > 0) restartMs = clamped;
             }
+            else if (position.TotalMilliseconds > 0)
+            {
+                // No length known (a restart of the same burst reset it): the target as asked,
+                // not 0:00.
+                restartMs = (long)position.TotalMilliseconds;
+            }
             lock (_seekGate) { _latestSeekMs = -1; }
             _positionTimer.Stop();
             Interlocked.Exchange(ref _pendingSeekMs, restartMs);
@@ -6355,11 +6522,37 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             _restartPausedRequest = _isPaused;
             DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Restart",
                 $"reason=ended, vlcState={state}, targetMs={restartMs}, opensPaused={_isPaused}");
+            Interlocked.Exchange(ref _lastSeekRestartTick, Environment.TickCount64);
             Play(_currentMediaPath, _currentFallbackPath);
             return;
         }
 
         var len = CurrentLengthMs();
+        // A seek right behind a restart (a scrub burst): the input that restart opened is
+        // still buffering, and an in-place seek into it stalled the audio for 0.7-1.1 s
+        // (harness 11-29, WAV). Restart at this target instead; the queued open is superseded.
+        var restartedRecently = Environment.TickCount64 - Interlocked.Read(ref _lastSeekRestartTick) < SeekBurstRestartMs;
+        // No length while the input (re)opens — typically the restart a previous seek of the
+        // same burst just issued — or that restart only just happened: restart at this target
+        // too. Dropping it left the burst at an earlier target; an in-place seek into the still
+        // buffering input stalled the audio for 0.7-1.1 s (harness 11-29, WAV). Clamped by the
+        // last length known.
+        if (!string.IsNullOrEmpty(_currentMediaPath) &&
+            (restartedRecently || (len <= 0 && state is VLCState.Opening or VLCState.NothingSpecial or VLCState.Buffering)))
+        {
+            var knownLen = Interlocked.Read(ref _lastKnownLengthMs);
+            var t = (long)Math.Max(0, position.TotalMilliseconds);
+            if (knownLen > 0) t = Math.Min(t, knownLen - Math.Min(EndSeekGuardMs, knownLen / 20));
+            lock (_seekGate) { _latestSeekMs = -1; }
+            _positionTimer.Stop();
+            Interlocked.Exchange(ref _pendingSeekMs, t > 0 ? t : -1);
+            _restartPausedRequest = _isPaused;
+            DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Restart",
+                $"reason={(restartedRecently ? "burst" : "opening")}, vlcState={state}, targetMs={t}, opensPaused={_isPaused}");
+            Interlocked.Exchange(ref _lastSeekRestartTick, Environment.TickCount64);
+            Play(_currentMediaPath, _currentFallbackPath);
+            return;
+        }
         if (len <= 0)
         {
             DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Dropped",
@@ -6405,6 +6598,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             _restartPausedRequest = _isPaused;
             DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Restart",
                 $"reason=startRegion, vlcState={state}, targetMs={clampedMs}, opensPaused={_isPaused}");
+            Interlocked.Exchange(ref _lastSeekRestartTick, Environment.TickCount64);
             Play(_currentMediaPath, _currentFallbackPath);
             return;
         }
@@ -6425,6 +6619,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             _restartPausedRequest = _isPaused;
             DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Restart",
                 $"reason=gaplessMp3, vlcState={state}, targetMs={clampedMs}, opensPaused={_isPaused}");
+            Interlocked.Exchange(ref _lastSeekRestartTick, Environment.TickCount64);
             Play(_currentMediaPath, _currentFallbackPath);
             return;
         }
@@ -7653,6 +7848,14 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         var option = ReadAheadOption(_baseCachingMs, adaptiveMs);
         if (option != null)
             media.AddOption(option);
+        // Exact seeks on fixed-block FLAC (engine only): see EngineSeekTrimFrames.
+        if (FlacSeekTrimEnabled)
+        {
+            string? path = null;
+            try { path = new Uri(media.Mrl).LocalPath; } catch { /* not a file URI */ }
+            if (path != null && FlacFixedBlockFrames(path) > 0)
+                media.AddOption(FormattableString.Invariant($":audio-desync={EngineFlacSeekDesyncMs}"));
+        }
     }
 
     // LibVLC 3's imem access (media read through callbacks) reports a fixed 300 ms input
