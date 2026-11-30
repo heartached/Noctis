@@ -31,7 +31,21 @@ public class AncestorClassSelectorLeakTests
         }
     }
 
-    /// <summary>A row with a Viewbox, shown under a root that has the ancestor class, then removed.</summary>
+    private static readonly Func<Selector?, Selector> Narrowed =
+        x => x.Class("wide-album-gap").Descendant().OfType<ItemsControl>().Class("home-album-row");
+    private static readonly Func<Selector?, Selector> OnIsControl =
+        x => x.Class("wide-album-gap").Descendant().Is<Control>().Class("home-album-row");
+
+    /// <summary>
+    /// A row with a Viewbox, shown under a root that has the ancestor class (the root stays in the
+    /// window, as HomeView stays alive), then removed. The removal is committed to the composition
+    /// tree before returning: until a render tick commits it, the window's composition visual still
+    /// lists the row, and a pending batch referenced the row from there. Which test had pumped the
+    /// render timer last decided whether that had happened, so the result depended on test order
+    /// (gcroot of the surviving row on the integration branch, 11-30). The row is made here, not
+    /// in the caller, so a Debug build's extended local lifetimes cannot hold it either.
+    /// </summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static WeakReference ShowAndRemoveRow(Window window, Func<Selector?, Selector> selector)
     {
         var host = new StackPanel();
@@ -46,6 +60,8 @@ public class AncestorClassSelectorLeakTests
         var weak = new WeakReference(row);
         host.Children.Remove(row);
         window.UpdateLayout();
+        Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+        Dispatcher.UIThread.RunJobs();
         return weak;
     }
 
@@ -56,7 +72,7 @@ public class AncestorClassSelectorLeakTests
         window.Show();
         try
         {
-            var weak = ShowAndRemoveRow(window, x => x.Class("wide-album-gap").Descendant().OfType<ItemsControl>().Class("home-album-row"));
+            var weak = ShowAndRemoveRow(window, Narrowed);
             Collect();
             Assert.False(weak.IsAlive);
         }
@@ -72,11 +88,36 @@ public class AncestorClassSelectorLeakTests
         window.Show();
         try
         {
-            var weak = ShowAndRemoveRow(window, x => x.Class("wide-album-gap").Descendant().Is<Control>().Class("home-album-row"));
+            var weak = ShowAndRemoveRow(window, OnIsControl);
             Collect();
             Assert.True(weak.IsAlive);
         }
         finally { window.Close(); }
+    }
+
+    /// <summary>Both scenarios in one session, the pinned one first (the order that failed): the
+    /// narrowed row is still collected, so nothing the first scenario leaves behind pins it.</summary>
+    [AvaloniaFact]
+    public void TheNarrowedRow_IsCollected_EvenAfterARowWasPinned()
+    {
+        var first = new Window { Width = 400, Height = 300 };
+        var second = new Window { Width = 400, Height = 300 };
+        first.Show();
+        second.Show();
+        try
+        {
+            var pinned = ShowAndRemoveRow(first, OnIsControl);
+            Collect();
+            var narrowed = ShowAndRemoveRow(second, Narrowed);
+            Collect();
+            Assert.True(pinned.IsAlive);
+            Assert.False(narrowed.IsAlive);
+        }
+        finally
+        {
+            first.Close();
+            second.Close();
+        }
     }
 
     [Fact]
