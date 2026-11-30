@@ -57,7 +57,14 @@ public class VlcDiagLineWriterTests
         sink.Gate.Set();
         w.Dispose();
         var lines = sink.Lines();
-        Assert.Contains(lines, l => l.Contains($"[APP] Diag.LinesDropped | lines={w.Dropped}, reason=queueFull"));
+        // One marker, or several when the writer thread got going only after the first drops
+        // (a loaded machine: the full suite showed "lines=61" then "lines=28"): each counts the
+        // drops since the one before, so together they count them all.
+        var counted = lines
+            .Select(l => System.Text.RegularExpressions.Regex.Match(l, @"\[APP\] Diag\.LinesDropped \| lines=(\d+), reason=queueFull"))
+            .Where(m => m.Success)
+            .Sum(m => int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(w.Dropped, counted);
         Assert.Equal(100 - w.Dropped, lines.Count(l => l.Contains(" ms  line ")));
     }
 
