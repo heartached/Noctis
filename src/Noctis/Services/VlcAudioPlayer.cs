@@ -284,11 +284,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // written to a file alongside our Playback markers, so the exact failure
     // at a stutter moment can be read directly instead of guessed at. Pure
     // instrumentation — it does not alter the playback path.
-    // The file is written by one background thread (BackgroundLineWriter): callers include
+    // The file is written by one background thread (VlcDiagLineWriter): callers include
     // LibVLC's decoder/input threads (every VLC log line, SegHead/PtsGap from the amem
     // callback) and every Playback DebugLogger entry, and an AutoFlush write there blocked
     // for up to 2.7 s on a busy disk (lead, 11-29). Lines are stamped when they are logged.
-    private BackgroundLineWriter? _vlcDiagWriter;
+    private VlcDiagLineWriter? _vlcDiagWriter;
     private long _vlcDiagStartTicks;
 
     // ── Dev-mode VLC log bridge (Settings → Developer Mode session log) ──
@@ -7233,7 +7233,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
             var file = new StreamWriter(path, append: false);
             _vlcDiagStartTicks = Stopwatch.GetTimestamp();
-            _vlcDiagWriter = new BackgroundLineWriter(file, "noctis-vlc-diag");
+            _vlcDiagWriter = new VlcDiagLineWriter(file, "noctis-vlc-diag");
 
             WriteVlcDiag("=== Noctis VLC diagnostic log ===");
             WriteVlcDiag($"started {DateTime.Now:O}");
@@ -7691,7 +7691,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 /// instead of growing memory. <see cref="Dispose"/> drains what is queued, bounded in time.
 /// Format of every line: "{ms,8} ms  {line}" (scrubbed by <see cref="LogRedaction"/>).
 /// </summary>
-internal sealed class BackgroundLineWriter : IDisposable
+internal sealed class VlcDiagLineWriter : IDisposable
 {
     internal const int DefaultCapacity = 20_000;
     private readonly TextWriter _sink;
@@ -7704,7 +7704,7 @@ internal sealed class BackgroundLineWriter : IDisposable
     private long _droppedAtMs;
     private volatile bool _stopping;
 
-    public BackgroundLineWriter(TextWriter sink, string threadName, int capacity = DefaultCapacity)
+    public VlcDiagLineWriter(TextWriter sink, string threadName, int capacity = DefaultCapacity)
     {
         _sink = sink;
         _capacity = Math.Max(1, capacity);
