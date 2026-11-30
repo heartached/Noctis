@@ -284,8 +284,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // written to a file alongside our Playback markers, so the exact failure
     // at a stutter moment can be read directly instead of guessed at. Pure
     // instrumentation — it does not alter the playback path.
-    private StreamWriter? _vlcDiagWriter;
-    private readonly object _vlcDiagLock = new();
+    // The file is written by one background thread (BackgroundLineWriter): callers include
+    // LibVLC's decoder/input threads (every VLC log line, SegHead/PtsGap from the amem
+    // callback) and every Playback DebugLogger entry, and an AutoFlush write there blocked
+    // for up to 2.7 s on a busy disk (lead, 11-29). Lines are stamped when they are logged.
+    private BackgroundLineWriter? _vlcDiagWriter;
     private long _vlcDiagStartTicks;
 
     // ── Dev-mode VLC log bridge (Settings → Developer Mode session log) ──
@@ -409,6 +412,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // Keep lyrics/UI alive briefly, then raise TrackEnded once the grace window passes.
     private long _endReachedDeadlineTicksUtc;
     private long _endReachedSessionId;
+    // Engine, per slot: VLC reported this slot's current input ended (EndReached, in either
+    // role), so the drained check can tell an expected end from one VLC never announced.
+    private readonly bool[] _engineEndAnnounced = new bool[2];
+    // The session a VLC error was already reported for (OnError or the end check).
+    private long _inputErrorReportedSession = -1;
 
     // VLC's _player.Length can return 0 after EndReached (media considered "finished").
     // Store the last known good value so end-of-track position updates always reach
@@ -878,10 +886,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             DebugLog.Write("Playback", $"Warn: Audio.SilentMode | {silentMode}");
         }
 
-        _player.EndReached += OnEndReached;
-        _player.EncounteredError += OnError;
-        _standbyPlayer.EndReached += OnEndReached;
-        _standbyPlayer.EncounteredError += OnError;
+        AttachPlayerEvents(_player);
+        AttachPlayerEvents(_standbyPlayer);
 
         _positionTimer = new System.Timers.Timer(100);
         _positionTimer.Elapsed += OnPositionTimerElapsed;
@@ -2208,10 +2214,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         oldMedia?.Dispose();
         _isPaused = false;
 
-        _player.EndReached -= OnEndReached;
-        _player.EncounteredError -= OnError;
-        _standbyPlayer.EndReached -= OnEndReached;
-        _standbyPlayer.EncounteredError -= OnError;
+        DetachPlayerEvents(_player);
+        DetachPlayerEvents(_standbyPlayer);
         // Deferred disposal: UI property getters (State/Duration/Position) and any
         // straggler VLC thread read _player without a lock, so freeing the handle
         // here could still be a use-after-free. Swap the field first; reclaim the
@@ -2225,10 +2229,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // device pin applies to both modes, classic mmdevice included.
         ApplyOutputDeviceTo(_player);
         ApplyOutputDeviceTo(_standbyPlayer);
-        _player.EndReached += OnEndReached;
-        _player.EncounteredError += OnError;
-        _standbyPlayer.EndReached += OnEndReached;
-        _standbyPlayer.EncounteredError += OnError;
+        AttachPlayerEvents(_player);
+        AttachPlayerEvents(_standbyPlayer);
 
         if (exclusive)
         {
@@ -2994,6 +2996,14 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// </summary>
     public bool PreparesRemoteStreams => _gaplessEngine && !_exclusiveModeEnabled;
 
+    /// <summary>
+    /// The WASAPI callback sinks (Exclusive Mode, NOCTIS_WASAPI) are single-stream: PrepareNext
+    /// stages nothing there. Their 1 s queue bridges the early cold open instead: the old
+    /// track's tail is already queued when the next file opens behind it (exclusive harness
+    /// 11-29 on a real endpoint: nothing lost, the queue empty 12-16 ms at each seam).
+    /// </summary>
+    public bool CanStageNext => _wasapiOut == null && !_exclusiveModeEnabled;
+
     /// <inheritdoc />
     public bool IsNextStaged(string filePath)
     {
@@ -3612,7 +3622,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // paused stream — silence with a moving timeline.
                 _gaplessSink?.Resume();
                 Interlocked.Exchange(ref _pendingSeekMs, -1);
-                _positionTimer.Start();
+                StartPositionTimer();
                 DebugLogger.Info(DebugLogger.Category.Playback, "GaplessEngine.Spliced",
                     $"path={LogName(filePath)}, crossfadeMs={engineFadeMs}");
                 // Outgoing input already hit EOF (decode-ahead) — the deferred
@@ -3777,6 +3787,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     FadePlayerVolumeBlocking(_player.Volume, 0, fadeOutMs, cancel);
 
                 _player.Stop();
+                // The old input's EndReached runs on its input thread, which Stop() joins, so
+                // nothing it armed can land after this. One landing while this track was being
+                // parsed read the NEW session id and would end this track 1.2 s in.
+                ResetEndReachedPending();
             }
 
             // 3. Dispose old media AFTER stop so VLC isn't reading from it
@@ -3929,7 +3943,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // 6. Start position timer and fire initial duration update after brief delay
             // (paused restarts leave it stopped, exactly like Pause() does)
             if (!startPaused)
-                _positionTimer.Start();
+                StartPositionTimer();
 
             // The new output session opens at 100% — push the user level onto it
             // as soon as it appears so there's no full-volume blip on track start.
@@ -4126,7 +4140,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
             _transitionInFlight = false;
             _isPaused = false;
-            _positionTimer.Start();
+            StartPositionTimer();
 
             // Restore the user level on the session after the crossfade (the fade
             // drove the session volume up to full as the incoming track came in).
@@ -4296,7 +4310,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     _player.UnsetEqualizer();
             }
 
-            _positionTimer.Start();
+            StartPositionTimer();
             DebugLogger.Info(DebugLogger.Category.Playback, "Crossfade.SeqSwap", $"session={sessionId}, warmupMs={warmupMs}");
 
             // 4. Fade the incoming in via the OS session (from the audible floor for the
@@ -4446,7 +4460,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     _player.UnsetEqualizer();
             }
 
-            _positionTimer.Start();
+            StartPositionTimer();
             DebugLogger.Info(DebugLogger.Category.Playback, "Crossfade.OverlapSwap", $"session={sessionId}");
 
             // 4. Rise the incoming back to the full user level.
@@ -5237,7 +5251,15 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     private void EngineDrain(int slot)
     {
-        try { Volatile.Read(ref _engineSegments[slot])?.MarkEndOfStream(); }
+        try
+        {
+            var seg = Volatile.Read(ref _engineSegments[slot]);
+            seg?.MarkEndOfStream();
+            // One line per input end: which signal marked the end of stream (this one, or the
+            // EndReached / end-watchdog fallbacks) is otherwise invisible in a field log.
+            DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "GaplessEngine.Drain",
+                $"slot={slot}, bufferedMs={(seg == null ? -1 : (long)seg.BufferedSamples * 1000 / Math.Max(1, seg.SampleRate * seg.Channels))}");
+        }
         catch { /* libvlc thread */ }
     }
 
@@ -5404,6 +5426,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         Interlocked.Exchange(ref _enginePendingBaseMs[slot], Math.Max(0, basePositionMs));
         _engineExpectedPts[slot] = 0; // fresh input: next block is a head block
         _enginePauseDate[slot] = 0;
+        Volatile.Write(ref _engineEndAnnounced[slot], false);
         var rate = _engineNativeRate && sourceRate > 0 ? AmemRate.Fit(Math.Max(sourceRate, 8000)) : sink.SampleRate;
         var seg = new GaplessTrackSegment(
             rate, sink.Channels, slot, capacitySeconds: 20, Math.Max(0, basePositionMs));
@@ -6075,7 +6098,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     var inputEnded = _player.State == VLCState.Ended;
                     if (inputEnded)
                         ArmEndGrace(CurrentSessionId);
-                    _positionTimer.Start();
+                    StartPositionTimer();
                     if (fade) FadeInAfterResume();
                     DebugLogger.Info(DebugLogger.Category.Playback, "Playback.Resume",
                         $"engine={_gaplessEngine}, fade={fade}, inputEnded={inputEnded}");
@@ -6407,6 +6430,30 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     // ── VLC event handlers (fired on VLC's internal thread) ─────
 
+    // LibVLCSharp raises MediaPlayer events with its internal event manager as the sender,
+    // never the MediaPlayer (MediaPlayerEventManager.OnEndReached: Invoke(this, EventArgs.Empty);
+    // LibVLCSharp 3.9.3 and 3.10.2). Every handler that compared the sender with _player read
+    // every event as coming from an inactive player: EndReached was ignored and VLC errors
+    // never surfaced, since 05-04. Each player's handlers therefore close over the player.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<MediaPlayer, Tuple<EventHandler<EventArgs>, EventHandler<EventArgs>>> _playerEvents = new();
+
+    private void AttachPlayerEvents(MediaPlayer player)
+    {
+        EventHandler<EventArgs> ended = (_, e) => OnEndReached(player, e);
+        EventHandler<EventArgs> error = (_, e) => OnError(player, e);
+        _playerEvents.AddOrUpdate(player, Tuple.Create(ended, error));
+        player.EndReached += ended;
+        player.EncounteredError += error;
+    }
+
+    private void DetachPlayerEvents(MediaPlayer player)
+    {
+        if (!_playerEvents.TryGetValue(player, out var handlers)) return;
+        player.EndReached -= handlers.Item1;
+        player.EncounteredError -= handlers.Item2;
+        _playerEvents.Remove(player);
+    }
+
     // VLC invokes these on its own native event thread. An exception unwinding out of a
     // managed handler back into native code terminates the process — it cannot be caught
     // upstream. Both handlers are therefore wrapped whole. (The concrete case: Dispose()
@@ -6425,30 +6472,51 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     private void OnEndReachedCore(object? sender)
     {
         if (_disposed) return;
+        // Logged off this thread: it is LibVLC's input thread, inside its event callback, and
+        // with the diagnostic log on every entry is a synchronous file write (WriteVlcDiag).
 
-        // Engine EOS fallback: VLC 3's amem drain callback "may" fire at end of
-        // stream — EndReached is the guaranteed signal. Without EndOfStream the
-        // sender's segment never finishes, and the sink would pad silence
-        // forever instead of splicing to the queued next track. Idempotent, and
-        // applies to BOTH roles (the staged player's early input-EOF included),
-        // so it runs before the sender/_player filtering below.
-        if (_gaplessEngine && sender is MediaPlayer endedPlayer)
+        // Engine: the input's end of stream for its segment. The amem drain callback marks it
+        // first (harness 11-29: GaplessEngine.Drain at "EOF reached", ~100 ms before this
+        // event); this repeats it, idempotent, for both roles (the staged player's early
+        // input end included). Only for a player that is still an engine slot: EngineSlotOf
+        // reads any other player as slot 1 and would end the live segment there.
+        if (_gaplessEngine && sender is MediaPlayer endedPlayer &&
+            (ReferenceEquals(endedPlayer, _enginePlayers[0]) || ReferenceEquals(endedPlayer, _enginePlayers[1])))
         {
-            try { Volatile.Read(ref _engineSegments[EngineSlotOf(endedPlayer)])?.MarkEndOfStream(); }
+            try
+            {
+                var slot = EngineSlotOf(endedPlayer);
+                Volatile.Read(ref _engineSegments[slot])?.MarkEndOfStream();
+                Volatile.Write(ref _engineEndAnnounced[slot], true);
+            }
             catch { /* transitional */ }
         }
         if (!ReferenceEquals(sender, _player))
         {
             // Engine diagnosis: name the sender so a wedged end can be traced.
             if (_gaplessEngine && sender is MediaPlayer sp)
-                DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached.IgnoredInactive",
+                DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached.IgnoredInactive",
                     $"senderSlot={EngineSlotOf(sp)}, playerSlot={EngineSlotOf(_player)}");
             else
-                DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached.IgnoredInactive");
+                DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached.IgnoredInactive");
             return;
         }
 
         var sessionId = CurrentSessionId;
+        if (_gaplessEngine)
+        {
+            // Engine: the input ends ~1 s (the ring depth) before the audible end, and the
+            // segment being heard can still be the previous track's tail on the other slot.
+            // The end of THIS track is when its own segment has played out — the position
+            // tick's drained check (see OnPositionTimerElapsed) arms the end grace from that,
+            // which was the only end path in production for months (this event never got
+            // here, see AttachPlayerEvents). A grace timed from here, from whatever segment
+            // the sink was rendering, fired TrackEnded before a short spliced-in track was
+            // heard. No pause / timer side effects either: a paused tail stays paused.
+            DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached", $"session={sessionId}, engine=True");
+            return;
+        }
+
         if (_transitionInFlight)
         {
             // A crossfade/AutoMix transition is committing: this EndReached is the
@@ -6458,7 +6526,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // grace deadline here would fire TrackEnded for the new session ~1.2 s
             // later and double-advance the queue (a track gets skipped). The
             // transition owns the advance; every cancel/fault path clears the flag.
-            DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached.IgnoredTransition", $"session={sessionId}");
+            DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached.IgnoredTransition", $"session={sessionId}");
             return;
         }
 
@@ -6468,68 +6536,55 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // A track genuinely shorter than the stale window ends this fast for
             // real — swallowing its EndReached stalled the queue forever. Only treat
             // the event as stale when the current media is known to be longer.
+            // No libvlc call in here (the position timer's last length only): this runs on
+            // the input thread inside VLC's event callback, and a _player.Length waits for
+            // the input lock that a concurrent Stop() holds while it waits for this callback.
             var knownLenMs = Interlocked.Read(ref _lastKnownLengthMs);
-            if (knownLenMs <= 0)
-            {
-                try { knownLenMs = CurrentLengthMs(); } catch { /* transitional state */ }
-            }
             if (knownLenMs <= 0 || knownLenMs >= 500)
             {
-                DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached.IgnoredStale", $"session={sessionId}");
+                DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached.IgnoredStale", $"session={sessionId}");
                 return;
             }
         }
 
-        DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached", $"session={sessionId}");
+        DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached", $"session={sessionId}");
         _isPaused = false;
 
         // Fire a final position update at the track's full duration so lyrics
         // and UI reflect the complete position before the track transitions.
         // VLC fires EndReached before the audio buffer fully drains, which
         // can cause lyrics/UI to cut early if TrackEnded is fired immediately.
-        //
-        // CRITICAL: _player.Length can return 0 after EndReached because VLC
-        // considers the media finished. Fall back to the last known good length
-        // captured during normal playback.
+        // The last known good length (captured by the position timer): _player.Length
+        // can return 0 after EndReached, and must not be called here (see above).
         try
         {
-            var len = CurrentLengthMs();
-            if (len <= 0)
-                len = Interlocked.Read(ref _lastKnownLengthMs);
-            // Engine: the audible tail is still rendering — report the honest
-            // audible position instead of snapping to the end ~2s early. The
-            // VM's natural-end fallback arms off these reports; a full-duration
-            // report here would advance early and re-cut the tail.
-            if (EngineActiveTailSegment() is { } endSeg)
-                PositionChanged?.Invoke(this, TimeSpan.FromMilliseconds(endSeg.PositionMs));
-            else if (len > 0)
+            var len = Interlocked.Read(ref _lastKnownLengthMs);
+            if (len > 0)
                 PositionChanged?.Invoke(this, TimeSpan.FromMilliseconds(len));
         }
-        catch { /* Player may be in transitional state */ }
+        catch { /* a subscriber threw */ }
 
-        // Engine: input EOF leads the AUDIBLE end by the ring depth, and EOS was
-        // marked above so BufferedSamples only drains from here. Extend the grace
-        // to the audible end (+ margin for sink latency / timer jitter) so
-        // TrackEnded stops firing ~0.8s early — that early advance cut the tail
-        // and started the next track over it, which with gapless OFF sounded
-        // like gapless was still on (same root as the repeat-one / queue-end
-        // tail cut). One-shot upper bound, self-capped by the ring capacity.
         ArmEndGrace(sessionId);
-        _positionTimer.Start();
+        // A track change that swapped _player while this handler ran (a handoff commits on
+        // another thread, and its post-swap reset may already have passed) must not inherit
+        // this end: the grace would fire TrackEnded for the incoming track (a skipped song).
+        var armedDeadline = Interlocked.Read(ref _endReachedDeadlineTicksUtc);
+        if (!ReferenceEquals(sender, _player) || sessionId != CurrentSessionId)
+        {
+            Interlocked.CompareExchange(ref _endReachedDeadlineTicksUtc, 0, armedDeadline);
+            DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached.IgnoredSwapped", $"session={sessionId}");
+            return;
+        }
+        StartPositionTimer();
     }
 
-    // Arms the end grace for the current input: EndReachedGraceMs, or on the engine
-    // until the audible tail has played out (see the note in OnEndReachedCore).
+    // Arms the end grace for the current input (classic path; on the engine the position
+    // tick's drained check arms it, see OnPositionTimerElapsed).
     private void ArmEndGrace(long sessionId)
     {
-        var graceMs = (long)EndReachedGraceMs;
-        if (EngineActiveTailSegment() is { } tailSeg)
-        {
-            var bufferedMs = (long)tailSeg.BufferedSamples * 1000
-                             / (tailSeg.SampleRate * tailSeg.Channels);
-            graceMs = Math.Max(graceMs, bufferedMs + 250);
-        }
-        var deadline = DateTime.UtcNow.AddMilliseconds(graceMs).Ticks;
+        if (_gaplessEngine)
+            return;
+        var deadline = DateTime.UtcNow.AddMilliseconds(EndReachedGraceMs).Ticks;
         Interlocked.Exchange(ref _endReachedSessionId, sessionId);
         Interlocked.Exchange(ref _endReachedDeadlineTicksUtc, deadline);
     }
@@ -6541,11 +6596,22 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             if (_disposed) return;
             if (!ReferenceEquals(sender, _player))
             {
+                // Engine: a staged input that failed decodes nothing more. Its segment ends
+                // where it stopped, so the sink plays what it has and moves on instead of
+                // padding silence for it; once it is spliced in, the drained check reports
+                // the error (see OnPositionTimerElapsed).
+                if (_gaplessEngine && sender is MediaPlayer failed &&
+                    (ReferenceEquals(failed, _enginePlayers[0]) || ReferenceEquals(failed, _enginePlayers[1])))
+                {
+                    try { Volatile.Read(ref _engineSegments[EngineSlotOf(failed)])?.MarkEndOfStream(); }
+                    catch { /* transitional */ }
+                }
                 DebugLogger.Warn(DebugLogger.Category.Playback, "VLC.Error.IgnoredInactive");
                 return;
             }
 
             DebugLogger.Error(DebugLogger.Category.Playback, "VLC.Error", "VLC encountered a playback error");
+            Interlocked.Exchange(ref _inputErrorReportedSession, CurrentSessionId);
             ResetEndReachedPending();
             _positionTimer.Stop();
             _isPaused = false;
@@ -6566,6 +6632,17 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     private int _positionTickActive;
     private long _lastPositionTickUtcTicks;
 
+    // Every (re)start after the timer was stopped on purpose: a track change, a seek or a
+    // pause stops it, and the first tick after it measured that whole stop as a stall. The
+    // field log's "PositionTimer.Stall | gapMs=260..700" right after nearly every track start
+    // was PlayInternal's own open (timer stopped from its start to after _player.Play), with
+    // VLC logging all through it — not a freeze, but it buried the real ones.
+    private void StartPositionTimer()
+    {
+        Interlocked.Exchange(ref _lastPositionTickUtcTicks, 0);
+        _positionTimer.Start();
+    }
+
     private void OnPositionTimerElapsed(object? sender, System.Timers.ElapsedEventArgs e)
     {
         if (_disposed) return;
@@ -6580,9 +6657,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // "buffer too late" with the 1000ms cushion exhausted): a tick-to-tick
         // gap far past the 100ms cadence means THIS process/system stalled too.
         // Next occurrence: gap line + VLC lines = system-wide freeze; VLC lines
-        // alone = native input (disk) stall. A pause clears the baseline (see Pause);
-        // gaps right after a seek are expected — ignore those when reading the log.
-        // One line per event.
+        // alone = native input (disk) stall. A pause and every restart after an
+        // intentional stop (track change, seek) clear the baseline (see
+        // StartPositionTimer). One line per event.
         var tickNowTicks = DateTime.UtcNow.Ticks;
         // A tick landing while paused (one already queued when Pause stopped the timer)
         // must not re-seed the baseline the pause just cleared.
@@ -6654,27 +6731,47 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // is still audible. The timer lifecycle (Start on Play, Stop on
             // Pause/Stop) already controls when updates should fire.
             //
-            // Engine end-watchdog: an EndReached can be missed or mis-attributed
-            // (observed in the field: IgnoredInactive with no staging active →
-            // playback wedged at end-of-track with no end bookkeeping pending).
-            // If VLC says the current input Ended and the audible tail has
-            // drained, arm the end grace ourselves so the track can never wedge.
-            if (_gaplessEngine && !_isPaused && _currentMedia != null &&
+            // End of track the events did not arm. Engine: once VLC says the current
+            // input Ended and that input's OWN segment has played out, arm the end
+            // grace — the engine's end path (EndReached only marks the input end, see
+            // OnEndReachedCore); the log says when VLC never announced the end. Classic
+            // path: an Ended input with nothing armed (its EndReached was taken for a
+            // stale one: a file shorter or broken enough to end inside the 500 ms window
+            // wedged there) gets the regular grace. An input that failed (Error) plays
+            // out what it decoded, then reports the error once (a staged input's
+            // failure was never reported when it happened).
+            if (!_isPaused && _currentMedia != null &&
                 Interlocked.Read(ref _endReachedDeadlineTicksUtc) == 0)
             {
                 try
                 {
-                    if (_player.State == VLCState.Ended)
+                    var inputState = _player.State;
+                    if (inputState is VLCState.Ended or VLCState.Error)
                     {
-                        var drained = EngineEndedInputDrained(
+                        var drained = !_gaplessEngine || EngineEndedInputDrained(
                             Volatile.Read(ref _engineSegments[EngineSlotOf(_player)]));
+                        if (drained && inputState == VLCState.Error)
+                        {
+                            if (Interlocked.Exchange(ref _inputErrorReportedSession, sessionId) != sessionId)
+                            {
+                                DebugLogger.Error(DebugLogger.Category.Playback, "VLC.Error", "input failed (reported by the end check)");
+                                _positionTimer.Stop();
+                                PlaybackError?.Invoke(this, "VLC encountered a playback error.");
+                            }
+                            return;
+                        }
                         if (drained)
                         {
-                            DebugLogger.Warn(DebugLogger.Category.Playback, "GaplessEngine.EndWatchdog",
-                                "input Ended with no end bookkeeping pending — arming end grace");
+                            var announced = _gaplessEngine && Volatile.Read(ref _engineEndAnnounced[EngineSlotOf(_player)]);
+                            DebugLogger.Log(DebugLogger.Category.Playback,
+                                announced ? DebugLogger.Level.Info : DebugLogger.Level.Warn,
+                                "GaplessEngine.EndWatchdog",
+                                announced
+                                    ? "input ended and played out — arming end grace"
+                                    : $"input Ended with no end armed (engine={_gaplessEngine}) — arming end grace");
                             Interlocked.Exchange(ref _endReachedSessionId, sessionId);
                             Interlocked.Exchange(ref _endReachedDeadlineTicksUtc,
-                                DateTime.UtcNow.AddMilliseconds(250).Ticks);
+                                DateTime.UtcNow.AddMilliseconds(_gaplessEngine ? 250 : EndReachedGraceMs).Ticks);
                         }
                     }
                 }
@@ -6787,7 +6884,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     if (targetMs < 0)
                     {
                         if (sawUnappliedSeek && !_disposed && !_isPaused && _currentMedia != null)
-                            _positionTimer.Start();
+                            StartPositionTimer();
                         break;
                     }
 
@@ -6905,7 +7002,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     // It was stopped in Seek() to prevent concurrent _player.Time
                     // reads from the timer thread racing the write above.
                     if (!_isPaused)
-                        _positionTimer.Start();
+                        StartPositionTimer();
                     else
                         // When paused, VLC accepts seek but may not emit position updates.
                         PositionChanged?.Invoke(this, TimeSpan.FromMilliseconds(targetMs));
@@ -7035,10 +7132,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // unsubscribe threw ObjectDisposedException on VLC's native event thread and
         // killed the process. (The handlers are also wrapped now, but ordering these
         // correctly means the window doesn't exist in the first place.)
-        _player.EndReached -= OnEndReached;
-        _player.EncounteredError -= OnError;
-        _standbyPlayer.EndReached -= OnEndReached;
-        _standbyPlayer.EncounteredError -= OnError;
+        DetachPlayerEvents(_player);
+        DetachPlayerEvents(_standbyPlayer);
 
         _positionTimer.Stop();
         _positionTimer.Dispose();
@@ -7090,11 +7185,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         {
             try { _libVlc.Log -= OnVlcLog; } catch { }
             try { DebugLogger.EntryAdded -= OnDebugEntryForDiag; } catch { }
-            lock (_vlcDiagLock)
-            {
-                try { _vlcDiagWriter.Flush(); _vlcDiagWriter.Dispose(); } catch { }
-                _vlcDiagWriter = null;
-            }
+            var w = _vlcDiagWriter;
+            _vlcDiagWriter = null;
+            try { w.Dispose(); } catch { } // drains what is queued (bounded wait)
         }
 
         _sessionVolume?.Dispose();
@@ -7138,8 +7231,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 dir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var path = Path.Combine(dir, "noctis_vlc_diag.log");
 
-            _vlcDiagWriter = new StreamWriter(path, append: false) { AutoFlush = true };
+            var file = new StreamWriter(path, append: false);
             _vlcDiagStartTicks = Stopwatch.GetTimestamp();
+            _vlcDiagWriter = new BackgroundLineWriter(file, "noctis-vlc-diag");
 
             WriteVlcDiag("=== Noctis VLC diagnostic log ===");
             WriteVlcDiag($"started {DateTime.Now:O}");
@@ -7275,18 +7369,27 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             toWrite = _devBridgeCollapser.Accept(msg, Environment.TickCount64, force: context != null);
         }
 
-        if (toWrite != null)
-            foreach (var line in toWrite)
-                DebugLog.Write("VLC", line);
-
-        // Cooldown-limited, so a spiral dumps the ring once rather than per error.
-        if (context != null)
+        // DebugLog.Write appends to the session log under its lock: not on this VLC thread.
+        if (toWrite == null && context == null) return;
+        ThreadPool.QueueUserWorkItem(_ =>
         {
-            DebugLog.Write("VLC", $"── last {context.Length} engine lines before the error ──");
-            foreach (var line in context)
-                DebugLog.Write("VLC", "  " + line);
-            DebugLog.Write("VLC", "── end context ──");
-        }
+            try
+            {
+                if (toWrite != null)
+                    foreach (var line in toWrite)
+                        DebugLog.Write("VLC", line);
+
+                // Cooldown-limited, so a spiral dumps the ring once rather than per error.
+                if (context != null)
+                {
+                    DebugLog.Write("VLC", $"── last {context.Length} engine lines before the error ──");
+                    foreach (var line in context)
+                        DebugLog.Write("VLC", "  " + line);
+                    DebugLog.Write("VLC", "── end context ──");
+                }
+            }
+            catch { /* diagnostic only */ }
+        });
     }
 
     /// <summary>Ring contents oldest-first. Caller holds <c>_devBridgeLock</c>.</summary>
@@ -7305,15 +7408,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     {
         var w = _vlcDiagWriter;
         if (w == null) return;
-        // LibVLC quotes the full MRL in many of its lines; stream URLs embed auth
-        // tokens, so scrub query strings before anything lands in the diag file.
-        line = LogRedaction.Scrub(line);
+        // Only the stamp is taken here; scrubbing (LibVLC quotes full MRLs, stream URLs
+        // embed auth tokens) and formatting run on the writer thread.
         var ms = (Stopwatch.GetTimestamp() - _vlcDiagStartTicks) * 1000L / Stopwatch.Frequency;
-        lock (_vlcDiagLock)
-        {
-            try { w.WriteLine($"{ms,8} ms  {line}"); }
-            catch { /* writer closing */ }
-        }
+        w.Enqueue(ms, line);
     }
 
     [DllImport("libc", EntryPoint = "setenv")]
@@ -7582,5 +7680,107 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         }
         return "libvlc native libraries were not found in the application directory. " +
                "Reinstall Noctis or check that the libvlc/ folder ships alongside the executable.";
+    }
+}
+
+/// <summary>
+/// A log file written by one background thread. <see cref="Enqueue"/> never blocks and never
+/// touches the disk: the caller can be a LibVLC decoder thread or the render path. Lines keep
+/// their order and the stamp taken at enqueue; each batch is flushed. The queue is bounded:
+/// a stalled or dead disk drops the overflow and writes one "[APP] Diag.LinesDropped" marker
+/// instead of growing memory. <see cref="Dispose"/> drains what is queued, bounded in time.
+/// Format of every line: "{ms,8} ms  {line}" (scrubbed by <see cref="LogRedaction"/>).
+/// </summary>
+internal sealed class BackgroundLineWriter : IDisposable
+{
+    internal const int DefaultCapacity = 20_000;
+    private readonly TextWriter _sink;
+    private readonly int _capacity;
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(long Ms, string Line)> _queue = new();
+    private readonly AutoResetEvent _wake = new(false);
+    private readonly Thread _thread;
+    private int _count;
+    private long _dropped;
+    private long _droppedAtMs;
+    private volatile bool _stopping;
+
+    public BackgroundLineWriter(TextWriter sink, string threadName, int capacity = DefaultCapacity)
+    {
+        _sink = sink;
+        _capacity = Math.Max(1, capacity);
+        _thread = new Thread(Run) { IsBackground = true, Name = threadName, Priority = ThreadPriority.BelowNormal };
+        _thread.Start();
+    }
+
+    /// <summary>Lines dropped because the queue was full (tests).</summary>
+    internal long Dropped => Interlocked.Read(ref _dropped);
+
+    public void Enqueue(long ms, string line)
+    {
+        if (_stopping) return;
+        if (Interlocked.Increment(ref _count) > _capacity)
+        {
+            Interlocked.Decrement(ref _count);
+            Interlocked.Exchange(ref _droppedAtMs, ms);
+            Interlocked.Increment(ref _dropped);
+            return;
+        }
+        _queue.Enqueue((ms, line));
+        _wake.Set();
+    }
+
+    private void Run()
+    {
+        long droppedWritten = 0;
+        while (true)
+        {
+            _wake.WaitOne(250);
+            var any = false;
+            try
+            {
+                while (_queue.TryDequeue(out var item))
+                {
+                    Interlocked.Decrement(ref _count);
+                    var dropped = Interlocked.Read(ref _dropped);
+                    if (dropped != droppedWritten)
+                    {
+                        WriteLine(Interlocked.Read(ref _droppedAtMs), $"[APP] Diag.LinesDropped | lines={dropped - droppedWritten}, reason=queueFull");
+                        droppedWritten = dropped;
+                    }
+                    WriteLine(item.Ms, item.Line);
+                    any = true;
+                }
+                var tail = Interlocked.Read(ref _dropped);
+                if (tail != droppedWritten)
+                {
+                    WriteLine(Interlocked.Read(ref _droppedAtMs), $"[APP] Diag.LinesDropped | lines={tail - droppedWritten}, reason=queueFull");
+                    droppedWritten = tail;
+                    any = true;
+                }
+                if (any) _sink.Flush();
+            }
+            catch { /* disk gone: keep draining so memory stays bounded */ }
+            if (_stopping && _queue.IsEmpty) break;
+        }
+    }
+
+    private void WriteLine(long ms, string line) =>
+        _sink.WriteLine($"{ms,8} ms  {LogRedaction.Scrub(line)}");
+
+    /// <summary>Stops taking lines and writes out what is queued (waits at most <paramref name="drainMs"/>).</summary>
+    public void Dispose() => Dispose(2000);
+
+    public void Dispose(int drainMs)
+    {
+        if (_stopping) return;
+        _stopping = true;
+        _wake.Set();
+        if (_thread.Join(drainMs))
+        {
+            try { _sink.Flush(); _sink.Dispose(); } catch { }
+        }
+        // _wake is left to the finalizer: a late Enqueue racing the stop may still Set it.
+        // Not drained in time (the disk is stalled): the background thread finishes on its
+        // own; the process exit closes the file.
     }
 }

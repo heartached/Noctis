@@ -112,6 +112,8 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
     public bool PreparesRemoteStreams { get; set; }
     /// <summary>Whether a prepared path counts as staged yet (the real player prepares off-thread).</summary>
     public bool StagesImmediately { get; set; } = true;
+    /// <summary>False: an output that stages nothing (Exclusive Mode).</summary>
+    public bool CanStageNext { get; set; } = true;
     public bool IsNextStaged(string filePath) => StagesImmediately && PreparedPaths.Contains(filePath);
     public int CancelledCount { get; private set; }
     public void CancelPreparedNext() => CancelledCount++;

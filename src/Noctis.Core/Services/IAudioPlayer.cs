@@ -218,6 +218,12 @@ public interface IAudioPlayer : IDisposable
     /// next track waits for <see cref="TrackEnded"/> and opens cold.</summary>
     bool PreparesRemoteStreams => false;
 
+    /// <summary>False while the output cannot stage a next track at all (<see cref="PrepareNext"/>
+    /// does nothing). The early gapless advance then opens the next file cold just before the end,
+    /// which only an output that queues the old tail ahead of it bridges (VlcAudioPlayer's
+    /// Exclusive Mode sink); where staging is possible, that advance waits for the staged track.</summary>
+    bool CanStageNext => true;
+
     /// <summary>True once <see cref="PrepareNext"/> has finished staging <paramref name="filePath"/>
     /// (it prepares off the caller's thread). Players that stage synchronously, or not at all,
     /// keep the default.</summary>
