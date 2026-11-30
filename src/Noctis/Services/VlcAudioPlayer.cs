@@ -1868,6 +1868,17 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     public bool ExclusiveModeActive => _exclusiveOut is { IsExclusive: true };
 
+    /// <inheritdoc />
+    public bool ExclusiveRateConverted => _exclusiveOut is { IsExclusive: true, RateConverted: true };
+
+    /// <summary>The Settings › Audio status line for an exclusive sink: the format the device
+    /// gets, and, when the device does not take the source's rate, that LibVLC converts it.</summary>
+    internal static string ExclusiveNotice(WasapiGainOutput sink) =>
+        sink.RateConverted
+            ? $"Exclusive output active: {sink.SampleRate / 1000.0:0.#} kHz / {sink.FormatLabel}, converted from " +
+              $"{sink.RequestedSampleRate / 1000.0:0.#} kHz (the device does not take {sink.RequestedSampleRate / 1000.0:0.#} kHz exclusively)"
+            : $"Exclusive output active: {sink.SampleRate / 1000.0:0.#} kHz / {sink.FormatLabel}";
+
     /// <summary>
     /// Settings → Audio → Headphone surround as saved when Noctis started. Program.Main
     /// sets it before the player is built (see <see cref="StereoModeArg"/>).</summary>
@@ -1956,7 +1967,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // to the default, DeviceId null).
                 if (sink.DeviceId == null) suffix = "";
                 return sink.IsExclusive
-                    ? $"WASAPI Exclusive{suffix}, {sink.SampleRate / 1000.0:0.#} kHz / {(sink.BitsPerSample == 32 ? "32-bit float" : $"{sink.BitsPerSample}-bit")}"
+                    ? $"WASAPI Exclusive{suffix}, {sink.SampleRate / 1000.0:0.#} kHz / {sink.FormatLabel}" +
+                      (sink.RateConverted ? $" (converted from {sink.RequestedSampleRate / 1000.0:0.#} kHz)" : "")
                     : $"WASAPI Shared{suffix}, {sink.SampleRate / 1000.0:0.#} kHz (exclusive unavailable)";
             }
             if (_exclusiveModeEnabled)
@@ -2351,9 +2363,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // Reuse the open device stream when the format matches; otherwise
                 // close it (rate change, a device re-pin from Settings, or a shared
                 // fallback that can retry exclusive now that the device may be free).
+                // A sink already running at a rate the device took in place of another one
+                // (RateConverted) is reused for a source at that rate, and the reverse.
                 if (_exclusiveOut != null &&
                     (!_exclusiveOut.IsExclusive ||
-                     _exclusiveOut.SampleRate != rate ||
+                     (_exclusiveOut.SampleRate != rate && _exclusiveOut.RequestedSampleRate != rate) ||
                      _exclusiveOut.Channels != channels ||
                      !string.Equals(_exclusiveOut.DeviceId, target, StringComparison.Ordinal)))
                 {
@@ -2376,7 +2390,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     }
                     if (sink != null)
                     {
-                        notice = $"Exclusive output active: {sink.SampleRate / 1000.0:0.#} kHz / {(sink.BitsPerSample == 32 ? "32-bit float" : $"{sink.BitsPerSample}-bit")}";
+                        notice = ExclusiveNotice(sink);
                     }
                     else
                     {
@@ -2414,6 +2428,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     // drop, default device switched) otherwise leaves this sink wedged
                     // forever. Fall back to shared output instead of going silent.
                     sink.Faulted += OnExclusiveSinkFaulted;
+                }
+                else if (_exclusiveOut.IsExclusive && _exclusiveOut.RequestedSampleRate != rate)
+                {
+                    // Reused for a source at another rate: say what this track gets.
+                    _exclusiveOut.RequestedSampleRate = rate;
+                    notice = ExclusiveNotice(_exclusiveOut);
                 }
 
                 sinkRate = _exclusiveOut.SampleRate;
