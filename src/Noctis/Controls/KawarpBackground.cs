@@ -87,6 +87,7 @@ public sealed class KawarpBackground : Control
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        Unpark();
         _attached = false;
         _running = false;
         _art?.Release();
@@ -110,15 +111,48 @@ public sealed class KawarpBackground : Control
         var active = IsActive && IsVisible;
         if (!active)
         {
+            Unpark();
             _running = false;
             return;
         }
         LoadArtwork(ArtworkPath, Math.Clamp(BlurPasses, 1, 16));
-        if (!_running && !_hostWindow.IsMinimized && TopLevel.GetTopLevel(this) is { } top)
+        if (!_running && !_parked && !_hostWindow.IsMinimized && TopLevel.GetTopLevel(this) is { } top)
         {
             _running = true;
             top.RequestAnimationFrame(OnFrame);
         }
+    }
+
+    // Owner 11-30: under the Settings sheet's still copy (SheetCover) the warp holds the frame it
+    // is on: no frames are asked for, a render (the copy's retake) draws that same moment, and the
+    // motion resumes from it once the copy comes down (the covered time taken out of the clock).
+    private bool _parked;
+    private double _parkedAtS, _pausedS;
+
+    /// <summary>The shader's clock: real time less the time spent parked.</summary>
+    private double MotionSeconds => (_parked ? _parkedAtS : _clock.Elapsed.TotalSeconds) - _pausedS;
+
+    private void Park()
+    {
+        if (_parked) return;
+        _parked = true;
+        _parkedAtS = _clock.Elapsed.TotalSeconds;
+        Helpers.SheetCover.Changed += OnSheetCoverChanged;
+    }
+
+    private void Unpark()
+    {
+        if (!_parked) return;
+        _parked = false;
+        _pausedS += _clock.Elapsed.TotalSeconds - _parkedAtS;
+        Helpers.SheetCover.Changed -= OnSheetCoverChanged;
+    }
+
+    private void OnSheetCoverChanged(object? sender, EventArgs e)
+    {
+        if (Helpers.SheetCover.IsCovered(this)) return;
+        Unpark();
+        SyncState();
     }
 
     private void LoadArtwork(string? path, int passes)
@@ -167,6 +201,12 @@ public sealed class KawarpBackground : Control
             _running = false;
             return;
         }
+        if (Helpers.SheetCover.IsCovered(this))
+        {
+            _running = false;
+            Park();
+            return;
+        }
         var target = BeatReactive && BeatMeter.Shared.TryRead(BeatMeter.Shared.NowMs, out var pulse) ? pulse : 0;
         _beat += (target - _beat) * (target > _beat ? 0.5 : 0.08);
         InvalidateVisual();
@@ -176,8 +216,8 @@ public sealed class KawarpBackground : Control
 
     public override void Render(DrawingContext context)
     {
-        if (_art is null || !_running || Bounds.Width <= 0 || Bounds.Height <= 0) return;
-        var time = _clock.Elapsed.TotalSeconds * AnimationSpeed;
+        if (_art is null || !(_running || _parked) || Bounds.Width <= 0 || Bounds.Height <= 0) return;
+        var time = MotionSeconds * AnimationSpeed;
         context.Custom(new KawarpDrawOp(new Rect(Bounds.Size), _art, (float)time,
             (float)WarpIntensity, (float)Saturation, (float)Dim, (float)_beat));
     }

@@ -353,6 +353,157 @@ public class BlurredBackdropStandInTests : IDisposable
         Assert.False(new ChangeProbe(_ => { }).IsSmall(new SkiaSharp.SKRect(0, 0, 1, 1), SkiaSharp.SKRect.Empty, t));
     }
 
+    // ── SheetCover (owner 11-30: what lies under the still copy may stop its frame-driven work) ──
+
+    /// <summary>The app under the stand-in is covered exactly while the copy hides it; every way
+    /// the copy comes down uncovers it, and each change is announced.</summary>
+    [AvaloniaFact]
+    public void TheStillCopy_CoversTheApp_AndEveryWayDownUncoversIt()
+    {
+        var changes = 0;
+        void Count(object? sender, EventArgs e) => changes++;
+        SheetCover.Changed += Count;
+        try
+        {
+            // Opened, then the close fade starts (Escape, a click outside, the X: all end the
+            // sheet the same way, by fading the scrim out).
+            var s = Build();
+            try
+            {
+                Assert.False(SheetCover.IsCovered(s.Layer));
+                Open(s.Scrim);
+                Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+                Assert.True(SheetCover.IsCovered(s.Layer));
+                Assert.False(SheetCover.IsCovered(s.Sheet)); // the sheet itself is not under it
+                var seen = changes;
+                s.Scrim.Opacity = 0.9;
+                Assert.False(SheetCover.IsCovered(s.Layer));
+                Assert.True(changes > seen);
+            }
+            finally { Close(s.Scrim); s.Win.Close(); }
+
+            // Background Blur switched off from the sheet: the plain dim shows the app.
+            s = Build();
+            try
+            {
+                Open(s.Scrim);
+                Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+                BackdropSnapshot.BlurRadius = 0;
+                PumpUntil(() => false, 50);
+                Assert.False(SheetCover.IsCovered(s.Layer));
+            }
+            finally { Close(s.Scrim); s.Win.Close(); BackdropSnapshot.BlurRadius = BackdropSnapshot.DefaultBlurRadius; }
+
+            // The window closed (the scrim leaves the tree) while covered.
+            s = Build();
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            Assert.True(SheetCover.IsCovered(s.Layer));
+            s.Win.Close();
+            Assert.False(SheetCover.IsCovered(s.Layer));
+        }
+        finally { SheetCover.Changed -= Count; }
+    }
+
+    /// <summary>Liquid Glass switched from the open sheet keeps the app covered (the opaque
+    /// snapshot hides it as the stand-in did), and closing the sheet uncovers it.</summary>
+    [AvaloniaFact]
+    public void LiquidGlassToggledUnderTheSheet_StaysCovered_UntilItCloses()
+    {
+        var s = Build();
+        try
+        {
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            AppGlass.Set(true, Colors.Black, Colors.Black);
+            Assert.True(PumpUntil(() => s.Scrim.IsOpaqueCover, 3000));
+            Assert.True(SheetCover.IsCovered(s.Layer));
+            AppGlass.Clear();
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 3000));
+            Assert.True(SheetCover.IsCovered(s.Layer));
+            Close(s.Scrim);
+            Assert.False(SheetCover.IsCovered(s.Layer));
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
+    /// <summary>Coverage is read from the ancestors when asked: a visual taken out from under the
+    /// hidden host (a page navigated away, PageDeck keeping it) is not covered, and comes back
+    /// covered only while it is under it again.</summary>
+    [AvaloniaFact]
+    public void AVisualMovedOutFromUnderTheCopy_IsNotCovered()
+    {
+        var s = Build();
+        try
+        {
+            var page = new Border { Width = 50, Height = 50 };
+            s.Layer.Children.Add(page);
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            Assert.True(SheetCover.IsCovered(page));
+            s.Layer.Children.Remove(page);
+            Assert.False(SheetCover.IsCovered(page));
+            s.Layer.Children.Add(page);
+            Assert.True(SheetCover.IsCovered(page));
+            Close(s.Scrim);
+            Assert.False(SheetCover.IsCovered(page));
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
+    /// <summary>An animated layer under the copy asks for no frames and holds its pose; once the
+    /// copy comes down it runs again from that pose.</summary>
+    [AvaloniaFact]
+    public void AFlowingBackgroundUnderTheCopy_ParksAndResumes()
+    {
+        var s = Build();
+        try
+        {
+            var host = new Panel { Width = 200, Height = 120 };
+            var backdrop = new Panel();
+            var l1 = new Border();
+            var l2 = new Border();
+            var glow = new Border();
+            backdrop.Children.Add(l1);
+            backdrop.Children.Add(l2);
+            host.Children.Add(backdrop);
+            host.Children.Add(glow);
+            s.Layer.Children.Add(host);
+            PumpUntil(() => false, 30);
+            using var flow = new FlowingArtworkAnimator(host, backdrop, l1, l2, glow, () => default) { Enabled = true };
+            Assert.True(PumpUntil(() => flow.IsRunning, 1000), "the animator never started");
+
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            Assert.True(PumpUntil(() => !flow.IsRunning, 500), "the animator kept running under the copy");
+            var pose = (l1.RenderTransform as TransformGroup)?.Value;
+            PumpUntil(() => false, 200);
+            Assert.Equal(pose, (l1.RenderTransform as TransformGroup)?.Value);
+
+            Close(s.Scrim);
+            Assert.True(PumpUntil(() => flow.IsRunning, 1000), "the animator did not resume");
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void AVisualizerUnderTheCopy_ParksAndResumes()
+    {
+        var s = Build();
+        try
+        {
+            var bars = new SpectrumVisualizer { Width = 200, Height = 60, IsActive = true };
+            s.Layer.Children.Add(bars);
+            Assert.True(PumpUntil(() => bars.IsRunning, 1000), "the visualizer never started");
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            Assert.True(PumpUntil(() => !bars.IsRunning, 500), "the visualizer kept running under the copy");
+            Close(s.Scrim);
+            Assert.True(PumpUntil(() => bars.IsRunning, 1000), "the visualizer did not resume");
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
     [AvaloniaFact]
     public void ANewBlurStrength_IsRetaken_InPlace()
     {

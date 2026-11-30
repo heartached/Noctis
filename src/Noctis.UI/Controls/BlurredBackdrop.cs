@@ -1158,6 +1158,9 @@ public class BlurredBackdrop : Panel
         }
         else if (_hostOpacityWasSet) host.Opacity = _hostOpacityWas;
         else host.ClearValue(OpacityProperty);
+        // What lies under the host can't be seen until it shows again: frame-driven work there
+        // may wait (SheetCover). Set and cleared here only, with the host's Opacity.
+        SheetCover.Set(host, hide);
     }
 
     /// <summary>Device pixels per layout unit at Target: the window's scaling times any scale

@@ -776,6 +776,14 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         // CollectionChanged), so one hook covers local probes, online results,
         // removals, search failures and the queue-end clear.
         LyricLines.CollectionChanged += (_, _) => UpdateWrittenByCredit();
+        // Positions kept while covered belong to the lines they were sampled for (a track change
+        // or reload under the sheet starts the new lines from where the player is).
+        LyricLines.CollectionChanged += (_, _) =>
+        {
+            if (_replayingHeld) return;
+            _heldPositions.Clear();
+            Models.LyricRowNotifications.Flush();
+        };
         UnsyncedLines.CollectionChanged += (_, _) => UpdateWrittenByCredit();
 
         // Duet files force the lyric column to its full MaxWidth (view-side MinWidth
@@ -3340,6 +3348,10 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                 _lyricsSyncTimer.Start();
             else
                 _lyricsSyncTimer.Stop();
+            // Positions kept under the sheet while playing are replayed once it stops.
+            if ((_heldPositions.Count > 0 || Models.LyricRowNotifications.HasPending)
+                && _player.State != Models.PlaybackState.Playing)
+                UpdateActiveLine(GetPlaybackPosition());
         }
         // Also update on Position PropertyChanged — but ONLY when the timer is NOT
         // running. This catches the final position at end-of-track (when playback
@@ -4425,6 +4437,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
 
     private void UpdateActiveLine(TimeSpan position)
     {
+        if (HoldWhileCovered(position)) return;
         // Windowed lyrics (a long transcript): bring the window to playback first, so the
         // timeline below resolves the line in it. Ordinary lyrics skip straight through.
         if (_windowAll == null)
@@ -4599,9 +4612,122 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
 
     private bool IsAnyLyricsSurfaceVisible => _visibleLyricsSurfaces > 0;
 
+    // ── Covered surfaces (owner 11-30) ──
+    // The Settings sheet can show a still copy of the main window over the lyrics page or panel
+    // (BlurredBackdrop, SheetCover). While EVERY visible lyrics surface is covered, nothing of the
+    // sweep or the line changes can be seen: the word clock stops and the line engine's row
+    // updates wait (HoldWhileCovered). The sync timer keeps running and keeps the positions it
+    // sampled; the moment any surface can be seen again they are replayed in order, so the rows
+    // end exactly where they would have been. Coverage is asked of the surfaces each time
+    // (a check each registers with its visibility), never stored here, so it cannot stick.
+
+    private readonly List<Func<bool>> _surfaceCoverChecks = new();
+    private readonly List<TimeSpan> _heldPositions = new();
+    private bool _replayingHeld;
+
+    /// <summary>
+    /// <see cref="SetLyricsSurfaceVisible(bool)"/> for a surface the Settings sheet can cover:
+    /// <paramref name="isCovered"/> tells, when asked, whether it is covered right now. Pass the
+    /// same delegate when it goes away.
+    /// </summary>
+    public void SetLyricsSurfaceVisible(bool visible, Func<bool> isCovered)
+    {
+        if (visible) _surfaceCoverChecks.Add(isCovered);
+        else _surfaceCoverChecks.Remove(isCovered);
+        SetLyricsSurfaceVisible(visible);
+        RefreshSurfaceCover();
+    }
+
+    /// <summary>True while lyrics surfaces are visible and every one of them is covered. A surface
+    /// that registered no check (the mini player) is never covered.</summary>
+    internal bool AllLyricsSurfacesCovered =>
+        _visibleLyricsSurfaces > 0
+        && _surfaceCoverChecks.Count >= _visibleLyricsSurfaces
+        && _surfaceCoverChecks.TrueForAll(static check => check());
+
+    /// <summary>A surface's coverage may have changed: catch up now if one can be seen again.</summary>
+    public void RefreshSurfaceCover()
+    {
+        if ((_heldPositions.Count > 0 || Models.LyricRowNotifications.HasPending) && !AllLyricsSurfacesCovered)
+            UpdateActiveLine(GetPlaybackPosition());
+        UpdateWordClockSubscription();
+    }
+
+    /// <summary>True while the positions kept under the sheet are being replayed: the line changes
+    /// raised meanwhile are steps of the catch-up, not motion to follow.</summary>
+    internal bool IsCatchingUpFromCover => _replayingHeld;
+
+    /// <summary>Test hook: positions waiting for the replay.</summary>
+    internal int HeldPositionCount => _heldPositions.Count;
+
+    /// <summary>Test hook: one sync-timer tick at <paramref name="position"/> (the tick reads the
+    /// player's clock; tests pass the sample so two runs see the same positions).</summary>
+    internal void SyncTickForTests(TimeSpan position)
+    {
+        if (_hasSyncedLyrics && _player.State == Models.PlaybackState.Playing)
+            UpdateActiveLine(position);
+        UpdateWordClockSubscription();
+    }
+
+    /// <summary>Test hook: whether the per-frame word clock would run.</summary>
+    internal bool WantsWordClockForTests => WantsWordClock;
+
+    /// <summary>
+    /// While playing with every lyrics surface covered: keeps <paramref name="position"/> for later
+    /// and says the line engine should not run now. Otherwise replays what was kept, oldest first
+    /// (the same calls the sync timer would have made), and lets the caller go on.
+    /// </summary>
+    private bool HoldWhileCovered(TimeSpan position)
+    {
+        if (_replayingHeld) return false;
+        if (_player.State == Models.PlaybackState.Playing && AllLyricsSurfacesCovered)
+        {
+            _heldPositions.Add(position);
+            // Run the engine on what is kept every so often, its row changes kept unannounced:
+            // the catch-up when the sheet lifts then costs at most this many samples plus one
+            // announcement per changed row property, however long Settings stayed open.
+            if (_heldPositions.Count >= HeldChunk) ReplayHeld(announce: false);
+            return true;
+        }
+        if (_heldPositions.Count == 0 && !Models.LyricRowNotifications.HasPending) return false;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        ReplayHeld(announce: true);
+        LastCatchUpMsForTests = sw.Elapsed.TotalMilliseconds;
+        // The views skipped the line changes of the replay (IsCatchingUpFromCover): one glide from
+        // where the list stopped to where it belongs, not one per line that passed.
+        OnPropertyChanged(nameof(ScrollLineIndex));
+        return false;
+    }
+
+    /// <summary>Samples kept before the engine runs on them while still covered (30 s at 10 a second).</summary>
+    internal const int HeldChunk = 300;
+
+    /// <summary>Replays the kept samples in order through the line engine with the rows' change
+    /// notifications batched; <paramref name="announce"/> sends them (each changed property once,
+    /// its final value), else they stay kept until the catch-up.</summary>
+    private void ReplayHeld(bool announce)
+    {
+        var held = _heldPositions.ToArray();
+        _heldPositions.Clear();
+        _replayingHeld = true;
+        try
+        {
+            using (Models.LyricRowNotifications.Defer(keep: !announce))
+                foreach (var p in held) UpdateActiveLine(p);
+        }
+        finally
+        {
+            _replayingHeld = false;
+        }
+    }
+
+    /// <summary>Test hook: how long the last catch-up took, ms (bound-row work included).</summary>
+    internal double LastCatchUpMsForTests;
+
     private bool WantsWordClock =>
         _hasSyncedLyrics
         && IsAnyLyricsSurfaceVisible
+        && !AllLyricsSurfacesCovered
         && _player.State == Models.PlaybackState.Playing
         && _lyricsSyncTimer.IsEnabled
         && AnyActiveLineHasWordLayer();
