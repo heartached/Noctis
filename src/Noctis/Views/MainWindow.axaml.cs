@@ -1271,10 +1271,21 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         var host = this.FindControl<ContentControl>("SettingsViewHost");
         if (host is null || host.Content is not null) return;
 
-        var view = new SettingsView { Background = Avalonia.Media.Brushes.Transparent };
+        var settingsVm = (DataContext as MainWindowViewModel)?.Settings;
+        var view = SettingsViewForSheet(settingsVm is null ? null : App.CachedLocator?.Build(settingsVm));
+        view.Background = Avalonia.Media.Brushes.Transparent;
         view.CardSizeRequested += SizeSettingsCard;
         host.Content = view;
     }
+
+    /// <summary>
+    /// The sheet's Settings view: the one the startup warm-up built ahead (MainWindowViewModel posts
+    /// CachedLocator.Build for Settings) when it is free, so its construction stays off the first
+    /// open's click without a second Settings tree living next to the sheet's (8.6 MB managed and
+    /// ~10 MB private, measured 11-29). Internal for tests.
+    /// </summary>
+    internal static SettingsView SettingsViewForSheet(Control? prebuilt) =>
+        prebuilt is SettingsView { Parent: null } free ? free : new SettingsView();
 
     /// <summary>The Settings card's own MaxWidth/MaxHeight (MainWindow.axaml), read on first use.</summary>
     private Avalonia.Size? _settingsCardSize;

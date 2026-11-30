@@ -2575,6 +2575,13 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private void Navigate(string key)
     {
+        // Settings is the sheet, from everywhere (Ctrl+K's "Go to Settings" came here and showed it
+        // as a page: a second Settings view, built and styled next to the sheet's).
+        if (key == "settings")
+        {
+            OpenSettings();
+            return;
+        }
         // Audio Visualizer switched off (Built-in Features): its page is gone with its entry.
         if (key == "visualizer" && !Settings.VisualizerEnabled) key = "home";
         var navigateStart = Stopwatch.GetTimestamp();
