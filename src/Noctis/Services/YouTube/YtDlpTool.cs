@@ -187,10 +187,26 @@ public sealed class YtDlpTool : IYouTubeVideoSource
     private async Task<string> InstallCoreAsync(IProgress<double>? progress, CancellationToken ct)
     {
         Directory.CreateDirectory(ToolsDirectory);
-        var url = YtDlpParsing.ReleaseDownloadUrl();
+        // yt-dlp is a program this app runs, so it is installed only when its bytes match the
+        // SHA-256 the release publishes (as the app's own updater does with SHA256SUMS). One
+        // concrete release first, and both files from it: "latest" can move between two requests.
+        // Fails closed: no release, no list, no entry or a mismatch installs nothing, and a copy
+        // already installed stays as it is.
+        var tag = await LatestVersionFetcher(ct).ConfigureAwait(false)
+                  ?? throw new InvalidOperationException("Could not find yt-dlp's latest release, so it was not installed.");
+        var asset = YtDlpParsing.ReleaseAssetName();
+        string sums;
+        using (var response = await _http.GetAsync(YtDlpParsing.ReleaseFileUrl(tag, YtDlpParsing.ChecksumsFileName), HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
+        {
+            response.EnsureSuccessStatusCode();
+            sums = await HttpSafety.ReadStringBoundedAsync(response.Content, 256 * 1024, ct).ConfigureAwait(false);
+        }
+        var expected = UpdateService.ParseSha256FromChecksums(sums, asset)
+                       ?? throw new InvalidOperationException($"yt-dlp's checksum list has no entry for {asset}, so it was not installed.");
+        var url = YtDlpParsing.ReleaseFileUrl(tag, asset);
         var temp = InstalledPath + ".part";
-        // Retried/resumed within this call only: "latest" can change between calls, so a
-        // leftover .part from an earlier run is never continued.
+        // Retried/resumed within this call only: a leftover .part from an earlier run (perhaps
+        // another release) is never continued.
         try
         {
             await ResumableDownload.DownloadAsync(
@@ -202,12 +218,21 @@ public sealed class YtDlpTool : IYouTubeVideoSource
                 "YtDlp.Install",
                 ct,
                 DownloadOptions).ConfigureAwait(false);
+            string actual;
+            await using (var file = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.Read))
+                actual = Convert.ToHexStringLower(await System.Security.Cryptography.SHA256.HashDataAsync(file, ct).ConfigureAwait(false));
+            if (!string.Equals(actual, expected, StringComparison.Ordinal))
+            {
+                LogWarn("YtDlp.ChecksumMismatch", $"{tag}/{asset}: expected {expected}, got {actual}");
+                throw new InvalidOperationException("The downloaded yt-dlp did not match its published checksum, so it was not installed. Try again in a minute.");
+            }
         }
         catch
         {
             try { File.Delete(temp); } catch { }
             throw;
         }
+        Log("YtDlp.ChecksumOk", $"{tag}/{asset} {expected}");
         File.Move(temp, InstalledPath, overwrite: true);
         _versionCache = null;
         if (!OperatingSystem.IsWindows())

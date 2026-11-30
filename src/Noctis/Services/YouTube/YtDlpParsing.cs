@@ -28,6 +28,14 @@ public static partial class YtDlpParsing
 
     public static string ReleaseDownloadUrl() => ReleaseBaseUrl + ReleaseAssetName();
 
+    /// <summary>The SHA-256 list yt-dlp publishes with every release ("&lt;hex&gt;  &lt;asset&gt;" per line).</summary>
+    public const string ChecksumsFileName = "SHA2-256SUMS";
+
+    /// <summary>A file of one concrete release (<paramref name="tag"/> as releases/latest names it), never
+    /// the moving "latest" link: the install fetches the checksum list and the binary from the same release.</summary>
+    public static string ReleaseFileUrl(string tag, string fileName) =>
+        $"https://github.com/yt-dlp/yt-dlp/releases/download/{Uri.EscapeDataString(tag)}/{fileName}";
+
     [GeneratedRegex(@"^(?:https?://)?(?:www\.|m\.|music\.)?(?:youtube\.com/(?:watch\?.*v=|shorts/|embed/)|youtu\.be/)([A-Za-z0-9_-]{6,})", RegexOptions.IgnoreCase)]
     private static partial Regex YouTubeUrlRegex();
 

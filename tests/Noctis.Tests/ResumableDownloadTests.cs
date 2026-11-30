@@ -289,7 +289,14 @@ public class ResumableDownloadTests : IDisposable
     public async Task YtDlpInstall_SurvivesADroppedConnection()
     {
         var server = new FakeServer(Data, Step.DropAfter(64_000), Step.Serve());
-        var tool = new YtDlpTool(server.Client(), _root, () => string.Empty) { DownloadOptions = Fast };
+        // The install checks the release's SHA2-256SUMS first (served here), then downloads.
+        var sumsUrl = YtDlpParsing.ReleaseFileUrl("2026.11.20", YtDlpParsing.ChecksumsFileName);
+        var sums = $"{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Data))}  {YtDlpParsing.ReleaseAssetName()}\n";
+        var tool = new YtDlpTool(new HttpClient(new SumsThen(sumsUrl, sums, server)), _root, () => string.Empty)
+        {
+            DownloadOptions = Fast,
+            LatestVersionFetcher = _ => Task.FromResult<string?>("2026.11.20"),
+        };
 
         var installed = await tool.InstallAsync(null, CancellationToken.None);
 
@@ -308,6 +315,17 @@ public class ResumableDownloadTests : IDisposable
         public static Step DropAfter(int bytes) => new(null, bytes, null, false);
         public static Step StallAfter(int bytes) => new(null, null, bytes, false);
         public static Step Status(HttpStatusCode code) => new(code, null, null, false);
+    }
+
+    /// <summary>Answers one URL with a fixed text and passes every other request to <paramref name="rest"/>.</summary>
+    private sealed class SumsThen(string url, string text, HttpMessageHandler rest) : HttpMessageHandler
+    {
+        private readonly HttpMessageInvoker _rest = new(rest);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+            => request.RequestUri!.AbsoluteUri == url
+                ? Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(text) })
+                : _rest.SendAsync(request, ct);
     }
 
     private sealed class FakeServer(byte[] data, params Step[] steps) : HttpMessageHandler
