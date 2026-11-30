@@ -409,6 +409,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // Keep lyrics/UI alive briefly, then raise TrackEnded once the grace window passes.
     private long _endReachedDeadlineTicksUtc;
     private long _endReachedSessionId;
+    // Engine, per slot: VLC reported this slot's current input ended (EndReached, in either
+    // role), so the drained check can tell an expected end from one VLC never announced.
+    private readonly bool[] _engineEndAnnounced = new bool[2];
+    // Engine: the session a VLC error was already reported for (see the drained check).
+    private long _engineErrorReportedSession = -1;
 
     // VLC's _player.Length can return 0 after EndReached (media considered "finished").
     // Store the last known good value so end-of-track position updates always reach
@@ -878,10 +883,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             DebugLog.Write("Playback", $"Warn: Audio.SilentMode | {silentMode}");
         }
 
-        _player.EndReached += OnEndReached;
-        _player.EncounteredError += OnError;
-        _standbyPlayer.EndReached += OnEndReached;
-        _standbyPlayer.EncounteredError += OnError;
+        AttachPlayerEvents(_player);
+        AttachPlayerEvents(_standbyPlayer);
 
         _positionTimer = new System.Timers.Timer(100);
         _positionTimer.Elapsed += OnPositionTimerElapsed;
@@ -2208,10 +2211,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         oldMedia?.Dispose();
         _isPaused = false;
 
-        _player.EndReached -= OnEndReached;
-        _player.EncounteredError -= OnError;
-        _standbyPlayer.EndReached -= OnEndReached;
-        _standbyPlayer.EncounteredError -= OnError;
+        DetachPlayerEvents(_player);
+        DetachPlayerEvents(_standbyPlayer);
         // Deferred disposal: UI property getters (State/Duration/Position) and any
         // straggler VLC thread read _player without a lock, so freeing the handle
         // here could still be a use-after-free. Swap the field first; reclaim the
@@ -2225,10 +2226,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // device pin applies to both modes, classic mmdevice included.
         ApplyOutputDeviceTo(_player);
         ApplyOutputDeviceTo(_standbyPlayer);
-        _player.EndReached += OnEndReached;
-        _player.EncounteredError += OnError;
-        _standbyPlayer.EndReached += OnEndReached;
-        _standbyPlayer.EncounteredError += OnError;
+        AttachPlayerEvents(_player);
+        AttachPlayerEvents(_standbyPlayer);
 
         if (exclusive)
         {
@@ -3777,6 +3776,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     FadePlayerVolumeBlocking(_player.Volume, 0, fadeOutMs, cancel);
 
                 _player.Stop();
+                // The old input's EndReached runs on its input thread, which Stop() joins, so
+                // nothing it armed can land after this. One landing while this track was being
+                // parsed read the NEW session id and would end this track 1.2 s in.
+                ResetEndReachedPending();
             }
 
             // 3. Dispose old media AFTER stop so VLC isn't reading from it
@@ -5237,7 +5240,15 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     private void EngineDrain(int slot)
     {
-        try { Volatile.Read(ref _engineSegments[slot])?.MarkEndOfStream(); }
+        try
+        {
+            var seg = Volatile.Read(ref _engineSegments[slot]);
+            seg?.MarkEndOfStream();
+            // One line per input end: which signal marked the end of stream (this one, or the
+            // EndReached / end-watchdog fallbacks) is otherwise invisible in a field log.
+            DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "GaplessEngine.Drain",
+                $"slot={slot}, bufferedMs={(seg == null ? -1 : (long)seg.BufferedSamples * 1000 / Math.Max(1, seg.SampleRate * seg.Channels))}");
+        }
         catch { /* libvlc thread */ }
     }
 
@@ -5404,6 +5415,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         Interlocked.Exchange(ref _enginePendingBaseMs[slot], Math.Max(0, basePositionMs));
         _engineExpectedPts[slot] = 0; // fresh input: next block is a head block
         _enginePauseDate[slot] = 0;
+        Volatile.Write(ref _engineEndAnnounced[slot], false);
         var rate = _engineNativeRate && sourceRate > 0 ? AmemRate.Fit(Math.Max(sourceRate, 8000)) : sink.SampleRate;
         var seg = new GaplessTrackSegment(
             rate, sink.Channels, slot, capacitySeconds: 20, Math.Max(0, basePositionMs));
@@ -6407,6 +6419,30 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     // ── VLC event handlers (fired on VLC's internal thread) ─────
 
+    // LibVLCSharp raises MediaPlayer events with its internal event manager as the sender,
+    // never the MediaPlayer (MediaPlayerEventManager.OnEndReached: Invoke(this, EventArgs.Empty);
+    // LibVLCSharp 3.9.3 and 3.10.2). Every handler that compared the sender with _player read
+    // every event as coming from an inactive player: EndReached was ignored and VLC errors
+    // never surfaced, since 05-04. Each player's handlers therefore close over the player.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<MediaPlayer, Tuple<EventHandler<EventArgs>, EventHandler<EventArgs>>> _playerEvents = new();
+
+    private void AttachPlayerEvents(MediaPlayer player)
+    {
+        EventHandler<EventArgs> ended = (_, e) => OnEndReached(player, e);
+        EventHandler<EventArgs> error = (_, e) => OnError(player, e);
+        _playerEvents.AddOrUpdate(player, Tuple.Create(ended, error));
+        player.EndReached += ended;
+        player.EncounteredError += error;
+    }
+
+    private void DetachPlayerEvents(MediaPlayer player)
+    {
+        if (!_playerEvents.TryGetValue(player, out var handlers)) return;
+        player.EndReached -= handlers.Item1;
+        player.EncounteredError -= handlers.Item2;
+        _playerEvents.Remove(player);
+    }
+
     // VLC invokes these on its own native event thread. An exception unwinding out of a
     // managed handler back into native code terminates the process — it cannot be caught
     // upstream. Both handlers are therefore wrapped whole. (The concrete case: Dispose()
@@ -6426,15 +6462,20 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     {
         if (_disposed) return;
 
-        // Engine EOS fallback: VLC 3's amem drain callback "may" fire at end of
-        // stream — EndReached is the guaranteed signal. Without EndOfStream the
-        // sender's segment never finishes, and the sink would pad silence
-        // forever instead of splicing to the queued next track. Idempotent, and
-        // applies to BOTH roles (the staged player's early input-EOF included),
-        // so it runs before the sender/_player filtering below.
-        if (_gaplessEngine && sender is MediaPlayer endedPlayer)
+        // Engine: the input's end of stream for its segment. The amem drain callback marks it
+        // first (harness 11-29: GaplessEngine.Drain at "EOF reached", ~100 ms before this
+        // event); this repeats it, idempotent, for both roles (the staged player's early
+        // input end included). Only for a player that is still an engine slot: EngineSlotOf
+        // reads any other player as slot 1 and would end the live segment there.
+        if (_gaplessEngine && sender is MediaPlayer endedPlayer &&
+            (ReferenceEquals(endedPlayer, _enginePlayers[0]) || ReferenceEquals(endedPlayer, _enginePlayers[1])))
         {
-            try { Volatile.Read(ref _engineSegments[EngineSlotOf(endedPlayer)])?.MarkEndOfStream(); }
+            try
+            {
+                var slot = EngineSlotOf(endedPlayer);
+                Volatile.Read(ref _engineSegments[slot])?.MarkEndOfStream();
+                Volatile.Write(ref _engineEndAnnounced[slot], true);
+            }
             catch { /* transitional */ }
         }
         if (!ReferenceEquals(sender, _player))
@@ -6449,6 +6490,20 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         }
 
         var sessionId = CurrentSessionId;
+        if (_gaplessEngine)
+        {
+            // Engine: the input ends ~1 s (the ring depth) before the audible end, and the
+            // segment being heard can still be the previous track's tail on the other slot.
+            // The end of THIS track is when its own segment has played out — the position
+            // tick's drained check (see OnPositionTimerElapsed) arms the end grace from that,
+            // which was the only end path in production for months (this event never got
+            // here, see AttachPlayerEvents). A grace timed from here, from whatever segment
+            // the sink was rendering, fired TrackEnded before a short spliced-in track was
+            // heard. No pause / timer side effects either: a paused tail stays paused.
+            DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached", $"session={sessionId}, engine=True");
+            return;
+        }
+
         if (_transitionInFlight)
         {
             // A crossfade/AutoMix transition is committing: this EndReached is the
@@ -6468,11 +6523,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // A track genuinely shorter than the stale window ends this fast for
             // real — swallowing its EndReached stalled the queue forever. Only treat
             // the event as stale when the current media is known to be longer.
+            // No libvlc call in here (the position timer's last length only): this runs on
+            // the input thread inside VLC's event callback, and a _player.Length waits for
+            // the input lock that a concurrent Stop() holds while it waits for this callback.
             var knownLenMs = Interlocked.Read(ref _lastKnownLengthMs);
-            if (knownLenMs <= 0)
-            {
-                try { knownLenMs = CurrentLengthMs(); } catch { /* transitional state */ }
-            }
             if (knownLenMs <= 0 || knownLenMs >= 500)
             {
                 DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached.IgnoredStale", $"session={sessionId}");
@@ -6487,49 +6541,37 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // and UI reflect the complete position before the track transitions.
         // VLC fires EndReached before the audio buffer fully drains, which
         // can cause lyrics/UI to cut early if TrackEnded is fired immediately.
-        //
-        // CRITICAL: _player.Length can return 0 after EndReached because VLC
-        // considers the media finished. Fall back to the last known good length
-        // captured during normal playback.
+        // The last known good length (captured by the position timer): _player.Length
+        // can return 0 after EndReached, and must not be called here (see above).
         try
         {
-            var len = CurrentLengthMs();
-            if (len <= 0)
-                len = Interlocked.Read(ref _lastKnownLengthMs);
-            // Engine: the audible tail is still rendering — report the honest
-            // audible position instead of snapping to the end ~2s early. The
-            // VM's natural-end fallback arms off these reports; a full-duration
-            // report here would advance early and re-cut the tail.
-            if (EngineActiveTailSegment() is { } endSeg)
-                PositionChanged?.Invoke(this, TimeSpan.FromMilliseconds(endSeg.PositionMs));
-            else if (len > 0)
+            var len = Interlocked.Read(ref _lastKnownLengthMs);
+            if (len > 0)
                 PositionChanged?.Invoke(this, TimeSpan.FromMilliseconds(len));
         }
-        catch { /* Player may be in transitional state */ }
+        catch { /* a subscriber threw */ }
 
-        // Engine: input EOF leads the AUDIBLE end by the ring depth, and EOS was
-        // marked above so BufferedSamples only drains from here. Extend the grace
-        // to the audible end (+ margin for sink latency / timer jitter) so
-        // TrackEnded stops firing ~0.8s early — that early advance cut the tail
-        // and started the next track over it, which with gapless OFF sounded
-        // like gapless was still on (same root as the repeat-one / queue-end
-        // tail cut). One-shot upper bound, self-capped by the ring capacity.
         ArmEndGrace(sessionId);
+        // A track change that swapped _player while this handler ran (a handoff commits on
+        // another thread, and its post-swap reset may already have passed) must not inherit
+        // this end: the grace would fire TrackEnded for the incoming track (a skipped song).
+        var armedDeadline = Interlocked.Read(ref _endReachedDeadlineTicksUtc);
+        if (!ReferenceEquals(sender, _player) || sessionId != CurrentSessionId)
+        {
+            Interlocked.CompareExchange(ref _endReachedDeadlineTicksUtc, 0, armedDeadline);
+            DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached.IgnoredSwapped", $"session={sessionId}");
+            return;
+        }
         _positionTimer.Start();
     }
 
-    // Arms the end grace for the current input: EndReachedGraceMs, or on the engine
-    // until the audible tail has played out (see the note in OnEndReachedCore).
+    // Arms the end grace for the current input (classic path; on the engine the position
+    // tick's drained check arms it, see OnPositionTimerElapsed).
     private void ArmEndGrace(long sessionId)
     {
-        var graceMs = (long)EndReachedGraceMs;
-        if (EngineActiveTailSegment() is { } tailSeg)
-        {
-            var bufferedMs = (long)tailSeg.BufferedSamples * 1000
-                             / (tailSeg.SampleRate * tailSeg.Channels);
-            graceMs = Math.Max(graceMs, bufferedMs + 250);
-        }
-        var deadline = DateTime.UtcNow.AddMilliseconds(graceMs).Ticks;
+        if (_gaplessEngine)
+            return;
+        var deadline = DateTime.UtcNow.AddMilliseconds(EndReachedGraceMs).Ticks;
         Interlocked.Exchange(ref _endReachedSessionId, sessionId);
         Interlocked.Exchange(ref _endReachedDeadlineTicksUtc, deadline);
     }
@@ -6541,11 +6583,22 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             if (_disposed) return;
             if (!ReferenceEquals(sender, _player))
             {
+                // Engine: a staged input that failed decodes nothing more. Its segment ends
+                // where it stopped, so the sink plays what it has and moves on instead of
+                // padding silence for it; once it is spliced in, the drained check reports
+                // the error (see OnPositionTimerElapsed).
+                if (_gaplessEngine && sender is MediaPlayer failed &&
+                    (ReferenceEquals(failed, _enginePlayers[0]) || ReferenceEquals(failed, _enginePlayers[1])))
+                {
+                    try { Volatile.Read(ref _engineSegments[EngineSlotOf(failed)])?.MarkEndOfStream(); }
+                    catch { /* transitional */ }
+                }
                 DebugLogger.Warn(DebugLogger.Category.Playback, "VLC.Error.IgnoredInactive");
                 return;
             }
 
             DebugLogger.Error(DebugLogger.Category.Playback, "VLC.Error", "VLC encountered a playback error");
+            Interlocked.Exchange(ref _engineErrorReportedSession, CurrentSessionId);
             ResetEndReachedPending();
             _positionTimer.Stop();
             _isPaused = false;
@@ -6654,24 +6707,42 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // is still audible. The timer lifecycle (Start on Play, Stop on
             // Pause/Stop) already controls when updates should fire.
             //
-            // Engine end-watchdog: an EndReached can be missed or mis-attributed
-            // (observed in the field: IgnoredInactive with no staging active →
-            // playback wedged at end-of-track with no end bookkeeping pending).
-            // If VLC says the current input Ended and the audible tail has
-            // drained, arm the end grace ourselves so the track can never wedge.
+            // Engine end of track: once VLC says the current input Ended and that
+            // input's OWN segment has played out, arm the end grace. This is the
+            // engine's end path (EndReached only marks the input end, see
+            // OnEndReachedCore); a missed EndReached changes nothing here, and
+            // the log says when one never came. An input that failed (Error)
+            // likewise plays out what it decoded, then reports the error once
+            // (a staged input's failure was never reported when it happened).
             if (_gaplessEngine && !_isPaused && _currentMedia != null &&
                 Interlocked.Read(ref _endReachedDeadlineTicksUtc) == 0)
             {
                 try
                 {
-                    if (_player.State == VLCState.Ended)
+                    var inputState = _player.State;
+                    if (inputState is VLCState.Ended or VLCState.Error)
                     {
                         var drained = EngineEndedInputDrained(
                             Volatile.Read(ref _engineSegments[EngineSlotOf(_player)]));
+                        if (drained && inputState == VLCState.Error)
+                        {
+                            if (Interlocked.Exchange(ref _engineErrorReportedSession, sessionId) != sessionId)
+                            {
+                                DebugLogger.Error(DebugLogger.Category.Playback, "VLC.Error", "input failed (reported once played out)");
+                                _positionTimer.Stop();
+                                PlaybackError?.Invoke(this, "VLC encountered a playback error.");
+                            }
+                            return;
+                        }
                         if (drained)
                         {
-                            DebugLogger.Warn(DebugLogger.Category.Playback, "GaplessEngine.EndWatchdog",
-                                "input Ended with no end bookkeeping pending — arming end grace");
+                            var announced = Volatile.Read(ref _engineEndAnnounced[EngineSlotOf(_player)]);
+                            DebugLogger.Log(DebugLogger.Category.Playback,
+                                announced ? DebugLogger.Level.Info : DebugLogger.Level.Warn,
+                                "GaplessEngine.EndWatchdog",
+                                announced
+                                    ? "input ended and played out — arming end grace"
+                                    : "input Ended with no EndReached — arming end grace");
                             Interlocked.Exchange(ref _endReachedSessionId, sessionId);
                             Interlocked.Exchange(ref _endReachedDeadlineTicksUtc,
                                 DateTime.UtcNow.AddMilliseconds(250).Ticks);
@@ -7035,10 +7106,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // unsubscribe threw ObjectDisposedException on VLC's native event thread and
         // killed the process. (The handlers are also wrapped now, but ordering these
         // correctly means the window doesn't exist in the first place.)
-        _player.EndReached -= OnEndReached;
-        _player.EncounteredError -= OnError;
-        _standbyPlayer.EndReached -= OnEndReached;
-        _standbyPlayer.EncounteredError -= OnError;
+        DetachPlayerEvents(_player);
+        DetachPlayerEvents(_standbyPlayer);
 
         _positionTimer.Stop();
         _positionTimer.Dispose();

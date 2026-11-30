@@ -1,0 +1,473 @@
+using System.Diagnostics;
+using System.Reflection;
+using LibVLCSharp.Shared;
+using NAudio.Wave;
+using Noctis.Services;
+using Xunit;
+
+namespace Noctis.Tests;
+
+/// <summary>
+/// End-of-track harness (audio cut-off hunt, 11-29): plays generated files through the real
+/// player and splice engine with no device behind it (NOCTIS_AOUT=dummy) and reads back what
+/// the engine rendered. Each file is a constant level (DC) of its own, so every rendered frame
+/// can be attributed to the file it came from: a tail cut is a frame deficit, a seam gap is a
+/// run of zero frames between two files, a double advance is a TrackEnded too many.
+/// Explicit only: skipped unless the test run sets NOCTIS_AOUT=dummy.
+/// </summary>
+public class EndOfTrackHarnessTests : IDisposable
+{
+    private const int Rate = 48000;
+    private readonly FileMirror _o;
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "noctis-eot-" + Guid.NewGuid().ToString("N"));
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly List<(long Ms, string Line)> _events = new();
+    private readonly List<(long Ms, float[] Frames)> _render = new();
+    private Action<DebugLogger.LogEntry>? _logHook;
+
+    public EndOfTrackHarnessTests(ITestOutputHelper o)
+    {
+        _o = new FileMirror(o, Environment.GetEnvironmentVariable("NOCTIS_EOT_OUT"));
+        Directory.CreateDirectory(_dir);
+    }
+
+    public void Dispose()
+    {
+        NullWavePlayer.Tap = null;
+        if (_logHook != null) DebugLogger.EntryAdded -= _logHook;
+        try { Directory.Delete(_dir, recursive: true); } catch { /* temp folder */ }
+    }
+
+    // ── helpers ──────────────────────────────────────────────────
+
+    /// <summary>Test output, also appended to NOCTIS_EOT_OUT when set (the console logger buries it).</summary>
+    private sealed class FileMirror(ITestOutputHelper o, string? path)
+    {
+        public void WriteLine(string line)
+        {
+            o.WriteLine(line);
+            if (string.IsNullOrEmpty(path)) return;
+            lock (typeof(FileMirror)) File.AppendAllText(path, line + Environment.NewLine);
+        }
+    }
+
+    private string DcWav(string name, double seconds, short level)
+    {
+        var path = Path.Combine(_dir, name);
+        var frames = (int)(seconds * Rate);
+        using var w = new WaveFileWriter(path, new WaveFormat(Rate, 16, 2));
+        var buf = new byte[frames * 4];
+        for (var i = 0; i < frames; i++)
+        {
+            BitConverter.TryWriteBytes(buf.AsSpan(i * 4), level);
+            BitConverter.TryWriteBytes(buf.AsSpan(i * 4 + 2), level);
+        }
+        w.Write(buf, 0, buf.Length);
+        return path;
+    }
+
+    /// <summary>Every frame carries its own index: L = n mod 30000, R = n / 30000 (both offset by -15000).</summary>
+    private string CounterWav(string name, double seconds)
+    {
+        var path = Path.Combine(_dir, name);
+        var frames = (int)(seconds * Rate);
+        using var w = new WaveFileWriter(path, new WaveFormat(Rate, 16, 2));
+        var buf = new byte[frames * 4];
+        for (var i = 0; i < frames; i++)
+        {
+            BitConverter.TryWriteBytes(buf.AsSpan(i * 4), (short)(i % 30000 - 15000));
+            BitConverter.TryWriteBytes(buf.AsSpan(i * 4 + 2), (short)(i / 30000 % 30000 - 15000));
+        }
+        w.Write(buf, 0, buf.Length);
+        return path;
+    }
+
+    private void Note(string line)
+    {
+        lock (_events) _events.Add((_clock.ElapsedMilliseconds, line));
+    }
+
+    private VlcAudioPlayer NewPlayer()
+    {
+        DebugLogger.IsEnabled = true;
+        _logHook = en =>
+        {
+            if (en.Category != DebugLogger.Category.Playback) return;
+            var a = en.Action;
+            if (a.StartsWith("VLC.EndReached", StringComparison.Ordinal) || a.StartsWith("VLC.Error", StringComparison.Ordinal) ||
+                a.StartsWith("GaplessEngine.EndWatchdog", StringComparison.Ordinal) || a.StartsWith("GaplessEngine.Drain", StringComparison.Ordinal) ||
+                a.StartsWith("GaplessEngine.Spliced", StringComparison.Ordinal) || a.StartsWith("GaplessEngine.Staged", StringComparison.Ordinal) ||
+                a.StartsWith("GaplessEngine.Underrun", StringComparison.Ordinal) || a.StartsWith("PositionTimer.Stall", StringComparison.Ordinal) ||
+                a.StartsWith("Gapless.", StringComparison.Ordinal) || a.StartsWith("AutoMix.DualPrepared", StringComparison.Ordinal) ||
+                a.StartsWith("Seek.", StringComparison.Ordinal) || a.StartsWith("VLC.Event", StringComparison.Ordinal))
+                Note($"{a} | {en.Metadata}");
+        };
+        DebugLogger.EntryAdded += _logHook;
+        NullWavePlayer.Tap = (buffer, count, format) =>
+        {
+            var now = _clock.ElapsedMilliseconds;
+            float[] frames;
+            if (format.Encoding == WaveFormatEncoding.IeeeFloat)
+            {
+                frames = new float[count / 4];
+                Buffer.BlockCopy(buffer, 0, frames, 0, frames.Length * 4);
+            }
+            else
+            {
+                frames = new float[count / 2];
+                for (var i = 0; i < frames.Length; i++) frames[i] = BitConverter.ToInt16(buffer, i * 2) / 32768f;
+            }
+            lock (_render) _render.Add((now, frames));
+        };
+        var player = new VlcAudioPlayer();
+        player.Volume = 100;
+        var lib = (LibVLC)typeof(VlcAudioPlayer).GetField("_libVlc", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(player)!;
+        lib.Log += (_, e) =>
+        {
+            if (e.Message.Contains("EOF reached", StringComparison.Ordinal) || e.Message.Contains("buffer too late", StringComparison.Ordinal) ||
+                e.Level >= LogLevel.Error)
+                Note($"vlc {e.Level} {e.Module}: {e.Message}");
+        };
+        return player;
+    }
+
+    /// <summary>Rendered stereo frames (L channel), with the wall time each block was pulled.</summary>
+    private (float[] L, long[] BlockMs, int[] BlockStart) Rendered()
+    {
+        lock (_render)
+        {
+            var total = _render.Sum(b => b.Frames.Length / 2);
+            var l = new float[total];
+            var ms = new long[_render.Count];
+            var start = new int[_render.Count];
+            var k = 0;
+            for (var b = 0; b < _render.Count; b++)
+            {
+                ms[b] = _render[b].Ms;
+                start[b] = k;
+                var f = _render[b].Frames;
+                for (var i = 0; i < f.Length / 2; i++) l[k++] = f[i * 2];
+            }
+            return (l, ms, start);
+        }
+    }
+
+    private long FrameWallMs(int frame, long[] blockMs, int[] blockStart)
+    {
+        var b = Array.BinarySearch(blockStart, frame);
+        if (b < 0) b = ~b - 1;
+        return blockMs[Math.Max(0, b)];
+    }
+
+    /// <summary>Runs of frames at each DC level, in render order: (level, firstFrame, count).</summary>
+    private static List<(short Level, int First, int Count)> Runs(float[] l)
+    {
+        var runs = new List<(short, int, int)>();
+        short cur = short.MinValue; var first = 0;
+        for (var i = 0; i <= l.Length; i++)
+        {
+            var v = i < l.Length ? (short)Math.Round(l[i] * 32768f) : short.MinValue;
+            if (v != cur)
+            {
+                if (i > 0) runs.Add((cur, first, i - first));
+                cur = v; first = i;
+            }
+        }
+        return runs;
+    }
+
+    private void DumpTimeline(string title)
+    {
+        _o.WriteLine($"== {title}");
+        lock (_events) foreach (var (ms, line) in _events) _o.WriteLine($"  {ms,7} ms  {line}");
+    }
+
+    private void DumpRuns(IEnumerable<(short Level, int First, int Count)> runs, long[] blockMs, int[] blockStart, int minFrames = 48)
+    {
+        foreach (var r in runs)
+            if (r.Count >= minFrames)
+                _o.WriteLine($"  run level={r.Level,6} first={r.First,8} frames={r.Count,7} ({r.Count * 1000.0 / Rate:F1} ms) wall={FrameWallMs(r.First, blockMs, blockStart)}..{FrameWallMs(r.First + r.Count - 1, blockMs, blockStart)} ms");
+    }
+
+    private static int FramesAt(List<(short Level, int First, int Count)> runs, short level) =>
+        runs.Where(r => Math.Abs(r.Level - level) <= 2).Sum(r => r.Count);
+
+    // ── experiments ──────────────────────────────────────────────
+
+    private static readonly bool EngineOff = Environment.GetEnvironmentVariable("NOCTIS_GAPLESS_ENGINE") == "0";
+
+    private void StartLog(VlcAudioPlayer player, Func<int> current, Action onEnded, Action<string> onError)
+    {
+        player.TrackEnded += (_, _) => { Note($"TrackEnded (current={current()})"); onEnded(); };
+        player.PlaybackError += (_, e) => { Note("PlaybackError " + e); onError(e); };
+    }
+
+    private int LogCount(string prefix)
+    {
+        lock (_events) return _events.Count(e => e.Line.StartsWith(prefix, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// One track, nothing queued after it: the end event reaches the handler for the playing
+    /// player, TrackEnded fires once, and not before the last frame was rendered.
+    /// NOCTIS_GAPLESS_ENGINE=0 runs the classic (non-engine) path.
+    /// </summary>
+    [Fact]
+    public void SingleTrack_EndTimeline()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var a = DcWav("a.wav", 3, 8000);
+        using var player = NewPlayer();
+        var ended = 0; string? error = null; long endedAt = -1;
+        StartLog(player, () => 0, () => { if (Interlocked.Increment(ref ended) == 1) endedAt = _clock.ElapsedMilliseconds; }, e => error = e);
+        Note("Play a");
+        player.Play(a);
+        var sw = Stopwatch.StartNew();
+        while (Volatile.Read(ref ended) == 0 && sw.ElapsedMilliseconds < 10000) Thread.Sleep(10);
+        Thread.Sleep(2500); // a second TrackEnded would land here
+        player.Stop();
+
+        var (l, ms, bs) = Rendered();
+        var runs = Runs(l);
+        DumpTimeline($"single track (engine={!EngineOff})");
+        DumpRuns(runs, ms, bs);
+        var aFrames = FramesAt(runs, 8000);
+        var lastA = runs.Where(r => Math.Abs(r.Level - 8000) <= 2).Select(r => r.First + r.Count - 1).DefaultIfEmpty(-1).Max();
+        var lastAWall = lastA >= 0 ? FrameWallMs(lastA, ms, bs) : -1;
+        _o.WriteLine($"a frames={aFrames} of {3 * Rate}, last a frame wall={lastAWall} ms, TrackEnded x{ended} at {endedAt} ms, error={error ?? "none"}");
+        Assert.Null(error);
+        Assert.Equal(1, Volatile.Read(ref ended));
+        Assert.True(LogCount("VLC.EndReached |") == 1, "the end event never reached the playing player's handler");
+        Assert.Equal(0, LogCount("VLC.EndReached.IgnoredInactive"));
+        if (!EngineOff)
+        {
+            Assert.True(aFrames >= 3 * Rate - 300, $"tail cut: {aFrames} frames");
+            Assert.InRange(endedAt - lastAWall, 0, 700);
+        }
+    }
+
+    public enum ChainMode { Staged, Unstaged }
+
+    /// <summary>
+    /// Tracks driven the way the view model drives a gapless queue: PrepareNext once the
+    /// remaining time is under 8 s, Play(next) once it is under 0.5 s and the next track is
+    /// staged (TryAdvanceForGapless). Unstaged (a prepare that failed, Exclusive Mode) nothing
+    /// is prepared and the queue moves on at TrackEnded, as the view model now does: no frame
+    /// of any track may be lost, and every track ends exactly once.
+    /// </summary>
+    [Theory]
+    [InlineData(ChainMode.Staged, false)]
+    [InlineData(ChainMode.Staged, true)]
+    [InlineData(ChainMode.Unstaged, false)]
+    public void GaplessChain_VmStyleAdvance(ChainMode mode, bool shortMiddle)
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipWhen(EngineOff, "engine harness");
+        var secs = new[] { 3.0, shortMiddle ? 0.4 : 3.0, 3.0 };
+        var levels = new short[] { 8000, -8000, 4000 };
+        var files = new[] { DcWav("a.wav", secs[0], levels[0]), DcWav("b.wav", secs[1], levels[1]), DcWav("c.wav", secs[2], levels[2]) };
+        var stage = mode == ChainMode.Staged;
+        using var player = NewPlayer();
+        player.SetGapless(true);
+        var ended = 0; string? error = null;
+        var current = 0; var prepared = -1; var advancing = 0;
+        void Advance(int to, string why)
+        {
+            Note($"Advance -> {to} ({why})");
+            Volatile.Write(ref current, to);
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                player.Play(files[to]);
+                Thread.Sleep(300);
+                Volatile.Write(ref advancing, 0);
+            });
+        }
+        StartLog(player, () => Volatile.Read(ref current), () =>
+        {
+            Interlocked.Increment(ref ended);
+            var cur = Volatile.Read(ref current);
+            if (cur < files.Length - 1 && Interlocked.CompareExchange(ref advancing, 1, 0) == 0)
+                Advance(cur + 1, "TrackEnded");
+        }, e => error = e);
+        player.PositionChanged += (_, pos) =>
+        {
+            var cur = Volatile.Read(ref current);
+            if (cur >= files.Length - 1 || Volatile.Read(ref advancing) != 0) return;
+            var dur = player.Duration;
+            if (dur <= TimeSpan.Zero) return;
+            var remaining = dur - pos;
+            if (stage && prepared != cur + 1 && remaining <= TimeSpan.FromSeconds(8))
+            {
+                prepared = cur + 1;
+                Note($"PrepareNext {cur + 1} (remaining {remaining.TotalMilliseconds:F0} ms)");
+                player.PrepareNext(files[cur + 1]);
+            }
+            if (stage && remaining <= TimeSpan.FromSeconds(0.5) && player.IsNextStaged(files[cur + 1]) &&
+                Interlocked.CompareExchange(ref advancing, 1, 0) == 0)
+                Advance(cur + 1, $"gapless, remaining {remaining.TotalMilliseconds:F0} ms");
+        };
+        Note("Play a");
+        player.Play(files[0]);
+        var sw = Stopwatch.StartNew();
+        while (!(Volatile.Read(ref current) == files.Length - 1 && Volatile.Read(ref ended) >= (stage ? 1 : files.Length)) && sw.ElapsedMilliseconds < 20000)
+            Thread.Sleep(10);
+        Thread.Sleep(2500);
+        player.Stop();
+
+        var (l, ms, bs) = Rendered();
+        var runs = Runs(l);
+        DumpTimeline($"gapless chain, mode={mode}, shortMiddle={shortMiddle}");
+        DumpRuns(runs, ms, bs);
+        var deficits = new double[files.Length];
+        for (var i = 0; i < files.Length; i++)
+        {
+            var want = (int)(secs[i] * Rate);
+            var got = FramesAt(runs, levels[i]);
+            deficits[i] = (want - got) * 1000.0 / Rate;
+            _o.WriteLine($"file {i}: frames={got} of {want} (deficit {deficits[i]:F1} ms)");
+        }
+        // Silence between the first frame of the first track and the last frame of the last one.
+        var first = runs.First(r => r.Level != 0).First;
+        var last = runs.Last(r => r.Level != 0);
+        var gaps = runs.Where(r => r.Level == 0 && r.First > first && r.First < last.First).Select(r => r.Count * 1000.0 / Rate).ToList();
+        _o.WriteLine($"TrackEnded x{ended}, error={error ?? "none"}, longest gap={(gaps.Count == 0 ? 0 : gaps.Max()):F1} ms");
+        Assert.Null(error);
+        Assert.All(deficits, d => Assert.True(d <= 6.5, $"tail or head cut: {string.Join(", ", deficits.Select(x => x.ToString("F1")))} ms"));
+        Assert.Equal(stage ? 1 : files.Length, Volatile.Read(ref ended));
+        if (stage) Assert.True(gaps.Count == 0 || gaps.Max() < 2, $"seam gap {(gaps.Count == 0 ? 0 : gaps.Max()):F1} ms");
+        else Assert.True(gaps.Count == 0 || gaps.Max() < 800, $"gap {(gaps.Count == 0 ? 0 : gaps.Max()):F1} ms");
+    }
+
+    /// <summary>A file LibVLC cannot play: does anything surface the error, or does playback wedge?</summary>
+    [Theory]
+    [InlineData("garbage.flac")]
+    [InlineData("garbage.mp3")]
+    public void UndecodableFile_SurfacesErrorOrEnds(string name)
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var path = Path.Combine(_dir, name);
+        var rnd = new Random(7);
+        var junk = new byte[256 * 1024];
+        rnd.NextBytes(junk);
+        File.WriteAllBytes(path, junk);
+        using var player = NewPlayer();
+        var ended = 0; string? error = null;
+        StartLog(player, () => 0, () => Interlocked.Increment(ref ended), e => error = e);
+        Note("Play " + name);
+        player.Play(path);
+        var sw = Stopwatch.StartNew();
+        while (Volatile.Read(ref ended) == 0 && error == null && sw.ElapsedMilliseconds < 30000) Thread.Sleep(10);
+        var vlcState = ((MediaPlayer)typeof(VlcAudioPlayer).GetField("_player", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(player)!).State;
+        Thread.Sleep(1500);
+        player.Stop();
+        DumpTimeline("undecodable " + name);
+        _o.WriteLine($"TrackEnded x{ended}, error={error ?? "none"}, vlcState={vlcState}, after {sw.ElapsedMilliseconds} ms");
+        Assert.True(Volatile.Read(ref ended) > 0 || error != null, $"wedged: no TrackEnded and no PlaybackError (VLC state {vlcState})");
+        Assert.True(Volatile.Read(ref ended) + (error != null ? 1 : 0) == 1, "ended and failed more than once");
+    }
+
+    /// <summary>
+    /// A VLC error on the playing input reaches PlaybackError (the view model skips or stops on
+    /// it). Driven through the handler the playing player's EncounteredError is wired to.
+    /// </summary>
+    [Fact]
+    public void ErrorOnPlayingInput_RaisesPlaybackErrorOnce()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var a = DcWav("a.wav", 10, 8000);
+        using var player = NewPlayer();
+        var errors = 0; var ended = 0;
+        StartLog(player, () => 0, () => Interlocked.Increment(ref ended), _ => Interlocked.Increment(ref errors));
+        long heard = 0;
+        player.PositionChanged += (_, p) => Interlocked.Exchange(ref heard, (long)p.TotalMilliseconds);
+        player.Play(a);
+        var sw = Stopwatch.StartNew();
+        while (Interlocked.Read(ref heard) < 500 && sw.ElapsedMilliseconds < 10000) Thread.Sleep(10);
+
+        var t = typeof(VlcAudioPlayer);
+        var mp = (MediaPlayer)t.GetField("_player", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(player)!;
+        var table = t.GetField("_playerEvents", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(player)!;
+        var args = new object?[] { mp, null };
+        Assert.True((bool)table.GetType().GetMethod("TryGetValue")!.Invoke(table, args)!, "no handlers attached to the playing player");
+        var handlers = (Tuple<EventHandler<EventArgs>, EventHandler<EventArgs>>)args[1]!;
+        // Raised the way LibVLCSharp raises it: the sender is its event manager, not the player.
+        handlers.Item2(new object(), EventArgs.Empty);
+        Thread.Sleep(1500);
+        player.Stop();
+        DumpTimeline("error on playing input");
+        Assert.Equal(1, Volatile.Read(ref errors));
+        Assert.Equal(0, Volatile.Read(ref ended));
+    }
+
+    /// <summary>
+    /// Where an in-place seek lands: the counter file tells the index of every rendered frame,
+    /// so the first frame after the seek junction says how far past the target audio resumed.
+    /// </summary>
+    [Theory]
+    [InlineData("wav")]
+    [InlineData("flac")]
+    public void Seek_LandingAccuracy(string kind)
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipWhen(EngineOff, "engine harness");
+        var f = CounterWav("counter.wav", 40);
+        if (kind == "flac")
+        {
+            var ffmpeg = new AudioConverterService(() => string.Empty, new MetadataService()).GetFfmpegPath();
+            Assert.SkipWhen(ffmpeg == null, "no ffmpeg on this machine");
+            var flac = Path.Combine(_dir, "counter.flac");
+            var psi = new ProcessStartInfo(ffmpeg!) { UseShellExecute = false, RedirectStandardError = true, CreateNoWindow = true };
+            foreach (var arg in new[] { "-y", "-v", "error", "-i", f, "-c:a", "flac", flac }) psi.ArgumentList.Add(arg);
+            using (var p = Process.Start(psi)!) { p.StandardError.ReadToEnd(); p.WaitForExit(); }
+            Assert.True(File.Exists(flac), "ffmpeg made no flac");
+            f = flac;
+        }
+        using var player = NewPlayer();
+        long heard = 0;
+        player.PositionChanged += (_, p) => Interlocked.Exchange(ref heard, (long)p.TotalMilliseconds);
+        player.Play(f);
+        var sw = Stopwatch.StartNew();
+        while (Interlocked.Read(ref heard) < 1500 && sw.ElapsedMilliseconds < 10000) Thread.Sleep(10);
+        var targets = new[] { 10000L, 20000L, 15000L, 30000L, 25000L, 33371L };
+        foreach (var t in targets)
+        {
+            Note($"Seek {t}");
+            player.Seek(TimeSpan.FromMilliseconds(t));
+            Thread.Sleep(1500);
+        }
+        player.Stop();
+        DumpTimeline("seek landing " + kind);
+
+        // Decode each rendered frame's index from L and R (only exact, unfaded frames decode).
+        List<float[]> blocks;
+        lock (_render) blocks = _render.Select(b => b.Frames).ToList();
+        var idx = new List<long>();
+        foreach (var b in blocks)
+            for (var i = 0; i + 1 < b.Length; i += 2)
+            {
+                var lv = Math.Round(b[i] * 32768.0) + 15000;
+                var rv = Math.Round(b[i + 1] * 32768.0) + 15000;
+                var silent = Math.Abs(b[i]) < 1e-6f && Math.Abs(b[i + 1]) < 1e-6f;
+                idx.Add(!silent && lv is >= 0 and < 30000 && rv is >= 0 and < 30000 ? (long)rv * 30000 + (long)lv : -1);
+            }
+        long prev = -2; var jumps = new List<(int At, long From, long To)>();
+        for (var i = 0; i < idx.Count; i++)
+        {
+            if (idx[i] < 0 || idx[i] >= 40L * Rate) continue;
+            if (prev >= 0 && idx[i] != prev + 1) jumps.Add((i, prev, idx[i]));
+            prev = idx[i];
+        }
+        var k = 0;
+        var late = new List<double>();
+        foreach (var t in targets)
+        {
+            var j = jumps.Skip(k).FirstOrDefault(x => Math.Abs(x.To * 1000.0 / Rate - t) < 1000);
+            if (j == default) { _o.WriteLine($"target {t}: no landing found"); continue; }
+            k = jumps.IndexOf(j) + 1;
+            late.Add(j.To * 1000.0 / Rate - t);
+            _o.WriteLine($"target {t} ms: first decoded frame {j.To * 1000.0 / Rate:F1} ms, late by {j.To * 1000.0 / Rate - t:F1} ms");
+        }
+        _o.WriteLine($"buffer-too-late drops: {LogCount("vlc Warning main: buffer too late")}");
+        Assert.Equal(targets.Length, late.Count);
+    }
+}
