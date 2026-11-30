@@ -21,8 +21,19 @@ public readonly record struct WordSyllable(TimeSpan Start, TimeSpan? End, int Le
 /// can bind per-word styling without a value converter or element-index binding.
 /// The state is updated by <see cref="LyricLine"/> whenever its CurrentWordIndex moves.
 /// </summary>
-public partial class WordTiming : ObservableObject
+public partial class WordTiming : ObservableObject, LyricRowNotifications.IDeferredNotifier
 {
+    // Batched while LyricRowNotifications.Defer is open (the desktop catch-up after the
+    // Settings sheet); otherwise announced as before.
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (LyricRowNotifications.TryDefer(this, e)) return;
+        base.OnPropertyChanged(e);
+    }
+
+    void LyricRowNotifications.IDeferredNotifier.RaiseDeferred(string? propertyName) =>
+        base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(propertyName));
+
     /// <summary>Word text. Per the Lyricsfile spec, trailing spaces are preserved except on the final word of a line.</summary>
     public string Text { get; init; } = string.Empty;
 

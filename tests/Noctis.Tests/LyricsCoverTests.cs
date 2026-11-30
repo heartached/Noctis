@@ -71,7 +71,9 @@ public class LyricsCoverTests
 
     private static readonly TimeSpan SongLength = TimeSpan.FromSeconds(62);
 
-    private static async Task<(LyricsViewModel Vm, PlayerViewModel Player)> Mount()
+    private static Task<(LyricsViewModel Vm, PlayerViewModel Player)> Mount() => Mount(MakeLyrics(), SongLength);
+
+    private static async Task<(LyricsViewModel Vm, PlayerViewModel Player)> Mount(string lyrics, TimeSpan length)
     {
         var player = new PlayerViewModel(
             new FakeAudioPlayer(), new FakeLibraryService(),
@@ -79,12 +81,12 @@ public class LyricsCoverTests
         var vm = new LyricsViewModel(
             player, new StubLrcLib(), new StubNetEase(), new StubMetadata(),
             new TestPersistenceService(), new FakeLibraryService());
-        player.Duration = SongLength;
+        player.Duration = length;
         player.CurrentTrack = new Track
         {
             Title = "Cover", Artist = "Test",
             FilePath = Path.Combine(Path.GetTempPath(), "noctis-lyrics-cover-no-such-file.mp3"),
-            SyncedLyrics = MakeLyrics(),
+            SyncedLyrics = lyrics,
         };
         vm.EnsureLyricsForCurrentTrack();
         var deadline = Environment.TickCount64 + 5000;
@@ -147,6 +149,7 @@ public class LyricsCoverTests
         {
             covered = coveredAt(i);
             vm.SyncTickForTests(TimeSpan.FromMilliseconds(samples[i]));
+            Dispatcher.UIThread.RunJobs(); // the catch-up's later slices
             if (checkpoints.Contains(i)) shots.Add(Snapshot(vm));
         }
         covered = coveredAt(samples.Count);
@@ -157,6 +160,98 @@ public class LyricsCoverTests
         Dispatcher.UIThread.RunJobs();
         shots.Add(Snapshot(vm));
         return shots;
+    }
+
+    /// <summary>Word-timed lyrics: <paramref name="lines"/> lines of five words, one every 3 s.</summary>
+    private static string WordTimed(int lines)
+    {
+        string Stamp(TimeSpan s) => $"{(int)s.TotalMinutes:00}:{s.Seconds:00}.{s.Milliseconds / 10:00}";
+        var sb = new System.Text.StringBuilder();
+        for (var i = 0; i < lines; i++)
+        {
+            var t = TimeSpan.FromSeconds(1 + i * 3);
+            sb.Append($"[{Stamp(t)}]");
+            for (var w = 0; w < 5; w++)
+                sb.Append($"<{Stamp(t + TimeSpan.FromMilliseconds(w * 500))}>w{i}_{w} ");
+            sb.Append($"<{Stamp(t + TimeSpan.FromMilliseconds(2700))}>").AppendLine();
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Runs the dispatcher until the catch-up has replayed everything it kept.</summary>
+    private static void DrainCatchUp(LyricsViewModel vm)
+    {
+        var deadline = Environment.TickCount64 + 20_000;
+        while (vm.HeldPositionCount > 0 && Environment.TickCount64 < deadline) Dispatcher.UIThread.RunJobs();
+        Assert.Equal(0, vm.HeldPositionCount);
+    }
+
+    /// <summary>The catch-up after <paramref name="positions"/> samples were kept (10 a second), with
+    /// the lyrics page mounted (its rows bound to the lines): the longest UI-thread slice, the
+    /// whole catch-up, and the layout and render pass after it.</summary>
+    private static async Task<(double Replay, double Layout)> CatchUp(int lines, int positions, bool covered = true)
+    {
+        var (vm, player) = await Mount(WordTimed(lines), TimeSpan.FromSeconds(lines * 3 + 5));
+        var view = new Noctis.Views.LyricsView { DataContext = vm };
+        var host = new Avalonia.Controls.Panel { Children = { view } };
+        var win = new Avalonia.Controls.Window { Width = 1280, Height = 800, Content = host };
+        try
+        {
+            win.Show();
+            player.State = PlaybackState.Playing;
+            vm.SyncTickForTests(TimeSpan.Zero);
+            Dispatcher.UIThread.RunJobs();
+            Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            if (!covered)
+            {
+                // Reference: the same ticks on the page never covered; the last one alone timed.
+                for (var i = 0; i < positions - 1; i++) vm.SyncTickForTests(TimeSpan.FromMilliseconds(i * 100));
+                Dispatcher.UIThread.RunJobs();
+                Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                var tick = System.Diagnostics.Stopwatch.StartNew();
+                vm.SyncTickForTests(TimeSpan.FromMilliseconds((positions - 1) * 100));
+                var tickMs = tick.Elapsed.TotalMilliseconds;
+                tick.Restart();
+                Dispatcher.UIThread.RunJobs();
+                Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                return (tickMs, tick.Elapsed.TotalMilliseconds);
+            }
+            Noctis.Helpers.SheetCover.Set(host, true);
+            for (var i = 0; i < positions; i++) vm.SyncTickForTests(TimeSpan.FromMilliseconds(i * 100));
+            Assert.Equal(positions % LyricsViewModel.HeldChunk, vm.HeldPositionCount);
+            player.Position = TimeSpan.FromMilliseconds(positions * 100);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            Noctis.Helpers.SheetCover.Set(host, false);
+            var replay = sw.Elapsed.TotalMilliseconds;
+            Assert.Equal(0, vm.HeldPositionCount);
+            sw.Restart();
+            Dispatcher.UIThread.RunJobs();
+            Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            return (replay, sw.Elapsed.TotalMilliseconds);
+        }
+        finally { win.Close(); }
+    }
+
+    /// <summary>Measurement (Debug, headless): writes %TEMP%/noctis-lyrics-catchup.txt.</summary>
+    [AvaloniaFact]
+    public async Task TheCatchUp_Cost()
+    {
+        await CatchUp(60, 600); // JIT warm-up
+        var rows = new List<string>();
+        foreach (var (lines, positions, covered) in new[] { (60, 600, false), (60, 600, true), (60, 1800, true),
+                     (400, 600, false), (400, 600, true), (400, 6000, true), (400, 12_000, true) })
+        {
+            var best = (Replay: double.MaxValue, Layout: double.MaxValue);
+            for (var run = 0; run < 3; run++)
+            {
+                var r = await CatchUp(lines, positions, covered);
+                if (r.Replay + r.Layout < best.Replay + best.Layout) best = r;
+            }
+            rows.Add(covered
+                ? $"lines={lines} covered_positions={positions} catchup_ms={best.Replay:0.00} layout_render_after_ms={best.Layout:0.00}"
+                : $"lines={lines} never_covered one_tick_at={positions * 100}ms tick_ms={best.Replay:0.00} layout_render_after_ms={best.Layout:0.00}");
+        }
+        File.WriteAllLines(Path.Combine(Path.GetTempPath(), "noctis-lyrics-catchup.txt"), rows);
     }
 
     [AvaloniaFact]
@@ -194,15 +289,24 @@ public class LyricsCoverTests
 
         covered = true;
         Assert.False(vm.WantsWordClockForTests);
-        for (var ms = 1300; ms <= 20_000; ms += 100) vm.SyncTickForTests(TimeSpan.FromMilliseconds(ms));
-        Assert.Equal(before, Snapshot(vm));
-        Assert.True(vm.HeldPositionCount > 100);
+        // Two minutes covered: the engine runs on what was kept every 30 s, but no row says so.
+        var announced = 0;
+        void Count(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => announced++;
+        foreach (var line in vm.LyricLines)
+        {
+            line.PropertyChanged += Count;
+            foreach (var w in line.Words ?? []) w.PropertyChanged += Count;
+        }
+        for (var ms = 1300; ms <= 121_200; ms += 100) vm.SyncTickForTests(TimeSpan.FromMilliseconds(ms));
+        Assert.Equal(0, announced);
+        Assert.InRange(vm.HeldPositionCount, 0, LyricsViewModel.HeldChunk - 1);
 
         // Shown again: the very next tick (or a cover change) catches up; nothing to remember.
         covered = false;
-        player.Position = TimeSpan.FromSeconds(20);
+        player.Position = TimeSpan.FromSeconds(121.2);
         vm.RefreshSurfaceCover();
-        Assert.Equal(0, vm.HeldPositionCount);
+        DrainCatchUp(vm);
+        Assert.True(announced > 0, "the catch-up announced nothing");
         Assert.NotEqual(before, Snapshot(vm));
         Assert.True(vm.WantsWordClockForTests);
     }
@@ -216,19 +320,21 @@ public class LyricsCoverTests
         var covered = true;
         vm.SetLyricsSurfaceVisible(true, () => covered);
         player.State = PlaybackState.Playing;
-        for (var ms = 0; ms <= 30_000; ms += 100) vm.SyncTickForTests(TimeSpan.FromMilliseconds(ms));
-
         int during = 0, after = 0;
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName != nameof(LyricsViewModel.ScrollLineIndex)) return;
             if (vm.IsCatchingUpFromCover) during++; else after++;
         };
+        for (var ms = 0; ms <= 45_000; ms += 100) vm.SyncTickForTests(TimeSpan.FromMilliseconds(ms));
+        Assert.Equal(0, after); // while covered nothing un-flagged reaches the views
+
         covered = false;
-        player.Position = TimeSpan.FromSeconds(30);
+        player.Position = TimeSpan.FromSeconds(45);
         vm.RefreshSurfaceCover();
+        DrainCatchUp(vm);
         Assert.True(during > 3, $"the replay passed {during} line changes");
-        Assert.InRange(after, 1, 2); // the closing notice (and the tick at the current position)
+        Assert.Equal(1, after); // the closing notice
     }
 
     [AvaloniaFact]
@@ -268,7 +374,7 @@ public class LyricsCoverTests
         Assert.False(vm.AllLyricsSurfacesCovered);
         // A new surface (the page attached again, not covered) catches up at once.
         vm.SetLyricsSurfaceVisible(true, () => false);
-        Assert.Equal(0, vm.HeldPositionCount);
+        DrainCatchUp(vm);
         Assert.True(vm.WantsWordClockForTests);
     }
 

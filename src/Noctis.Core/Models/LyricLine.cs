@@ -19,8 +19,19 @@ public enum LyricVoice
 /// <summary>
 /// Represents a single line of lyrics, optionally with a timestamp for synced (LRC) lyrics.
 /// </summary>
-public partial class LyricLine : ObservableObject
+public partial class LyricLine : ObservableObject, LyricRowNotifications.IDeferredNotifier
 {
+    // Batched while LyricRowNotifications.Defer is open (the desktop catch-up after the
+    // Settings sheet); otherwise announced as before.
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (LyricRowNotifications.TryDefer(this, e)) return;
+        base.OnPropertyChanged(e);
+    }
+
+    void LyricRowNotifications.IDeferredNotifier.RaiseDeferred(string? propertyName) =>
+        base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(propertyName));
+
     /// <summary>Timestamp when this line should be highlighted (null for unsynced lyrics).</summary>
     public TimeSpan? Timestamp { get; set; }
 

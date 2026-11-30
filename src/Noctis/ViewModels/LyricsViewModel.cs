@@ -778,7 +778,12 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         LyricLines.CollectionChanged += (_, _) => UpdateWrittenByCredit();
         // Positions kept while covered belong to the lines they were sampled for (a track change
         // or reload under the sheet starts the new lines from where the player is).
-        LyricLines.CollectionChanged += (_, _) => { if (!_replayingHeld) _heldPositions.Clear(); };
+        LyricLines.CollectionChanged += (_, _) =>
+        {
+            if (_replayingHeld) return;
+            _heldPositions.Clear();
+            Models.LyricRowNotifications.Flush();
+        };
         UnsyncedLines.CollectionChanged += (_, _) => UpdateWrittenByCredit();
 
         // Duet files force the lyric column to its full MaxWidth (view-side MinWidth
@@ -3344,7 +3349,8 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             else
                 _lyricsSyncTimer.Stop();
             // Positions kept under the sheet while playing are replayed once it stops.
-            if (_heldPositions.Count > 0 && _player.State != Models.PlaybackState.Playing)
+            if ((_heldPositions.Count > 0 || Models.LyricRowNotifications.HasPending)
+                && _player.State != Models.PlaybackState.Playing)
                 UpdateActiveLine(GetPlaybackPosition());
         }
         // Also update on Position PropertyChanged — but ONLY when the timer is NOT
@@ -4619,10 +4625,6 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     private readonly List<TimeSpan> _heldPositions = new();
     private bool _replayingHeld;
 
-    /// <summary>Most positions kept while covered (100 per 10 s of the sync timer); past this the
-    /// newest replaces the last, so the replay still ends at the right place.</summary>
-    internal const int MaxHeldPositions = 12_000;
-
     /// <summary>
     /// <see cref="SetLyricsSurfaceVisible(bool)"/> for a surface the Settings sheet can cover:
     /// <paramref name="isCovered"/> tells, when asked, whether it is covered right now. Pass the
@@ -4646,7 +4648,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     /// <summary>A surface's coverage may have changed: catch up now if one can be seen again.</summary>
     public void RefreshSurfaceCover()
     {
-        if (_heldPositions.Count > 0 && !AllLyricsSurfacesCovered)
+        if ((_heldPositions.Count > 0 || Models.LyricRowNotifications.HasPending) && !AllLyricsSurfacesCovered)
             UpdateActiveLine(GetPlaybackPosition());
         UpdateWordClockSubscription();
     }
@@ -4680,27 +4682,47 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         if (_replayingHeld) return false;
         if (_player.State == Models.PlaybackState.Playing && AllLyricsSurfacesCovered)
         {
-            if (_heldPositions.Count < MaxHeldPositions) _heldPositions.Add(position);
-            else _heldPositions[^1] = position;
+            _heldPositions.Add(position);
+            // Run the engine on what is kept every so often, its row changes kept unannounced:
+            // the catch-up when the sheet lifts then costs at most this many samples plus one
+            // announcement per changed row property, however long Settings stayed open.
+            if (_heldPositions.Count >= HeldChunk) ReplayHeld(announce: false);
             return true;
         }
-        if (_heldPositions.Count == 0) return false;
-        var held = _heldPositions.ToArray();
-        _heldPositions.Clear();
-        _replayingHeld = true;
-        try
-        {
-            foreach (var p in held) UpdateActiveLine(p);
-        }
-        finally
-        {
-            _replayingHeld = false;
-        }
+        if (_heldPositions.Count == 0 && !Models.LyricRowNotifications.HasPending) return false;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        ReplayHeld(announce: true);
+        LastCatchUpMsForTests = sw.Elapsed.TotalMilliseconds;
         // The views skipped the line changes of the replay (IsCatchingUpFromCover): one glide from
         // where the list stopped to where it belongs, not one per line that passed.
         OnPropertyChanged(nameof(ScrollLineIndex));
         return false;
     }
+
+    /// <summary>Samples kept before the engine runs on them while still covered (30 s at 10 a second).</summary>
+    internal const int HeldChunk = 300;
+
+    /// <summary>Replays the kept samples in order through the line engine with the rows' change
+    /// notifications batched; <paramref name="announce"/> sends them (each changed property once,
+    /// its final value), else they stay kept until the catch-up.</summary>
+    private void ReplayHeld(bool announce)
+    {
+        var held = _heldPositions.ToArray();
+        _heldPositions.Clear();
+        _replayingHeld = true;
+        try
+        {
+            using (Models.LyricRowNotifications.Defer(keep: !announce))
+                foreach (var p in held) UpdateActiveLine(p);
+        }
+        finally
+        {
+            _replayingHeld = false;
+        }
+    }
+
+    /// <summary>Test hook: how long the last catch-up took, ms (bound-row work included).</summary>
+    internal double LastCatchUpMsForTests;
 
     private bool WantsWordClock =>
         _hasSyncedLyrics
