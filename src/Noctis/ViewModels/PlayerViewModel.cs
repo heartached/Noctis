@@ -4753,7 +4753,13 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         if (!CanHandOffEarly(nextTrack.FilePath))
             return false;
 
-        if ((inStartGuard || !ownTick) && !_audioPlayer.IsNextStaged(_autoMixPreparedSnapshot?.PlayPath ?? nextTrack.FilePath))
+        // Only a staged successor makes the early advance a handoff. Unstaged (Exclusive Mode,
+        // where the player stages nothing; a prepare that failed or is still parsing) the advance
+        // opened the next file cold half a second before this one ended and cut that tail
+        // (engine harness 11-29: the last 443-459 ms of each such track never heard). The natural end
+        // (TrackEnded, or the natural-end fallback) advances instead; a prepare that lands late still
+        // hands off on a later tick.
+        if (!_audioPlayer.IsNextStaged(_autoMixPreparedSnapshot?.PlayPath ?? nextTrack.FilePath))
             return false;
 
         var validation = AutoMixPreparedTransitionValidator.Validate(
