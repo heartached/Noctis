@@ -172,10 +172,17 @@ public class Mp4MoovTests : IDisposable
     public void ReplayGainRead_DoesNotMaterialiseTheCover()
     {
         var path = TaggedCopy(Fixture("Silence/silence.m4a"), 8 << 20);
-        VlcAudioPlayer.ReadReplayGainTags(path); // warm up: JIT, the pool's first rental
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var rg = VlcAudioPlayer.ReadReplayGainTags(path);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        VlcAudioPlayer.ReadReplayGainTags(path); // warm up: JIT, the spare buffer's first rental
+        // The least of a few reads: test classes run in parallel, and another class's MP4 read
+        // can hold the spare buffers at the moment one of these reads asks for one.
+        var allocated = long.MaxValue;
+        (double? track, double? album) rg = default;
+        for (var i = 0; i < 5; i++)
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            rg = VlcAudioPlayer.ReadReplayGainTags(path);
+            allocated = Math.Min(allocated, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
         Assert.Equal(-7.84, rg.track);
         // The cover alone is 8 MB; TagLib's read allocated more than that per call.
         Assert.True(allocated < 256 * 1024, $"allocated {allocated} bytes");

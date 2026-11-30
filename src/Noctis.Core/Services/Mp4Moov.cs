@@ -14,7 +14,7 @@ namespace Noctis.Services;
 /// gapless trim parser and the chapter reader (a whole-moov byte[] each, 91 MB of large objects
 /// apiece in a 5-minute skip session) and the ReplayGain read through TagLib (182 MB). Large
 /// objects that short-lived triggered a background gen2 every ~25 s while playing (11-29 trace).
-/// Dispose hands the buffer back to a one-buffer spare slot (see <see cref="RentBuffer"/>).
+/// Dispose hands the buffer back to two spare slots (see <see cref="RentBuffer"/>).
 /// </summary>
 public sealed class Mp4Moov : IDisposable
 {
@@ -51,41 +51,56 @@ public sealed class Mp4Moov : IDisposable
         if (b != null) ReturnBuffer(b);
     }
 
-    /// <summary>Largest buffer the spare slot keeps (a moov past it is read and dropped).</summary>
+    /// <summary>Largest buffer a spare slot keeps (a moov past it is read and dropped).</summary>
     internal const int MaxSpareBytes = 32 << 20;
 
-    private static byte[]? s_spare;
+    // Two: the chapter reader runs alongside the play worker's trim and ReplayGain reads.
+    private static readonly byte[]?[] s_spares = new byte[]?[2];
 
     /// <summary>
-    /// One spare buffer, shared by the readers of every track start. Not ArrayPool.Shared: its
+    /// Two spare buffers, shared by the readers of every track start. Not ArrayPool.Shared: its
     /// arrays this large live in the returning thread's slot, and the readers run on whichever
     /// pool thread is free, so nearly every rental missed (measured: 196 MB allocated in a
     /// 5-minute session through it, 11-29) while the misses stayed parked in thread slots.
-    /// Sizes round up to whole MB so neighbouring covers share it.
+    /// Sizes round up to 4 MB steps so neighbouring covers share a buffer.
     /// </summary>
     internal static byte[] RentBuffer(int size)
     {
-        var spare = Interlocked.Exchange(ref s_spare, null);
-        if (spare != null && spare.Length >= size) return spare;
-        if (spare != null) ReturnBuffer(spare); // too small for this one: keep it for the next
-        var rounded = size <= int.MaxValue - (1 << 20) ? (size + (1 << 20) - 1) & ~((1 << 20) - 1) : size;
+        for (var i = 0; i < s_spares.Length; i++)
+        {
+            var spare = Interlocked.Exchange(ref s_spares[i], null);
+            if (spare == null) continue;
+            if (spare.Length >= size) return spare;
+            ReturnBuffer(spare); // too small for this one: keep it for the next
+            break;
+        }
+        const int Step = 4 << 20;
+        var rounded = size <= int.MaxValue - Step ? (size + Step - 1) / Step * Step : size;
         return new byte[rounded];
     }
 
     internal static void ReturnBuffer(byte[] buffer)
     {
         if (buffer.Length > MaxSpareBytes) return;
-        // Keep the larger of the two when another is already parked.
-        var parked = Interlocked.CompareExchange(ref s_spare, buffer, null);
-        if (parked != null && parked.Length < buffer.Length)
-            Interlocked.CompareExchange(ref s_spare, buffer, parked);
+        for (var i = 0; i < s_spares.Length; i++)
+            if (Interlocked.CompareExchange(ref s_spares[i], buffer, null) == null) return;
+        // Both taken: replace the smaller when this one is larger.
+        for (var i = 0; i < s_spares.Length; i++)
+        {
+            var parked = Volatile.Read(ref s_spares[i]);
+            if (parked != null && parked.Length < buffer.Length &&
+                Interlocked.CompareExchange(ref s_spares[i], buffer, parked) == parked) return;
+        }
     }
 
-    /// <summary>Drops the spare buffer (MemoryTrim, once nothing plays).</summary>
-    public static void ReleaseSpare() => Volatile.Write(ref s_spare, null);
+    /// <summary>Drops the spare buffers (MemoryTrim, once nothing plays).</summary>
+    public static void ReleaseSpare()
+    {
+        for (var i = 0; i < s_spares.Length; i++) Volatile.Write(ref s_spares[i], null);
+    }
 
-    /// <summary>Bytes held by the spare slot. For tests and diagnostics.</summary>
-    public static int SpareBytes => Volatile.Read(ref s_spare)?.Length ?? 0;
+    /// <summary>Bytes held by the spare slots. For tests and diagnostics.</summary>
+    public static int SpareBytes => s_spares.Sum(b => b?.Length ?? 0);
 
     /// <summary>
     /// The first top-level 'moov' of <paramref name="stream"/> (seekable), or null when the top
