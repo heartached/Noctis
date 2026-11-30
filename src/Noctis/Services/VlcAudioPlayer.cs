@@ -3611,7 +3611,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // paused stream — silence with a moving timeline.
                 _gaplessSink?.Resume();
                 Interlocked.Exchange(ref _pendingSeekMs, -1);
-                _positionTimer.Start();
+                StartPositionTimer();
                 DebugLogger.Info(DebugLogger.Category.Playback, "GaplessEngine.Spliced",
                     $"path={LogName(filePath)}, crossfadeMs={engineFadeMs}");
                 // Outgoing input already hit EOF (decode-ahead) — the deferred
@@ -3932,7 +3932,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // 6. Start position timer and fire initial duration update after brief delay
             // (paused restarts leave it stopped, exactly like Pause() does)
             if (!startPaused)
-                _positionTimer.Start();
+                StartPositionTimer();
 
             // The new output session opens at 100% — push the user level onto it
             // as soon as it appears so there's no full-volume blip on track start.
@@ -4129,7 +4129,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
             _transitionInFlight = false;
             _isPaused = false;
-            _positionTimer.Start();
+            StartPositionTimer();
 
             // Restore the user level on the session after the crossfade (the fade
             // drove the session volume up to full as the incoming track came in).
@@ -4299,7 +4299,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     _player.UnsetEqualizer();
             }
 
-            _positionTimer.Start();
+            StartPositionTimer();
             DebugLogger.Info(DebugLogger.Category.Playback, "Crossfade.SeqSwap", $"session={sessionId}, warmupMs={warmupMs}");
 
             // 4. Fade the incoming in via the OS session (from the audible floor for the
@@ -4449,7 +4449,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     _player.UnsetEqualizer();
             }
 
-            _positionTimer.Start();
+            StartPositionTimer();
             DebugLogger.Info(DebugLogger.Category.Playback, "Crossfade.OverlapSwap", $"session={sessionId}");
 
             // 4. Rise the incoming back to the full user level.
@@ -6087,7 +6087,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     var inputEnded = _player.State == VLCState.Ended;
                     if (inputEnded)
                         ArmEndGrace(CurrentSessionId);
-                    _positionTimer.Start();
+                    StartPositionTimer();
                     if (fade) FadeInAfterResume();
                     DebugLogger.Info(DebugLogger.Category.Playback, "Playback.Resume",
                         $"engine={_gaplessEngine}, fade={fade}, inputEnded={inputEnded}");
@@ -6562,7 +6562,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached.IgnoredSwapped", $"session={sessionId}");
             return;
         }
-        _positionTimer.Start();
+        StartPositionTimer();
     }
 
     // Arms the end grace for the current input (classic path; on the engine the position
@@ -6619,6 +6619,17 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     private int _positionTickActive;
     private long _lastPositionTickUtcTicks;
 
+    // Every (re)start after the timer was stopped on purpose: a track change, a seek or a
+    // pause stops it, and the first tick after it measured that whole stop as a stall. The
+    // field log's "PositionTimer.Stall | gapMs=260..700" right after nearly every track start
+    // was PlayInternal's own open (timer stopped from its start to after _player.Play), with
+    // VLC logging all through it — not a freeze, but it buried the real ones.
+    private void StartPositionTimer()
+    {
+        Interlocked.Exchange(ref _lastPositionTickUtcTicks, 0);
+        _positionTimer.Start();
+    }
+
     private void OnPositionTimerElapsed(object? sender, System.Timers.ElapsedEventArgs e)
     {
         if (_disposed) return;
@@ -6633,9 +6644,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // "buffer too late" with the 1000ms cushion exhausted): a tick-to-tick
         // gap far past the 100ms cadence means THIS process/system stalled too.
         // Next occurrence: gap line + VLC lines = system-wide freeze; VLC lines
-        // alone = native input (disk) stall. A pause clears the baseline (see Pause);
-        // gaps right after a seek are expected — ignore those when reading the log.
-        // One line per event.
+        // alone = native input (disk) stall. A pause and every restart after an
+        // intentional stop (track change, seek) clear the baseline (see
+        // StartPositionTimer). One line per event.
         var tickNowTicks = DateTime.UtcNow.Ticks;
         // A tick landing while paused (one already queued when Pause stopped the timer)
         // must not re-seed the baseline the pause just cleared.
@@ -6858,7 +6869,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     if (targetMs < 0)
                     {
                         if (sawUnappliedSeek && !_disposed && !_isPaused && _currentMedia != null)
-                            _positionTimer.Start();
+                            StartPositionTimer();
                         break;
                     }
 
@@ -6976,7 +6987,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     // It was stopped in Seek() to prevent concurrent _player.Time
                     // reads from the timer thread racing the write above.
                     if (!_isPaused)
-                        _positionTimer.Start();
+                        StartPositionTimer();
                     else
                         // When paused, VLC accepts seek but may not emit position updates.
                         PositionChanged?.Invoke(this, TimeSpan.FromMilliseconds(targetMs));

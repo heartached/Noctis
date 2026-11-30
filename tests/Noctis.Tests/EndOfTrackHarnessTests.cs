@@ -400,6 +400,33 @@ public class EndOfTrackHarnessTests : IDisposable
     }
 
     /// <summary>
+    /// The position timer's stall detector must not read its own intentional stop (a track
+    /// change, a seek) as a stall: the field log had one after nearly every track start.
+    /// </summary>
+    [Fact]
+    public void TimerRestartAfterIntentionalStop_IsNoStall()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var a = DcWav("a.wav", 6, 8000);
+        var b = DcWav("b.wav", 6, -8000);
+        using var player = NewPlayer();
+        long heard = 0;
+        player.PositionChanged += (_, p) => Interlocked.Exchange(ref heard, (long)p.TotalMilliseconds);
+        player.Play(a);
+        var sw = Stopwatch.StartNew();
+        while (Interlocked.Read(ref heard) < 1000 && sw.ElapsedMilliseconds < 10000) Thread.Sleep(10);
+        // A slow open, as with a large FLAC on a cold disk: the timer stays stopped through it.
+        var timer = (System.Timers.Timer)typeof(VlcAudioPlayer).GetField("_positionTimer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(player)!;
+        timer.Stop();
+        Thread.Sleep(700);
+        player.Play(b);
+        Thread.Sleep(1500);
+        player.Stop();
+        DumpTimeline("timer restart");
+        Assert.Equal(0, LogCount("PositionTimer.Stall"));
+    }
+
+    /// <summary>
     /// Where an in-place seek lands: the counter file tells the index of every rendered frame,
     /// so the first frame after the seek junction says how far past the target audio resumed.
     /// </summary>
