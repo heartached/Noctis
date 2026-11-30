@@ -32,7 +32,8 @@ namespace Noctis.Helpers;
 /// (opens the sheet on that tab), close, glass:on|off, theme:NAME, play (silent: volume 0 and
 /// muted first; NOCTIS_SCROLL_BENCH_TRACK names the file), pause, cycles:N, wheel:posted|routed,
 /// gpusync:on|off (the closing op waits for the GPU, so the draw time includes its work),
-/// warmlog / warmdump:NAME (Settings page warm-up slices), scroll:LABEL, quit.
+/// warmlog / warmdump:NAME (Settings page warm-up slices), scroll:LABEL, idle:LABEL[@MS] (CPU,
+/// private bytes, allocations and retakes while nobody touches the app), quit.
 /// </summary>
 internal static class ScrollBench
 {
@@ -148,6 +149,31 @@ internal static class ScrollBench
                     case "scroll":
                         var line = await ScrollRunAsync(window, vm, brackets, arg);
                         output.WriteLine(line);
+                        break;
+                    case "behind":
+                    case "themelat":
+                    {
+                        // With the sheet open: change what is under it (navigate the page, or switch the
+                        // theme) and time how long until the stand-in shows a new frame.
+                        var scrim = window.FindControl<Noctis.Controls.BlurredBackdrop>("SettingsScrim");
+                        var before = scrim?.RetakeCount ?? 0;
+                        var t0 = Stopwatch.GetTimestamp();
+                        if (verb == "behind") vm?.NavigateCommand.Execute(arg);
+                        else if (vm is not null)
+                        {
+                            if (arg == "Ink") vm.Settings.SetInkThemeCommand.Execute(null);
+                            else if (arg == "Dark") vm.Settings.SetDarkThemeCommand.Execute(null);
+                            else vm.Settings.SetGrayThemeCommand.Execute(null);
+                        }
+                        while ((scrim?.RetakeCount ?? before + 1) == before && Stopwatch.GetElapsedTime(t0).TotalMilliseconds < 3000)
+                            await Task.Delay(5);
+                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                            $"{verb},{arg},retake_after_ms={Stopwatch.GetElapsedTime(t0).TotalMilliseconds:0},retaken={(scrim?.RetakeCount ?? 0) > before}"));
+                        await Task.Delay(1500);
+                        break;
+                    }
+                    case "idle":
+                        output.WriteLine(await IdleRunAsync(window, vm, arg));
                         break;
                     case "quit":
                         if (vm?.Player.IsPlaying == true) vm.Player.PlayPauseCommand.Execute(null);
@@ -283,6 +309,40 @@ internal static class ScrollBench
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool PostMessageW(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+    /// <summary>idle:LABEL[@MS] — nobody touches the app for MS (default 12000): process CPU, private
+    /// bytes (sampled every 500 ms), managed bytes allocated, collections and stand-in retakes.</summary>
+    private static async Task<string> IdleRunAsync(Window window, MainWindowViewModel? vm, string arg)
+    {
+        var at = arg.IndexOf('@');
+        var label = at < 0 ? arg : arg[..at];
+        var ms = at < 0 ? 12000 : int.Parse(arg[(at + 1)..], CultureInfo.InvariantCulture);
+        var scrim = window.FindControl<Noctis.Controls.BlurredBackdrop>("SettingsScrim");
+        using var proc = Process.GetCurrentProcess();
+        var retakes = scrim?.RetakeCount ?? 0;
+        var gc0 = GC.CollectionCount(0); var gc1 = GC.CollectionCount(1); var gc2 = GC.CollectionCount(2);
+        var alloc = GC.GetTotalAllocatedBytes(precise: false);
+        proc.Refresh();
+        var cpu = proc.TotalProcessorTime;
+        var privStart = proc.PrivateMemorySize64;
+        var privMax = privStart;
+        var sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < ms)
+        {
+            await Task.Delay(500);
+            proc.Refresh();
+            privMax = Math.Max(privMax, proc.PrivateMemorySize64);
+        }
+        proc.Refresh();
+        var cpuPct = (proc.TotalProcessorTime - cpu).TotalMilliseconds / sw.Elapsed.TotalMilliseconds * 100;
+        var n = (scrim?.RetakeCount ?? 0) - retakes;
+        var allocMb = (GC.GetTotalAllocatedBytes(precise: false) - alloc) / 1048576.0;
+        var glass = vm?.Settings.LiquidGlassEnabled == true ? "on" : "off";
+        var playing = vm?.Player.IsPlaying == true ? "yes" : "no";
+        return string.Create(CultureInfo.InvariantCulture,
+            $"idle,{label},{glass},{playing},cpu_pct={cpuPct:0.0},priv_start_mb={privStart / 1048576.0:0},priv_end_mb={proc.PrivateMemorySize64 / 1048576.0:0},priv_max_mb={privMax / 1048576.0:0},"
+            + $"alloc_mb={allocMb:0.0},gc={GC.CollectionCount(0) - gc0}/{GC.CollectionCount(1) - gc1}/{GC.CollectionCount(2) - gc2},retakes={n},alloc_per_retake_kb={(n > 0 ? allocMb * 1024 / n : 0):0}");
+    }
 
     private static void RaiseNotch(Window window, ScrollViewer sv, IPointer pointer, int direction)
     {

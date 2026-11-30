@@ -282,6 +282,75 @@ public class BlurredBackdropStandInTests : IDisposable
         finally { Close(s.Scrim); s.Win.Close(); }
     }
 
+    /// <summary>
+    /// Owner 11-29 (Settings open with a song playing: 20-44 % of a core and hundreds of MB, as long
+    /// as the sheet stays open): the island's seek bar below the card repainted a ~34x9 px sliver
+    /// about ten times a second and each one was a full retake. A change that small behind the
+    /// sheet is retaken about once a second; a big one still at once.
+    /// </summary>
+    [AvaloniaFact]
+    public void ASmallChangeBehind_IsRetaken_AboutOnceASecond()
+    {
+        if (!HeadlessTestApp.RealRendering)
+            Assert.Skip("the change probe reads the frame's dirty rect: needs real Skia rendering (NOCTIS_TEST_SKIA=1)");
+        var s = Build();
+        try
+        {
+            var tick = new TranslateTransform();
+            s.Layer.Children.Add(new Border
+            {
+                Width = 6, Height = 4, Background = Brushes.White, RenderTransform = tick,
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(300, 520, 0, 0), // below the sheet (150..450)
+            });
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            PumpUntil(() => false, (int)BlurredBackdrop.TrailingRetakeDelay.TotalMilliseconds + 300);
+            var before = s.Scrim.RetakeCount;
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < 2500)
+            {
+                tick.X = (tick.X + 1) % 20;
+                PumpUntil(() => false, 30);
+            }
+            // ~80 small changes in 2.5 s: one retake a second (plus one in flight at the start).
+            Assert.InRange(s.Scrim.RetakeCount - before, 1, 4);
+
+            // A big change meanwhile (the lyric line, wide of the sheet) is retaken at once.
+            PumpUntil(() => false, 200);
+            var beforeBig = s.Scrim.RetakeCount;
+            s.Lyric.X += 40;
+            Assert.True(PumpUntil(() => s.Scrim.RetakeCount > beforeBig, 300), "a big change waited for the small-change interval");
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
+    /// <summary>The rule itself: what counts as small, and the union of the sheet's own repaint with
+    /// a small change seen before it (one dirty rect a frame).</summary>
+    [AvaloniaFact]
+    public void ChangeProbe_SmallAndBigChanges()
+    {
+        var probe = new ChangeProbe(_ => { }) { SmallArea = 1000 };
+        var hole = new SkiaSharp.SKRect(100, 100, 500, 400);
+        var t = Stopwatch.GetTimestamp();
+        // A seek-bar sliver just below the sheet: small, and it is remembered.
+        Assert.True(probe.IsSmall(new SkiaSharp.SKRect(200, 398, 240, 407), hole, t));
+        // A hover on the sheet repainted in the same frame: the bounds span the gap, still small.
+        Assert.True(probe.IsSmall(new SkiaSharp.SKRect(150, 200, 480, 407), hole, t));
+        // The page behind changing beside the sheet: big.
+        Assert.False(probe.IsSmall(new SkiaSharp.SKRect(0, 150, 300, 200), hole, t));
+        // A wide strip crossing the sheet (a visualizer behind it): big.
+        Assert.False(probe.IsSmall(new SkiaSharp.SKRect(20, 300, 580, 313), hole, t));
+        // Without a hole (a see-through sheet) only the area counts.
+        Assert.True(probe.IsSmall(new SkiaSharp.SKRect(10, 10, 30, 30), SkiaSharp.SKRect.Empty, t));
+        Assert.False(probe.IsSmall(new SkiaSharp.SKRect(10, 10, 60, 60), SkiaSharp.SKRect.Empty, t));
+        // Once the small change has not been seen for a while, the sheet + gap union is big again.
+        var later = t + (long)((ChangeProbe.AmbientZoneLife.TotalSeconds + 1) * Stopwatch.Frequency);
+        Assert.False(probe.IsSmall(new SkiaSharp.SKRect(150, 200, 480, 460), hole, later));
+        // No size known yet: every change is big.
+        Assert.False(new ChangeProbe(_ => { }).IsSmall(new SkiaSharp.SKRect(0, 0, 1, 1), SkiaSharp.SKRect.Empty, t));
+    }
+
     [AvaloniaFact]
     public void ANewBlurStrength_IsRetaken_InPlace()
     {
