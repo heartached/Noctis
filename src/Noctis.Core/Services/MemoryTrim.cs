@@ -46,6 +46,8 @@ public static class MemoryTrim
     private static string _reason = "";
     private static bool _playing;
     private static int _lowLatencyHolds; // background collections in flight (see BackgroundCollect)
+    // Low latency kept after playback stops until the idle trim has run (see SetAudioPlaying).
+    private static bool _holdAfterStop;
     private static bool _deferred;       // a working-set trim is owed (desktop)
     private static GCLatencyMode _restoreMode = GCLatencyMode.Interactive;
     private static bool? _appInBackground; // null: the host does not report it (server, phone)
@@ -91,6 +93,8 @@ public static class MemoryTrim
         {
             _appInBackground = null;
             _deferred = false;
+            _holdAfterStop = false;
+            ApplyLatencyModeLocked();
         }
     }
 
@@ -136,7 +140,8 @@ public static class MemoryTrim
     /// gave a 281-309 ms blocking compacting gen2 in Interactive and none in
     /// SustainedLowLatency, the heap ending at the same 270 MB. Low system memory still gets
     /// full blocking collections from the runtime. When playback stops the previous mode
-    /// comes back, and a working-set trim owed while playing is asked for.
+    /// comes back (on the desktop once the idle trim a minute later has run, see
+    /// <see cref="CompactWhenSilent"/>), and the idle trim is asked for.
     /// </summary>
     public static void SetAudioPlaying(bool playing)
     {
@@ -145,13 +150,23 @@ public static class MemoryTrim
         {
             if (_playing == playing) return;
             _playing = playing;
-            ApplyLatencyModeLocked();
             if (!playing)
             {
                 _idleSince = Now();
                 runDeferred = _deferred;
                 _compactedThisIdle = false;
+                // On the desktop the mode stays low latency until the idle trim a minute on: back
+                // in Interactive, the runtime compacted the fragmented heap on its own right after
+                // a pause (blocking gen2 of 207 ms on a 172 MB heap, 2 s after Pause, 11-29), the
+                // moment a quick resume is most likely. The idle compaction does that work once,
+                // at a known time, and puts the mode back.
+                _holdAfterStop = _appInBackground is not null;
             }
+            else
+            {
+                _holdAfterStop = false;
+            }
+            ApplyLatencyModeLocked();
         }
         // Not right away: the working-set trim and the compacting collection need playback idle
         // for LongIdle, and are checked again when it fires. Quiet on top so the timer never
@@ -169,7 +184,7 @@ public static class MemoryTrim
         try
         {
             var current = GCSettings.LatencyMode;
-            if (_playing || _lowLatencyHolds > 0)
+            if (_playing || _lowLatencyHolds > 0 || _holdAfterStop)
             {
                 if (current == GCLatencyMode.SustainedLowLatency) return;
                 _restoreMode = current;
@@ -228,11 +243,21 @@ public static class MemoryTrim
             {
                 custom(trimWorkingSet);
                 if (Compactor != null) CompactWhenSilent();
+                ReleaseHoldIfIdle();
                 return;
             }
             var before = GC.GetTotalMemory(false);
             string line;
-            if (ShouldCollect(before))
+            bool playingNow;
+            lock (Gate) playingNow = AudioPlaying;
+            if (playingNow)
+            {
+                // Not while music plays: the runtime runs its own background gen2s, and a
+                // requested one still came out blocking now and then (49 ms gen2 on an 88 MB heap
+                // during playback, 11-29). The trim is asked for again when playback stops.
+                line = $"trim after {_reason}: managed {before / 1048576} MB, deferred while playing";
+            }
+            else if (ShouldCollect(before))
             {
                 var collected = BackgroundCollect(TimeSpan.FromSeconds(5));
                 var after = GC.GetTotalMemory(false);
@@ -246,6 +271,7 @@ public static class MemoryTrim
             // Before the working-set trim, so the pages it frees are among those handed back.
             if (ShouldCollect(GC.GetTotalMemory(false)) && CompactWhenSilent() is { } compacted)
                 line += "; " + compacted;
+            ReleaseHoldIfIdle();
             if (trimWorkingSet && OperatingSystem.IsWindows())
             {
                 // Checked again: the collection took a moment, and a resume may have come in.
@@ -283,6 +309,23 @@ public static class MemoryTrim
     /// skips it. A Play pressed during the collection only starts that much later; no audio is
     /// due yet. Returns the log line, or null when it did not run.
     /// </summary>
+    // The idle trim has run with playback idle for LongIdle: the mode goes back to what it was.
+    private static void ReleaseHoldIfIdle()
+    {
+        lock (Gate)
+        {
+            if (!_holdAfterStop || AudioPlaying || Now() - _idleSince < LongIdle.TotalMilliseconds) return;
+            _holdAfterStop = false;
+            ApplyLatencyModeLocked();
+        }
+    }
+
+    /// <summary>Test seam: whether the low-latency mode is still held after a stop.</summary>
+    internal static bool HoldingAfterStop
+    {
+        get { lock (Gate) return _holdAfterStop; }
+    }
+
     internal static string? CompactWhenSilent()
     {
         BeforeCompactCheck?.Invoke();
@@ -290,6 +333,8 @@ public static class MemoryTrim
         {
             if (_compactedThisIdle || !MayCompact(AudioPlaying, _appInBackground, Now() - _idleSince, LongIdle)) return null;
             _compactedThisIdle = true;
+            _holdAfterStop = false;
+            ApplyLatencyModeLocked();
             if (Compactor is { } custom)
             {
                 custom();
@@ -315,8 +360,12 @@ public static class MemoryTrim
     /// in SustainedLowLatency 0 of 42 did (36 lone, 6 overlapping a running background GC),
     /// worst pause 11.2 ms. Returns whether the collection was seen to finish.
     /// </summary>
+    /// <summary>Background collections this class asked for. For tests.</summary>
+    internal static int RequestedCollections;
+
     internal static bool BackgroundCollect(TimeSpan timeout)
     {
+        Interlocked.Increment(ref RequestedCollections);
         lock (Gate)
         {
             _lowLatencyHolds++;

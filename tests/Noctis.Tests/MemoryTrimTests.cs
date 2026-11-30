@@ -141,6 +141,84 @@ public class MemoryTrimTests
     }
 
     [Fact]
+    public async Task Desktop_TheModeStaysLowLatencyAfterAPause_UntilTheIdleTrim()
+    {
+        // 11-29: back in Interactive right after Pause, the runtime compacted the fragmented heap
+        // on its own (blocking gen2 of 207 ms, 2 s after Pause). The mode is held until the idle
+        // trim a minute later, which compacts once and puts it back.
+        var quiet = MemoryTrim.Quiet;
+        var longIdle = MemoryTrim.LongIdle;
+        var now = MemoryTrim.Now;
+        var original = System.Runtime.GCSettings.LatencyMode;
+        long clock = 1_000_000;
+        var trims = 0;
+        MemoryTrim.Collector = _ => Interlocked.Increment(ref trims);
+        MemoryTrim.Compactor = () => { };
+        MemoryTrim.Now = () => Volatile.Read(ref clock);
+        MemoryTrim.Quiet = TimeSpan.FromMilliseconds(50);
+        try
+        {
+            MemoryTrim.ForgetAppState();
+            System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Interactive;
+            MemoryTrim.LongIdle = TimeSpan.FromSeconds(60);
+            MemoryTrim.SetAppInBackground(false);
+            MemoryTrim.SetAudioPlaying(true);
+            MemoryTrim.SetAudioPlaying(false);
+            Assert.Equal(System.Runtime.GCLatencyMode.SustainedLowLatency, System.Runtime.GCSettings.LatencyMode);
+            Assert.True(MemoryTrim.HoldingAfterStop);
+
+            Interlocked.Add(ref clock, 30_000);
+            MemoryTrim.RequestAfterIdle("paused 30 s");
+            await WaitUntil(() => Volatile.Read(ref trims) == 1);
+            Assert.Equal(System.Runtime.GCLatencyMode.SustainedLowLatency, System.Runtime.GCSettings.LatencyMode);
+
+            Interlocked.Add(ref clock, 30_000);
+            MemoryTrim.RequestAfterIdle("paused a minute");
+            await WaitUntil(() => Volatile.Read(ref trims) == 2);
+            await WaitUntil(() => !MemoryTrim.HoldingAfterStop);
+            Assert.Equal(System.Runtime.GCLatencyMode.Interactive, System.Runtime.GCSettings.LatencyMode);
+        }
+        finally
+        {
+            MemoryTrim.SetAudioPlaying(false);
+            MemoryTrim.ForgetAppState();
+            MemoryTrim.Collector = null;
+            MemoryTrim.Compactor = null;
+            MemoryTrim.Now = now;
+            MemoryTrim.Quiet = quiet;
+            MemoryTrim.LongIdle = longIdle;
+            System.Runtime.GCSettings.LatencyMode = original;
+        }
+    }
+
+    [Fact]
+    public async Task WhileMusicPlays_TheTrimAsksForNoCollection()
+    {
+        // 11-29: a requested background gen2 came out blocking (49 ms, 88 MB heap) during playback.
+        var quiet = MemoryTrim.Quiet;
+        var isPlaying = MemoryTrim.IsAudioPlaying;
+        var original = System.Runtime.GCSettings.LatencyMode;
+        var keep = new byte[80][];
+        for (var i = 0; i < keep.Length; i++) keep[i] = new byte[1 << 20]; // past MinHeapToCollect
+        MemoryTrim.Quiet = TimeSpan.FromMilliseconds(50);
+        MemoryTrim.IsAudioPlaying = () => true;
+        try
+        {
+            var before = Volatile.Read(ref MemoryTrim.RequestedCollections);
+            MemoryTrim.RequestAfterIdle("while playing");
+            await Task.Delay(400);
+            Assert.Equal(before, Volatile.Read(ref MemoryTrim.RequestedCollections));
+        }
+        finally
+        {
+            MemoryTrim.IsAudioPlaying = isPlaying;
+            MemoryTrim.Quiet = quiet;
+            System.Runtime.GCSettings.LatencyMode = original;
+            GC.KeepAlive(keep);
+        }
+    }
+
+    [Fact]
     public async Task Desktop_AResumeDuringTheBackgroundCollection_SkipsTheCompaction()
     {
         // The race: the decision is made when the quiet period ends, the background collection
