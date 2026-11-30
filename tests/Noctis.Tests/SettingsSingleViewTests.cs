@@ -59,6 +59,39 @@ public class SettingsSingleViewTests
     }
 
     [AvaloniaFact]
+    public void PalettesGoToSettings_OpensTheSheet()
+    {
+        var vm = BuildShell();
+        try
+        {
+            Navigate(vm, "songs");
+            var page = vm.CurrentView;
+            var palette = new CommandPaletteViewModel(vm, App.Services!.GetRequiredService<ILibraryService>());
+            var items = (List<PaletteItem>)typeof(CommandPaletteViewModel)
+                .GetField("_staticItems", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(palette)!;
+            var title = Noctis.Localization.Loc.T("Palette.GoTo", Noctis.Localization.Loc.T("Nav.Settings"));
+            var goToSettings = Assert.Single(items, i => i.Title == title);
+
+            palette.ExecuteItemCommand.Execute(goToSettings);
+            palette.RunChosen();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(vm.IsSettingsModalOpen);
+            Assert.Same(page, vm.CurrentView);
+
+            // Again while the sheet is up: still the sheet, never a page holding the sheet's view.
+            Navigate(vm, "settings");
+            Assert.True(vm.IsSettingsModalOpen);
+            Assert.Same(page, vm.CurrentView);
+        }
+        finally
+        {
+            (App.Services as IDisposable)?.Dispose();
+            App.Services = null;
+        }
+    }
+
+    [AvaloniaFact]
     public void TheSheet_TakesTheViewBuiltAhead_WhenItIsFree()
     {
         var prebuilt = new SettingsView();

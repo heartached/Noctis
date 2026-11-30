@@ -79,6 +79,73 @@ public class RetainedMemoryGuardTests
         Assert.True(tooLarge.Count == 0, "decoded at full size per element: " + string.Join("; ", tooLarge));
     }
 
+    /// <summary>Largest Windows display scale the icons must stay sharp at (4K at 300 %).</summary>
+    internal const double MaxDisplayScale = 3.0;
+
+    /// <summary>
+    /// The other side of <see cref="ImagesNamedInXaml_AreIconSized"/>: an image with a known box
+    /// (its own Width/Height, or its parent's) has the pixels it is drawn with at the largest
+    /// Interface Size on a 300 % display, so the small copies never turn soft on a 4K screen.
+    /// </summary>
+    [Fact]
+    public void ImagesNamedInXaml_HaveThePixelsOfTheirLargestDrawnSize()
+    {
+        var root = FindRepoRoot();
+        var factor = Noctis.Models.AppSettings.UiScaleChoices.Max() / 100.0 * MaxDisplayScale;
+        var soft = new List<string>();
+        var checkedAny = false;
+        foreach (var file in DesktopXamlFiles(root))
+        {
+            var doc = XDocument.Load(file);
+            foreach (var image in doc.Descendants().Where(e => e.Name.LocalName == "Image"))
+            {
+                var source = (string?)image.Attribute("Source");
+                var m = source is null ? null : Regex.Match(source, @"^avares://(?<assembly>Noctis(?:\.UI)?)/(?<path>.+\.png)$", RegexOptions.IgnoreCase);
+                if (m is null || !m.Success) continue;
+                static double? Size(XElement? e, string name) =>
+                    double.TryParse((string?)e?.Attribute(name), System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null;
+                var boxW = Size(image, "Width") ?? Size(image.Parent, "Width");
+                var boxH = Size(image, "Height") ?? Size(image.Parent, "Height");
+                if (boxW is null || boxH is null) continue;
+                var png = Path.Combine(root, "src", m.Groups["assembly"].Value,
+                    Uri.UnescapeDataString(m.Groups["path"].Value).Replace('/', Path.DirectorySeparatorChar));
+                var (w, h) = PngSize(png);
+                // Stretch="Uniform" (the default): the image fills the box on its tighter side.
+                var drawn = Math.Min(boxW.Value / w, boxH.Value / h);
+                var needW = w * drawn * factor;
+                var needH = h * drawn * factor;
+                checkedAny = true;
+                if (w + 0.5 < needW || h + 0.5 < needH)
+                    soft.Add($"{Path.GetFileName(file)}: {m.Groups["path"].Value} is {w}x{h}, drawn up to {needW:F0}x{needH:F0}");
+            }
+        }
+        Assert.True(checkedAny, "no sized XAML image found: the scan is broken");
+        Assert.True(soft.Count == 0, "soft at the largest scale: " + string.Join("; ", soft));
+    }
+
+    /// <summary>The fade style lives in the About page's styles: every control that carries
+    /// the class must be inside that page, or it would lose its fade.</summary>
+    [Fact]
+    public void UpdateFade_IsOnlyUsedInsideTheAboutPage()
+    {
+        var root = FindRepoRoot();
+        var users = new List<string>();
+        foreach (var file in DesktopXamlFiles(root))
+        {
+            var doc = XDocument.Load(file);
+            foreach (var e in doc.Descendants())
+            {
+                var classes = ((string?)e.Attribute("Classes") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (!classes.Contains("update-fade")) continue;
+                var inAbout = e.Ancestors().Any(a => (string?)a.Attributes().FirstOrDefault(x => x.Name.LocalName == "Name")?.Value == "AboutTabPanel");
+                users.Add($"{Path.GetFileName(file)}:{e.Name.LocalName}:{(inAbout ? "about" : "OUTSIDE")}");
+            }
+        }
+        Assert.NotEmpty(users);
+        Assert.DoesNotContain(users, u => u.EndsWith(":OUTSIDE", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void AnimatedStylesMatchingEveryControl_AreNotInAViewsOwnStyles()
     {
