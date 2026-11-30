@@ -177,8 +177,10 @@ public class BlurredBackdropStandInTests : IDisposable
             }
             var during = s.Scrim.RetakeCount;
             Assert.InRange(during, 4, 34);
-            // It stops: one trailing retake at most, then nothing.
-            PumpUntil(() => false, (int)BlurredBackdrop.TrailingRetakeDelay.TotalMilliseconds + 300);
+            // It stops: one trailing retake at most, then nothing. The line's last steps can leave
+            // only a sliver of it beside the sheet, a small change, whose retake comes up to
+            // AmbientRetakeInterval after the last one (measured: x 176..198 of a 160 px line).
+            PumpUntil(() => false, (int)(BlurredBackdrop.TrailingRetakeDelay + BlurredBackdrop.AmbientRetakeInterval).TotalMilliseconds + 300);
             var settled = s.Scrim.RetakeCount;
             Assert.InRange(settled - during, 0, 4); // the one in flight, the trailing one (headless: and a scroll bar fading)
             PumpUntil(() => false, 500);

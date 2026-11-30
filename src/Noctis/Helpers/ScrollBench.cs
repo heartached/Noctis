@@ -172,8 +172,11 @@ internal static class ScrollBench
                         await Task.Delay(1500);
                         break;
                     }
+                    case "lyricmotion":
+                        output.WriteLine(await LyricMotionAsync(window, arg));
+                        break;
                     case "idle":
-                        output.WriteLine(await IdleRunAsync(window, vm, arg));
+                        output.WriteLine(await IdleRunAsync(window, vm, brackets, arg));
                         break;
                     case "quit":
                         if (vm?.Player.IsPlaying == true) vm.Player.PlayPauseCommand.Execute(null);
@@ -312,7 +315,7 @@ internal static class ScrollBench
 
     /// <summary>idle:LABEL[@MS] — nobody touches the app for MS (default 12000): process CPU, private
     /// bytes (sampled every 500 ms), managed bytes allocated, collections and stand-in retakes.</summary>
-    private static async Task<string> IdleRunAsync(Window window, MainWindowViewModel? vm, string arg)
+    private static async Task<string> IdleRunAsync(Window window, MainWindowViewModel? vm, Bracket brackets, string arg)
     {
         var at = arg.IndexOf('@');
         var label = at < 0 ? arg : arg[..at];
@@ -326,6 +329,7 @@ internal static class ScrollBench
         var cpu = proc.TotalProcessorTime;
         var privStart = proc.PrivateMemorySize64;
         var privMax = privStart;
+        brackets.Begin();
         var sw = Stopwatch.StartNew();
         while (sw.ElapsedMilliseconds < ms)
         {
@@ -333,15 +337,89 @@ internal static class ScrollBench
             proc.Refresh();
             privMax = Math.Max(privMax, proc.PrivateMemorySize64);
         }
+        var frames = brackets.End();
         proc.Refresh();
         var cpuPct = (proc.TotalProcessorTime - cpu).TotalMilliseconds / sw.Elapsed.TotalMilliseconds * 100;
+        // Render-thread frames drawn meanwhile and the device pixels they repainted.
+        double dirtyPx = 0;
+        foreach (var f in frames) dirtyPx += (double)f.Clip.Width * f.Clip.Height;
+        if (RawDir is { } rawDir)
+        {
+            try
+            {
+                using var raw = new StreamWriter(Path.Combine(rawDir, $"raw-idle-{label}.csv"), false, Encoding.UTF8);
+                raw.WriteLine("t_ms,draw_ms,clip");
+                var t0 = frames.Count > 0 ? frames[0].Start : 0;
+                foreach (var f in frames)
+                    raw.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                        $"{(f.Start - t0) * 1000.0 / Stopwatch.Frequency:0.0},{Stopwatch.GetElapsedTime(f.Start, f.End).TotalMilliseconds:0.000},{f.Clip.Left} {f.Clip.Top} {f.Clip.Right} {f.Clip.Bottom}"));
+            }
+            catch (IOException) { }
+        }
         var n = (scrim?.RetakeCount ?? 0) - retakes;
         var allocMb = (GC.GetTotalAllocatedBytes(precise: false) - alloc) / 1048576.0;
         var glass = vm?.Settings.LiquidGlassEnabled == true ? "on" : "off";
         var playing = vm?.Player.IsPlaying == true ? "yes" : "no";
         return string.Create(CultureInfo.InvariantCulture,
             $"idle,{label},{glass},{playing},cpu_pct={cpuPct:0.0},priv_start_mb={privStart / 1048576.0:0},priv_end_mb={proc.PrivateMemorySize64 / 1048576.0:0},priv_max_mb={privMax / 1048576.0:0},"
-            + $"alloc_mb={allocMb:0.0},gc={GC.CollectionCount(0) - gc0}/{GC.CollectionCount(1) - gc1}/{GC.CollectionCount(2) - gc2},retakes={n},alloc_per_retake_kb={(n > 0 ? allocMb * 1024 / n : 0):0}");
+            + $"alloc_mb={allocMb:0.0},gc={GC.CollectionCount(0) - gc0}/{GC.CollectionCount(1) - gc1}/{GC.CollectionCount(2) - gc2},retakes={n},alloc_per_retake_kb={(n > 0 ? allocMb * 1024 / n : 0):0},"
+            + $"rt_frames_per_s={frames.Count / sw.Elapsed.TotalSeconds:0.0},dirty_mpx_per_s={dirtyPx / 1e6 / sw.Elapsed.TotalSeconds:0.00}");
+    }
+
+    /// <summary>
+    /// lyricmotion:LABEL[@MS] — how far the lyric lines move between stand-in frames: samples the
+    /// lyrics scroller's offset every UI frame, and for each candidate retake rate the largest step
+    /// a frame at that rate would show, in device px and in stand-in px (the stand-in renders at
+    /// StandInPixelsPerSigma px per blur sigma, so a step under one stand-in px cannot show).
+    /// </summary>
+    private static async Task<string> LyricMotionAsync(Window window, string arg)
+    {
+        var at = arg.IndexOf('@');
+        var label = at < 0 ? arg : arg[..at];
+        var ms = at < 0 ? 12000 : int.Parse(arg[(at + 1)..], CultureInfo.InvariantCulture);
+        var sv = window.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(v => v.Name == "LyricsScrollViewer");
+        if (sv is null) return $"lyricmotion,{label},no-scroller";
+        var scale = window.RenderScaling;
+        var sigma = (0.288675 * Noctis.Controls.BlurredBackdrop.LiveRadiusFor(Noctis.Controls.BackdropSnapshot.BlurRadius) + 0.5) * scale;
+        var fraction = Math.Clamp(Noctis.Controls.BlurredBackdrop.StandInPixelsPerSigma / sigma, Noctis.Controls.BlurredBackdrop.MinStandInScale, 1);
+        var standInPx = 1 / fraction; // device px per stand-in px
+        var samples = new List<(long T, double Y)>(4096);
+        var running = true;
+        void OnFrame(TimeSpan _)
+        {
+            samples.Add((Stopwatch.GetTimestamp(), sv.Offset.Y * scale));
+            if (running) window.RequestAnimationFrame(OnFrame);
+        }
+        window.RequestAnimationFrame(OnFrame);
+        await Task.Delay(ms);
+        running = false;
+        var sb = new StringBuilder(string.Create(CultureInfo.InvariantCulture,
+            $"lyricmotion,{label},sigma_dev={sigma:0.0},standin_px={standInPx:0.00}"));
+        double maxSpeed = 0;
+        for (var i = 1; i < samples.Count; i++)
+        {
+            var dt = Stopwatch.GetElapsedTime(samples[i - 1].T, samples[i].T).TotalSeconds;
+            if (dt > 0) maxSpeed = Math.Max(maxSpeed, Math.Abs(samples[i].Y - samples[i - 1].Y) / dt);
+        }
+        sb.Append(string.Create(CultureInfo.InvariantCulture, $",max_speed_dev_px_s={maxSpeed:0}"));
+        foreach (var rate in new[] { 30, 20, 15, 10, 5, 2, 1 })
+        {
+            // Step a stand-in frame at this rate shows: the offset change across each 1/rate window.
+            var window_ = (long)(Stopwatch.Frequency / (double)rate);
+            double maxStep = 0;
+            int steps = 0, visible = 0;
+            var j = 0;
+            for (var i = 0; i < samples.Count; i++)
+            {
+                while (j < samples.Count && samples[j].T - samples[i].T < window_) j++;
+                if (j >= samples.Count) break;
+                var step = Math.Abs(samples[j].Y - samples[i].Y);
+                if (step > 0.01) { steps++; if (step >= standInPx) visible++; }
+                maxStep = Math.Max(maxStep, step);
+            }
+            sb.Append(string.Create(CultureInfo.InvariantCulture, $",r{rate}_max_step_dev={maxStep:0.0}/standin={maxStep / standInPx:0.0}/visible_pct={(steps > 0 ? 100.0 * visible / steps : 0):0}"));
+        }
+        return sb.ToString();
     }
 
     private static void RaiseNotch(Window window, ScrollViewer sv, IPointer pointer, int direction)
