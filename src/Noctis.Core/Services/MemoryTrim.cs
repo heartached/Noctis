@@ -106,6 +106,27 @@ public static class MemoryTrim
         !playing && appInBackground == true && idleMs >= longIdle.TotalMilliseconds;
 
     /// <summary>
+    /// Whether the one compacting collection of an idle stretch may run: nothing playing and
+    /// playback stopped or paused for <paramref name="longIdle"/>, so no track tail can still be
+    /// sounding. Unlike the working-set trim the window may be on screen: a paused, visible app
+    /// is the usual state after a listening session, and nothing else gives back the heap that
+    /// SustainedLowLatency let fragment while music played (see <see cref="CompactWhenSilent"/>).
+    /// Desktop only (hosts that report their windows): the server and the phone never ask.
+    /// Pure; internal for tests.
+    /// </summary>
+    internal static bool MayCompact(bool playing, bool? appInBackground, long idleMs, TimeSpan longIdle) =>
+        !playing && appInBackground is not null && idleMs >= longIdle.TotalMilliseconds;
+
+    /// <summary>Test seam: replaces the blocking compacting collection.</summary>
+    internal static Action? Compactor { get; set; }
+
+    /// <summary>Test seam: runs right before the final playing check of <see cref="CompactWhenSilent"/>
+    /// (a resume landing while the background collection ran).</summary>
+    internal static Action? BeforeCompactCheck { get; set; }
+
+    private static bool _compactedThisIdle; // one compacting collection per idle stretch (guarded by Gate)
+
+    /// <summary>
     /// Called by the app on every playback state change. While music plays the GC runs in
     /// <see cref="GCLatencyMode.SustainedLowLatency"/>: gen2 collections it starts on its own
     /// (allocation budget, GC.AddMemoryPressure from decoded covers) stay background ones
@@ -129,11 +150,16 @@ public static class MemoryTrim
             {
                 _idleSince = Now();
                 runDeferred = _deferred;
+                _compactedThisIdle = false;
             }
         }
-        // Not right away: the working-set trim needs playback idle for LongIdle, and is checked
-        // again when it fires. Quiet on top so the timer never lands a clock tick short of it.
-        if (runDeferred) RequestAfterIdle("playback stopped (deferred trim)", LongIdle + Quiet);
+        // Not right away: the working-set trim and the compacting collection need playback idle
+        // for LongIdle, and are checked again when it fires. Quiet on top so the timer never
+        // lands a clock tick short of it.
+        bool desktop;
+        lock (Gate) desktop = _appInBackground is not null;
+        if (!playing && (runDeferred || desktop))
+            RequestAfterIdle(runDeferred ? "playback stopped (deferred trim)" : "playback stopped", LongIdle + Quiet);
     }
 
     // SustainedLowLatency while music plays or a trim's background collection is in flight,
@@ -201,6 +227,7 @@ public static class MemoryTrim
             if (Collector is { } custom)
             {
                 custom(trimWorkingSet);
+                if (Compactor != null) CompactWhenSilent();
                 return;
             }
             var before = GC.GetTotalMemory(false);
@@ -216,6 +243,9 @@ public static class MemoryTrim
             {
                 line = $"trim after {_reason}: managed {before / 1048576} MB, too little to collect";
             }
+            // Before the working-set trim, so the pages it frees are among those handed back.
+            if (ShouldCollect(GC.GetTotalMemory(false)) && CompactWhenSilent() is { } compacted)
+                line += "; " + compacted;
             if (trimWorkingSet && OperatingSystem.IsWindows())
             {
                 // Checked again: the collection took a moment, and a resume may have come in.
@@ -237,6 +267,43 @@ public static class MemoryTrim
         catch
         {
             // A trim is best effort; never let it surface.
+        }
+    }
+
+    /// <summary>
+    /// One blocking, compacting gen2 (large object heap included) per idle stretch, only while
+    /// <see cref="MayCompact"/> holds. While music plays the GC runs in SustainedLowLatency, which
+    /// turns the runtime's own "gen2 too fragmented" collections into background ones that never
+    /// compact (dotnet/runtime gc/plan_phase.cpp), and the large object heap is never compacted
+    /// unless asked: after a session the heap stays as large as playback left it (lead 11-29:
+    /// 1,355 MB still held a minute after pausing). Compacting is the only way back, and it
+    /// suspends every thread, so it runs where that cannot be heard: playback stopped or paused
+    /// for a minute. The check is made under <see cref="Gate"/> right before the collection, after
+    /// the background collection that precedes it (which can take seconds): a resume in between
+    /// skips it. A Play pressed during the collection only starts that much later; no audio is
+    /// due yet. Returns the log line, or null when it did not run.
+    /// </summary>
+    internal static string? CompactWhenSilent()
+    {
+        BeforeCompactCheck?.Invoke();
+        lock (Gate)
+        {
+            if (_compactedThisIdle || !MayCompact(AudioPlaying, _appInBackground, Now() - _idleSince, LongIdle)) return null;
+            _compactedThisIdle = true;
+            if (Compactor is { } custom)
+            {
+                custom();
+                return "compacting collection (test seam)";
+            }
+            Mp4Moov.ReleaseSpare(); // the track-start readers' buffer: rented again at the next start
+            var before = GC.GetGCMemoryInfo();
+            var pauseBefore = GC.GetTotalPauseDuration();
+            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+            var after = GC.GetGCMemoryInfo();
+            return $"compacting collection after {(Now() - _idleSince) / 1000} s idle: heap {before.HeapSizeBytes / 1048576} MB -> " +
+                   $"{after.HeapSizeBytes / 1048576} MB, committed {before.TotalCommittedBytes / 1048576} MB -> " +
+                   $"{after.TotalCommittedBytes / 1048576} MB, pause {(GC.GetTotalPauseDuration() - pauseBefore).TotalMilliseconds:0} ms";
         }
     }
 

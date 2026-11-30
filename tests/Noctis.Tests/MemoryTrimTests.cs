@@ -45,23 +45,154 @@ public class MemoryTrimTests
     }
 
     [Fact]
-    public void NoCodePath_AsksForABlockingCollection()
+    public void TheOnlyBlockingCollection_IsTheSilentCompaction_CheckedUnderTheGateFirst()
     {
-        // 11-27 follow-up: Play must never land behind a blocking collection the app asked for.
-        // The compacting trim (GCCollectionMode.Aggressive, blocking) paused 306 ms on a 575 MB
-        // harness heap and a press landing in it waited 345 ms for audio.
-        var src = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Noctis.Core", "Services", "MemoryTrim.cs"));
+        // 11-27 follow-up: Play must never land behind a blocking collection the app asked for
+        // while anything can be heard (the old compacting trim paused 306 ms on a 575 MB harness
+        // heap). 11-29: one compacting collection is allowed, in CompactWhenSilent only, after
+        // the MayCompact check made under Gate (playback stopped or paused for LongIdle).
+        var src = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Noctis.Core", "Services", "MemoryTrim.cs")).Replace("\r\n", "\n");
         var code = string.Join("\n", src.Split('\n').Where(l => !l.TrimStart().StartsWith("//")));
         var calls = System.Text.RegularExpressions.Regex.Matches(code, @"GC\.Collect\(([^;]*)\);");
-        Assert.NotEmpty(calls);
+        Assert.Equal(2, calls.Count);
+        var silent = code.IndexOf("internal static string? CompactWhenSilent()", StringComparison.Ordinal);
+        Assert.True(silent >= 0);
         foreach (System.Text.RegularExpressions.Match call in calls)
         {
-            Assert.Contains("blocking: false", call.Value);
-            Assert.Contains("compacting: false", call.Value);
+            if (call.Value.Contains("blocking: false"))
+            {
+                Assert.Contains("compacting: false", call.Value);
+                continue;
+            }
+            // The blocking one: inside CompactWhenSilent, after the check under the gate.
+            Assert.Contains("blocking: true", call.Value);
+            Assert.True(call.Index > silent, "the blocking collection is in CompactWhenSilent");
+            var body = code[silent..call.Index];
+            Assert.Contains("lock (Gate)", body);
+            Assert.Contains("MayCompact(AudioPlaying,", body);
         }
-        Assert.DoesNotContain("blocking: true", code);
         Assert.DoesNotContain("GCCollectionMode.Aggressive", code);
-        Assert.DoesNotContain("LargeObjectHeapCompactionMode", code); // CompactOnce rides on the next blocking gen2
+        // CompactOnce rides on the next blocking gen2: set only in CompactWhenSilent, right before it.
+        var lohMode = System.Text.RegularExpressions.Regex.Matches(code, @"GCSettings\.LargeObjectHeapCompactionMode");
+        Assert.Single(lohMode);
+        Assert.True(lohMode[0].Index > silent);
+    }
+
+    [Theory]
+    [InlineData(false, false, 60_000, true)]   // paused a minute, window on screen
+    [InlineData(false, true, 60_000, true)]    // paused a minute, hidden
+    [InlineData(false, false, 59_999, false)]  // a track's tail, or a resume a moment away
+    [InlineData(true, true, 600_000, false)]   // playing
+    [InlineData(false, null, 600_000, false)]  // a host that reports no windows (server, phone)
+    public void TheCompaction_OnlyWhenNothingCanBeHeard(bool playing, bool? background, long idleMs, bool expected) =>
+        Assert.Equal(expected, MemoryTrim.MayCompact(playing, background, idleMs, TimeSpan.FromSeconds(60)));
+
+    [Fact]
+    public async Task Desktop_PausedAMinute_CompactsOnce_AndNeverWhilePlaying()
+    {
+        var quiet = MemoryTrim.Quiet;
+        var longIdle = MemoryTrim.LongIdle;
+        var now = MemoryTrim.Now;
+        var original = System.Runtime.GCSettings.LatencyMode;
+        long clock = 1_000_000;
+        var trims = 0;
+        var compactions = 0;
+        MemoryTrim.Collector = _ => Interlocked.Increment(ref trims);
+        MemoryTrim.Compactor = () => Interlocked.Increment(ref compactions);
+        MemoryTrim.Now = () => Volatile.Read(ref clock);
+        MemoryTrim.Quiet = TimeSpan.FromMilliseconds(50);
+        try
+        {
+            MemoryTrim.ForgetAppState();
+            MemoryTrim.LongIdle = TimeSpan.FromSeconds(60); // compared with the fake clock
+            MemoryTrim.SetAppInBackground(false);
+            MemoryTrim.SetAudioPlaying(true);
+            MemoryTrim.RequestAfterIdle("while playing");
+            await WaitUntil(() => Volatile.Read(ref trims) == 1);
+            Assert.Equal(0, Volatile.Read(ref compactions));
+
+            MemoryTrim.SetAudioPlaying(false);
+            Interlocked.Add(ref clock, 30_000); // half a minute: a resume may still come
+            MemoryTrim.RequestAfterIdle("paused 30 s");
+            await WaitUntil(() => Volatile.Read(ref trims) == 2);
+            Assert.Equal(0, Volatile.Read(ref compactions));
+
+            Interlocked.Add(ref clock, 30_000); // a minute
+            MemoryTrim.RequestAfterIdle("paused a minute");
+            await WaitUntil(() => Volatile.Read(ref trims) == 3);
+            Assert.Equal(1, Volatile.Read(ref compactions));
+
+            Interlocked.Add(ref clock, 60_000); // once per idle stretch
+            MemoryTrim.RequestAfterIdle("paused two minutes");
+            await WaitUntil(() => Volatile.Read(ref trims) == 4);
+            Assert.Equal(1, Volatile.Read(ref compactions));
+        }
+        finally
+        {
+            MemoryTrim.SetAudioPlaying(false);
+            MemoryTrim.ForgetAppState();
+            MemoryTrim.Collector = null;
+            MemoryTrim.Compactor = null;
+            MemoryTrim.Now = now;
+            MemoryTrim.Quiet = quiet;
+            MemoryTrim.LongIdle = longIdle;
+            System.Runtime.GCSettings.LatencyMode = original;
+        }
+    }
+
+    [Fact]
+    public async Task Desktop_AResumeDuringTheBackgroundCollection_SkipsTheCompaction()
+    {
+        // The race: the decision is made when the quiet period ends, the background collection
+        // before the compaction can take seconds, and Play can be pressed in between. The check
+        // is repeated under the gate right before the blocking collection.
+        var quiet = MemoryTrim.Quiet;
+        var longIdle = MemoryTrim.LongIdle;
+        var now = MemoryTrim.Now;
+        var isPlaying = MemoryTrim.IsAudioPlaying;
+        var original = System.Runtime.GCSettings.LatencyMode;
+        long clock = 1_000_000;
+        var playerPlaying = false; // the player's own state, read through IsAudioPlaying
+        var checks = 0;
+        var compactions = 0;
+        MemoryTrim.Collector = _ => { };
+        MemoryTrim.Compactor = () => Interlocked.Increment(ref compactions);
+        MemoryTrim.IsAudioPlaying = () => Volatile.Read(ref playerPlaying);
+        MemoryTrim.BeforeCompactCheck = () =>
+        {
+            // Play pressed while the background collection ran: the player state flips first,
+            // MemoryTrim.SetAudioPlaying follows on the UI thread a moment later.
+            Volatile.Write(ref playerPlaying, true);
+            Interlocked.Increment(ref checks);
+        };
+        MemoryTrim.Now = () => Volatile.Read(ref clock);
+        MemoryTrim.Quiet = TimeSpan.FromMilliseconds(50);
+        try
+        {
+            MemoryTrim.ForgetAppState();
+            MemoryTrim.LongIdle = TimeSpan.FromSeconds(60);
+            MemoryTrim.SetAppInBackground(false);
+            MemoryTrim.SetAudioPlaying(true);
+            MemoryTrim.SetAudioPlaying(false);
+            Interlocked.Add(ref clock, 120_000);
+            MemoryTrim.RequestAfterIdle("paused two minutes");
+            await WaitUntil(() => Volatile.Read(ref checks) == 1);
+            await Task.Delay(50);
+            Assert.Equal(0, Volatile.Read(ref compactions));
+        }
+        finally
+        {
+            MemoryTrim.BeforeCompactCheck = null;
+            MemoryTrim.IsAudioPlaying = isPlaying;
+            MemoryTrim.SetAudioPlaying(false);
+            MemoryTrim.ForgetAppState();
+            MemoryTrim.Collector = null;
+            MemoryTrim.Compactor = null;
+            MemoryTrim.Now = now;
+            MemoryTrim.Quiet = quiet;
+            MemoryTrim.LongIdle = longIdle;
+            System.Runtime.GCSettings.LatencyMode = original;
+        }
     }
 
     [Fact]
