@@ -3519,6 +3519,9 @@ public partial class MainWindowViewModel : ViewModelBase
         if (CurrentView == Settings) return "settings";
         if (CurrentView is AlbumDetailViewModel) return "albums";
         if (CurrentView is MoreByArtistViewModel) return "artists";
+        // The artist page lives under Artists (SyncSidebarSelectionToHistoryEntry): without this
+        // it fell through to "home", so opening Settings over it highlighted Home (11-30).
+        if (CurrentView is ArtistDetailViewModel) return "artists";
         if (CurrentView is PlaylistViewModel) return "playlists";
         return "home";
     }
