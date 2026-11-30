@@ -1,0 +1,205 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Noctis.ViewModels;
+
+namespace Noctis.Services;
+
+/// <summary>
+/// Diagnostic, off unless NOCTIS_DRIVE names a folder: lets a script drive the app without
+/// a mouse or keyboard (and without UI Automation, whose peers would themselves add to the
+/// memory being measured). Every 250 ms the lines appended to <c>cmd.txt</c> in that folder
+/// run on the UI thread, one by one; each writes a line to <c>ack.txt</c>. Commands:
+/// <c>nav &lt;key&gt;</c>, <c>album &lt;index&gt;</c>, <c>artist &lt;index&gt;</c>,
+/// <c>settings open|close</c>, <c>lyrics</c>, <c>play</c>, <c>pause</c>, <c>next</c>,
+/// <c>volume &lt;0-100&gt;</c>, <c>window min|restore</c>, <c>snap &lt;label&gt;</c> (memory
+/// figures), <c>snapgc &lt;label&gt;</c> (the same after a full blocking collection: what is
+/// really retained). Costs one environment read when off.
+/// </summary>
+internal sealed class MemoryProbeDriver
+{
+    private readonly Window _window;
+    private readonly MainWindowViewModel _vm;
+    private readonly ILibraryService _library;
+    private readonly string _cmdPath;
+    private readonly string _ackPath;
+    private readonly object _ackGate = new();
+    private int _done;
+
+    private MemoryProbeDriver(Window window, MainWindowViewModel vm, ILibraryService library, string folder)
+    {
+        _window = window;
+        _vm = vm;
+        _library = library;
+        _cmdPath = Path.Combine(folder, "cmd.txt");
+        _ackPath = Path.Combine(folder, "ack.txt");
+    }
+
+    public static void StartIfAsked(Window window, MainWindowViewModel vm, ILibraryService library)
+    {
+        var folder = Environment.GetEnvironmentVariable("NOCTIS_DRIVE");
+        if (string.IsNullOrWhiteSpace(folder)) return;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var driver = new MemoryProbeDriver(window, vm, library, folder);
+            // Lines already in the file belong to an earlier run.
+            driver._done = File.Exists(driver._cmdPath) ? File.ReadAllLines(driver._cmdPath).Length : 0;
+            driver.Ack("start", "ok", $"pid={Environment.ProcessId}");
+            DispatcherTimer.Run(() =>
+            {
+                driver.Poll();
+                return true;
+            }, TimeSpan.FromMilliseconds(250));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A diagnostic that cannot use its folder stays off.
+        }
+    }
+
+    private void Poll()
+    {
+        string[] lines;
+        try
+        {
+            if (!File.Exists(_cmdPath)) return;
+            using var stream = new FileStream(_cmdPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            lines = reader.ReadToEnd().Split('\n');
+        }
+        catch (IOException) { return; }
+
+        // The last element is what follows the final newline: only complete lines run.
+        for (; _done < lines.Length - 1; _done++)
+        {
+            var line = lines[_done].Trim();
+            if (line.Length == 0) continue;
+            var started = Stopwatch.GetTimestamp();
+            try
+            {
+                var result = Run(line);
+                // How long the command held the UI thread (a page build, the Settings sheet's first open).
+                Ack(line, "ok", $"{Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0}ms {result}");
+            }
+            catch (Exception ex) { Ack(line, "error", ex.GetType().Name + ": " + ex.Message); }
+        }
+    }
+
+    private string Run(string line)
+    {
+        var parts = line.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var arg = parts.Length > 1 ? parts[1] : "";
+        switch (parts[0])
+        {
+            case "nav":
+                _vm.NavigateCommand.Execute(arg);
+                return "";
+            case "album":
+            {
+                var albums = _library.Albums;
+                var album = albums[int.Parse(arg, CultureInfo.InvariantCulture) % albums.Count];
+                _vm.OpenAlbumDetail(album);
+                return album.Name;
+            }
+            case "artist":
+            {
+                var artists = _library.Artists;
+                var artist = artists[int.Parse(arg, CultureInfo.InvariantCulture) % artists.Count];
+                _vm.OpenArtistByName(artist.Name);
+                return artist.Name;
+            }
+            case "settings":
+                if (arg == "open") _vm.OpenSettingsCommand.Execute(null);
+                else _vm.CloseSettingsCommand.Execute(null);
+                return "";
+            case "settab":
+                _vm.Settings.SelectedSettingsTab = arg;
+                return _vm.Settings.SelectedSettingsTab;
+            case "lyrics":
+                _vm.ShowLyricsPage();
+                return "";
+            case "play":
+                if (_vm.Player.State != Models.PlaybackState.Playing) _vm.Player.PlayPauseCommand.Execute(null);
+                return _vm.Player.CurrentTrack?.Title ?? "(no track)";
+            case "playfrom":
+            {
+                // Songs found on disk, from the given library index on (the restored queue's may be gone).
+                var start = int.Parse(arg, CultureInfo.InvariantCulture);
+                var tracks = _library.Tracks.Skip(start).Where(t => File.Exists(t.FilePath)).Take(20).ToList();
+                if (tracks.Count == 0) return "(no track on disk)";
+                _vm.Player.PlayAll(tracks);
+                return tracks[0].Title;
+            }
+            case "pause":
+                if (_vm.Player.State == Models.PlaybackState.Playing) _vm.Player.PlayPauseCommand.Execute(null);
+                return _vm.Player.State.ToString();
+            case "next":
+                _vm.Player.NextCommand.Execute(null);
+                return _vm.Player.CurrentTrack?.Title ?? "(no track)";
+            case "state":
+                return $"{_vm.Player.State} volume={_vm.Player.Volume} track={_vm.Player.CurrentTrack?.Title}";
+            case "volume":
+                _vm.Player.Volume = int.Parse(arg, CultureInfo.InvariantCulture);
+                return _vm.Player.Volume.ToString(CultureInfo.InvariantCulture);
+            case "window":
+                _window.WindowState = arg == "min" ? WindowState.Minimized : WindowState.Normal;
+                return _window.WindowState.ToString();
+            case "scan":
+            {
+                // A library scan of the music folders (reads tags; writes only the profile's library files).
+                var started = Stopwatch.GetTimestamp();
+                _ = _library.ScanAsync(_vm.Settings.GetSettings().MusicFolders).ContinueWith(t =>
+                    Ack("scan finished", t.IsFaulted ? "error" : "ok",
+                        $"{Stopwatch.GetElapsedTime(started).TotalSeconds:F1}s {t.Exception?.GetBaseException().Message}"),
+                    TaskScheduler.Default);
+                return "started";
+            }
+            case "warmup":
+                // Settings page warm-up on/off, to weigh its memory against first-visit time.
+                Views.SettingsView.WarmUpEnabled = arg == "on";
+                return Views.SettingsView.WarmUpEnabled.ToString();
+            case "snap":
+                return Snapshot(arg);
+            case "snapgc":
+                GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+                GC.WaitForPendingFinalizers();
+                GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+                return Snapshot(arg);
+            default:
+                throw new ArgumentException("unknown command");
+        }
+    }
+
+    private static string Snapshot(string label)
+    {
+        using var proc = Process.GetCurrentProcess();
+        var info = GC.GetGCMemoryInfo(GCKind.Any);
+        var sb = new StringBuilder();
+        sb.Append(CultureInfo.InvariantCulture,
+            $"label={label} privateMB={proc.PrivateMemorySize64 / 1048576.0:F1} wsMB={proc.WorkingSet64 / 1048576.0:F1} " +
+            $"managedMB={GC.GetTotalMemory(false) / 1048576.0:F1} heapMB={info.HeapSizeBytes / 1048576.0:F1} " +
+            $"committedMB={info.TotalCommittedBytes / 1048576.0:F1} fragMB={info.FragmentedBytes / 1048576.0:F1}");
+        string[] gens = { "gen0", "gen1", "gen2", "loh", "poh" };
+        var genInfo = info.GenerationInfo;
+        for (var i = 0; i < gens.Length && i < genInfo.Length; i++)
+            sb.Append(CultureInfo.InvariantCulture, $" {gens[i]}MB={genInfo[i].SizeAfterBytes / 1048576.0:F1}");
+        sb.Append(CultureInfo.InvariantCulture,
+            $" gcs={GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} " +
+            $"artMB={ArtworkCache.ResidentBytes / 1048576.0:F1} artCount={ArtworkCache.Count} artLive={ArtworkCache.LiveBitmapCount} " +
+            $"threads={proc.Threads.Count} handles={proc.HandleCount}");
+        return sb.ToString();
+    }
+
+    private void Ack(string cmd, string status, string info)
+    {
+        try
+        {
+            lock (_ackGate)
+                File.AppendAllText(_ackPath, $"{DateTime.Now:HH:mm:ss.fff}|{cmd}|{status}|{info}\n");
+        }
+        catch (IOException) { }
+    }
+}
