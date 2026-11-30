@@ -181,6 +181,21 @@ public class Mp4MoovTests : IDisposable
         Assert.True(allocated < 256 * 1024, $"allocated {allocated} bytes");
     }
 
+    [Fact]
+    public async Task TheSpareBuffer_IsReused_AcrossThreads()
+    {
+        // The readers run on whichever pool thread is free; ArrayPool.Shared kept arrays this
+        // large in the returning thread's slot, so another thread's rental missed.
+        Mp4Moov.ReleaseSpare();
+        var first = Mp4Moov.RentBuffer(7_500_000);
+        Mp4Moov.ReturnBuffer(first);
+        var second = await Task.Run(() => Mp4Moov.RentBuffer(7_000_000));
+        Assert.Same(first, second);
+        Mp4Moov.ReturnBuffer(second);
+        Mp4Moov.ReleaseSpare();
+        Assert.Equal(0, Mp4Moov.SpareBytes);
+    }
+
     /// <summary>
     /// Real files, read only: set NOCTIS_MP4_CORPUS to folders (";"-separated, searched recursively) to compare
     /// the pooled read with the whole-box read on every MP4 in it: same bytes outside the cover,

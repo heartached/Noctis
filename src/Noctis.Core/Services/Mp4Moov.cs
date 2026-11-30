@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Buffers.Binary;
 using System.Text;
 
@@ -15,7 +14,7 @@ namespace Noctis.Services;
 /// gapless trim parser and the chapter reader (a whole-moov byte[] each, 91 MB of large objects
 /// apiece in a 5-minute skip session) and the ReplayGain read through TagLib (182 MB). Large
 /// objects that short-lived triggered a background gen2 every ~25 s while playing (11-29 trace).
-/// Dispose returns the buffer to <see cref="ArrayPool{T}.Shared"/>.
+/// Dispose hands the buffer back to a one-buffer spare slot (see <see cref="RentBuffer"/>).
 /// </summary>
 public sealed class Mp4Moov : IDisposable
 {
@@ -49,8 +48,44 @@ public sealed class Mp4Moov : IDisposable
     public void Dispose()
     {
         var b = Interlocked.Exchange(ref _buffer, null);
-        if (b != null) ArrayPool<byte>.Shared.Return(b);
+        if (b != null) ReturnBuffer(b);
     }
+
+    /// <summary>Largest buffer the spare slot keeps (a moov past it is read and dropped).</summary>
+    internal const int MaxSpareBytes = 32 << 20;
+
+    private static byte[]? s_spare;
+
+    /// <summary>
+    /// One spare buffer, shared by the readers of every track start. Not ArrayPool.Shared: its
+    /// arrays this large live in the returning thread's slot, and the readers run on whichever
+    /// pool thread is free, so nearly every rental missed (measured: 196 MB allocated in a
+    /// 5-minute session through it, 11-29) while the misses stayed parked in thread slots.
+    /// Sizes round up to whole MB so neighbouring covers share it.
+    /// </summary>
+    internal static byte[] RentBuffer(int size)
+    {
+        var spare = Interlocked.Exchange(ref s_spare, null);
+        if (spare != null && spare.Length >= size) return spare;
+        if (spare != null) ReturnBuffer(spare); // too small for this one: keep it for the next
+        var rounded = size <= int.MaxValue - (1 << 20) ? (size + (1 << 20) - 1) & ~((1 << 20) - 1) : size;
+        return new byte[rounded];
+    }
+
+    internal static void ReturnBuffer(byte[] buffer)
+    {
+        if (buffer.Length > MaxSpareBytes) return;
+        // Keep the larger of the two when another is already parked.
+        var parked = Interlocked.CompareExchange(ref s_spare, buffer, null);
+        if (parked != null && parked.Length < buffer.Length)
+            Interlocked.CompareExchange(ref s_spare, buffer, parked);
+    }
+
+    /// <summary>Drops the spare buffer (MemoryTrim, once nothing plays).</summary>
+    public static void ReleaseSpare() => Volatile.Write(ref s_spare, null);
+
+    /// <summary>Bytes held by the spare slot. For tests and diagnostics.</summary>
+    public static int SpareBytes => Volatile.Read(ref s_spare)?.Length ?? 0;
 
     /// <summary>
     /// The first top-level 'moov' of <paramref name="stream"/> (seekable), or null when the top
@@ -74,7 +109,7 @@ public sealed class Mp4Moov : IDisposable
             if (hdr.Slice(4, 4).SequenceEqual("moov"u8))
             {
                 if (size > maxBytes || size > Array.MaxLength) return null;
-                var buffer = ArrayPool<byte>.Shared.Rent((int)size);
+                var buffer = RentBuffer((int)size);
                 var moov = new Mp4Moov(buffer, (int)size, pos, headerLen);
                 try
                 {
