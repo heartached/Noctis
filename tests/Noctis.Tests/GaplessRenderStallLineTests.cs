@@ -34,4 +34,21 @@ public class GaplessRenderStallLineTests
     [InlineData(120.0, 110, true)]
     public void Underrun_IsTheGapAgainstTheQueuedAudio(double gapMs, int queuedMs, bool expected) =>
         Assert.Equal(expected, GaplessSink.IsUnderrun(gapMs, queuedMs));
+
+    /// <summary>11-29: every field stall was a GC but the line could not say which kind. The tail
+    /// names the generation, whether it was a background gen2, the copy size, the heap and the
+    /// latency mode.</summary>
+    [Fact]
+    public void LastGcLine_DescribesTheCollection()
+    {
+        GC.Collect(0, GCCollectionMode.Forced, blocking: true);
+        var line = GaplessSink.LastGcLine(GC.GetGCMemoryInfo(GCKind.Any), System.Runtime.GCLatencyMode.SustainedLowLatency);
+        Assert.StartsWith("lastGc=gen0", line);
+        Assert.DoesNotContain(" bg", line);
+        Assert.Contains("lastPauseMs=", line);
+        Assert.Contains("promotedMB=", line);
+        Assert.Contains("heapMB=", line);
+        Assert.Contains("committedMB=", line);
+        Assert.EndsWith("latency=SustainedLowLatency", line);
+    }
 }
