@@ -172,6 +172,9 @@ internal static class ScrollBench
                         await Task.Delay(1500);
                         break;
                     }
+                    case "lyricmotion":
+                        output.WriteLine(await LyricMotionAsync(window, arg));
+                        break;
                     case "idle":
                         output.WriteLine(await IdleRunAsync(window, vm, brackets, arg));
                         break;
@@ -361,6 +364,62 @@ internal static class ScrollBench
             $"idle,{label},{glass},{playing},cpu_pct={cpuPct:0.0},priv_start_mb={privStart / 1048576.0:0},priv_end_mb={proc.PrivateMemorySize64 / 1048576.0:0},priv_max_mb={privMax / 1048576.0:0},"
             + $"alloc_mb={allocMb:0.0},gc={GC.CollectionCount(0) - gc0}/{GC.CollectionCount(1) - gc1}/{GC.CollectionCount(2) - gc2},retakes={n},alloc_per_retake_kb={(n > 0 ? allocMb * 1024 / n : 0):0},"
             + $"rt_frames_per_s={frames.Count / sw.Elapsed.TotalSeconds:0.0},dirty_mpx_per_s={dirtyPx / 1e6 / sw.Elapsed.TotalSeconds:0.00}");
+    }
+
+    /// <summary>
+    /// lyricmotion:LABEL[@MS] — how far the lyric lines move between stand-in frames: samples the
+    /// lyrics scroller's offset every UI frame, and for each candidate retake rate the largest step
+    /// a frame at that rate would show, in device px and in stand-in px (the stand-in renders at
+    /// StandInPixelsPerSigma px per blur sigma, so a step under one stand-in px cannot show).
+    /// </summary>
+    private static async Task<string> LyricMotionAsync(Window window, string arg)
+    {
+        var at = arg.IndexOf('@');
+        var label = at < 0 ? arg : arg[..at];
+        var ms = at < 0 ? 12000 : int.Parse(arg[(at + 1)..], CultureInfo.InvariantCulture);
+        var sv = window.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(v => v.Name == "LyricsScrollViewer");
+        if (sv is null) return $"lyricmotion,{label},no-scroller";
+        var scale = window.RenderScaling;
+        var sigma = (0.288675 * Noctis.Controls.BlurredBackdrop.LiveRadiusFor(Noctis.Controls.BackdropSnapshot.BlurRadius) + 0.5) * scale;
+        var fraction = Math.Clamp(Noctis.Controls.BlurredBackdrop.StandInPixelsPerSigma / sigma, Noctis.Controls.BlurredBackdrop.MinStandInScale, 1);
+        var standInPx = 1 / fraction; // device px per stand-in px
+        var samples = new List<(long T, double Y)>(4096);
+        var running = true;
+        void OnFrame(TimeSpan _)
+        {
+            samples.Add((Stopwatch.GetTimestamp(), sv.Offset.Y * scale));
+            if (running) window.RequestAnimationFrame(OnFrame);
+        }
+        window.RequestAnimationFrame(OnFrame);
+        await Task.Delay(ms);
+        running = false;
+        var sb = new StringBuilder(string.Create(CultureInfo.InvariantCulture,
+            $"lyricmotion,{label},sigma_dev={sigma:0.0},standin_px={standInPx:0.00}"));
+        double maxSpeed = 0;
+        for (var i = 1; i < samples.Count; i++)
+        {
+            var dt = Stopwatch.GetElapsedTime(samples[i - 1].T, samples[i].T).TotalSeconds;
+            if (dt > 0) maxSpeed = Math.Max(maxSpeed, Math.Abs(samples[i].Y - samples[i - 1].Y) / dt);
+        }
+        sb.Append(string.Create(CultureInfo.InvariantCulture, $",max_speed_dev_px_s={maxSpeed:0}"));
+        foreach (var rate in new[] { 30, 20, 15, 10, 5, 2, 1 })
+        {
+            // Step a stand-in frame at this rate shows: the offset change across each 1/rate window.
+            var window_ = (long)(Stopwatch.Frequency / (double)rate);
+            double maxStep = 0;
+            int steps = 0, visible = 0;
+            var j = 0;
+            for (var i = 0; i < samples.Count; i++)
+            {
+                while (j < samples.Count && samples[j].T - samples[i].T < window_) j++;
+                if (j >= samples.Count) break;
+                var step = Math.Abs(samples[j].Y - samples[i].Y);
+                if (step > 0.01) { steps++; if (step >= standInPx) visible++; }
+                maxStep = Math.Max(maxStep, step);
+            }
+            sb.Append(string.Create(CultureInfo.InvariantCulture, $",r{rate}_max_step_dev={maxStep:0.0}/standin={maxStep / standInPx:0.0}/visible_pct={(steps > 0 ? 100.0 * visible / steps : 0):0}"));
+        }
+        return sb.ToString();
     }
 
     private static void RaiseNotch(Window window, ScrollViewer sv, IPointer pointer, int direction)
