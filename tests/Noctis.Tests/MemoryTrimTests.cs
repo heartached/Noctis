@@ -65,6 +65,22 @@ public class MemoryTrimTests
     }
 
     [Fact]
+    public void TheApp_CapsTheGen0Budget_WithTheKnobTheRuntimeHonours()
+    {
+        // 11-29: every gen0/gen1 collection pauses the audio render thread; at the runtime's
+        // L3-sized 16 MB budget they paused 15-43 ms, at 6 MB 8-23 ms. .NET 10 reads the cap
+        // from runtimeconfig.json as "System.GC.Gen0MaxBudget"; "System.GC.Gen0Size" there is
+        // ignored (measured: the budget stayed 16 MB), so it must not be the one used.
+        var csproj = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Noctis", "Noctis.csproj"));
+        var m = System.Text.RegularExpressions.Regex.Match(csproj,
+            @"<RuntimeHostConfigurationOption\s+Include=""System\.GC\.Gen0MaxBudget""\s+Value=""(\d+)""");
+        Assert.True(m.Success, "Noctis.csproj sets System.GC.Gen0MaxBudget");
+        var budget = long.Parse(m.Groups[1].Value);
+        Assert.InRange(budget, 2L * 1024 * 1024, 8L * 1024 * 1024);
+        Assert.DoesNotContain("System.GC.Gen0Size", csproj);
+    }
+
+    [Fact]
     public void TheBackgroundCollection_NeverTurnsBlocking_AndPutsTheLatencyModeBack()
     {
         // "blocking: false" alone is only a wish: in Interactive the runtime turned 4 of 48 such
