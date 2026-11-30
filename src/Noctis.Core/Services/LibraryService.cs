@@ -1178,6 +1178,9 @@ public class LibraryService : ILibraryService
         catch { /* unreadable folder: treat as empty */ }
 
         var changed = 0;
+        // One file per picture (SharedTrackCovers): an odd track whose picture another song's own
+        // cover file already holds gets a second name for that file instead of a copy.
+        var shared = new SharedCoverIndex(_persistence, tracks, ownFiles);
         // Developer Mode: names each file right before TagLib re-opens it (#97).
         var artOpen = new CappedBreadcrumb("Scan", "track art: open");
         foreach (var album in tracks.Where(t => wanted.Contains(t.AlbumId)).GroupBy(t => t.AlbumId))
@@ -1218,10 +1221,16 @@ public class LibraryService : ILibraryService
                 {
                     // An unchanged odd track keeps the file it already has.
                     if (hasOwn && !freshlyRead.Contains(t.Id)) continue;
+                    if (shared.TryLink(t.ArtworkHash, own))
+                    {
+                        changed++;
+                        continue;
+                    }
                     artOpen.Note(t.FilePath);
                     var bytes = _metadata.ExtractEmbeddedArt(t.FilePath);
                     if (bytes == null) continue;
                     _persistence.SaveTrackArtwork(t.Id, bytes);
+                    shared.Wrote(TrackArtwork.Fingerprint(bytes), own);
                     changed++;
                 }
                 else if (hasOwn)
