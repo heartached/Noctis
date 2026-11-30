@@ -207,6 +207,30 @@ public class LyricsCoverTests
         Assert.True(vm.WantsWordClockForTests);
     }
 
+    /// <summary>The catch-up's own line changes are flagged (the views skip them) and the list is
+    /// told once, at the end, where it belongs: one glide, not one per line that passed.</summary>
+    [AvaloniaFact]
+    public async Task TheCatchUp_IsFlagged_AndEndsWithOneScrollNotice()
+    {
+        var (vm, player) = await Mount();
+        var covered = true;
+        vm.SetLyricsSurfaceVisible(true, () => covered);
+        player.State = PlaybackState.Playing;
+        for (var ms = 0; ms <= 30_000; ms += 100) vm.SyncTickForTests(TimeSpan.FromMilliseconds(ms));
+
+        int during = 0, after = 0;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(LyricsViewModel.ScrollLineIndex)) return;
+            if (vm.IsCatchingUpFromCover) during++; else after++;
+        };
+        covered = false;
+        player.Position = TimeSpan.FromSeconds(30);
+        vm.RefreshSurfaceCover();
+        Assert.True(during > 3, $"the replay passed {during} line changes");
+        Assert.InRange(after, 1, 2); // the closing notice (and the tick at the current position)
+    }
+
     [AvaloniaFact]
     public async Task ASurfaceThatCannotBeCovered_KeepsEverythingRunning()
     {

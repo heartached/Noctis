@@ -4651,6 +4651,10 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         UpdateWordClockSubscription();
     }
 
+    /// <summary>True while the positions kept under the sheet are being replayed: the line changes
+    /// raised meanwhile are steps of the catch-up, not motion to follow.</summary>
+    internal bool IsCatchingUpFromCover => _replayingHeld;
+
     /// <summary>Test hook: positions waiting for the replay.</summary>
     internal int HeldPositionCount => _heldPositions.Count;
 
@@ -4692,6 +4696,9 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         {
             _replayingHeld = false;
         }
+        // The views skipped the line changes of the replay (IsCatchingUpFromCover): one glide from
+        // where the list stopped to where it belongs, not one per line that passed.
+        OnPropertyChanged(nameof(ScrollLineIndex));
         return false;
     }
 

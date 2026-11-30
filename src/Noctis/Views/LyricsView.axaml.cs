@@ -860,6 +860,11 @@ public partial class LyricsView : UserControl
                 if (_isJumpingOnAttach)
                     return;
 
+                // The catch-up after the Settings sheet uncovers the page: it raises this once more
+                // when done, and the list glides there in one go.
+                if (vm.IsCatchingUpFromCover)
+                    return;
+
                 // Mid-swap index churn must not start an animated glide — the
                 // OnLyricsSwapped jump anchors the new track while hidden.
                 if (_lyricsSwapInProgress)

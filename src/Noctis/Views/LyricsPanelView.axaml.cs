@@ -338,6 +338,9 @@ public partial class LyricsPanelView : UserControl
 
         if (e.PropertyName == nameof(LyricsViewModel.ScrollLineIndex))
         {
+            // The catch-up after the Settings sheet uncovers the panel: raised once more when
+            // done, and the list glides there in one go.
+            if (_vm.IsCatchingUpFromCover) return;
             // Mid-swap index churn must not start an animated glide — the
             // ActiveLyricLines re-anchor below jumps once the swap lands.
             if (_lyricsSwapInProgress) return;
