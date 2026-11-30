@@ -497,4 +497,37 @@ public class EndOfTrackHarnessTests : IDisposable
         _o.WriteLine($"buffer-too-late drops: {LogCount("vlc Warning main: buffer too late")}");
         Assert.Equal(targets.Length, late.Count);
     }
+    /// <summary>
+    /// "A random-data MP3 hung 8 s before failing" (seen once, 11-29): many random files,
+    /// time from Play to the outcome. Explicit only (NOCTIS_EOT_GARBAGE=1).
+    /// </summary>
+    [Fact]
+    public void GarbageMp3_TimeToOutcome()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipUnless(Environment.GetEnvironmentVariable("NOCTIS_EOT_GARBAGE") == "1", "set NOCTIS_EOT_GARBAGE=1");
+        using var player = NewPlayer();
+        var outcome = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        player.TrackEnded += (_, _) => outcome.Enqueue("TrackEnded");
+        player.PlaybackError += (_, e) => outcome.Enqueue("PlaybackError: " + e);
+        var times = new List<long>();
+        for (var i = 0; i < 24; i++)
+        {
+            var path = Path.Combine(_dir, $"g{i}.mp3");
+            var junk = new byte[(i % 4 + 1) * 128 * 1024];
+            new Random(i).NextBytes(junk);
+            if (i == 7) new Random(7).NextBytes(junk = new byte[256 * 1024]); // the file seen hanging once
+            File.WriteAllBytes(path, junk);
+            while (outcome.TryDequeue(out _)) { }
+            var sw = Stopwatch.StartNew();
+            player.Play(path);
+            string? got = null;
+            while (sw.ElapsedMilliseconds < 20000 && !outcome.TryDequeue(out got)) Thread.Sleep(5);
+            times.Add(sw.ElapsedMilliseconds);
+            _o.WriteLine($"g{i}.mp3 ({junk.Length / 1024} KB): {got ?? "nothing"} after {sw.ElapsedMilliseconds} ms");
+            player.Stop();
+            Thread.Sleep(200);
+        }
+        _o.WriteLine($"median {times.OrderBy(x => x).ElementAt(times.Count / 2)} ms, worst {times.Max()} ms");
+    }
 }
