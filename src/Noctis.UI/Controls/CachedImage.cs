@@ -525,6 +525,7 @@ public class CachedImage : Image
         else if (ClearOnSourceChange && !showingThisCover)
             SetSource(null);
 
+        var pendingEpoch = Volatile.Read(ref _pendingEpoch);
         Interlocked.Increment(ref _pendingLoads);
         try
         {
@@ -557,7 +558,9 @@ public class CachedImage : Image
         }
         finally
         {
-            Interlocked.Decrement(ref _pendingLoads);
+            // Not a load the tests gave up on (see WaitForLoadsForTests): its count is gone already.
+            if (pendingEpoch == Volatile.Read(ref _pendingEpoch))
+                Interlocked.Decrement(ref _pendingLoads);
         }
     }
 
@@ -568,6 +571,9 @@ public class CachedImage : Image
     /// </summary>
     internal static int PendingLoads => Volatile.Read(ref _pendingLoads);
     private static int _pendingLoads;
+    /// <summary>Bumped when the tests give up on the loads still pending; a load started before
+    /// that no longer counts when it ends.</summary>
+    private static int _pendingEpoch;
 
     /// <summary>
     /// Tests (<see cref="ArtworkCache.ClearForTests"/>): waits until every load started so far has
@@ -583,6 +589,18 @@ public class CachedImage : Image
         {
             if (Dispatcher.UIThread.CheckAccess()) Dispatcher.UIThread.RunJobs();
             Thread.Sleep(5);
+        }
+
+        // Still pending after the whole budget: a load whose end can no longer arrive. The
+        // headless test session gives each test a new dispatcher, and a load still decoding when
+        // its test ended resumes on the old one, which nothing runs any more. Its count stayed up
+        // for the rest of the run, and every later call here waited out its full budget: in a full
+        // suite run (11-30) four such loads, left by four tests in the first minutes, turned each
+        // cover test after them into a 60-120 s test. Give up on them once.
+        if (PendingLoads > 0)
+        {
+            Interlocked.Increment(ref _pendingEpoch);
+            Interlocked.Exchange(ref _pendingLoads, 0);
         }
     }
 
