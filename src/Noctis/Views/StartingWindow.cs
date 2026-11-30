@@ -46,6 +46,26 @@ internal sealed class StartingWindow : Window
         };
     }
 
+    /// <summary>
+    /// Opens on the monitor the main window was last closed on (it is centred on the screen
+    /// its position is on), so the two do not show on different monitors. Nothing saved, or
+    /// that monitor is gone: the main monitor, as before.
+    /// </summary>
+    public void OpenOnSavedMonitor(string dataDirectory)
+    {
+        var x = Services.PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(Models.AppSettings.WindowX), double.NaN);
+        var y = Services.PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(Models.AppSettings.WindowY), double.NaN);
+        if (!double.IsFinite(x) || !double.IsFinite(y)) return;
+        try
+        {
+            // A little inside the saved corner: a maximized window's corner sits just off its screen.
+            var point = new PixelPoint((int)Math.Round(x) + 40, (int)Math.Round(y) + 40);
+            if (Screens.ScreenFromPoint(point) != null)
+                Position = point;
+        }
+        catch { /* no screen information: the main monitor */ }
+    }
+
     /// <summary>Closes the window for good (the main window is showing, or the app quits).</summary>
     public void CloseForMainWindow()
     {

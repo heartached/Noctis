@@ -1417,21 +1417,50 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         };
     }
 
+    // True once the saved placement was applied before the window was shown; the settings
+    // load then leaves the window where it is (the user may already have moved it).
+    private bool _placementRestoredAtLaunch;
+
+    /// <summary>
+    /// Puts the window where it was last closed BEFORE it is shown, from the launch readers
+    /// (no settings load yet). Restoring only after the settings load showed the window on
+    /// the main monitor at the default size for the whole first layout, then moved it to
+    /// its saved monitor (measured 11-29: 1.5 s). Nothing saved yet: left to the settings load.
+    /// </summary>
+    internal void RestoreWindowPlacementAtLaunch(string dataDirectory)
+    {
+        var x = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowX), double.NaN);
+        var y = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowY), double.NaN);
+        var width = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowWidth), double.NaN);
+        var height = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowHeight), double.NaN);
+        if (!double.IsFinite(x) || !double.IsFinite(y) || !double.IsFinite(width) || !double.IsFinite(height))
+            return;
+
+        var state = PersistenceService.ReadStringSettingAtLaunch(dataDirectory, nameof(AppSettings.MainWindowState));
+        ApplyWindowPlacement(width, height, x, y, state);
+        _placementRestoredAtLaunch = true;
+    }
+
     private void RestoreWindowPlacement(AppSettings settings)
     {
-        var width = settings.WindowWidth;
-        var height = settings.WindowHeight;
-        if (double.IsFinite(width) && double.IsFinite(height)
-            && width >= MinWidth && height >= MinHeight)
-        {
-            Width = width;
-            Height = height;
-        }
+        if (_placementRestoredAtLaunch) return;
+        ApplyWindowPlacement(settings.WindowWidth, settings.WindowHeight,
+            settings.WindowX, settings.WindowY, settings.MainWindowState);
+    }
 
-        if (double.IsFinite(settings.WindowX) && double.IsFinite(settings.WindowY))
+    private void ApplyWindowPlacement(double width, double height, double x, double y, string? state)
+    {
+        var sizeIsValid = double.IsFinite(width) && double.IsFinite(height)
+            && width >= MinWidth && height >= MinHeight;
+
+        // The position before the size. Moving onto a monitor with another scale makes the
+        // platform report the window's size again, and that report writes Width and Height
+        // back: a size set first was lost, and the window opened at its default size on
+        // every start (measured 11-29: saved 1584x961 on a 100% monitor next to a 125% main
+        // monitor came back as 1280x800).
+        if (double.IsFinite(x) && double.IsFinite(y))
         {
-            var restored = new PixelPoint(
-                (int)Math.Round(settings.WindowX), (int)Math.Round(settings.WindowY));
+            var restored = new PixelPoint((int)Math.Round(x), (int)Math.Round(y));
 
             // Only restore a position that still lands on a connected screen. A window
             // last closed on a secondary monitor persists negative or large-offset
@@ -1439,16 +1468,30 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             // because close-to-tray keeps the process alive the user had no way back
             // short of editing settings.json.
             if (IsPositionOnAScreen(restored, width, height))
+            {
+                // Manual: a window not shown yet would otherwise be centred when it opens.
+                WindowStartupLocation = WindowStartupLocation.Manual;
                 Position = restored;
+                // What a window opened maximized restores to, and what closing it maximized
+                // saves (it was never seen Normal, so nothing else records it).
+                _normalPosition = restored;
+                if (sizeIsValid) _normalSize = new Size(width, height);
+            }
             else
                 WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
+        if (sizeIsValid)
+        {
+            Width = width;
+            Height = height;
         }
 
         // Don't undo the pre-realize minimize when the app was launched to start hidden:
         // restoring the saved state here would flash the window open for the rest of
         // startup, which is the thing that minimize was for.
         if (!App.StartMinimizedAtLogin
-            && Enum.TryParse<WindowState>(settings.MainWindowState, out var savedState))
+            && Enum.TryParse<WindowState>(state, out var savedState))
         {
             WindowState = savedState is WindowState.Minimized or WindowState.FullScreen
                 ? WindowState.Normal
