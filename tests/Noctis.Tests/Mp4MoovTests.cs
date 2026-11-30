@@ -80,27 +80,26 @@ public class Mp4MoovTests : IDisposable
         return path;
     }
 
-    /// <summary>The bytes outside the left-out cover are the file's, at the same offsets; the
-    /// cover bytes are zeros and counted.</summary>
+    /// <summary>Every byte of the cover-less box is the file's byte at <see cref="Mp4Moov.FileOffsetOf"/>,
+    /// except the size fields of the boxes that lost a cover; a file without a cover reads byte
+    /// for byte.</summary>
     private static void AssertSameAsRawExceptCover(string path, long expectedSkipAtLeast)
     {
-        using var stream = File.OpenRead(path);
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         var raw = RawMoov(stream);
         Assert.NotNull(raw);
-        using var moov = Mp4Moov.Read(stream, 64L << 20);
+        var moov = Mp4Moov.Read(stream, 64L << 20);
         Assert.NotNull(moov);
         Assert.Equal(raw.Value.Offset, moov.FileOffset);
-        Assert.Equal(raw.Value.Box.Length, moov.Length);
-        var differing = 0L;
-        var box = moov.Box;
-        for (var i = 0; i < box.Length; i++)
-        {
-            if (box[i] == raw.Value.Box[i]) continue;
-            Assert.Equal(0, box[i]); // only left-out (zeroed) bytes may differ
-            differing++;
-        }
-        Assert.True(differing <= moov.SkippedBytes);
+        Assert.Equal(raw.Value.Box.Length, moov.FileLength);
+        Assert.Equal(raw.Value.Box.Length, moov.Length + moov.SkippedBytes);
         Assert.True(moov.SkippedBytes >= expectedSkipAtLeast, $"skipped {moov.SkippedBytes}");
+        var box = moov.Box;
+        var differing = 0;
+        for (var i = 0; i < box.Length; i++)
+            if (box[i] != raw.Value.Box[moov.FileOffsetOf(i) - moov.FileOffset]) differing++;
+        if (moov.SkippedBytes == 0) Assert.Equal(0, differing);
+        else Assert.InRange(differing, 1, 64); // a few size bytes of covr, ilst, meta, udta, moov
     }
 
     [Theory]
@@ -172,9 +171,7 @@ public class Mp4MoovTests : IDisposable
     public void ReplayGainRead_DoesNotMaterialiseTheCover()
     {
         var path = TaggedCopy(Fixture("Silence/silence.m4a"), 8 << 20);
-        VlcAudioPlayer.ReadReplayGainTags(path); // warm up: JIT, the spare buffer's first rental
-        // The least of a few reads: test classes run in parallel, and another class's MP4 read
-        // can hold the spare buffers at the moment one of these reads asks for one.
+        VlcAudioPlayer.ReadReplayGainTags(path); // warm up: JIT
         var allocated = long.MaxValue;
         (double? track, double? album) rg = default;
         for (var i = 0; i < 5; i++)
@@ -184,23 +181,9 @@ public class Mp4MoovTests : IDisposable
             allocated = Math.Min(allocated, GC.GetAllocatedBytesForCurrentThread() - before);
         }
         Assert.Equal(-7.84, rg.track);
-        // The cover alone is 8 MB; TagLib's read allocated more than that per call.
-        Assert.True(allocated < 256 * 1024, $"allocated {allocated} bytes");
-    }
-
-    [Fact]
-    public async Task TheSpareBuffer_IsReused_AcrossThreads()
-    {
-        // The readers run on whichever pool thread is free; ArrayPool.Shared kept arrays this
-        // large in the returning thread's slot, so another thread's rental missed.
-        Mp4Moov.ReleaseSpare();
-        var first = Mp4Moov.RentBuffer(7_500_000);
-        Mp4Moov.ReturnBuffer(first);
-        var second = await Task.Run(() => Mp4Moov.RentBuffer(7_000_000));
-        Assert.Same(first, second);
-        Mp4Moov.ReturnBuffer(second);
-        Mp4Moov.ReleaseSpare();
-        Assert.Equal(0, Mp4Moov.SpareBytes);
+        // The cover alone is 8 MB; TagLib's read allocated more than that per call. Without the
+        // cover the moov is small enough to stay off the large object heap.
+        Assert.True(allocated < 85_000, $"allocated {allocated} bytes");
     }
 
     /// <summary>
@@ -234,7 +217,7 @@ public class Mp4MoovTests : IDisposable
                 Assert.Equal(expected.Patches.Select(p => (p.Offset, Convert.ToHexString(p.Bytes))),
                     actual.Patches.Select(p => (p.Offset, Convert.ToHexString(p.Bytes))));
             }
-            using (var moov = Mp4Moov.Read(stream, 64L << 20)) skipped += moov?.SkippedBytes ?? 0;
+            skipped += Mp4Moov.Read(stream, 64L << 20)?.SkippedBytes ?? 0;
             ReplayGainValues tagLib;
             try
             {

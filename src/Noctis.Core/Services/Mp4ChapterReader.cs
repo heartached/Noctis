@@ -51,10 +51,10 @@ public static class Mp4ChapterReader
     {
         try
         {
-            // Pooled and without the cover (see Mp4Moov): this ran at every track start and
-            // copied a cover-sized moov onto the large object heap each time.
-            using var box = Mp4Moov.Read(stream, MaxMoovBytes + 16);
-            if (box == null || box.Length - box.HeaderLength > MaxMoovBytes) return Array.Empty<TrackChapter>();
+            // Without the cover (see Mp4Moov): this ran at every track start and copied a
+            // cover-sized moov onto the large object heap each time.
+            var box = Mp4Moov.Read(stream, MaxMoovBytes + 16);
+            if (box == null || box.FileLength - box.HeaderLength > MaxMoovBytes) return Array.Empty<TrackChapter>();
             var moov = box.Buffer;
             var root = new Box("moov", box.HeaderLength, box.Length);
             var chapters = ReadChapterTrack(stream, moov, root);

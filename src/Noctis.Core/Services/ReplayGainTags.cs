@@ -162,7 +162,7 @@ public static class ReplayGainTags
     internal static bool TryReadMp4(Stream stream, out ReplayGainValues values)
     {
         values = ReplayGainValues.None;
-        using var moov = Mp4Moov.Read(stream, 64L << 20);
+        var moov = Mp4Moov.Read(stream, 64L << 20);
         if (moov == null) return false;
         const string Mean = "com.apple.iTunes";
         var track = ParseDb(moov.GetDashBox(Mean, "REPLAYGAIN_TRACK_GAIN"));

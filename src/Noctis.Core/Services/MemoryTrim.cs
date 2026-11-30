@@ -351,7 +351,6 @@ public static class MemoryTrim
                 custom();
                 return "compacting collection (test seam)";
             }
-            Mp4Moov.ReleaseSpare(); // the track-start readers' buffer: rented again at the next start
             var before = GC.GetGCMemoryInfo();
             if (!WorthCompacting(before.FragmentedBytes))
                 return $"no compacting collection: {before.FragmentedBytes / 1048576} MB fragmented, heap {before.HeapSizeBytes / 1048576} MB";
