@@ -284,8 +284,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // written to a file alongside our Playback markers, so the exact failure
     // at a stutter moment can be read directly instead of guessed at. Pure
     // instrumentation — it does not alter the playback path.
-    private StreamWriter? _vlcDiagWriter;
-    private readonly object _vlcDiagLock = new();
+    // The file is written by one background thread (BackgroundLineWriter): callers include
+    // LibVLC's decoder/input threads (every VLC log line, SegHead/PtsGap from the amem
+    // callback) and every Playback DebugLogger entry, and an AutoFlush write there blocked
+    // for up to 2.7 s on a busy disk (lead, 11-29). Lines are stamped when they are logged.
+    private BackgroundLineWriter? _vlcDiagWriter;
     private long _vlcDiagStartTicks;
 
     // ── Dev-mode VLC log bridge (Settings → Developer Mode session log) ──
@@ -7182,11 +7185,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         {
             try { _libVlc.Log -= OnVlcLog; } catch { }
             try { DebugLogger.EntryAdded -= OnDebugEntryForDiag; } catch { }
-            lock (_vlcDiagLock)
-            {
-                try { _vlcDiagWriter.Flush(); _vlcDiagWriter.Dispose(); } catch { }
-                _vlcDiagWriter = null;
-            }
+            var w = _vlcDiagWriter;
+            _vlcDiagWriter = null;
+            try { w.Dispose(); } catch { } // drains what is queued (bounded wait)
         }
 
         _sessionVolume?.Dispose();
@@ -7230,8 +7231,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 dir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var path = Path.Combine(dir, "noctis_vlc_diag.log");
 
-            _vlcDiagWriter = new StreamWriter(path, append: false) { AutoFlush = true };
+            var file = new StreamWriter(path, append: false);
             _vlcDiagStartTicks = Stopwatch.GetTimestamp();
+            _vlcDiagWriter = new BackgroundLineWriter(file, "noctis-vlc-diag");
 
             WriteVlcDiag("=== Noctis VLC diagnostic log ===");
             WriteVlcDiag($"started {DateTime.Now:O}");
@@ -7367,18 +7369,27 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             toWrite = _devBridgeCollapser.Accept(msg, Environment.TickCount64, force: context != null);
         }
 
-        if (toWrite != null)
-            foreach (var line in toWrite)
-                DebugLog.Write("VLC", line);
-
-        // Cooldown-limited, so a spiral dumps the ring once rather than per error.
-        if (context != null)
+        // DebugLog.Write appends to the session log under its lock: not on this VLC thread.
+        if (toWrite == null && context == null) return;
+        ThreadPool.QueueUserWorkItem(_ =>
         {
-            DebugLog.Write("VLC", $"── last {context.Length} engine lines before the error ──");
-            foreach (var line in context)
-                DebugLog.Write("VLC", "  " + line);
-            DebugLog.Write("VLC", "── end context ──");
-        }
+            try
+            {
+                if (toWrite != null)
+                    foreach (var line in toWrite)
+                        DebugLog.Write("VLC", line);
+
+                // Cooldown-limited, so a spiral dumps the ring once rather than per error.
+                if (context != null)
+                {
+                    DebugLog.Write("VLC", $"── last {context.Length} engine lines before the error ──");
+                    foreach (var line in context)
+                        DebugLog.Write("VLC", "  " + line);
+                    DebugLog.Write("VLC", "── end context ──");
+                }
+            }
+            catch { /* diagnostic only */ }
+        });
     }
 
     /// <summary>Ring contents oldest-first. Caller holds <c>_devBridgeLock</c>.</summary>
@@ -7397,15 +7408,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     {
         var w = _vlcDiagWriter;
         if (w == null) return;
-        // LibVLC quotes the full MRL in many of its lines; stream URLs embed auth
-        // tokens, so scrub query strings before anything lands in the diag file.
-        line = LogRedaction.Scrub(line);
+        // Only the stamp is taken here; scrubbing (LibVLC quotes full MRLs, stream URLs
+        // embed auth tokens) and formatting run on the writer thread.
         var ms = (Stopwatch.GetTimestamp() - _vlcDiagStartTicks) * 1000L / Stopwatch.Frequency;
-        lock (_vlcDiagLock)
-        {
-            try { w.WriteLine($"{ms,8} ms  {line}"); }
-            catch { /* writer closing */ }
-        }
+        w.Enqueue(ms, line);
     }
 
     [DllImport("libc", EntryPoint = "setenv")]
@@ -7674,5 +7680,107 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         }
         return "libvlc native libraries were not found in the application directory. " +
                "Reinstall Noctis or check that the libvlc/ folder ships alongside the executable.";
+    }
+}
+
+/// <summary>
+/// A log file written by one background thread. <see cref="Enqueue"/> never blocks and never
+/// touches the disk: the caller can be a LibVLC decoder thread or the render path. Lines keep
+/// their order and the stamp taken at enqueue; each batch is flushed. The queue is bounded:
+/// a stalled or dead disk drops the overflow and writes one "[APP] Diag.LinesDropped" marker
+/// instead of growing memory. <see cref="Dispose"/> drains what is queued, bounded in time.
+/// Format of every line: "{ms,8} ms  {line}" (scrubbed by <see cref="LogRedaction"/>).
+/// </summary>
+internal sealed class BackgroundLineWriter : IDisposable
+{
+    internal const int DefaultCapacity = 20_000;
+    private readonly TextWriter _sink;
+    private readonly int _capacity;
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(long Ms, string Line)> _queue = new();
+    private readonly AutoResetEvent _wake = new(false);
+    private readonly Thread _thread;
+    private int _count;
+    private long _dropped;
+    private long _droppedAtMs;
+    private volatile bool _stopping;
+
+    public BackgroundLineWriter(TextWriter sink, string threadName, int capacity = DefaultCapacity)
+    {
+        _sink = sink;
+        _capacity = Math.Max(1, capacity);
+        _thread = new Thread(Run) { IsBackground = true, Name = threadName, Priority = ThreadPriority.BelowNormal };
+        _thread.Start();
+    }
+
+    /// <summary>Lines dropped because the queue was full (tests).</summary>
+    internal long Dropped => Interlocked.Read(ref _dropped);
+
+    public void Enqueue(long ms, string line)
+    {
+        if (_stopping) return;
+        if (Interlocked.Increment(ref _count) > _capacity)
+        {
+            Interlocked.Decrement(ref _count);
+            Interlocked.Exchange(ref _droppedAtMs, ms);
+            Interlocked.Increment(ref _dropped);
+            return;
+        }
+        _queue.Enqueue((ms, line));
+        _wake.Set();
+    }
+
+    private void Run()
+    {
+        long droppedWritten = 0;
+        while (true)
+        {
+            _wake.WaitOne(250);
+            var any = false;
+            try
+            {
+                while (_queue.TryDequeue(out var item))
+                {
+                    Interlocked.Decrement(ref _count);
+                    var dropped = Interlocked.Read(ref _dropped);
+                    if (dropped != droppedWritten)
+                    {
+                        WriteLine(Interlocked.Read(ref _droppedAtMs), $"[APP] Diag.LinesDropped | lines={dropped - droppedWritten}, reason=queueFull");
+                        droppedWritten = dropped;
+                    }
+                    WriteLine(item.Ms, item.Line);
+                    any = true;
+                }
+                var tail = Interlocked.Read(ref _dropped);
+                if (tail != droppedWritten)
+                {
+                    WriteLine(Interlocked.Read(ref _droppedAtMs), $"[APP] Diag.LinesDropped | lines={tail - droppedWritten}, reason=queueFull");
+                    droppedWritten = tail;
+                    any = true;
+                }
+                if (any) _sink.Flush();
+            }
+            catch { /* disk gone: keep draining so memory stays bounded */ }
+            if (_stopping && _queue.IsEmpty) break;
+        }
+    }
+
+    private void WriteLine(long ms, string line) =>
+        _sink.WriteLine($"{ms,8} ms  {LogRedaction.Scrub(line)}");
+
+    /// <summary>Stops taking lines and writes out what is queued (waits at most <paramref name="drainMs"/>).</summary>
+    public void Dispose() => Dispose(2000);
+
+    public void Dispose(int drainMs)
+    {
+        if (_stopping) return;
+        _stopping = true;
+        _wake.Set();
+        if (_thread.Join(drainMs))
+        {
+            try { _sink.Flush(); _sink.Dispose(); } catch { }
+        }
+        // _wake is left to the finalizer: a late Enqueue racing the stop may still Set it.
+        // Not drained in time (the disk is stalled): the background thread finishes on its
+        // own; the process exit closes the file.
     }
 }
