@@ -138,6 +138,7 @@ public partial class App : Application
         {
             window.Opened -= LogRenderer;
             Helpers.FrameIntervalLog.StartIfAsked(window);
+            Helpers.ScrollBench.StartIfAsked(window);
             try
             {
                 // Which clock drives RequestAnimationFrame / transitions on this machine. Logged
