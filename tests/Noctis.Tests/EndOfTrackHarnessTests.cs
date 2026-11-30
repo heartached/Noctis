@@ -532,93 +532,303 @@ public class EndOfTrackHarnessTests : IDisposable
     }
 
     /// <summary>
-    /// Seek landing on FLAC at several rates and depths (lead review R2). The file is a
-    /// staircase: every millisecond holds one constant level pair (L = ms mod 20000, R = ms /
-    /// 20000, offset), which survives the engine's rate conversion mid-step, so the first
-    /// decodable millisecond after each seek junction tells where audio resumed, to ~1 ms.
-    /// Measured 11-29 (avformat, the forced demuxer): 7-166 ms late, one "buffer too late"
-    /// drop per seek; a per-file native flac demuxer (tried, not kept) lands 1-78 ms early
-    /// instead (44.1 kHz: -46..+61 ms). Neither is exact: a known bug, not fixed.
+    /// Seek landing per format (lead tasks R2 / seek trim, 11-29). Lossless files carry a
+    /// staircase (every millisecond one constant level pair, L = ms mod 20000, R = ms / 20000,
+    /// offset), so the first exact frame after each seek junction names its millisecond; lossy
+    /// files carry seeded noise, and the audio after the junction is located in an ffmpeg
+    /// decode of the same file by correlation. Seeks: seven mid-file targets, one near the
+    /// start (the Seek.Restart reopen path), one near the end, and a rapid burst of three
+    /// (only the last one lands). Explicit: NOCTIS_AOUT=dummy.
     /// </summary>
     [Theory]
-    [InlineData(44100, 16)]
-    [InlineData(48000, 16)]
-    [InlineData(96000, 24)]
-    [InlineData(192000, 24)]
-    public void Seek_LandingAccuracy_FlacRates(int rate, int bits)
+    [InlineData("flac", 44100, 16)]
+    [InlineData("flac", 48000, 16)]
+    [InlineData("flac", 96000, 24)]
+    [InlineData("flac", 192000, 24)]
+    [InlineData("wav", 44100, 16)]
+    [InlineData("wav", 48000, 16)]
+    [InlineData("alac", 44100, 16)]
+    [InlineData("alac", 48000, 16)]
+    [InlineData("mp3", 48000, 16)]
+    [InlineData("aac", 48000, 16)]
+    [InlineData("opus", 48000, 16)]
+    public void Seek_Landing(string codec, int rate, int bits)
     {
         Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
         Assert.SkipWhen(EngineOff, "engine harness");
         var ffmpeg = new AudioConverterService(() => string.Empty, new MetadataService()).GetFfmpegPath();
         Assert.SkipWhen(ffmpeg == null, "no ffmpeg on this machine");
+        var lossy = codec is "mp3" or "aac" or "opus";
         const int Seconds = 40;
-        var wav = Path.Combine(_dir, $"stair{rate}.wav");
+        var frames = Seconds * rate;
+        var src = new short[frames * 2];
+        var noise = new Random(1234);
+        for (var n = 0; n < frames; n++)
+        {
+            if (lossy)
+            {
+                var v = (short)((noise.NextDouble() * 2 - 1) * 9000);
+                src[2 * n] = v; src[2 * n + 1] = v;
+            }
+            else
+            {
+                var ms = (int)((long)n * 1000 / rate);
+                src[2 * n] = (short)(ms % 20000 - 10000);
+                src[2 * n + 1] = (short)(ms / 20000 * 1000 - 10000);
+            }
+        }
+        var wav = Path.Combine(_dir, $"src{codec}{rate}.wav");
         using (var w = new WaveFileWriter(wav, new WaveFormat(rate, 16, 2)))
         {
-            var perMs = rate / 1000;
-            var buf = new byte[Seconds * 1000 * perMs * 4];
-            var k = 0;
-            for (var ms = 0; ms < Seconds * 1000; ms++)
-            {
-                var l = (short)(ms % 20000 - 10000);
-                var r = (short)(ms / 20000 * 1000 - 10000);
-                for (var i = 0; i < perMs; i++)
-                {
-                    BitConverter.TryWriteBytes(buf.AsSpan(k), l); k += 2;
-                    BitConverter.TryWriteBytes(buf.AsSpan(k), r); k += 2;
-                }
-            }
-            w.Write(buf, 0, buf.Length);
+            var bytes = new byte[src.Length * 2];
+            Buffer.BlockCopy(src, 0, bytes, 0, bytes.Length);
+            w.Write(bytes, 0, bytes.Length);
         }
-        var flac = Path.Combine(_dir, $"stair{rate}.flac");
-        var psi = new ProcessStartInfo(ffmpeg!) { UseShellExecute = false, RedirectStandardError = true, CreateNoWindow = true };
-        foreach (var arg in new[] { "-y", "-v", "error", "-i", wav, "-c:a", "flac", "-sample_fmt", bits == 24 ? "s32" : "s16", flac }) psi.ArgumentList.Add(arg);
-        using (var p = Process.Start(psi)!) { p.StandardError.ReadToEnd(); p.WaitForExit(); }
-        Assert.True(File.Exists(flac), "ffmpeg made no flac");
+        string Ff(params string[] a)
+        {
+            var psi = new ProcessStartInfo(ffmpeg!) { UseShellExecute = false, RedirectStandardError = true, CreateNoWindow = true };
+            foreach (var x in a) psi.ArgumentList.Add(x);
+            using var p = Process.Start(psi)!;
+            var err = p.StandardError.ReadToEnd();
+            p.WaitForExit();
+            return err;
+        }
+        var file = codec switch
+        {
+            "wav" => wav,
+            "flac" => Path.Combine(_dir, $"s{rate}.flac"),
+            "alac" => Path.Combine(_dir, $"s{rate}a.m4a"),
+            "mp3" => Path.Combine(_dir, "s.mp3"),
+            "aac" => Path.Combine(_dir, "s.m4a"),
+            _ => Path.Combine(_dir, "s.opus"),
+        };
+        var enc = codec switch
+        {
+            "flac" => new[] { "-c:a", "flac", "-sample_fmt", bits == 24 ? "s32" : "s16" },
+            "alac" => new[] { "-c:a", "alac" },
+            "mp3" => new[] { "-c:a", "libmp3lame", "-b:a", "320k" },
+            "aac" => new[] { "-c:a", "aac", "-b:a", "256k" },
+            "opus" => new[] { "-c:a", "libopus", "-b:a", "256k" },
+            _ => Array.Empty<string>(),
+        };
+        if (codec != "wav")
+        {
+            var err = Ff(new[] { "-y", "-v", "error", "-i", wav }.Concat(enc).Append(file).ToArray());
+            Assert.True(File.Exists(file), "ffmpeg: " + err);
+        }
+        // Lossy reference: what a gapless-correct decoder makes of the file (priming removed).
+        short[]? reference = null;
+        if (lossy)
+        {
+            var refWav = Path.Combine(_dir, "ref.wav");
+            Ff("-y", "-v", "error", "-i", file, "-ac", "2", "-ar", rate.ToString(), "-c:a", "pcm_s16le", refWav);
+            using var r = new WaveFileReader(refWav);
+            var b = new byte[r.Length];
+            var got = r.Read(b, 0, b.Length);
+            reference = new short[got / 4];
+            for (var i = 0; i < reference.Length; i++) reference[i] = BitConverter.ToInt16(b, i * 4);
+        }
 
         using var player = NewPlayer();
         long heard = 0;
         player.PositionChanged += (_, pos) => Interlocked.Exchange(ref heard, (long)pos.TotalMilliseconds);
-        player.Play(flac);
+        player.Play(file);
         var sw = Stopwatch.StartNew();
         while (Interlocked.Read(ref heard) < 1500 && sw.ElapsedMilliseconds < 10000) Thread.Sleep(10);
-        var targets = new[] { 10000L, 20000L, 15000L, 30000L, 25000L, 33371L, 12345L };
-        foreach (var t in targets)
+        var plan = new List<(long Target, bool Measure, int WaitMs)>
         {
-            Note($"Seek {t}");
-            player.Seek(TimeSpan.FromMilliseconds(t));
-            Thread.Sleep(1200);
+            (10000, true, 1200), (20000, true, 1200), (15000, true, 1200), (30000, true, 1200),
+            (25000, true, 1200), (33371, true, 1200), (12345, true, 1200),
+            (300, true, 1500),          // near the start: Seek.Restart (reopen at :start-time)
+            (Seconds * 1000 - 1600, true, 900), // near the end
+            (21000, false, 50), (22000, false, 50), (23000, true, 1200), // a burst: only the last lands
+        };
+        var seekWall = new List<(long Wall, long Target, bool Measure)>();
+        var reported = new List<(long Target, long ReportedAfter)>();
+        foreach (var (target, measure, wait) in plan)
+        {
+            seekWall.Add((_clock.ElapsedMilliseconds, target, measure));
+            Note($"Seek {target}");
+            player.Seek(TimeSpan.FromMilliseconds(target));
+            Thread.Sleep(wait);
+            if (measure) reported.Add((target, Interlocked.Read(ref heard)));
         }
         player.Stop();
+        DumpTimeline($"seek landing {codec} {rate}/{bits}");
 
-        // Decode: a frame whose L/R are (within 0.3 LSB) one staircase step.
-        List<float[]> blocks;
-        lock (_render) blocks = _render.Select(b => b.Frames).ToList();
-        var msIdx = new List<int>();
-        foreach (var b in blocks)
-            for (var i = 0; i + 1 < b.Length; i += 2)
-            {
-                double lv = b[i] * 32768.0, rv = b[i + 1] * 32768.0;
-                var lr = Math.Round(lv); var rr = Math.Round(rv);
-                var ok = Math.Abs(lv - lr) < 0.3 && Math.Abs(rv - rr) < 0.3 && (Math.Abs(lv) > 1e-3 || Math.Abs(rv) > 1e-3);
-                var hi = (int)rr + 10000;
-                msIdx.Add(ok && hi % 1000 == 0 && lr is >= -10000 and < 10000 ? hi / 1000 * 20000 + (int)lr + 10000 : -1);
-            }
-        var late = new List<double>();
-        var cursor = 0;
-        foreach (var t in targets)
+        var (l, blockMs, blockStart) = Rendered();
+        float[] r2;
+        lock (_render)
         {
-            // The first decodable ms near the target after the previous landing.
-            var found = -1;
-            for (var i = cursor; i < msIdx.Count; i++)
-                if (msIdx[i] >= 0 && Math.Abs(msIdx[i] - t) < 600 && (i == 0 || msIdx[i - 1] < 0 || Math.Abs(msIdx[i - 1] - msIdx[i]) > 1))
-                { found = i; break; }
-            if (found < 0) { _o.WriteLine($"target {t}: no landing found"); continue; }
-            cursor = found + 1;
-            late.Add(msIdx[found] - t);
-            _o.WriteLine($"{rate} Hz/{bits}: target {t} ms -> first step {msIdx[found]} ms, late by {msIdx[found] - t} ms");
+            var list = new List<float>();
+            foreach (var b in _render) for (var i = 1; i < b.Frames.Length; i += 2) list.Add(b.Frames[i]);
+            r2 = list.ToArray();
         }
-        _o.WriteLine($"{rate} Hz/{bits}: late min {late.DefaultIfEmpty(double.NaN).Min()} max {late.DefaultIfEmpty(double.NaN).Max()} ms, buffer-too-late drops: {LogCount("vlc Warning main: buffer too late")}");
-        Assert.Equal(targets.Length, late.Count);
+        int FirstFrameAfter(long wall)
+        {
+            var b = Array.FindIndex(blockMs, ms => ms >= wall);
+            return b < 0 ? l.Length : blockStart[b];
+        }
+        var results = new List<double>();
+        var latencies = new List<long>();
+        var outRate = 48000; // the null sink's rate; rendered frames are at it
+        for (var s = 0; s < seekWall.Count; s++)
+        {
+            var (wall, target, measure) = seekWall[s];
+            if (!measure) continue;
+            var from = FirstFrameAfter(wall);
+            var until = s + 1 < seekWall.Count ? FirstFrameAfter(seekWall[s + 1].Wall) : l.Length;
+            double landingMs;
+            int j;
+            if (!lossy)
+            {
+                // The first frame of a step near the target names its millisecond exactly; the
+                // junction is the quietest frame in the 60 ms before it (the declick dip).
+                var k = -1; var m = -1;
+                for (var i = Math.Max(1, from); i < until; i++)
+                {
+                    double lv = l[i] * 32768.0, rv = r2[i] * 32768.0;
+                    var lr = Math.Round(lv); var rr = Math.Round(rv);
+                    if (Math.Abs(lv - lr) > 0.3 || Math.Abs(rv - rr) > 0.3) continue;
+                    var hi = (int)rr + 10000;
+                    if (hi % 1000 != 0 || lr < -10000 || lr >= 10000) continue;
+                    var idx = hi / 1000 * 20000 + (int)lr + 10000;
+                    if (Math.Abs(idx - target) > 400) continue;
+                    if (Math.Abs(l[i - 1] * 32768.0 - lr) < 0.3) continue; // not the first frame of its step
+                    k = i; m = idx; break;
+                }
+                if (k < 0) { _o.WriteLine($"{codec} {rate}: target {target}: no step found"); continue; }
+                j = k; var quietest = double.MaxValue;
+                for (var i = k; i > Math.Max(from, k - outRate * 60 / 1000); i--)
+                {
+                    var a2 = Math.Abs(l[i]) + Math.Abs(r2[i]);
+                    if (a2 < quietest) { quietest = a2; j = i + 1; }
+                }
+                while (j < k && l[j] == 0f && r2[j] == 0f) j++;
+                landingMs = m - (k - j) * 1000.0 / outRate;
+            }
+            else
+            {
+                // The declick dip: the quietest 2 ms of the first 400 ms after the seek (noise
+                // never stays that quiet), then its quietest frame; the new audio follows it.
+                var w = outRate / 500;
+                var bestStart = -1; var bestE = double.MaxValue;
+                for (var i = from; i + w < Math.Min(until, from + outRate * 4 / 10); i += w / 2)
+                {
+                    double e = 0;
+                    for (var q = i; q < i + w; q++) e += l[q] * l[q] + r2[q] * r2[q];
+                    if (e < bestE) { bestE = e; bestStart = i; }
+                }
+                if (bestStart < 0) { _o.WriteLine($"{codec} {rate}: target {target}: no junction"); continue; }
+                j = bestStart; var quietest = double.MaxValue;
+                for (var i = bestStart; i < bestStart + w; i++)
+                {
+                    var a2 = Math.Abs(l[i]) + Math.Abs(r2[i]);
+                    if (a2 < quietest) { quietest = a2; j = i + 1; }
+                }
+                while (j < until && l[j] == 0f && r2[j] == 0f) j++;
+                const int Win = 2048;
+                var start = j + outRate * 15 / 1000;
+                if (start + Win > l.Length) { _o.WriteLine($"{codec}: target {target}: window past the end"); continue; }
+                var best = double.MinValue; var bestP = -1;
+                var center = (int)(target * rate / 1000);
+                for (var p = Math.Max(0, center - rate * 400 / 1000); p < Math.Min(reference!.Length - Win, center + rate * 400 / 1000); p++)
+                {
+                    double acc = 0, e = 0;
+                    for (var i = 0; i < Win; i += 2) { var rv = reference[p + i] / 32768.0; acc += l[start + i] * rv; e += rv * rv; }
+                    var score = acc / Math.Sqrt(e + 1e-9);
+                    if (score > best) { best = score; bestP = p; }
+                }
+                landingMs = (bestP - (start - j)) * 1000.0 / rate;
+            }
+            results.Add(landingMs - target);
+            var latency = FrameWallMs(j, blockMs, blockStart) - wall;
+            latencies.Add(latency);
+            _o.WriteLine($"{codec} {rate}/{bits}: target {target} ms -> audio from {landingMs:F1} ms (off by {landingMs - target:F1} ms), new audio rendered {latency} ms after the seek call");
+        }
+        foreach (var (t, rep) in reported)
+            _o.WriteLine($"{codec} {rate}/{bits}: target {t} ms -> reported position {rep} ms after the wait");
+        _o.WriteLine($"{codec} {rate}/{bits}: off by min {results.DefaultIfEmpty(double.NaN).Min():F1} max {results.DefaultIfEmpty(double.NaN).Max():F1} ms over {results.Count} seeks, seek-to-audio median {latencies.OrderBy(x => x).ElementAtOrDefault(latencies.Count / 2)} max {latencies.DefaultIfEmpty(0).Max()} ms (render-block resolution 10 ms), buffer-too-late drops {LogCount("vlc Warning main: buffer too late")}, desync={Environment.GetEnvironmentVariable("NOCTIS_AUDIO_DESYNC") ?? "-"}");
+        Assert.Equal(plan.Count(p => p.Measure), results.Count);
+        // The reported position after each wait is the target plus about the wait (never 0:00).
+        foreach (var (t, rep) in reported)
+            Assert.True(rep >= t && rep < t + 2500, $"after a seek to {t} ms the position read {rep} ms");
+    }
+
+    /// <summary>
+    /// Seek near the end of a FLAC track, then the gapless handoff to the next one (lead task:
+    /// gapless must stay untouched by the seek trim). The tail after the seek must be exactly
+    /// the rest of the track, the seam to the next track gapless, and the queue ends once.
+    /// </summary>
+    [Fact]
+    public void FlacSeekNearEnd_ThenGaplessHandoff()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipWhen(EngineOff, "engine harness");
+        var ffmpeg = new AudioConverterService(() => string.Empty, new MetadataService()).GetFfmpegPath();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on this machine");
+        string Flac(string name, double secs, short level)
+        {
+            var wav = DcWav(name + ".wav", secs, level);
+            var flac = Path.Combine(_dir, name + ".flac");
+            var psi = new ProcessStartInfo(ffmpeg!) { UseShellExecute = false, RedirectStandardError = true, CreateNoWindow = true };
+            foreach (var a in new[] { "-y", "-v", "error", "-i", wav, "-c:a", "flac", flac }) psi.ArgumentList.Add(a);
+            using (var p = Process.Start(psi)!) { p.StandardError.ReadToEnd(); p.WaitForExit(); }
+            return flac;
+        }
+        var a = Flac("a", 6, 8000);
+        var b = Flac("b", 3, -8000);
+        using var player = NewPlayer();
+        player.SetGapless(true);
+        var ended = 0; string? error = null; var current = 0; var prepared = false; var advanced = 0; var seeked = 0;
+        StartLog(player, () => Volatile.Read(ref current), () => Interlocked.Increment(ref ended), e => error = e);
+        const long SeekTo = 4500; // 1.5 s before the end
+        player.PositionChanged += (_, pos) =>
+        {
+            if (Volatile.Read(ref current) != 0) return;
+            if (pos > TimeSpan.FromSeconds(1) && Interlocked.CompareExchange(ref seeked, 1, 0) == 0)
+            {
+                Note($"Seek {SeekTo}");
+                ThreadPool.QueueUserWorkItem(_ => player.Seek(TimeSpan.FromMilliseconds(SeekTo)));
+                return;
+            }
+            if (Volatile.Read(ref seeked) == 0 || pos < TimeSpan.FromMilliseconds(SeekTo)) return;
+            var remaining = player.Duration - pos;
+            if (!prepared && remaining <= TimeSpan.FromSeconds(8))
+            {
+                prepared = true;
+                Note("PrepareNext b");
+                player.PrepareNext(b);
+            }
+            if (remaining <= TimeSpan.FromSeconds(0.5) && player.IsNextStaged(b) && Interlocked.CompareExchange(ref advanced, 1, 0) == 0)
+            {
+                Note($"Advance -> b (remaining {remaining.TotalMilliseconds:F0} ms)");
+                Volatile.Write(ref current, 1);
+                ThreadPool.QueueUserWorkItem(_ => player.Play(b));
+            }
+        };
+        Note("Play a");
+        player.Play(a);
+        var sw = Stopwatch.StartNew();
+        while (Volatile.Read(ref ended) == 0 && sw.ElapsedMilliseconds < 20000) Thread.Sleep(10);
+        Thread.Sleep(2000);
+        player.Stop();
+
+        var (l, ms, bs) = Rendered();
+        var runs = Runs(l);
+        DumpTimeline("flac seek near end, then handoff");
+        DumpRuns(runs, ms, bs);
+        // a's frames after the seek: the last run of a's level before b's first run.
+        var bFirst = runs.FindIndex(r => Math.Abs(r.Level - (-8000)) <= 2 && r.Count > 1000);
+        var aTail = bFirst > 0 ? runs.Take(bFirst).Last(r => Math.Abs(r.Level - 8000) <= 2) : default;
+        var tailMs = aTail.Count * 1000.0 / Rate;
+        var seamGap = bFirst > 0 ? (runs[bFirst].First - (aTail.First + aTail.Count)) * 1000.0 / Rate : double.NaN;
+        var bMs = FramesAt(runs, -8000) * 1000.0 / Rate;
+        _o.WriteLine($"a after the seek: {tailMs:F1} ms (want {6000 - SeekTo} ms minus the 5 ms fade-in), seam gap {seamGap:F2} ms, b {bMs:F1} ms of 3000, TrackEnded x{ended}, error={error ?? "none"}");
+        Assert.Null(error);
+        Assert.InRange(tailMs, 6000 - SeekTo - 7, 6000 - SeekTo + 1);
+        Assert.InRange(seamGap, -0.01, 0.1);
+        Assert.InRange(bMs, 2999, 3001);
+        Assert.Equal(1, Volatile.Read(ref ended));
     }
 }
