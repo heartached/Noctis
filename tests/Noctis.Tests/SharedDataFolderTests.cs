@@ -259,6 +259,31 @@ public class SharedDataFolderTests : IDisposable
     }
 
     [Fact]
+    public async Task LaunchReaders_ReadThisComputersWindowPlace()
+    {
+        // The window is placed before it is shown, so its place is read ahead of the settings load.
+        Assert.True(double.IsNaN(PersistenceService.ReadDoubleSettingAtLaunch(_root, nameof(AppSettings.WindowX), double.NaN)));
+
+        var svc = new PersistenceService(_root); // this machine's real identity, as Program.Main uses
+        var s = await svc.LoadSettingsAsync();
+        s.WindowX = -1900;
+        s.WindowY = 20;
+        s.WindowWidth = 1584.5;
+        s.WindowHeight = 961;
+        s.MainWindowState = "Maximized";
+        await svc.SaveSettingsAsync(s);
+        await OpenAsync(B, x => { x.WindowX = 300; x.WindowWidth = 1000; x.MainWindowState = "Normal"; });
+
+        Assert.Equal(-1900, PersistenceService.ReadDoubleSettingAtLaunch(_root, nameof(AppSettings.WindowX), double.NaN));
+        Assert.Equal(20, PersistenceService.ReadDoubleSettingAtLaunch(_root, nameof(AppSettings.WindowY), double.NaN));
+        Assert.Equal(1584.5, PersistenceService.ReadDoubleSettingAtLaunch(_root, nameof(AppSettings.WindowWidth), double.NaN));
+        Assert.Equal(961, PersistenceService.ReadDoubleSettingAtLaunch(_root, nameof(AppSettings.WindowHeight), double.NaN));
+        Assert.Equal("Maximized", PersistenceService.ReadStringSettingAtLaunch(_root, nameof(AppSettings.MainWindowState)));
+        // A setting that is not a number reads as the fallback.
+        Assert.Equal(7, PersistenceService.ReadDoubleSettingAtLaunch(_root, nameof(AppSettings.MainWindowState), 7));
+    }
+
+    [Fact]
     public async Task ComputersFile_KeepsOtherSlotsAndUnknownMembers()
     {
         Directory.CreateDirectory(_root);

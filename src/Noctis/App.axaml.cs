@@ -244,6 +244,10 @@ public partial class App : Application
             // load, the whole library JSON, the index rebuild, playlists and the queue
             // restore. On a large library that was seconds of a fully painted window on
             // screen at every login, which is exactly what the setting exists to prevent.
+            // Where the window was last closed, before it is shown: it used to open on the
+            // main monitor at the default size and jump once the settings load landed.
+            mainWindow.RestoreWindowPlacementAtLaunch(Noctis.Helpers.AppPaths.DataRoot);
+
             if (StartMinimizedAtLogin)
             {
                 mainWindow.WindowState = Avalonia.Controls.WindowState.Minimized;

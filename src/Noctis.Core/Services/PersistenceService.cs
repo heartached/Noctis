@@ -201,6 +201,19 @@ public class PersistenceService : IPersistenceService
     }
 
     /// <summary>
+    /// One number setting straight from the saved settings, for the few the UI needs before
+    /// its first window is shown (where the window was). Missing file, missing key, a
+    /// non-number or a damaged file read as <paramref name="fallback"/>.
+    /// </summary>
+    public static double ReadDoubleSettingAtLaunch(string dataDirectory, string propertyName, double fallback)
+    {
+        return TryReadSettingAtLaunch(dataDirectory, propertyName, out var value) &&
+               value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number)
+            ? number
+            : fallback;
+    }
+
+    /// <summary>
     /// The launch readers' shared lookup: this computer's slot in computers.json for the settings
     /// kept per computer (GitHub #230: the output device and interface size of the computer that
     /// is starting, not of the one that saved the shared folder last), else settings.json.
