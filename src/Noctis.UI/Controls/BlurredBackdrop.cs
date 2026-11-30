@@ -1018,7 +1018,11 @@ public class BlurredBackdrop : Panel
             _blurrer.Height = px.Height;
             // The live effect's sigma, in pixels of this render (Skia: sigma = 0.288675 R + 0.5).
             var lowSigma = sigma.Sigma * scale / sigma.DeviceScale;
-            _blurrer.Effect = new ImmutableBlurEffect(Math.Max(0, (lowSigma - 0.5) / 0.288675));
+            // Kept while the radius holds: a new effect object every retake was garbage, and a
+            // changed effect on the blurrer.
+            var lowRadius = Math.Max(0, (lowSigma - 0.5) / 0.288675);
+            if (_blurrer.Effect is not IBlurEffect { } current || current.Radius != lowRadius)
+                _blurrer.Effect = new ImmutableBlurEffect(lowRadius);
             _blurSource.Source = raw;
             _blurSource.SourceRect = new Rect(0, 0, px.Width, px.Height);
             _blurHost.UpdateLayout();
