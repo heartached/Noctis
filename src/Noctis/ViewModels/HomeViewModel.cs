@@ -428,7 +428,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         _refreshDebounce.Tick += (_, _) =>
         {
             _refreshDebounce.Stop();
-            Refresh();
+            // The rebuild's first UI-thread slice; its heavy parts run on the pool.
+            UiStallWatchdog.Time("HomeRefresh", Refresh);
         };
         // Rebuild only while Home is the current view: hidden views just mark dirty
         // and catch up once on activation, like the other library view models.

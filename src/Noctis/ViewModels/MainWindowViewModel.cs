@@ -821,7 +821,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _coveredRefreshTimer.Tick += (_, _) =>
         {
             _coveredRefreshTimer.Stop();
-            if (IsSettingsModalOpen) RefreshCoveredSection();
+            if (IsSettingsModalOpen) UiStallWatchdog.Time("CoveredRefresh", RefreshCoveredSection);
         };
         _library.LibraryUpdated += (_, _) => Dispatcher.UIThread.Post(() =>
         {

@@ -4999,6 +4999,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     {
         Dispatcher.UIThread.Post(() =>
         {
+            using var timing = UiStallWatchdog.Measure("LibraryReconcile");
             // A scan's progressive fill publishes the tracks found SO FAR every 1.5 s;
             // judging "deleted" against that partial index purged the queue and stopped
             // playback the moment a folder was removed or a rescan started (GitHub #72:

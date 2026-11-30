@@ -92,7 +92,7 @@ public partial class FavoritesViewModel : ViewModelBase, ISearchable, IDisposabl
         // Only rebuild immediately while this view is current — the rebuild is a
         // full-library favorites scan on the UI thread, and it used to run on every
         // LibraryUpdated regardless of what page (or modal) was actually showing.
-        _libraryUpdatedHandler = (_, _) => { _isDirty = true; if (_isActive) Dispatcher.UIThread.Post(Refresh); };
+        _libraryUpdatedHandler = (_, _) => { _isDirty = true; if (_isActive) Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("FavoritesRefresh", Refresh)); };
         _favoritesChangedHandler = (_, _) => { _isDirty = true; if (_isActive) Dispatcher.UIThread.Post(Refresh); };
         _library.LibraryUpdated += _libraryUpdatedHandler;
         _library.FavoritesChanged += _favoritesChangedHandler;

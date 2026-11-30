@@ -133,9 +133,9 @@ public partial class SidebarViewModel : ViewModelBase
         _persistence = persistence;
         _library = library;
         _library.LibraryUpdated += (_, _) => RefreshFavoritesCount();
-        _library.LibraryUpdated += (_, _) => Dispatcher.UIThread.Post(RefreshPlaylistCounts);
+        _library.LibraryUpdated += (_, _) => Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("SidebarPlaylistCounts", RefreshPlaylistCounts));
         _library.FavoritesChanged += (_, _) => RefreshFavoritesCount();
-        _library.LibraryUpdated += (_, _) => Dispatcher.UIThread.Post(RefreshInbox);
+        _library.LibraryUpdated += (_, _) => Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("SidebarInbox", RefreshInbox));
         Loc.Instance.CultureChanged += (_, _) => RelabelSections();
     }
 

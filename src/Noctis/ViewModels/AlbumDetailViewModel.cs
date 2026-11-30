@@ -327,7 +327,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable
         _libraryUpdatedHandler = (_, _) =>
         {
             if (_library.IsPublishingPartial) return;
-            Dispatcher.UIThread.Post(RefreshFromLibrary);
+            Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("AlbumPageRefresh", RefreshFromLibrary));
         };
         _library.LibraryUpdated += _libraryUpdatedHandler;
 

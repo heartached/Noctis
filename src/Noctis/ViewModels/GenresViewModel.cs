@@ -55,7 +55,7 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
         _libraryUpdatedHandler = (_, _) =>
         {
             _isDirty = true;
-            if (_isActive) Dispatcher.UIThread.Post(Refresh);
+            if (_isActive) Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("GenresRefresh", Refresh));
         };
         _library.LibraryUpdated += _libraryUpdatedHandler;
     }

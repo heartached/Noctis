@@ -284,7 +284,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
 
     private void OnLibraryUpdated(object? sender, EventArgs e)
     {
-        Dispatcher.UIThread.Post(() => LoadTracks());
+        Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("PlaylistPageRefresh", () => LoadTracks()));
     }
 
     private void OnPlaylistTracksChanged(object? sender, Guid playlistId)

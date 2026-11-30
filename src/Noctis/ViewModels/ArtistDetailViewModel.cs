@@ -577,7 +577,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         _libraryUpdatedHandler = (_, _) =>
         {
             if (_library.IsPublishingPartial) return;
-            Dispatcher.UIThread.Post(OnLibraryUpdated);
+            Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("ArtistPageRefresh", OnLibraryUpdated));
         };
         _library.LibraryUpdated += _libraryUpdatedHandler;
         // Hearts on the rows bind Track.IsFavorite; the Top Favorites section itself
