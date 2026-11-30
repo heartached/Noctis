@@ -247,6 +247,46 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable
     /// <summary>Fires when the user wants to go back to the album grid.</summary>
     public event EventHandler? BackRequested;
 
+    /// <summary>
+    /// Set by MainWindowViewModel as the page becomes (or stops being) the current view.
+    /// Up to 30 album pages wait in Back history, each subscribed to LibraryUpdated: a hidden
+    /// one only notes the change and catches up once when it is shown again, as artist
+    /// pages do. True from construction: the page is shown as soon as it is built.
+    /// </summary>
+    public bool IsActive
+    {
+        get => _isActive;
+        set
+        {
+            if (_isActive == value) return;
+            _isActive = value;
+            if (value && _refreshPending)
+            {
+                // Posted: this runs inside the navigation that shows the page, and a refresh
+                // that finds the album gone navigates back.
+                _refreshPending = false;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_isActive) UiStallWatchdog.Time("AlbumPageRefresh", RefreshFromLibrary);
+                    else _refreshPending = true;
+                });
+            }
+        }
+    }
+
+    private bool _isActive = true;
+    private bool _refreshPending;
+
+    private void OnLibraryUpdated()
+    {
+        if (!_isActive)
+        {
+            _refreshPending = true;
+            return;
+        }
+        RefreshFromLibrary();
+    }
+
     /// <summary>Fires when the user wants to view a track's album (may differ from current album).</summary>
     public event EventHandler<Track>? ViewAlbumRequested;
 
@@ -327,7 +367,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable
         _libraryUpdatedHandler = (_, _) =>
         {
             if (_library.IsPublishingPartial) return;
-            Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("AlbumPageRefresh", RefreshFromLibrary));
+            Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("AlbumPageRefresh", OnLibraryUpdated));
         };
         _library.LibraryUpdated += _libraryUpdatedHandler;
 
