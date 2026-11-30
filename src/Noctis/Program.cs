@@ -741,5 +741,11 @@ internal class Program
 
         // Also surface it in the in-app session log (Settings → About → Developer Mode).
         try { Services.DebugLog.Write(source, ex); } catch { }
+        // The session log is written by a background thread: a fatal fault may end the
+        // process right after this, so wait (bounded) for the marker and the stack.
+        if (fatal)
+        {
+            try { Services.CrashJournal.Flush(); } catch { }
+        }
     }
 }
