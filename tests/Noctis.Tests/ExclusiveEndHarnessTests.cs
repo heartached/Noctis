@@ -98,7 +98,7 @@ public class ExclusiveEndHarnessTests : IDisposable
 
         var secs = new[] { 6.0, 2.0, 6.0 };
         var files = new[] { Track("a", secs[0], rate, ext, 440), Track("b", secs[1], rate, ext, 660), Track("c", secs[2], rate, ext, 880) };
-        var bytesPerSec = rate * 4;
+        var bytesPerSec = rate * 4; // the sink's rate, once known (LibVLC converts to it)
 
         using var player = new VlcAudioPlayer();
         player.Volume = 0;
@@ -213,7 +213,9 @@ public class ExclusiveEndHarnessTests : IDisposable
         var sinkType = firstSink!.GetType();
         var pinned = (string?)sinkType.GetProperty("DeviceId")!.GetValue(firstSink);
         var exclusive = (bool)sinkType.GetProperty("IsExclusive")!.GetValue(firstSink)!;
-        W($"sink device={pinned}, exclusive={exclusive}, rate={sinkType.GetProperty("SampleRate")!.GetValue(firstSink)}");
+        var sinkRate = (int)sinkType.GetProperty("SampleRate")!.GetValue(firstSink)!;
+        bytesPerSec = sinkRate * 4;
+        W($"sink device={pinned}, exclusive={exclusive}, rate={sinkRate}");
         if (!string.Equals(pinned, deviceId, StringComparison.OrdinalIgnoreCase))
         {
             player.Stop();
@@ -259,7 +261,7 @@ public class ExclusiveEndHarnessTests : IDisposable
             W($"  queue empty {d.FromUs / 1000}..{d.ToUs / 1000} ms = {(d.ToUs - d.FromUs) / 1000.0:F1} ms (audible gap: this minus up to the 100 ms device buffer)");
         for (var i = 0; i < files.Length; i++)
         {
-            var want = (long)(secs[i] * rate) * 4;
+            var want = (long)(secs[i] * sinkRate) * 4;
             W($"track {i}: delivered {perTrack[i] * 1000.0 / bytesPerSec:F1} ms of {secs[i] * 1000:F0} ms (undelivered {(want - perTrack[i]) * 1000.0 / bytesPerSec:F1} ms), cleared from the queue {flushLoss[i] * 1000.0 / bytesPerSec:F1} ms");
         }
         W($"TrackEnded x{ended}");

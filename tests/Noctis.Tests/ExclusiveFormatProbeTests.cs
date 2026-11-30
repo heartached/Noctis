@@ -61,8 +61,9 @@ public class ExclusiveFormatProbeTests
               $"NAudio opened {of.Encoding} {of.SampleRate} Hz {of.BitsPerSample}-bit {of.Channels}ch blockAlign={of.BlockAlign} ({of.GetType().Name}), dmoResampler={dmo}, " +
               $"bufferFrames={client?.BufferSize}, defaultPeriod={client?.DefaultDevicePeriod / 10000.0} ms, minPeriod={client?.MinimumDevicePeriod / 10000.0} ms");
 
-            // Feed 6 s of PCM as fast as the sink takes it; sample the queue.
-            var bytesPerSec = rate * 4;
+            // Feed 6 s of PCM (at the rate the sink runs: the player pins LibVLC to it) as fast
+            // as the sink takes it; sample the queue.
+            var bytesPerSec = sink.SampleRate * 4;
             var chunk = new byte[bytesPerSec / 100];
             var fed = 0L;
             var sw = Stopwatch.StartNew();
@@ -100,6 +101,30 @@ public class ExclusiveFormatProbeTests
         finally
         {
             sink.Dispose();
+        }
+    }
+
+    /// <summary>Which formats the endpoint says it takes exclusively, including the extensible
+    /// forms the sink builds (also proves those marshal: the driver needs their sub-format).</summary>
+    [Fact]
+    public void Exclusive_SupportMatrix()
+    {
+        var id = CheckedDevice();
+        using var en = new MMDeviceEnumerator();
+        using var dev = en.GetDevice(id);
+        var client = dev.AudioClient;
+        foreach (var rate in new[] { 44100, 48000, 88200, 96000, 192000 })
+        {
+            var row = new List<string>();
+            foreach (var f in Enum.GetValues<WasapiGainOutput.ExclusiveSampleFormat>())
+            {
+                var wf = WasapiGainOutput.ExclusiveWaveFormat(rate, 2, f, 0x3);
+                bool ok; try { ok = client.IsFormatSupported(AudioClientShareMode.Exclusive, wf); } catch { ok = false; }
+                row.Add($"{f}={(ok ? "yes" : "no")}");
+            }
+            bool ext16; try { ext16 = client.IsFormatSupported(AudioClientShareMode.Exclusive, new WasapiGainOutput.ExtensibleFormat(rate, 2, 16, 16, 0x3, false)); } catch { ext16 = false; }
+            bool naExt16; try { naExt16 = client.IsFormatSupported(AudioClientShareMode.Exclusive, new WaveFormatExtensible(rate, 16, 2)); } catch { naExt16 = false; }
+            W($"{rate} Hz: {string.Join(", ", row)}, Extensible16(ours)={(ext16 ? "yes" : "no")}, Extensible16(NAudio)={(naExt16 ? "yes" : "no")}");
         }
     }
 }
