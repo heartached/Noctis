@@ -8672,8 +8672,8 @@ public partial class SettingsViewModel : ViewModelBase
                 return cached.Bytes;
             }
 
-            long size = Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
-                .Sum(f => new FileInfo(f).Length);
+            // Shared per-song covers (one file, several names) count once.
+            long size = Noctis.Helpers.HardLinks.DiskBytes(Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories));
             _dirSizeCache[path] = (DateTime.UtcNow, size);
             return size;
         }

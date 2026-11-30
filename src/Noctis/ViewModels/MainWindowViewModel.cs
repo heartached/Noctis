@@ -1232,6 +1232,17 @@ public partial class MainWindowViewModel : ViewModelBase
         };
         Services.MemoryTrim.RequestAfterIdle("startup");
 
+        // Per-song covers stored once per picture: songs sharing a picture share its file
+        // (SharedTrackCovers). Two minutes in, at background priority, a pause between files.
+        var trackCovers = Path.GetDirectoryName(_persistence.GetTrackArtworkPath(Guid.Empty));
+        if (!string.IsNullOrEmpty(trackCovers))
+            Services.SharedTrackCovers.StartInBackground(trackCovers, TimeSpan.FromMinutes(2), TimeSpan.FromMilliseconds(15),
+                (result, error) => Services.DebugLog.Write("Artwork", error != null
+                    ? $"shared covers: stopped ({error.Message})"
+                    : $"shared covers: {result!.Relinked} of {result.Files} song covers now share a file, " +
+                      $"{result.BytesFreed / 1048576} MB freed, {result.Skipped} left as they were, " +
+                      $"{result.LeftoversRemoved} unfinished links removed, {result.Elapsed.TotalSeconds:F1} s"));
+
         // Refresh non-visible content VMs so their data is ready when navigated to.
         // These are data-only refreshes (no visual tree work), so they're cheap.
         PostWarmup(_songsVm.Refresh);
