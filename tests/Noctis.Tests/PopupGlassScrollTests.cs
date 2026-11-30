@@ -161,6 +161,56 @@ public class PopupGlassScrollTests
         Assert.Equal(1, RepaintsAfterOneScrollStep(new SKRectI(60, 50, 220, 90), gpu: true, beneathRepaintsWhole: true));
     }
 
+    /// <summary>
+    /// Owner 11-29 (Liquid Glass on while playing: ~10 % of a core more, app-wide): on the GPU every
+    /// small partial frame of a panel (the island's seek bar, a playing indicator) was followed by a
+    /// repaint of the whole panel, since the copy could not be compared. A small repainted area is
+    /// now read back and compared: a child drawn above the frost asks for nothing more, a change
+    /// beneath still asks for the full repaint, and a big area is still assumed changed.
+    /// </summary>
+    [Fact]
+    public void OnTheGpu_ASmallPartialFrame_IsComparedByReadingBack()
+    {
+        var small = new SKRectI(80, 60, 110, 72);        // 30x12: a seek bar's fill
+        var big = new SKRectI(60, 50, 180, 90);          // 120x40: more than MaxReadbackPixels
+        Assert.True(small.Width * small.Height <= GlassBackdropCache.MaxReadbackPixels);
+        Assert.True(big.Width * big.Height > GlassBackdropCache.MaxReadbackPixels);
+        GlassBackdropCache.ReadBackForTests = true;
+        try
+        {
+            var compares = GlassBackdropCache.ReadbackCompares;
+            Assert.Equal(0, RepaintsAfterOneScrollStep(small, gpu: false, beneathRepaintsWhole: false));
+            Assert.True(GlassBackdropCache.ReadbackCompares > compares, "the small frame was not read back");
+            Assert.Equal(1, RepaintsAfterOneScrollStep(big, gpu: false, beneathRepaintsWhole: false));
+            Assert.Equal(1, RepaintsAfterBeneathChanges(small));
+        }
+        finally { GlassBackdropCache.ReadBackForTests = false; }
+    }
+
+    /// <summary>One partial frame in which the content beneath the panel changed inside
+    /// <paramref name="dirty"/>: repaints asked for.</summary>
+    private static int RepaintsAfterBeneathChanges(SKRectI dirty)
+    {
+        var repaints = 0;
+        var cache = new GlassBackdropCache(() => repaints++);
+        try
+        {
+            using var s = NewSurface();
+            using var path = PanelPath();
+            Frame(s, Whole, c => cache.Draw(c, s, path, Sigma, 1, wholePanelRepainted: true));
+            var c2 = s.Canvas;
+            c2.Save();
+            c2.ClipRect(SKRect.Create(dirty.Left, dirty.Top, dirty.Width, dirty.Height));
+            Beneath(c2);
+            using (var changed = new SKPaint { Color = SKColors.Magenta })
+                c2.DrawRect(SKRect.Create(dirty.Left, dirty.Top, dirty.Width, dirty.Height), changed);
+            cache.Draw(c2, s, path, Sigma, 1, wholePanelRepainted: false);
+            c2.Restore();
+            return repaints;
+        }
+        finally { cache.Release(); }
+    }
+
     private static bool PumpUntil(Func<bool> condition, int budgetMs = 3000)
     {
         var sw = Stopwatch.StartNew();

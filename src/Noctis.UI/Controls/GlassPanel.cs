@@ -824,18 +824,26 @@ internal sealed class GlassBackdropCache
 
     /// <summary>
     /// Whether the clean pixels this frame repainted under the panel differ from the copy:
-    /// content beneath changed, not just a child drawn above the frost. Unknown counts as
-    /// changed — a GPU copy cannot be compared without reading it back. Under the gate,
+    /// content beneath changed, not just a child drawn above the frost. Under the gate,
     /// before <see cref="Capture"/> overwrites the copy.
+    ///
+    /// A GPU copy cannot be peeked. It used to count as changed, so on the GPU backend every
+    /// partial frame of a panel (the island's seek bar, a playing indicator, a clock) was
+    /// followed by a repaint of the whole panel, frost and all (owner 11-29, Liquid Glass on while
+    /// playing: an island-sized repaint after each of ~36 small ones a second, 2.5 Mpx a second
+    /// against 0.02 with glass off). A small repainted area (<see cref="MaxReadbackPixels"/>) is
+    /// now read back from both and compared; a bigger one still counts as changed.
     /// </summary>
     private bool BeneathChanged(SKImage source, SKRectI at, SKRectI panel, SKRectI fresh)
     {
         if (fresh.IsEmpty) return false;
         if (_clean == null || _rect != panel || !_captured.Contains(fresh)) return true;
         if (UnreadableForTests) return true;
+        if (ReadBackForTests) return ReadBackDiffers(source, at, fresh);
         using var now = source.PeekPixels();
         using var before = _clean.PeekPixels();
-        if (now == null || before == null || now.ColorType != before.ColorType) return true;
+        if (now == null || before == null) return ReadBackDiffers(source, at, fresh);
+        if (now.ColorType != before.ColorType) return true;
         var bpp = now.BytesPerPixel;
         var length = fresh.Width * bpp;
         var a = now.GetPixelSpan();
@@ -847,6 +855,48 @@ internal sealed class GlassBackdropCache
             if (!rowNow.SequenceEqual(rowBefore)) return true;
         }
         return false;
+    }
+
+    /// <summary>Largest repainted area (device px) compared by reading the GPU copies back. Each
+    /// read waits for the GPU, so only small partial frames are worth it; a bigger change beneath
+    /// is the common case there anyway.</summary>
+    internal const int MaxReadbackPixels = 64 * 64;
+
+    /// <summary>Tests: compare as on the GPU backend (by reading back) on a raster surface.</summary>
+    internal static bool ReadBackForTests;
+
+    /// <summary>Tests: how many partial frames were compared by reading back.</summary>
+    internal static int ReadbackCompares;
+
+    private byte[]? _readNow, _readBefore;
+
+    /// <summary>The GPU half of <see cref="BeneathChanged"/>: reads <paramref name="fresh"/> back from
+    /// the surface snapshot and from the clean copy into two reused buffers and compares them.
+    /// True (changed) when the area is too big or either read fails.</summary>
+    private bool ReadBackDiffers(SKImage source, SKRectI at, SKRectI fresh)
+    {
+        var pixels = fresh.Width * fresh.Height;
+        if (pixels <= 0 || pixels > MaxReadbackPixels || _clean == null) return true;
+        var info = new SKImageInfo(fresh.Width, fresh.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        var bytes = info.BytesSize;
+        if (_readNow == null || _readNow.Length < bytes) _readNow = new byte[MaxReadbackPixels * 4];
+        if (_readBefore == null || _readBefore.Length < bytes) _readBefore = new byte[MaxReadbackPixels * 4];
+        var hNow = System.Runtime.InteropServices.GCHandle.Alloc(_readNow, System.Runtime.InteropServices.GCHandleType.Pinned);
+        var hBefore = System.Runtime.InteropServices.GCHandle.Alloc(_readBefore, System.Runtime.InteropServices.GCHandleType.Pinned);
+        try
+        {
+            if (!source.ReadPixels(info, hNow.AddrOfPinnedObject(), info.RowBytes, fresh.Left - at.Left, fresh.Top - at.Top))
+                return true;
+            if (!_clean.ReadPixels(info, hBefore.AddrOfPinnedObject(), info.RowBytes, fresh.Left - _rect.Left, fresh.Top - _rect.Top))
+                return true;
+        }
+        finally
+        {
+            hNow.Free();
+            hBefore.Free();
+        }
+        Interlocked.Increment(ref ReadbackCompares);
+        return !_readNow.AsSpan(0, bytes).SequenceEqual(_readBefore.AsSpan(0, bytes));
     }
 
     /// <summary>Copies what the frame repainted under the panel into the clean copy, remaking
