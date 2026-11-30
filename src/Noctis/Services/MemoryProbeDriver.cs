@@ -25,6 +25,7 @@ internal sealed class MemoryProbeDriver
     private readonly ILibraryService _library;
     private readonly string _cmdPath;
     private readonly string _ackPath;
+    private readonly object _ackGate = new();
     private int _done;
 
     private MemoryProbeDriver(Window window, MainWindowViewModel vm, ILibraryService library, string folder)
@@ -146,6 +147,16 @@ internal sealed class MemoryProbeDriver
             case "window":
                 _window.WindowState = arg == "min" ? WindowState.Minimized : WindowState.Normal;
                 return _window.WindowState.ToString();
+            case "scan":
+            {
+                // A library scan of the music folders (reads tags; writes only the profile's library files).
+                var started = Stopwatch.GetTimestamp();
+                _ = _library.ScanAsync(_vm.Settings.GetSettings().MusicFolders).ContinueWith(t =>
+                    Ack("scan finished", t.IsFaulted ? "error" : "ok",
+                        $"{Stopwatch.GetElapsedTime(started).TotalSeconds:F1}s {t.Exception?.GetBaseException().Message}"),
+                    TaskScheduler.Default);
+                return "started";
+            }
             case "warmup":
                 // Settings page warm-up on/off, to weigh its memory against first-visit time.
                 Views.SettingsView.WarmUpEnabled = arg == "on";
@@ -186,8 +197,8 @@ internal sealed class MemoryProbeDriver
     {
         try
         {
-            File.AppendAllText(_ackPath,
-                $"{DateTime.Now:HH:mm:ss.fff}|{cmd}|{status}|{info}\n");
+            lock (_ackGate)
+                File.AppendAllText(_ackPath, $"{DateTime.Now:HH:mm:ss.fff}|{cmd}|{status}|{info}\n");
         }
         catch (IOException) { }
     }
