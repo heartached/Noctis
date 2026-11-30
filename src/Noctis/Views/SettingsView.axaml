@@ -473,18 +473,7 @@
         <Style Selector="Button.red-pill:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="#C73E4C"/>
         </Style>
-        <!-- About update states: whatever appears (pill, label, status line) eases in instead of
-             popping. Opacity only, keyed on [IsVisible=True] like the spinner, so each state change
-             plays it once and the pill's own hover scale/brush stay untouched. -->
-        <Style Selector=":is(Control).update-fade[IsVisible=True]">
-            <Style.Animations>
-                <Animation Duration="0:0:0.22" FillMode="Backward">
-                    <Animation.Easing><CubicEaseOut/></Animation.Easing>
-                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/></KeyFrame>
-                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/></KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
+        <!-- The About update states' fade (update-fade) is in AboutTabPanel's own styles. -->
         <!-- Download pill: same size and shape as the update pill; the accent fill glides under the label. -->
         <Style Selector="Border.update-download-pill">
             <Setter Property="CornerRadius" Value="999"/>
@@ -8682,7 +8671,7 @@
                                Width="40" Height="40"
                                Margin="0,0,14,0"
                                VerticalAlignment="Top"
-                               Source="avares://Noctis.UI/Assets/Icons/ListenBrainz ICON.png"
+                               Source="avares://Noctis.UI/Assets/Icons/ListenBrainz%20ICON%20160.png"
                                RenderOptions.BitmapInterpolationMode="HighQuality"/>
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
@@ -9522,6 +9511,24 @@
             </StackPanel>
 
             <StackPanel x:Name="AboutTabPanel" Classes="tab-page" IsVisible="{Binding IsAboutTabVisible}" Spacing="4">
+            <StackPanel.Styles>
+                <!-- About update states: whatever appears (pill, label, status line) eases in instead of
+                     popping. Opacity only, keyed on [IsVisible=True] like the spinner, so each state change
+                     plays it once and the pill's own hover scale/brush stay untouched.
+                     Here, not in the view's styles: the class part of a selector is matched live, so
+                     every control the style's type part (:is(Control)) matches gets an instance of the
+                     style and of its animation. In the view's styles that was every control of every
+                     page (7,354 animation instances, gcdump 11-29); here it is the About page's. -->
+                <Style Selector=":is(Control).update-fade[IsVisible=True]">
+                    <Style.Animations>
+                        <Animation Duration="0:0:0.22" FillMode="Backward">
+                            <Animation.Easing><CubicEaseOut/></Animation.Easing>
+                            <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/></KeyFrame>
+                            <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/></KeyFrame>
+                        </Animation>
+                    </Style.Animations>
+                </Style>
+            </StackPanel.Styles>
 
             <Border Classes="setting-card" Padding="18,16" Margin="0,0,0,16">
                 <StackPanel Spacing="10">
@@ -9534,7 +9541,7 @@
                                  antialiase (the source circle is full-bleed and would otherwise
                                  render with flat spots at 12/3/6/9 o'clock). No clip needed. -->
                             <Border Width="40" Height="40">
-                                <Image Source="avares://Noctis.UI/Assets/Icons/Noctis%20Logo%20Padded.png"
+                                <Image Source="avares://Noctis.UI/Assets/Icons/Noctis%20Logo%20Padded%20160.png"
                                        Stretch="Uniform"
                                        RenderOptions.BitmapInterpolationMode="HighQuality"/>
                             </Border>
@@ -9810,7 +9817,7 @@
                                 <StackPanel Margin="16,16,16,14">
                                     <!-- The real logo (red disc, white double note): on the red tile the
                                          disc merges with the fill and the note reads as the glyph. -->
-                                    <Image Source="avares://Noctis.UI/Assets/Icons/Noctis%20Logo%20Padded.png"
+                                    <Image Source="avares://Noctis.UI/Assets/Icons/Noctis%20Logo%20Padded%20160.png"
                                            Width="28" Height="28" Margin="-2,-2,0,-2"
                                            Stretch="Uniform" HorizontalAlignment="Left"
                                            RenderOptions.BitmapInterpolationMode="HighQuality"/>
