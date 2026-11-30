@@ -10,7 +10,7 @@ namespace Noctis.Tests;
 /// callers include LibVLC's decoder and input threads, and a flushed write blocked for up to
 /// 2.7 s on a busy disk.
 /// </summary>
-public class BackgroundLineWriterTests
+public class VlcDiagLineWriterTests
 {
     /// <summary>A sink whose writes block until released (a stalled disk).</summary>
     private sealed class BlockingSink : TextWriter
@@ -30,7 +30,7 @@ public class BackgroundLineWriterTests
     public void BlockedSink_NeverBlocksTheCaller_AndKeepsOrderAndFormat()
     {
         var sink = new BlockingSink();
-        var w = new BackgroundLineWriter(sink, "test-diag");
+        var w = new VlcDiagLineWriter(sink, "test-diag");
         var sw = Stopwatch.StartNew();
         for (var i = 0; i < 1000; i++) w.Enqueue(i, $"[APP] line {i}");
         Assert.True(sw.ElapsedMilliseconds < 200, $"enqueue blocked for {sw.ElapsedMilliseconds} ms");
@@ -48,7 +48,7 @@ public class BackgroundLineWriterTests
     public void FullQueue_DropsWithACountedMarker_InsteadOfGrowing()
     {
         var sink = new BlockingSink();
-        var w = new BackgroundLineWriter(sink, "test-diag", capacity: 10);
+        var w = new VlcDiagLineWriter(sink, "test-diag", capacity: 10);
         Thread.Sleep(50);
         for (var i = 0; i < 100; i++) w.Enqueue(i, $"line {i}");
         // The writer thread holds at most one dequeued line while blocked: about 89 dropped.
@@ -67,7 +67,7 @@ public class BackgroundLineWriterTests
         var path = Path.Combine(Path.GetTempPath(), "noctis-blw-" + Guid.NewGuid().ToString("N") + ".log");
         try
         {
-            var w = new BackgroundLineWriter(new StreamWriter(path, append: false), "test-diag");
+            var w = new VlcDiagLineWriter(new StreamWriter(path, append: false), "test-diag");
             for (var i = 0; i < 5000; i++) w.Enqueue(i, "x" + i);
             w.Dispose();
             var lines = File.ReadAllLines(path);
@@ -81,7 +81,7 @@ public class BackgroundLineWriterTests
     public void Dispose_IsBoundedWhenTheDiskNeverReturns()
     {
         var sink = new BlockingSink();
-        var w = new BackgroundLineWriter(sink, "test-diag");
+        var w = new VlcDiagLineWriter(sink, "test-diag");
         w.Enqueue(0, "stuck");
         var sw = Stopwatch.StartNew();
         w.Dispose(300);
