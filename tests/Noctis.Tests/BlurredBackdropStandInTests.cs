@@ -211,6 +211,77 @@ public class BlurredBackdropStandInTests : IDisposable
         finally { Close(s.Scrim); s.Win.Close(); }
     }
 
+    /// <summary>
+    /// Owner 11-29 ("scrolling inside of the settings feels like 30fps"): with a song playing, the
+    /// island's progress just below the card is a change behind every frame, and each retake (two
+    /// renders of the whole app) cost a missed frame in the middle of the scroll, ~21 times a
+    /// second. While the sheet scrolls the retakes wait; once it settles the blur catches up.
+    /// </summary>
+    [AvaloniaFact]
+    public void SomethingMovingBehind_WhileTheSheetScrolls_RetakesWaitForTheScrollToSettle()
+    {
+        var s = Build();
+        try
+        {
+            s.Scrim.HoldRetakesWhileScrolling(s.Sheet);
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            PumpUntil(() => false, (int)BlurredBackdrop.TrailingRetakeDelay.TotalMilliseconds + 300);
+            var before = s.Scrim.RetakeCount;
+
+            // Scrolling, with the lyric line moving behind: nothing is retaken (well under the cap).
+            var sw = Stopwatch.StartNew();
+            var offset = 0.0;
+            while (sw.ElapsedMilliseconds < 700)
+            {
+                s.Lyric.X = (s.Lyric.X + 3) % 300;
+                offset = (offset + 6) % 1500;
+                s.Scroll.Offset = new Vector(0, offset);
+                PumpUntil(() => false, 8);
+            }
+            Assert.InRange(s.Scrim.RetakeCount - before, 0, 1); // one already in flight at most
+
+            // The scroll stops, the lyric keeps moving: retakes resume.
+            var stopped = s.Scrim.RetakeCount;
+            sw.Restart();
+            while (sw.ElapsedMilliseconds < 600)
+            {
+                s.Lyric.X = (s.Lyric.X + 3) % 300;
+                PumpUntil(() => false, 8);
+            }
+            Assert.True(s.Scrim.RetakeCount - stopped >= 3, $"retakes did not resume: {s.Scrim.RetakeCount - stopped}");
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
+    /// <summary>A scroll that goes on and on still lets a retake through about once a second
+    /// (<see cref="BlurredBackdrop.ScrollRetakeMaxHold"/>), so the blur never falls far behind.</summary>
+    [AvaloniaFact]
+    public void ALongScroll_StillRetakes_AboutOnceASecond()
+    {
+        var s = Build();
+        try
+        {
+            s.Scrim.HoldRetakesWhileScrolling(s.Sheet);
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            PumpUntil(() => false, (int)BlurredBackdrop.TrailingRetakeDelay.TotalMilliseconds + 300);
+            var before = s.Scrim.RetakeCount;
+            var sw = Stopwatch.StartNew();
+            var offset = 0.0;
+            while (sw.ElapsedMilliseconds < 2600)
+            {
+                s.Lyric.X = (s.Lyric.X + 3) % 300;
+                offset = (offset + 6) % 1500;
+                s.Scroll.Offset = new Vector(0, offset);
+                PumpUntil(() => false, 8);
+            }
+            // 2.6 s of scrolling: the caps at ~1 s and ~2 s (plus one in flight at the start).
+            Assert.InRange(s.Scrim.RetakeCount - before, 2, 4);
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
     [AvaloniaFact]
     public void ANewBlurStrength_IsRetaken_InPlace()
     {
