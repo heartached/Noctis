@@ -2993,6 +2993,14 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// </summary>
     public bool PreparesRemoteStreams => _gaplessEngine && !_exclusiveModeEnabled;
 
+    /// <summary>
+    /// The WASAPI callback sinks (Exclusive Mode, NOCTIS_WASAPI) are single-stream: PrepareNext
+    /// stages nothing there. Their 1 s queue bridges the early cold open instead: the old
+    /// track's tail is already queued when the next file opens behind it (exclusive harness
+    /// 11-29 on a real endpoint: nothing lost, the queue empty 12-16 ms at each seam).
+    /// </summary>
+    public bool CanStageNext => _wasapiOut == null && !_exclusiveModeEnabled;
+
     /// <inheritdoc />
     public bool IsNextStaged(string filePath)
     {
