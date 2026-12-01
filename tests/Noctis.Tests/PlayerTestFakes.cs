@@ -249,6 +249,11 @@ internal sealed class FakeLibraryService : ILibraryService
     /// <summary>Number of full library saves requested.</summary>
     public int SaveCount { get; private set; }
     public Task SaveAsync() { SaveCount++; return Task.CompletedTask; }
+    /// <summary>Number of lyrics-only saves requested (GitHub #283: a bulk lyrics run no longer saves the whole library).</summary>
+    public int LyricsSaveCount { get; private set; }
+    public Task SaveLyricsAsync(IReadOnlyCollection<Track> tracks) { LyricsSaveCount++; return Task.CompletedTask; }
+    /// <summary>A folder scan in progress (<see cref="ILibraryService.IsScanning"/>).</summary>
+    public bool IsScanning { get; set; }
     public Task SaveTrackUserStateAsync(IReadOnlyCollection<Track> tracks) => Task.CompletedTask;
     public Task ClearAsync() => Task.CompletedTask;
     public Task RebuildIndexAsync(CancellationToken ct = default) => Task.CompletedTask;

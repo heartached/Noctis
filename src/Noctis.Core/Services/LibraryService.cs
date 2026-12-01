@@ -2422,6 +2422,19 @@ public class LibraryService : ILibraryService
         }
     }
 
+    public async Task SaveLyricsAsync(IReadOnlyCollection<Track> tracks)
+    {
+        try
+        {
+            if (await _persistence.CommitLyricsAsync(tracks)) return;
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Library", $"Failed to save lyrics: {ex.Message}");
+        }
+        await SaveAsync();
+    }
+
     // False once the user-state journal in library.db proved unusable this session
     // (locked/corrupt file). Mutations then fall back to the pre-journal behavior —
     // a full library.json save — so nothing the user changes is ever lost.

@@ -346,7 +346,7 @@ public sealed class LyricsBulkService : ILyricsBulkService
 
         ledger.Save();
         if (synced + plainOnly > 0)
-            await CommitAsync().ConfigureAwait(false);
+            await CommitAsync(tracks).ConfigureAwait(false);
         return new LyricsBulkSummary(synced, plainOnly, notFound, skipped, failed)
         {
             WordSynced = word,
@@ -402,7 +402,7 @@ public sealed class LyricsBulkService : ILyricsBulkService
         }, CancellationToken.None).ConfigureAwait(false);
         ledger.Save();
         if (synced + plainOnly > 0)
-            await CommitAsync().ConfigureAwait(false);
+            await CommitAsync(finds.Select(f => f.Track).ToList()).ConfigureAwait(false);
         return new LyricsBulkSummary(synced, plainOnly, 0, 0, failed)
         {
             WordSynced = word,
@@ -597,13 +597,14 @@ public sealed class LyricsBulkService : ILyricsBulkService
                 progress?.Report(new LyricsBulkProgress(i + 1, tracks.Count, t.Title ?? string.Empty, had ? "removed" : "nothing to remove") { TrackId = t.Id });
             }
         }, CancellationToken.None).ConfigureAwait(false);
-        if (removed > 0) await CommitAsync().ConfigureAwait(false);
+        if (removed > 0) await CommitAsync(tracks).ConfigureAwait(false);
         return removed;
     }
 
-    private async Task CommitAsync()
+    private async Task CommitAsync(IReadOnlyCollection<Track> tracks)
     {
-        try { await _library.SaveAsync().ConfigureAwait(false); }
+        // GitHub #283: the lyrics only (their own store), not a rewrite of the whole library file.
+        try { await _library.SaveLyricsAsync(tracks).ConfigureAwait(false); }
         catch (Exception ex) { DebugLogger.Warn(DebugLogger.Category.Lyrics, "Bulk.SaveFailed", ex.Message); }
     }
 

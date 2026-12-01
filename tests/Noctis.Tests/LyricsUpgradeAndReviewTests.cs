@@ -119,7 +119,7 @@ public class LyricsUpgradeAndReviewTests : IDisposable
         Assert.Equal(0, s.Synced + s.PlainOnly);
         Assert.Equal(OwnPlain, withPlain.Lyrics);
         Assert.True(string.IsNullOrEmpty(without.Lyrics));
-        Assert.Equal(0, _library.SaveCount);
+        Assert.Equal((0, 0), (_library.SaveCount, _library.LyricsSaveCount));
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public class LyricsUpgradeAndReviewTests : IDisposable
         Assert.Contains("found word-synced", outcomes);
         Assert.False(File.Exists(Side(found, ".elrc")));
         Assert.True(string.IsNullOrEmpty(found.SyncedLyrics));
-        Assert.Equal(0, _library.SaveCount);
+        Assert.Equal((0, 0), (_library.SaveCount, _library.LyricsSaveCount));
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public class LyricsUpgradeAndReviewTests : IDisposable
         Assert.Equal((1, 1, 1), (s.Synced, s.WordSynced, s.Upgraded));
         Assert.Equal(Elrc, File.ReadAllText(Side(keep, ".elrc")));
         Assert.False(File.Exists(Side(drop, ".elrc")));
-        Assert.Equal(1, _library.SaveCount);
+        Assert.Equal((0, 1), (_library.SaveCount, _library.LyricsSaveCount));
     }
 
     [AvaloniaFact]

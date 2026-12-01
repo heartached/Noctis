@@ -134,6 +134,18 @@ public class LyricsAutoFindCostTests : IDisposable
     }
 
     [Fact]
+    public async Task ABatchThatFoundLyrics_SavesTheLyrics_NotTheWholeLibrary()
+    {
+        var t = Song("found");
+        var bulk = Bulk(() => new LrcLibResult { SyncedLyrics = Lrc, PlainLyrics = "Hello world" });
+
+        var s = await bulk.FetchAsync(new[] { t }, new LyricsBulkOptions(), null, CancellationToken.None);
+
+        Assert.Equal(1, s.Synced);
+        Assert.Equal((0, 1), (_library.SaveCount, _library.LyricsSaveCount));
+    }
+
+    [Fact]
     public void ALedgerSave_WithNothingNew_WritesNothing_AndAnotherLedgersSaveIsPickedUp()
     {
         var a = new BulkRunLedger(LedgerPath, () => _clock);
