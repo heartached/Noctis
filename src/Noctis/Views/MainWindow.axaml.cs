@@ -237,6 +237,15 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     private int _settingsSheetEpoch;
     private Controls.GlassPanel? _settingsGlass;
     private Border? _settingsCard;
+    // Artist About pop-up (owner 11-30): a second sheet on the Settings scrim.
+    private Border? _aboutOverlay;
+    private Panel? _aboutSheet;
+    private Border? _aboutCard;
+    private Controls.GlassPanel? _aboutGlass;
+    private ArtistAboutSheetView? _aboutView;
+    private int _aboutSheetEpoch;
+    /// <summary>What had the keyboard before the About pop-up opened; it gets it back on close.</summary>
+    private IInputElement? _aboutFocusReturn;
     private Border? _queuePopupPanel;
     private Controls.GlassPanel? _queueGlass;
     private MiniPlayerWindow? _miniPlayer;
@@ -864,6 +873,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                 }
                 _settingsGlass = this.FindControl<Controls.GlassPanel>("SettingsGlass");
                 _settingsCard = this.FindControl<Border>("SettingsCard");
+                InitializeArtistAboutSheet();
                 _queuePopupPanel = this.FindControl<Border>("QueuePopupPanel");
                 _queueGlass = this.FindControl<Controls.GlassPanel>("QueueGlass");
                 QueueDrawerGlass.Apply(_queuePopupPanel, _queueGlass, AppGlass.IsActive);
@@ -984,6 +994,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                         {
                             if (mainVm2.IsSettingsModalOpen)
                             {
+                                // The scrim leaves the Settings frost alone (the About pop-up may
+                                // have had it last).
+                                if (_settingsScrim != null) _settingsScrim.Hole = _settingsGlass;
                                 if (mainVm2.SkipNextSettingsOpenAnimation)
                                 {
                                     // Stats back-arrow reopen: the page underneath was just
@@ -1027,13 +1040,19 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                                         DataContext is MainWindowViewModel m && !m.IsSettingsModalOpen)
                                     {
                                         _settingsOverlay.IsVisible = false;
-                                        SetSettingsScrim(visible: false, opacity: null);
-                                        _settingsScrim?.Release();
+                                        // Not from under an About pop-up opened meanwhile.
+                                        if (!m.IsArtistAboutOpen)
+                                        {
+                                            SetSettingsScrim(visible: false, opacity: null);
+                                            _settingsScrim?.Release();
+                                        }
                                     }
                                 }, TimeSpan.FromMilliseconds(150));
                             }
                         }
                     }
+                    if (e.PropertyName == nameof(MainWindowViewModel.ArtistAboutPage))
+                        OnArtistAboutPageChanged(mainVm2);
                     if (e.PropertyName == nameof(MainWindowViewModel.IsSidebarHidden))
                     {
                         // Un-hiding restores the pinned layout when "Keep sidebar expanded" is on.
@@ -2788,6 +2807,10 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         {
             vm.CloseSettingsCommand.Execute(null);
         }
+        else if (vm.IsArtistAboutOpen)
+        {
+            vm.CloseArtistAboutCommand.Execute(null);
+        }
         else if (vm.IsLyricsPanelOpen)
         {
             vm.IsLyricsPanelOpen = false;
@@ -3689,5 +3712,118 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     private void OnSettingsCardTapped(object? sender, TappedEventArgs e)
     {
         e.Handled = true;
+    }
+
+    // ── Artist About pop-up (owner 11-30) ──
+    // The Settings sheet's way of showing a sheet, on its scrim: the same live blur and stand-in
+    // (the Hole is this card's frost while it is up), the same retake hold while its text scrolls,
+    // the same SheetCover notices to what lies under it, the same 140 ms fade and scale.
+
+    private void InitializeArtistAboutSheet()
+    {
+        _aboutOverlay = this.FindControl<Border>("ArtistAboutOverlay");
+        _aboutSheet = this.FindControl<Panel>("ArtistAboutSheet");
+        _aboutCard = this.FindControl<Border>("ArtistAboutCard");
+        _aboutGlass = this.FindControl<Controls.GlassPanel>("ArtistAboutGlass");
+        _aboutView = this.FindControl<ArtistAboutSheetView>("ArtistAboutView");
+        if (_aboutCard != null) _settingsScrim?.HoldRetakesWhileScrolling(_aboutCard);
+        if (_aboutOverlay != null)
+            _aboutOverlay.SizeChanged += (_, e) => SizeArtistAboutSheet(e.NewSize.Height);
+    }
+
+    /// <summary>At most 80 % of the window's height (and inside its 24 px margins); the text scrolls
+    /// inside the card past that.</summary>
+    internal static double ArtistAboutMaxHeight(double windowHeight) =>
+        Math.Max(0, Math.Min(windowHeight * 0.8, windowHeight - 48));
+
+    private void SizeArtistAboutSheet(double height)
+    {
+        if (_aboutSheet != null && height > 0) _aboutSheet.MaxHeight = ArtistAboutMaxHeight(height);
+    }
+
+    private void OnArtistAboutPageChanged(MainWindowViewModel vm)
+    {
+        if (_aboutOverlay == null || _aboutView == null) return;
+        if (vm.ArtistAboutPage is { } page)
+        {
+            var reopened = _aboutOverlay.IsVisible;
+            _aboutView.DataContext = page;
+            _aboutView.ResetScroll();
+            if (!reopened) _aboutFocusReturn = FocusManager?.GetFocusedElement();
+            if (_settingsScrim != null) _settingsScrim.Hole = _aboutGlass;
+            SizeArtistAboutSheet(_aboutOverlay.Bounds.Height > 0 ? _aboutOverlay.Bounds.Height : Bounds.Height);
+            _aboutOverlay.IsVisible = true;
+            SetSettingsScrim(visible: true, opacity: null);
+            RevealArtistAboutSheet();
+            return;
+        }
+
+        // Mirror of the open, then out of the tree once the 140 ms transitions have played.
+        var closeEpoch = ++_aboutSheetEpoch;
+        if (!vm.IsSettingsModalOpen) SetSettingsScrim(visible: null, opacity: 0);
+        SetArtistAboutSheet(shown: false);
+        if (_aboutFocusReturn is Visual { IsEffectivelyVisible: true } back && back.IsAttachedToVisualTree())
+            (back as IInputElement)?.Focus();
+        _aboutFocusReturn = null;
+        Avalonia.Threading.DispatcherTimer.RunOnce(() =>
+        {
+            if (closeEpoch != _aboutSheetEpoch || DataContext is not MainWindowViewModel m || m.IsArtistAboutOpen) return;
+            if (_aboutOverlay != null) _aboutOverlay.IsVisible = false;
+            // A closed pop-up holds no page (the page may leave the history and be disposed).
+            if (_aboutView != null) _aboutView.DataContext = null;
+            if (!m.IsSettingsModalOpen)
+            {
+                SetSettingsScrim(visible: false, opacity: null);
+                _settingsScrim?.Release();
+                if (_settingsScrim != null) _settingsScrim.Hole = _settingsGlass;
+            }
+        }, TimeSpan.FromMilliseconds(150));
+    }
+
+    /// <summary>RevealSettingsSheet for the About pop-up: waits for the scrim (at most its budget,
+    /// normally a frame), then fades the scrim in and plays the card's entrance. A close in the
+    /// meantime wins.</summary>
+    private async void RevealArtistAboutSheet()
+    {
+        try
+        {
+            var epoch = ++_aboutSheetEpoch;
+            if (_settingsScrim is { HasSnapshot: false } scrim)
+                await scrim.PrepareAsync();
+            else
+                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Render);
+            if (epoch != _aboutSheetEpoch || DataContext is not MainWindowViewModel { IsArtistAboutOpen: true })
+                return;
+            SetSettingsScrim(visible: null, opacity: 1);
+            SetArtistAboutSheet(shown: true);
+            _aboutView?.FocusContent();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[MainWindow] About pop-up reveal failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>Card fade/scale and its frost's, together (SetSettingsSheet's pair).</summary>
+    private void SetArtistAboutSheet(bool shown)
+    {
+        var scale = Avalonia.Media.Transformation.TransformOperations.Parse(shown ? "scale(1)" : "scale(0.96)");
+        if (_aboutCard != null)
+        {
+            _aboutCard.Opacity = shown ? 1 : 0;
+            _aboutCard.RenderTransform = scale;
+        }
+        if (_aboutGlass != null)
+        {
+            _aboutGlass.Fade = shown ? 1 : 0;
+            _aboutGlass.RenderTransform = scale;
+        }
+    }
+
+    // A click on the blurred app around the pop-up closes it; clicks in the card are its own
+    // (OnSettingsCardTapped).
+    private void OnArtistAboutBackdropTapped(object? sender, TappedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm) vm.CloseArtistAboutCommand.Execute(null);
     }
 }

@@ -50,6 +50,8 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private void OpenSettings()
     {
+        // One sheet at a time on the shared backdrop: Settings replaces an open About pop-up.
+        ArtistAboutPage = null;
         // Open immediately so the click feels instant. Only the tab it opens on refreshes
         // its figures (off the UI thread); the others do when they're shown.
         IsSettingsModalOpen = true;
@@ -69,9 +71,45 @@ public partial class MainWindowViewModel : ViewModelBase
         UpdateSectionActiveFlags();
         Sidebar.IsSettingsSheetOpen = value;
         // An artist page's hero video holds still under the sheet (ArtistDetailViewModel.IsCovered).
-        if (CurrentView is ArtistDetailViewModel coveredArtist) coveredArtist.IsCovered = value;
+        UpdateArtistPageCovered();
         // A plugin view open in place of its page goes with the sheet (its control is released).
         if (!value) Settings.LeavePluginView();
+    }
+
+    // ── Artist About pop-up (owner 11-30) ──
+
+    /// <summary>
+    /// The artist page whose About pop-up is open over the blurred app (MainWindow's
+    /// ArtistAboutOverlay, on the Settings sheet's backdrop), or null. Only the page on screen
+    /// opens it; it closes when that page is left (Back, a sidebar click, a genre link) and gives
+    /// way to Settings.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsArtistAboutOpen))]
+    private ArtistDetailViewModel? _artistAboutPage;
+    public bool IsArtistAboutOpen => ArtistAboutPage != null;
+
+    internal void OpenArtistAbout(ArtistDetailViewModel page)
+    {
+        if (!ReferenceEquals(CurrentView, page) || IsSettingsModalOpen || !page.CanOpenAbout) return;
+        ArtistAboutPage = page;
+    }
+
+    [RelayCommand]
+    private void CloseArtistAbout() => ArtistAboutPage = null;
+
+    partial void OnArtistAboutPageChanged(ArtistDetailViewModel? oldValue, ArtistDetailViewModel? newValue)
+    {
+        if (oldValue != null && !ReferenceEquals(oldValue, newValue)) oldValue.IsCovered = false;
+        UpdateArtistPageCovered();
+    }
+
+    /// <summary>The artist page on screen is covered while Settings or its About pop-up is up: its
+    /// hero video holds still (ArtistDetailViewModel.IsCovered).</summary>
+    private void UpdateArtistPageCovered()
+    {
+        if (CurrentView is ArtistDetailViewModel page)
+            page.IsCovered = IsSettingsModalOpen || ReferenceEquals(ArtistAboutPage, page);
     }
 
     /// <summary>
@@ -2008,10 +2046,12 @@ public partial class MainWindowViewModel : ViewModelBase
         if (ReferenceEquals(oldValue, _statisticsVm) && !ReferenceEquals(newValue, _statisticsVm)) _statisticsVm.OnPageLeft();
         // Settings left: its Connect a phone panel folds, so no sign-in QR stays live off screen.
         if (ReferenceEquals(oldValue, Settings) && !ReferenceEquals(newValue, Settings)) Settings.OnSettingsLeft();
+        // Leaving the page leaves no About pop-up behind.
+        if (ArtistAboutPage != null && !ReferenceEquals(ArtistAboutPage, newValue)) ArtistAboutPage = null;
         if (oldValue is ArtistDetailViewModel uncoveredArtist) uncoveredArtist.IsCovered = false;
         if (newValue is ArtistDetailViewModel artistPage)
         {
-            artistPage.IsCovered = IsSettingsModalOpen;
+            UpdateArtistPageCovered();
             artistPage.IsActive = true;
         }
         // GitHub #167: an album page fetches its animated cover only while it is on screen.
@@ -2319,6 +2359,8 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private void GoBackInHistory()
     {
+        // The About pop-up is the page on top: Back (keys, mouse button) closes it first.
+        if (ArtistAboutPage != null) { ArtistAboutPage = null; return; }
         if (_navigationHistory.Count == 0)
             return;
 
@@ -2330,6 +2372,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private void GoForwardInHistory()
     {
+        if (ArtistAboutPage != null) { ArtistAboutPage = null; return; }
         if (_forwardHistory.Count == 0)
             return;
 
@@ -3103,6 +3146,7 @@ public partial class MainWindowViewModel : ViewModelBase
         // Similar Artists tile for an artist in the library: their page, this one in history.
         page.ArtistOpened += (_, name) => OpenArtistDiscography(name);
         page.GenreOpened += (_, genre) => OpenGenre(genre);
+        page.AboutRequested += (_, _) => OpenArtistAbout(page);
         page.SearchLyricsRequested += (_, track) => SearchLyricsForTrack(track);
         CurrentView = page;
         HighlightSidebarSection("artists");

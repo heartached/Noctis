@@ -1,0 +1,243 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Noctis.Localization"
+             xmlns:vm="using:Noctis.ViewModels"
+             xmlns:svc="using:Noctis.Services"
+             xmlns:ctrl="using:Noctis.Controls"
+             xmlns:helpers="using:Noctis.Helpers"
+             xmlns:views="using:Noctis.Views"
+             x:Class="Noctis.Views.ArtistAboutSheetView"
+             x:DataType="vm:ArtistDetailViewModel">
+
+    <!-- Owner 11-30: "About <Artist>" opens this over the blurred app, the way the Settings sheet
+         opens (MainWindow hosts it in ArtistAboutOverlay, on the Settings scrim). The whole text,
+         the facts and the links of the artist page's About card, at a reading size. -->
+    <UserControl.Styles>
+        <Style Selector="TextBlock.fact-label">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="LetterSpacing" Value="1.2" />
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+        <Style Selector="TextBlock.fact-value">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <!-- The Settings sheet's close button (SettingsView settings-close): accent circle, white X. -->
+        <Style Selector="Button.about-close">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="CornerRadius" Value="17" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.about-close:pointerover, Button.about-close:pressed">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Button.about-close /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.about-close:pointerover /template/ ContentPresenter, Button.about-close:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrushDark1}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+        </Style>
+        <!-- Genre names: the artist page's genre-link look (text, underline under the pointer). -->
+        <Style Selector="Button.genre-link">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.genre-link:pointerover, Button.genre-link:pressed">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Button.genre-link:pointerover /template/ ContentPresenter, Button.genre-link:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.genre-link:pointerover TextBlock">
+            <Setter Property="TextDecorations" Value="Underline" />
+        </Style>
+        <!-- The page's round link chips. -->
+        <Style Selector="Button.link-circle">
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Button.link-circle:pointerover">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Button.link-circle:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HomeCardHoverBackground}" />
+        </Style>
+        <!-- "Wikipedia" in the source line: the page's text-link look, inline. -->
+        <Style Selector="Button.source-link">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.source-link:pointerover, Button.source-link:pressed">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Button.source-link:pointerover /template/ ContentPresenter, Button.source-link:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
+        </Style>
+        <!-- Read as one: "Source: Wikipedia" (Wikipedia is the only source the app has). -->
+        <Style Selector="Button.source-link" x:DataType="vm:ArtistDetailViewModel">
+            <Setter Property="AutomationProperties.Name">
+                <MultiBinding StringFormat="{}{0} {1}" FallbackValue="Wikipedia">
+                    <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.Source]" />
+                    <Binding Path="About.BioSource" FallbackValue="Wikipedia" />
+                </MultiBinding>
+            </Setter>
+        </Style>
+        <Style Selector="Button.source-link:pointerover TextBlock">
+            <Setter Property="TextDecorations" Value="Underline" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*">
+        <!-- Header: portrait, name, Wikipedia's one-line description; close at the right. -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,16,*,Auto" Margin="28,24,20,18">
+            <Border Grid.Column="0" Width="64" Height="64" CornerRadius="32" ClipToBounds="True"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource ArtworkPlaceholderBackground}">
+                <Panel>
+                    <Path Data="{StaticResource ArtistsIcon}" Stretch="Uniform"
+                          Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" Height="24"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.35"
+                          IsVisible="{Binding !HasImage}" />
+                    <ctrl:CachedImage x:Name="SheetPortrait"
+                                      SourcePath="{Binding ImagePath}"
+                                      DecodeWidth="192"
+                                      Stretch="UniformToFill"
+                                      RenderOptions.BitmapInterpolationMode="HighQuality"
+                                      IsVisible="{Binding HasImage}" />
+                </Panel>
+            </Border>
+            <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                <TextBlock x:Name="SheetTitle" FontSize="22" FontWeight="Bold"
+                           TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis">
+                    <Run Text="{loc:T ArtistDetail.AboutTitle}" /><Run Text="{Binding ArtistName}" />
+                </TextBlock>
+                <TextBlock Text="{Binding About.ShortDescription, FallbackValue=''}"
+                           FontSize="13" Opacity="0.6" TextTrimming="CharacterEllipsis" MaxLines="1"
+                           IsVisible="{Binding About.ShortDescription, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+            </StackPanel>
+            <Button x:Name="SheetClose" Grid.Column="3" Classes="about-close"
+                    ToolTip.Tip="{loc:T Common.Close}"
+                    AutomationProperties.Name="{loc:T Common.Close}"
+                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CloseArtistAboutCommand, FallbackValue={x:Null}}"
+                    VerticalAlignment="Top" Margin="12,0,0,0">
+                <ctrl:LineIcon Data="{StaticResource MenuLineClose}" Width="34" Height="34" StrokeThickness="1.85"
+                               RenderTransform="scale(0.7647)" />
+            </Button>
+        </Grid>
+
+        <!-- The text scrolls inside the card; the bar's gutter is always held back (as Settings'),
+             so the text never re-wraps when the bar shows. -->
+        <ScrollViewer x:Name="SheetScroll" Grid.Row="1"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto"
+                      Focusable="True">
+            <StackPanel Spacing="22" Margin="28,0,28,26">
+                <StackPanel Spacing="8" IsVisible="{Binding About.HasBio, FallbackValue=False}">
+                    <!-- Right-to-left text (a Persian or Arabic biography) reads from the right. -->
+                    <TextBlock x:Name="SheetBio"
+                               Text="{Binding About.Bio, FallbackValue=''}"
+                               FlowDirection="{Binding About.Bio, Converter={x:Static views:TextFlowConverter.Instance}, FallbackValue=LeftToRight}"
+                               FontSize="14.5" LineHeight="24" Opacity="0.9"
+                               TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="4"
+                                IsVisible="{Binding About.BioSource, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+                        <TextBlock Text="{loc:T ArtistDetail.Source}" FontSize="12" Opacity="0.5" VerticalAlignment="Center" />
+                        <Button Classes="source-link" VerticalAlignment="Center"
+                                IsVisible="{Binding About.HasWikipedia, FallbackValue=False}"
+                                Command="{Binding OpenLinkCommand}"
+                                CommandParameter="{Binding About.WikipediaUrl, FallbackValue=''}"
+                                ToolTip.Tip="{Binding About.WikipediaUrl, FallbackValue=''}">
+                            <TextBlock Text="{Binding About.BioSource, FallbackValue=''}" />
+                        </Button>
+                        <TextBlock Text="{Binding About.BioSource, FallbackValue=''}" FontSize="12" Opacity="0.5" VerticalAlignment="Center"
+                                   IsVisible="{Binding !About.HasWikipedia, FallbackValue=False}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- FROM / BORN (FORMED) / GENRE side by side, wrapping on a narrow card. -->
+                <WrapPanel Orientation="Horizontal" ItemSpacing="32" LineSpacing="14"
+                           IsVisible="{Binding HasAboutFacts}">
+                    <StackPanel Spacing="3" MaxWidth="560" IsVisible="{Binding About.HasFrom, FallbackValue=False}">
+                        <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.FROM}" />
+                        <TextBlock Classes="fact-value" Text="{Binding About.FromDisplay, FallbackValue=''}" />
+                    </StackPanel>
+                    <StackPanel Spacing="3" IsVisible="{Binding About.HasBegin, FallbackValue=False}">
+                        <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.BORN}" IsVisible="{Binding !About.IsGroup, FallbackValue=True}" />
+                        <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.FORMED}" IsVisible="{Binding About.IsGroup, FallbackValue=False}" />
+                        <TextBlock Classes="fact-value" Text="{Binding About.BeginDisplay, FallbackValue=''}" />
+                    </StackPanel>
+                    <StackPanel Spacing="3" MaxWidth="560" IsVisible="{Binding HasGenreFact}">
+                        <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.GENRE}" />
+                        <ItemsControl x:Name="SheetGenres" ItemsSource="{Binding GenreFactLinks}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:GenreLink">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Classes="genre-link"
+                                                IsHitTestVisible="{Binding CanOpen}"
+                                                ToolTip.Tip="{loc:T Genres.ShowGenreTip}"
+                                                Command="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).OpenGenreCommand, FallbackValue={x:Null}}"
+                                                CommandParameter="{Binding Genre}">
+                                            <TextBlock Classes="fact-value" Text="{Binding Text}" />
+                                        </Button>
+                                        <TextBlock Classes="fact-value" Text=" · " IsVisible="{Binding !IsLast}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </WrapPanel>
+
+                <StackPanel Spacing="8" IsVisible="{Binding About.HasLinks, FallbackValue=False}">
+                    <TextBlock Text="{loc:T ArtistDetail.Links}" FontSize="13" FontWeight="Bold" />
+                    <ItemsControl x:Name="SheetLinks" ItemsSource="{Binding About.Links, FallbackValue={x:Null}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="svc:ArtistLink">
+                                <Button Classes="link-circle"
+                                        Command="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).OpenLinkCommand, FallbackValue={x:Null}}"
+                                        CommandParameter="{Binding Url}"
+                                        AutomationProperties.Name="{Binding Label}"
+                                        ToolTip.Tip="{Binding Label}">
+                                    <PathIcon Data="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.Instance}}"
+                                              Width="15" Height="15" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

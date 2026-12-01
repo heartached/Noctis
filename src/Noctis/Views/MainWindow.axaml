@@ -2337,6 +2337,81 @@
       </Panel>
     </Border>
 
+    <!-- Artist About pop-up (owner 11-30: "opens a pop up and blurs the background just like
+         when i open the settings"). The Settings sheet's machinery, not a second one: it sits on
+         SettingsScrim (the same live blur, stand-in, retake holds and SheetCover notices), the
+         frost is a GlassPanel under the card with the card's geometry, and the open/close is the
+         same 140 ms fade and scale (code-behind: ArtistAboutPage handler). One sheet at a time:
+         Settings closes it. A centred card sized to its content, at most 680 wide and 80 % of
+         the window high (code-behind), never larger than the window. -->
+    <Border Name="ArtistAboutOverlay"
+            IsVisible="False"
+            Background="Transparent"
+            ZIndex="100"
+            Tapped="OnArtistAboutBackdropTapped">
+      <Panel Name="ArtistAboutSheet"
+             MaxWidth="680" Margin="24"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Center">
+        <controls:GlassPanel Name="ArtistAboutGlass"
+                             BeneathRepaintsWhole="{Binding #SettingsScrim.IsOpaqueCover}"
+                             CornerRadius="22"
+                             Background="{DynamicResource AppMainBackground}"
+                             GlassTintOpacity="0.3"
+                             BlurRadius="22"
+                             EdgeThickness="0"
+                             Fade="0"
+                             IsHitTestVisible="False"
+                             RenderTransformOrigin="50%,50%"
+                             RenderTransform="scale(0.96)">
+            <controls:GlassPanel.Transitions>
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14">
+                        <TransformOperationsTransition.Easing>
+                            <CubicEaseOut/>
+                        </TransformOperationsTransition.Easing>
+                    </TransformOperationsTransition>
+                    <DoubleTransition Property="Fade" Duration="0:0:0.14">
+                        <DoubleTransition.Easing>
+                            <CubicEaseOut/>
+                        </DoubleTransition.Easing>
+                    </DoubleTransition>
+                </Transitions>
+            </controls:GlassPanel.Transitions>
+        </controls:GlassPanel>
+        <Border Name="ArtistAboutCard"
+                Opacity="0"
+                BorderBrush="#22FFFFFF"
+                BorderThickness="1"
+                CornerRadius="22"
+                RenderTransformOrigin="50%,50%"
+                RenderTransform="scale(0.96)"
+                Tapped="OnSettingsCardTapped"
+                KeyboardNavigation.TabNavigation="Cycle"
+                BoxShadow="0 24 60 0 #80000000">
+            <Border.Transitions>
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14">
+                        <TransformOperationsTransition.Easing>
+                            <CubicEaseOut/>
+                        </TransformOperationsTransition.Easing>
+                    </TransformOperationsTransition>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.14">
+                        <DoubleTransition.Easing>
+                            <CubicEaseOut/>
+                        </DoubleTransition.Easing>
+                    </DoubleTransition>
+                </Transitions>
+            </Border.Transitions>
+            <Border CornerRadius="21" ClipToBounds="True">
+                <!-- Kept between opens (the page's view model swaps in); null while closed, so a
+                     closed pop-up holds no page. -->
+                <views:ArtistAboutSheetView Name="ArtistAboutView" DataContext="{x:Null}" />
+            </Border>
+        </Border>
+      </Panel>
+    </Border>
+
     <!-- Drag chip: follows the pointer while tracks / an album are dragged (the OS drag
          shows no picture of what is moving). Artwork, title, artist, and a count badge
          when more than one song rides along. Filled and positioned from code-behind
