@@ -114,88 +114,143 @@ public sealed class StreamRangeProxy : IDisposable
         }
     }
 
+    /// <summary>Longest a client may take to send its request head; then it is dropped.</summary>
+    internal static TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>Longest one read of an upstream range may wait for data; then the connection
+    /// ends (the decoder sees it close, asks again or reports the stream broken).</summary>
+    internal static TimeSpan UpstreamIdleLimit { get; set; } = TimeSpan.FromSeconds(15);
+
+    private int _connections;
+
+    /// <summary>Connections being served now (tests: none is left behind).</summary>
+    internal int ActiveConnections => Volatile.Read(ref _connections);
+
     private async Task ServeAsync(TcpClient client, CancellationToken appCt)
     {
-        using var _ = client;
-        client.NoDelay = true;
+        Interlocked.Increment(ref _connections);
+        // Everything of this connection (the request read, the upstream fetches and reads, the
+        // writes) ends with it: the app closing, the decoder hanging up, or a limit below.
+        using var connection = CancellationTokenSource.CreateLinkedTokenSource(appCt);
+        var ct = connection.Token;
         try
         {
+            using var owned = client;
+            client.NoDelay = true;
             var stream = client.GetStream();
-            var (method, path, range) = await ReadRequestAsync(stream, appCt).ConfigureAwait(false);
+            string? method, path, range;
+            using (var head = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                head.CancelAfter(RequestTimeout);
+                (method, path, range) = await ReadRequestAsync(stream, head.Token).ConfigureAwait(false);
+            }
             if (method is null || path is null) return;
+            if (method is not ("GET" or "HEAD"))
+            {
+                await WriteHeadAsync(stream, 405, "Method Not Allowed", 0, null, null, ct).ConfigureAwait(false);
+                return;
+            }
             var token = path.StartsWith("/v/", StringComparison.Ordinal) ? path[3..] : string.Empty;
             if (!_streams.TryGetValue(token, out var entry))
             {
-                await WriteHeadAsync(stream, 404, "Not Found", 0, null, null, appCt).ConfigureAwait(false);
+                await WriteHeadAsync(stream, 404, "Not Found", 0, null, null, ct).ConfigureAwait(false);
                 return;
             }
             if (FailForDiagnostics(token))
             {
-                await WriteHeadAsync(stream, 403, "Forbidden", 0, null, null, appCt).ConfigureAwait(false);
+                await WriteHeadAsync(stream, 403, "Forbidden", 0, null, null, ct).ConfigureAwait(false);
                 return;
             }
-            var total = entry.Total;
-            string? type = null;
-            UpstreamRange? first = null;
-            var (start, end) = ParseRange(range);
-            var firstEnd = Math.Min(start + FirstChunkBytes - 1, end ?? long.MaxValue);
-            if (total >= 0) firstEnd = Math.Min(firstEnd, total - 1);
-            if (total >= 0 && start >= total)
-            {
-                await WriteHeadAsync(stream, 416, "Range Not Satisfiable", 0, $"bytes */{total}", null, appCt).ConfigureAwait(false);
-                return;
-            }
-            // The first range answers the head too (status, size, type).
-            first = await _fetch(entry.Url, start, firstEnd, appCt).ConfigureAwait(false);
-            Fetched.Enqueue((start, firstEnd));
-            if (first.Status is not (200 or 206))
-            {
-                await WriteHeadAsync(stream, first.Status == 403 ? 403 : 502, first.Status == 403 ? "Forbidden" : "Bad Gateway", 0, null, null, appCt).ConfigureAwait(false);
-                first.Dispose();
-                return;
-            }
-            if (first.Total >= 0) total = first.Total;
-            type = first.ContentType;
-            if (total < 0)
-            {
-                first.Dispose();
-                await WriteHeadAsync(stream, 502, "Bad Gateway", 0, null, null, appCt).ConfigureAwait(false);
-                return;
-            }
-            var last = Math.Min(end ?? total - 1, total - 1);
-            var partial = range != null;
-            await WriteHeadAsync(stream, partial ? 206 : 200, partial ? "Partial Content" : "OK", last - start + 1,
-                partial ? $"bytes {start}-{last}/{total}" : null, type, appCt).ConfigureAwait(false);
-            if (method == "HEAD") { first.Dispose(); return; }
-
-            var pos = start;
-            var current = first;
-            var currentEnd = Math.Min(firstEnd, last);
-            var buffer = new byte[64 * 1024];
-            while (true)
-            {
-                using (current)
-                {
-                    int n;
-                    while (pos <= currentEnd && (n = await current.Body.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, currentEnd - pos + 1)), appCt).ConfigureAwait(false)) > 0)
-                    {
-                        await stream.WriteAsync(buffer.AsMemory(0, n), appCt).ConfigureAwait(false);
-                        pos += n;
-                    }
-                }
-                if (pos > last) break;
-                if (pos <= currentEnd) break; // the upstream range ended early: close, the decoder asks again
-                currentEnd = Math.Min(last, pos + ChunkBytes - 1);
-                current = await _fetch(entry.Url, pos, currentEnd, appCt).ConfigureAwait(false);
-                Fetched.Enqueue((pos, currentEnd));
-                if (current.Status is not (200 or 206)) { current.Dispose(); break; }
-            }
+            // The decoder sends nothing after its request: a read that ends means it hung up
+            // (a seek, the clip torn down), and the upstream fetch stops with it.
+            _ = WatchHangUpAsync(stream, connection);
+            await RelayAsync(stream, entry, method, range, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException or HttpRequestException)
+        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException or HttpRequestException or InvalidOperationException)
         {
-            // The decoder closed the connection (a seek, the clip ended or was torn down), or
-            // the upstream failed: the decoder sees the connection close and reports it.
+            // The decoder closed the connection, a limit ran out, or the upstream failed: the
+            // decoder sees the connection close and asks again or reports the stream broken.
         }
+        finally
+        {
+            Interlocked.Decrement(ref _connections);
+        }
+    }
+
+    private static async Task WatchHangUpAsync(NetworkStream stream, CancellationTokenSource connection)
+    {
+        try
+        {
+            var one = new byte[1];
+            while (await stream.ReadAsync(one, connection.Token).ConfigureAwait(false) > 0) { }
+        }
+        catch { }
+        try { connection.Cancel(); } catch (ObjectDisposedException) { }
+    }
+
+    private async Task RelayAsync(NetworkStream stream, (string Url, long Total) entry, string method, string? range, CancellationToken ct)
+    {
+        var total = entry.Total;
+        var (start, end) = ParseRange(range);
+        var firstEnd = Math.Min(start + FirstChunkBytes - 1, end ?? long.MaxValue);
+        if (total >= 0) firstEnd = Math.Min(firstEnd, total - 1);
+        if (total >= 0 && start >= total)
+        {
+            await WriteHeadAsync(stream, 416, "Range Not Satisfiable", 0, $"bytes */{total}", null, ct).ConfigureAwait(false);
+            return;
+        }
+        // The first range answers the head too (status, size, type).
+        var first = await _fetch(entry.Url, start, firstEnd, ct).ConfigureAwait(false);
+        Fetched.Enqueue((start, firstEnd));
+        if (first.Status is not (200 or 206))
+        {
+            first.Dispose();
+            await WriteHeadAsync(stream, first.Status == 403 ? 403 : 502, first.Status == 403 ? "Forbidden" : "Bad Gateway", 0, null, null, ct).ConfigureAwait(false);
+            return;
+        }
+        if (first.Total >= 0) total = first.Total;
+        if (total < 0)
+        {
+            first.Dispose();
+            await WriteHeadAsync(stream, 502, "Bad Gateway", 0, null, null, ct).ConfigureAwait(false);
+            return;
+        }
+        var last = Math.Min(end ?? total - 1, total - 1);
+        var partial = range != null;
+        await WriteHeadAsync(stream, partial ? 206 : 200, partial ? "Partial Content" : "OK", last - start + 1,
+            partial ? $"bytes {start}-{last}/{total}" : null, first.ContentType, ct).ConfigureAwait(false);
+        if (method == "HEAD") { first.Dispose(); return; }
+
+        var pos = start;
+        var current = first;
+        var currentEnd = Math.Min(firstEnd, last);
+        var buffer = new byte[64 * 1024];
+        while (true)
+        {
+            using (current)
+            {
+                int n;
+                while (pos <= currentEnd && (n = await ReadIdleLimitedAsync(current.Body, buffer.AsMemory(0, (int)Math.Min(buffer.Length, currentEnd - pos + 1)), ct).ConfigureAwait(false)) > 0)
+                {
+                    await stream.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
+                    pos += n;
+                }
+            }
+            if (pos > last) break;
+            if (pos <= currentEnd) break; // the upstream range ended early: close, the decoder asks again
+            currentEnd = Math.Min(last, pos + ChunkBytes - 1);
+            current = await _fetch(entry.Url, pos, currentEnd, ct).ConfigureAwait(false);
+            Fetched.Enqueue((pos, currentEnd));
+            if (current.Status is not (200 or 206)) { current.Dispose(); break; }
+        }
+    }
+
+    /// <summary>One read of an upstream body, given up after <see cref="UpstreamIdleLimit"/> without data.</summary>
+    private static async Task<int> ReadIdleLimitedAsync(Stream body, Memory<byte> buffer, CancellationToken ct)
+    {
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        idle.CancelAfter(UpstreamIdleLimit);
+        return await body.ReadAsync(buffer, idle.Token).ConfigureAwait(false);
     }
 
     // Diagnostic, off unless NOCTIS_MV_RELAY_FAIL_AFTER names seconds: the first stream registered

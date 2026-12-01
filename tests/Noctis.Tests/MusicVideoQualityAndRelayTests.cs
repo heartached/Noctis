@@ -184,4 +184,133 @@ public class MusicVideoQualityAndRelayTests
         Assert.Contains("Chrome", encrypted);
         Assert.Contains("Firefox", encrypted);
     }
+
+    // ── The relay against misbehaving clients and upstreams (review 12-01) ──
+
+    private static async Task WaitFor(Func<bool> condition, int ms = 5000)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (!condition() && sw.ElapsedMilliseconds < ms) await Task.Delay(20);
+    }
+
+    /// <summary>Reads until the server closes (0) or 10 s pass (-1).</summary>
+    private static async Task<int> ReadUntilClosed(System.Net.Sockets.NetworkStream s)
+    {
+        var buffer = new byte[4096];
+        using var cts = new CancellationTokenSource(10_000);
+        try { while (await s.ReadAsync(buffer, cts.Token) > 0) { } return 0; }
+        catch (OperationCanceledException) { return -1; }
+        catch (IOException) { return 0; }
+    }
+
+    [Theory]
+    [InlineData("")]                               // connects and sends nothing
+    [InlineData("GET /v/abc HTTP/1.1\r\nHost: x")]   // half a request head
+    public async Task Relay_ASilentOrHalfRequest_IsDroppedAfterTheRequestTimeout(string sent)
+    {
+        var old = StreamRangeProxy.RequestTimeout;
+        StreamRangeProxy.RequestTimeout = TimeSpan.FromMilliseconds(300);
+        try
+        {
+            using var relay = Relay(Data(1000), new List<(long, long)>());
+            var port = new Uri(relay.Register("https://x/videoplayback?clen=1000")).Port;
+            using var tcp = new System.Net.Sockets.TcpClient();
+            await tcp.ConnectAsync(IPAddress.Loopback, port);
+            var s = tcp.GetStream();
+            if (sent.Length > 0) await s.WriteAsync(System.Text.Encoding.ASCII.GetBytes(sent));
+            await WaitFor(() => relay.ActiveConnections == 1, 2000);
+            Assert.Equal(0, await ReadUntilClosed(s)); // the relay hung up
+            await WaitFor(() => relay.ActiveConnections == 0);
+            Assert.Equal(0, relay.ActiveConnections);
+        }
+        finally { StreamRangeProxy.RequestTimeout = old; }
+    }
+
+    /// <summary>A body that never yields data until cancelled; records the cancellation.</summary>
+    private sealed class StalledBody : Stream
+    {
+        public readonly TaskCompletionSource Cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => 0; set { } }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            try { await Task.Delay(Timeout.Infinite, ct); }
+            catch (OperationCanceledException) { Cancelled.TrySetResult(); throw; }
+            return 0;
+        }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    private static StreamRangeProxy StalledRelay(StalledBody body) =>
+        new((url, start, end, ct) => Task.FromResult(new StreamRangeProxy.UpstreamRange(206, body, 1_000_000, "video/mp4")));
+
+    [Fact]
+    public async Task Relay_AStalledUpstream_EndsAfterTheIdleLimit()
+    {
+        var old = StreamRangeProxy.UpstreamIdleLimit;
+        StreamRangeProxy.UpstreamIdleLimit = TimeSpan.FromMilliseconds(400);
+        try
+        {
+            var body = new StalledBody();
+            using var relay = StalledRelay(body);
+            var address = new Uri(relay.Register("https://x/videoplayback?clen=1000000"));
+            using var tcp = new System.Net.Sockets.TcpClient();
+            await tcp.ConnectAsync(IPAddress.Loopback, address.Port);
+            var s = tcp.GetStream();
+            await s.WriteAsync(System.Text.Encoding.ASCII.GetBytes($"GET {address.AbsolutePath} HTTP/1.1\r\nRange: bytes=0-\r\n\r\n"));
+            Assert.Equal(0, await ReadUntilClosed(s)); // head sent, then the connection ended
+            Assert.True(body.Cancelled.Task.IsCompleted);
+            await WaitFor(() => relay.ActiveConnections == 0);
+            Assert.Equal(0, relay.ActiveConnections);
+        }
+        finally { StreamRangeProxy.UpstreamIdleLimit = old; }
+    }
+
+    [Fact]
+    public async Task Relay_TheDecoderHangingUp_CancelsTheUpstreamRead()
+    {
+        // No idle limit in reach: only the hang-up can end it.
+        var body = new StalledBody();
+        using var relay = StalledRelay(body);
+        var address = new Uri(relay.Register("https://x/videoplayback?clen=1000000"));
+        var tcp = new System.Net.Sockets.TcpClient();
+        await tcp.ConnectAsync(IPAddress.Loopback, address.Port);
+        var s = tcp.GetStream();
+        await s.WriteAsync(System.Text.Encoding.ASCII.GetBytes($"GET {address.AbsolutePath} HTTP/1.1\r\nRange: bytes=0-\r\n\r\n"));
+        await WaitFor(() => relay.ActiveConnections == 1, 2000);
+        await Task.Delay(200);
+        tcp.Dispose(); // a seek: the decoder closes this connection
+        var cancelled = await Task.WhenAny(body.Cancelled.Task, Task.Delay(5000)) == body.Cancelled.Task;
+        Assert.True(cancelled, "the upstream read was not cancelled when the decoder hung up");
+        await WaitFor(() => relay.ActiveConnections == 0);
+        Assert.Equal(0, relay.ActiveConnections);
+    }
+
+    [Theory]
+    [InlineData("POST /v/{0} HTTP/1.1", "405")]
+    [InlineData("DELETE /v/{0} HTTP/1.1", "405")]
+    [InlineData("GET /other HTTP/1.1", "404")]
+    [InlineData("GET /v/nottoken HTTP/1.1", "404")]
+    public async Task Relay_AnythingButGetOrHeadOfAToken_GetsAPlainError(string requestLine, string status)
+    {
+        var asked = new List<(long, long)>();
+        using var relay = Relay(Data(1000), asked);
+        var address = new Uri(relay.Register("https://x/videoplayback?clen=1000"));
+        var token = address.AbsolutePath[3..];
+        using var tcp = new System.Net.Sockets.TcpClient();
+        await tcp.ConnectAsync(IPAddress.Loopback, address.Port);
+        var s = tcp.GetStream();
+        await s.WriteAsync(System.Text.Encoding.ASCII.GetBytes(string.Format(requestLine, token) + "\r\n\r\n"));
+        using var reader = new StreamReader(s);
+        var statusLine = await reader.ReadLineAsync();
+        Assert.StartsWith("HTTP/1.1 " + status, statusLine);
+        Assert.Empty(asked); // nothing was fetched upstream
+    }
 }
