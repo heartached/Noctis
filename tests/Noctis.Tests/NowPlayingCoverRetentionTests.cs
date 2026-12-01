@@ -122,6 +122,102 @@ public class NowPlayingCoverRetentionTests : IDisposable
         }
     }
 
+    /// <summary>The whole lyrics page (#270's scenario, headless): eight song changes with the
+    /// page open. Every cover decode is counted; afterwards no width of any earlier song's cover
+    /// is left in memory.</summary>
+    [AvaloniaFact]
+    public async Task LyricsPage_SongChanges_LeaveOnlyTheCurrentCoverInMemory()
+    {
+        var decoded = new List<(string Path, int Width)>();
+        ArtworkCache.DecoderOverride = (path, width) =>
+        {
+            lock (decoded) decoded.Add((path, width));
+            return new WriteableBitmap(new PixelSize(width, width), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+        };
+        var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
+        var vm = new LyricsViewModel(player, new LongLyricsKit.StubLrcLib(), new LongLyricsKit.StubNetEase(), new LongLyricsKit.StubMetadata(),
+            new TestPersistenceService(), new FakeLibraryService())
+        {
+            ShowLyricsSearchDialog = _ => Task.CompletedTask,
+            ExtraLyricsSources = Array.Empty<Services.Lyrics.OnlineLyricsSource>(),
+        };
+        var view = new Noctis.Views.LyricsView { DataContext = vm };
+        var window = new Window { Width = 1600, Height = 900, Content = view };
+        window.Show();
+        var load = typeof(PlayerViewModel).GetMethod("LoadAlbumArt", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        try
+        {
+            var paths = new List<string>();
+            for (var i = 0; i < 8; i++)
+            {
+                var path = Cover(i);
+                paths.Add(path);
+                var track = new Track { Title = $"Song {i}", Artist = "A", Album = $"Album {i}", AlbumId = Guid.NewGuid(), AlbumArtworkPath = path, FilePath = Path.Combine(_dir, $"t{i}.mp3") };
+                player.CurrentTrack = track;
+                load.Invoke(player, [track]);
+                var cover = view.GetVisualDescendants().OfType<MediaArtwork>().First();
+                await PumpUntil(() => player.AlbumArt is { } a && ArtworkCache.TryGet(path, 512) == a
+                                       && ShownCover(cover).Source is Bitmap b && ArtworkCache.TryGet(path, b.PixelSize.Width, exact: true) == b);
+            }
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Dispatcher.UIThread.RunJobs();
+
+            foreach (var old in paths.Take(paths.Count - 1))
+            {
+                var left = ArtworkCache.TryGetAnyWidth(old, 512);
+                string widths;
+                lock (decoded) widths = string.Join(",", decoded.Where(d => d.Path == old).Select(d => d.Width));
+                Assert.True(left is null, $"{Path.GetFileName(old)} still cached at {left?.PixelSize.Width} px; decoded at {widths}");
+            }
+            Assert.Equal(ArtworkCache.Count, ArtworkCache.LiveBitmapCount);
+            // The current song's: the player's 512 px cover, the page's own size, the play bar's thumbnail.
+            Assert.InRange(ArtworkCache.Count, 1, 3);
+            // What one song change decodes from the file: the player's cover and the page's cover (the
+            // play bar's thumbnail is shrunk from the player's decode), no more.
+            lock (decoded)
+                Assert.All(paths, p => Assert.InRange(decoded.Count(d => d.Path == p), 1, 2));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A song skipped before its cover's decode landed: the decode is never shown, so
+    /// it is not kept either.</summary>
+    [AvaloniaFact]
+    public async Task LyricsPageCover_SkippedBeforeItsDecodeLanded_IsNotKept()
+    {
+        var skipped = Cover(0);
+        using var gate = new ManualResetEventSlim(false);
+        ArtworkCache.DecoderOverride = (path, width) =>
+        {
+            if (path == skipped) gate.Wait(TimeSpan.FromSeconds(30));
+            return new WriteableBitmap(new PixelSize(width, width), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+        };
+        var art = new MediaArtwork { Width = 300, Height = 300 };
+        var window = new Window { Width = 600, Height = 600, Content = art };
+        window.Show();
+        try
+        {
+            art.SourcePath = skipped;
+            await PumpUntil(() => false, 300); // its decode is under way, held at the gate
+            var next = Cover(1);
+            art.SourcePath = next;
+            await PumpUntil(() => ShownCover(art).Source is Bitmap b && ArtworkCache.TryGet(next, b.PixelSize.Width, exact: true) == b);
+            gate.Set();
+            await PumpUntil(() => false, 500);
+
+            Assert.Null(ArtworkCache.TryGetAnyWidth(skipped, 300));
+        }
+        finally
+        {
+            gate.Set();
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public async Task PlayerCover_DropsThePreviousSongsDecode()
     {

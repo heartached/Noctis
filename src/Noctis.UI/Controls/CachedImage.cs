@@ -570,7 +570,11 @@ public class CachedImage : Image
             }
             finally
             {
-                ArtworkCache.Release(bitmap);
+                // A now-playing cover whose decode landed after the next one was asked for
+                // (a song skipped, or a size the layout had only for a moment) is never shown:
+                // keeping it cached is the same waste ForgetReplaced exists to avoid.
+                if (!isCurrentGeneration && ForgetReplaced) ArtworkCache.ReleaseAndForget(bitmap);
+                else ArtworkCache.Release(bitmap);
             }
         }
         catch (Exception ex)
