@@ -125,13 +125,18 @@ public class MusicVideoStreamTests : IDisposable
     }
 
     [Fact]
-    public void StreamUrlArgs_AskForVideoOnly_H264First_Capped()
+    public void StreamUrlArgs_AskForVideoOnly_TallestUnderTheCap_H264AtTheSameHeight()
     {
         var args = YtDlpParsing.StreamUrlArgs("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
         Assert.Contains("-g", args);
         Assert.Contains("--no-playlist", args);
         var format = args[args.ToList().IndexOf("-f") + 1];
-        Assert.StartsWith("bestvideo[height<=1080][vcodec^=avc1]/", format);
+        // 12-01: the tallest stream under the cap first, one file over https; H.264 first only
+        // among streams of the same height (it used to win over a taller VP9 / AV1).
+        Assert.StartsWith("bestvideo[height<=1080][protocol^=http]/", format);
+        Assert.Equal("res:1080,+vcodec:avc,proto", args[args.ToList().IndexOf("-S") + 1]);
+        var tall = YtDlpParsing.StreamUrlArgs("https://www.youtube.com/watch?v=dQw4w9WgXcQ", 2160);
+        Assert.StartsWith("bestvideo[height<=2160]", tall[tall.ToList().IndexOf("-f") + 1]);
         Assert.Equal("https://www.youtube.com/watch?v=dQw4w9WgXcQ", args[^1]);
 
         var search = YtDlpParsing.SearchArgs("Rick Astley Never Gonna Give You Up official music video", 8);

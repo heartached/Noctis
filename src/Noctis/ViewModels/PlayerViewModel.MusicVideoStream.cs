@@ -23,6 +23,8 @@ public partial class PlayerViewModel
     private CancellationTokenSource? _streamCts;
     private int _streamGeneration;
     private MusicVideoStream? _stream;
+    // What the decoder was given for _stream (its URL, or the loopback relay's address for it).
+    private string? _streamSource;
     private bool _streamRefreshing;
     private int _streamFailures;
 
@@ -35,7 +37,11 @@ public partial class PlayerViewModel
             if (ReferenceEquals(_musicVideoStreams, value)) return;
             if (_musicVideoStreams != null) _musicVideoStreams.ChoiceChanged -= OnMusicVideoChoiceChanged;
             _musicVideoStreams = value;
-            if (value != null) value.ChoiceChanged += OnMusicVideoChoiceChanged;
+            if (value != null)
+            {
+                value.ChoiceChanged += OnMusicVideoChoiceChanged;
+                value.MaxHeight = MusicVideoQualities.MaxHeight(MusicVideoQuality);
+            }
             Controls.MusicVideoTrace.Watch(this, name => name switch
             {
                 nameof(CurrentMusicVideoPath) => Controls.MusicVideoTrace.Describe(CurrentMusicVideoPath),
@@ -45,6 +51,28 @@ public partial class PlayerViewModel
             OnPropertyChanged(nameof(CanPickMusicVideo));
             ResolveMusicVideoStream();
         }
+    }
+
+    /// <summary>Settings › Lyrics › Music videos › Video quality (12-01): the tallest stream asked
+    /// for, and the size every music video is decoded at behind the lyrics and full size.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MusicVideoDecodeSide), nameof(MusicVideoDecoderThreads))]
+    private string _musicVideoQuality = MusicVideoQualities.Default;
+
+    /// <summary>Long side a music video is decoded at (the quality's; the control keeps it within the screen).</summary>
+    public int MusicVideoDecodeSide => MusicVideoQualities.DecodeSide(MusicVideoQuality);
+
+    /// <summary>Decoder threads for the quality (frame threading holds pictures per thread).</summary>
+    public int MusicVideoDecoderThreads => MusicVideoQualities.DecoderThreads(MusicVideoQuality);
+
+    /// <summary>Settings: the video holds while Noctis is not the active window (off by default).</summary>
+    [ObservableProperty] private bool _musicVideoPauseInBackground;
+
+    partial void OnMusicVideoQualityChanged(string value)
+    {
+        if (_musicVideoStreams is { } service) service.MaxHeight = MusicVideoQualities.MaxHeight(value);
+        // A stream on screen comes again at the new height; a local clip restarts at the new size.
+        if (IsStreamingMusicVideo) ResolveMusicVideoStream();
     }
 
     /// <summary>Settings › Lyrics › Music videos › Find music videos automatically (off by default).</summary>
@@ -126,6 +154,7 @@ public partial class PlayerViewModel
         var generation = ++_streamGeneration;
         var wasStreaming = IsStreamingMusicVideo;
         _stream = null;
+        _streamSource = null;
         _streamRefreshing = false;
         _streamFailures = 0;
         // The stream's address goes before the flag: the other way round the stream sat in the
@@ -171,9 +200,10 @@ public partial class PlayerViewModel
         // first the placement read "cover slot" for an instant (12-01 trace: the cover slot's
         // decoder opened the stream, probed it over the network and was shut down again).
         IsStreamingMusicVideo = true;
-        CurrentMusicVideoPath = stream.Url;
+        _streamSource = _musicVideoStreams?.Relay?.Invoke(stream.Url) ?? stream.Url;
+        CurrentMusicVideoPath = _streamSource;
         DebugLogger.Info(DebugLogger.Category.Playback, "MusicVideo.Stream",
-            $"{stream.VideoId} user={stream.IsUserChoice} expires={stream.ExpiresUtc:HH:mm}Z");
+            $"{stream.VideoId} user={stream.IsUserChoice} expires={stream.ExpiresUtc:HH:mm}Z {YtDlpParsing.DescribeStream(stream.Url)}");
     }
 
     /// <summary>
@@ -229,7 +259,7 @@ public partial class PlayerViewModel
         var stream = _stream;
         var service = _musicVideoStreams;
         // A late report from a stream already replaced (refresh, track change) changes nothing.
-        if (stream == null || service == null || _streamRefreshing || !string.Equals(url, stream.Url, StringComparison.Ordinal))
+        if (stream == null || service == null || _streamRefreshing || !string.Equals(url, _streamSource, StringComparison.Ordinal))
             return;
         _streamRefreshing = true; // the expiry refresh waits while this runs
         // Address first, then the flag (see ShowStream): the broken stream never lands in the cover slot.
@@ -284,6 +314,7 @@ public partial class PlayerViewModel
         DebugLogger.Info(DebugLogger.Category.Playback, "MusicVideo.StreamGaveUp",
             service.IsCoolingDown ? stream.VideoId + " (bot check, cooling down)" : stream.VideoId);
         _stream = null;
+        _streamSource = null;
         _streamRefreshing = false;
     }
 }

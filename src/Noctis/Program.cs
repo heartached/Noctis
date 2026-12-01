@@ -687,7 +687,11 @@ internal class Program
             new Services.YouTube.MusicVideoStreamService(
                 sp.GetRequiredService<Services.YouTube.YtDlpTool>(),
                 new Services.YouTube.MusicVideoChoiceStore(Path.Combine(
-                    sp.GetRequiredService<IPersistenceService>().DataDirectory, "music_video_choices.json"))));
+                    sp.GetRequiredService<IPersistenceService>().DataDirectory, "music_video_choices.json")))
+            {
+                // 12-01: the decoder reads streams through the loopback relay (bounded ranges).
+                Relay = Services.YouTube.StreamRangeProxy.Shared.Register,
+            });
 
         // Background BPM/key analysis pipeline. Decodes via ffmpeg out-of-process
         // (reusing AudioConverterService for ffmpeg discovery) and runs managed DSP;

@@ -696,12 +696,15 @@ public class PersistenceService : IPersistenceService
         // The browser whose YouTube sign-in yt-dlp reads is one installed on this computer.
         nameof(AppSettings.MusicVideoUseBrowserCookies),
         nameof(AppSettings.MusicVideoCookiesBrowser),
+        nameof(AppSettings.MusicVideoCookiesProfile),
         nameof(AppSettings.ExternalOpenAppPath),
         nameof(AppSettings.LyricsStudioUseGpu),
         // The Convert dialog's last output folder: a folder on this computer's disks.
         nameof(AppSettings.ConverterOutputFolder),
         // What this computer's processor and memory can afford for the artist page's video.
         nameof(AppSettings.ArtistVideoQuality),
+        // ... and for a music video.
+        nameof(AppSettings.MusicVideoQuality),
     };
 
     /// <summary>
@@ -713,6 +716,7 @@ public class PersistenceService : IPersistenceService
     internal static readonly string[] ComputerOnlySettings =
     {
         nameof(AppSettings.ArtistVideoQuality),
+        nameof(AppSettings.MusicVideoQuality),
     };
 
     private static void ApplyComputerSettings(AppSettings settings, JsonObject? slot)

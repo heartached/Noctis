@@ -53,8 +53,12 @@ public class MusicVideoYtDlpFailureWordingTests : IDisposable
         Assert.Equal(kind, YtDlpParsing.ClassifyFailure(stderr, cookiesFromBrowser: true));
         var ex = await Assert.ThrowsAsync<YtDlpAccessException>(() => Tool(stderr, () => browser).SearchAsync("q", 8, CancellationToken.None));
         Assert.Equal(kind, ex.Kind);
-        Assert.Equal(YtDlpParsing.FailureMessage(kind, browser), ex.Message);
-        Assert.Equal(Loc.T(kind == YtDlpFailureKind.CookiesNotFound ? "YtDlp.CookiesNotFound" : "YtDlp.CookiesUnreadable", YtDlpParsing.CookieBrowserName(browser)), ex.Message);
+        Assert.Equal(YtDlpParsing.FailureMessage(kind, browser, YtDlpParsing.FirstErrorLine(stderr)), ex.Message);
+        // 12-01: a store DPAPI cannot open (Chrome's app-bound encryption, yt-dlp issue 10927) has
+        // its own message: closing the browser, which the locked-store message asks for, does not help.
+        var key = kind == YtDlpFailureKind.CookiesNotFound ? "YtDlp.CookiesNotFound"
+            : stderr.Contains("DPAPI") ? "YtDlp.CookiesEncrypted" : "YtDlp.CookiesUnreadable";
+        Assert.Equal(Loc.T(key, YtDlpParsing.CookieBrowserName(browser)), ex.Message);
     }
 
     // ── Wordings yt-dlp might use one day ──

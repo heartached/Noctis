@@ -475,6 +475,9 @@
                                     SyncPosition="{Binding Player.MusicVideoSyncPosition}"
                                     Rate="{Binding Player.PlaybackRate}"
                                     IsPaused="{Binding !Player.IsPlaying}"
+                                    MaxDecodeSide="{Binding Player.MusicVideoDecodeSide}"
+                                    DecoderThreads="{Binding Player.MusicVideoDecoderThreads}"
+                                    PauseInBackground="{Binding Player.MusicVideoPauseInBackground}"
                                     IsActive="{Binding Player.ShowsMusicVideoBackdrop}" />
             <Rectangle Fill="#8C000000"/>
         </Grid>
@@ -594,6 +597,7 @@
                                                 Rate="{Binding Player.PlaybackRate}"
                                                 IsPaused="{Binding !Player.IsPlaying}"
                                                 Stretch="Uniform"
+                                                PauseInBackground="{Binding Player.MusicVideoPauseInBackground}"
                                                 CornerRadius="{Binding Player.MusicVideoCornerRadius}"
                                                 IsVisible="{Binding Player.ShowsMusicVideoInCover}"
                                                 IsActive="{Binding $self.IsVisible}" />
@@ -1510,7 +1514,9 @@
                                     Rate="{Binding Player.PlaybackRate}"
                                     IsPaused="{Binding !Player.IsPlaying}"
                                     Stretch="Uniform"
-                                    MaxDecodeSide="1920"
+                                    MaxDecodeSide="{Binding Player.MusicVideoDecodeSide}"
+                                    DecoderThreads="{Binding Player.MusicVideoDecoderThreads}"
+                                    PauseInBackground="{Binding Player.MusicVideoPauseInBackground}"
                                     IsActive="{Binding Player.ShowsMusicVideoFullSize}" />
         </Grid>
 

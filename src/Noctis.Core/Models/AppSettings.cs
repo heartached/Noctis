@@ -1544,6 +1544,21 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>yt-dlp's <c>--cookies-from-browser</c> name ("firefox", "chrome", "edge"…).</summary>
     public string MusicVideoCookiesBrowser { get; set; } = "firefox";
 
+    /// <summary>12-01 (Halil uses Helium, a Chromium browser yt-dlp does not list): an optional
+    /// profile folder of <see cref="MusicVideoCookiesBrowser"/>, passed as yt-dlp's
+    /// <c>--cookies-from-browser BROWSER:PROFILE</c>. Empty: the browser's own profiles.</summary>
+    public string MusicVideoCookiesProfile { get; set; } = string.Empty;
+
+    /// <summary>Discord 12-01: the tallest YouTube stream a music video is asked for and the size
+    /// it is decoded at, one of <see cref="MusicVideoQualities.All"/>. Per computer (its processor
+    /// and memory pay for it, PersistenceService.ComputerOnlySettings).</summary>
+    public string MusicVideoQuality { get; set; } = MusicVideoQualities.Default;
+
+    /// <summary>Discord 12-01: the music video holds its frame while Noctis is not the active
+    /// window (another app has the focus). Off by default: many keep Noctis on a second screen
+    /// while they work elsewhere. Minimized, covered or under Settings it always holds.</summary>
+    public bool MusicVideoPauseInBackground { get; set; }
+
     /// <summary>Opt-in fullscreen focus — dims everything but the active line and its
     /// closest neighbors while the lyrics page is fullscreen.</summary>
     public bool LyricsFullScreenFocusEnabled { get; set; }
