@@ -22,6 +22,11 @@ namespace Noctis.Helpers;
 /// </summary>
 public static class SkiaArtworkDecoder
 {
+    private static int _fullSizeDecodes;
+
+    /// <summary>Decodes made at a cover's own full size since start (diagnostics, tests).</summary>
+    internal static int FullSizeDecodeCount => Volatile.Read(ref _fullSizeDecodes);
+
     /// <summary>
     /// Decodes <paramref name="path"/> so that its longest side is at most
     /// <paramref name="maxDimension"/> pixels, or the next power-of-two subsample above it
@@ -59,6 +64,16 @@ public static class SkiaArtworkDecoder
             // bounded bitmap it asked for.
             var dims = codec.GetScaledDimensions(1f / sample);
             if (dims.Width <= 0 || dims.Height <= 0) dims = new SKSizeI(info.Width, info.Height);
+            if (dims.Width == info.Width && dims.Height == info.Height)
+            {
+                // The codec cannot shrink (PNG): shrink a full-size decode shared with whoever
+                // else wants this cover right now.
+                var bound = maxDimension / (double)longest;
+                var bw = Math.Max(1, (int)Math.Round(info.Width * bound));
+                var bh = Math.Max(1, (int)Math.Round(info.Height * bound));
+                return WithFullDecode(codec, path, full => full.Resize(
+                    new SKImageInfo(bw, bh, SKColorType.Bgra8888, SKAlphaType.Premul), SKFilterQuality.Medium));
+            }
             var decoded = DecodeWhole(codec, new SKImageInfo(dims.Width, dims.Height,
                 SKColorType.Bgra8888, SKAlphaType.Premul), path);
             if (decoded == null) return null;
@@ -114,6 +129,13 @@ public static class SkiaArtworkDecoder
             var dims = codec.GetScaledDimensions(targetWidth / (float)info.Width);
             if (dims.Width < targetWidth || dims.Height <= 0)
                 dims = new SKSizeI(info.Width, info.Height);
+            var target = new SKImageInfo(targetWidth, targetHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
+
+            // A shrink from full size (PNG cannot decode smaller): share the full decode with
+            // whoever else wants this cover right now.
+            if (dims.Width == info.Width && dims.Height == info.Height
+                && (targetWidth != info.Width || targetHeight != info.Height))
+                return WithFullDecode(codec, path, full => Downscale(full, target));
 
             var decoded = DecodeWhole(codec, new SKImageInfo(dims.Width, dims.Height,
                 SKColorType.Bgra8888, SKAlphaType.Premul), path);
@@ -124,12 +146,117 @@ public static class SkiaArtworkDecoder
 
             using (decoded)
             {
-                return Downscale(decoded, new SKImageInfo(targetWidth, targetHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
+                // Read-only from here: the shrink's image then uses these pixels, not a copy of them.
+                decoded.SetImmutable();
+                return Downscale(decoded, target);
             }
         }
         catch
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// <paramref name="path"/> decoded whole, at its own size, then shrunk to
+    /// <paramref name="target"/> (<see cref="Downscale"/>); null when the file is missing or not
+    /// an image. Covers past <paramref name="maxDimension"/> are subsampled first, as
+    /// <see cref="DecodeSubsampled"/> does. The full decode is shared with overlapping requests
+    /// for the same cover. The caller owns the result.
+    /// </summary>
+    public static SKBitmap? DecodeAndDownscale(string? path, int maxDimension, SKImageInfo target)
+    {
+        if (string.IsNullOrEmpty(path) || !File.Exists(path))
+            return null;
+        try
+        {
+            using (var codec = OpenCodec(path))
+            {
+                if (codec == null) return null;
+                var info = codec.Info;
+                if (info.Width <= 0 || info.Height <= 0) return null;
+                if (Math.Max(info.Width, info.Height) <= maxDimension)
+                {
+                    NoteLargeDecode(info.Width, info.Height, codec.EncodedFormat, path);
+                    return WithFullDecode(codec, path, full => Downscale(full, target));
+                }
+            }
+            // Past the bound: the subsampled decode, as before.
+            using var huge = DecodeSubsampled(path, maxDimension);
+            if (huge == null) return null;
+            huge.SetImmutable();
+            return Downscale(huge, target);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private sealed class SharedFullDecode
+    {
+        public readonly object Gate = new();
+        public bool Done;
+        public SKBitmap? Pixels;
+        public int Users;
+    }
+
+    /// <summary>Full-size decodes in use, by file (path, size and write time).</summary>
+    private static readonly Dictionary<string, SharedFullDecode> FullDecodes = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Runs <paramref name="use"/> on the cover's full-size decode (BGRA, premultiplied,
+    /// read-only), shared with every overlapping call for the same file: a song change asks for
+    /// its cover from the player, the lyrics page, the colour readers and the media overlay at
+    /// once, and each decoded the whole 3000-5000 px PNG for itself, up to five 36-100 MB
+    /// bitmaps side by side (GitHub #270). The decode is freed when the last of them is done:
+    /// nothing is kept for later calls. <paramref name="use"/> must not keep the bitmap.
+    /// </summary>
+    private static SKBitmap? WithFullDecode(SKCodec codec, string path, Func<SKBitmap, SKBitmap?> use)
+    {
+        string key;
+        try
+        {
+            var file = new FileInfo(path);
+            key = $"{path}|{file.Length}|{file.LastWriteTimeUtc.Ticks}";
+        }
+        catch
+        {
+            key = path;
+        }
+        SharedFullDecode shared;
+        lock (FullDecodes)
+        {
+            if (!FullDecodes.TryGetValue(key, out shared!))
+                FullDecodes[key] = shared = new SharedFullDecode();
+            shared.Users++;
+        }
+        try
+        {
+            lock (shared.Gate)
+            {
+                if (!shared.Done)
+                {
+                    var info = codec.Info;
+                    shared.Pixels = DecodeWhole(codec, new SKImageInfo(info.Width, info.Height,
+                        SKColorType.Bgra8888, SKAlphaType.Premul), path);
+                    // Read-only: every image made of it uses these pixels instead of a copy.
+                    shared.Pixels?.SetImmutable();
+                    shared.Done = true;
+                }
+            }
+            return shared.Pixels is { } pixels ? use(pixels) : null;
+        }
+        finally
+        {
+            lock (FullDecodes)
+            {
+                if (--shared.Users == 0)
+                {
+                    FullDecodes.Remove(key);
+                    shared.Pixels?.Dispose();
+                }
+            }
         }
     }
 
@@ -142,6 +269,8 @@ public static class SkiaArtworkDecoder
     /// </summary>
     private static SKBitmap? DecodeWhole(SKCodec codec, SKImageInfo info, string path)
     {
+        if (info.Width == codec.Info.Width && info.Height == codec.Info.Height)
+            Interlocked.Increment(ref _fullSizeDecodes);
         var bitmap = new SKBitmap(info);
         var result = codec.GetPixels(bitmap.Info, bitmap.GetPixels());
         if (result == SKCodecResult.Success) return bitmap;
