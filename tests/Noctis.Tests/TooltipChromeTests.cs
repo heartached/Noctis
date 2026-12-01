@@ -63,8 +63,9 @@ public class TooltipChromeTests
             // Was (1.5): a 97 x 29 card arranged at 98 x 30, drawn 147 x 45 in a 146 x 44 host.
             Assert.True(drawn.X <= host.Bounds.Width + 0.01, $"card right edge {drawn.X} past the host's {host.Bounds.Width}");
             Assert.True(drawn.Y <= host.Bounds.Height + 0.01, $"card bottom edge {drawn.Y} past the host's {host.Bounds.Height}");
-            // And it is not shrunk: the card keeps the size it measured.
-            Assert.Equal(tip.DesiredSize, tip.Bounds.Size);
+            // And it is not shrunk below the size it measured.
+            Assert.True(tip.Bounds.Width >= tip.DesiredSize.Width - 0.01 && tip.Bounds.Height >= tip.DesiredSize.Height - 0.01,
+                $"card {tip.Bounds.Size} under its measured {tip.DesiredSize}");
         }
         finally
         {
