@@ -173,6 +173,83 @@ public class MetadataSearchRelevanceTests
         Assert.False(Relevance.IsMatch(q, new MetadataCandidate { Title = "Gurenge", Artist = "LiSA" }));
     }
 
+    // ── Another script (lead review 11-30: a Korean or Persian file must not end with nothing) ──
+
+    private static MetadataQuery Native(string title, string artist, int seconds, int track = 1)
+        => new() { Title = title, Artist = artist, Duration = TimeSpan.FromSeconds(seconds), TrackNumber = track };
+
+    private static MetadataCandidate Latin(string title, string artist, int seconds, int? track = null)
+        => new() { Title = title, Artist = artist, Duration = TimeSpan.FromSeconds(seconds), TrackNumber = track };
+
+    [Theory]
+    [InlineData("밤편지", "아이유", "Through the Night", "IU")]                       // Korean
+    [InlineData("تملي معاك", "عمرو دياب", "Tamally Maak", "Amr Diab")]              // Arabic
+    [InlineData("گل سنگم", "گوگوش", "Gole Sangam", "Googoosh")]                      // Persian
+    [InlineData("紅蓮華", "LiSA", "Gurenge", "LiSA")]                                  // Japanese title only
+    [InlineData("Кукла колдуна", "Король и Шут", "Kukla Kolduna", "Korol i Shut")]   // Cyrillic
+    public void AnotherScript_IsListedOnTheFilesLength_CappedAndMarked(string title, string artist, string cTitle, string cArtist)
+    {
+        var q = Native(title, artist, 253);
+        Assert.Equal(Relevance.Kind.AcrossScripts, Relevance.Classify(q, Latin(cTitle, cArtist, 253, 1)));
+        Assert.Equal(Relevance.Kind.AcrossScripts, Relevance.Classify(q, Latin(cTitle, cArtist, 254)));
+        // Another length: another recording (or another song).
+        Assert.Equal(Relevance.Kind.None, Relevance.Classify(q, Latin(cTitle, cArtist, 256, 1)));
+        // No length on either side: nothing to go on.
+        Assert.Equal(Relevance.Kind.None, Relevance.Classify(q with { Duration = null }, Latin(cTitle, cArtist, 253, 1)));
+
+        var marked = Relevance.MarkAcrossScripts(Latin(cTitle, cArtist, 253) with { Confidence = 0.97 });
+        Assert.True(marked.MatchedAcrossScripts);
+        Assert.True(marked.Confidence <= Relevance.CrossScriptCap);
+    }
+
+    [Fact]
+    public void AnotherScript_TheComparableFieldMustStillMatch()
+    {
+        // Japanese title, Latin artist: the artist is compared as usual.
+        var q = Native("紅蓮華", "LiSA", 236);
+        Assert.Equal(Relevance.Kind.None, Relevance.Classify(q, Latin("Gurenge", "Aimer", 236)));
+        // Cyrillic title compared as usual; the artist only in Latin letters.
+        var ru = Native("Кукла колдуна", "Король и Шут", 204);
+        Assert.Equal(Relevance.Kind.None, Relevance.Classify(ru, Latin("Дурак и молния", "Korol i Shut", 204)));
+        Assert.Equal(Relevance.Kind.AcrossScripts, Relevance.Classify(ru, Latin("Кукла колдуна", "Korol i Shut", 204)));
+    }
+
+    [Fact]
+    public void AnotherScript_NeitherNameComparable_TheTrackPositionMustAgree()
+    {
+        // Bench: "Aamel Eih" sits on the same Amr Diab album 0.3 s from "تملي معاك" (track 2).
+        var q = Native("تملي معاك", "عمرو دياب", 271, track: 2);
+        Assert.Equal(Relevance.Kind.None, Relevance.Classify(q, Latin("Aamel Eih", "Amr Diab", 271, 6)));
+        Assert.Equal(Relevance.Kind.AcrossScripts, Relevance.Classify(q, Latin("Tamally Maak", "Amr Diab", 271, 2)));
+    }
+
+    [Fact]
+    public void AnotherScript_OnlyARomanizationStandsIn_NotTheOtherWayRound()
+    {
+        // Bench: a Latin "LiSA" against Japanese-named artists listed only covers and karaoke.
+        var q = Native("紅蓮華", "LiSA", 236);
+        Assert.Equal(Relevance.Kind.None, Relevance.Classify(q, new MetadataCandidate
+        {
+            Title = "紅蓮華 (Cover)", Artist = "タカオカミズキ & 結月ゆかり", Duration = TimeSpan.FromSeconds(236),
+        }));
+    }
+
+    [Fact]
+    public async Task Bench_KoreanFile_IsOfferedThroughTheNightByIu_RankedAndScoredAsCrossScript()
+    {
+        var q = new MetadataQuery
+        {
+            Title = "밤편지", Artist = "아이유", Album = "밤편지", AlbumArtist = "아이유",
+            Duration = TimeSpan.FromSeconds(253), TrackNumber = 1, TrackCount = 1, Year = 2017,
+        };
+        var result = await ReplayEngine().SearchAsync(q, TestContext.Current.CancellationToken);
+
+        var top = Assert.Single(result.Candidates);
+        Assert.Equal(("Through the Night", "IU", "Through the Night - Single"), (top.Title, top.Artist, top.Album));
+        Assert.True(top.MatchedAcrossScripts);
+        Assert.True(top.Confidence <= Relevance.CrossScriptCap);
+    }
+
     [Fact]
     public void IsMatch_AlbumScope_NeedsTheAlbumAndItsArtist()
     {

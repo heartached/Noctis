@@ -237,7 +237,7 @@ public class MetadataSearchBenchTests
             report.AppendLine($"{(ok ? "OK " : "MISS")} {c.Id,-22} rows {list.Count,2} wrong {wrong,2} | top: {Describe(top)} | filled {filled.Count}/16 (no {string.Join(",", missing)}) | {status}");
             timings.Add($"{c.Id,-22} first {first.TotalMilliseconds,6:0} ms  done {cold.TotalMilliseconds,6:0} ms  req {reqCold,2}  {bytesCold / 1024.0,6:0.0} KB  [{providerTimes}]{warmText}");
             foreach (var r in list)
-                rows.AppendLine($"{c.Id}\t{(RowRight(c, r) ? "right" : "WRONG")}\t{r.Title}\t{r.Artist}\t{r.Album}\t{r.Year}\t{r.Provider}\t{r.Confidence:0.00}\t{r.Edition}{(r.IsCleanEdition ? " clean" : "")}");
+                rows.AppendLine($"{c.Id}\t{(RowRight(c, r) ? "right" : "WRONG")}\t{r.Title}\t{r.Artist}\t{r.Album}\t{r.Year}\t{r.Provider}\t{r.Confidence:0.00}\t{r.Edition}{(r.IsCleanEdition ? " clean" : "")}	{(r.MatchedAcrossScripts ? "cross" : "")}	{(q.Duration is { } qd && r.Duration is { } rd ? Math.Abs((qd - rd).TotalSeconds).ToString("0.0", CultureInfo.InvariantCulture) : "")}	{r.DiscNumber}.{r.TrackNumber}/{r.TrackCount}");
         }
 
         report.AppendLine();
@@ -257,11 +257,10 @@ public class MetadataSearchBenchTests
 
         if (live || only is { Length: > 0 }) return;
         Assert.True(handler.Missing.Count == 0, "No recording for: " + string.Join(" ", handler.Missing.Take(5)));
-        // Before (11-30, same recordings, judged the same way): 21 of 25 first, 277 of 575 rows
-        // another song or another artist. The one left: a Korean title and artist, which Apple
-        // (US; its kr store has no search) and Deezer only know in Latin letters ("Through the
-        // Night" by IU), so nothing matches and the panel says so.
-        Assert.True(rightFirst >= 24, $"right release first: {rightFirst} of {cases}");
+        // Before (11-30, same recordings, judged the same way): 21 of 25 first, 276 of 575 rows
+        // another song or another artist. The Korean file is matched across scripts on its
+        // length ("Through the Night" by IU, capped low).
+        Assert.True(rightFirst >= 25, $"right release first: {rightFirst} of {cases}");
         Assert.Equal(0, wrongRows);
     }
 

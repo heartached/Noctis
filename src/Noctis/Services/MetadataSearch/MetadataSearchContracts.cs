@@ -96,6 +96,9 @@ public sealed record MetadataCandidate
     /// (Apple's "cleaned"). Display-only: tells it apart from the explicit edition, whose row
     /// otherwise reads the same.</summary>
     public bool IsCleanEdition { get; init; }
+    /// <summary>Listed although its title or artist is in another script than the searched
+    /// one (not comparable as text), on the file's length: capped low, ranked last.</summary>
+    public bool MatchedAcrossScripts { get; init; }
 
     /// <summary>Best (largest) cover the provider offers.</summary>
     public Uri? ArtworkUrl { get; init; }

@@ -111,8 +111,12 @@ public sealed class MetadataSearchService : IMetadataSearchService
             .ThenByDescending(x => x.Own)
             .ThenByDescending(x => x.Sources)
             .ThenByDescending(x => Completeness(x.Candidate))
-            .Select(x => x.Candidate)
-            .Where(c => Relevance.IsMatch(query, c))
+            .Select(x => (x.Candidate, Kind: Relevance.Classify(query, x.Candidate)))
+            .Where(x => x.Kind != Relevance.Kind.None)
+            .Select(x => x.Kind == Relevance.Kind.AcrossScripts ? Relevance.MarkAcrossScripts(x.Candidate) : x.Candidate)
+            // A cross-script match (title or artist only comparable by length) under every
+            // same-script one; stable, so each group keeps its order.
+            .OrderBy(c => c.MatchedAcrossScripts)
             .ToList();
         candidates = Relevance.WithoutLookAlikes(candidates, query.AlbumScope).Take(MaxCandidates).ToList();
 

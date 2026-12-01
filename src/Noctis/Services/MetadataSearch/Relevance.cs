@@ -29,28 +29,124 @@ public static partial class Relevance
     public const double TitleThreshold = 0.85;
     public const double ArtistThreshold = 0.85;
 
-    public static bool IsMatch(MetadataQuery q, MetadataCandidate c)
-    {
-        if (q.AlbumScope)
-        {
-            if (q.Album.Trim().Length > 0 && !MatchText.SameBarcode(q.Barcode, c.Barcode)
-                && MatchText.AlbumSimilarity(q.Album, c.Album) < TitleThreshold)
-                return false;
-            var albumArtist = q.AlbumArtist.Length > 0 ? q.AlbumArtist : q.Artist;
-            var cArtist = c.AlbumArtist.Length > 0 ? c.AlbumArtist : c.Artist;
-            return ArtistMatches(albumArtist, cArtist, string.Empty)
-                   || (c.AlbumArtist.Length > 0 && ArtistMatches(albumArtist, c.Artist, string.Empty));
-        }
+    /// <summary>How a result relates to the query: not listed, a match, or a match whose
+    /// title or artist is written in another script (see <see cref="Classify"/>).</summary>
+    public enum Kind { None, Match, AcrossScripts }
 
-        if (q.Isrc.Length > 0 && MatchText.SameIsrc(q.Isrc, c.Isrc)) return true;
-        var titleOk = TitleMatches(q.Title, c.Title);
+    /// <summary>
+    /// Cross-script window: a result whose title or artist is the romanized form of the
+    /// searched one (a Korean-tagged "밤편지 · 아이유" against Apple's "Through the Night · IU")
+    /// can't be compared as text, so it is listed only when the file's length agrees within
+    /// this many seconds. From the bench (MetadataSearchBenchTests, window opened wide): the
+    /// right romanized rows sat 0.0-0.3 s from the file (1.0 s for an instrumental take);
+    /// other songs of the same length came 0.3 s ("Aamel Eih" on the same Amr Diab album:
+    /// ruled out by its track number) and 2.0 s away ("Senien", no track number to tell).
+    /// </summary>
+    public const double CrossScriptSeconds = 1.5;
+
+    /// <summary>Highest score a cross-script match shows: below "Good", so it never reads as
+    /// a sure thing and ranks under every same-script match.</summary>
+    public const double CrossScriptCap = 0.5;
+
+    public static bool IsMatch(MetadataQuery q, MetadataCandidate c) => Classify(q, c) != Kind.None;
+
+    /// <summary>
+    /// Track scope, owner 11-30 + lead review: a title or artist in another script than the
+    /// query's (one side has no Latin letters, the other only Latin) is not a mismatch but
+    /// not comparable. That field is left out; the row is listed only when the other field,
+    /// where comparable, still matches and the file's duration agrees within
+    /// <see cref="CrossScriptSeconds"/>. Such rows come back as <see cref="Kind.AcrossScripts"/>.
+    /// </summary>
+    public static Kind Classify(MetadataQuery q, MetadataCandidate c)
+    {
+        if (q.AlbumScope) return AlbumMatches(q, c) ? Kind.Match : Kind.None;
+
+        if (q.Isrc.Length > 0 && MatchText.SameIsrc(q.Isrc, c.Isrc)) return Kind.Match;
+        var titleCross = Script.Differs(CoreTitleText(q.Title), CoreTitleText(c.Title));
+        var titleOk = !titleCross && TitleMatches(q.Title, c.Title);
         // The barcode names the release; on it, the track is the one with this title or number.
         if (MatchText.SameBarcode(q.Barcode, c.Barcode)
             && (titleOk || (q.TrackNumber is > 0 && c.TrackNumber == q.TrackNumber && (q.DiscNumber ?? 1) == (c.DiscNumber ?? 1))))
-            return true;
-        if (!titleOk) return false;
+            return Kind.Match;
+        if (!titleCross && !titleOk) return Kind.None;
         var artist = q.Artist.Length > 0 ? q.Artist : q.AlbumArtist;
-        return ArtistMatches(artist, c.Artist, c.Title);
+        var artistCross = MatchText.SplitArtists(artist).Count > 0 && Script.Differs(artist, c.Artist);
+        if (!artistCross && !ArtistMatches(artist, c.Artist, c.Title)) return Kind.None;
+        if (!titleCross && !artistCross) return Kind.Match;
+        // Only a romanization of the file's own script stands in for it. The other way round
+        // (a Latin "LiSA" against a Japanese-named artist) the bench listed only covers and
+        // karaoke takes: stores keep a Latin name Latin.
+        if ((titleCross && !Script.IsNonLatin(CoreTitleText(q.Title))) || (artistCross && !Script.IsNonLatin(artist)))
+            return Kind.None;
+        if (q.Duration is not { } qd || qd <= TimeSpan.Zero || c.Duration is not { } cd || cd <= TimeSpan.Zero
+            || Math.Abs((qd - cd).TotalSeconds) > CrossScriptSeconds)
+            return Kind.None;
+        // Neither name comparable: the same length alone also fits other songs of the album
+        // ("Aamel Eih" 0.3 s from "تملي معاك"), so a known track position must agree too.
+        if (titleCross && artistCross && q.TrackNumber is > 0 && c.TrackNumber is > 0
+            && (q.TrackNumber != c.TrackNumber || (q.DiscNumber ?? 1) != (c.DiscNumber ?? 1)))
+            return Kind.None;
+        return Kind.AcrossScripts;
+    }
+
+    /// <summary>Caps a cross-script match's score and says why.</summary>
+    public static MetadataCandidate MarkAcrossScripts(MetadataCandidate c) => c with
+    {
+        Confidence = Math.Min(c.Confidence, CrossScriptCap),
+        MatchedAcrossScripts = true,
+        MatchNotes = c.MatchNotes.Append("Named in another script; matched on length").ToList(),
+    };
+
+    private static bool AlbumMatches(MetadataQuery q, MetadataCandidate c)
+    {
+        if (q.Album.Trim().Length > 0 && !MatchText.SameBarcode(q.Barcode, c.Barcode)
+            && MatchText.AlbumSimilarity(q.Album, c.Album) < TitleThreshold)
+            return false;
+        var albumArtist = q.AlbumArtist.Length > 0 ? q.AlbumArtist : q.Artist;
+        var cArtist = c.AlbumArtist.Length > 0 ? c.AlbumArtist : c.Artist;
+        return ArtistMatches(albumArtist, cArtist, string.Empty)
+               || (c.AlbumArtist.Length > 0 && ArtistMatches(albumArtist, c.Artist, string.Empty));
+    }
+
+    /// <summary>Which script a name is written in, as far as comparing it goes.</summary>
+    public static class Script
+    {
+        private enum Of { NoLetters, Latin, Other, Mixed }
+
+        private static Of Classify(string? s)
+        {
+            bool latin = false, other = false;
+            foreach (var ch in s ?? string.Empty)
+            {
+                if (!char.IsLetter(ch)) continue;
+                if (ch <= '\u024F' || ch is >= '\u1E00' and <= '\u1EFF' || ch is >= '\uFF21' and <= '\uFF5A') latin = true;
+                else other = true;
+            }
+            return latin && other ? Of.Mixed : latin ? Of.Latin : other ? Of.Other : Of.NoLetters;
+        }
+
+        /// <summary>Letters, none of them Latin.</summary>
+        public static bool IsNonLatin(string? s) => Classify(s) == Of.Other;
+
+        /// <summary>One side has no Latin letters at all and the other only Latin ones
+        /// ("밤편지" / "Through the Night", "Король и Шут" / "Korol i Shut").</summary>
+        public static bool Differs(string? a, string? b)
+        {
+            var x = Classify(a);
+            var y = Classify(b);
+            return (x == Of.Latin && y == Of.Other) || (x == Of.Other && y == Of.Latin);
+        }
+    }
+
+    /// <summary>The title with its bracketed and " - " suffixes removed, unfolded (for the
+    /// script check: "紅蓮華 - From THE FIRST TAKE" is a Japanese title).</summary>
+    private static string CoreTitleText(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return string.Empty;
+        var s = Brackets().Replace(MatchText.StripFeaturing(title), " ");
+        s = WrappedTail().Replace(s, string.Empty);
+        s = DashTail().Replace(s, string.Empty).Trim();
+        return s.Length > 0 ? s : title;
     }
 
     // ── Title ──
