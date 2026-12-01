@@ -5091,6 +5091,10 @@
                         <TextBlock Text="{loc:T Settings.LyricsAutoFindLibrary}" FontSize="15" FontWeight="SemiBold"/>
                         <TextBlock Text="{loc:T Settings.LyricsAutoFindLibraryHint}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <!-- GitHub #283: how far it is, and that it ends. -->
+                        <TextBlock Text="{Binding LyricsAutoFindStatusText}"
+                                   IsVisible="{Binding LyricsAutoFindStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   FontSize="12" Opacity="0.75" TextWrapping="Wrap" Margin="0,2,0,0"/>
                     </StackPanel>
                     <controls:LottieToggle Grid.Column="1"
                                           AutomationProperties.Name="{loc:T Settings.LyricsAutoFindLibrary}"

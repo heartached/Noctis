@@ -204,7 +204,8 @@ public sealed class LyricsBulkService : ILyricsBulkService
 
         // What each song has now, sidecars included (a .elrc next to the file is word-synced even
         // when the store holds nothing) — read off the caller's thread, once for the whole list.
-        var formats = await Task.Run(() => DetectFormats(tracks, ct), ct).ConfigureAwait(false);
+        // GitHub #283: at background disk priority, so playback and a scan go first.
+        var formats = await Task.Run(() => BackgroundMode.Run(() => DetectFormats(tracks, ct)), ct).ConfigureAwait(false);
 
         var gate = new SemaphoreSlim(2, 2);
         var work = tracks.Select(async (track, i) =>

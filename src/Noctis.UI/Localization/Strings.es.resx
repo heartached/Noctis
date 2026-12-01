@@ -3086,6 +3086,10 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve"><value>Busca letras para las canciones que añades. Se omiten las que ya tienen letra sincronizada.</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibrary" xml:space="preserve"><value>Buscar letras para toda la biblioteca</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibraryHint" xml:space="preserve"><value>Busca letras para todas las canciones sin letra sincronizada.</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>Empieza en unos minutos.</value></data>
+  <data name="Settings.LyricsAutoFindStatus.Running" xml:space="preserve"><value>Buscando letras: {1:N0} de {0} canción|Buscando letras: {1:N0} de {0} canciones</value></data>
+  <data name="Settings.LyricsAutoFindStatus.Offline" xml:space="preserve"><value>Esperando conexión a internet ({1:N0} de {0} canción)|Esperando conexión a internet ({1:N0} de {0} canciones)</value></data>
+  <data name="Settings.LyricsAutoFindStatus.UpToDate" xml:space="preserve"><value>Al día. Busca canciones nuevas una vez al día.</value></data>
   <data name="Settings.LyricsPreferredType.WordSynced" xml:space="preserve"><value>Sincronizada por palabra (la mejor disponible)</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.LineSynced" xml:space="preserve"><value>Sincronizada por línea</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.Plain" xml:space="preserve"><value>Texto sin sincronizar</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>

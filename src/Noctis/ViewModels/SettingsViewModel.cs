@@ -521,6 +521,11 @@ public partial class SettingsViewModel : ViewModelBase
         {
             _ = RefreshAnimatedArtworkCacheUsageAsync();
         }
+        // GitHub #283: how far the background lyrics lookup is.
+        else if (tab == TabLyrics)
+        {
+            StartLyricsAutoFindStatus();
+        }
         // GitHub #186: playlists are renamed, made and deleted while Settings is closed.
         else if (tab == TabPlayer)
         {
@@ -1027,7 +1032,58 @@ public partial class SettingsViewModel : ViewModelBase
         var auto = App.Services?.GetService<Services.Lyrics.LyricsAutoFindService>();
         if (value) auto?.ScheduleLibrarySweep();
         else auto?.StopLibrarySweep();
+        StartLyricsAutoFindStatus();
     }
+
+    // ── GitHub #283: what "Find lyrics for the whole library" is doing, under its switch ──
+
+    /// <summary>"Looking up lyrics: 1,240 of 52,300 songs", "Up to date…"; empty while the switch is off.</summary>
+    [ObservableProperty] private string _lyricsAutoFindStatusText = string.Empty;
+    private DispatcherTimer? _lyricsAutoFindStatusTimer;
+
+    /// <summary>Test seam: Settings is on screen (the modal, or the Settings page).</summary>
+    internal Func<bool> IsSettingsShown { get; set; } = () =>
+        App.Services?.GetService<MainWindowViewModel>() is { } main
+        && (main.IsSettingsModalOpen || main.CurrentView is SettingsViewModel);
+
+    /// <summary>Reads the lookup's state now and then about once a second while the Lyrics tab is shown
+    /// with the switch on; the timer stops itself as soon as that is no longer so.</summary>
+    private void StartLyricsAutoFindStatus()
+    {
+        if (!UpdateLyricsAutoFindStatus()) return;
+        _lyricsAutoFindStatusTimer ??= new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background,
+            (_, _) => { if (!UpdateLyricsAutoFindStatus()) _lyricsAutoFindStatusTimer?.Stop(); });
+        _lyricsAutoFindStatusTimer.Start();
+    }
+
+    /// <summary>Refreshes the status line; false when it is not shown (nothing to keep up to date).</summary>
+    private bool UpdateLyricsAutoFindStatus()
+    {
+        if (!LyricsAutoFindLibrary)
+        {
+            LyricsAutoFindStatusText = string.Empty;
+            return false;
+        }
+        if (SelectedSettingsTab != TabLyrics || !SafeIsSettingsShown()) return false;
+        var status = App.Services?.GetService<Services.Lyrics.LyricsAutoFindService>()?.Status;
+        LyricsAutoFindStatusText = status is { } s ? FormatLyricsAutoFindStatus(s) : string.Empty;
+        return true;
+    }
+
+    private bool SafeIsSettingsShown()
+    {
+        try { return IsSettingsShown(); }
+        catch { return false; }
+    }
+
+    internal static string FormatLyricsAutoFindStatus(Services.Lyrics.LyricsAutoFindStatus status) => status.State switch
+    {
+        Services.Lyrics.LyricsAutoFindState.Starting => Loc.T("Settings.LyricsAutoFindStatus.Starting"),
+        Services.Lyrics.LyricsAutoFindState.Running => Loc.Plural("Settings.LyricsAutoFindStatus.Running", status.Total, status.Done),
+        Services.Lyrics.LyricsAutoFindState.Offline => Loc.Plural("Settings.LyricsAutoFindStatus.Offline", status.Total, status.Done),
+        Services.Lyrics.LyricsAutoFindState.UpToDate => Loc.T("Settings.LyricsAutoFindStatus.UpToDate"),
+        _ => string.Empty,
+    };
 
     partial void OnLyricsPreferredTypeChanged(string value)
     {

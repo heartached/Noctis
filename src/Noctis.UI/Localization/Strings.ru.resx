@@ -3094,6 +3094,10 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve"><value>Ищет тексты для добавленных песен. Песни с синхронизированным текстом пропускаются.</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibrary" xml:space="preserve"><value>Искать тексты для всей медиатеки</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibraryHint" xml:space="preserve"><value>Ищет тексты для всех песен без синхронизированного текста.</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>Начнётся через несколько минут.</value></data>
+  <data name="Settings.LyricsAutoFindStatus.Running" xml:space="preserve"><value>Поиск текстов: {1:N0} из {0} песни|Поиск текстов: {1:N0} из {0} песен|Поиск текстов: {1:N0} из {0} песен</value></data>
+  <data name="Settings.LyricsAutoFindStatus.Offline" xml:space="preserve"><value>Ожидание подключения к интернету ({1:N0} из {0} песни)|Ожидание подключения к интернету ({1:N0} из {0} песен)|Ожидание подключения к интернету ({1:N0} из {0} песен)</value></data>
+  <data name="Settings.LyricsAutoFindStatus.UpToDate" xml:space="preserve"><value>Всё актуально. Новые песни проверяются раз в день.</value></data>
   <data name="Settings.LyricsPreferredType.WordSynced" xml:space="preserve"><value>По словам (лучшее из доступного)</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.LineSynced" xml:space="preserve"><value>По строкам</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.Plain" xml:space="preserve"><value>Обычный текст</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>

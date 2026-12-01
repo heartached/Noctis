@@ -169,4 +169,74 @@ public class LyricsAutoFindCostTests : IDisposable
         a.Refresh();
         Assert.False(a.CheckedRecently(id, 0));
     }
+
+    [Fact]
+    public async Task TurningTheLibrarySwitchOff_StopsTheBatchInFlight_AndKeepsTheNewSongs()
+    {
+        _settings.LyricsAutoFindNew = true;
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Each lookup takes a long time (a slow source): the batch would run for minutes.
+        var bulk = Bulk(() => null, async ct =>
+        {
+            entered.TrySetResult();
+            await Task.Delay(TimeSpan.FromMinutes(5), ct);
+        });
+        var old = Song("old");
+        using var auto = Auto(bulk);
+        var fresh = Song("fresh");
+        auto.Enqueue(new[] { fresh });
+        var run = auto.SweepAsync();
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        _settings.LyricsAutoFindLibrary = false;
+        auto.StopLibrarySweep();
+
+        // Used to go on to the end of the batch (up to 200 songs).
+        await run.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(1, auto.PendingCount);
+    }
+
+    [Fact]
+    public async Task TheStatus_SaysStarting_ThenHowFarItIs_ThenUpToDate()
+    {
+        for (var i = 0; i < 3; i++) Song("s" + i);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var answered = 0;
+        var bulk = Bulk(() => null, async _ =>
+        {
+            if (Interlocked.Increment(ref answered) == 3) await release.Task;
+        });
+        using var auto = Auto(bulk);
+        auto.ScheduleLibrarySweep();
+        Assert.Equal(LyricsAutoFindState.Starting, auto.Status.State);
+
+        var run = auto.SweepAsync();
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (auto.Status.Done < 2 && DateTime.UtcNow < deadline) await Task.Delay(10);
+        Assert.Equal(new LyricsAutoFindStatus(LyricsAutoFindState.Running, 2, 3), auto.Status);
+
+        release.SetResult();
+        await run.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(LyricsAutoFindState.UpToDate, auto.Status.State);
+
+        _settings.LyricsAutoFindLibrary = false;
+        Assert.Equal(LyricsAutoFindState.Off, auto.Status.State);
+    }
+
+    [Fact]
+    public async Task WhileTheLibraryIsScanned_TheSweepWaits()
+    {
+        Song("a");
+        _library.IsScanning = true;
+        var bulk = Bulk(() => null);
+        using var auto = Auto(bulk);
+
+        await auto.SweepAsync();
+        Assert.Equal(0, _detections);
+        Assert.Equal(0, auto.PendingCount);
+
+        _library.IsScanning = false;
+        await auto.SweepAsync();
+        Assert.Equal(1, _detections);
+    }
 }

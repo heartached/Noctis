@@ -7617,6 +7617,10 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve"><value>추가한 노래의 가사를 찾습니다. 싱크 가사가 있는 노래는 건너뜁니다.</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibrary" xml:space="preserve"><value>라이브러리 전체의 가사 찾기</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibraryHint" xml:space="preserve"><value>싱크 가사가 없는 모든 노래의 가사를 찾습니다.</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>몇 분 후에 시작합니다.</value></data>
+  <data name="Settings.LyricsAutoFindStatus.Running" xml:space="preserve"><value>가사 찾는 중: {0}곡 중 {1:N0}곡</value></data>
+  <data name="Settings.LyricsAutoFindStatus.Offline" xml:space="preserve"><value>인터넷 연결을 기다리는 중 ({0}곡 중 {1:N0}곡)</value></data>
+  <data name="Settings.LyricsAutoFindStatus.UpToDate" xml:space="preserve"><value>최신 상태입니다. 새 노래는 하루에 한 번 확인합니다.</value></data>
   <data name="Settings.LyricsPreferredType.WordSynced" xml:space="preserve"><value>단어 싱크(최상)</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.LineSynced" xml:space="preserve"><value>줄 싱크</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.Plain" xml:space="preserve"><value>일반 텍스트</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
