@@ -174,7 +174,9 @@ public sealed class MetadataSearchService : IMetadataSearchService
             return new ProviderRun(StatusFor(p, cached), cached);
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(p.Timeout);
+        // The budget pauses while a request queues for its pacing slot: a burst of searches
+        // waits its turn instead of timing out (the panel keeps showing the source searching).
+        ProviderBudget.Start(timeout, p.Timeout);
         try
         {
             // Off the caller's context: providers parse JSON synchronously between awaits.

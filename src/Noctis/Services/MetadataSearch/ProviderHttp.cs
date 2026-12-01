@@ -54,7 +54,9 @@ public sealed class ProviderHttp
 
         for (var attempt = 0; ; attempt++)
         {
-            await _pacer.WaitAsync(ct).ConfigureAwait(false);
+            // Queueing for the service's rate is not the provider being slow.
+            using (ProviderBudget.Current?.Pause())
+                await _pacer.WaitAsync(ct).ConfigureAwait(false);
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
             // Per-request headers win over the shared client's defaults ("Noctis/1.0").
             req.Headers.UserAgent.ParseAdd(UserAgent);

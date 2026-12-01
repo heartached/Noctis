@@ -307,6 +307,73 @@ public class MetadataSearchRelevanceTests
         Assert.Equal(ProviderOutcome.Failed, MetadataSearchService.Classify(new HttpRequestException("x", null, HttpStatusCode.InternalServerError)));
     }
 
+    // ── A burst waits its turn (lead review 11-30) ──
+
+    private sealed class PacedProvider(HttpClient http, RequestPacer pacer, TimeSpan timeout) : IMetadataProvider
+    {
+        private readonly ProviderHttp _http = new(http, pacer);
+        public string Name => "Paced";
+        public TimeSpan Timeout => timeout;
+        public bool IsEnabled(AppSettings settings) => true;
+        public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery query, CancellationToken ct)
+        {
+            await _http.GetStringAsync("https://example.test/search?q=" + Uri.EscapeDataString(query.Title), ct);
+            return new[] { new MetadataCandidate { Provider = Name, ProviderId = query.Title, Title = query.Title } };
+        }
+    }
+
+    [Fact]
+    public async Task Search_ABurstWaitsForItsPacingTurn_InsteadOfTimingOut()
+    {
+        // Apple's pacer allows ~20 requests a minute; its 12 s budget used to run while a
+        // search queued for a slot, so a burst ended "Apple Music timed out".
+        var pacer = new RequestPacer(TimeSpan.Zero, 1, TimeSpan.FromSeconds(1.5));
+        var svc = new MetadataSearchService(new HttpClient(new SheddingHandler(0)), () => new AppSettings(),
+            new IMetadataProvider[] { new PacedProvider(new HttpClient(new SheddingHandler(0)), pacer, TimeSpan.FromMilliseconds(500)) });
+
+        var first = await svc.SearchAsync(new MetadataQuery { Title = "One" }, TestContext.Current.CancellationToken);
+        var second = await svc.SearchAsync(new MetadataQuery { Title = "Two" }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(ProviderOutcome.Ok, first.Providers[0].Outcome);
+        Assert.Equal(ProviderOutcome.Ok, second.Providers[0].Outcome);
+        Assert.Equal("Two", Assert.Single(second.Candidates).Title);
+    }
+
+    [Fact]
+    public async Task Search_TheBudgetStillEndsASlowAnswer()
+    {
+        var slow = new GatedProvider("Slow", Task.Delay(Timeout.Infinite, TestContext.Current.CancellationToken));
+        var svc = new MetadataSearchService(new HttpClient(new SheddingHandler(0)), () => new AppSettings(),
+            new IMetadataProvider[] { new TimedGate(slow, TimeSpan.FromMilliseconds(200)) });
+        var result = await svc.SearchAsync(new MetadataQuery { Title = "One" }, TestContext.Current.CancellationToken);
+        Assert.Equal(ProviderOutcome.TimedOut, result.Providers[0].Outcome);
+    }
+
+    private sealed class TimedGate(IMetadataProvider inner, TimeSpan timeout) : IMetadataProvider
+    {
+        public string Name => inner.Name;
+        public TimeSpan Timeout => timeout;
+        public bool IsEnabled(AppSettings settings) => true;
+        public Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery query, CancellationToken ct) => inner.SearchAsync(query, ct);
+    }
+
+    [Fact]
+    public async Task IdentifierLookups_RunOnlyWhenTheFileCarriesTheIdentifier()
+    {
+        var dir = Path.Combine(AppContext.BaseDirectory, "Fixtures", "MetadataSearchBench");
+        var handler = new MetadataSearchBenchTests.FixtureHandler(dir, dir, MetadataSearchBenchTests.FixtureMode.Replay);
+        var http = new HttpClient(handler);
+        var fast = new RequestPacer(TimeSpan.Zero);
+        var svc = new MetadataSearchService(http, () => new AppSettings(), new IMetadataProvider[]
+        {
+            new DeezerProvider(http, null, fast), new AppleMusicProvider(http, null, fast), new MusicBrainzProvider(http, null, fast),
+        });
+        await svc.SearchAsync(Difficult with { Barcode = "" }, TestContext.Current.CancellationToken);
+        Assert.DoesNotContain(handler.Used, u => u.Contains("upc", StringComparison.OrdinalIgnoreCase) || u.Contains("barcode", StringComparison.OrdinalIgnoreCase)
+                                                 || u.Contains("isrc", StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(handler.Missing.Where(u => u.Contains("upc") || u.Contains("barcode") || u.Contains("isrc")));
+    }
+
     // ── Results as each source answers ──
 
     private sealed class GatedProvider(string name, Task gate, params MetadataCandidate[] hits) : IMetadataProvider
