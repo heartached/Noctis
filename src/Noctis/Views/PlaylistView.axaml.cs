@@ -243,7 +243,8 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         var countText = header.Children.OfType<TextBlock>()
             .FirstOrDefault(t => t.Classes.Contains("run-count"));
         if (countText != null)
-            countText.Text = $"·  {runLength} TRACK{(runLength == 1 ? "" : "S")}";
+            // The track count in the UI language (it read "N TRACKS" in every language).
+            countText.Text = "·  " + Localization.Loc.Plural("Count.Tracks", runLength).ToUpper(Localization.Loc.Instance.Culture);
 
         return true;
     }
@@ -868,6 +869,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             selVm.SelectedCount = 0;
         }
 
+        Localization.Loc.Instance.CultureChanged -= OnCultureChanged;
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -897,10 +899,20 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         _cancelReveal = RowReveal.RevealInList(TrackList, id, RevealBottomInset);
     }
 
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
+        (DataContext as PlaylistViewModel)?.RefreshLocalizedTexts();
+        RefreshAllRowVisuals(); // the album-run headers' track counts
+    }
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
         HookSettings();
+        // The header length is written in the UI language: re-read it after a switch made while
+        // the playlist was away, and on a switch while it is up.
+        (DataContext as PlaylistViewModel)?.RefreshLocalizedTexts();
+        Localization.Loc.Instance.CultureChanged += OnCultureChanged;
 
         // Re-subscribe on re-attach (detach unsubscribed; DataContextChanged
         // won't fire again when the DataContext is unchanged).

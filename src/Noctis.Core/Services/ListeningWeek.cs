@@ -61,33 +61,9 @@ public static class ListeningWeekCalculator
         return (ticks, events.Count);
     }
 
-    /// <summary>"6 h 12 min", "12 min", "45 s" (under a minute); "0 min" for none.</summary>
-    public static string FormatTotal(long ticks)
-    {
-        var t = TimeSpan.FromTicks(Math.Max(0, ticks));
-        if (t.TotalMinutes < 1) return t.TotalSeconds < 1 ? "0 min" : $"{(int)t.TotalSeconds} s";
-        var h = (int)t.TotalHours;
-        return h == 0 ? $"{t.Minutes} min" : t.Minutes == 0 ? $"{h} h" : $"{h} h {t.Minutes} min";
-    }
-
-    /// <summary>The Settings row's value: "6 h this week", "12 min this week"; "" without plays.</summary>
-    public static string FormatSummary(ListeningWeek week)
-    {
-        if (week.Plays == 0) return string.Empty;
-        var t = TimeSpan.FromTicks(week.TotalTicks);
-        return t.TotalHours >= 1 ? $"{(int)t.TotalHours} h this week" : $"{Math.Max(1, (int)t.TotalMinutes)} min this week";
-    }
-
-    /// <summary>"Now", "12 min", "1 h", "3 d": how long ago a play was.</summary>
-    public static string FormatAgo(DateTime playedUtc, DateTime nowUtc)
-    {
-        var ago = AsUtc(nowUtc) - AsUtc(playedUtc);
-        if (ago < TimeSpan.FromMinutes(1)) return "Now";
-        if (ago < TimeSpan.FromHours(1)) return $"{(int)ago.TotalMinutes} min";
-        if (ago < TimeSpan.FromDays(1)) return $"{(int)ago.TotalHours} h";
-        if (ago < TimeSpan.FromDays(60)) return $"{(int)ago.TotalDays} d";
-        return $"{(int)(ago.TotalDays / 30)} mo";
-    }
+    // The week's texts ("6 h 12 min", "3 min this week", "12 min" ago) are written by the phone
+    // in its language (ListeningHistoryViewModel); English copies here were never shown and are
+    // gone (11-30).
 
     private static DateTime AsUtc(DateTime d) => d.Kind == DateTimeKind.Utc ? d : DateTime.SpecifyKind(d, DateTimeKind.Utc);
 }

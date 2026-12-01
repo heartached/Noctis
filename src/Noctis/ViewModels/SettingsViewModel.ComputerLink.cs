@@ -189,6 +189,9 @@ public partial class SettingsViewModel
         NoctisServerException { Kind: NoctisErrorKind.SyncDisabled } => Localization.Loc.T("PcSync.ErrorSyncOff", Localization.Loc.T("Sync.Title")),
         NoctisServerException { Kind: NoctisErrorKind.BadCredentials } => Localization.Loc.T("PcSync.ErrorSignIn"),
         NoctisServerException { Kind: NoctisErrorKind.SignedOut } => Localization.Loc.T("PcSync.SignedOutThere"),
+        // The server's own text ("Try again in 5 min.") is English: it fell through to ErrorOther
+        // below. The phone's translated sentence says the same (11-30).
+        NoctisServerException { Kind: NoctisErrorKind.LockedOut } => Localization.Loc.T("Mobile.Account.Error.LockedOut"),
         _ => Localization.Loc.T("PcSync.ErrorOther", ex.Message),
     };
 }

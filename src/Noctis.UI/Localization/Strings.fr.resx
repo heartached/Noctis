@@ -4675,4 +4675,7 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0} j {1} h {2} min</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
   <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} h {1} min</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
   <data name="Duration.Minutes" xml:space="preserve"><value>{0} min</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
+  <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0} min {1:00} s</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
+  <data name="Playlist.CreatedOn" xml:space="preserve"><value>Création : {0}</value><comment>Playlist header: when the playlist was created, {0} is a month and year (July 2026)</comment></data>
+  <data name="Playlist.UpdatedOn" xml:space="preserve"><value>Mise à jour : {0}</value><comment>Playlist header: when the playlist last changed, {0} is a date (Jul 18, or Jul 2025)</comment></data>
 </root>

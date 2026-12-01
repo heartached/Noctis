@@ -652,6 +652,9 @@ public partial class MainWindowViewModel : ViewModelBase
         Album.SetSongCountFormat(n => Loc.Plural("Count.Songs", n));
         // 11-30: the track count and the release kind ("Single · 2026") too.
         Album.SetDisplayTextFormats(n => Loc.Plural("Count.Tracks", n), LocalizedReleaseKind);
+        // And the album lengths ("1h 10m", "55m 51s"); the lookup reads the current language,
+        // so the switch below only re-raises them (RefreshAlbumCardCaptions).
+        Album.SetDurationText(Loc.T);
         Loc.Instance.CultureChanged += (_, _) =>
         {
             TopBar.RefreshLocalizedTitles();

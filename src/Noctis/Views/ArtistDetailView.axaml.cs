@@ -313,7 +313,13 @@ public partial class ArtistDetailView : UserControl
         TrackViewModel(DataContext as ArtistDetailViewModel);
         TryRestoreScroll();
         HookHeroWindow();
+        // The Total length tile is written in the UI language: re-read it if that changed while
+        // the page was away, and on a switch while it is up.
+        (DataContext as ArtistDetailViewModel)?.RefreshLocalizedTexts();
+        Localization.Loc.Instance.CultureChanged += OnCultureChanged;
     }
+
+    private void OnCultureChanged(object? sender, EventArgs e) => (DataContext as ArtistDetailViewModel)?.RefreshLocalizedTexts();
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -322,6 +328,7 @@ public partial class ArtistDetailView : UserControl
             _trackedVm.SavedScrollOffset = PageScrollViewer.Offset.Y;
         TrackViewModel(null);
         UnhookHeroWindow();
+        Localization.Loc.Instance.CultureChanged -= OnCultureChanged;
         base.OnDetachedFromVisualTree(e);
     }
 

@@ -477,6 +477,14 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [ObservableProperty] private int _songCount;
     /// <summary>Summed length of every song by the artist in the library ("44h 21m").</summary>
     [ObservableProperty] private string _totalLengthDisplay = string.Empty;
+    private TimeSpan? _totalLength; // null until the first load
+
+    /// <summary>The Total length tile again in the current language (a language switch while the
+    /// page is up; the view calls it).</summary>
+    public void RefreshLocalizedTexts()
+    {
+        if (_totalLength is { } length) TotalLengthDisplay = Localization.DurationText.HoursMinutes(length);
+    }
     public bool HasMostPlayed => MostPlayedTitle.Length > 0;
     public bool HasInLibrarySince => InLibrarySince.Length > 0;
     /// <summary>The Overview's "in library since" tile takes the most-played tile's place when
@@ -794,7 +802,10 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         var total = TimeSpan.FromTicks(songs.Sum(t => t.Duration.Ticks));
         ReleaseCount = releases.Count;
         SongCount = songs.Count;
-        TotalLengthDisplay = total.TotalHours >= 1 ? $"{(int)total.TotalHours}h {total.Minutes}m" : $"{(int)total.TotalMinutes}m";
+        _totalLength = total;
+        // In the UI language ("52h 10m", "52 Std. 10 Min."); English in every language before 11-30,
+        // and "42m" below an hour where the album and playlist headers say "42 min".
+        TotalLengthDisplay = Localization.DurationText.HoursMinutes(total);
         _libraryGenres = new HashSet<string>(songs.SelectMany(t => Track.SplitGenres(t.Genre)), StringComparer.OrdinalIgnoreCase);
         KickerGenre = DominantGenreName(songs) ?? string.Empty;
         GenreKicker = KickerGenre.ToUpperInvariant() is { Length: > 0 } kicker

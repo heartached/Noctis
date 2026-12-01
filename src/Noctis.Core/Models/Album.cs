@@ -143,8 +143,33 @@ public class Album : ObservableObject
     // and never 0 for an album that has any length.
     public string TotalDurationFormatted =>
         TotalDuration.TotalHours >= 1
-            ? $"{(int)TotalDuration.TotalHours}h {TotalDuration.Minutes}m"
-            : $"{(TotalDuration > TimeSpan.Zero ? Math.Max(1, (int)Math.Round(TotalDuration.TotalMinutes, MidpointRounding.AwayFromZero)) : 0)} min";
+            ? DurationUnits("Duration.HoursMinutes", (int)TotalDuration.TotalHours, TotalDuration.Minutes)
+            : DurationUnits("Duration.Minutes", TotalDuration > TimeSpan.Zero ? Math.Max(1, (int)Math.Round(TotalDuration.TotalMinutes, MidpointRounding.AwayFromZero)) : 0);
+
+    // ── Duration units (11-30: "1h 10m", "55m 51s" read English in every language) ──
+
+    private static readonly Dictionary<string, string> EnglishDurationUnits = new()
+    {
+        ["Duration.HoursMinutes"] = "{0}h {1}m",
+        ["Duration.Minutes"] = "{0} min",
+        ["Duration.MinutesSeconds"] = "{0}m {1:00}s",
+    };
+
+    private static string EnglishDurationText(string key, object[] args) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, EnglishDurationUnits[key], args);
+
+    private static Func<string, object[], string> s_durationText = EnglishDurationText;
+
+    /// <summary>
+    /// How the album durations spell their units: the app passes its string lookup (the
+    /// Duration.* keys: "{0}h {1}m", "{0} min", "{0}m {1:00}s" in the user's language), like
+    /// <see cref="SetDisplayTextFormats"/>. The lookup reads the current language each time, so a
+    /// switch only needs <see cref="NotifyCaptionChanged"/>. Null restores English.
+    /// </summary>
+    public static void SetDurationText(Func<string, object[], string>? text) =>
+        s_durationText = text ?? EnglishDurationText;
+
+    private static string DurationUnits(string key, params object[] args) => s_durationText(key, args);
 
     public const string MixedQualityBadge = "Mixed";
     public const string MixedQualityDescription =
@@ -474,6 +499,8 @@ public class Album : ObservableObject
         OnPropertyChanged(nameof(ReleaseKindTitle));
         OnPropertyChanged(nameof(ReleaseKindYearLine));
         OnPropertyChanged(nameof(TrackCountText));
+        OnPropertyChanged(nameof(TotalDurationFormatted));
+        OnPropertyChanged(nameof(HeaderDurationFormatted));
     }
 
     /// <summary>
@@ -510,8 +537,8 @@ public class Album : ObservableObject
     /// <summary>"55m 51s", or "1h 12m" from an hour up; the Artists list's Time column too.</summary>
     public static string FormatHeaderDuration(TimeSpan duration) =>
         duration.TotalHours >= 1
-            ? $"{(int)duration.TotalHours}h {duration.Minutes}m"
-            : $"{(int)duration.TotalMinutes}m {duration.Seconds:00}s";
+            ? DurationUnits("Duration.HoursMinutes", (int)duration.TotalHours, duration.Minutes)
+            : DurationUnits("Duration.MinutesSeconds", (int)duration.TotalMinutes, duration.Seconds);
 
     public override string ToString() => $"{Artist} - {Name}";
 

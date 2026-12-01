@@ -4728,4 +4728,7 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0} g {1} sa {2} dk</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
   <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} sa {1} dk</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
   <data name="Duration.Minutes" xml:space="preserve"><value>{0} dk</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
+  <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0} dk {1:00} sn</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
+  <data name="Playlist.CreatedOn" xml:space="preserve"><value>Oluşturuldu: {0}</value><comment>Playlist header: when the playlist was created, {0} is a month and year (July 2026)</comment></data>
+  <data name="Playlist.UpdatedOn" xml:space="preserve"><value>Güncellendi: {0}</value><comment>Playlist header: when the playlist last changed, {0} is a date (Jul 18, or Jul 2025)</comment></data>
 </root>

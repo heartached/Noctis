@@ -9646,4 +9646,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0} 天 {1} 小時 {2} 分鐘</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
   <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} 小時 {1} 分鐘</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
   <data name="Duration.Minutes" xml:space="preserve"><value>{0} 分鐘</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
+  <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0} 分 {1:00} 秒</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
+  <data name="Playlist.CreatedOn" xml:space="preserve"><value>建立於 {0}</value><comment>Playlist header: when the playlist was created, {0} is a month and year (July 2026)</comment></data>
+  <data name="Playlist.UpdatedOn" xml:space="preserve"><value>更新於 {0}</value><comment>Playlist header: when the playlist last changed, {0} is a date (Jul 18, or Jul 2025)</comment></data>
 </root>
