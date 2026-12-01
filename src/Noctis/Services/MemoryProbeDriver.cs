@@ -17,7 +17,11 @@ namespace Noctis.Services;
 /// <c>prev</c>, <c>mini</c> (toggle), <c>volume &lt;0-100&gt;</c>, <c>playlist &lt;file of paths&gt;</c>, <c>stop</c>,
 /// <c>set &lt;Settings property&gt; &lt;value&gt;</c>, <c>player &lt;Player property&gt; &lt;value&gt;</c>, <c>window min|restore</c>, <c>snap &lt;label&gt;</c> (memory
 /// figures), <c>snapgc &lt;label&gt;</c> (the same after a full blocking collection: what is
-/// really retained), <c>tip &lt;x&gt; &lt;y&gt;</c> (opens the tooltip of the control at that point of the
+/// really retained), <c>native &lt;label&gt;</c> (private memory split into GC, native heaps and
+/// the rest, <see cref="NativeMemorySplit"/>), <c>styles &lt;name&gt;</c> (style instances by
+/// style into styles-NAME.txt, <see cref="StyleInstanceCensus"/>), <c>propdump &lt;name&gt;</c>
+/// (style-set values into props-NAME.txt), <c>search &lt;text&gt;</c> (the top bar search text),
+/// <c>tip &lt;x&gt; &lt;y&gt;</c> (opens the tooltip of the control at that point of the
 /// window, in its layout units: a hover a posted mouse move cannot hold), <c>tip off</c>,
 /// <c>visuals &lt;x&gt; &lt;y&gt;</c> (every visible visual at that window point, into visuals.txt). Costs one
 /// environment read when off.
@@ -249,6 +253,16 @@ internal sealed class MemoryProbeDriver
                     : "no lyrics page";
             case "snap":
                 return Snapshot(arg);
+            case "native":
+                return $"label={arg} " + NativeMemorySplit.Describe();
+            case "styles":
+                return StyleInstanceCensus.Write(_window, Path.Combine(Path.GetDirectoryName(_ackPath)!, $"styles-{arg}.txt"));
+            case "search":
+                // The top bar's search text, as typed (one command per keystroke).
+                _vm.TopBar.SearchText = arg;
+                return arg;
+            case "propdump":
+                return StyledValueDump.Write(_window, Path.Combine(Path.GetDirectoryName(_ackPath)!, $"props-{arg}.txt"));
             case "snapgc":
                 GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
                 GC.WaitForPendingFinalizers();

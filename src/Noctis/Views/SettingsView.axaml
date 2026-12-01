@@ -427,7 +427,7 @@
         <!-- A setting row gated by another toggle: dim it while disabled so it
              visibly reads as not-yet-available (e.g. "Start minimized to tray"
              before "Open Noctis when computer starts" is on). -->
-        <Style Selector="Grid.dependent-setting:disabled">
+        <Style Selector="StackPanel#GeneralTabPanel Grid.dependent-setting:disabled">
             <Setter Property="Opacity" Value="0.4"/>
         </Style>
 
@@ -449,40 +449,40 @@
 
         <!-- About-tab update pill: accent by default, subdued while showing the
              transient "✓ Up to date" confirmation so it stops reading as a CTA. -->
-        <Style Selector="Button.update-pill">
+        <Style Selector="StackPanel#AboutTabPanel Button.update-pill">
             <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}"/>
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
         </Style>
-        <Style Selector="Button.update-pill.up-to-date, Button.update-pill.checking">
+        <Style Selector="StackPanel#AboutTabPanel Button.update-pill.up-to-date, StackPanel#AboutTabPanel Button.update-pill.checking">
             <Setter Property="Background" Value="#26FFFFFF"/>
         </Style>
         <!-- No brush/scale transitions on this pill: its state flips twice per click
              (Update -> Checking -> Up to date) and each cross-fade read as a flicker. -->
-        <Style Selector="Button.update-pill, Button.update-pill:pointerover, Button.update-pill:pressed">
+        <Style Selector="StackPanel#AboutTabPanel Button.update-pill, StackPanel#AboutTabPanel Button.update-pill:pointerover, StackPanel#AboutTabPanel Button.update-pill:pressed">
             <Setter Property="Transitions">
                 <Transitions/>
             </Setter>
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
-        <Style Selector="Button.update-pill:pointerover /template/ ContentPresenter">
+        <Style Selector="StackPanel#AboutTabPanel Button.update-pill:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource AccentColorBrushDark1}"/>
         </Style>
-        <Style Selector="Button.update-pill.up-to-date:pointerover /template/ ContentPresenter, Button.update-pill.checking:pointerover /template/ ContentPresenter">
+        <Style Selector="StackPanel#AboutTabPanel Button.update-pill.up-to-date:pointerover /template/ ContentPresenter, StackPanel#AboutTabPanel Button.update-pill.checking:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource SettingsButtonHoverBrush}"/>
         </Style>
         <!-- About-tab red update pills (hard-coded #E74856, not the accent): darken like Modify. -->
-        <Style Selector="Button.red-pill:pointerover /template/ ContentPresenter">
+        <Style Selector="StackPanel#AboutTabPanel Button.red-pill:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="#C73E4C"/>
         </Style>
         <!-- The About update states' fade (update-fade) is in AboutTabPanel's own styles. -->
         <!-- Download pill: same size and shape as the update pill; the accent fill glides under the label. -->
-        <Style Selector="Border.update-download-pill">
+        <Style Selector="StackPanel#AboutTabPanel Border.update-download-pill">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="ClipToBounds" Value="True"/>
             <Setter Property="Width" Value="152"/>
             <Setter Property="Height" Value="28"/>
         </Style>
-        <Style Selector="TextBlock.update-status-text">
+        <Style Selector="StackPanel#AboutTabPanel TextBlock.update-status-text">
             <Setter Property="Opacity" Value="0.7"/>
         </Style>
         <Style Selector="TextBlock.update-status-text.error">
@@ -514,12 +514,12 @@
 
         <!-- Music Server card: tiny caps field labels, a status dot that follows the
              connection state, and red status text on failures. -->
-        <Style Selector="TextBlock.server-field-label">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBlock.server-field-label">
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Opacity" Value="0.45"/>
         </Style>
-        <Style Selector="Ellipse.server-status-dot">
+        <Style Selector="StackPanel#IntegrationsTabPanel Ellipse.server-status-dot">
             <Setter Property="Width" Value="7"/>
             <Setter Property="Height" Value="7"/>
             <Setter Property="Fill" Value="#8B949E"/>
@@ -530,7 +530,7 @@
         <Style Selector="Ellipse.server-status-dot.error">
             <Setter Property="Fill" Value="#E5534B"/>
         </Style>
-        <Style Selector="TextBlock.server-status">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBlock.server-status">
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Opacity" Value="0.6"/>
         </Style>
@@ -545,7 +545,7 @@
              the same as the TextBox's PART_BorderElement (same declared 1.5px/brush,
              different layering/snapping) — so all four boxes now share one drawing
              mechanism. Contract pinned by MediaServerOutlineParityTests. -->
-        <Style Selector="Border.server-pill-shell">
+        <Style Selector="StackPanel#IntegrationsTabPanel Border.server-pill-shell">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="BorderThickness" Value="1.5"/>
             <!-- Same filled pill as every other Settings pill box (owner 10-08: the metadata
@@ -554,15 +554,15 @@
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}"/>
             <Setter Property="UseLayoutRounding" Value="True"/>
         </Style>
-        <Style Selector="Border.server-pill-shell:pointerover">
+        <Style Selector="StackPanel#IntegrationsTabPanel Border.server-pill-shell:pointerover">
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
         </Style>
         <!-- Focus parity: the field boxes turn accent on :focus, the shell follows suit. -->
-        <Style Selector="Border.server-pill-shell:focus-within">
+        <Style Selector="StackPanel#IntegrationsTabPanel Border.server-pill-shell:focus-within">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}"/>
         </Style>
-        <Style Selector="ComboBox.server-pill">
+        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="16,11"/>
             <Setter Property="FontSize" Value="13"/>
@@ -570,43 +570,43 @@
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Background" Value="Transparent"/>
         </Style>
-        <Style Selector="ComboBox.server-pill /template/ Border#Background">
+        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill /template/ Border#Background">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Background" Value="Transparent"/>
         </Style>
-        <Style Selector="ComboBox.server-pill /template/ Border#HighlightBackground">
+        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill /template/ Border#HighlightBackground">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
-        <Style Selector="ComboBox.server-pill:pointerover /template/ Border#Background">
+        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill:pointerover /template/ Border#Background">
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Background" Value="Transparent"/>
         </Style>
-        <Style Selector="ComboBox.server-pill:pressed /template/ Border#Background">
+        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill:pressed /template/ Border#Background">
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Background" Value="Transparent"/>
         </Style>
-        <Style Selector="ComboBox.server-pill:focus /template/ Border#Background">
+        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill:focus /template/ Border#Background">
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Background" Value="Transparent"/>
         </Style>
-        <Style Selector="ComboBox.server-pill:focus-within /template/ Border#Background">
+        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill:focus-within /template/ Border#Background">
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Background" Value="Transparent"/>
         </Style>
-        <Style Selector="ComboBox.server-pill:dropdownopen /template/ Border#Background">
+        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill:dropdownopen /template/ Border#Background">
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Background" Value="Transparent"/>
         </Style>
-        <Style Selector="ComboBox.server-pill:disabled /template/ Border#Background">
+        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill:disabled /template/ Border#Background">
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Background" Value="Transparent"/>
         </Style>
 
         <!-- Setting card -->
         <!-- Preset chips (crossfade 3s / 6s / 10s): pill toggles, selected = accent. -->
-        <Style Selector="Button.preset-chip">
+        <Style Selector="StackPanel#AudioTabPanel Button.preset-chip">
             <Setter Property="Background" Value="{DynamicResource ChipBackground}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="11,3"/>
@@ -617,10 +617,10 @@
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
-        <Style Selector="Button.preset-chip:pointerover">
+        <Style Selector="StackPanel#AudioTabPanel Button.preset-chip:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
-        <Style Selector="Button.preset-chip:pointerover /template/ ContentPresenter">
+        <Style Selector="StackPanel#AudioTabPanel Button.preset-chip:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource HomeCardHoverBackground}"/>
         </Style>
         <Style Selector="Button.preset-chip.selected">
@@ -751,14 +751,14 @@
         </Style>
         <!-- The QR thumbnail must not grow on hover: a moving code reads as decoration,
              and phones scan it in place. The press dip stays for click feedback. -->
-        <Style Selector="Button.qr-thumb:pointerover">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.qr-thumb:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
-        <Style Selector="Button.accent-swatch:pointerover /template/ ContentPresenter">
+        <Style Selector="StackPanel#AppearanceTabPanel Button.accent-swatch:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
-        <Style Selector="Button.accent-swatch:pressed /template/ ContentPresenter">
+        <Style Selector="StackPanel#AppearanceTabPanel Button.accent-swatch:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
@@ -768,7 +768,7 @@
         </Style>
 
         <!-- Theme selection button -->
-        <Style Selector="Button.theme-btn">
+        <Style Selector="StackPanel#AppearanceTabPanel Button.theme-btn">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Padding" Value="16,12"/>
             <Setter Property="CornerRadius" Value="10"/>
@@ -776,7 +776,7 @@
             <Setter Property="MinWidth" Value="110"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
         </Style>
-        <Style Selector="Button.theme-btn /template/ ContentPresenter">
+        <Style Selector="StackPanel#AppearanceTabPanel Button.theme-btn /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListLowBrush}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="2"/>
@@ -790,21 +790,21 @@
         </Style>
         <!-- Theme tiles shade on hover like every other Settings button (the active
              tile keeps its accent border; only the fill changes). -->
-        <Style Selector="Button.theme-btn:pointerover /template/ ContentPresenter">
+        <Style Selector="StackPanel#AppearanceTabPanel Button.theme-btn:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource SettingsButtonHoverBrush}"/>
         </Style>
 
         <!-- Profile avatar button: round, no rectangular hover overlay -->
-        <Style Selector="Button.profile-avatar-btn /template/ ContentPresenter">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.profile-avatar-btn /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="CornerRadius" Value="999"/>
         </Style>
-        <Style Selector="Button.profile-avatar-btn:pointerover /template/ ContentPresenter">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.profile-avatar-btn:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
-        <Style Selector="Button.profile-avatar-btn:pressed /template/ ContentPresenter">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.profile-avatar-btn:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
@@ -834,7 +834,7 @@
 
         <!-- Pill-shaped action buttons -->
         <!-- Create-account fields: full-width rounded boxes of one height. -->
-        <Style Selector="TextBox.account-field">
+        <Style Selector="StackPanel#AccountSyncTabPanel TextBox.account-field">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="16,0,6,0"/>
             <Setter Property="Height" Value="40"/>
@@ -843,7 +843,7 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <!-- Account card: icon pills of one height, and round icon buttons (eye, copy). -->
-        <Style Selector="Button.account-action">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.account-action">
             <Setter Property="Height" Value="36"/>
             <Setter Property="Padding" Value="14,0"/>
             <Setter Property="CornerRadius" Value="999"/>
@@ -851,20 +851,20 @@
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
-        <Style Selector="Button.account-action /template/ ContentPresenter">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.account-action /template/ ContentPresenter">
             <Setter Property="Padding" Value="14,0"/>
         </Style>
-        <Style Selector="Button.account-action PathIcon">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.account-action PathIcon">
             <Setter Property="Width" Value="14"/>
             <Setter Property="Height" Value="14"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style Selector="Button.account-remove">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.account-remove">
             <Setter Property="Width" Value="36"/>
             <Setter Property="Padding" Value="0"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
         </Style>
-        <Style Selector="Button.account-remove /template/ ContentPresenter">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.account-remove /template/ ContentPresenter">
             <Setter Property="Padding" Value="0"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
         </Style>
@@ -890,11 +890,11 @@
              close). The Pages up/down arrows are the Home section chevron's drawing; one that
              cannot move stays bare and dim (it drew the disabled grey disc, louder than the
              arrows that work). -->
-        <Style Selector="Button.reorder-btn">
+        <Style Selector="StackPanel#GeneralTabPanel Button.reorder-btn">
             <Setter Property="Width" Value="28"/>
             <Setter Property="Height" Value="28"/>
         </Style>
-        <Style Selector="Path.reorder-chevron">
+        <Style Selector="StackPanel#GeneralTabPanel Path.reorder-chevron">
             <Setter Property="Width" Value="28"/>
             <Setter Property="Height" Value="28"/>
             <Setter Property="Data" Value="M 9,11.5 L 14,16.5 L 19,11.5"/>
@@ -904,10 +904,10 @@
             <Setter Property="StrokeJoin" Value="Round"/>
             <Setter Property="Opacity" Value="0.8"/>
         </Style>
-        <Style Selector="Button.reorder-btn:disabled /template/ ContentPresenter">
+        <Style Selector="StackPanel#GeneralTabPanel Button.reorder-btn:disabled /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
         </Style>
-        <Style Selector="Button.reorder-btn:disabled Path.reorder-chevron">
+        <Style Selector="StackPanel#GeneralTabPanel Button.reorder-btn:disabled Path.reorder-chevron">
             <Setter Property="Opacity" Value="0.25"/>
         </Style>
         <Style Selector="Button.pill-action">
@@ -925,7 +925,7 @@
              is a Button whose chrome is fully transparent; the wash Border underneath
              carries the colour. Hover lifts the wash with a faint white layer, press
              dips opacity (no scale, per the app's press convention). -->
-        <Style Selector="Button.brand-tile">
+        <Style Selector="StackPanel#AboutTabPanel Button.brand-tile">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="0"/>
@@ -941,25 +941,25 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Button.brand-tile /template/ ContentPresenter">
+        <Style Selector="StackPanel#AboutTabPanel Button.brand-tile /template/ ContentPresenter">
             <Setter Property="CornerRadius" Value="16"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
-        <Style Selector="Button.brand-tile:pointerover /template/ ContentPresenter">
+        <Style Selector="StackPanel#AboutTabPanel Button.brand-tile:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
         </Style>
-        <Style Selector="Button.brand-tile:pressed /template/ ContentPresenter">
+        <Style Selector="StackPanel#AboutTabPanel Button.brand-tile:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
         </Style>
-        <Style Selector="Button.brand-tile:pointerover">
+        <Style Selector="StackPanel#AboutTabPanel Button.brand-tile:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
-        <Style Selector="Button.brand-tile:pressed">
+        <Style Selector="StackPanel#AboutTabPanel Button.brand-tile:pressed">
             <Setter Property="RenderTransform" Value="scale(1)"/>
             <Setter Property="Opacity" Value="0.72"/>
         </Style>
-        <Style Selector="Button.brand-tile Border.tile-lift">
+        <Style Selector="StackPanel#AboutTabPanel Button.brand-tile Border.tile-lift">
             <Setter Property="Background" Value="White"/>
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="IsHitTestVisible" Value="False"/>
@@ -969,14 +969,14 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Button.brand-tile:pointerover Border.tile-lift">
+        <Style Selector="StackPanel#AboutTabPanel Button.brand-tile:pointerover Border.tile-lift">
             <Setter Property="Opacity" Value="0.07"/>
         </Style>
 
         <!-- Library > Tools: one row per tool, a monochrome line icon in front of the title —
              the same stroked glyph the tool's menu row / dialog header uses (owner 10-09:
              one icon per action everywhere). -->
-        <Style Selector="controls|LineIcon.tool-icon">
+        <Style Selector="StackPanel#LibraryTabPanel controls|LineIcon.tool-icon">
             <Setter Property="Width" Value="20"/>
             <Setter Property="Height" Value="20"/>
             <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
@@ -1095,7 +1095,7 @@
         <!-- Token field: identical treatment to the metadata editor's text fields. The inner
              PART_BorderElement gets the same CornerRadius so the rounded corners render clean
              (the earlier square-corner artifact came from leaving PART_BorderElement unstyled). -->
-        <Style Selector="TextBox.metadata-info-field">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="16,11" />
             <Setter Property="FontSize" Value="13" />
@@ -1104,26 +1104,26 @@
             <Setter Property="UseLayoutRounding" Value="True" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
         </Style>
-        <Style Selector="TextBox.metadata-info-field /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field /template/ Border#PART_BorderElement">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="BorderThickness" Value="1.5" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
             <Setter Property="UseLayoutRounding" Value="True" />
         </Style>
-        <Style Selector="TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
-        <Style Selector="TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}" />
         </Style>
-        <Style Selector="TextBox.metadata-info-field:focus-within /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:focus-within /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}" />
         </Style>
-        <Style Selector="TextBox.metadata-info-field:disabled /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:disabled /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
         </Style>
@@ -1231,11 +1231,11 @@
         </Style>
         <!-- Scrobbling (11-26): one option row inside a service's inset group, and the
              signed-in account chip beside Logout (pill height, sub-card fill). -->
-        <Style Selector="Grid.scrobble-option">
+        <Style Selector="StackPanel#IntegrationsTabPanel Grid.scrobble-option">
             <Setter Property="Margin" Value="0,12"/>
             <Setter Property="MinHeight" Value="34"/>
         </Style>
-        <Style Selector="Border.scrobble-account">
+        <Style Selector="StackPanel#IntegrationsTabPanel Border.scrobble-account">
             <Setter Property="Background" Value="#14808080"/>
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="12,0"/>
@@ -1248,18 +1248,18 @@
         <!-- Pill numeric fields in the parametric EQ rows: the spin buttons are
              hidden so the value is always fully readable; adjust by typing,
              scrolling, or arrow keys. -->
-        <Style Selector="NumericUpDown.eq-pill-number">
+        <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number">
             <Setter Property="ShowButtonSpinner" Value="False"/>
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
-        <Style Selector="NumericUpDown.eq-pill-number /template/ ButtonSpinner">
+        <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number /template/ ButtonSpinner">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Padding" Value="0"/>
         </Style>
-        <Style Selector="NumericUpDown.eq-pill-number /template/ TextBox#PART_TextBox">
+        <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number /template/ TextBox#PART_TextBox">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="12,6"/>
             <Setter Property="MinHeight" Value="0"/>
@@ -1272,18 +1272,18 @@
              every state or the theme's square highlight bleeds through. -->
         <!-- Same filled pill as the other Settings boxes (owner 10-08): field fill, accent
              ring on focus. -->
-        <Style Selector="NumericUpDown.eq-pill-number /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="1.5"/>
         </Style>
-        <Style Selector="NumericUpDown.eq-pill-number /template/ TextBox#PART_TextBox:pointerover /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number /template/ TextBox#PART_TextBox:pointerover /template/ Border#PART_BorderElement">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
-        <Style Selector="NumericUpDown.eq-pill-number /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
@@ -1293,7 +1293,7 @@
         <!-- Pre-amp pill slider: the real Slider is transparent and only handles hit
              testing; the visible pill track/fill/thumb are drawn on a Canvas and driven
              from code-behind (PillSliderVisualHelper), matching the metadata volume slider. -->
-        <Style Selector="Slider.preamp-horizontal">
+        <Style Selector="StackPanel#AudioTabPanel Slider.preamp-horizontal">
             <Setter Property="Orientation" Value="Horizontal"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{DynamicResource IslandSliderFilled}"/>
@@ -1336,12 +1336,12 @@
         <Style Selector="Button.rail-item:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
-        <Style Selector="Button.profile-avatar-btn:pointerover">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.profile-avatar-btn:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
         <!-- About-tab version chip: plain text that copies on click; the app-wide hover
              zoom makes it wobble under the pointer. -->
-        <Style Selector="Button.version-copy:pointerover">
+        <Style Selector="StackPanel#AboutTabPanel Button.version-copy:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
         <Style Selector="TextBox.settings-search">
@@ -1472,7 +1472,7 @@
              plugin windows (Noctis.UI/Assets/DropDowns.axaml). -->
         <StyleInclude Source="avares://Noctis.UI/Assets/DropDowns.axaml"/>
         <!-- Equalizer: the per-band remove control is a round chip like the page's close X. -->
-        <Style Selector="Button.eq-remove">
+        <Style Selector="StackPanel#AudioTabPanel Button.eq-remove">
             <Setter Property="Width" Value="28"/>
             <Setter Property="Height" Value="28"/>
             <Setter Property="CornerRadius" Value="14"/>
@@ -1481,25 +1481,25 @@
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}"/>
         </Style>
-        <Style Selector="Button.eq-remove /template/ ContentPresenter">
+        <Style Selector="StackPanel#AudioTabPanel Button.eq-remove /template/ ContentPresenter">
             <Setter Property="CornerRadius" Value="14"/>
         </Style>
-        <Style Selector="Button.eq-remove:pointerover">
+        <Style Selector="StackPanel#AudioTabPanel Button.eq-remove:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
 
         <!-- Profile: name in a rounded box (Claude-style field), avatar badges. -->
-        <Style Selector="TextBox.profile-name">
+        <Style Selector="StackPanel#AccountSyncTabPanel TextBox.profile-name">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="14,8"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="MinHeight" Value="0"/>
         </Style>
-        <Style Selector="TextBox.profile-name /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#AccountSyncTabPanel TextBox.profile-name /template/ Border#PART_BorderElement">
             <Setter Property="CornerRadius" Value="999"/>
         </Style>
-        <Style Selector="Border.avatar-badge">
+        <Style Selector="StackPanel#AccountSyncTabPanel Border.avatar-badge">
             <Setter Property="Width" Value="22"/>
             <Setter Property="Height" Value="22"/>
             <Setter Property="CornerRadius" Value="11"/>
@@ -1507,7 +1507,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource SystemControlBackgroundListLowBrush}"/>
             <Setter Property="BorderThickness" Value="2"/>
         </Style>
-        <Style Selector="Button.avatar-x">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.avatar-x">
             <Setter Property="Width" Value="20"/>
             <Setter Property="Height" Value="20"/>
             <Setter Property="CornerRadius" Value="10"/>
@@ -1517,14 +1517,14 @@
             <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <Style Selector="Button.avatar-x /template/ ContentPresenter">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.avatar-x /template/ ContentPresenter">
             <Setter Property="CornerRadius" Value="10"/>
         </Style>
-        <Style Selector="Button.avatar-x:pointerover">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.avatar-x:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
         <!-- The camera badge and the X only appear while the pointer is over the avatar. -->
-        <Style Selector="Panel.avatar-wrap Border.avatar-badge, Panel.avatar-wrap Button.avatar-x">
+        <Style Selector="StackPanel#AccountSyncTabPanel Panel.avatar-wrap Border.avatar-badge, StackPanel#AccountSyncTabPanel Panel.avatar-wrap Button.avatar-x">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="Transitions">
                 <Transitions>
@@ -1532,7 +1532,7 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Panel.avatar-wrap:pointerover Border.avatar-badge, Panel.avatar-wrap:pointerover Button.avatar-x">
+        <Style Selector="StackPanel#AccountSyncTabPanel Panel.avatar-wrap:pointerover Border.avatar-badge, StackPanel#AccountSyncTabPanel Panel.avatar-wrap:pointerover Button.avatar-x">
             <Setter Property="Opacity" Value="1"/>
         </Style>
 
@@ -1644,7 +1644,7 @@
              and releasing it on IsVisible=True transitions both home (keyframe animations can't
              drive RenderTransform here). A plugin's own view (PluginViewPage) comes in over its
              page the same way, and the page comes back from the left. -->
-        <Style Selector=":is(Panel).plugin-subpage">
+        <Style Selector="StackPanel#PluginsListPage.plugin-subpage, StackPanel#PluginDetailPage.plugin-subpage, DockPanel#PluginViewPage.plugin-subpage">
             <Setter Property="RenderTransform" Value="translateX(0px)"/>
             <Setter Property="Transitions">
                 <Transitions>
@@ -1653,11 +1653,11 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector=":is(Panel).plugin-subpage.from-right[IsVisible=False]">
+        <Style Selector="StackPanel#PluginsListPage.plugin-subpage.from-right[IsVisible=False], StackPanel#PluginDetailPage.plugin-subpage.from-right[IsVisible=False], DockPanel#PluginViewPage.plugin-subpage.from-right[IsVisible=False]">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="RenderTransform" Value="translateX(28px)"/>
         </Style>
-        <Style Selector=":is(Panel).plugin-subpage.from-left[IsVisible=False]">
+        <Style Selector="StackPanel#PluginsListPage.plugin-subpage.from-left[IsVisible=False], StackPanel#PluginDetailPage.plugin-subpage.from-left[IsVisible=False], DockPanel#PluginViewPage.plugin-subpage.from-left[IsVisible=False]">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="RenderTransform" Value="translateX(-28px)"/>
         </Style>
@@ -1668,19 +1668,19 @@
             <Setter Property="CornerRadius" Value="20"/>
         </Style>
 
-        <Style Selector="TextBox.plugin-search">
+        <Style Selector="StackPanel#PluginsTabPanel TextBox.plugin-search">
             <Setter Property="Padding" Value="8,0,14,0"/>
         </Style>
 
         <!-- Section counts beside the titles. -->
-        <Style Selector="Border.plugin-count">
+        <Style Selector="StackPanel#PluginsTabPanel Border.plugin-count">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="7,1"/>
             <Setter Property="MinWidth" Value="20"/>
             <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListLowBrush}"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style Selector="Border.plugin-count > TextBlock">
+        <Style Selector="StackPanel#PluginsTabPanel Border.plugin-count > TextBlock">
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Opacity" Value="0.6"/>
@@ -1876,17 +1876,17 @@
 
         <!-- Phone app card (Connect a phone): the pairing panel, its QR / manual switch,
              numbered steps, the values to copy or compare, and the folded Advanced row. -->
-        <Style Selector="Border.pair-panel">
+        <Style Selector="StackPanel#AccountSyncTabPanel Border.pair-panel">
             <Setter Property="Background" Value="#14808080"/>
             <Setter Property="CornerRadius" Value="14"/>
             <Setter Property="Padding" Value="18,16"/>
         </Style>
-        <Style Selector="Border.pair-switch">
+        <Style Selector="StackPanel#AccountSyncTabPanel Border.pair-switch">
             <Setter Property="Background" Value="#1F808080"/>
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="3"/>
         </Style>
-        <Style Selector="Button.pair-mode">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-mode">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="CornerRadius" Value="999"/>
@@ -1894,10 +1894,10 @@
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <Style Selector="Button.pair-mode /template/ ContentPresenter">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-mode /template/ ContentPresenter">
             <Setter Property="CornerRadius" Value="999"/>
         </Style>
-        <Style Selector="Button.pair-mode TextBlock">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-mode TextBlock">
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Opacity" Value="0.7"/>
@@ -1912,40 +1912,40 @@
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
             <Setter Property="Opacity" Value="1"/>
         </Style>
-        <Style Selector="Grid.pair-step">
+        <Style Selector="StackPanel#AccountSyncTabPanel Grid.pair-step">
             <Setter Property="ColumnSpacing" Value="12"/>
         </Style>
-        <Style Selector="Grid.pair-step > TextBlock, Grid.pair-step > StackPanel > TextBlock">
+        <Style Selector="StackPanel#AccountSyncTabPanel Grid.pair-step > TextBlock, StackPanel#AccountSyncTabPanel Grid.pair-step > StackPanel > TextBlock">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style Selector="Border.pair-step-number">
+        <Style Selector="StackPanel#AccountSyncTabPanel Border.pair-step-number">
             <Setter Property="Width" Value="22"/>
             <Setter Property="Height" Value="22"/>
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Background" Value="{DynamicResource AccentColorBrush}"/>
             <Setter Property="VerticalAlignment" Value="Top"/>
         </Style>
-        <Style Selector="Border.pair-step-number > TextBlock">
+        <Style Selector="StackPanel#AccountSyncTabPanel Border.pair-step-number > TextBlock">
             <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style Selector="Border.pair-value">
+        <Style Selector="StackPanel#AccountSyncTabPanel Border.pair-value">
             <Setter Property="Background" Value="#22808080"/>
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="12,7"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style Selector="TextBlock.pair-caption">
+        <Style Selector="StackPanel#AccountSyncTabPanel TextBlock.pair-caption">
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Opacity" Value="0.5"/>
         </Style>
-        <Style Selector="Button.pair-link">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-link">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="6,2"/>
@@ -1953,33 +1953,33 @@
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <Style Selector="Button.pair-link TextBlock">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-link TextBlock">
             <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}"/>
         </Style>
-        <Style Selector="Button.pair-disclosure">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-disclosure">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="0"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <Style Selector="Button.pair-disclosure:pointerover /template/ ContentPresenter, Button.pair-disclosure:pressed /template/ ContentPresenter">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-disclosure:pointerover /template/ ContentPresenter, StackPanel#AccountSyncTabPanel Button.pair-disclosure:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
         </Style>
         <!-- No press dip on a full-width row: Button:pressed's scale(0.97) pulled the right edge
              in ~10 px, so a click on the chevron was released outside the button and did nothing
              (owner 11-04). The chevron's turn is the feedback. -->
-        <Style Selector="Button.pair-disclosure:pressed">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-disclosure:pressed">
             <Setter Property="RenderTransform" Value="scale(1)"/>
             <Setter Property="Opacity" Value="1"/>
         </Style>
-        <Style Selector="Button.pair-disclosure:focus-visible /template/ ContentPresenter">
+        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-disclosure:focus-visible /template/ ContentPresenter">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
             <Setter Property="BorderThickness" Value="0,0,0,1.5"/>
         </Style>
-        <Style Selector="Path.pair-chevron">
+        <Style Selector="StackPanel#AccountSyncTabPanel Path.pair-chevron">
             <Setter Property="RenderTransform" Value="rotate(0deg)"/>
             <Setter Property="Transitions">
                 <Transitions>
