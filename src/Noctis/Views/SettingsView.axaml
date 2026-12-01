@@ -1523,16 +1523,6 @@
         <Style Selector="Button.avatar-x:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
-        <Style Selector="Border.stat-pill">
-            <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="Padding" Value="10,0"/>
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <!-- One TextBlock (two Runs) per pill with a fixed 14px box: number and label share a
-                 baseline, and a label with descenders (Lossy, playlists) can't grow the box. -->
-            <Setter Property="Margin" Value="0,0,6,6"/>
-            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}"/>
-        </Style>
         <!-- The camera badge and the X only appear while the pointer is over the avatar. -->
         <Style Selector="Panel.avatar-wrap Border.avatar-badge, Panel.avatar-wrap Button.avatar-x">
             <Setter Property="Opacity" Value="0"/>

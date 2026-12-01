@@ -772,16 +772,12 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.ResetAll" xml:space="preserve"><value>Tout réinitialiser</value><comment>Content in SettingsView.axaml</comment></data>
   <data name="Settings.ResetDefaultTip" xml:space="preserve"><value>Réinitialiser à la valeur par défaut</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.LIBRARYOVERVIEW" xml:space="preserve"><value>APERÇU DE LA BIBLIOTHÈQUE</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.MusicLibrary" xml:space="preserve"><value>Votre bibliothèque musicale</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Songs" xml:space="preserve"><value>Titres</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Artists" xml:space="preserve"><value>Artistes</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Albums" xml:space="preserve"><value>Albums</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TotalDuration" xml:space="preserve"><value>Durée totale</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.AudioQuality" xml:space="preserve"><value>Qualité audio</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.Lossless" xml:space="preserve"><value>Sans perte</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.HiResLossless" xml:space="preserve"><value>Hi-Res sans perte</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Lossy" xml:space="preserve"><value>Avec perte</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.Playlists2" xml:space="preserve"><value>playlists</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LISTENING" xml:space="preserve"><value>ÉCOUTE</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TotalPlays" xml:space="preserve"><value>Lectures totales</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TimeListened" xml:space="preserve"><value>Temps d'écoute</value><comment>Text in SettingsView.axaml</comment></data>
@@ -2253,14 +2249,8 @@ Années : year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar s
   <data name="Statistics.NoctisWrap" xml:space="preserve"><value>Noctis Wrap</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.Overview" xml:space="preserve"><value>Aperçu</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.PlayHistory" xml:space="preserve"><value>Historique de lecture</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.Tracks" xml:space="preserve"><value>Titres</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.Albums" xml:space="preserve"><value>Albums</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.Artists" xml:space="preserve"><value>Artistes</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.TotalDuration" xml:space="preserve"><value>Durée totale</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.TotalPlays" xml:space="preserve"><value>Lectures totales</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.ListeningTime" xml:space="preserve"><value>Temps d'écoute</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.AvgTrackLength" xml:space="preserve"><value>Durée moyenne des titres</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.LikedTracks" xml:space="preserve"><value>Titres aimés</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.CurrentStreak" xml:space="preserve"><value>Série en cours</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.PlaysWeek" xml:space="preserve"><value>Lectures cette semaine</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.TopArtists" xml:space="preserve"><value>Top artistes</value><comment>Text in StatisticsView.axaml</comment></data>
