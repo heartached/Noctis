@@ -124,6 +124,13 @@ public static class MemoryTrim
     /// <summary>Test seam: replaces the blocking compacting collection.</summary>
     internal static Action? Compactor { get; set; }
 
+    /// <summary>
+    /// Raised by the idle trim when playback has been idle for <see cref="LongIdle"/> (the same
+    /// moment the compacting collection may run), before it collects: caches kept for the next
+    /// track (the audio engine's PCM rings) let go, so an idle app holds none of them.
+    /// </summary>
+    public static event Action? PlaybackLongIdle;
+
     /// <summary>Test seam: runs right before the final playing check of <see cref="CompactWhenSilent"/>
     /// (a resume landing while the background collection ran).</summary>
     internal static Action? BeforeCompactCheck { get; set; }
@@ -246,6 +253,9 @@ public static class MemoryTrim
                 ReleaseHoldIfIdle();
                 return;
             }
+            bool longIdle;
+            lock (Gate) longIdle = !AudioPlaying && Now() - _idleSince >= LongIdle.TotalMilliseconds;
+            if (longIdle) PlaybackLongIdle?.Invoke();
             var before = GC.GetTotalMemory(false);
             string line;
             bool playingNow;

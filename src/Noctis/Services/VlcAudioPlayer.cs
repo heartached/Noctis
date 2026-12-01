@@ -5603,6 +5603,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         _engineSeekBlockFrames[slot] = FlacSeekTrimEnabled ? FlacFixedBlockFrames(path) : 0;
         Interlocked.Exchange(ref _engineHeadCutBaseMs[slot], basePositionMs > 0 ? basePositionMs : -1);
         var rate = _engineNativeRate && sourceRate > 0 ? AmemRate.Fit(Math.Max(sourceRate, 8000)) : sink.SampleRate;
+        RetireFinishedSegments(); // first, so the segment below can take a ring they free
         var seg = new GaplessTrackSegment(
             rate, sink.Channels, slot, capacitySeconds: 20, Math.Max(0, basePositionMs));
         seg.Gain = EngineSegmentGain(slot, path);
@@ -5625,8 +5626,30 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             seg.DropLeadingSilence(rate * DecoderRecoveryFadeInMs / 1000);
         }
         Volatile.Write(ref _engineRgInput[slot], Tuple.Create(seg, path));
-        Volatile.Write(ref _engineSegments[slot], seg);
+        var replaced = Interlocked.Exchange(ref _engineSegments[slot], seg);
         sink.Provider.Enqueue(seg);
+        // The slot's previous input: its ring goes to the next segment once it can never sound
+        // again (ended or abandoned, nothing left to play). One still playing out (a gapless
+        // tail, a crossfade, the warm reopen's ring) keeps it and is looked at again next time.
+        if (replaced != null && !replaced.RetireIfFinished())
+        {
+            lock (_engineRetirePending)
+            {
+                if (_engineRetirePending.Count >= MaxRetirePending) _engineRetirePending.RemoveAt(0);
+                _engineRetirePending.Add(replaced);
+            }
+        }
+    }
+
+    /// <summary>Replaced segments that were still playing out when replaced (see EngineBeginSegment).</summary>
+    private readonly List<GaplessTrackSegment> _engineRetirePending = new();
+    private const int MaxRetirePending = 4;
+
+    /// <summary>Hands the rings of replaced segments that have since played out to the pool.</summary>
+    private void RetireFinishedSegments()
+    {
+        lock (_engineRetirePending)
+            _engineRetirePending.RemoveAll(s => s.RetireIfFinished());
     }
 
     /// <summary>

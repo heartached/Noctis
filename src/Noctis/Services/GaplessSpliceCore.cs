@@ -38,6 +38,11 @@ public sealed class GaplessTrackSegment
 {
     private readonly object _gate = new();
     private float[] _ring;
+    // Stands in for the ring once it went back to the pool (see RetireIfFinished). Never read
+    // or written: a retired segment has ended or been abandoned and holds no samples, and every
+    // path that touches the ring is closed to such a segment.
+    private static readonly float[] RetiredRing = new float[MaxChannels];
+    private bool _retired;
     private readonly int _capacitySeconds;
     private volatile int _sampleRate;
     private int _readIdx;
@@ -95,7 +100,7 @@ public sealed class GaplessTrackSegment
         Source = source;
         _basePositionMs = Math.Max(0, basePositionMs);
         _capacitySeconds = Math.Clamp(capacitySeconds, 2, 60);
-        _ring = new float[_sampleRate * Channels * _capacitySeconds];
+        _ring = GaplessRingPool.Rent(_sampleRate * Channels * _capacitySeconds);
     }
 
     /// <summary>
@@ -107,17 +112,50 @@ public sealed class GaplessTrackSegment
     public bool TryReformat(int sampleRate)
     {
         sampleRate = Math.Clamp(sampleRate, 1000, 384000);
+        float[]? unused = null;
         lock (_gate)
         {
             if (sampleRate == _sampleRate) return true;
             if (_hadAudio || _count > 0) return false;
             _sampleRate = sampleRate;
-            _ring = new float[sampleRate * Channels * _capacitySeconds];
+            if (!_retired)
+            {
+                // Nothing was ever written to the old ring: it goes back as it is.
+                unused = _ring;
+                _ring = GaplessRingPool.Rent(sampleRate * Channels * _capacitySeconds);
+            }
             _readIdx = _writeIdx = 0;
             Monitor.PulseAll(_gate);
-            return true;
         }
+        if (unused != null) GaplessRingPool.Return(unused);
+        return true;
     }
+
+    /// <summary>
+    /// GitHub #270: hands the ring to <see cref="GaplessRingPool"/> for a later segment when this
+    /// one can never sound again: it ended or was abandoned, and nothing is left in it. Nothing
+    /// can be written after that (Write, MarkEndOfStream and the damage trims all refuse an ended
+    /// or abandoned segment, and nothing un-ends one), and nothing is read (no samples), so the
+    /// ring is dead here; the pool clears it before the next segment gets it. False (and the ring
+    /// kept) while samples remain: a tail still playing, a crossfade, the warm reopen's ring.
+    /// </summary>
+    internal bool RetireIfFinished()
+    {
+        float[] ring;
+        lock (_gate)
+        {
+            if (_retired || !(_endOfStream || _abandoned) || _count != 0) return false;
+            _retired = true;
+            ring = _ring;
+            _ring = RetiredRing;
+            _readIdx = _writeIdx = 0;
+        }
+        GaplessRingPool.Return(ring);
+        return true;
+    }
+
+    /// <summary>The ring went back to the pool (tests, diagnostics).</summary>
+    internal bool Retired { get { lock (_gate) return _retired; } }
 
     public bool EndOfStream { get { lock (_gate) return _endOfStream; } }
     /// <summary>Any block was written since the segment was created.</summary>
@@ -561,6 +599,61 @@ public sealed class GaplessTrackSegment
             Monitor.PulseAll(_gate);
         }
     }
+}
+
+/// <summary>
+/// GitHub #270: the PCM rings of retired segments (<see cref="GaplessTrackSegment.RetireIfFinished"/>)
+/// for the next segments to take. A ring is 20 s of float audio (7.7 MB at 48 kHz stereo) and
+/// every track change allocated a new one on the large object heap: 137 MB of garbage over 20
+/// song changes (allocation trace 11-30), what kept the GC's committed memory growing between
+/// idle trims. A ring is in at most one place: a live segment or this pool, never both. Cleared
+/// when it comes back, so no earlier audio can ever be read from it. At most
+/// <see cref="MaxKept"/> are kept (a skip retires the playing segment and the staged one), and
+/// <see cref="Clear"/> lets them all go when playback has been idle long enough for the idle trim.
+/// </summary>
+internal static class GaplessRingPool
+{
+    internal const int MaxKept = 2;
+    private static readonly object Gate = new();
+    private static readonly List<float[]> Kept = new();
+
+    static GaplessRingPool() => MemoryTrim.PlaybackLongIdle += Clear;
+
+    /// <summary>A cleared ring of exactly <paramref name="length"/> samples: a kept one, else a new one.</summary>
+    public static float[] Rent(int length)
+    {
+        lock (Gate)
+        {
+            for (var i = Kept.Count - 1; i >= 0; i--)
+            {
+                if (Kept[i].Length != length) continue;
+                var ring = Kept[i];
+                Kept.RemoveAt(i);
+                return ring;
+            }
+        }
+        return new float[length];
+    }
+
+    /// <summary>Takes a ring no segment uses any more, cleared; the oldest goes past <see cref="MaxKept"/>.</summary>
+    public static void Return(float[] ring)
+    {
+        Array.Clear(ring);
+        lock (Gate)
+        {
+            if (Kept.Count >= MaxKept) Kept.RemoveAt(0);
+            Kept.Add(ring);
+        }
+    }
+
+    /// <summary>Lets every kept ring go (playback idle: an idle app holds none).</summary>
+    public static void Clear()
+    {
+        lock (Gate) Kept.Clear();
+    }
+
+    /// <summary>Rings kept now (tests).</summary>
+    internal static int KeptCount { get { lock (Gate) return Kept.Count; } }
 }
 
 /// <summary>
