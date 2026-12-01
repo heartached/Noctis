@@ -307,6 +307,10 @@ internal sealed class MemoryProbeDriver
                 return arg;
             case "propdump":
                 return StyledValueDump.Write(_window, Path.Combine(Path.GetDirectoryName(_ackPath)!, $"props-{arg}.txt"));
+            case "snapaggr":
+                // As snapgc, but the collection also gives freed memory back to the OS.
+                GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                return Snapshot(arg);
             case "snapgc":
                 GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
                 GC.WaitForPendingFinalizers();
