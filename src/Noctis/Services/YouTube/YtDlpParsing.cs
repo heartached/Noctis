@@ -28,6 +28,28 @@ public static partial class YtDlpParsing
 
     public static string ReleaseDownloadUrl() => ReleaseBaseUrl + ReleaseAssetName();
 
+    /// <summary>The SHA-256 list yt-dlp publishes with every release ("&lt;hex&gt;  &lt;asset&gt;" per line).</summary>
+    public const string ChecksumsFileName = "SHA2-256SUMS";
+
+    /// <summary>A file of one concrete release (<paramref name="tag"/> as releases/latest names it), never
+    /// the moving "latest" link: the install fetches the checksum list and the binary from the same release.</summary>
+    public static string ReleaseFileUrl(string tag, string fileName) =>
+        $"https://github.com/yt-dlp/yt-dlp/releases/download/{Uri.EscapeDataString(tag)}/{fileName}";
+
+    /// <summary>The releases/latest page: it redirects to /releases/tag/&lt;tag&gt; (not the REST API, so not its 60-an-hour limit).</summary>
+    public const string LatestReleasePageUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest";
+
+    /// <summary>The tag of a github.com/yt-dlp/yt-dlp/releases/tag/&lt;tag&gt; address, when it is a yt-dlp version; else null.</summary>
+    public static string? TagFromReleasePage(Uri? page)
+    {
+        const string prefix = "/yt-dlp/yt-dlp/releases/tag/";
+        if (page is null || !page.IsAbsoluteUri || page.Scheme != Uri.UriSchemeHttps
+            || !page.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
+            || !page.AbsolutePath.StartsWith(prefix, StringComparison.Ordinal)) return null;
+        var tag = Uri.UnescapeDataString(page.AbsolutePath[prefix.Length..]).Trim('/');
+        return tag.Length > 0 && !tag.Contains('/') && ParseVersion(tag) is not null ? tag : null;
+    }
+
     [GeneratedRegex(@"^(?:https?://)?(?:www\.|m\.|music\.)?(?:youtube\.com/(?:watch\?.*v=|shorts/|embed/)|youtu\.be/)([A-Za-z0-9_-]{6,})", RegexOptions.IgnoreCase)]
     private static partial Regex YouTubeUrlRegex();
 

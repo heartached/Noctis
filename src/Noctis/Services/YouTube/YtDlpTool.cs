@@ -187,10 +187,29 @@ public sealed class YtDlpTool : IYouTubeVideoSource
     private async Task<string> InstallCoreAsync(IProgress<double>? progress, CancellationToken ct)
     {
         Directory.CreateDirectory(ToolsDirectory);
-        var url = YtDlpParsing.ReleaseDownloadUrl();
+        // yt-dlp is a program this app runs, so it is installed only when its bytes match the
+        // SHA-256 the release publishes (as the app's own updater does with SHA256SUMS). One
+        // concrete release first, and both files from it: "latest" can move between two requests.
+        // No release named (the REST API's hourly limit, a shared address): the moving "latest"
+        // links, as the plugin's copy uses; a release landing between the two requests then
+        // fails the hash check below and nothing is installed.
+        // Fails closed: no list, no entry or a mismatch installs nothing, and a copy already
+        // installed stays as it is.
+        var tag = await ResolveReleaseTagAsync(ct).ConfigureAwait(false);
+        var asset = YtDlpParsing.ReleaseAssetName();
+        string FileUrl(string name) => tag is null ? YtDlpParsing.ReleaseBaseUrl + name : YtDlpParsing.ReleaseFileUrl(tag, name);
+        string sums;
+        using (var response = await _http.GetAsync(FileUrl(YtDlpParsing.ChecksumsFileName), HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
+        {
+            response.EnsureSuccessStatusCode();
+            sums = await HttpSafety.ReadStringBoundedAsync(response.Content, 256 * 1024, ct).ConfigureAwait(false);
+        }
+        var expected = UpdateService.ParseSha256FromChecksums(sums, asset)
+                       ?? throw new InvalidOperationException($"yt-dlp's checksum list has no entry for {asset}, so it was not installed.");
+        var url = FileUrl(asset);
         var temp = InstalledPath + ".part";
-        // Retried/resumed within this call only: "latest" can change between calls, so a
-        // leftover .part from an earlier run is never continued.
+        // Retried/resumed within this call only: a leftover .part from an earlier run (perhaps
+        // another release) is never continued.
         try
         {
             await ResumableDownload.DownloadAsync(
@@ -202,12 +221,21 @@ public sealed class YtDlpTool : IYouTubeVideoSource
                 "YtDlp.Install",
                 ct,
                 DownloadOptions).ConfigureAwait(false);
+            string actual;
+            await using (var file = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.Read))
+                actual = Convert.ToHexStringLower(await System.Security.Cryptography.SHA256.HashDataAsync(file, ct).ConfigureAwait(false));
+            if (!string.Equals(actual, expected, StringComparison.Ordinal))
+            {
+                LogWarn("YtDlp.ChecksumMismatch", $"{tag ?? "latest"}/{asset}: expected {expected}, got {actual}");
+                throw new InvalidOperationException("The downloaded yt-dlp did not match its published checksum, so it was not installed. Try again in a minute.");
+            }
         }
         catch
         {
             try { File.Delete(temp); } catch { }
             throw;
         }
+        Log("YtDlp.ChecksumOk", $"{tag ?? "latest"}/{asset} {expected}");
         File.Move(temp, InstalledPath, overwrite: true);
         _versionCache = null;
         if (!OperatingSystem.IsWindows())
@@ -218,6 +246,35 @@ public sealed class YtDlpTool : IYouTubeVideoSource
         progress?.Report(1);
         Log("YtDlp.Installed", InstalledPath);
         return InstalledPath;
+    }
+
+    /// <summary>
+    /// The latest release's tag for the install: the REST API first (the update check's lookup),
+    /// then the releases/latest page's redirect, which the API's hourly limit does not cover.
+    /// Null when neither names one; never throws but for cancellation.
+    /// </summary>
+    private async Task<string?> ResolveReleaseTagAsync(CancellationToken ct)
+    {
+        try
+        {
+            if (await LatestVersionFetcher(ct).ConfigureAwait(false) is { } tag) return tag;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) { LogWarn("YtDlp.ReleaseLookupFailed", $"api: {ex.Message}"); }
+        try
+        {
+            using var response = await _http.GetAsync(YtDlpParsing.LatestReleasePageUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            // A handler that does not follow redirects hands back the 302 (read its Location);
+            // one that does lands on the tag's page (read where it ended).
+            var page = response.Headers.Location is { } location
+                ? (location.IsAbsoluteUri ? location : new Uri(new Uri(YtDlpParsing.LatestReleasePageUrl), location))
+                : response.IsSuccessStatusCode ? response.RequestMessage?.RequestUri : null;
+            if (YtDlpParsing.TagFromReleasePage(page) is { } tag) return tag;
+            LogWarn("YtDlp.ReleaseLookupFailed", $"page: HTTP {(int)response.StatusCode}");
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) { LogWarn("YtDlp.ReleaseLookupFailed", $"page: {ex.Message}"); }
+        return null;
     }
 
     /// <summary>"2026.08.12"-style version, or null when the tool cannot run.</summary>
