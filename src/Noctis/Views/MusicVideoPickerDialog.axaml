@@ -82,8 +82,9 @@
                     <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSaveStatus}" Margin="0,2,0,0">
                         <ProgressBar Value="{Binding SaveProgress}" Minimum="0" Maximum="1" Width="96" MinWidth="0" Height="4"
                                      CornerRadius="2" VerticalAlignment="Center" IsVisible="{Binding IsSaving}" />
+                        <!-- Wraps: a sign-in failure is a whole sentence of advice (12-01, it was cut after one line). -->
                         <TextBlock x:Name="SaveStatusText" Classes="mv-status" Text="{Binding SaveStatus}"
-                                   TextTrimming="CharacterEllipsis" MaxWidth="420" />
+                                   TextWrapping="Wrap" MaxWidth="420" />
                     </StackPanel>
                 </StackPanel>
             </Grid>
@@ -144,12 +145,15 @@
         <!-- The automatic search's results, best match first: "Wrong video?" picks another. -->
         <Grid Grid.Row="3" Margin="28,16,28,12" RowDefinitions="Auto,*">
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-                <TextBlock Classes="mv-label" Text="{loc:T MusicVideo.Results}" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Classes="mv-label" Text="{loc:T MusicVideo.Results}" VerticalAlignment="Top" />
+                <!-- The status wraps (12-01, Discord): "Couldn't read your YouTube sign-in from Brave.
+                     Close Brave c…" was cut after one line, so the advice at its end never showed. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
                     <ProgressBar IsIndeterminate="True" Width="48" MinWidth="0" Height="4" CornerRadius="2"
                                  IsVisible="{Binding IsSearching}" VerticalAlignment="Center" />
-                    <TextBlock Classes="mv-status" Text="{Binding SearchStatus}" IsVisible="{Binding HasSearchStatus}"
-                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="380" />
+                    <TextBlock x:Name="SearchStatusText" Classes="mv-status" Text="{Binding SearchStatus}"
+                               IsVisible="{Binding HasSearchStatus}"
+                               VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Right" MaxWidth="400" />
                 </StackPanel>
             </Grid>
             <ListBox Grid.Row="1" Classes="mv-results" ItemsSource="{Binding Results}">
