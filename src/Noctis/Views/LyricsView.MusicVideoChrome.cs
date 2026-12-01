@@ -1,0 +1,133 @@
+using System;
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Noctis.Helpers;
+using Noctis.ViewModels;
+
+namespace Noctis.Views;
+
+/// <summary>
+/// The Audio / Video switch and its "Wrong video?" button get out of the way (Discord 11-29,
+/// Halil: "it should auto-hide when Noctis isn't hovered or active so the lyrics stay clean,
+/// especially in fullscreen"). The page had no chrome that hid on its own (the island hides only
+/// by a setting, the Follow pill by scroll state, the timeline thumb by hover style), so this is
+/// the one mechanism: <see cref="IdleChrome"/> state, one one-shot timer that runs only while
+/// the switch shows, pointer events. Shown on pointer movement over the page and when the switch
+/// appears or takes keyboard focus; faded out 3 s after the pointer rests, at once when it leaves
+/// the page or the window goes inactive; kept while hovered or focused. Faded, not removed: Tab
+/// still reaches it and focusing it brings it back.
+/// </summary>
+public partial class LyricsView
+{
+    internal static readonly TimeSpan ChromeFade = TimeSpan.FromMilliseconds(220);
+
+    private readonly IdleChrome _chrome = new();
+    private DispatcherTimer? _chromeTimer;
+    private static readonly Stopwatch ChromeClock = Stopwatch.StartNew();
+
+    /// <summary>Tests move time on.</summary>
+    internal Func<long> ChromeNowMs { get; set; } = () => ChromeClock.ElapsedMilliseconds;
+
+    /// <summary>The switch shows (tests).</summary>
+    internal bool IsMusicVideoChromeShown => _chrome.IsShown;
+
+    private bool ChromeApplies => _pageAttached && DataContext is LyricsViewModel { Player.HasMusicVideo: true };
+
+    private void HookMusicVideoChrome()
+    {
+        AddHandler(PointerMovedEvent, OnChromePointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
+        PointerExited += OnChromePointerExited;
+        MusicVideoChrome.AddHandler(GotFocusEvent, (_, _) => WakeChrome(), RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    private void OnChromePointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (ChromeApplies) WakeChrome();
+    }
+
+    private void OnChromePointerExited(object? sender, PointerEventArgs e)
+    {
+        if (!ChromeApplies) return;
+        _chrome.PointerLeft(MusicVideoChrome.IsKeyboardFocusWithin);
+        ApplyChrome();
+    }
+
+    private void OnChromeWindowDeactivated(object? sender, EventArgs e)
+    {
+        if (!ChromeApplies) return;
+        _chrome.Deactivated();
+        ApplyChrome();
+    }
+
+    /// <summary>The switch appeared (a song with a music video) or went: show it for a while, or
+    /// stop the timer.</summary>
+    private void SyncMusicVideoChrome()
+    {
+        if (ChromeApplies) WakeChrome();
+        else StopChromeTimer();
+    }
+
+    private void WakeChrome()
+    {
+        var wasShown = _chrome.IsShown;
+        if (_chrome.Wake(ChromeNowMs(), _chromeTimer?.IsEnabled == true) is { } due) StartChromeTimer(due);
+        if (!wasShown) ApplyChrome();
+    }
+
+    private void OnChromeTimerTick(object? sender, EventArgs e)
+    {
+        StopChromeTimer();
+        if (!ChromeApplies) return;
+        var held = MusicVideoChrome.IsPointerOver || MusicVideoChrome.IsKeyboardFocusWithin;
+        if (_chrome.Tick(ChromeNowMs(), held) is { } next) StartChromeTimer(next);
+        else ApplyChrome();
+    }
+
+    /// <summary>Tests: the timer fires now.</summary>
+    internal void FireChromeTimerForTests() => OnChromeTimerTick(null, EventArgs.Empty);
+
+    /// <summary>Tests: the window went inactive.</summary>
+    internal void DeactivateWindowForTests() => OnChromeWindowDeactivated(null, EventArgs.Empty);
+
+    /// <summary>Tests: the pointer left the page.</summary>
+    internal void PointerLeftForTests() => OnChromePointerExited(null, null!);
+
+    private void StartChromeTimer(TimeSpan due)
+    {
+        _chromeTimer ??= CreateChromeTimer();
+        _chromeTimer.Interval = due;
+        _chromeTimer.Start();
+    }
+
+    private DispatcherTimer CreateChromeTimer()
+    {
+        var timer = new DispatcherTimer();
+        timer.Tick += OnChromeTimerTick;
+        return timer;
+    }
+
+    private void StopChromeTimer() => _chromeTimer?.Stop();
+
+    /// <summary>True while the timer is pending (tests: nothing runs while hidden).</summary>
+    internal bool IsChromeTimerRunning => _chromeTimer?.IsEnabled == true;
+
+    private void ApplyChrome()
+    {
+        var shown = _chrome.IsShown;
+        FadeTo(MusicVideoChrome, shown ? 1 : 0, _pageAttached && VisualRoot != null ? ChromeFade : TimeSpan.Zero);
+        if (!shown) StopChromeTimer();
+    }
+
+    /// <summary>The page left the screen: no timer while away; it opens shown on the next visit.</summary>
+    private void ResetMusicVideoChrome()
+    {
+        StopChromeTimer();
+        _chrome.Wake(ChromeNowMs(), timerRunning: true);
+        MusicVideoChrome.Transitions = null;
+        MusicVideoChrome.Opacity = 1;
+    }
+}

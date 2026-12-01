@@ -104,6 +104,7 @@ public partial class LyricsView : UserControl
             LyricsBackdropFill, LyricsBlurBackdrop, LyricsMediaBackdrop, MusicVideoBackdropLayer,
             KawarpLayer, PluginLayerHost);
         HookVideoLayers();
+        HookMusicVideoChrome();
         AttachedToVisualTree += (_, _) => HookPluginLayers();
         // Plugin API 1.8: a lyrics renderer chosen in Settings draws these lines (none: untouched).
         Controls.PluginLyricLines.Attach(LyricsItemsControl, Noctis.Plugins.LyricsSurface.Page, () => DataContext as LyricsViewModel);
@@ -183,6 +184,7 @@ public partial class LyricsView : UserControl
             _hostWindow = window;
             _hostWindow.PropertyChanged += OnHostWindowPropertyChanged;
             _hostWindow.Activated += OnHostWindowActivated;
+            _hostWindow.Deactivated += OnChromeWindowDeactivated;
         }
 
         if (DataContext is LyricsViewModel vm)
@@ -209,6 +211,7 @@ public partial class LyricsView : UserControl
             // Start the artwork flow if the artwork background mode is active.
             UpdateFlowAnimationState(vm);
             ApplyBackdropBleed(vm);
+            SyncMusicVideoChrome();
         }
         _backdropBleed.Attach();
     }
@@ -244,6 +247,7 @@ public partial class LyricsView : UserControl
         {
             _hostWindow.PropertyChanged -= OnHostWindowPropertyChanged;
             _hostWindow.Activated -= OnHostWindowActivated;
+            _hostWindow.Deactivated -= OnChromeWindowDeactivated;
             _hostWindow = null;
         }
 
@@ -260,6 +264,7 @@ public partial class LyricsView : UserControl
         // tear down with the page: none of them may wake the flow while it is away.
         _pageAttached = false;
         ResetVideoCover();
+        ResetMusicVideoChrome();
         _flow.Enabled = false;
         _backdropBleed.Detach();
 
@@ -1027,6 +1032,8 @@ public partial class LyricsView : UserControl
 
     private void OnPlayerPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(PlayerViewModel.HasMusicVideo))
+            SyncMusicVideoChrome();
         if (e.PropertyName is nameof(PlayerViewModel.LyricsFlowingLightEnabled)
                 or nameof(PlayerViewModel.LyricsFlowingStyle)
                 or nameof(PlayerViewModel.LyricsDriftMovement)
