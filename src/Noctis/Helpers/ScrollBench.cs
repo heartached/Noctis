@@ -186,6 +186,15 @@ internal static class ScrollBench
                         vm?.OpenArtistByName(arg);
                         await Task.Delay(1500);
                         break;
+                    case "album":
+                    {
+                        // album:NAME opens that album's page (the biggest album, next to a playlist of as many rows).
+                        if (vm is not null && vm.IsSettingsModalOpen) vm.CloseSettingsCommand.Execute(null);
+                        var lib = App.Services?.GetService(typeof(Noctis.Services.ILibraryService)) as Noctis.Services.ILibraryService;
+                        if (lib?.Albums.FirstOrDefault(a => a.Name == arg) is { } album) vm?.OpenAlbumDetail(album);
+                        await Task.Delay(1500);
+                        break;
+                    }
                     case "hero":
                         output.WriteLine(await HeroRunAsync(window, arg));
                         break;

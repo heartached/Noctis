@@ -66,7 +66,12 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         }
 
         DataContextChanged += OnDataContextChanged;
+        SizeChanged += (_, e) => RailHost.IsVisible = e.NewSize.Width >= NarrowPageWidth;
     }
+
+    /// <summary>Below this page width the right rail folds away and the list takes the room
+    /// (12-01: at Interface Size 200 % the 292 px rail left the titles a few letters).</summary>
+    internal const double NarrowPageWidth = 960;
 
     private void WireTrackItem(ListBoxItem item)
     {
@@ -208,7 +213,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     }
 
     /// <summary>Shows "ALBUM · N TRACKS" above the first row of each consecutive
-    /// same-album run, mirroring the approved mockup. Hidden while a filter is
+    /// same-album run of two or more songs, mirroring the approved mockup. Hidden while a filter is
     /// active (the filtered list no longer reflects real runs).</summary>
     /// <returns>false when the row's template has not been realized yet, so the caller
     /// can retry rather than leave the header unstamped.</returns>
@@ -219,7 +224,17 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             .FirstOrDefault(p => p.Classes.Contains("album-run-header"));
         if (header == null) return false;
 
+        // A run of one song gets no header (12-01): its album is in the row's Album column, and
+        // a playlist of mixed songs read "ALBUM · 1 TRACK" above every row.
+        var runLength = 1;
+        if (isRunStart && !string.IsNullOrEmpty(album))
+            while (index + runLength < vm.Tracks.Count
+                   && string.Equals(vm.Tracks[index + runLength].Album, album,
+                       StringComparison.OrdinalIgnoreCase))
+                runLength++;
+
         var show = isRunStart
+                   && runLength > 1
                    && !string.IsNullOrEmpty(album)
                    && string.IsNullOrWhiteSpace(vm.SearchText)
                    && AlbumHeadersEnabled;
@@ -228,12 +243,6 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
 
         // Tighter gap for the very first header; breathing room between runs.
         header.Margin = index == 0 ? new Thickness(8, 4, 8, 6) : new Thickness(8, 18, 8, 6);
-
-        var runLength = 1;
-        while (index + runLength < vm.Tracks.Count
-               && string.Equals(vm.Tracks[index + runLength].Album, album,
-                   StringComparison.OrdinalIgnoreCase))
-            runLength++;
 
         var albumText = header.Children.OfType<TextBlock>()
             .FirstOrDefault(t => t.Classes.Contains("run-album"));
