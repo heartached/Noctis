@@ -128,8 +128,10 @@ public partial class PlayerViewModel
         _stream = null;
         _streamRefreshing = false;
         _streamFailures = 0;
-        IsStreamingMusicVideo = false;
+        // The stream's address goes before the flag: the other way round the stream sat in the
+        // cover slot for an instant, and that slot's decoder started on it (see ShowStream).
         if (wasStreaming && _resolvedMusicVideoPath == null) CurrentMusicVideoPath = null;
+        IsStreamingMusicVideo = false;
         OnPropertyChanged(nameof(CanPickMusicVideo));
 
         var track = CurrentTrack;
@@ -165,8 +167,11 @@ public partial class PlayerViewModel
     private void ShowStream(MusicVideoStream stream)
     {
         _stream = stream;
-        CurrentMusicVideoPath = stream.Url;
+        // Flag first, then the address: a stream plays behind the lyrics, and with the address
+        // first the placement read "cover slot" for an instant (12-01 trace: the cover slot's
+        // decoder opened the stream, probed it over the network and was shut down again).
         IsStreamingMusicVideo = true;
+        CurrentMusicVideoPath = stream.Url;
         DebugLogger.Info(DebugLogger.Category.Playback, "MusicVideo.Stream",
             $"{stream.VideoId} user={stream.IsUserChoice} expires={stream.ExpiresUtc:HH:mm}Z");
     }
@@ -227,8 +232,9 @@ public partial class PlayerViewModel
         if (stream == null || service == null || _streamRefreshing || !string.Equals(url, stream.Url, StringComparison.Ordinal))
             return;
         _streamRefreshing = true; // the expiry refresh waits while this runs
-        IsStreamingMusicVideo = false;
+        // Address first, then the flag (see ShowStream): the broken stream never lands in the cover slot.
         if (_resolvedMusicVideoPath == null) CurrentMusicVideoPath = null;
+        IsStreamingMusicVideo = false;
         var generation = _streamGeneration;
         var ct = _streamCts?.Token ?? CancellationToken.None;
         MusicVideoStreamTask = RecoverMusicVideoStreamAsync(service, stream, generation, ct);
