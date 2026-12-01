@@ -19,7 +19,8 @@ namespace Noctis.Services;
 /// figures), <c>snapgc &lt;label&gt;</c> (the same after a full blocking collection: what is
 /// really retained), <c>native &lt;label&gt;</c> (private memory split into GC, native heaps and
 /// the rest, <see cref="NativeMemorySplit"/>), <c>styles &lt;name&gt;</c> (style instances by
-/// style into styles-NAME.txt, <see cref="StyleInstanceCensus"/>). Costs one environment read when off.
+/// style into styles-NAME.txt, <see cref="StyleInstanceCensus"/>), <c>propdump &lt;name&gt;</c>
+/// (style-set values into props-NAME.txt), <c>search &lt;text&gt;</c> (the top bar search text). Costs one environment read when off.
 /// </summary>
 internal sealed class MemoryProbeDriver
 {
@@ -205,6 +206,10 @@ internal sealed class MemoryProbeDriver
                 return $"label={arg} " + NativeMemorySplit.Describe();
             case "styles":
                 return StyleInstanceCensus.Write(_window, Path.Combine(Path.GetDirectoryName(_ackPath)!, $"styles-{arg}.txt"));
+            case "search":
+                // The top bar's search text, as typed (one command per keystroke).
+                _vm.TopBar.SearchText = arg;
+                return arg;
             case "propdump":
                 return StyledValueDump.Write(_window, Path.Combine(Path.GetDirectoryName(_ackPath)!, $"props-{arg}.txt"));
             case "snapgc":
