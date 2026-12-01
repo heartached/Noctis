@@ -36,6 +36,12 @@ public partial class PlayerViewModel
             if (_musicVideoStreams != null) _musicVideoStreams.ChoiceChanged -= OnMusicVideoChoiceChanged;
             _musicVideoStreams = value;
             if (value != null) value.ChoiceChanged += OnMusicVideoChoiceChanged;
+            Controls.MusicVideoTrace.Watch(this, name => name switch
+            {
+                nameof(CurrentMusicVideoPath) => Controls.MusicVideoTrace.Describe(CurrentMusicVideoPath),
+                nameof(CurrentTrack) => CurrentTrack?.Title,
+                _ => GetType().GetProperty(name)?.GetValue(this)?.ToString(),
+            });
             OnPropertyChanged(nameof(CanPickMusicVideo));
             ResolveMusicVideoStream();
         }

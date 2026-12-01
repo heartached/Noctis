@@ -212,6 +212,15 @@ public sealed class VideoBackdrop : Control
     /// <summary>Frames this instance put on screen (tests).</summary>
     internal int FramesPresented { get; private set; }
 
+    /// <summary>The frame on screen now (tests read its pixels).</summary>
+    internal WriteableBitmap? CurrentFrameForTests => _current;
+
+    /// <summary>The decoder's own clock now (tests; a native call).</summary>
+    internal long? DecoderTimeForTests => _session?.Player.Time;
+
+    /// <summary>Seeks (and restarts) issued to the decoder by the sync, app-wide (tests).</summary>
+    internal static int SyncSeeksForTests;
+
     private bool _countedActive;
 
     // ── One video at a time the user looks at (owner 11-26) ──
@@ -409,6 +418,9 @@ public sealed class VideoBackdrop : Control
         !string.IsNullOrEmpty(source)
         && (source.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || source.StartsWith("http://", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The trace's name for this instance (its x:Name, else <see cref="LogName"/>).</summary>
+    private string TraceName => string.IsNullOrEmpty(Name) ? LogName : Name;
+
     private void Refresh()
     {
         var source = Source;
@@ -416,6 +428,8 @@ public sealed class VideoBackdrop : Control
         var active = IsActive && !string.IsNullOrEmpty(source) && (remote || File.Exists(source))
                      && this.IsAttachedToVisualTree() && !IsKnownSlow(source);
         Teardown();
+        if (MusicVideoTrace.IsOn && (active || !string.IsNullOrEmpty(source)))
+            MusicVideoTrace.Write($"{TraceName} refresh active={active} src={MusicVideoTrace.Describe(source)} sync={SyncPosition != null}");
         if (!active || string.IsNullOrEmpty(source)) return;
 
         _countedActive = true;
@@ -432,6 +446,8 @@ public sealed class VideoBackdrop : Control
         var rate = Rate;
         var maxSide = MaxDecodeSide;
         var threads = DecoderThreads;
+        var traceName = TraceName;
+        var queuedAt = Environment.TickCount64;
         ThreadPool.QueueUserWorkItem(_ =>
         {
             Session session;
@@ -454,9 +470,11 @@ public sealed class VideoBackdrop : Control
                     break;
                 }
                 var (bw, bh) = FitBuffer(vw, vh, maxSide);
+                if (MusicVideoTrace.IsOn)
+                    MusicVideoTrace.Write($"{traceName} probed in {Environment.TickCount64 - queuedAt} ms: video={hasVideo} {vw}x{vh} length={probe.Duration} ms gen={generation} current={_generation}");
                 session = new Session(this, bw, bh, probe.Duration, remote, source, generation)
                 {
-                    LogName = logName, ClipSize = $"{vw}x{vh}", ClipPixels = new PixelSize(vw, vh), StopWhenSlow = stopWhenSlow,
+                    LogName = logName, TraceName = traceName, StartedAt = queuedAt, ClipSize = $"{vw}x{vh}", ClipPixels = new PixelSize(vw, vh), StopWhenSlow = stopWhenSlow,
                     MinFrameTicks = maxFps > 0 ? Stopwatch.Frequency / maxFps : 0,
                 };
             }
@@ -492,6 +510,7 @@ public sealed class VideoBackdrop : Control
             {
                 if (generation != _generation)
                 {
+                    if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{traceName} started too late (gen {generation} != {_generation}): shut down");
                     session.ShutDown(); // restarted or torn down while starting up
                     return;
                 }
@@ -577,6 +596,9 @@ public sealed class VideoBackdrop : Control
 
         public readonly int Width, Height;
         public string LogName { get; init; } = "Backdrop";
+        public string TraceName { get; init; } = "Backdrop";
+        /// <summary>When the start was queued (Environment.TickCount64), for the trace's first-frame time.</summary>
+        public long StartedAt { get; init; }
         public string ClipSize { get; init; } = "?";
         public PixelSize ClipPixels { get; init; }
         public bool StopWhenSlow { get; init; }
@@ -645,6 +667,7 @@ public sealed class VideoBackdrop : Control
                 else Interlocked.Exchange(ref _playSince, now);
                 Interlocked.Exchange(ref _slowReset, 1); // the slow check starts over
             }
+            if (MusicVideoTrace.IsOn && wasPaused != paused) MusicVideoTrace.Write($"{TraceName} paused={paused}");
             ThreadPool.QueueUserWorkItem(_ => { try { Player.SetPause(paused); } catch { } });
         }
 
@@ -692,7 +715,11 @@ public sealed class VideoBackdrop : Control
                 {
                     var length = Player.Length;
                     if (length > 0) _lengthMs = length; // 0 once ended — keep the last known
-                    switch (PlanSync(Player.State == VLCState.Ended, Player.Time, targetMs, _lengthMs, SyncToleranceMs, force))
+                    var plan = PlanSync(Player.State == VLCState.Ended, Player.Time, targetMs, _lengthMs, SyncToleranceMs, force);
+                    if (plan != SyncAction.None) Interlocked.Increment(ref SyncSeeksForTests);
+                    if (plan != SyncAction.None && MusicVideoTrace.IsOn)
+                        MusicVideoTrace.Write($"{TraceName} seek {plan} to={targetMs} video={Player.Time} force={force}");
+                    switch (plan)
                     {
                         case SyncAction.Seek:
                             AllowPausedShow();
@@ -731,6 +758,9 @@ public sealed class VideoBackdrop : Control
                             _lengthMs, !_paused, _rate);
                         if (action == SyncAction.None) continue;
                         gate.SeekIssued(to);
+                        Interlocked.Increment(ref SyncSeeksForTests);
+                        if (MusicVideoTrace.IsOn)
+                            MusicVideoTrace.Write($"{TraceName} seek {action} to={to} target={target} video={Player.Time} jumped={jumped} lead={gate.LeadMs}");
                         AllowPausedShow();
                         _capTimer?.Change(StreamSyncGate.SeekCapMs + 50, Timeout.Infinite);
                         if (action == SyncAction.Restart)
@@ -755,17 +785,31 @@ public sealed class VideoBackdrop : Control
             if (Interlocked.CompareExchange(ref _landCheck, 1, 0) != 0) return;
             ThreadPool.QueueUserWorkItem(_ =>
             {
-                try { if (!_dead && _gate!.OnFrame(Player.Time)) KickRemoteSync(); }
+                try
+                {
+                    if (_dead) return;
+                    var time = Player.Time;
+                    var wasSeeking = _gate!.IsSeeking;
+                    var waiting = _gate.OnFrame(time);
+                    if (MusicVideoTrace.IsOn && wasSeeking && !_gate.IsSeeking)
+                        MusicVideoTrace.Write($"{TraceName} landed video={time} lead={_gate.LeadMs}");
+                    if (waiting) KickRemoteSync();
+                }
                 catch { }
                 finally { Interlocked.Exchange(ref _landCheck, 0); }
             });
         }
 
+        private int _traceBufferStep = -1;
+
         private void OnPlayerError(object? sender, EventArgs e) => Fail("error");
 
         private void OnPlayerBuffering(object? sender, MediaPlayerBufferingEventArgs e)
         {
-            if (!_dead) _gate?.NoteBuffering(e.Cache);
+            if (_dead) return;
+            _gate?.NoteBuffering(e.Cache);
+            if (MusicVideoTrace.IsOn && (e.Cache >= 100 || (int)(e.Cache / 25) != Interlocked.Exchange(ref _traceBufferStep, (int)(e.Cache / 25))))
+                MusicVideoTrace.Write($"{TraceName} buffering {e.Cache:0}%");
         }
 
         private void OnPlayerEndReached(object? sender, EventArgs e)
@@ -780,6 +824,7 @@ public sealed class VideoBackdrop : Control
             if (_dead || _gate == null || Interlocked.Exchange(ref _failed, 1) != 0) return;
             DebugLogger.Warn(DebugLogger.Category.Playback, "Backdrop.StreamFailed",
                 _gate.IsAwaitingFrame ? reason + " (no first frame)" : reason);
+            if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} FAILED {reason} awaitingFrame={_gate.IsAwaitingFrame} lastTarget={_gate.LastTargetMs}");
             Dispatcher.UIThread.Post(() =>
             {
                 if (_dead || _owner._generation != _ownerGeneration) return;
@@ -836,6 +881,10 @@ public sealed class VideoBackdrop : Control
                         Marshal.Copy(_scratch, 0, fb.Address, _bufferBytes);
                     _owner.Present(bitmap); // first real frame reveals the clip
                     _presented++;
+                    if (MusicVideoTrace.IsOn)
+                        MusicVideoTrace.Write(_presented == 1
+                            ? $"{TraceName} FIRST frame {Environment.TickCount64 - StartedAt} ms after start"
+                            : $"{TraceName} F {_presented}");
                     _uiTicks += Stopwatch.GetTimestamp() - started;
                 }
                 finally { _framePending = false; }
@@ -869,6 +918,7 @@ public sealed class VideoBackdrop : Control
             if (_dead) return;
             _dead = true;
             DebugLogger.Info(DebugLogger.Category.Playback, LogName + ".Stop", Stats());
+            if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} stop {Stats()} decoded={Interlocked.Read(ref _decoded)}");
             try { _capTimer?.Dispose(); } catch { }
             ThreadPool.QueueUserWorkItem(_ =>
             {
