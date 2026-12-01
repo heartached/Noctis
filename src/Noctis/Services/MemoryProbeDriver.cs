@@ -17,7 +17,9 @@ namespace Noctis.Services;
 /// <c>prev</c>, <c>mini</c> (toggle), <c>volume &lt;0-100&gt;</c>, <c>playlist &lt;file of paths&gt;</c>, <c>stop</c>,
 /// <c>set &lt;Settings property&gt; &lt;value&gt;</c>, <c>window min|restore</c>, <c>snap &lt;label&gt;</c> (memory
 /// figures), <c>snapgc &lt;label&gt;</c> (the same after a full blocking collection: what is
-/// really retained). Costs one environment read when off.
+/// really retained), <c>native &lt;label&gt;</c> (private memory split into GC, native heaps and
+/// the rest, <see cref="NativeMemorySplit"/>), <c>styles &lt;name&gt;</c> (style instances by
+/// style into styles-NAME.txt, <see cref="StyleInstanceCensus"/>). Costs one environment read when off.
 /// </summary>
 internal sealed class MemoryProbeDriver
 {
@@ -199,6 +201,12 @@ internal sealed class MemoryProbeDriver
                 return Views.SettingsView.WarmUpEnabled.ToString();
             case "snap":
                 return Snapshot(arg);
+            case "native":
+                return $"label={arg} " + NativeMemorySplit.Describe();
+            case "styles":
+                return StyleInstanceCensus.Write(_window, Path.Combine(Path.GetDirectoryName(_ackPath)!, $"styles-{arg}.txt"));
+            case "propdump":
+                return StyledValueDump.Write(_window, Path.Combine(Path.GetDirectoryName(_ackPath)!, $"props-{arg}.txt"));
             case "snapgc":
                 GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
                 GC.WaitForPendingFinalizers();
