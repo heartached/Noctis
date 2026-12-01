@@ -350,6 +350,7 @@ public partial class StatisticsViewModel
                 Rank = i + 1,
                 Name = artist?.Name ?? a.Name,
                 PlaysText = PlaysLabel(a.PlayCount),
+                Plays = a.PlayCount,
                 ImagePath = artist != null ? CachedArtistPhoto(artist, images) : null,
                 IsLinked = artist != null,
             };
@@ -369,6 +370,7 @@ public partial class StatisticsViewModel
                 Title = album?.Name ?? a.Name,
                 Subtitle = album?.Artist ?? a.Artist,
                 PlaysText = PlaysLabel(a.PlayCount),
+                Plays = a.PlayCount,
                 ArtworkPath = NonEmpty(album?.ArtworkPath),
                 Fraction = albumMax > 0 ? (double)a.PlayCount / albumMax : 0,
                 AlbumId = album?.Id ?? Guid.Empty,
@@ -387,6 +389,7 @@ public partial class StatisticsViewModel
                 Title = track?.Title ?? t.Title,
                 Subtitle = track?.Artist ?? t.Artist,
                 PlaysText = PlaysLabel(t.PlayCount),
+                Plays = t.PlayCount,
                 ArtworkPath = NonEmpty(track?.AlbumArtworkPath),
                 Fraction = trackMax > 0 ? (double)t.PlayCount / trackMax : 0,
                 AlbumId = linked ? track!.AlbumId : Guid.Empty,

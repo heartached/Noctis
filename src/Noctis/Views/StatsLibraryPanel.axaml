@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Noctis.Localization"
+             xmlns:vm="using:Noctis.ViewModels"
+             xmlns:conv="using:Noctis.Converters"
+             x:Class="Noctis.Views.StatsLibraryPanel"
+             x:DataType="vm:StatsLibrarySummary">
+
+    <!-- The Library block of Settings › Statistics and of the Statistics page (owner 11-30):
+         six figures on one three-column grid, one number size, labels in the secondary text
+         colour, and the audio quality as one bar split into Apple Music's three tiers. The
+         bar is this block's one accent. -->
+
+    <UserControl.Resources>
+        <conv:FractionOfWidthConverter x:Key="FractionOfWidth" />
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="Viewbox.stat-fit">
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="StretchDirection" Value="DownOnly" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Height" Value="32" />
+        </Style>
+        <Style Selector="TextBlock.stat-value">
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontFeatures" Value="+tnum" />
+            <Setter Property="MaxLines" Value="1" />
+        </Style>
+        <!-- Nothing counted yet: a zero doesn't weigh as much as a real figure. -->
+        <Style Selector="TextBlock.stat-value.zero">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+        <Style Selector="TextBlock.stat-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="MaxLines" Value="1" />
+        </Style>
+        <Style Selector="TextBlock.stat-label.head">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.legend-count">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFeatures" Value="+tnum" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="StackPanel.legend-item">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Spacing" Value="6" />
+            <Setter Property="Margin" Value="0,0,18,6" />
+        </Style>
+        <Style Selector="StackPanel.legend-item > TextBlock.stat-label">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Ellipse.dot">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- The three tiers: full accent, softer accent, the hairline grey. -->
+        <Style Selector="Border.tier-hires">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrush}" />
+        </Style>
+        <Style Selector="Ellipse.tier-hires">
+            <Setter Property="Fill" Value="{DynamicResource AccentColorBrush}" />
+        </Style>
+        <Style Selector="Border.tier-lossless">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrush}" />
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
+        <Style Selector="Ellipse.tier-lossless">
+            <Setter Property="Fill" Value="{DynamicResource AccentColorBrush}" />
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
+        <Style Selector="Border.tier-lossy">
+            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+        </Style>
+        <Style Selector="Ellipse.tier-lossy">
+            <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <!-- An empty library: one line, not a page of zeros. -->
+        <TextBlock Text="{loc:T Statistics.NoTracksLibrary}" FontSize="13" TextWrapping="Wrap"
+                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                   IsVisible="{Binding !HasSongs}" />
+
+        <StackPanel Spacing="22" IsVisible="{Binding HasSongs}">
+            <UniformGrid Columns="3" RowSpacing="18" ColumnSpacing="16">
+                <StackPanel Spacing="2">
+                    <Viewbox Classes="stat-fit"><TextBlock Classes="stat-value" Text="{Binding SongsText}" /></Viewbox>
+                    <TextBlock Classes="stat-label" Text="{loc:T Settings.Songs}" />
+                </StackPanel>
+                <StackPanel Spacing="2">
+                    <Viewbox Classes="stat-fit"><TextBlock Classes="stat-value" Text="{Binding AlbumsText}" /></Viewbox>
+                    <TextBlock Classes="stat-label" Text="{loc:T Settings.Albums}" />
+                </StackPanel>
+                <StackPanel Spacing="2">
+                    <Viewbox Classes="stat-fit"><TextBlock Classes="stat-value" Text="{Binding ArtistsText}" /></Viewbox>
+                    <TextBlock Classes="stat-label" Text="{loc:T Settings.Artists}" />
+                </StackPanel>
+                <StackPanel Spacing="2">
+                    <Viewbox Classes="stat-fit"><TextBlock Classes="stat-value" Classes.zero="{Binding IsPlaylistsZero}" Text="{Binding PlaylistsText}" /></Viewbox>
+                    <TextBlock Classes="stat-label" Text="{loc:T Nav.Playlists}" />
+                </StackPanel>
+                <StackPanel Spacing="2">
+                    <Viewbox Classes="stat-fit"><TextBlock Classes="stat-value" Text="{Binding DurationText}" /></Viewbox>
+                    <TextBlock Classes="stat-label" Text="{loc:T Settings.TotalDuration}" />
+                </StackPanel>
+                <StackPanel Spacing="2">
+                    <Viewbox Classes="stat-fit"><TextBlock Classes="stat-value" Text="{Binding AvgLengthText}" /></Viewbox>
+                    <TextBlock Classes="stat-label" Text="{loc:T Settings.AvgTrackLength}" />
+                </StackPanel>
+            </UniformGrid>
+
+            <!-- Audio quality: one bar, three tiers that never overlap, a legend under it. -->
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Classes="stat-label head" Text="{loc:T Statistics.AudioQuality}" />
+                    <TextBlock Grid.Column="1" Classes="stat-label" Text="{Binding Quality.LosslessShareText}" />
+                </Grid>
+                <Border x:Name="QualityBar" Height="8" CornerRadius="4" ClipToBounds="True"
+                        Background="Transparent">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Classes="tier-hires" IsVisible="{Binding Quality.HasHiRes}">
+                            <Border.Width>
+                                <MultiBinding Converter="{StaticResource FractionOfWidth}">
+                                    <Binding Path="Quality.HiResFraction" />
+                                    <Binding ElementName="QualityBar" Path="Bounds.Width" />
+                                </MultiBinding>
+                            </Border.Width>
+                        </Border>
+                        <Border Classes="tier-lossless" IsVisible="{Binding Quality.HasLossless}">
+                            <Border.Width>
+                                <MultiBinding Converter="{StaticResource FractionOfWidth}">
+                                    <Binding Path="Quality.LosslessFraction" />
+                                    <Binding ElementName="QualityBar" Path="Bounds.Width" />
+                                </MultiBinding>
+                            </Border.Width>
+                        </Border>
+                        <Border Classes="tier-lossy" IsVisible="{Binding Quality.HasLossy}">
+                            <Border.Width>
+                                <MultiBinding Converter="{StaticResource FractionOfWidth}">
+                                    <Binding Path="Quality.LossyFraction" />
+                                    <Binding ElementName="QualityBar" Path="Bounds.Width" />
+                                </MultiBinding>
+                            </Border.Width>
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <WrapPanel Orientation="Horizontal" Margin="0,0,0,-6">
+                    <StackPanel Classes="legend-item" IsVisible="{Binding Quality.HasHiRes}">
+                        <Ellipse Classes="dot tier-hires" />
+                        <TextBlock Classes="stat-label" Text="{loc:T Statistics.HiResLossless}" />
+                        <TextBlock Classes="legend-count" Text="{Binding Quality.HiResText}" />
+                    </StackPanel>
+                    <StackPanel Classes="legend-item" IsVisible="{Binding Quality.HasLossless}">
+                        <Ellipse Classes="dot tier-lossless" />
+                        <TextBlock Classes="stat-label" Text="{loc:T Statistics.Lossless}" />
+                        <TextBlock Classes="legend-count" Text="{Binding Quality.LosslessText}" />
+                    </StackPanel>
+                    <StackPanel Classes="legend-item" IsVisible="{Binding Quality.HasLossy}">
+                        <Ellipse Classes="dot tier-lossy" />
+                        <TextBlock Classes="stat-label" Text="{loc:T Settings.Lossy}" />
+                        <TextBlock Classes="legend-count" Text="{Binding Quality.LossyText}" />
+                    </StackPanel>
+                </WrapPanel>
+            </StackPanel>
+        </StackPanel>
+    </Panel>
+</UserControl>

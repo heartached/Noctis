@@ -3305,8 +3305,14 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _avgTrackLength = "0:00";
     [ObservableProperty] private int _likedTracks;
 
-    public BulkObservableCollection<StatItem> TopArtists { get; } = new();
-    public BulkObservableCollection<StatItem> TopAlbums { get; } = new();
+    /// <summary>Any play in the log: without one the Listening card and top lists show a note.</summary>
+    [ObservableProperty] private bool _hasPlays;
+
+    /// <summary>The Library block, the same one the Statistics page shows.</summary>
+    [ObservableProperty] private StatsLibrarySummary _librarySummary = StatsLibrarySummary.Empty;
+
+    public BulkObservableCollection<StatsArtistTile> TopArtists { get; } = new();
+    public BulkObservableCollection<StatsRankRow> TopAlbums { get; } = new();
 
     // ── Audio quality ──
 
@@ -8436,10 +8442,12 @@ public partial class SettingsViewModel : ViewModelBase
         // scans and watcher batches, so the background pass must not enumerate them live.
         var tracks = _library.Tracks.ToArray();
         var albums = _library.Albums.ToArray();
-        var artistCount = _library.Artists.Count;
+        var artists = _library.Artists.ToArray();
         var events = _playHistory.Events; // already an immutable published snapshot
+        // Portraits the Artists page already cached (never a download), like the Statistics page.
+        var images = App.Services?.GetService<ArtistImageService>();
 
-        var stats = await Task.Run(() => ComputeLibraryStats(tracks, albums, artistCount, events))
+        var stats = await Task.Run(() => ComputeLibraryStats(tracks, albums, artists, events, images))
             .ConfigureAwait(false);
 
         await Dispatcher.UIThread.InvokeAsync(() => ApplyLibraryStats(stats));
@@ -8450,14 +8458,20 @@ public partial class SettingsViewModel : ViewModelBase
         int TotalSongs, int TotalArtists, int TotalAlbums,
         string TotalFileSize, string TotalListeningTime, string TotalPlays,
         string TimeListened, string AvgTrackLength, int LikedTracks,
-        int LosslessCount, int LossyCount, int HiResCount,
-        List<StatItem> TopArtists, List<StatItem> TopAlbums);
+        int LosslessCount, int LossyCount, int HiResCount, int Plays,
+        StatsLibrarySummary Library,
+        List<StatsArtistTile> TopArtists, List<StatsRankRow> TopAlbums);
+
+    /// <summary>The tab's top lists are the page's first five, built the same way (with covers
+    /// and portraits).</summary>
+    internal const int TopPlayedCount = 5;
 
     private static LibraryStatsResult ComputeLibraryStats(
         IReadOnlyList<Track> tracks,
         IReadOnlyList<Album> albums,
-        int artistCount,
-        IReadOnlyList<PlayHistoryEvent> events)
+        IReadOnlyList<Artist> artists,
+        IReadOnlyList<PlayHistoryEvent> events,
+        ArtistImageService? images)
     {
         // Single pass over Tracks: Sum(FileSize) + Sum(Duration) + Count(IsLossless)
         // + Count(IsHiResLossless) all in one iteration. Previously 4 LINQ passes
@@ -8475,6 +8489,8 @@ public partial class SettingsViewModel : ViewModelBase
             if (t.IsHiResLossless) hiResCount++;
             if (t.IsFavorite) likedCount++;
         }
+        var library = StatsLibrarySummary.From(tracks.Count, albums.Count, artists.Count,
+            totalDurationTicks, losslessCount, hiResCount, likedCount);
 
         // Plays, time listened and the top lists come from the same all-time report as the
         // Statistics page and the Wrap (the play log, each play placed on its library track,
@@ -8482,28 +8498,36 @@ public partial class SettingsViewModel : ViewModelBase
         // which a re-added library resets: this tab said 60 plays while the page and the Wrap
         // counted 2,081 on the owner's dev profile (10-09).
         var report = ListeningReportBuilder.Build(events, new PlayEventResolver(tracks), ListeningPeriod.AllTime);
-        var (topArtists, topAlbums) = TopPlayed(report);
+        var albumsById = new Dictionary<Guid, Album>(albums.Count);
+        foreach (var a in albums) albumsById[a.Id] = a;
+        var top = new ListeningReport
+        {
+            TopArtists = report.TopArtists.Take(TopPlayedCount).ToList(),
+            TopAlbums = report.TopAlbums.Take(TopPlayedCount).ToList(),
+        };
 
         return new LibraryStatsResult(
             TotalSongs: tracks.Count,
-            TotalArtists: artistCount,
+            TotalArtists: artists.Count,
             TotalAlbums: albums.Count,
             TotalFileSize: FormatLibrarySize(totalBytes),
             // The Statistics page's formatters, so both show a figure the same way: this tab said
             // "3.4K" and "6d 8h 50m" where the page (All Time) said "3,412" and "152h 50m" (11-30).
-            TotalListeningTime: StatisticsViewModel.FormatDuration(TimeSpan.FromTicks(totalDurationTicks)),
+            TotalListeningTime: library.DurationText,
             TotalPlays: StatisticsViewModel.Count(report.Plays),
             TimeListened: StatisticsViewModel.FormatListening(TimeSpan.FromTicks(report.ListenedTicks)),
             // The library's average, like the Statistics page's tile of the same name. It was
             // the average logged play, where a play of a song no longer in the library counts
             // as 3.5 min (ListeningStatsCalculator), so the two tiles disagreed.
-            AvgTrackLength: tracks.Count > 0 ? StatisticsViewModel.FormatClock(TimeSpan.FromTicks(totalDurationTicks / tracks.Count)) : "0:00",
+            AvgTrackLength: library.AvgLengthText,
             LikedTracks: likedCount,
             LosslessCount: losslessCount,
             LossyCount: tracks.Count - losslessCount,
             HiResCount: hiResCount,
-            TopArtists: topArtists,
-            TopAlbums: topAlbums);
+            Plays: report.Plays,
+            Library: library,
+            TopArtists: StatisticsViewModel.ArtistTiles(top, artists, images),
+            TopAlbums: StatisticsViewModel.AlbumRows(top, albumsById));
     }
 
     private void ApplyLibraryStats(LibraryStatsResult s)
@@ -8517,6 +8541,8 @@ public partial class SettingsViewModel : ViewModelBase
         TimeListened = s.TimeListened;
         AvgTrackLength = s.AvgTrackLength;
         LikedTracks = s.LikedTracks;
+        HasPlays = s.Plays > 0;
+        LibrarySummary = s.Library with { Playlists = TotalPlaylists };
         TopArtists.ReplaceAll(s.TopArtists);
         TopAlbums.ReplaceAll(s.TopAlbums);
         LosslessCount = s.LosslessCount;
@@ -8526,28 +8552,10 @@ public partial class SettingsViewModel : ViewModelBase
         _ = RefreshRemovedTracksAsync();
     }
 
-    private static (List<StatItem> Artists, List<StatItem> Albums) TopPlayed(ListeningReport report)
-    {
-        static List<StatItem> Top(IReadOnlyList<ListeningRank> ranks)
-        {
-            var items = ranks.Take(5).Select(r => new StatItem
-            {
-                Label = r.Name,
-                SubLabel = r.Subtitle,
-                Value = r.Plays,
-                ValueLabel = StatisticsViewModel.PlaysLabel(r.Plays),
-            }).ToList();
-            ApplyRanks(items);
-            return items;
-        }
-        return (Top(report.TopArtists), Top(report.TopAlbums));
-    }
-
-    private static void ApplyRanks(List<StatItem> items)
-    {
-        for (var i = 0; i < items.Count; i++)
-            items[i].Rank = i + 1;
-    }
+    // The playlist count is read on its own (RefreshPlaylistCountAsync): it joins the summary
+    // whenever it lands, before or after the library pass.
+    partial void OnTotalPlaylistsChanged(int value) =>
+        LibrarySummary = LibrarySummary with { Playlists = value };
 
     private static string FormatLibrarySize(long bytes)
     {

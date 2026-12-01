@@ -83,6 +83,28 @@ public class SettingsStatisticsTabTests : IDisposable
         Assert.Equal(page.ListeningTimeText, vm.TimeListened);
     }
 
+    // Live dev app 11-30: the tab read "7265 Songs" and "1335 Albums" (ints bound as is) where
+    // the page read "7,265" and "1,335"; and its pills said "475 Lossless · 3 Hi-Res Lossless ·
+    // 5 Lossy" for 480 songs, Hi-Res counted inside Lossless as well. Both surfaces now show one
+    // summary: grouped digits, and three quality tiers that add up to the library.
+    [AvaloniaFact]
+    public async Task LibraryBlock_IsThePagesOwn_WithTiersThatAddUp()
+    {
+        var seed = StatisticsRevampShotsTests.Build(1_234, 40, 12, hiRes: 3, lossy: 5, liked: 2, plays: 50, days: 20, playlists: 0);
+        var vm = await Refreshed(seed.Library, seed.Events);
+        var page = new StatisticsViewModel(seed.Library, new StatisticsNumbersTests.History(seed.Events));
+        StatisticsNumbersTests.Refresh(page);
+
+        Assert.Equal("1,234", vm.LibrarySummary.SongsText);
+        Assert.Equal(page.LibrarySummary, vm.LibrarySummary);
+        var q = vm.LibrarySummary.Quality;
+        Assert.Equal((3, 1_226, 5), (q.HiRes, q.Lossless, q.Lossy));
+        Assert.Equal(1_234, q.HiRes + q.Lossless + q.Lossy);
+        Assert.Equal(1.0, q.HiResFraction + q.LosslessFraction + q.LossyFraction, 6);
+        Assert.True(q.HiResFraction >= StatsQualitySplit.MinSegment / 1.1, "a tiny tier still shows");
+        Assert.Equal("99.6% lossless", q.LosslessShareText);
+    }
+
     [AvaloniaFact]
     public async Task EmptyLibrary_ReadsZero()
     {

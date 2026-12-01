@@ -196,7 +196,9 @@ public class StatisticsRevampShotsTests
             Control root = look.Scale == 1 ? surface : new LayoutTransformControl { LayoutTransform = new ScaleTransform(look.Scale, look.Scale), Child = surface };
             var window = new Window
             {
-                Width = width * look.Scale, Height = height * look.Scale, Content = root,
+                // Interface Size is a layout transform inside a window of the same size: the
+                // content lays out in width / scale and is drawn scaled (UiScale).
+                Width = width, Height = height * Math.Max(1, look.Scale), Content = root,
                 FlowDirection = look.Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
             };
             window.Show();
@@ -238,7 +240,9 @@ public class StatisticsRevampShotsTests
     private void SettingsShot(string dir, string name, Seed seed, Look look, double width = 1060)
     {
         var root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
-        var vm = new SettingsViewModel(new PersistenceService(root), seed.Library, new StatisticsNumbersTests.History(seed.Events));
+        var persistence = new PersistenceService(root);
+        Wait(persistence.SavePlaylistsAsync(Enumerable.Range(0, seed.Playlists).Select(i => new Playlist { Name = $"Mix {i}" }).ToList()));
+        var vm = new SettingsViewModel(persistence, seed.Library, new StatisticsNumbersTests.History(seed.Events));
         Wait(vm.LoadAsync());
         Capture(dir, name, look, width, 2200,
             () => new SettingsView { DataContext = vm },
@@ -248,13 +252,19 @@ public class StatisticsRevampShotsTests
                 vm.SelectedSettingsTab = SettingsViewModel.TabStatistics;
                 Pump(300);
                 Wait(vm.RefreshLibraryStatsAsync());
-                vm.TotalPlaylists = seed.Playlists;
+                Wait(vm.RefreshPlaylistCountAsync());
             });
     }
 
     private void PageShot(string dir, string name, Seed seed, Look look, double width = 1400, double height = 1900)
     {
-        var vm = new StatisticsViewModel(seed.Library, new StatisticsNumbersTests.History(seed.Events));
+        // As in the app: the page reads the playlist count through the Settings view model
+        // (playlists.json), so seed one with the case's playlists.
+        var root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        var persistence = new PersistenceService(root);
+        Wait(persistence.SavePlaylistsAsync(Enumerable.Range(0, seed.Playlists).Select(i => new Playlist { Name = $"Mix {i}" }).ToList()));
+        var settings = new SettingsViewModel(persistence, seed.Library, new StatisticsNumbersTests.History(seed.Events));
+        var vm = new StatisticsViewModel(seed.Library, new StatisticsNumbersTests.History(seed.Events), settings: settings);
         Capture(dir, name, look, width, height,
             () => new StatisticsView { DataContext = vm },
             null,
