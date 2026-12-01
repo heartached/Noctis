@@ -49,9 +49,14 @@ public partial class LyricsView
         if (ChromeApplies) WakeChrome();
     }
 
+    /// <summary>NOCTIS_DRIVE only ("chromeleave ignore"): a window driven by posted mouse messages
+    /// gets the system's pointer-left at once (the real cursor is elsewhere), which would hide the
+    /// switch right after the move that showed it.</summary>
+    internal static bool IgnorePointerLeaveForDrive { get; set; }
+
     private void OnChromePointerExited(object? sender, PointerEventArgs e)
     {
-        if (!ChromeApplies) return;
+        if (!ChromeApplies || (IgnorePointerLeaveForDrive && sender != null)) return;
         _chrome.PointerLeft(MusicVideoChrome.IsKeyboardFocusWithin);
         ApplyChrome();
     }

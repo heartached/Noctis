@@ -225,6 +225,15 @@ internal sealed class MemoryProbeDriver
                 File.WriteAllText(file, sb.ToString());
                 return file;
             }
+            case "chromeleave":
+                // Posted mouse moves come with an immediate pointer-left from the system (the real
+                // cursor is elsewhere): "ignore" lets a script see the lyrics page's switch come back.
+                Views.LyricsView.IgnorePointerLeaveForDrive = arg == "ignore";
+                return Views.LyricsView.IgnorePointerLeaveForDrive.ToString();
+            case "chrome":
+                return (Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(_window).OfType<Views.LyricsView>().FirstOrDefault() is { } page)
+                    ? $"shown={page.IsMusicVideoChromeShown} timer={page.IsChromeTimerRunning}"
+                    : "no lyrics page";
             case "snap":
                 return Snapshot(arg);
             case "snapgc":
