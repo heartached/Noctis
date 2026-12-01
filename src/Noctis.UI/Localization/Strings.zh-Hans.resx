@@ -9649,4 +9649,9 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0} 分 {1:00} 秒</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
   <data name="Playlist.CreatedOn" xml:space="preserve"><value>创建于 {0}</value><comment>Playlist header: when the playlist was created, {0} is a month and year (July 2026)</comment></data>
   <data name="Playlist.UpdatedOn" xml:space="preserve"><value>更新于 {0}</value><comment>Playlist header: when the playlist last changed, {0} is a date (Jul 18, or Jul 2025)</comment></data>
+  <data name="LyricsVideo.InStep" xml:space="preserve"><value>与歌曲同步</value><comment>Song menu ▸ Lyrics Background Video, lyrics background picker: the song's own video follows the song (checked) or loops</comment></data>
+  <data name="LyricsVideo.InStepTip" xml:space="preserve"><value>视频跟随歌曲的位置、暂停和速度。关闭后独立循环播放。</value><comment>Tooltip of In step with the song</comment></data>
+  <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>歌词背景</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
+  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>歌词后面显示模糊封面、纯色或渐变。</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
+  <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>歌词背景设置</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
 </root>

@@ -2145,8 +2145,11 @@ public partial class PlaybackBarView : UserControl
         TrackContextMenuBuilder.BindOtherVersions(OtherVersionsMenuItem, track);
         BindChapters(vm);
 
-        LyricsBackgroundClearMenuItem.IsVisible = track != null &&
+        var hasOwnVideo = track != null &&
             LyricsBackgroundOverrides.HasOverride(LyricsBackgroundOverrides.KeyForTrack(track));
+        LyricsBackgroundClearMenuItem.IsVisible = hasOwnVideo;
+        LyricsBackgroundInStepMenuItem.IsVisible = hasOwnVideo;
+        LyricsBackgroundInStepCheck.IsVisible = hasOwnVideo && LyricsBackgroundOverrides.IsInStep(track!);
 
         OpenWithMenuItem.Header = ExternalOpenApp.MenuHeader;
         OpenWithMenuItem.IsVisible = ExternalOpenApp.IsAvailable;

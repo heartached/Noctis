@@ -269,6 +269,12 @@
                                                        Text="{Binding StatusText}"
                                                        TextTrimming="CharacterEllipsis" MaxLines="1" />
                                         </StackPanel>
+                                        <!-- Discord 11-29: a song's own video follows the song, or loops. -->
+                                        <CheckBox Classes="metadata-pill-checkbox" FontSize="11.5" Margin="0,4,0,0"
+                                                  IsVisible="{Binding CanPlayInStep}"
+                                                  IsChecked="{Binding InStep, Mode=TwoWay}"
+                                                  Content="{loc:T LyricsVideo.InStep}"
+                                                  ToolTip.Tip="{loc:T LyricsVideo.InStepTip}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <Button Classes="pill-secondary lbg-action"
