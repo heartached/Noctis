@@ -1437,6 +1437,8 @@ public class LibraryService : ILibraryService
             .Where(File.Exists)
             .Where(p => MetadataService.SupportedExtensions.Contains(Path.GetExtension(p)))
             .Where(p => !MetadataService.IsOwnTempFile(p))
+            // A song's music video clip is played with its song, not imported as one (12-01).
+            .Where(p => !MusicVideoClips.IsSongClip(p))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
