@@ -258,16 +258,14 @@ public class SettingsReleaseTests : IDisposable
         var timing = (SettingsView.ReleaseRetry, MainWindow.SettingsBuildAheadDelay);
         SettingsView.ReleaseRetry = TimeSpan.FromMilliseconds(40);
         MainWindow.SettingsBuildAheadDelay = TimeSpan.FromMilliseconds(40);
-        var locatorProp = typeof(App).GetProperty("CachedLocator")!;
-        var previousLocator = locatorProp.GetValue(null);
         var built = 0;
         try
         {
-            locatorProp.SetValue(null, new Noctis.Controls.CachedViewLocator(new Dictionary<Type, Func<Control>>
+            using var boot = ArtistAboutSheetTests.Start();
+            boot.Window.SettingsLocatorForTests = new Noctis.Controls.CachedViewLocator(new Dictionary<Type, Func<Control>>
             {
                 [typeof(SettingsViewModel)] = () => { built++; return new SettingsView(); },
-            }));
-            using var boot = ArtistAboutSheetTests.Start();
+            });
             var quiet = false;
             boot.Window.QuietStateForTests = () => new QuietMoment.State(false, quiet ? TimeSpan.FromMinutes(1) : TimeSpan.Zero,
                 false, false, false, false, false, false);
@@ -308,7 +306,6 @@ public class SettingsReleaseTests : IDisposable
         }
         finally
         {
-            locatorProp.SetValue(null, previousLocator);
             (SettingsView.ReleaseRetry, MainWindow.SettingsBuildAheadDelay) = timing;
             Noctis.Services.MemoryTrim.Quiet = quietKeep;
         }

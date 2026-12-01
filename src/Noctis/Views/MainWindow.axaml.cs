@@ -1301,7 +1301,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
         _settingsBuildAhead?.Stop(); // opened before the next view was built ahead: built now
         var settingsVm = (DataContext as MainWindowViewModel)?.Settings;
-        var view = SettingsViewForSheet(settingsVm is null ? null : App.CachedLocator?.Build(settingsVm));
+        var view = SettingsViewForSheet(settingsVm is null ? null : SettingsLocator?.Build(settingsVm));
         WireSettingsView(view);
         host.Content = view;
     }
@@ -1326,7 +1326,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         host.Content = null;
         DebugLog.Write("Settings",
             $"view let go in {System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} ms");
-        if ((DataContext as MainWindowViewModel)?.Settings is { } settingsVm && App.CachedLocator is { } locator)
+        if ((DataContext as MainWindowViewModel)?.Settings is { } settingsVm && SettingsLocator is { } locator)
         {
             locator.Forget(settingsVm.GetType());
             ScheduleSettingsBuildAhead(host, locator, settingsVm);
@@ -1341,6 +1341,11 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     private void OnSettingsViewReleaseRequested(object? sender, EventArgs e) => ReleaseSettingsView();
 
     private Avalonia.Threading.DispatcherTimer? _settingsBuildAhead;
+
+    /// <summary>The view locator that holds the sheet's Settings view (the app's; tests give their own).</summary>
+    private Controls.CachedViewLocator? SettingsLocator => SettingsLocatorForTests ?? App.CachedLocator;
+
+    internal Controls.CachedViewLocator? SettingsLocatorForTests { get; set; }
 
     /// <summary>How soon after the release the next view is first tried (then every
     /// <see cref="SettingsView.ReleaseRetry"/>). Internal for tests.</summary>
