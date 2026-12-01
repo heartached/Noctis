@@ -171,8 +171,9 @@ public class MusicVideoQualityAndRelayTests
         Assert.Equal("chromium:" + folder, args[i + 1]);
         Assert.Equal("https://www.youtube.com/watch?v=dQw4w9WgXcQ", args[^1]);
         Assert.Equal("Chromium", YtDlpParsing.CookieBrowserName(spec));
-        // A name yt-dlp does not know is still refused, folder or not.
-        Assert.Null(YtDlpParsing.NormalizeCookieBrowser("helium:" + folder));
+        // A name Settings does not list is still refused, folder or not (Helium is listed since
+        // 12-01: MusicVideoSignInHeliumAndWrapTests).
+        Assert.Null(YtDlpParsing.NormalizeCookieBrowser("netscape:" + folder));
     }
 
     [Fact]
