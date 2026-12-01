@@ -252,7 +252,16 @@ public sealed class VideoBackdrop : Control
             b.ApplyHold();
         }
         if (!on) backdrop.IsYielding = false;
+        RegistrationChanged?.Invoke();
     }
+
+    /// <summary>A backdrop started or stopped wanting a player (UI thread): the artist hero
+    /// follows whether it is outranked (<see cref="IsOutranked"/>) even while it has no player.</summary>
+    internal static event Action? RegistrationChanged;
+
+    /// <summary>A backdrop of a higher <see cref="Priority"/> than <paramref name="priority"/> wants a
+    /// player now: one of that priority would yield (or, without a player, would at once).</summary>
+    internal static bool IsOutranked(int priority) => Registered.Any(b => b.Priority > priority);
 
     private void ApplyHold() => _session?.SetPaused(IsHeld);
 

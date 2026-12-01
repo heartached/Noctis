@@ -105,6 +105,10 @@ public partial class ArtistDetailView : UserControl
         var covered = _trackedVm?.IsCovered == true;
         var held = !(_heroWindowActive && heroOnScreen && !covered);
         HeroVideo.IsPaused = held;
+        // Yielding to another video backdrop (the lyrics page's over this one) holds it as well:
+        // VideoBackdrop does that hold itself, and the page parks it all the same. Asked of the
+        // list, not of the hero, which has no player (and so no rank) while it is parked.
+        held |= VideoBackdrop.IsOutranked(HeroVideo.Priority);
         // Held long enough, the page lets the player (and its decoder's memory) go.
         if (held != _heroHeldReported)
         {
@@ -114,6 +118,8 @@ public partial class ArtistDetailView : UserControl
     }
 
     private bool _heroHeldReported;
+
+    private void OnBackdropsChanged() => Dispatcher.UIThread.Post(UpdateHeroVideoPause);
 
     /// <summary>
     /// Just before a held video's player goes (ArtistDetailViewModel.IsArtistVideoParked): its
@@ -262,6 +268,7 @@ public partial class ArtistDetailView : UserControl
     private void HookHeroWindow()
     {
         UnhookHeroWindow();
+        VideoBackdrop.RegistrationChanged += OnBackdropsChanged;
         _heroWindow = TopLevel.GetTopLevel(this) as WindowBase;
         if (_heroWindow != null)
         {
@@ -274,6 +281,7 @@ public partial class ArtistDetailView : UserControl
 
     private void UnhookHeroWindow()
     {
+        VideoBackdrop.RegistrationChanged -= OnBackdropsChanged;
         if (_heroWindow == null) return;
         _heroWindow.Activated -= OnHeroWindowActivated;
         _heroWindow.Deactivated -= OnHeroWindowDeactivated;

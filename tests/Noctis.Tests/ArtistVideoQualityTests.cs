@@ -512,6 +512,73 @@ public class ArtistVideoQualityTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// The hero yields its player to any other video backdrop (the lyrics page's video over the
+    /// artist page): that hold went through VideoBackdrop's own priority list, which the page never
+    /// saw, so a 2160p decoder (~1 GB) stayed for as long as the lyrics page was open. The About
+    /// pop-up covers the page like Settings and parks it too.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task AHeroYieldingToALyricsVideo_OrUnderTheAboutPopUp_IsParkedToo_AndComesBack()
+    {
+        var was = ArtistDetailViewModel.ArtistVideoParkDelay;
+        ArtistDetailViewModel.ArtistVideoParkDelay = TimeSpan.FromMilliseconds(100);
+        var clip = Path.Combine(_dir, "lyrics-video.mp4");
+        Directory.CreateDirectory(_dir);
+        File.WriteAllBytes(clip, new byte[10]);
+        try
+        {
+            EnsureAppStyles();
+            var (page, _, _) = await OpenAsync(ArtistVideoQualities.P2160);
+            var view = new ArtistDetailView { DataContext = page };
+            var win = new Window { Width = 1280, Height = 500, Content = view };
+            win.Show();
+            Dispatcher.UIThread.RunJobs();
+            view.OnHeroWindowActiveChanged(true);
+            page.StartArtistVideo();
+            await page.ArtistVideoTask;
+            Dispatcher.UIThread.RunJobs();
+            var video = view.FindControl<VideoBackdrop>("HeroVideo")!;
+            var still = view.FindControl<Image>("HeroVideoStill")!;
+            video.PresentForTests(ArtistVideoPerfProbeTests.Frames(64, 36)[0]);
+            await Settle(300);
+
+            // The lyrics page's video starts: the hero yields, and after the delay is parked.
+            var lyrics = new VideoBackdrop { LogName = "Backdrop" };
+            var lyricsWin = new Window { Width = 320, Height = 180, Content = lyrics };
+            lyricsWin.Show();
+            lyrics.Source = clip;
+            await Settle(400);
+            Assert.True(video.IsYielding || page.IsArtistVideoParked);
+            Assert.True(page.IsArtistVideoParked);
+            Assert.False(video.IsActive);
+            Assert.NotNull(still.Source);
+            await Settle(400); // parked stays parked while the lyrics video plays (no restart loop)
+            Assert.True(page.IsArtistVideoParked);
+
+            // The lyrics page closes: the hero plays again.
+            lyricsWin.Close();
+            await Settle(200);
+            Assert.False(page.IsArtistVideoParked);
+            Assert.True(video.IsActive);
+
+            // The About pop-up covers the page as Settings does.
+            video.PresentForTests(ArtistVideoPerfProbeTests.Frames(64, 36)[1]);
+            await Settle(300);
+            page.IsCovered = true;
+            await Settle(400);
+            Assert.True(page.IsArtistVideoParked);
+            page.IsCovered = false;
+            await Settle(100);
+            Assert.False(page.IsArtistVideoParked);
+            win.Close();
+        }
+        finally
+        {
+            ArtistDetailViewModel.ArtistVideoParkDelay = was;
+        }
+    }
+
     // ── Leftover downloads ──
 
     /// <summary>A download cut off by a crash or a killed app left its ".part" behind: never
