@@ -7,7 +7,8 @@
 // ItemContainerGenerator has no virtual members, so no override keeps the row in the tree.
 // Deltas from upstream, each marked "// NOCTIS:" below:
 //   1. Recycled containers are parked in the tree (Park), re-bound (Rebind) with style
-//      transitions off for the re-bind (QuietTransitions / RestoreTransitions).
+//      transitions off for the re-bind (QuietTransitions / RestoreTransitions) and measured whole
+//      (InvalidateRowMeasure).
 //   2. IScrollSnapPointsInfo (snap-point properties, events, GetIrregular/RegularSnapPoints and
 //      the per-arrange SnapPointsChanged raise) is left out: no Noctis list snaps.
 //   3. Avalonia-internal helpers replaced: MathUtilities (nested copy), GetLayoutRoot ->
@@ -1087,6 +1088,7 @@ namespace Noctis.Controls
                     recycled.SetCurrentValue(Visual.IsVisibleProperty, true);
                     generator.PrepareItemContainer(recycled, item, index);
                     generator.ItemContainerPrepared(recycled, item, index);
+                    InvalidateRowMeasure(recycled);
                 }
                 finally
                 {
@@ -1224,6 +1226,24 @@ namespace Noctis.Controls
 
             foreach (var child in visual.GetVisualChildren())
                 QuietTransitions(child);
+        }
+
+        // NOCTIS: delta 1
+        /// <summary>
+        /// A parked row keeps the measure of its last item on itself and on its template (border,
+        /// presenter, the item template's panels): Avalonia only marks the control whose property
+        /// changed, and the panel measures the row right away, so it read back the last item's
+        /// height. With rows of different heights (the playlist's album-run header) the next pass
+        /// found the real height, re-estimated where the realized rows start, recycled them all
+        /// and did it again: 17-80 fps, frames of 0.25-1.2 s and "Infinite layout loop detected"
+        /// on a playlist of album runs (12-01). A row built fresh is measured whole; so is a reused one.
+        /// </summary>
+        private static void InvalidateRowMeasure(Control row)
+        {
+            row.InvalidateMeasure();
+            foreach (var visual in row.GetVisualDescendants())
+                if (visual is Layoutable layoutable)
+                    layoutable.InvalidateMeasure();
         }
 
         // NOCTIS: delta 1
