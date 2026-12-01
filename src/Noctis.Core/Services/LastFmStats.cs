@@ -48,7 +48,7 @@ public sealed class LastFmStatsCache
 public static class LastFmStatsClient
 {
     /// <summary>Rows per list, the same as the page's own (ListeningReportBuilder.TopArtistCount / TopListCount).</summary>
-    public const int TopArtistsLimit = 6;
+    public const int TopArtistsLimit = 8;
     public const int TopListLimit = 8;
 
     /// <summary>The window user.getRecentTracks counts for a chart period; null for overall.

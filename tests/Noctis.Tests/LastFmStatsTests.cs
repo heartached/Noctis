@@ -110,7 +110,7 @@ public class LastFmStatsTests : IDisposable
         Assert.Equal(6, handler.Requests.Count);
         Assert.All(handler.Requests, u => Assert.DoesNotContain("sk=", u.Query));
         Assert.All(handler.Requests.Where(u => u.Query.Contains("gettop")), u => Assert.Contains("period=7day", u.Query));
-        Assert.Contains(handler.Requests, u => u.Query.Contains("method=user.gettopartists") && u.Query.Contains("limit=6"));
+        Assert.Contains(handler.Requests, u => u.Query.Contains("method=user.gettopartists") && u.Query.Contains("limit=8"));
         Assert.Contains(handler.Requests, u => u.Query.Contains("method=user.gettopalbums") && u.Query.Contains("limit=8"));
 
         var to = Now.ToUnixTimeSeconds();

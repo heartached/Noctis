@@ -279,7 +279,9 @@ public sealed class ListeningReport
 /// <summary>Builds a <see cref="ListeningReport"/>. Pure: events, library and clock in.</summary>
 public static class ListeningReportBuilder
 {
-    public const int TopArtistCount = 6;
+    // As many artists as albums and songs: the page shows the three lists side by side, and
+    // with 6 the Top Artists card ended two rows short of its neighbours (11-30).
+    public const int TopArtistCount = 8;
     public const int TopListCount = 8;
     public const int MostSkippedCount = 5;
 
