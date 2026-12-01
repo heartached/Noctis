@@ -284,7 +284,12 @@ public sealed class LyricsBulkService : ILyricsBulkService
                 var keptRank = kept is null ? 0 : KeptRank(kept, found, preferred);
                 if (best is null || kept is null)
                 {
-                    if (have == 0 && !complete) return ("sources busy", true);
+                    if (have == 0 && !complete)
+                    {
+                        // GitHub #283: a background run asks no second time; it waits longer each day it fails.
+                        if (options.Background && !options.RetryBusy) ledger.RecordIncomplete(track.Id, have);
+                        return ("sources busy", true);
+                    }
                     if (have == 0) Interlocked.Increment(ref notFound); else Interlocked.Increment(ref skipped);
                     outcome = have == 0 ? "not found" : "nothing better";
                     if (have == 1) plainLeft.Add(track);
@@ -319,12 +324,16 @@ public sealed class LyricsBulkService : ILyricsBulkService
                 // Only a complete answer (no source busy or down) counts as looked up. A review
                 // run saved nothing: its songs are looked up again unless their finds get saved.
                 if (complete && !options.ReviewOnly) ledger.Record(track.Id, Math.Max(have, keptRank));
+                // GitHub #283: cut off by a busy or broken source. Not recorded, a background run asked
+                // about it again every day for as long as that source kept failing.
+                else if (!complete && options.Background && !options.ReviewOnly) ledger.RecordIncomplete(track.Id, Math.Max(have, keptRank));
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
                 Interlocked.Increment(ref failed);
                 outcome = "failed";
+                if (options.Background && !options.ReviewOnly) ledger.RecordIncomplete(track.Id, have);
                 DebugLogger.Warn(DebugLogger.Category.Lyrics, "Bulk.FetchFailed", $"{track.Title}: {ex.Message}");
             }
             return (outcome, false);
@@ -477,6 +486,27 @@ public sealed class LyricsBulkService : ILyricsBulkService
     /// <summary>The song's rank from its library row alone (no file read).</summary>
     private static int RowRank(Track track) => Rank(LyricsFormatDetector.Detect(track.Lyrics, track.SyncedLyrics));
 
+    /// <summary>
+    /// GitHub #283: <see cref="RowRank"/> for a whole-library pass: one listing of the lyrics store, then a
+    /// read only for the songs that have stored lyrics, outside the store's small cache (the songs the
+    /// lyrics page works with stay in it). The sweep used to probe the store two or three times per song.
+    /// </summary>
+    private static Func<Track, int> RowRanker(IReadOnlyList<Track> tracks)
+    {
+        IReadOnlySet<Guid>? stored = null;
+        foreach (var t in tracks)
+        {
+            if (t.AttachedLyricsStore is not { } store) continue;
+            stored = store.StoredIds();
+            break;
+        }
+        return t =>
+        {
+            var (plain, synced) = t.ReadLyricsForSearch(stored);
+            return Rank(LyricsFormatDetector.Detect(plain, synced));
+        };
+    }
+
     public IReadOnlyList<Track> WithoutRecentLookups(IReadOnlyList<Track> tracks)
     {
         var ledger = Ledger();
@@ -485,9 +515,10 @@ public sealed class LyricsBulkService : ILyricsBulkService
         // would skip there (an entry counts when its rank is at most the song's). GitHub #283: a row
         // with timed lyrics (rank 2+, also timed text in the plain field) is skipped by a default run,
         // and so is a song a run last found with timed lyrics of its own (a sidecar).
+        var rowRank = RowRanker(tracks);
         return tracks.Where(t =>
         {
-            var row = RowRank(t);
+            var row = rowRank(t);
             return row < 2 && !ledger.CheckedRecently(t.Id, row) && !ledger.HadTimedLyrics(t.Id);
         }).ToList();
     }

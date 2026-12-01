@@ -401,4 +401,43 @@ public class LyricsAutoFindCostTests : IDisposable
         Assert.Equal("kept words", again["untouched"].Lyrics);
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
     }
+
+    [Fact]
+    public async Task ASongABrokenSourceCutOff_WaitsLongerEachTime_AndTheMonthOnceASourceAnswers()
+    {
+        // Used to be asked again by every daily sweep for as long as the source kept failing.
+        Song("cut");
+        var failing = true;
+        var asked = 0;
+        var bulk = Bulk(() =>
+        {
+            Interlocked.Increment(ref asked);
+            if (failing) throw new HttpRequestException("down");
+            return null;
+        });
+        using var auto = Auto(bulk);
+        var start = _clock;
+        async Task<int> SweepAt(double days)
+        {
+            _clock = start + TimeSpan.FromDays(days);
+            var before = asked;
+            await auto.SweepAsync();
+            return asked - before;
+        }
+
+        Assert.Equal(1, await SweepAt(0));
+        Assert.Equal(0, await SweepAt(0.5));
+        Assert.Equal(1, await SweepAt(1));     // 1 day after the first
+        Assert.Equal(0, await SweepAt(3));
+        Assert.Equal(1, await SweepAt(4.1));   // 3 days after the second
+        Assert.Equal(0, await SweepAt(10));
+        Assert.Equal(1, await SweepAt(11.2));  // 7 days after the third
+        Assert.Equal(0, await SweepAt(30));    // then the month
+        failing = false;
+        Assert.Equal(1, await SweepAt(41.3));
+        // A complete answer: nothing found, the normal month from now on.
+        Assert.Equal(0, await SweepAt(42.4));
+        Assert.Equal(0, await SweepAt(70));
+        Assert.Equal(1, await SweepAt(71.4));
+    }
 }

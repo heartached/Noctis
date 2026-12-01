@@ -173,7 +173,9 @@ public sealed class LyricsAutoFindService : IDisposable
         IReadOnlyList<Track> tracks;
         try
         {
-            var candidates = _library.Tracks.Where(t => IsCandidate(t) && string.IsNullOrWhiteSpace(t.SyncedLyrics)).ToList();
+            // GitHub #283: no lyrics read here: the bulk service ranks each song once (songs whose row has
+            // synced lyrics are left out there). Reading SyncedLyrics here probed the store for every song.
+            var candidates = _library.Tracks.Where(IsCandidate).ToList();
             // Only songs never looked up or due again: the rest would end "checked before" after a
             // read of their lyrics files, every day, for nothing.
             tracks = _bulk.WithoutRecentLookups(candidates);
@@ -185,7 +187,7 @@ public sealed class LyricsAutoFindService : IDisposable
             if (_disposed) return Task.CompletedTask;
             foreach (var t in tracks)
             {
-                if (!IsCandidate(t) || !string.IsNullOrWhiteSpace(t.SyncedLyrics) || !_pendingIds.Add(t.Id)) continue;
+                if (!_pendingIds.Add(t.Id)) continue;
                 _pending.Add(t);
                 _sweepIds.Add(t.Id);
                 added++;

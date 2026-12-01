@@ -141,7 +141,19 @@ public sealed class BulkRunLedger
         /// <summary>The run passed the song for <see cref="Had"/> without asking a source: not a lookup.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool NotLookedUp { get; init; }
+
+        /// <summary>GitHub #283: lookups in a row cut off by a busy or broken source (0 = a complete answer).
+        /// Such an entry counts for <see cref="IncompleteWaits"/>[Tries - 1] only.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int Tries { get; init; }
     }
+
+    /// <summary>GitHub #283: how long a song whose lookup was cut off waits before it is asked again, by the
+    /// number of such lookups in a row; after the last, the full <see cref="EntryLifetime"/>.</summary>
+    public static readonly TimeSpan[] IncompleteWaits = { TimeSpan.FromDays(1), TimeSpan.FromDays(3), TimeSpan.FromDays(7) };
+
+    private TimeSpan LifetimeOf(Entry e) =>
+        e.Tries <= 0 ? EntryLifetime : e.Tries <= IncompleteWaits.Length ? IncompleteWaits[e.Tries - 1] : EntryLifetime;
 
     /// <summary>One line of the journal: an entry recorded since the ledger file was last written whole.</summary>
     private sealed record JournalLine(Guid Id, Entry Entry);
@@ -295,7 +307,21 @@ public sealed class BulkRunLedger
     {
         lock (_gate)
             return _entries.TryGetValue(id, out var e) && !e.NotLookedUp && e.Generation >= Generation
-                   && _now() - e.CheckedUtc < EntryLifetime && e.Rank <= currentRank;
+                   && _now() - e.CheckedUtc < LifetimeOf(e) && e.Rank <= currentRank;
+    }
+
+    /// <summary>
+    /// GitHub #283: a background lookup of <paramref name="id"/> was cut off (a source busy, down or timing
+    /// out), with <paramref name="rank"/> the best the song has. It is asked again after 1, 3, then 7 days,
+    /// then monthly; the next complete answer (<see cref="Record"/>) starts the count again.
+    /// </summary>
+    public void RecordIncomplete(Guid id, int rank)
+    {
+        lock (_gate)
+        {
+            var tries = _entries.TryGetValue(id, out var e) && e.Tries > 0 && !e.NotLookedUp ? e.Tries + 1 : 1;
+            Set(id, new Entry(_now(), rank, Generation) { Tries = tries });
+        }
     }
 
     public void Record(Guid id, int rank)
