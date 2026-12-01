@@ -9594,6 +9594,15 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Settings.MusicVideoBrowserSignIn" xml:space="preserve"><value>브라우저의 YouTube 로그인 사용</value><comment>Settings ▸ Lyrics ▸ Music videos toggle</comment></data>
   <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>YouTube의 "봇이 아님을 확인" 절차를 해결합니다. 브라우저의 YouTube 쿠키는 YouTube에만 사용됩니다. Windows에서는 Firefox가 가장 잘 됩니다. Chrome, Edge, Brave 등 Chromium 브라우저는 완전히 닫혀 있어야 하고, Chrome의 로그인 정보는 아예 읽지 못하는 경우가 많습니다.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>브라우저</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
+  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>이 동영상 저장</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
+  <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>이 동영상을 컴퓨터에 저장하고 스트리밍 없이 노래와 맞춰 그곳에서 재생합니다.</value><comment>Tooltip of Save this video</comment></data>
+  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>저장한 동영상 삭제</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
+  <data name="MusicVideo.Saving" xml:space="preserve"><value>동영상을 저장하는 중…</value><comment>Status while the video is downloaded</comment></data>
+  <data name="MusicVideo.Saved" xml:space="preserve"><value>저장했습니다. 이제 컴퓨터에서 재생됩니다.</value><comment>Status once the video is saved</comment></data>
+  <data name="Settings.MusicVideoOnlySaved" xml:space="preserve"><value>저장한 동영상만 재생</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
+  <data name="Settings.MusicVideoOnlySavedHint" xml:space="preserve"><value>YouTube에서 아무것도 찾지 않습니다. "이 동영상 저장"으로 저장한 동영상을 노래에서 재생합니다.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoSavedNone" xml:space="preserve"><value>아직 저장한 동영상이 없습니다.</value><comment>Settings ▸ Lyrics ▸ Music videos: no saved videos yet</comment></data>
+  <data name="Settings.MusicVideoSavedCount" xml:space="preserve"><value>저장한 동영상: {0}개 ({1})</value><comment>Settings ▸ Lyrics ▸ Music videos: {0} = number of saved videos, {1} = their size ("412 MB")</comment></data>
   <data name="Settings.MusicVideoQuality" xml:space="preserve"><value>동영상 화질</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment></data>
   <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>YouTube 동영상을 스트리밍하는 최고 화질과 뮤직비디오를 표시하는 선명도입니다. 높을수록 큰 화면에서 더 선명하지만 프로세서와 메모리를 더 사용합니다.</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
   <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>Noctis가 백그라운드에 있을 때 일시정지</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>

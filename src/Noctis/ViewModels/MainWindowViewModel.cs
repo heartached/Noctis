@@ -481,6 +481,7 @@ public partial class MainWindowViewModel : ViewModelBase
         // Discord #feedback 11-25: music videos streamed from YouTube behind the lyrics.
         Player.MusicVideoStreams = App.Services?.GetService<Noctis.Services.YouTube.MusicVideoStreamService>();
         PlayerViewModel.OpenMusicVideoPicker ??= MetadataHelper.OpenMusicVideoPicker;
+        PlayerViewModel.OpenMusicVideoSave ??= t => MetadataHelper.OpenMusicVideoPicker(t, startSaving: true);
         QueueToast.Attach(Player);
         if (App.Services?.GetService<PhoneHandoffInbox>() is { } handoffInbox)
         {
@@ -504,6 +505,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Settings.SetAudioPlayer(audioPlayer);
         Settings.SetPlayer(Player);
         Settings.AttachMusicVideoStreams(Player.MusicVideoStreams);
+        Settings.AttachMusicVideoSaver(App.Services?.GetService<Noctis.Services.YouTube.MusicVideoSaver>());
         Player.SetSettingsViewModel(Settings);
         // GitHub #186: the island's quick playlist pop-up with none set leads to their pickers.
         Player.QuickPlaylistSettingsRequested += (_, _) =>

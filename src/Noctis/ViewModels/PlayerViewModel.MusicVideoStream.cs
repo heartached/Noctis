@@ -65,6 +65,25 @@ public partial class PlayerViewModel
     /// <summary>Decoder threads for the quality (frame threading holds pictures per thread).</summary>
     public int MusicVideoDecoderThreads => MusicVideoQualities.DecoderThreads(MusicVideoQuality);
 
+    /// <summary>Settings › Music videos › Only play saved videos (12-01): no stream lookups at all;
+    /// a song plays its saved video (its own clip), or none.</summary>
+    [ObservableProperty] private bool _musicVideoOnlySaved;
+
+    partial void OnMusicVideoOnlySavedChanged(bool value) => ResolveMusicVideoStream();
+
+    /// <summary>The page's "Save this video": the dialog for the current song, saving at once (set by the app).</summary>
+    public static Func<Track, Task>? OpenMusicVideoSave { get; set; }
+
+    [RelayCommand]
+    private async Task SaveMusicVideo()
+    {
+        if (CurrentTrack is { IsRemoteStream: false } track && OpenMusicVideoSave is { } open)
+        {
+            try { await open(track); }
+            catch (Exception ex) { DebugLogger.Warn(DebugLogger.Category.UI, "MusicVideo.SaveFailed", ex.Message); }
+        }
+    }
+
     /// <summary>Settings: the video holds while Noctis is not the active window (off by default).</summary>
     [ObservableProperty] private bool _musicVideoPauseInBackground;
 
@@ -172,7 +191,8 @@ public partial class PlayerViewModel
 
         var track = CurrentTrack;
         var service = _musicVideoStreams;
-        if (track == null || track.IsRemoteStream || service == null || HasLocalMusicVideo) // mvui 12-01: also the song's own video in step
+        if (track == null || track.IsRemoteStream || service == null || HasLocalMusicVideo // mvui 12-01: also the song's own video in step
+            || MusicVideoOnlySaved) // 12-01: only saved videos, no lookups at all
         {
             MusicVideoStreamTask = Task.CompletedTask;
             return;

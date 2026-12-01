@@ -40,6 +40,10 @@ public sealed class MusicVideoChoice
     /// <summary>The <see cref="MusicVideoMatcher.Version"/> an automatic match was made with (0:
     /// before 12-01). An older automatic match is searched again once; a user's choice never is.</summary>
     public int MatcherVersion { get; set; }
+
+    /// <summary>"Save this video": the saved copy of <see cref="VideoId"/> (the song's own clip
+    /// under the data folder), or null.</summary>
+    public string? SavedFile { get; set; }
 }
 
 /// <summary>
@@ -158,5 +162,6 @@ public sealed class MusicVideoChoiceStore
         VideoTitle = c.VideoTitle,
         UpdatedUtc = c.UpdatedUtc,
         MatcherVersion = c.MatcherVersion,
+        SavedFile = c.SavedFile,
     };
 }

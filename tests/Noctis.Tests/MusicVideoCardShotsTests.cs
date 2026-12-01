@@ -78,6 +78,7 @@ public class MusicVideoCardShotsTests
             vm.MusicVideoCookieBrowserName = "Chromium";
             vm.MusicVideoCookiesProfile = @"C:\Users\me\AppData\Local\imput\Helium\User Data\Default";
             vm.MusicVideoQuality = Noctis.Models.MusicVideoQualities.P1440;
+            vm.SavedMusicVideosText = SettingsViewModel.SavedVideosLine(3, 412L * 1024 * 1024);
             Pump(1500);
             var combo = view.GetVisualDescendants().OfType<ComboBox>().First(c => c.Name == "MusicVideoQualityCombo");
             var card = combo.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains("setting-card"));

@@ -78,6 +78,13 @@
                     </TextBlock>
                     <TextBlock x:Name="CurrentChoiceText" Text="{Binding CurrentText}" FontSize="12" Opacity="0.55"
                                TextTrimming="CharacterEllipsis" />
+                    <!-- 12-01: "Save this video": progress and outcome. -->
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSaveStatus}" Margin="0,2,0,0">
+                        <ProgressBar Value="{Binding SaveProgress}" Minimum="0" Maximum="1" Width="96" MinWidth="0" Height="4"
+                                     CornerRadius="2" VerticalAlignment="Center" IsVisible="{Binding IsSaving}" />
+                        <TextBlock x:Name="SaveStatusText" Classes="mv-status" Text="{Binding SaveStatus}"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="420" />
+                    </StackPanel>
                 </StackPanel>
             </Grid>
         </Border>
@@ -184,17 +191,31 @@
                 Padding="28,14"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
                 <Button Grid.Column="0" x:Name="NoVideoButton" Classes="pill-secondary"
                         Content="{loc:T MusicVideo.NoVideo}"
                         Command="{Binding NoVideoCommand}" />
-                <Button Grid.Column="2" x:Name="AutomaticButton" Classes="pill-secondary"
+                <!-- 12-01 (Duckyvictus): keep the song's video as a file, played in step offline. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="10,0,0,0">
+                    <Button x:Name="SaveVideoButton" Classes="pill-secondary"
+                            Content="{loc:T MusicVideo.SaveVideo}"
+                            ToolTip.Tip="{loc:T MusicVideo.SaveVideoTip}"
+                            Command="{Binding SaveVideoCommand}"
+                            IsVisible="{Binding CanSaveVideo}" />
+                    <Button Classes="pill-secondary" Content="{loc:T Metadata.Cancel}"
+                            Command="{Binding CancelSaveCommand}" IsVisible="{Binding IsSaving}" />
+                    <Button x:Name="RemoveSavedButton" Classes="pill-secondary"
+                            Content="{loc:T MusicVideo.RemoveSaved}"
+                            Command="{Binding RemoveSavedVideoCommand}"
+                            IsVisible="{Binding IsVideoSaved}" />
+                </StackPanel>
+                <Button Grid.Column="3" x:Name="AutomaticButton" Classes="pill-secondary"
                         Content="{loc:T MusicVideo.BackToAutomatic}"
                         ToolTip.Tip="{loc:T MusicVideo.BackToAutomaticTip}"
                         Command="{Binding BackToAutomaticCommand}"
                         IsVisible="{Binding HasUserChoice}"
                         Margin="0,0,10,0" />
-                <Button Grid.Column="3" Classes="pill-primary"
+                <Button Grid.Column="4" Classes="pill-primary"
                         Content="{loc:T MusicVideo.Close}"
                         Command="{Binding CloseCommand}"
                         MinWidth="96" />

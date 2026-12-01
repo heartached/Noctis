@@ -1576,11 +1576,9 @@
                  song's Music Video from YouTube dialog (other results, a link, no video). Discord
                  11-29 (Halil's mock-up): a small round button beside the switch, as tall as it,
                  not a third segment wider than the other two. -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left" Margin="6,0,0,0">
             <Button x:Name="WrongMusicVideoButton"
-                    Grid.Column="2"
                     Classes="mv-round"
-                    HorizontalAlignment="Left"
-                    Margin="6,0,0,0"
                     Width="{Binding #MusicVideoSwitch.Bounds.Height}"
                     Height="{Binding #MusicVideoSwitch.Bounds.Height}"
                     Command="{Binding Player.PickMusicVideoCommand}"
@@ -1591,6 +1589,21 @@
                                    Width="18" Height="18"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Button>
+            <!-- 12-01 (Duckyvictus): "Save this video", only while a stream plays (a saved video
+                 plays from its file). Opens the Music Video from YouTube dialog, saving. -->
+            <Button x:Name="SaveMusicVideoButton"
+                    Classes="mv-round"
+                    Width="{Binding #MusicVideoSwitch.Bounds.Height}"
+                    Height="{Binding #MusicVideoSwitch.Bounds.Height}"
+                    Command="{Binding Player.SaveMusicVideoCommand}"
+                    ToolTip.Tip="{loc:T MusicVideo.SaveVideoTip}"
+                    AutomationProperties.Name="{loc:T MusicVideo.SaveVideo}"
+                    IsVisible="{Binding Player.IsStreamingMusicVideo}">
+                <controls:LineIcon Data="{DynamicResource MenuLineSave}"
+                                   Width="18" Height="18"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Button>
+            </StackPanel>
         </Grid>
     </Grid>
 </UserControl>

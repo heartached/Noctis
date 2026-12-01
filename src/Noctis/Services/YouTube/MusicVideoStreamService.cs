@@ -137,6 +137,9 @@ public sealed class MusicVideoStreamService
     }
 
     public IYouTubeVideoSource Source => _source;
+
+    /// <summary>The per-song choices ("Save this video" keeps its file on them).</summary>
+    public MusicVideoChoiceStore Store => _store;
     public bool IsToolAvailable => _source.IsAvailable;
 
     public MusicVideoChoice? GetChoice(Track track) => _store.Get(track.Id);
@@ -296,6 +299,8 @@ public sealed class MusicVideoStreamService
         VideoTitle = video?.Title,
         UpdatedUtc = Clock(),
         MatcherVersion = source == MusicVideoChoiceSource.Auto ? MusicVideoMatcher.Version : 0,
+        // A saved video stays the song's own clip whatever is picked next: it plays until removed.
+        SavedFile = _store.Get(track.Id)?.SavedFile,
     };
 
     private async Task<MusicVideoStream?> StreamForAsync(string videoId, bool isUser, Track track, bool forget, CancellationToken ct)
