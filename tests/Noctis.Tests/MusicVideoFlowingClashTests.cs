@@ -44,14 +44,14 @@ public class MusicVideoFlowingClashTests
             => Task.FromResult<LrcLibResult?>(null);
     }
 
-    private static (Window Window, LyricsView View, PlayerViewModel Player) Mount(string style)
+    private static (Window Window, LyricsView View, PlayerViewModel Player) Mount(string style, bool flowing = true)
     {
         var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(),
             new TestPersistenceService(), new FakeAnimatedCoverService())
         {
             LyricsCenterWhenNoLyrics = false,
             MusicVideosEnabled = true,
-            LyricsFlowingLightEnabled = true,
+            LyricsFlowingLightEnabled = flowing,
             LyricsFlowingStyle = style,
         };
         player.CurrentTrack = new Track { Title = "Probe", Artist = "Test", Album = "Test" };
@@ -205,6 +205,59 @@ public class MusicVideoFlowingClashTests
             Pump();
             Assert.False(DriftRuns(view));
             Assert.True(view.VideoCoversPage);
+        }
+        finally { win.Close(); }
+    }
+
+    /// <summary>Lead, 12-01: with Flowing Lyrics Background OFF (the default) no video layer ever
+    /// showed: the layer sync sat behind a short-circuit on the flowing setting, and the layers
+    /// start at opacity 0. Every layer, flowing off: in with its first frame, out when it goes.</summary>
+    [AvaloniaTheory]
+    [InlineData("background")]
+    [InlineData("behind")]
+    [InlineData("stream")]
+    public async Task FlowingOff_EveryVideoLayer_FadesInWithItsFirstFrame_AndGoesWithIt(string kind)
+    {
+        var (win, view, player) = Mount(FlowingStyles.Drift, flowing: false);
+        try
+        {
+            var clip = Path.Combine(Path.GetTempPath(), "noctis-missing-clip.mp4");
+            Grid layer;
+            VideoBackdrop video;
+            switch (kind)
+            {
+                case "background":
+                    player.SetLyricsBackgroundSources(clip, new Dictionary<string, string>());
+                    layer = Find<Grid>(view, "LyricsMediaBackdrop");
+                    video = Find<VideoBackdrop>(view, "MediaBackdrop");
+                    break;
+                case "behind":
+                    player.MusicVideoAsBackground = true;
+                    player.CurrentMusicVideoPath = clip;
+                    layer = Find<Grid>(view, "MusicVideoBackdropLayer");
+                    video = Find<VideoBackdrop>(view, "MusicVideoBackdrop");
+                    break;
+                default:
+                    player.CurrentMusicVideoPath = StreamUrl;
+                    player.IsStreamingMusicVideo = true;
+                    layer = Find<Grid>(view, "MusicVideoBackdropLayer");
+                    video = Find<VideoBackdrop>(view, "MusicVideoBackdrop");
+                    break;
+            }
+            Pump();
+            Assert.True(layer.IsVisible);
+            Assert.Equal(0, layer.Opacity); // nothing before a picture
+
+            video.PresentForTests(Frame());
+            await PumpFor((int)LyricsView.VideoFadeIn.TotalMilliseconds + 150);
+            Assert.Equal(1, layer.Opacity, 3);
+            Assert.True(view.VideoCoversPage);
+
+            if (kind == "background") player.SetLyricsBackgroundSources("", new Dictionary<string, string>());
+            else { player.IsStreamingMusicVideo = false; player.CurrentMusicVideoPath = null; }
+            Pump();
+            Assert.Equal(0, layer.Opacity);
+            Assert.False(view.VideoCoversPage);
         }
         finally { win.Close(); }
     }
