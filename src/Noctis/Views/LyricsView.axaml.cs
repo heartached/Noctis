@@ -83,6 +83,7 @@ public partial class LyricsView : UserControl
         InitializeComponent();
 
         RightPanel.SizeChanged += (_, _) => UpdateFollowPillMargin();
+        LyricsContentHost.SizeChanged += (_, _) => UpdateLyricsEdgeMask();
 
         // Detect manual scroll via mouse wheel to pause auto-follow
         if (LyricsScrollViewer != null)
@@ -382,6 +383,79 @@ public partial class LyricsView : UserControl
         FollowButton.Margin = new Thickness(0, 0, 0, bottom);
     }
 
+    /// <summary>Lowest the Audio / Video pill reaches on the page (its 14px top margin and
+    /// ~34px height) when it has not been laid out: the fallback for the clear band.</summary>
+    private const double MusicVideoPillBottom = 48;
+
+    /// <summary>Gap kept between the pill and the first lyric text that reads.</summary>
+    private const double MusicVideoPillGap = 8;
+
+    /// <summary>
+    /// The lyrics fade out at the page's edges (Discord 11-29, "Lyrics CutOff"). The mask used
+    /// to start at 63% opacity at the scroller's top edge, which hard-clips: a line leaving the
+    /// top was sliced through its letters with a straight cut. In wide mode the 1.1× zoom
+    /// also carries the scroller's bottom ~7% past the page, so lines met the window's own
+    /// edge at ~88% there. The mask now reaches 0 at the top edge and at the page's visible
+    /// bottom, and while the song has a music video it stays clear under the Audio / Video
+    /// pill (visible or auto-hidden), so no readable line runs into it. Only the mask
+    /// changes: the scroller, the active line's place and the line sizes stay as they were.
+    /// </summary>
+    private void UpdateLyricsEdgeMask()
+    {
+        if (LyricsContentHost is not { } host) return;
+        var height = host.Bounds.Height;
+        if (height <= 0) return;
+        // Page ↔ host through the wide-mode zoom (RightPanel's RenderTransform).
+        var hostTop = host.TranslatePoint(default, this);
+        var hostUnit = host.TranslatePoint(new Point(0, 100), this);
+        var pageBottom = this.TranslatePoint(new Point(0, Bounds.Height), host);
+        if (hostTop is null || hostUnit is null || pageBottom is null) return;
+        var scale = (hostUnit.Value.Y - hostTop.Value.Y) / 100;
+        if (scale <= 0) return;
+
+        var clearTop = 0.0;
+        if (DataContext is LyricsViewModel { Player.HasMusicVideo: true })
+        {
+            // In page coordinates whatever panel holds it (the switch may sit in a row of its
+            // own with buttons beside it); its auto-hide fades it without moving it.
+            var pill = MusicVideoSwitch is { Bounds.Height: > 0 } p
+                       && p.TranslatePoint(new Point(0, p.Bounds.Height), this) is { } pillBottom
+                ? pillBottom.Y
+                : MusicVideoPillBottom;
+            clearTop = Math.Max(0, (pill + MusicVideoPillGap - hostTop.Value.Y) / scale);
+        }
+        var visibleBottom = Math.Min(height, pageBottom.Value.Y);
+        host.OpacityMask = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0.5, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0.5, 1, RelativeUnit.Relative),
+            GradientStops = EdgeMaskStops(height, clearTop, visibleBottom),
+        };
+    }
+
+    /// <summary>The mask's stops for a host <paramref name="height"/> tall: transparent down to
+    /// <paramref name="clearTop"/>, a smooth rise to full by 15% of the height (at least 8% below
+    /// the clear band), full through the middle, and a smooth fall over the last 15% to
+    /// transparent at <paramref name="visibleBottom"/> (all in host units).</summary>
+    internal static GradientStops EdgeMaskStops(double height, double clearTop, double visibleBottom)
+    {
+        const double band = 0.15;
+        // Smoothstep at quarter steps: the ramp leaves and reaches its ends without a crease.
+        double[] ramp = { 0, 0.15625, 0.5, 0.84375, 1 };
+        var top = Math.Clamp(clearTop / height, 0, 0.4);
+        var topFull = Math.Max(band, top + 0.08);
+        var end = Math.Clamp(visibleBottom / height, topFull + 0.2, 1);
+        var bottomFull = end - band;
+        var stops = new GradientStops();
+        void Add(double offset, double alpha) =>
+            stops.Add(new GradientStop(Color.FromArgb((byte)Math.Round(alpha * 255), 255, 255, 255), offset));
+        if (top > 0) Add(0, 0);
+        for (var i = 0; i < ramp.Length; i++) Add(top + (topFull - top) * i / (ramp.Length - 1), ramp[i]);
+        for (var i = ramp.Length - 1; i >= 0; i--) Add(end - (end - bottomFull) * i / (ramp.Length - 1), ramp[i]);
+        if (end < 1) Add(1, 0);
+        return stops;
+    }
+
     private void ApplyContentSizing(double width, double height)
     {
         if (width <= 0 || height <= 0) return;
@@ -424,6 +498,7 @@ public partial class LyricsView : UserControl
             RightPanel.RenderTransform = Avalonia.Media.Transformation.TransformOperations.Parse("scale(1.1, 1.1)");
         }
         UpdateFollowPillMargin();
+        UpdateLyricsEdgeMask();
 
         LeftContentStack.Width = stackWidth;
 
@@ -684,6 +759,8 @@ public partial class LyricsView : UserControl
         vm.Player.PropertyChanged += OnPlayerPropertyChanged;
         vm.Player.Seeked += OnPlayerSeeked;
         _subscribedVm = vm;
+        // The song may have arrived with a music video while the page was away.
+        UpdateLyricsEdgeMask();
     }
 
     private void UnsubscribeVm()
@@ -1053,6 +1130,8 @@ public partial class LyricsView : UserControl
             ApplyQueueInset(animate: true);
         else if (e.PropertyName == nameof(PlayerViewModel.QueuePanelWidth))
             ApplyQueueInset(animate: false);
+        else if (e.PropertyName == nameof(PlayerViewModel.HasMusicVideo))
+            UpdateLyricsEdgeMask();
     }
 
     /// <summary>GitHub #184: the backdrop layers reach under the sidebar rail while the

@@ -17,7 +17,9 @@ namespace Noctis.Services;
 /// <c>prev</c>, <c>mini</c> (toggle), <c>volume &lt;0-100&gt;</c>, <c>playlist &lt;file of paths&gt;</c>, <c>stop</c>,
 /// <c>set &lt;Settings property&gt; &lt;value&gt;</c>, <c>window min|restore</c>, <c>snap &lt;label&gt;</c> (memory
 /// figures), <c>snapgc &lt;label&gt;</c> (the same after a full blocking collection: what is
-/// really retained). Costs one environment read when off.
+/// really retained), <c>tip &lt;x&gt; &lt;y&gt;</c> (opens the tooltip of the control at that point of the
+/// window, in its layout units: a hover a posted mouse move cannot hold), <c>tip off</c>. Costs one
+/// environment read when off.
 /// </summary>
 internal sealed class MemoryProbeDriver
 {
@@ -197,6 +199,8 @@ internal sealed class MemoryProbeDriver
                 // Settings page warm-up on/off, to weigh its memory against first-visit time.
                 Views.SettingsView.WarmUpEnabled = arg == "on";
                 return Views.SettingsView.WarmUpEnabled.ToString();
+            case "tip":
+                return Tip(arg);
             case "snap":
                 return Snapshot(arg);
             case "snapgc":
@@ -207,6 +211,27 @@ internal sealed class MemoryProbeDriver
             default:
                 throw new ArgumentException("unknown command");
         }
+    }
+
+    private Control? _tipOwner;
+
+    private string Tip(string arg)
+    {
+        if (_tipOwner != null) ToolTip.SetIsOpen(_tipOwner, false);
+        _tipOwner = null;
+        if (arg == "off") return "closed";
+        var xy = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var point = new Avalonia.Point(double.Parse(xy[0], CultureInfo.InvariantCulture), double.Parse(xy[1], CultureInfo.InvariantCulture));
+        for (var v = Avalonia.Input.InputExtensions.InputHitTest(_window, point) as Avalonia.Visual; v != null; v = Avalonia.VisualTree.VisualExtensions.GetVisualParent(v))
+        {
+            if (v is Control c && ToolTip.GetTip(c) != null)
+            {
+                _tipOwner = c;
+                ToolTip.SetIsOpen(c, true);
+                return $"{c.GetType().Name} {c.Name}";
+            }
+        }
+        return "no tooltip there";
     }
 
     private static string Snapshot(string label)

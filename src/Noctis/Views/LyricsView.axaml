@@ -1138,19 +1138,22 @@
             <!-- Opacity-masked lyrics container.
                  ClipToBounds=False so the active line's 1.07× scale doesn't get hard-clipped
                  on the right edge ("…GOA" → "…GOAT"). Vertical clipping still handled by the
-                 ScrollViewer below; the OpacityMask handles the soft top/bottom fade. -->
+                 ScrollViewer below; the OpacityMask handles the soft top/bottom fade, down to
+                 nothing at the clip so no line shows sliced letters. Code-behind
+                 (UpdateLyricsEdgeMask) re-fits it to the visible page and the music video
+                 pill; this is its shape before the first layout. -->
             <Border x:Name="LyricsContentHost"
                     ClipToBounds="False"
                     VerticalAlignment="Stretch"
                     Margin="0,20,0,20">
                 <Border.OpacityMask>
                     <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
-                        <GradientStop Color="#A0FFFFFF" Offset="0.0"/>
-                        <GradientStop Color="#E0FFFFFF" Offset="0.06"/>
+                        <GradientStop Color="#00FFFFFF" Offset="0.0"/>
+                        <GradientStop Color="#80FFFFFF" Offset="0.075"/>
                         <GradientStop Color="#FFFFFFFF" Offset="0.15"/>
-                        <GradientStop Color="#FFFFFFFF" Offset="0.80"/>
-                        <GradientStop Color="#E0FFFFFF" Offset="0.93"/>
-                        <GradientStop Color="#A0FFFFFF" Offset="1.0"/>
+                        <GradientStop Color="#FFFFFFFF" Offset="0.85"/>
+                        <GradientStop Color="#80FFFFFF" Offset="0.925"/>
+                        <GradientStop Color="#00FFFFFF" Offset="1.0"/>
                     </LinearGradientBrush>
                 </Border.OpacityMask>
 
