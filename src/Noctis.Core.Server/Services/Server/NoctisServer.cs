@@ -184,6 +184,11 @@ public sealed partial class NoctisServer : IAsyncDisposable
     /// </summary>
     public bool PrivateClientsOnly { get; set; }
 
+    /// <summary>Whether a local address of this PC is on a VPN tunnel adapter (Tailscale and the
+    /// like): a 100.64 client is a home client only over one (<see cref="ClientAddressPolicy.IsHomeClient"/>).
+    /// Tests pass their own.</summary>
+    internal Func<IPAddress, bool> IsTunnelAddress { get; set; } = VpnInterfaces.IsTunnelAddress;
+
     /// <summary>
     /// Phone sign-in: <c>noctisSignIn</c> / <c>noctisSignOut</c> and the per-device keys they issue.
     /// The desktop turns it off while its account features are parked: the two methods answer
@@ -233,7 +238,7 @@ public sealed partial class NoctisServer : IAsyncDisposable
     {
         app.Use(async (ctx, next) =>
         {
-            if (PrivateClientsOnly && !ClientAddressPolicy.IsPrivate(ctx.Connection.RemoteIpAddress))
+            if (PrivateClientsOnly && !ClientAddressPolicy.IsHomeClient(ctx.Connection.RemoteIpAddress, ctx.Connection.LocalIpAddress, IsTunnelAddress))
             {
                 ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;
