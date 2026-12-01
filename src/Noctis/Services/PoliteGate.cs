@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Noctis.Services;
 
@@ -130,12 +131,31 @@ public sealed class BulkRunLedger
 {
     /// <param name="Generation">The lookup logic that made the check (<see cref="BulkRunLedger.Generation"/>);
     /// 0 in files written before it existed.</param>
-    public sealed record Entry(DateTime CheckedUtc, int Rank, int Generation = 0);
+    public sealed record Entry(DateTime CheckedUtc, int Rank, int Generation = 0)
+    {
+        /// <summary>GitHub #283: the timed lyrics the song already had of its own when a run passed it
+        /// (a sidecar the library row does not know about; 2 line-synced, 3 word-synced), else 0.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int Had { get; init; }
+
+        /// <summary>The run passed the song for <see cref="Had"/> without asking a source: not a lookup.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool NotLookedUp { get; init; }
+    }
 
     private readonly string? _path;
     private readonly Func<DateTime> _now;
     private readonly Dictionary<Guid, Entry> _entries;
     private readonly object _gate = new();
+    // The file as this ledger last read or wrote it (length, write time): unchanged, a save need not
+    // read it back to merge, and a refresh has nothing to pick up.
+    private (long Length, DateTime Written)? _fileStamp;
+    private bool _dirty;
+    private DateTime _lastSave;
+
+    /// <summary>Whole-file reads and writes of the ledger so far (tests, GitHub #283). Under <see cref="FileLock"/> or the constructor.</summary>
+    internal int FileReads { get; private set; }
+    internal int FileWrites { get; private set; }
 
     public static readonly TimeSpan MaxAge = TimeSpan.FromDays(30);
 
@@ -151,7 +171,55 @@ public sealed class BulkRunLedger
     {
         _path = path;
         _now = now ?? (() => DateTime.UtcNow);
+        var stamp = Stamp(path);
         _entries = Load(path);
+        if (stamp is not null) FileReads++;
+        _fileStamp = stamp;
+        _lastSave = _now();
+    }
+
+    private static (long Length, DateTime Written)? Stamp(string? path)
+    {
+        try
+        {
+            if (path is null) return null;
+            var info = new FileInfo(path);
+            return info.Exists ? (info.Length, info.LastWriteTimeUtc) : null;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>GitHub #283: picks up what another ledger of the same file saved since this one last read
+    /// or wrote it (the newer check of a song wins). One file probe when nothing changed. A long-lived
+    /// ledger calls it before each run instead of reading the whole file again.</summary>
+    public void Refresh()
+    {
+        if (_path is null) return;
+        lock (FileLock)
+        {
+            var stamp = Stamp(_path);
+            if (stamp == _fileStamp) return;
+            if (stamp is null)
+            {
+                // Deleted (Settings ▸ Reset Everything): forget what it held, as a fresh read would.
+                lock (_gate)
+                {
+                    _entries.Clear();
+                    _dirty = false;
+                }
+                _fileStamp = null;
+                return;
+            }
+            var onDisk = Load(_path);
+            FileReads++;
+            lock (_gate)
+            {
+                foreach (var (id, entry) in onDisk)
+                    if (!_entries.TryGetValue(id, out var mine) || entry.CheckedUtc > mine.CheckedUtc)
+                        _entries[id] = entry;
+            }
+            _fileStamp = stamp;
+        }
     }
 
     private static Dictionary<Guid, Entry> Load(string? path)
@@ -159,7 +227,11 @@ public sealed class BulkRunLedger
         try
         {
             if (path is not null && File.Exists(path))
-                return JsonSerializer.Deserialize<Dictionary<Guid, Entry>>(File.ReadAllText(path)) ?? new();
+            {
+                // Streamed: a big library's ledger is megabytes, read as one string it was twice that again.
+                using var stream = File.OpenRead(path);
+                return JsonSerializer.Deserialize<Dictionary<Guid, Entry>>(stream) ?? new();
+            }
         }
         catch (Exception ex)
         {
@@ -173,13 +245,46 @@ public sealed class BulkRunLedger
     public bool CheckedRecently(Guid id, int currentRank)
     {
         lock (_gate)
-            return _entries.TryGetValue(id, out var e) && e.Generation >= Generation
+            return _entries.TryGetValue(id, out var e) && !e.NotLookedUp && e.Generation >= Generation
                    && _now() - e.CheckedUtc < EntryLifetime && e.Rank <= currentRank;
     }
 
     public void Record(Guid id, int rank)
     {
-        lock (_gate) _entries[id] = new Entry(_now(), rank, Generation);
+        lock (_gate)
+        {
+            _entries[id] = new Entry(_now(), rank, Generation);
+            _dirty = true;
+        }
+    }
+
+    /// <summary>
+    /// GitHub #283: a run passed <paramref name="id"/> because it already has timed lyrics of its own
+    /// (<paramref name="rank"/> 2 or 3) that its library row does not show (a sidecar). Remembered so the
+    /// daily library sweep stops queuing it, and re-reading its folder and lyrics file, every day and
+    /// after every start-up. Not a lookup: <see cref="CheckedRecently"/> ignores it, and a recent lookup's
+    /// entry is kept (only marked).
+    /// </summary>
+    public void RecordHad(Guid id, int rank)
+    {
+        lock (_gate)
+        {
+            var now = _now();
+            if (_entries.TryGetValue(id, out var e) && now - e.CheckedUtc < EntryLifetime)
+            {
+                if (e.Had == rank) return;
+                _entries[id] = e with { Had = rank };
+            }
+            else _entries[id] = new Entry(now, 0, Generation) { Had = rank, NotLookedUp = true };
+            _dirty = true;
+        }
+    }
+
+    /// <summary>The song had timed lyrics of its own (<see cref="RecordHad"/>) when a run last passed it, within the entry lifetime.</summary>
+    public bool HadTimedLyrics(Guid id)
+    {
+        lock (_gate)
+            return _entries.TryGetValue(id, out var e) && e.Had >= 2 && _now() - e.CheckedUtc < EntryLifetime;
     }
 
     public int Count { get { lock (_gate) return _entries.Count; } }
@@ -187,9 +292,20 @@ public sealed class BulkRunLedger
     // Ledgers of one file in this process save one at a time.
     private static readonly object FileLock = new();
 
+    /// <summary>GitHub #283: <see cref="Save"/> when something changed and <paramref name="interval"/> has
+    /// passed since the last save. A long run used to write the whole file every 25 songs: with a big
+    /// library's ledger (100,000 entries, 11 MB) that was a full read, merge and write each time.</summary>
+    public void SaveIfDue(TimeSpan interval)
+    {
+        lock (_gate)
+            if (!_dirty || _now() - _lastSave < interval) return;
+        Save();
+    }
+
     /// <summary>Writes the ledger (atomically, through a temp file); stale entries are dropped. What
     /// another ledger of the same file saved meanwhile is kept (the newer check of a song wins):
-    /// two runs at once (the background lookup and Find Lyrics) each overwrote the other's entries.</summary>
+    /// two runs at once (the background lookup and Find Lyrics) each overwrote the other's entries.
+    /// Nothing is written when nothing changed; the file is read back only when someone else wrote it.</summary>
     public void Save()
     {
         if (_path is null) return;
@@ -197,24 +313,36 @@ public sealed class BulkRunLedger
         {
             lock (FileLock)
             {
-                var onDisk = Load(_path);
-                string json;
+                var stamp = Stamp(_path);
+                var theirs = stamp is not null && stamp != _fileStamp;
+                lock (_gate)
+                    if (!_dirty && !theirs) return;
+                var onDisk = theirs ? Load(_path) : null;
+                if (theirs) FileReads++;
+                Dictionary<Guid, Entry> snapshot;
                 lock (_gate)
                 {
-                    foreach (var (id, entry) in onDisk)
-                        if (!_entries.TryGetValue(id, out var mine) || entry.CheckedUtc > mine.CheckedUtc)
-                            _entries[id] = entry;
+                    if (onDisk is not null)
+                        foreach (var (id, entry) in onDisk)
+                            if (!_entries.TryGetValue(id, out var mine) || entry.CheckedUtc > mine.CheckedUtc)
+                                _entries[id] = entry;
                     var cutoff = _now() - EntryLifetime;
-                    json = JsonSerializer.Serialize(_entries.Where(kv => kv.Value.CheckedUtc >= cutoff).ToDictionary(kv => kv.Key, kv => kv.Value));
+                    snapshot = _entries.Where(kv => kv.Value.CheckedUtc >= cutoff).ToDictionary(kv => kv.Key, kv => kv.Value);
+                    _dirty = false;
+                    _lastSave = _now();
                 }
                 Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
                 var tmp = _path + ".tmp";
-                File.WriteAllText(tmp, json);
+                using (var stream = File.Create(tmp))
+                    JsonSerializer.Serialize(stream, snapshot);
                 File.Move(tmp, _path, overwrite: true);
+                FileWrites++;
+                _fileStamp = Stamp(_path);
             }
         }
         catch (Exception ex)
         {
+            lock (_gate) _dirty = true;
             DebugLogger.Warn(DebugLogger.Category.Lyrics, "BulkLedger.SaveFailed", ex.Message);
         }
     }
