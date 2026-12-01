@@ -46,23 +46,25 @@ public static class LyricsVideoSync
 
     public static string ModeValue(bool inStep) => inStep ? InStepValue : LoopValue;
 
-    // Clip lengths by path and write time: the clips live under the data folder and are replaced
-    // under the same name when the user picks another, so the write time tells the copies apart.
-    private static readonly ConcurrentDictionary<(string Path, DateTime Written), TimeSpan> Lengths = new();
+    // Clip lengths by path, with the write time they were read at. Looked up by path alone, so a
+    // menu or a track change can use them without touching the disk (12-01: a clip on a slow or
+    // sleeping disk froze the menu while its length was read). A copy replaced under the same name
+    // is read again off the UI thread (ReadLength compares the write time there), and a new pick
+    // is read when it is chosen (SettingsViewModel.SetLyricsBackgroundOverrideAsync).
+    private static readonly ConcurrentDictionary<string, (DateTime Written, TimeSpan Length)> Lengths =
+        new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The clip's length if it was read before (no disk access).</summary>
+    /// <summary>The clip's length if it was read before. No disk access at all (not even a stat).</summary>
     public static bool TryGetKnownLength(string path, out TimeSpan length)
     {
         length = TimeSpan.Zero;
-        try
-        {
-            return Lengths.TryGetValue((path, File.GetLastWriteTimeUtc(path)), out length);
-        }
-        catch
-        {
-            return false;
-        }
+        if (!Lengths.TryGetValue(path, out var known)) return false;
+        length = known.Length;
+        return true;
     }
+
+    /// <summary>Reads a container's length (tests replace it to count reads or hold them).</summary>
+    internal static Func<string, TimeSpan> ContainerReader { get; set; } = ReadContainer;
 
     /// <summary>The clip's length from its container header (MP4/MOV/M4V, MKV/WebM); zero when
     /// it has none or cannot be read. Reads the disk once per copy; call off the UI thread.</summary>
@@ -71,25 +73,33 @@ public static class LyricsVideoSync
         DateTime written;
         try { written = File.GetLastWriteTimeUtc(path); }
         catch { return TimeSpan.Zero; }
-        if (Lengths.TryGetValue((path, written), out var known)) return known;
-        var length = TimeSpan.Zero;
+        if (Lengths.TryGetValue(path, out var known) && known.Written == written) return known.Length;
+        var length = ContainerReader(path);
+        Lengths[path] = (written, length);
+        return length;
+    }
+
+    internal static TimeSpan ReadContainer(string path)
+    {
         try
         {
             // TagLib# knows no .mov by name; a QuickTime file is the same ISO container as MP4.
             using var file = Path.GetExtension(path).Equals(".mov", StringComparison.OrdinalIgnoreCase)
                 ? TagLib.File.Create(new TagLib.File.LocalFileAbstraction(path), "taglib/mp4", TagLib.ReadStyle.Average)
                 : TagLib.File.Create(path);
-            length = file.Properties?.Duration ?? TimeSpan.Zero;
+            return file.Properties?.Duration ?? TimeSpan.Zero;
         }
         catch
         {
             // Not a container TagLib knows (GIF) or a damaged file: no length, it loops.
+            return TimeSpan.Zero;
         }
-        Lengths[(path, written)] = length;
-        return length;
     }
 
     /// <summary>Tests: a clip of this length without a real container.</summary>
     internal static void RememberLengthForTests(string path, TimeSpan length) =>
-        Lengths[(path, File.GetLastWriteTimeUtc(path))] = length;
+        Lengths[path] = (File.GetLastWriteTimeUtc(path), length);
+
+    /// <summary>Tests: forget a clip's length.</summary>
+    internal static void ForgetForTests(string path) => Lengths.TryRemove(path, out _);
 }

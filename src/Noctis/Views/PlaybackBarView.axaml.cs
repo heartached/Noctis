@@ -2149,7 +2149,13 @@ public partial class PlaybackBarView : UserControl
             LyricsBackgroundOverrides.HasOverride(LyricsBackgroundOverrides.KeyForTrack(track));
         LyricsBackgroundClearMenuItem.IsVisible = hasOwnVideo;
         LyricsBackgroundInStepMenuItem.IsVisible = hasOwnVideo;
-        LyricsBackgroundInStepCheck.IsVisible = hasOwnVideo && LyricsBackgroundOverrides.IsInStep(track!);
+        LyricsBackgroundInStepCheck.IsVisible = false;
+        // What is known now; an unknown clip length is read off the UI thread (12-01).
+        if (hasOwnVideo)
+            _ = LyricsBackgroundOverrides.ShowInStep(track!, on =>
+            {
+                if (ReferenceEquals(vm.CurrentTrack, track)) LyricsBackgroundInStepCheck.IsVisible = on;
+            });
 
         OpenWithMenuItem.Header = ExternalOpenApp.MenuHeader;
         OpenWithMenuItem.IsVisible = ExternalOpenApp.IsAvailable;

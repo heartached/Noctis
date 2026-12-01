@@ -720,8 +720,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
                     inStep = own;
                     break;
                 case null:
-                    // First time this copy plays: its length is read off the UI thread; it
-                    // loops as before until that says otherwise.
+                    // First time this copy plays: its length is read off the UI thread, and
+                    // nothing starts meanwhile, so the clip opens once in the right layer instead
+                    // of looping first and restarting in step (12-01). A read slower than
+                    // OwnLyricsVideoHoldLimit lets it loop meanwhile, as before.
+                    path = string.Empty;
                     _ownLyricsVideoProbe = ProbeOwnLyricsVideoAsync(track, own, generation);
                     break;
             }
@@ -732,14 +735,26 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         OnPropertyChanged(nameof(IsOwnLyricsVideoPlaying));
     }
 
+    /// <summary>The longest the page holds the song's own clip back while its length is read.</summary>
+    internal static TimeSpan OwnLyricsVideoHoldLimit { get; set; } = TimeSpan.FromMilliseconds(500);
+
     private async Task ProbeOwnLyricsVideoAsync(Track track, string clip, int generation)
     {
-        var length = await Task.Run(() => Helpers.LyricsVideoSync.ReadLength(clip));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var read = Task.Run(() => Helpers.LyricsVideoSync.ReadLength(clip));
+        if (await Task.WhenAny(read, Task.Delay(OwnLyricsVideoHoldLimit)) != read
+            && generation == _ownLyricsVideoGeneration && ReferenceEquals(CurrentTrack, track))
+        {
+            // A slow or sleeping disk: loop meanwhile rather than show nothing.
+            LyricsBackgroundMediaPath = clip;
+        }
+        var length = await read;
+        var readMs = clock.ElapsedMilliseconds;
         if (generation != _ownLyricsVideoGeneration || !ReferenceEquals(CurrentTrack, track)) return;
         _ownLyricsVideoProbe = null;
         var inStep = OwnLyricsVideoPlaysInStep(track, length) == true;
         DebugLogger.Info(DebugLogger.Category.Playback, "LyricsVideo.Mode",
-            $"{Path.GetFileName(clip)} length={length:m\\:ss} song={track.Duration:m\\:ss} → {(inStep ? "in step" : "loop")}");
+            $"{Path.GetFileName(clip)} length={length:m\\:ss} song={track.Duration:m\\:ss} read={readMs}ms →{(inStep ? "in step" : "loop")}");
         _ownLyricsVideoInStep = inStep ? clip : null;
         LyricsBackgroundMediaPath = inStep ? string.Empty : clip;
         ResolveMusicVideo();
