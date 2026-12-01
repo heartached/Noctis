@@ -322,7 +322,8 @@
                 <Border Background="{Binding PlaylistColor, Converter={StaticResource HexColorConverter}}" Opacity="0.45" />
                 <!-- The art as an abstract colour glow (the Artist page's hero recipe: heavy
                      blur, zoomed far past the frame, faint) — a readable blur of a 2x2 collage
-                     cropped to a 236px band was a muddy photo smear (user, 09-14). -->
+                     cropped to a 236px band was a muddy photo smear (user, 09-14). Decoded at
+                     128 px: under a 130 px blur a 512 px decode (4 MB for a collage) looks the same. -->
                 <Panel Opacity="0.55" RenderTransformOrigin="0.5,0.5">
                     <Panel.RenderTransform>
                         <ScaleTransform ScaleX="1.7" ScaleY="1.7" />
@@ -338,26 +339,26 @@
                                   HorizontalAlignment="Center"
                                   VerticalAlignment="Center"
                                   IsVisible="{Binding ShowFallbackIcon}" />
-                        <controls:CachedImage SourcePath="{Binding Art1}"
+                        <controls:CachedImage DecodeWidth="128" SourcePath="{Binding Art1}"
                                               Stretch="UniformToFill"
                                               IsVisible="{Binding HasSingleArt}" />
                         <Grid RowDefinitions="*,*"
                               ColumnDefinitions="*,*"
                               IsVisible="{Binding HasCollageArt}">
-                            <controls:CachedImage Grid.Row="0" Grid.Column="0"
+                            <controls:CachedImage DecodeWidth="128" Grid.Row="0" Grid.Column="0"
                                                   SourcePath="{Binding Art1}"
                                                   Stretch="UniformToFill" />
-                            <controls:CachedImage Grid.Row="0" Grid.Column="1"
+                            <controls:CachedImage DecodeWidth="128" Grid.Row="0" Grid.Column="1"
                                                   SourcePath="{Binding Art2}"
                                                   Stretch="UniformToFill" />
-                            <controls:CachedImage Grid.Row="1" Grid.Column="0"
+                            <controls:CachedImage DecodeWidth="128" Grid.Row="1" Grid.Column="0"
                                                   SourcePath="{Binding Art3}"
                                                   Stretch="UniformToFill" />
-                            <controls:CachedImage Grid.Row="1" Grid.Column="1"
+                            <controls:CachedImage DecodeWidth="128" Grid.Row="1" Grid.Column="1"
                                                   SourcePath="{Binding Art4}"
                                                   Stretch="UniformToFill" />
                         </Grid>
-                        <controls:CachedImage SourcePath="{Binding PlaylistCoverArtPath}"
+                        <controls:CachedImage DecodeWidth="128" SourcePath="{Binding PlaylistCoverArtPath}"
                                               Stretch="UniformToFill"
                                               IsVisible="{Binding HasCustomArt}" />
                     </Panel>
@@ -989,6 +990,8 @@
                                                 <Binding Path="Id" />
                                                 <Binding Path="DateAdded" />
                                                 <Binding Path="$parent[UserControl].((vm:PlaylistViewModel)DataContext).TrackAddedAt" />
+                                                <!-- Not read: re-runs the date in the new language on a switch. -->
+                                                <Binding Source="{x:Static loc:Loc.Instance}" Path="[Playlist.Added]" />
                                             </MultiBinding>
                                         </TextBlock.Text>
                                     </TextBlock>
@@ -1052,8 +1055,11 @@
 
                     <!-- Floating drag card: lifts and springs after the pointer while
                          reordering (transforms driven per frame by LiquidReorder). -->
+                    <!-- DataContext null until a drag hands it the song (StartPlaylistDrag): inherited, its
+                         Track bindings read the page's view model and logged four cast errors per page open. -->
                     <Border x:Name="PlaylistDragPreview"
                             x:DataType="m:Track"
+                            DataContext="{x:Null}"
                             IsHitTestVisible="False"
                             IsVisible="False"
                             Margin="6,0,6,0"
