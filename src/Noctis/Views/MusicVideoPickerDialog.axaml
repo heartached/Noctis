@@ -82,8 +82,9 @@
                     <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSaveStatus}" Margin="0,2,0,0">
                         <ProgressBar Value="{Binding SaveProgress}" Minimum="0" Maximum="1" Width="96" MinWidth="0" Height="4"
                                      CornerRadius="2" VerticalAlignment="Center" IsVisible="{Binding IsSaving}" />
+                        <!-- Wraps: a sign-in failure is a whole sentence of advice (12-01, it was cut after one line). -->
                         <TextBlock x:Name="SaveStatusText" Classes="mv-status" Text="{Binding SaveStatus}"
-                                   TextTrimming="CharacterEllipsis" MaxWidth="420" />
+                                   TextWrapping="Wrap" MaxWidth="420" />
                     </StackPanel>
                 </StackPanel>
             </Grid>
@@ -144,12 +145,15 @@
         <!-- The automatic search's results, best match first: "Wrong video?" picks another. -->
         <Grid Grid.Row="3" Margin="28,16,28,12" RowDefinitions="Auto,*">
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-                <TextBlock Classes="mv-label" Text="{loc:T MusicVideo.Results}" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Classes="mv-label" Text="{loc:T MusicVideo.Results}" VerticalAlignment="Top" />
+                <!-- The status wraps (12-01, Discord): "Couldn't read your YouTube sign-in from Brave.
+                     Close Brave c…" was cut after one line, so the advice at its end never showed. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
                     <ProgressBar IsIndeterminate="True" Width="48" MinWidth="0" Height="4" CornerRadius="2"
                                  IsVisible="{Binding IsSearching}" VerticalAlignment="Center" />
-                    <TextBlock Classes="mv-status" Text="{Binding SearchStatus}" IsVisible="{Binding HasSearchStatus}"
-                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="380" />
+                    <TextBlock x:Name="SearchStatusText" Classes="mv-status" Text="{Binding SearchStatus}"
+                               IsVisible="{Binding HasSearchStatus}"
+                               VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Right" MaxWidth="400" />
                 </StackPanel>
             </Grid>
             <ListBox Grid.Row="1" Classes="mv-results" ItemsSource="{Binding Results}">
@@ -191,12 +195,16 @@
                 Padding="28,14"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
-                <Button Grid.Column="0" x:Name="NoVideoButton" Classes="pill-secondary"
-                        Content="{loc:T MusicVideo.NoVideo}"
-                        Command="{Binding NoVideoCommand}" />
-                <!-- 12-01 (Duckyvictus): keep the song's video as a file, played in step offline. -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="10,0,0,0">
+            <!-- The song's actions wrap onto another line when they do not fit (12-01: with a video
+                 chosen and saved, "Don't use a video for this song", "Remove saved video" and
+                 "Back to automatic" in one row pushed "Back to automatic" over the card's edge and
+                 Close out of it). Close keeps its own column. -->
+            <Grid ColumnDefinitions="*,Auto">
+                <WrapPanel Grid.Column="0" x:Name="FooterActions" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+                    <Button x:Name="NoVideoButton" Classes="pill-secondary"
+                            Content="{loc:T MusicVideo.NoVideo}"
+                            Command="{Binding NoVideoCommand}" />
+                    <!-- 12-01 (Duckyvictus): keep the song's video as a file, played in step offline. -->
                     <Button x:Name="SaveVideoButton" Classes="pill-secondary"
                             Content="{loc:T MusicVideo.SaveVideo}"
                             ToolTip.Tip="{loc:T MusicVideo.SaveVideoTip}"
@@ -208,17 +216,16 @@
                             Content="{loc:T MusicVideo.RemoveSaved}"
                             Command="{Binding RemoveSavedVideoCommand}"
                             IsVisible="{Binding IsVideoSaved}" />
-                </StackPanel>
-                <Button Grid.Column="3" x:Name="AutomaticButton" Classes="pill-secondary"
-                        Content="{loc:T MusicVideo.BackToAutomatic}"
-                        ToolTip.Tip="{loc:T MusicVideo.BackToAutomaticTip}"
-                        Command="{Binding BackToAutomaticCommand}"
-                        IsVisible="{Binding HasUserChoice}"
-                        Margin="0,0,10,0" />
-                <Button Grid.Column="4" Classes="pill-primary"
+                    <Button x:Name="AutomaticButton" Classes="pill-secondary"
+                            Content="{loc:T MusicVideo.BackToAutomatic}"
+                            ToolTip.Tip="{loc:T MusicVideo.BackToAutomaticTip}"
+                            Command="{Binding BackToAutomaticCommand}"
+                            IsVisible="{Binding HasUserChoice}" />
+                </WrapPanel>
+                <Button Grid.Column="1" x:Name="CloseButton" Classes="pill-primary"
                         Content="{loc:T MusicVideo.Close}"
                         Command="{Binding CloseCommand}"
-                        MinWidth="96" />
+                        MinWidth="96" Margin="12,0,0,0" VerticalAlignment="Bottom" />
             </Grid>
         </Border>
     </Grid>

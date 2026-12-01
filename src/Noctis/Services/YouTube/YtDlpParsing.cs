@@ -409,17 +409,19 @@ public static partial class YtDlpParsing
     /// <summary>
     /// Browsers yt-dlp's <c>--cookies-from-browser</c> reads, in the order Settings lists them.
     /// Firefox first: Chromium browsers on Windows lock and encrypt their cookie store while
-    /// they run, so Firefox is the one that reads reliably there. Safari is macOS only.
+    /// they run, so Firefox is the one that reads reliably there. Safari is macOS only. Helium is
+    /// not a name yt-dlp knows: it goes to yt-dlp as Chromium at Helium's own data folder
+    /// (<see cref="YtDlpCookieSpec"/>).
     /// </summary>
     public static IReadOnlyList<string> CookieBrowsers(OSPlatform? platform = null)
     {
         var isMac = platform is null ? OperatingSystem.IsMacOS() : platform == OSPlatform.OSX;
-        var list = new List<string> { "firefox", "chrome", "edge", "brave", "opera", "vivaldi", "chromium", "whale" };
+        var list = new List<string> { "firefox", "chrome", "edge", "brave", "opera", "vivaldi", "helium", "chromium", "whale" };
         if (isMac) list.Add("safari");
         return list;
     }
 
-    /// <summary>A browser yt-dlp knows (any case), lower-cased, with its profile folder when one is
+    /// <summary>A browser Settings lists (any case), lower-cased, with its profile folder when one is
     /// given ("chromium:C:\...\User Data\Default", yt-dlp's BROWSER:PROFILE); null otherwise.</summary>
     public static string? NormalizeCookieBrowser(string? browser)
     {
@@ -454,6 +456,7 @@ public static partial class YtDlpParsing
         "brave" => "Brave",
         "opera" => "Opera",
         "vivaldi" => "Vivaldi",
+        "helium" => "Helium",
         "chromium" => "Chromium",
         "whale" => "Whale",
         "safari" => "Safari",
@@ -471,9 +474,43 @@ public static partial class YtDlpParsing
         var list = new List<string>(args.Count + 2);
         list.AddRange(args.Take(args.Count - 1));
         list.Add("--cookies-from-browser");
-        list.Add(b);
+        list.Add(YtDlpCookieSpec(b));
         list.Add(args[^1]);
         return list;
+    }
+
+    /// <summary>
+    /// What yt-dlp itself gets for a normalized cookie spec. Helium (12-01, the Discord reporter's
+    /// browser) is not on yt-dlp's list: it is a Chromium browser, read as "chromium" from the
+    /// given profile folder, else from Helium's own data folder. Checked 12-01 with Helium
+    /// 0.22.5.1 and yt-dlp 2026.10.21: "chromium:&lt;data folder&gt;" reads and decrypts its cookies
+    /// while Helium is closed, and fails with "Could not copy Chrome cookie database" while it runs.
+    /// </summary>
+    internal static string YtDlpCookieSpec(string spec, string? heliumDataFolder = null)
+    {
+        var (name, profile) = SplitCookieSpec(spec);
+        if (name != "helium") return spec;
+        return "chromium:" + (string.IsNullOrEmpty(profile) ? heliumDataFolder ?? HeliumDataFolder() : profile);
+    }
+
+    /// <summary>
+    /// Helium's data folder, from its own source and build: Windows
+    /// %LOCALAPPDATA%\imput\Helium\User Data (install constants "imput" and "Helium"), macOS
+    /// ~/Library/Application Support/net.imput.helium (helium-macos change-product-dir-name.patch),
+    /// Linux $XDG_CONFIG_HOME/net.imput.helium (helium-linux change-chromium-branding.patch).
+    /// </summary>
+    internal static string HeliumDataFolder(OSPlatform? platform = null, string? localAppData = null, string? home = null, string? xdgConfigHome = null)
+    {
+        var os = platform ?? (OperatingSystem.IsWindows() ? OSPlatform.Windows
+            : OperatingSystem.IsMacOS() ? OSPlatform.OSX : OSPlatform.Linux);
+        if (os == OSPlatform.Windows)
+            return Path.Combine(localAppData ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "imput", "Helium", "User Data");
+        home ??= Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (os == OSPlatform.OSX)
+            return Path.Combine(home, "Library", "Application Support", "net.imput.helium");
+        var config = xdgConfigHome ?? Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+        return Path.Combine(string.IsNullOrWhiteSpace(config) ? Path.Combine(home, ".config") : config, "net.imput.helium");
     }
 
     /// <summary>

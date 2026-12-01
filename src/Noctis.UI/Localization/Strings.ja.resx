@@ -9609,7 +9609,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>Noctis がバックグラウンドのときは一時停止</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
   <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>ほかのアプリが前面にある間は動画を止め、戻るとすぐに再生を続けます。最小化中やほかのウィンドウに隠れているときは常に止まります。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve"><value>プロファイルフォルダー</value><comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment></data>
-  <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>省略可。一覧にない Chromium ベースのブラウザ (Helium など) は、Chromium を選んでそのプロファイルフォルダーを入力してください。</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
+  <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>省略可。一覧にない Chromium ベースのブラウザは、Chromium を選んでそのプロファイルフォルダーを入力してください。</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
   <data name="YtDlp.CookiesEncrypted" xml:space="preserve"><value>{0} はサインインを Windows 上の yt-dlp が読み取れない方法で暗号化しているため、閉じても解決しません。Firefox を選んでください。</value><comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment></data>
   <data name="MusicVideo.Title" xml:space="preserve"><value>YouTube のミュージックビデオ</value><comment>Music Video from YouTube dialog title</comment></data>
   <data name="MusicVideo.PasteLink" xml:space="preserve"><value>YouTube のリンクを貼り付け</value><comment>Music video dialog: label of the link box</comment></data>

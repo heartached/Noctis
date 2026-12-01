@@ -109,6 +109,10 @@ public sealed class StreamRangeProxy : IDisposable
         {
             TcpClient client;
             try { client = await listener.AcceptTcpClientAsync(ct).ConfigureAwait(false); }
+            // A client that reset its connection before it was accepted fails the accept on
+            // Windows; that one is gone, the next is accepted (review 12-01 b: the loop ended on
+            // it and every later stream was refused until Noctis restarted).
+            catch (SocketException e) when (e.SocketErrorCode == SocketError.ConnectionReset && !ct.IsCancellationRequested) { continue; }
             catch { return; }
             _ = Task.Run(() => ServeAsync(client, ct), ct);
         }

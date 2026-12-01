@@ -171,8 +171,9 @@ public class MusicVideoQualityAndRelayTests
         Assert.Equal("chromium:" + folder, args[i + 1]);
         Assert.Equal("https://www.youtube.com/watch?v=dQw4w9WgXcQ", args[^1]);
         Assert.Equal("Chromium", YtDlpParsing.CookieBrowserName(spec));
-        // A name yt-dlp does not know is still refused, folder or not.
-        Assert.Null(YtDlpParsing.NormalizeCookieBrowser("helium:" + folder));
+        // A name Settings does not list is still refused, folder or not (Helium is listed since
+        // 12-01: MusicVideoSignInHeliumAndWrapTests).
+        Assert.Null(YtDlpParsing.NormalizeCookieBrowser("netscape:" + folder));
     }
 
     [Fact]
@@ -226,6 +227,39 @@ public class MusicVideoQualityAndRelayTests
             Assert.Equal(0, relay.ActiveConnections);
         }
         finally { StreamRangeProxy.RequestTimeout = old; }
+    }
+
+    /// <summary>
+    /// Review 12-01 b: a client that resets its connection before the relay accepts it makes
+    /// Windows fail the pending accept (SocketException ConnectionReset). The accept loop ended
+    /// on any exception, for good: the listener stayed bound with nobody accepting, its backlog
+    /// filled, and every later stream was refused until Noctis restarted (each song: the video
+    /// arrives, fails, is retried three times, gives up). A burst of such clients hit it every run.
+    /// </summary>
+    [Fact]
+    public async Task Relay_AClientThatResetsBeforeItIsAccepted_DoesNotStopTheRelay()
+    {
+        var data = Data(100_000);
+        using var relay = Relay(data, new List<(long, long)>());
+        var address = relay.Register("https://x/videoplayback?clen=" + data.Length);
+        var port = new Uri(address).Port;
+        for (var i = 0; i < 300; i++)
+        {
+            using var socket = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork,
+                System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp);
+            socket.LingerState = new System.Net.Sockets.LingerOption(true, 0); // close = reset
+            try { socket.Connect(IPAddress.Loopback, port); }
+            catch (System.Net.Sockets.SocketException) { break; } // the backlog is full: the burst has done its part
+        }
+
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        byte[]? body = null;
+        for (var attempt = 0; attempt < 20 && body == null; attempt++)
+        {
+            try { body = await http.GetByteArrayAsync(address); }
+            catch (HttpRequestException) { await Task.Delay(250); }
+        }
+        Assert.Equal(data, body);
     }
 
     /// <summary>A body that never yields data until cancelled; records the cancellation.</summary>
