@@ -14,7 +14,8 @@ namespace Noctis.Tests;
 
 /// <summary>
 /// Discord 11-29 (Halil, "Hover Popup small infobox", Interface Size 200 %): the tooltip's
-/// right and bottom edge were sliced by its popup host while the interface was scaled (menus and flyouts too).
+/// right and bottom edge were sliced by its popup host while the interface was scaled (menus and
+/// flyouts too), and its text sat high in the card.
 /// </summary>
 public class TooltipChromeTests
 {
@@ -124,6 +125,30 @@ public class TooltipChromeTests
             var drawn = card.TranslatePoint(new Point(card.Bounds.Width, card.Bounds.Height), host)!.Value;
             Assert.True(drawn.X <= host.Bounds.Width + 0.01, $"{what} right edge {drawn.X} past the host's {host.Bounds.Width}");
             Assert.True(drawn.Y <= host.Bounds.Height + 0.01, $"{what} bottom edge {drawn.Y} past the host's {host.Bounds.Height}");
+        }
+    }
+
+    [AvaloniaFact]
+    public void TooltipPadding_IsEvenTopAndBottom()
+    {
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        var button = new Button { Content = "Play", Width = 90, Height = 40 };
+        var tip = new ToolTip { Content = "Play" };
+        ToolTip.SetTip(button, tip);
+        var win = new Window { Width = 400, Height = 300, Content = button };
+        try
+        {
+            win.Show();
+            ToolTip.SetIsOpen(button, true);
+            Pump();
+            // Was 8,5,8,7 (Fluent): the text sat 1px high in the card, 2px at 200 %.
+            Assert.Equal(tip.Padding.Top, tip.Padding.Bottom);
+            Assert.Equal(12, tip.Padding.Top + tip.Padding.Bottom);   // the card keeps its height
+        }
+        finally
+        {
+            ToolTip.SetIsOpen(button, false);
+            win.Close();
         }
     }
 }
