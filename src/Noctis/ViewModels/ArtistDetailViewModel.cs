@@ -406,7 +406,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     public string LatestReleaseDate => LatestRelease switch
     {
         null => "",
-        { HasReleaseDate: true } a => a.ReleaseDateShortFormatted,
+        { HasReleaseDate: true } a => a.FormatReleaseDate(Loc.Instance.Culture, shortMonth: true),
         { Year: > 0 } a => a.Year.ToString(),
         _ => "",
     };
@@ -469,6 +469,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>Library-side facts for the About card — what no web service knows.</summary>
     [ObservableProperty] private string _mostPlayedTitle = string.Empty;
     [ObservableProperty] private string _inLibrarySince = string.Empty;
+    /// <summary>When the artist's first song was added (local time); the tile writes it in the UI
+    /// language (LocalDateConverter "yearmonth"), following a language switch.</summary>
+    public DateTime? InLibrarySinceDate { get; private set; }
     [ObservableProperty] private int _favoriteCount;
     [ObservableProperty] private int _releaseCount;
     [ObservableProperty] private int _songCount;
@@ -802,7 +805,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         // Library-side About facts.
         var mostPlayed = songs.OrderByDescending(t => t.PlayCount).FirstOrDefault();
         MostPlayedTitle = mostPlayed is { PlayCount: > 0 } ? mostPlayed.Title : string.Empty;
-        InLibrarySince = songs.Count > 0 ? songs.Min(t => t.DateAdded).ToLocalTime().ToString("MMMM yyyy") : string.Empty;
+        InLibrarySinceDate = songs.Count > 0 ? songs.Min(t => t.DateAdded).ToLocalTime() : null;
+        InLibrarySince = InLibrarySinceDate is { } since ? LocalDateFormat.YearMonth(since, Loc.Instance.Culture) : string.Empty;
+        OnPropertyChanged(nameof(InLibrarySinceDate));
         OnPropertyChanged(nameof(HasMostPlayed));
         OnPropertyChanged(nameof(HasInLibrarySince));
         OnPropertyChanged(nameof(InLibrarySinceColumn));

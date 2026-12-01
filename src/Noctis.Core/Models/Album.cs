@@ -361,6 +361,17 @@ public class Album : ObservableObject
         return Year > 0 ? Year.ToString() : string.Empty;
     }
 
+    /// <summary>The release date in <paramref name="culture"/>'s own words and order (owner 11-30:
+    /// "May 14, 2026" showed in English in every language); the year when the tags carry no
+    /// full date. The two properties above stay in English (tests and English-only uses).</summary>
+    public string FormatReleaseDate(System.Globalization.CultureInfo culture, bool shortMonth)
+    {
+        var releaseDate = Tracks?.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t.ReleaseDate))?.ReleaseDate;
+        if (Track.TryParseReleaseDate(releaseDate, out var parsed))
+            return LocalDateFormat.Date(parsed, culture, shortMonth);
+        return Year > 0 ? Year.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+    }
+
     /// <summary>Whether release date info is available.</summary>
     public bool HasReleaseDate => !string.IsNullOrWhiteSpace(ReleaseDateFormatted);
 

@@ -792,6 +792,23 @@ public sealed class ArtistInfo
     internal static string Capitalize(string s)
         => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
+    /// <summary>A MusicBrainz partial date in <paramref name="culture"/>'s words and order ("10. März
+    /// 1994", "März 1994", "1994"); the artist page's BORN / FORMED fact.</summary>
+    public static string FormatPartialDate(string iso, CultureInfo culture)
+    {
+        if (string.IsNullOrEmpty(iso)) return "";
+        var parts = iso.Split('-');
+        try
+        {
+            if (parts.Length >= 3 && int.TryParse(parts[0], out var y) && int.TryParse(parts[1], out var m) && int.TryParse(parts[2], out var d))
+                return Noctis.Models.LocalDateFormat.Date(new DateTime(y, m, d), culture, shortMonth: false);
+            if (parts.Length == 2 && int.TryParse(parts[0], out y) && int.TryParse(parts[1], out m))
+                return Noctis.Models.LocalDateFormat.YearMonth(new DateTime(y, m, 1), culture);
+        }
+        catch { }
+        return parts[0];
+    }
+
     /// <summary>"March 10, 1994" for a full date, "March 1994" for a month, "1994" for a year.</summary>
     internal static string FormatPartialDate(string iso)
     {

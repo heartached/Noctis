@@ -6,6 +6,7 @@
              xmlns:ctrl="using:Noctis.Controls"
              xmlns:helpers="using:Noctis.Helpers"
              xmlns:views="using:Noctis.Views"
+             xmlns:conv="using:Noctis.Converters"
              x:Class="Noctis.Views.ArtistAboutSheetView"
              x:DataType="vm:ArtistDetailViewModel">
 
@@ -162,7 +163,7 @@
                                FlowDirection="{Binding About.Bio, Converter={x:Static views:TextFlowConverter.Instance}, FallbackValue=LeftToRight}"
                                FontSize="14.5" LineHeight="24" Opacity="0.9"
                                TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Spacing="4"
+                    <StackPanel x:Name="SheetSource" Orientation="Horizontal" Spacing="4"
                                 IsVisible="{Binding About.BioSource, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
                         <TextBlock Text="{loc:T ArtistDetail.Source}" FontSize="12" Opacity="0.5" VerticalAlignment="Center" />
                         <Button Classes="source-link" VerticalAlignment="Center"
@@ -187,7 +188,14 @@
                     <StackPanel Spacing="3" IsVisible="{Binding About.HasBegin, FallbackValue=False}">
                         <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.BORN}" IsVisible="{Binding !About.IsGroup, FallbackValue=True}" />
                         <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.FORMED}" IsVisible="{Binding About.IsGroup, FallbackValue=False}" />
-                        <TextBlock Classes="fact-value" Text="{Binding About.BeginDisplay, FallbackValue=''}" />
+                        <TextBlock FlowDirection="{Binding $self.Text, Converter={x:Static views:TextFlowConverter.Instance}}" HorizontalAlignment="Left" Classes="fact-value">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="partial" FallbackValue=''>
+                                    <Binding Path="About.Begin" />
+                                    <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
                     </StackPanel>
                     <StackPanel Spacing="3" MaxWidth="560" IsVisible="{Binding HasGenreFact}">
                         <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.GENRE}" />

@@ -792,7 +792,7 @@ public sealed class AlbumCarousel : Panel
         _subtitle.Text = album.ArtistDisplay;
         CaptionCreditLink.SetCredit(_subtitle, album.ArtistDisplay);
         _details.Text = (string)MetadataLine.Convert(
-            new object?[] { album.GenreDisplay, album.ReleaseDateFormatted, album.TrackCountText, album.HeaderDurationFormatted },
+            new object?[] { album.GenreDisplay, album.FormatReleaseDate(Noctis.Localization.Loc.Instance.Culture, shortMonth: false), album.TrackCountText, album.HeaderDurationFormatted },
             typeof(string), null, System.Globalization.CultureInfo.CurrentCulture);
         var badge = album.AudioQualityBadge;
         _qualityText.Text = badge;

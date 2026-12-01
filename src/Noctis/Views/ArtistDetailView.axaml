@@ -733,8 +733,15 @@
                 </Border>
                 <Border Classes="library-stat" Grid.Column="{Binding InLibrarySinceColumn}" IsVisible="{Binding HasInLibrarySince}">
                     <StackPanel Spacing="1">
-                        <TextBlock Classes="fact-value" FontWeight="Bold" Text="{Binding InLibrarySince}"
-                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        <TextBlock Classes="fact-value" FontWeight="Bold"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxLines="1">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="yearmonth">
+                                    <Binding Path="InLibrarySinceDate" />
+                                    <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
                         <TextBlock Classes="fact-label" LetterSpacing="0" FontWeight="SemiBold" FontSize="11" Text="{loc:T ArtistDetail.SinceTile}" />
                     </StackPanel>
                 </Border>
@@ -1274,8 +1281,14 @@
                             <Grid x:Name="LatestReleaseText" Grid.Column="2" Width="160" RowDefinitions="Auto,*,Auto"
                                   Height="{Binding #LatestCover.Height}">
                                 <StackPanel x:Name="LatestReleaseInfo" Grid.Row="0" Spacing="4">
-                                    <TextBlock Text="{Binding LatestReleaseDate}"
-                                               FontSize="11" FontWeight="Bold" LetterSpacing="0.8" Opacity="0.55" />
+                                    <TextBlock FlowDirection="{Binding $self.Text, Converter={x:Static views:TextFlowConverter.Instance}}" HorizontalAlignment="Left" FontSize="11" FontWeight="Bold" LetterSpacing="0.8" Opacity="0.55">
+                                        <TextBlock.Text>
+                                            <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="short">
+                                                <Binding Path="LatestRelease" />
+                                                <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
                                     <TextBlock Text="{Binding LatestRelease.Name, FallbackValue=''}"
                                                FontSize="17" FontWeight="Bold"
                                                TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
@@ -1353,7 +1366,14 @@
                                 <StackPanel Spacing="2" IsVisible="{Binding About.HasBegin, FallbackValue=False}">
                                     <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.BORN}" IsVisible="{Binding !About.IsGroup, FallbackValue=True}" />
                                     <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.FORMED}" IsVisible="{Binding About.IsGroup, FallbackValue=False}" />
-                                    <TextBlock Classes="fact-value" Text="{Binding About.BeginDisplay, FallbackValue=''}" />
+                                    <TextBlock FlowDirection="{Binding $self.Text, Converter={x:Static views:TextFlowConverter.Instance}}" HorizontalAlignment="Left" Classes="fact-value">
+                                        <TextBlock.Text>
+                                            <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="partial" FallbackValue=''>
+                                                <Binding Path="About.Begin" />
+                                                <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
                                 </StackPanel>
                                 <StackPanel Spacing="2" IsVisible="{Binding HasGenreFact}">
                                     <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.GENRE}" />
