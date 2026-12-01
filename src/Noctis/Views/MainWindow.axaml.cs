@@ -1329,6 +1329,10 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                 if (host.Content is null) locator.Build(settingsVm);
             }, Avalonia.Threading.DispatcherPriority.Background);
         }
+        // An idle app runs no full collection on its own: the old view sat in the heap for
+        // minutes (measured 12-01: private bytes unchanged 4 min after, -112 MB after a full
+        // collection). The idle trim collects it, and compacts only where no one can hear it.
+        MemoryTrim.RequestCompactAfterIdle("Settings released");
         return true;
     }
 

@@ -20,6 +20,7 @@ namespace Noctis.Tests;
 /// to their start-up state (out of the tree), except the page that was showing; never while the
 /// sheet shows, a search is typed or Settings has work running.
 /// </summary>
+[Collection("MemoryTrim global state")]
 public class SettingsReleaseTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
@@ -217,6 +218,21 @@ public class SettingsReleaseTests : IDisposable
     /// opens again with a new view on the same page.</summary>
     [AvaloniaFact]
     public void Window_ReleasedView_IsCollected_AndTheSheetReopensOnTheSamePage()
+    {
+        // The release asks MemoryTrim for an idle collection: kept from running in this test run.
+        var quiet = Noctis.Services.MemoryTrim.Quiet;
+        Noctis.Services.MemoryTrim.Quiet = TimeSpan.FromHours(1);
+        try
+        {
+            ReleasedViewIsCollected();
+        }
+        finally
+        {
+            Noctis.Services.MemoryTrim.Quiet = quiet;
+        }
+    }
+
+    private void ReleasedViewIsCollected()
     {
         using var boot = ArtistAboutSheetTests.Start();
         var vm = boot.Vm;
