@@ -965,6 +965,15 @@ public class LibraryService : ILibraryService
     /// Albums that already have a cached cover cost one existence probe and no file
     /// reads. Returns the number of albums whose cover was extracted and cached.
     /// </summary>
+    // GitHub #283: albums looked at and found without art (see ArtlessAlbumMemo).
+    private ArtlessAlbumMemo? _artlessAlbums;
+    private ArtlessAlbumMemo ArtlessAlbums => LazyInitializer.EnsureInitialized(ref _artlessAlbums, () =>
+    {
+        string? dir = null;
+        try { dir = _persistence.DataDirectory; } catch { /* a persistence without a folder: memory only */ }
+        return new ArtlessAlbumMemo(string.IsNullOrWhiteSpace(dir) ? null : Path.Combine(dir, "artwork_none.json"));
+    });
+
     private async Task<int> ExtractArtworkProgressivelyAsync(IReadOnlyCollection<Track> scanned, CancellationToken ct)
     {
         var artGroups = scanned
@@ -1003,6 +1012,8 @@ public class LibraryService : ILibraryService
         // session log is how a "some covers don't load" report can be told apart from a
         // decode problem without the reporter's files.
         var noArt = new ConcurrentBag<string>();
+        var stillArtless = 0;
+        var artless = ArtlessAlbums;
         // Developer Mode: names each file right before TagLib re-opens it (#97).
         var artOpen = new CappedBreadcrumb("Scan", "art: open");
         try
@@ -1016,16 +1027,25 @@ public class LibraryService : ILibraryService
                         if (ct.IsCancellationRequested) return;
                         var rep = Album.SelectArtworkRepresentative(g.ToList());
                         if (rep == null) return;
+                        // GitHub #283: found without art before and nothing changed since: not opened again.
+                        var stamp = ArtlessAlbumMemo.Probe(rep.FilePath);
+                        if (stamp is not null && artless.StillArtless(g.Key, stamp))
+                        {
+                            Interlocked.Increment(ref stillArtless);
+                            return;
+                        }
                         artOpen.Note(rep.FilePath);
                         var artBytes = _metadata.ExtractAlbumArt(rep.FilePath);
                         if (artBytes is { Length: > 0 })
                         {
                             _persistence.SaveArtwork(g.Key, artBytes);
                             Interlocked.Increment(ref extracted);
+                            artless.Forget(g.Key);
                         }
                         else
                         {
                             noArt.Add($"{rep.Album} — {(string.IsNullOrWhiteSpace(rep.AlbumArtist) ? rep.Artist : rep.AlbumArtist)}");
+                            if (stamp is not null) artless.MarkArtless(g.Key, stamp);
                         }
                     });
             }, ct);
@@ -1034,7 +1054,10 @@ public class LibraryService : ILibraryService
         {
             pubCts.Cancel();
             try { await publish.ConfigureAwait(false); } catch { /* publisher already stopping */ }
+            artless.Save();
         }
+        if (stillArtless > 0)
+            DebugLog.Write("Library", $"artwork: {stillArtless} album(s) without art unchanged since last checked, not opened");
         if (!noArt.IsEmpty)
         {
             var names = noArt.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
