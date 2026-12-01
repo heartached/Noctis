@@ -9652,6 +9652,9 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Lyrics.WrongVideoTip" xml:space="preserve"><value>选择其他视频、粘贴链接，或关闭这首歌的视频</value><comment>Tooltip of Wrong video?</comment></data>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>艺人视频</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>如有艺人的 Apple Music 视频，在其页面背后播放。会查找你打开的每位艺人。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>艺人视频画质</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>1080p 和 2160p (4K) 在大屏幕上更清晰。2160p 播放时约占用 1.4 GB 内存和超过一个 CPU 核心。</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>标准</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>移除艺人视频</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>正在载入视频…</value><comment>Text in ArtistDetailView.axaml</comment></data>
 </root>

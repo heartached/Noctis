@@ -4651,6 +4651,9 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Lyrics.WrongVideoTip" xml:space="preserve"><value>Choisissez une autre vidéo, collez un lien ou désactivez la vidéo pour ce morceau</value><comment>Tooltip of Wrong video?</comment></data>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>Vidéos d'artistes</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>Lit la vidéo Apple Music d'un artiste derrière sa page lorsqu'elle existe. Recherche chaque artiste que vous ouvrez.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>Qualité des vidéos d'artiste</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>Le 1080p et le 2160p (4K) sont plus nets sur les grands écrans. Le 2160p utilise environ 1,4 Go de mémoire et plus d'un cœur de processeur pendant la lecture.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>Standard</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Supprimer la vidéo de l'artiste</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Chargement de la vidéo…</value><comment>Text in ArtistDetailView.axaml</comment></data>
 </root>

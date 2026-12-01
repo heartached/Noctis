@@ -95,7 +95,28 @@ public partial class ArtistDetailView : UserControl
     private void OnTrackedVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ArtistDetailViewModel.IsCovered)) UpdateHeroVideoPause();
+        // Set before the video's path, which is when the hero reads it.
+        else if (e.PropertyName == nameof(ArtistDetailViewModel.ArtistVideoDecodeSide)) ApplyHeroDecodeSide();
     }
+
+    /// <summary>
+    /// The hero's decode cap: the quality's (Settings › Artwork › Artist Video Quality), never
+    /// wider than the screen the window is on. The hero spans the window at most, so pixels past
+    /// the screen's width are decoded only to be thrown away: a 2160p clip decoded at 2560 px
+    /// took ~1.3-1.4 cores against ~1.6-1.9 at 3840 (ArtistVideoPerfProbeTests.DecodeCost_PerQuality).
+    /// </summary>
+    private void ApplyHeroDecodeSide()
+    {
+        var side = _trackedVm?.ArtistVideoDecodeSide ?? VideoBackdrop.MaxLongSide;
+        // Only asked while attached: a detached visual has no screen (and the query throws).
+        var screen = this.IsAttachedToVisualTree()
+            ? TopLevel.GetTopLevel(this)?.Screens?.ScreenFromVisual(this)?.Bounds.Width ?? 0
+            : 0;
+        HeroVideo.MaxDecodeSide = ClampDecodeSide(side, screen);
+    }
+
+    internal static int ClampDecodeSide(int side, int screenWidth)
+        => Math.Max(VideoBackdrop.MaxLongSide, screenWidth > 0 ? Math.Min(side, screenWidth) : side);
 
     /// <summary>
     /// The hero's fade into the page: the page colour as a vertical gradient, transparent at the
@@ -256,6 +277,7 @@ public partial class ArtistDetailView : UserControl
             _trackedVm.TabChanged += OnTabChanged;
             _trackedVm.PropertyChanged += OnTrackedVmPropertyChanged;
         }
+        if (vm != null) ApplyHeroDecodeSide();
         UpdateHeroVideoPause();
     }
 

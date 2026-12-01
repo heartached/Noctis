@@ -102,6 +102,66 @@ public class ArtistVideoPerfProbeTests
         Noctis.Services.DebugLogger.Clear();
     }
 
+    /// <summary>
+    /// Settings › Artwork › Artist Video Quality: every *.mp4 in NOCTIS_AV_QUALITY_CLIPS (Apple's
+    /// own variants, saved as the app saves them) through the real LibVLC path at the decode cap
+    /// each quality uses, with process CPU, frames shown and the private memory the player adds.
+    /// </summary>
+    [AvaloniaFact]
+    public void DecodeCost_PerQuality()
+    {
+        if (Environment.GetEnvironmentVariable("NOCTIS_AV_QUALITY_CLIPS") is not { Length: > 0 } dir) return;
+        // Optional: NOCTIS_AV_QUALITY_RUNS="file|cap;…"; else every file at every cap up to its size.
+        var runs = Environment.GetEnvironmentVariable("NOCTIS_AV_QUALITY_RUNS") is { Length: > 0 } spec
+            ? spec.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(r => r.Split('|'))
+                .Select(p => (Path: System.IO.Path.Combine(dir, p[0]), Cap: int.Parse(p[1]))).ToList()
+            : (from p in Directory.GetFiles(dir, "*.mp4").OrderBy(p => new FileInfo(p).Length)
+               from c in new[] { 960, 1920, 2560, 3840 }
+               where c <= Math.Max(int.Parse(System.IO.Path.GetFileName(p).Split('x')[0]), 960)
+               select (Path: p, Cap: c)).ToList();
+        var proc = Process.GetCurrentProcess();
+        // LibVLC's first start in a process loads its plugins: not part of any clip's numbers.
+        var warm = new VideoBackdrop { LogName = "Probe" };
+        var warmWin = new Window { Width = 320, Height = 180, Content = warm };
+        warmWin.Show();
+        warm.Source = runs[0].Path;
+        Pump(5000);
+        warmWin.Close();
+        Pump(1000);
+        foreach (var (path, cap) in runs)
+        {
+            var video = new VideoBackdrop { LogName = "Probe", MaxDecodeSide = cap, MaxFps = 30 };
+            var win = new Window { Width = 1280, Height = 400, Content = video };
+            win.Show();
+            Pump(300);
+            GC.Collect();
+            proc.Refresh();
+            var mem0 = proc.PrivateMemorySize64;
+            video.Source = path;
+            Pump(4000);
+            proc.Refresh();
+            var cpu0 = proc.TotalProcessorTime;
+            var f0 = video.FramesPresented;
+            var sw = Stopwatch.StartNew();
+            long peak = 0;
+            while (sw.ElapsedMilliseconds < 8000)
+            {
+                Pump(500);
+                proc.Refresh();
+                peak = Math.Max(peak, proc.PrivateMemorySize64);
+            }
+            proc.Refresh();
+            var seconds = sw.Elapsed.TotalSeconds;
+            var cpu = (proc.TotalProcessorTime - cpu0).TotalMilliseconds / (seconds * 1000);
+            var fps = (video.FramesPresented - f0) / seconds;
+            _out.WriteLine($"{System.IO.Path.GetFileName(path)} cap {cap}: shown {fps:0.0} fps, CPU {cpu * 100:0}% of one core, " +
+                           $"private +{(peak - mem0) / 1048576.0:0} MB, slow-stopped {VideoBackdrop.IsKnownSlow(path)}");
+            win.Close();
+            Pump(1000);
+            VideoBackdrop.ClearKnownSlowForTests();
+        }
+    }
+
     private static void EnsureAppStyles()
     {
         var app = Application.Current!;

@@ -29,6 +29,18 @@ public partial class ArtistDetailViewModel
 
     public bool HasArtistVideo => !string.IsNullOrEmpty(ArtistVideoPath);
 
+    /// <summary>The hero's decode cap for the video (VideoBackdrop.MaxDecodeSide), from Settings ›
+    /// Artwork › Artist Video Quality: 960 px at Standard, the stream's own size at 1080p and 2160p
+    /// (decoded at 960 px they would look no sharper than Standard). Set before
+    /// <see cref="ArtistVideoPath"/>, which is when the hero reads it.</summary>
+    [ObservableProperty]
+    private int _artistVideoDecodeSide = Noctis.Controls.VideoBackdrop.MaxLongSide;
+
+    internal static int DecodeSideFor(string? quality)
+        => Math.Max(Noctis.Controls.VideoBackdrop.MaxLongSide, Models.ArtistVideoQualities.WantedLongSide(quality));
+
+    private string ArtistVideoQuality => Models.ArtistVideoQualities.Normalize(_settings?.ArtistVideoQuality);
+
     /// <summary>
     /// The artist's video is in the cache and about to play: the hero holds the sharp portrait
     /// back (only the blurred glow shows), so the page does not flash the portrait for the
@@ -113,6 +125,14 @@ public partial class ArtistDetailViewModel
                     if (ArtistVideosAllowed(_settings)) { if (!HasArtistVideo) StartArtistVideo(); }
                     else StopArtistVideo();
                 });
+            // Another quality while the video plays: it keeps playing, and the new one is fetched
+            // now, ready for the next visit (ArtistVideoAutoFetcher.ReplaceForQualityAsync).
+            else if (e.PropertyName is nameof(SettingsViewModel.ArtistVideoQuality))
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_isActive && HasArtistVideo && _artistVideoClip is { } clip)
+                        OnArtistVideoClipSize(clip.Width, clip.Height);
+                });
         };
         _settings.PropertyChanged += _artistVideoSettingsHandler;
     }
@@ -140,7 +160,7 @@ public partial class ArtistDetailViewModel
         }
         var willAsk = fetcher.WouldFetch(Artist.Id);
         ArtistVideoTask = FetchArtistVideoAsync(fetcher, Artist.Id, ArtistName, _settings!.AnimatedArtworkCacheBytes,
-            LibraryAlbumTitles(), cts.Token);
+            LibraryAlbumTitles(), ArtistVideoQuality, cts.Token);
         if (willAsk) _ = ShowArtistVideoLoadingLaterAsync(cts.Token);
     }
 
@@ -150,18 +170,19 @@ public partial class ArtistDetailViewModel
         _artistVideoCts?.Cancel();
         _artistVideoCts = null;
         _artistVideoOnScreen = false;
+        _artistVideoClip = null;
         ArtistVideoPending = false;
         IsArtistVideoLoading = false;
         ArtistVideoPath = null;
     }
 
     private async Task FetchArtistVideoAsync(ArtistVideoAutoFetcher fetcher, Guid artistId, string name, long capBytes,
-        IReadOnlyList<string> libraryAlbums, CancellationToken ct)
+        IReadOnlyList<string> libraryAlbums, string quality, CancellationToken ct)
     {
         try
         {
             // Off the UI thread: the cache's file checks, the lookup and the download.
-            var path = await Task.Run(() => fetcher.FetchAsync(artistId, name, capBytes, ct, libraryAlbums), ct);
+            var path = await Task.Run(() => fetcher.FetchAsync(artistId, name, capBytes, ct, libraryAlbums, quality), ct);
             // Back on the caller's (UI) thread, as the album page's fetch.
             if (ct.IsCancellationRequested) return;
             IsArtistVideoLoading = false;
@@ -170,6 +191,7 @@ public partial class ArtistDetailViewModel
                 ArtistVideoPending = false;
                 return;
             }
+            ArtistVideoDecodeSide = DecodeSideFor(quality);
             ArtistVideoPath = path;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -187,23 +209,30 @@ public partial class ArtistDetailViewModel
         }
     }
 
-    /// <summary>The background replacement of an oversized cached video, for tests.</summary>
+    /// <summary>The background replacement of a cached video of another quality, for tests.</summary>
     internal Task ArtistVideoShrinkTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>The size of the clip the hero plays now (null while none).</summary>
+    private (int Width, int Height)? _artistVideoClip;
 
     /// <summary>
     /// The hero started the cached video, which is <paramref name="width"/>x<paramref name="height"/>:
-    /// one saved at 1080p before the picker took the hero-size stream is fetched again smaller in
-    /// the background (ArtistVideoAutoFetcher.ShrinkAsync); this one keeps playing meanwhile.
+    /// one that is not what Settings › Artwork › Artist Video Quality saves (an old 1080p file at
+    /// Standard, a Standard file at 2160p, …) is fetched again at that quality in the background
+    /// (ArtistVideoAutoFetcher.ReplaceForQualityAsync); this one keeps playing meanwhile and the
+    /// new one takes over at the next visit.
     /// </summary>
     internal void OnArtistVideoClipSize(int width, int height)
     {
-        if (width <= ArtistVideoAutoFetcher.ShrinkAboveWidth || !ArtistVideosAllowed(_settings)) return;
+        _artistVideoClip = (width, height);
+        var quality = ArtistVideoQuality;
+        if (!ArtistVideoAutoFetcher.NeedsReplacing(width, height, quality) || !ArtistVideosAllowed(_settings)) return;
         if (ArtistVideoFetcherProvider() is not { } fetcher) return;
         var (id, name, cap) = (Artist.Id, ArtistName, _settings!.AnimatedArtworkCacheBytes);
         ArtistVideoShrinkTask = Task.Run(async () =>
         {
-            try { await fetcher.ShrinkAsync(id, name, width, height, cap, CancellationToken.None); }
-            catch (Exception ex) { DebugLog.Write(ITunesArtworkService.LogSource, $"artist video shrink: {ex.Message}"); }
+            try { await fetcher.ReplaceForQualityAsync(id, name, width, height, quality, cap, CancellationToken.None); }
+            catch (Exception ex) { DebugLog.Write(ITunesArtworkService.LogSource, $"artist video replace: {ex.Message}"); }
         });
     }
 

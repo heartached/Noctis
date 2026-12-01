@@ -3245,6 +3245,7 @@
                  in the same size-capped cache. Off by default: it asks Apple about every artist
                  page opened. -->
             <Border Classes="setting-row divided">
+                <StackPanel>
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
                         <TextBlock Text="{loc:T Settings.ArtistVideos}" FontSize="15" FontWeight="SemiBold"/>
@@ -3256,6 +3257,33 @@
                                           IsChecked="{Binding ArtistVideos}"
                                           VerticalAlignment="Center"/>
                 </Grid>
+                <!-- The stream artist videos are saved and shown at; folds under its switch like
+                     Animated Artwork Quality. A cached video of another quality is replaced in
+                     the background on its next visit (the old one plays meanwhile). -->
+                <controls:CollapsibleContent IsOpen="{Binding ArtistVideos}" Lift="10" Motion="Glide">
+                <Border Classes="sub-card" Margin="0,12,0,0">
+                <StackPanel Classes="sub-setting">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.ArtistVideoQuality}" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.ArtistVideoQualityDesc}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1"
+                                  x:Name="ArtistVideoQualityCombo"
+                                  AutomationProperties.Name="{loc:T Settings.ArtistVideoQuality}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding ArtistVideoQualityOptions}"
+                                  SelectedItem="{Binding SelectedArtistVideoQualityOption}"
+                                  MinWidth="110"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
+                </StackPanel>
+                </Border>
+                </controls:CollapsibleContent>
+                </StackPanel>
             </Border>
                 <!-- The cache (size, usage, Clear) serves both fetchers: album loops and artist videos
                      share the one size-capped cache, so it shows while either is on. The loop

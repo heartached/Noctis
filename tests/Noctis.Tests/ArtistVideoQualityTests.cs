@@ -1,0 +1,451 @@
+using System.Net;
+using System.Text;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
+using Avalonia.Threading;
+using Noctis.Controls;
+using Noctis.Helpers;
+using Noctis.Models;
+using Noctis.Services;
+using Noctis.ViewModels;
+using Noctis.Views;
+using Xunit;
+using static Noctis.Services.ITunesArtworkService;
+
+namespace Noctis.Tests;
+
+/// <summary>
+/// Settings › Artwork › Artist Video Quality (owner 11-30: "choose whether the background video
+/// is high quality 1080p or 2160"): the stream each quality picks from Apple's ladder, the
+/// fallbacks, the setting's default and persistence, the cached videos it replaces, and the row
+/// under the Artist Videos switch. No network: Apple is a recorded master or a fake lookup.
+/// </summary>
+public class ArtistVideoQualityTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "NoctisTests", "avquality-" + Guid.NewGuid().ToString("N"));
+    private readonly PersistenceService _persistence;
+    private DateTime _clock = new(2026, 11, 30, 12, 0, 0, DateTimeKind.Utc);
+    private int _lookups, _downloads;
+    private readonly List<string> _qualities = new();
+    private Func<string, ArtistVideoLookup> _answer = q => Found(q == ArtistVideoQualities.P2160 ? 3840 : q == ArtistVideoQualities.P1080 ? 1920 : 1024);
+    private const long AppleId = 879496517;
+    private static readonly Guid Chase = LibraryService.ComputeArtistId("Chase Atlantic");
+
+    public ArtistVideoQualityTests()
+    {
+        _persistence = new PersistenceService(_dir);
+        VideoBackdrop.SkipDecoderForTests = true;
+    }
+
+    public void Dispose()
+    {
+        VideoBackdrop.SkipDecoderForTests = false;
+        try { Directory.Delete(_dir, true); } catch { }
+    }
+
+    private static ArtistVideoLookup Found(int width)
+    {
+        var height = width * 9 / 16;
+        return new ArtistVideoLookup(ArtistVideoOutcome.Found, AppleId,
+            new AnimatedArtworkVariant($"{height}p", $"https://mvod.itunes.apple.com/{width}x{height}.m3u8", width, height,
+                width > 1920 ? "hvc1.2.20000000.H150.B0" : "avc1.640028", 4_000_000, true) { VideoRange = "SDR" });
+    }
+
+    private static AnimatedArtworkVariant V(int w, int h, string codec, long bw, string range = "SDR")
+        => new($"{w}x{h}", $"https://mvod.itunes.apple.com/{w}x{h}_{codec}_{bw}_{range}.m3u8", w, h, codec, bw, true) { VideoRange = range };
+
+    /// <summary>The ladder every artist video master carried on 11-30 (9 of 9 artists probed):
+    /// H.264 up to 1920x1080 (four bitrates), H.265 up to 3840x2160 (three), plus 2560x1440.</summary>
+    private static AnimatedArtworkVariant[] AppleLadder(bool with2160 = true, bool with1080 = true)
+    {
+        var list = new List<AnimatedArtworkVariant>
+        {
+            V(480, 270, "avc1.64001f", 348_796), V(768, 432, "avc1.64001f", 1_420_570),
+            V(1024, 576, "avc1.64001f", 2_547_477), V(1024, 576, "hvc1.2.20000000.L123.B0", 1_695_284),
+            V(1280, 720, "avc1.64001f", 3_183_394), V(1280, 720, "avc1.64001f", 4_204_622),
+            V(2560, 1440, "hvc1.2.20000000.H150.B0", 12_491_605),
+            V(1920, 1080, "avc1.640028", 2_000_000, "PQ"),
+        };
+        if (with1080)
+            list.AddRange(new[]
+            {
+                V(1920, 1080, "avc1.640028", 10_431_889), V(1920, 1080, "avc1.640028", 3_945_129),
+                V(1920, 1080, "avc1.640028", 6_690_698), V(1920, 1080, "hvc1.2.20000000.L123.B0", 2_906_035),
+            });
+        if (with2160)
+            list.AddRange(new[]
+            {
+                V(3840, 2160, "hvc1.2.20000000.H150.B0", 24_136_148), V(3840, 2160, "hvc1.2.20000000.H150.B0", 7_976_824),
+                V(3840, 2160, "hvc1.2.20000000.H150.B0", 13_644_134), V(3840, 2160, "hvc1.2.20000000.H150.B0", 4_000_000, "PQ"),
+            });
+        return list.ToArray();
+    }
+
+    // ── Which stream each quality takes ──
+
+    [Theory]
+    // Standard (and a missing or unknown value): today's pick, the smallest H.264 that fills 960 px.
+    [InlineData(null, 1024, 576, "avc1", 2_547_477L)]
+    [InlineData("standard", 1024, 576, "avc1", 2_547_477L)]
+    [InlineData("4k", 1024, 576, "avc1", 2_547_477L)]
+    // 1080p: the lightest SDR H.264 at 1920x1080 (H.265 and the PQ one are passed over).
+    [InlineData("1080p", 1920, 1080, "avc1", 3_945_129L)]
+    // 2160p: only H.265 exists at that size; the lightest SDR one.
+    [InlineData("2160p", 3840, 2160, "hvc1", 7_976_824L)]
+    public void Picker_TakesTheQualitysStream(string? quality, int w, int h, string codec, long bandwidth)
+    {
+        var pick = PickArtistVideoVariant(AppleLadder(), quality)!;
+        Assert.Equal((w, h, bandwidth, "SDR"), (pick.Width, pick.Height, pick.Bandwidth, pick.VideoRange));
+        Assert.StartsWith(codec, pick.Codec);
+    }
+
+    [Fact]
+    public void Picker_FallsBackAStep_WhenTheWantedSizeIsMissing()
+    {
+        // No 2160p: 2160p gets the 1080p stream ("artists without 2160p use 1080p").
+        var noUhd = PickArtistVideoVariant(AppleLadder(with2160: false), ArtistVideoQualities.P2160)!;
+        Assert.Equal((1920, 1080, 3_945_129L), (noUhd.Width, noUhd.Height, noUhd.Bandwidth));
+        // Neither: the Standard pick, never the 1440p H.265 stream or nothing.
+        foreach (var q in new[] { ArtistVideoQualities.P1080, ArtistVideoQualities.P2160 })
+        {
+            var neither = PickArtistVideoVariant(AppleLadder(with2160: false, with1080: false), q)!;
+            Assert.Equal((1024, 576), (neither.Width, neither.Height));
+        }
+        // A tier with only H.265 at 1080p: that one rather than a step down.
+        var hevcOnly = PickArtistVideoVariant(new[] { V(1920, 1080, "hvc1.2", 3), V(1024, 576, "avc1", 2) }, ArtistVideoQualities.P1080)!;
+        Assert.Equal((1920, 1080), (hevcOnly.Width, hevcOnly.Height));
+        // Only HDR at the wanted size: not taken.
+        var hdr = PickArtistVideoVariant(new[] { V(3840, 2160, "hvc1.2", 9, "PQ"), V(1920, 1080, "avc1", 5) }, ArtistVideoQualities.P2160)!;
+        Assert.Equal((1920, 1080), (hdr.Width, hdr.Height));
+    }
+
+    private HttpResponseMessage Route(HttpRequestMessage request)
+    {
+        var url = request.RequestUri!.ToString();
+        string? body = null;
+        if (url.StartsWith("https://itunes.apple.com/search", StringComparison.Ordinal))
+            body = Fixture("search-chase-atlantic.json");
+        else if (url.StartsWith("https://music.apple.com/", StringComparison.Ordinal) && url.EndsWith("/879496517", StringComparison.Ordinal))
+            body = Fixture("artist-879496517-chase-atlantic.html");
+        else if (url.EndsWith("/P1197232327_default.m3u8", StringComparison.Ordinal))
+            body = Fixture("master-P1197232327.m3u8");
+        return body == null
+            ? new HttpResponseMessage(HttpStatusCode.NotFound)
+            : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8) };
+    }
+
+    private static string Fixture(string name)
+        => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "AppleMusic", "ArtistVideo", name));
+
+    [Theory]
+    [InlineData("standard", 1024, 576, "avc1")]
+    [InlineData("1080p", 1920, 1080, "avc1")]
+    [InlineData("2160p", 3840, 2160, "hvc1")]
+    public async Task RecordedMaster_EachQualityGetsItsSize(string quality, int w, int h, string codec)
+    {
+        var svc = new ITunesArtworkService(new HttpClient(new Stub(Route))) { HomeStorefront = "us" };
+        var found = await svc.FindArtistVideoAsync("Chase Atlantic", quality: quality);
+        Assert.Equal(ArtistVideoOutcome.Found, found.Outcome);
+        Assert.Equal((w, h, "SDR"), (found.Variant!.Width, found.Variant.Height, found.Variant.VideoRange));
+        Assert.StartsWith(codec, found.Variant.Codec);
+    }
+
+    [Theory]
+    [InlineData("standard", 1024, 576, false)]
+    [InlineData("standard", 1920, 1080, true)]
+    [InlineData("standard", 3840, 2160, true)]
+    [InlineData("1080p", 1920, 1080, false)]
+    [InlineData("1080p", 1024, 576, true)]
+    [InlineData("1080p", 3840, 2160, true)]
+    [InlineData("2160p", 3840, 2160, false)]
+    [InlineData("2160p", 1920, 1080, true)]
+    [InlineData("2160p", 0, 0, false)]
+    public void NeedsReplacing_ComparesTheClipWithTheQuality(string quality, int w, int h, bool expected)
+        => Assert.Equal(expected, ArtistVideoAutoFetcher.NeedsReplacing(w, h, quality));
+
+    // ── The cache follows the setting ──
+
+    private ArtistVideoAutoFetcher Fetcher(Func<string, Task<bool>>? download = null)
+        => new(
+            (_, _, _, _, _, q) => { _lookups++; _qualities.Add(q); return Task.FromResult(_answer(q)); },
+            async (v, part, ct) =>
+            {
+                _downloads++;
+                if (download != null && !await download(part)) return false;
+                await File.WriteAllBytesAsync(part, new byte[v.Width / 64], ct);
+                return true;
+            },
+            new AnimatedArtworkCache(_persistence, Path.Combine(_dir, ArtistVideoAutoFetcher.BlockListFile), () => _clock),
+            Path.Combine(_dir, ArtistVideoAutoFetcher.MissLedgerFile),
+            Path.Combine(_dir, ArtistVideoAutoFetcher.IndexFile),
+            new PoliteGate(TimeSpan.Zero, () => _clock, (_, _) => Task.CompletedTask),
+            new SemaphoreSlim(1, 1),
+            () => _clock,
+            Path.Combine(_dir, ArtistVideoAutoFetcher.ShrinkLedgerFile));
+
+    private Task<bool> Replace(ArtistVideoAutoFetcher f, int w, string quality)
+        => f.ReplaceForQualityAsync(Chase, "Chase Atlantic", w, w * 9 / 16, quality, long.MaxValue, CancellationToken.None);
+
+    [Fact]
+    public async Task FirstDownload_TakesTheQualityAsked()
+    {
+        var path = await Fetcher().FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None, quality: ArtistVideoQualities.P2160);
+        Assert.Equal(new[] { "2160p" }, _qualities);
+        Assert.Equal(3840 / 64, new FileInfo(path!).Length);
+    }
+
+    [Fact]
+    public async Task AnotherQuality_ReplacesTheCachedVideo_AndSwitchingBackAsksAgain()
+    {
+        var fetcher = Fetcher();
+        var path = (await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None))!;
+        Assert.Equal(1024 / 64, new FileInfo(path).Length); // Standard
+
+        Assert.True(await Replace(fetcher, 1024, ArtistVideoQualities.P2160));
+        Assert.Equal(3840 / 64, new FileInfo(path).Length);
+        Assert.False(await Replace(fetcher, 3840, ArtistVideoQualities.P2160)); // what it saves: nothing to do
+
+        Assert.True(await Replace(fetcher, 3840, ArtistVideoQualities.P1080));
+        Assert.Equal(1920 / 64, new FileInfo(path).Length);
+        // Back to 2160p: asked again (the earlier 2160p answer was about the file since replaced).
+        Assert.True(await Replace(fetcher, 1920, ArtistVideoQualities.P2160));
+        Assert.Equal(3840 / 64, new FileInfo(path).Length);
+        Assert.True(await Replace(fetcher, 3840, ArtistVideoQualities.Standard));
+        Assert.Equal(1024 / 64, new FileInfo(path).Length);
+
+        Assert.Equal(5, _downloads); // one each, never twice
+        Assert.Empty(Directory.GetFiles(fetcher.Cache.Folder, "*.part"));
+        Assert.Empty(Directory.GetFiles(fetcher.Cache.Folder, "*.next.mp4"));
+    }
+
+    [Fact]
+    public async Task NoUhdOnApple_The1080pFileStays_AndIsNotAskedAboutEveryVisit()
+    {
+        var fetcher = Fetcher();
+        _answer = q => Found(q == ArtistVideoQualities.Standard ? 1024 : 1920); // the artist has no 2160p
+        await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None, quality: ArtistVideoQualities.P1080);
+        _lookups = _downloads = 0;
+
+        Assert.False(await Replace(fetcher, 1920, ArtistVideoQualities.P2160));
+        Assert.False(await Replace(fetcher, 1920, ArtistVideoQualities.P2160));
+        Assert.False(await Replace(Fetcher(), 1920, ArtistVideoQualities.P2160)); // remembered on disk
+        Assert.Equal((1, 0), (_lookups, _downloads));
+    }
+
+    [Fact]
+    public async Task OfflineOrAFailedDownload_KeepsTheCachedVideo_AndAsksAgainNextTime()
+    {
+        var fail = true;
+        var fetcher = Fetcher(_ => Task.FromResult(!fail));
+        fail = false;
+        var path = (await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None))!;
+
+        var answer = _answer;
+        _answer = _ => new ArtistVideoLookup(ArtistVideoOutcome.Failed, AppleId);
+        Assert.False(await Replace(fetcher, 1024, ArtistVideoQualities.P1080));
+        _answer = answer;
+        fail = true;
+        Assert.False(await Replace(fetcher, 1024, ArtistVideoQualities.P1080));
+        Assert.Equal(1024 / 64, new FileInfo(path).Length);
+        Assert.Equal(path, fetcher.CachedPath(Chase));
+
+        fail = false;
+        Assert.True(await Replace(fetcher, 1024, ArtistVideoQualities.P1080));
+        Assert.Equal(1920 / 64, new FileInfo(path).Length);
+    }
+
+    [Fact]
+    public async Task WhileTheOldOneIsPlaying_ItKeepsPlaying_TheNewOneCountsInTheCache_AndTakesOverNextVisit()
+    {
+        var fetcher = Fetcher();
+        var path = (await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None))!;
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)) // the hero holding it
+        {
+            Assert.True(await Replace(fetcher, 1024, ArtistVideoQualities.P2160));
+            Assert.Equal(1024 / 64, new FileInfo(path).Length);
+            Assert.True(fetcher.HasCachedVideo(Chase));
+            // Settings › Cache Size counts the waiting file too.
+            Assert.Equal(1024 / 64 + 3840 / 64, fetcher.Cache.SizeBytes());
+        }
+        Assert.Equal(path, fetcher.CachedPath(Chase));
+        Assert.Equal(3840 / 64, new FileInfo(path).Length);
+        Assert.Equal(1, _downloads - 1);
+        // Clear Cache takes it all.
+        fetcher.Cache.Clear();
+        Assert.Equal(0, fetcher.Cache.SizeBytes());
+    }
+
+    [Fact]
+    public async Task ALedgerSavedBeforeTheSetting_ReadsAsStandardAnswers()
+    {
+        var fetcher = Fetcher();
+        await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None);
+        File.WriteAllText(Path.Combine(_dir, ArtistVideoAutoFetcher.ShrinkLedgerFile), $"[{AppleId}]");
+        _lookups = 0;
+        var fresh = Fetcher();
+        Assert.False(await Replace(fresh, 1920, ArtistVideoQualities.Standard)); // asked before the setting
+        Assert.Equal(0, _lookups);
+        Assert.True(await Replace(fresh, 1024, ArtistVideoQualities.P1080));      // another quality: asked
+        Assert.Equal(1, _lookups);
+    }
+
+    // ── The page ──
+
+    private async Task<(ArtistDetailViewModel Page, SettingsViewModel Settings, ArtistVideoAutoFetcher Fetcher)> OpenAsync(string quality)
+    {
+        await _persistence.SaveSettingsAsync(new AppSettings { EnableAnimatedCovers = true, ArtistVideos = true, ArtistVideoQuality = quality });
+        var lib = new FakeLibraryService();
+        var settings = new SettingsViewModel(_persistence, lib, new FakeHistoryLog());
+        await settings.LoadAsync();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, _persistence, new FakeAnimatedCoverService());
+        var page = new ArtistDetailViewModel("Chase Atlantic", lib, player, settings: settings);
+        var fetcher = Fetcher();
+        page.ArtistVideoFetcherProvider = () => fetcher;
+        Dispatcher.UIThread.RunJobs();
+        return (page, settings, fetcher);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("standard", 960)]
+    [InlineData("1080p", 1920)]
+    [InlineData("2160p", 3840)]
+    public async Task ThePage_FetchesAtTheQuality_AndSetsTheDecodeSizeBeforeThePath(string quality, int side)
+    {
+        var (page, _, _) = await OpenAsync(quality);
+        var sideWhenPathSet = 0;
+        page.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ArtistDetailViewModel.ArtistVideoPath) && page.HasArtistVideo)
+                sideWhenPathSet = page.ArtistVideoDecodeSide;
+        };
+        page.StartArtistVideo();
+        await page.ArtistVideoTask;
+        Assert.True(page.HasArtistVideo);
+        Assert.Equal(new[] { quality }, _qualities);
+        Assert.Equal(side, sideWhenPathSet);
+    }
+
+    [AvaloniaFact]
+    public async Task ChangingTheQuality_WhileTheVideoPlays_FetchesTheNewOneInTheBackground_WithoutStoppingIt()
+    {
+        var (page, settings, fetcher) = await OpenAsync(ArtistVideoQualities.Standard);
+        page.StartArtistVideo();
+        await page.ArtistVideoTask;
+        var path = page.ArtistVideoPath!;
+        page.OnArtistVideoClipSize(1024, 576); // the hero started it
+        await page.ArtistVideoShrinkTask;
+        Assert.Equal(0, _downloads - 1);
+
+        settings.SelectedArtistVideoQualityOption = settings.ArtistVideoQualityOptions.Single(o => o.Value == ArtistVideoQualities.P2160);
+        Dispatcher.UIThread.RunJobs();
+        await page.ArtistVideoShrinkTask;
+
+        Assert.Equal(path, page.ArtistVideoPath); // still playing the old one
+        Assert.Equal(2, _downloads);
+        Assert.Equal(3840 / 64, new FileInfo(fetcher.CachedPath(Chase)!).Length); // next visit's
+    }
+
+    // ── The setting ──
+
+    [AvaloniaFact]
+    public async Task Setting_DefaultsToStandard_Persists_Resets_AndAnOldFileReadsAsStandard()
+    {
+        // A settings.json from before the setting: no key.
+        Directory.CreateDirectory(_dir);
+        await File.WriteAllTextAsync(Path.Combine(_dir, "settings.json"), "{\"artistVideos\":true}");
+        var vm = new SettingsViewModel(_persistence, new FakeLibraryService(), new FakeHistoryLog());
+        await vm.LoadAsync();
+        Assert.True(vm.ArtistVideos);
+        Assert.Equal(ArtistVideoQualities.Standard, vm.ArtistVideoQuality);
+        Assert.Equal(new[] { "Standard", "1080p", "2160p (Max)" }, vm.ArtistVideoQualityOptions.Select(o => o.Label));
+        Assert.Same(vm.ArtistVideoQualityOptions[0], vm.SelectedArtistVideoQualityOption);
+
+        vm.SelectedArtistVideoQualityOption = vm.ArtistVideoQualityOptions[2];
+        vm.SelectedArtistVideoQualityOption = null; // a ComboBox rebuilding its items
+        await vm.SaveAsync();
+        Assert.Equal("2160p", (await _persistence.LoadSettingsAsync()).ArtistVideoQuality);
+        // Shared across computers like the album loops' quality (the cache folder is shared too).
+        Assert.DoesNotContain(nameof(AppSettings.ArtistVideoQuality), PersistenceService.ComputerLocalSettings);
+
+        var reloaded = new SettingsViewModel(_persistence, new FakeLibraryService(), new FakeHistoryLog());
+        await reloaded.LoadAsync();
+        Assert.Equal("2160p", reloaded.ArtistVideoQuality);
+        Assert.Same(reloaded.ArtistVideoQualityOptions[2], reloaded.SelectedArtistVideoQualityOption);
+        Assert.Equal(AnimatedArtworkQualities.Default, reloaded.AnimatedArtworkQuality); // the covers' own setting untouched
+
+        reloaded.ResetSettingsToDefaults(new AppSettings());
+        Assert.Equal(ArtistVideoQualities.Standard, reloaded.ArtistVideoQuality);
+    }
+
+    [Theory]
+    [InlineData(null, "standard")]
+    [InlineData("", "standard")]
+    [InlineData("4k", "standard")]
+    [InlineData(" 1080P ", "1080p")]
+    [InlineData("2160p", "2160p")]
+    public void HandEditedSetting_Snaps(string? stored, string expected)
+        => Assert.Equal(expected, ArtistVideoQualities.Normalize(stored));
+
+    // ── The row ──
+
+    [AvaloniaFact]
+    public async Task TheRow_FoldsUnderTheArtistVideosSwitch_AndTheSearchFindsIt()
+    {
+        var vm = new SettingsViewModel(_persistence, new FakeLibraryService(), new FakeHistoryLog());
+        await vm.LoadAsync();
+        vm.EnableAnimatedCovers = true;
+        vm.ArtistVideos = true;
+        var view = new SettingsView { DataContext = vm };
+        var window = new Window { Width = 920, Height = 720, Content = view };
+        window.Show();
+        vm.SelectedSettingsTab = SettingsViewModel.TabAppearance;
+        Dispatcher.UIThread.RunJobs();
+
+        var combo = view.FindControl<ComboBox>("ArtistVideoQualityCombo")!;
+        static bool Shown(Control c)
+        {
+            for (ILogical? v = c; v != null; v = v.LogicalParent)
+                if (v is Avalonia.Visual { IsVisible: false }) return false;
+            return true;
+        }
+        void Settle(Func<bool> done)
+        {
+            for (var i = 0; i < 120 && !done(); i++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            }
+        }
+        Settle(() => combo.ItemsSource != null);
+        Assert.Same(vm.ArtistVideoQualityOptions, combo.ItemsSource);
+        Assert.True(Shown(combo));
+        var box = view.FindControl<TextBox>("SettingsSearchBox")!;
+        foreach (var query in new[] { "video", "quality", "2160", "1080", "4K", "artist video quality" })
+        {
+            box.Text = query;
+            Assert.Contains(view.SearchIndexForTests!.Query(query), e => e.Card.GetLogicalDescendants().Contains(combo));
+        }
+        box.Text = "";
+
+        // The switch off: the row folds away (as Animated Artwork Quality under its switch) and
+        // the search no longer finds the card by the row's words.
+        vm.ArtistVideos = false;
+        Settle(() => !Shown(combo));
+        Assert.False(Shown(combo));
+        box.Text = "4K";
+        Assert.DoesNotContain(view.SearchIndexForTests!.Query("4K"), e => e.Card.GetLogicalDescendants().Contains(combo));
+        box.Text = "";
+        vm.ArtistVideos = true;
+        Settle(() => Shown(combo));
+
+        combo.SelectedIndex = 1;
+        Assert.Equal(ArtistVideoQualities.P1080, vm.ArtistVideoQuality);
+    }
+
+    private sealed class Stub(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+            => Task.FromResult(respond(request));
+    }
+}
