@@ -5224,6 +5224,66 @@
                 </Grid>
             </Border>
             </controls:CollapsibleContent>
+            <!-- 12-01: the tallest YouTube stream and the size music videos are decoded at (per
+                 computer); and holding the video while Noctis is in the background (opt-in:
+                 many keep Noctis on a second screen while they work elsewhere). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Settings.MusicVideoQuality}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.MusicVideoQualityHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              x:Name="MusicVideoQualityCombo"
+                              AutomationProperties.Name="{loc:T Settings.MusicVideoQuality}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding MusicVideoQualityOptions}"
+                              SelectedItem="{Binding SelectedMusicVideoQualityOption}"
+                              MinWidth="110"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:T Settings.MusicVideoPauseInBackground}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.MusicVideoPauseInBackgroundHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          x:Name="MusicVideoPauseInBackgroundToggle"
+                                          AutomationProperties.Name="{loc:T Settings.MusicVideoPauseInBackground}"
+                                          IsChecked="{Binding MusicVideoPauseInBackground}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- 12-01 (Duckyvictus): videos kept with "Save this video" (the Music Video from YouTube
+                 dialog, the page's save button); only those play while the switch is on. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:T Settings.MusicVideoOnlySaved}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.MusicVideoOnlySavedHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="SavedMusicVideosLine" Text="{Binding SavedMusicVideosText}"
+                                   FontSize="12" Opacity="0.75" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Button Classes="pill-action" Padding="14,7" CornerRadius="999" Cursor="Hand"
+                                Command="{Binding OpenSavedMusicVideosFolderCommand}"
+                                AutomationProperties.Name="{loc:T Settings.OpenFolder}">
+                            <TextBlock Text="{loc:T Settings.OpenFolder}" FontSize="12"/>
+                        </Button>
+                        <controls:LottieToggle x:Name="MusicVideoOnlySavedToggle"
+                                              AutomationProperties.Name="{loc:T Settings.MusicVideoOnlySaved}"
+                                              IsChecked="{Binding MusicVideoOnlySaved}"
+                                              VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
             <!-- 11-25: past YouTube's "confirm you're not a bot", yt-dlp may read the YouTube
                  sign-in (cookies) of a browser on this computer. Off by default. -->
             <Border Classes="setting-row">
@@ -5242,6 +5302,7 @@
             </Border>
             <!-- 11-26: folds open/shut like Discord Rich Presence's options. -->
             <controls:CollapsibleContent IsOpen="{Binding MusicVideoUseBrowserCookies}" Lift="10" Motion="Glide">
+            <StackPanel>
             <Border Classes="setting-row divided">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Grid.Column="0" Text="{loc:T Settings.MusicVideoBrowser}" FontSize="15" FontWeight="SemiBold"
@@ -5256,6 +5317,24 @@
                               VerticalAlignment="Center"/>
                 </Grid>
             </Border>
+            <!-- 12-01: a Chromium browser yt-dlp does not list (Helium) is read as Chromium from
+                 its own profile folder (yt-dlp's BROWSER:PROFILE). Saved when the box loses focus. -->
+            <Border Classes="setting-row divided">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Settings.MusicVideoCookiesProfile}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.MusicVideoCookiesProfileHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <TextBox Grid.Column="1"
+                             x:Name="MusicVideoCookiesProfileBox"
+                             AutomationProperties.Name="{loc:T Settings.MusicVideoCookiesProfile}"
+                             Text="{Binding MusicVideoCookiesProfile, UpdateSourceTrigger=LostFocus}"
+                             Width="220"
+                             VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            </StackPanel>
             </controls:CollapsibleContent>
             <controls:CollapsibleContent IsOpen="{Binding HasMusicVideoProblem}" Lift="10" Motion="Glide">
             <Border Classes="setting-row divided">

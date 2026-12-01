@@ -465,6 +465,17 @@ public sealed class YtDlpTool : IYouTubeVideoSource
             onStatus, ct);
     }
 
+    /// <summary>"Save this video": the song's music video into a fresh temp folder under
+    /// <paramref name="targetDir"/>, video only, at the quality's height; returns the file.</summary>
+    public Task<string> SaveMusicVideoAsync(string videoId, string targetDir, string? ffmpegPath, int maxHeight, IProgress<double>? progress, CancellationToken ct)
+    {
+        var ffmpegDir = ffmpegPath is null ? null : Path.GetDirectoryName(ffmpegPath);
+        return RunWithBlockedRetryAsync("MusicVideoSave", (exe, js) =>
+            DownloadToScratchAsync("MusicVideoSave", exe, targetDir,
+                template => YtDlpParsing.MusicVideoSaveArgs(YouTubeLinks.WatchUrl(videoId), template, ffmpegDir, maxHeight, js), progress, ct),
+            null, ct);
+    }
+
     // ── Music video streaming (lyrics page) ──────────────────────────────────
 
     /// <inheritdoc/>

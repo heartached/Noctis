@@ -687,7 +687,13 @@ internal class Program
             new Services.YouTube.MusicVideoStreamService(
                 sp.GetRequiredService<Services.YouTube.YtDlpTool>(),
                 new Services.YouTube.MusicVideoChoiceStore(Path.Combine(
-                    sp.GetRequiredService<IPersistenceService>().DataDirectory, "music_video_choices.json"))));
+                    sp.GetRequiredService<IPersistenceService>().DataDirectory, "music_video_choices.json")))
+            {
+                // 12-01: the decoder reads streams through the loopback relay (bounded ranges).
+                Relay = Services.YouTube.StreamRangeProxy.Shared.Register,
+            });
+        // 12-01 (Duckyvictus): "Save this video", kept as the song's own clip in step.
+        services.AddSingleton<Services.YouTube.MusicVideoSaver>(sp => Services.YouTube.MusicVideoSaving.Create(sp));
 
         // Background BPM/key analysis pipeline. Decodes via ffmpeg out-of-process
         // (reusing AudioConverterService for ffmpeg discovery) and runs managed DSP;

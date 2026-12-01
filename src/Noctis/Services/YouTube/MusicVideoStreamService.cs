@@ -57,6 +57,16 @@ public sealed class MusicVideoStreamService
 
     internal Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
 
+    /// <summary>What the decoder opens for a stream URL (the app: <see cref="StreamRangeProxy"/>;
+    /// null: the URL itself).</summary>
+    public Func<string, string>? Relay { get; init; }
+
+    /// <summary>The tallest stream asked for (Settings › Music videos › Video quality).</summary>
+    public int MaxHeight { get; set; } = YtDlpParsing.StreamMaxHeight;
+
+    /// <summary>The URL cache's key: a video at a height.</summary>
+    private string CacheKey(string videoId) => videoId + "@" + MaxHeight;
+
     /// <summary>A song's choice changed (the dialog): the player re-resolves when it is the current song.</summary>
     public event EventHandler<Guid>? ChoiceChanged;
 
@@ -127,6 +137,9 @@ public sealed class MusicVideoStreamService
     }
 
     public IYouTubeVideoSource Source => _source;
+
+    /// <summary>The per-song choices ("Save this video" keeps its file on them).</summary>
+    public MusicVideoChoiceStore Store => _store;
     public bool IsToolAvailable => _source.IsAvailable;
 
     public MusicVideoChoice? GetChoice(Track track) => _store.Get(track.Id);
@@ -147,7 +160,9 @@ public sealed class MusicVideoStreamService
 
         if (!autoFind || !_source.IsAvailable) return null;
 
-        if (choice?.Source == MusicVideoChoiceSource.Auto)
+        // An automatic match made by an older matcher is searched again (once: the new match is
+        // stored with the current version). A user's choice above never is.
+        if (choice?.Source == MusicVideoChoiceSource.Auto && choice.MatcherVersion >= MusicVideoMatcher.Version)
         {
             if (choice.Kind == MusicVideoChoiceKind.Video && !string.IsNullOrEmpty(choice.VideoId))
             {
@@ -191,13 +206,13 @@ public sealed class MusicVideoStreamService
     /// <summary>The same video again with a fresh URL (the old one is about to expire).</summary>
     public async Task<MusicVideoStream?> RefreshAsync(MusicVideoStream stream, CancellationToken ct)
     {
-        lock (_cacheLock) _urls.Remove(stream.VideoId);
+        lock (_cacheLock) _urls.Remove(CacheKey(stream.VideoId));
         if (SkipForCoolDown("refresh")) return null;
         try
         {
-            var url = await _source.ResolveStreamUrlAsync(stream.VideoId, YtDlpParsing.StreamMaxHeight, ct).ConfigureAwait(false);
+            var url = await _source.ResolveStreamUrlAsync(stream.VideoId, MaxHeight, ct).ConfigureAwait(false);
             NoteSuccess();
-            return stream with { Url = url, ExpiresUtc = Remember(stream.VideoId, url) };
+            return stream with { Url = url, ExpiresUtc = Remember(CacheKey(stream.VideoId), url) };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
@@ -283,22 +298,25 @@ public sealed class MusicVideoStreamService
         VideoId = video?.Id,
         VideoTitle = video?.Title,
         UpdatedUtc = Clock(),
+        MatcherVersion = source == MusicVideoChoiceSource.Auto ? MusicVideoMatcher.Version : 0,
+        // A saved video stays the song's own clip whatever is picked next: it plays until removed.
+        SavedFile = _store.Get(track.Id)?.SavedFile,
     };
 
     private async Task<MusicVideoStream?> StreamForAsync(string videoId, bool isUser, Track track, bool forget, CancellationToken ct)
     {
         lock (_cacheLock)
         {
-            if (_urls.TryGetValue(videoId, out var hit) && Clock() < hit.Expires - MusicVideoStream.RefreshMargin)
+            if (_urls.TryGetValue(CacheKey(videoId), out var hit) && Clock() < hit.Expires - MusicVideoStream.RefreshMargin)
                 return new MusicVideoStream(videoId, hit.Url, hit.Expires, isUser);
         }
         // The saved choice stays as it is; it is resolved once the cool-down is over.
         if (SkipForCoolDown("resolve")) return null;
         try
         {
-            var url = await _source.ResolveStreamUrlAsync(videoId, YtDlpParsing.StreamMaxHeight, ct).ConfigureAwait(false);
+            var url = await _source.ResolveStreamUrlAsync(videoId, MaxHeight, ct).ConfigureAwait(false);
             NoteSuccess();
-            return new MusicVideoStream(videoId, url, Remember(videoId, url), isUser);
+            return new MusicVideoStream(videoId, url, Remember(CacheKey(videoId), url), isUser);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
@@ -318,19 +336,19 @@ public sealed class MusicVideoStreamService
         return false;
     }
 
-    private DateTime Remember(string videoId, string url)
+    private DateTime Remember(string key, string url)
     {
         var now = Clock();
         var expires = YtDlpParsing.StreamUrlExpiry(url) ?? now + UnknownUrlLifetime;
         if (expires > now + MaxUrlLifetime) expires = now + MaxUrlLifetime;
         lock (_cacheLock)
         {
-            if (_urls.Count >= MaxCachedUrls && !_urls.ContainsKey(videoId))
+            if (_urls.Count >= MaxCachedUrls && !_urls.ContainsKey(key))
             {
                 var oldest = _urls.OrderBy(kv => kv.Value.Expires).First().Key;
                 _urls.Remove(oldest);
             }
-            _urls[videoId] = (url, expires);
+            _urls[key] = (url, expires);
         }
         return expires;
     }

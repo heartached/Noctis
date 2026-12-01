@@ -22,6 +22,10 @@ public static partial class MusicVideoMatcher
 {
     public const double Threshold = 0.6;
 
+    /// <summary>Bumped when the scoring changes enough that remembered automatic matches should be
+    /// searched again (2: 12-01, the official upload over exact-length re-uploads).</summary>
+    public const int Version = 2;
+
     /// <summary>Words that make a result a different kind of video than the song's music video.</summary>
     private static readonly string[] Decoys =
     {
@@ -56,14 +60,20 @@ public static partial class MusicVideoMatcher
         // Title and artist.
         score += core.Length == 0 || vt.Contains(Pad(core), StringComparison.Ordinal) ? 0.35 : -0.4;
         var artistInTitle = artists.Any(a => vt.Contains(Pad(a), StringComparison.Ordinal));
-        var artistIsChannel = artists.Any(a => SameName(a, ch) || SameName(a + " vevo", ch) || SameName(a + "vevo", ch.Replace(" ", "")));
+        var artistIsChannel = artists.Any(a => SameName(a, ch) || SameName(a + " vevo", ch) || SameName(a + "vevo", ch.Replace(" ", ""))
+                                               || SameName(a + " official", ch)); // "Queen Official"
         score += artistInTitle || artistIsChannel ? 0.25 : -0.35;
 
         // What kind of video it is.
-        if (vt.Contains(" official music video ", StringComparison.Ordinal) || vt.Contains(" official video ", StringComparison.Ordinal))
+        var official = vt.Contains(" official music video ", StringComparison.Ordinal) || vt.Contains(" official video ", StringComparison.Ordinal);
+        if (official)
             score += 0.15;
         else if (vt.Contains(" music video ", StringComparison.Ordinal) || vt.Contains(" mv ", StringComparison.Ordinal))
             score += 0.05;
+        // A label's title is "Artist - Title (Official Video)": nothing else outside the brackets.
+        // Re-uploads add their own words ("Adele Style, Adel Music - Hello (Official Music Video)").
+        var extra = ExtraWords(video.Title, artists, core);
+        score += extra == 0 ? 0.1 : extra >= 2 ? -0.15 : 0;
         foreach (var word in Decoys)
         {
             var w = Pad(word);
@@ -81,13 +91,39 @@ public static partial class MusicVideoMatcher
         if (video.ViewCount is { } views)
             score += views >= 1_000_000 ? 0.05 : views < 1_000 ? -0.1 : 0;
 
-        // Length.
+        // Length: a gate first, then a small tie-break (12-01). An official video often runs longer
+        // than the album track (an intro, an outro); a re-upload or a lyric video has the track's
+        // exact length. The old +0.2 for an exact length outweighed every sign of the official
+        // upload: Blinding Lights took another channel's "(Music Video)" at 204 s over the
+        // official video at 263 s, Take On Me a 360p re-upload over the official 4K video.
         if (trackSeconds > 0 && video.DurationSeconds is { } secs)
         {
             var diff = Math.Abs(secs - trackSeconds);
-            score += diff <= 5 ? 0.2 : diff <= 15 ? 0.12 : diff <= 45 ? 0 : diff <= 90 ? -0.15 : -0.4;
+            var longerOfficial = official && secs > trackSeconds && secs - trackSeconds <= OfficialExtraSeconds;
+            // Far off is the gate: that video is something else (a film, a medley, another song).
+            score += diff <= 15 ? 0.1 : diff <= 45 ? 0.05 : longerOfficial ? 0.05 : diff <= 90 ? -0.15 : -1.0;
         }
         return score;
+    }
+
+    /// <summary>How much longer than the song an official video may run (intro, outro) and still count as its length.</summary>
+    public const double OfficialExtraSeconds = 150;
+
+    /// <summary>Filler words a label's title carries besides the artist and the song.</summary>
+    private static readonly HashSet<string> TitleFiller = new(StringComparer.Ordinal)
+    {
+        "official", "music", "video", "videos", "audio", "hd", "hq", "4k", "remastered", "remaster", "mv", "and", "the", "x", "ft", "feat",
+    };
+
+    /// <summary>Words in the video's title (outside brackets) that are neither the artist's, the
+    /// song's, nor filler: 0 for "Artist - Title (Official Video)".</summary>
+    internal static int ExtraWords(string videoTitle, IEnumerable<string> normalizedArtists, string normalizedCore)
+    {
+        var known = new HashSet<string>(normalizedCore.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
+        foreach (var a in normalizedArtists) known.UnionWith(a.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return Normalize(BracketRegex().Replace(videoTitle, " "))
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Count(w => !known.Contains(w) && !TitleFiller.Contains(w));
     }
 
     /// <summary>The best result at or above <see cref="Threshold"/> (YouTube's order breaks

@@ -37,7 +37,10 @@ public static class MetadataHelper
     /// "Music Video from YouTube" for one song (Discord #feedback 11-25): the lyrics page's
     /// island ⋯ and "Wrong video?" button, and the song menu's Lyrics Background Video submenu.
     /// </summary>
-    public static async Task OpenMusicVideoPicker(Track track)
+    public static async Task OpenMusicVideoPicker(Track track) => await OpenMusicVideoPicker(track, startSaving: false);
+
+    /// <param name="startSaving">The page's "Save this video": the dialog opens saving the song's video.</param>
+    public static async Task OpenMusicVideoPicker(Track track, bool startSaving)
     {
         if (track == null || track.IsRemoteStream) return;
         var services = App.Services;
@@ -85,7 +88,10 @@ public static class MetadataHelper
         var vm = new MusicVideoPickerViewModel(track, streams,
             http == null ? null : (url, ct) => LoadVideoThumbnailAsync(http, url, ct),
             download,
-            tool == null ? null : (progress, ct) => tool.InstallAsync(progress, ct));
+            tool == null ? null : (progress, ct) => tool.InstallAsync(progress, ct),
+            services.GetService<Services.YouTube.MusicVideoSaver>(),
+            () => Models.MusicVideoQualities.MaxHeight(services.GetService<MainWindowViewModel>()?.Settings.MusicVideoQuality));
+        if (startSaving && vm.CanSaveVideo) _ = vm.SaveVideoCommand.ExecuteAsync(null);
         await ShowDialogOwned(new MusicVideoPickerDialog(vm));
     }
 

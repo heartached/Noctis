@@ -9592,8 +9592,24 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="YtDlp.CookiesFailed" xml:space="preserve"><value>無法使用 {0} 中的 YouTube 登入：{1}</value><comment>yt-dlp could not use the browser sign-in, in a wording Noctis does not know; {0} = browser name, {1} = yt-dlp's own error line</comment></data>
   <data name="MusicVideo.LastLookupFailed" xml:space="preserve"><value>上次查找音樂影片失敗：{0}</value><comment>Settings ▸ Lyrics ▸ Music videos note: the last lookup failed for a reason Noctis has no message for; {0} = yt-dlp's own error line</comment></data>
   <data name="Settings.MusicVideoBrowserSignIn" xml:space="preserve"><value>使用我瀏覽器的 YouTube 登入</value><comment>Settings ▸ Lyrics ▸ Music videos toggle</comment></data>
-  <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>解決 YouTube 的「確認你不是機器人」驗證。瀏覽器的 YouTube Cookie 只用於 YouTube。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>解決 YouTube 的「確認你不是機器人」檢查。瀏覽器的 YouTube Cookie 只用於 YouTube。在 Windows 上 Firefox 最可靠：Chrome、Edge、Brave 等 Chromium 瀏覽器必須完全關閉，而且 Chrome 的登入資訊常常完全無法讀取。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>瀏覽器</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
+  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>儲存此影片</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
+  <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>將此影片保存在電腦上，並從電腦播放，與歌曲同步，不需串流。</value><comment>Tooltip of Save this video</comment></data>
+  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>移除已儲存的影片</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
+  <data name="MusicVideo.Saving" xml:space="preserve"><value>正在儲存影片…</value><comment>Status while the video is downloaded</comment></data>
+  <data name="MusicVideo.Saved" xml:space="preserve"><value>已儲存。現在從你的電腦播放。</value><comment>Status once the video is saved</comment></data>
+  <data name="Settings.MusicVideoOnlySaved" xml:space="preserve"><value>只播放已儲存的影片</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
+  <data name="Settings.MusicVideoOnlySavedHint" xml:space="preserve"><value>不在 YouTube 上搜尋任何內容。歌曲播放你用「儲存此影片」儲存的影片。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoSavedNone" xml:space="preserve"><value>還沒有已儲存的影片。</value><comment>Settings ▸ Lyrics ▸ Music videos: no saved videos yet</comment></data>
+  <data name="Settings.MusicVideoSavedCount" xml:space="preserve"><value>已儲存的影片：{0} 部（{1}）</value><comment>Settings ▸ Lyrics ▸ Music videos: {0} = number of saved videos, {1} = their size ("412 MB")</comment></data>
+  <data name="Settings.MusicVideoQuality" xml:space="preserve"><value>影片畫質</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment></data>
+  <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>YouTube 影片串流的最高畫質，以及音樂影片繪製的清晰度。畫質越高，在大螢幕上越清晰，但會使用更多處理器與記憶體。</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
+  <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>Noctis 在背景時暫停</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
+  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>其他應用程式在前景時影片暫停，回來後立即繼續播放。視窗最小化或被遮住時一律暫停。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve"><value>設定檔資料夾</value><comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment></data>
+  <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>選填。若是清單中沒有的 Chromium 核心瀏覽器（例如 Helium），請選擇 Chromium 並輸入其設定檔資料夾。</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
+  <data name="YtDlp.CookiesEncrypted" xml:space="preserve"><value>{0} 加密登入資訊的方式讓 Windows 上的 yt-dlp 無法讀取，關閉瀏覽器也沒用。請改選 Firefox。</value><comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment></data>
   <data name="MusicVideo.Title" xml:space="preserve"><value>來自 YouTube 的音樂影片</value><comment>Music Video from YouTube dialog title</comment></data>
   <data name="MusicVideo.PasteLink" xml:space="preserve"><value>貼上 YouTube 連結</value><comment>Music video dialog: label of the link box</comment></data>
   <data name="MusicVideo.LinkWatermark" xml:space="preserve"><value>youtube.com/watch?v=… 或 youtu.be/…</value><comment>Music video dialog: link box placeholder</comment></data>

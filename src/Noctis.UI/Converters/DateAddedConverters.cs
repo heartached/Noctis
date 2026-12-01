@@ -29,7 +29,10 @@ public sealed class PlaylistAddedConverter : IMultiValueConverter
             var days = values.Count > 4 && values[4] is int d && d > 0 ? d : DefaultNewDays;
             return enabled && (DateTime.UtcNow - added.ToUniversalTime()).TotalDays < days;
         }
+        // In the app language, as the header's dates (it wrote the computer's month names).
         var local = added.ToLocalTime();
-        return local.Year == DateTime.Now.Year ? local.ToString("MMM d") : local.ToString("MMM yyyy");
+        var ui = Noctis.Localization.Loc.Instance.Culture;
+        var pattern = local.Year == DateTime.Now.Year ? ui.DateTimeFormat.MonthDayPattern : ui.DateTimeFormat.YearMonthPattern;
+        return local.ToString(pattern.Replace("MMMM", "MMM"), ui);
     }
 }
