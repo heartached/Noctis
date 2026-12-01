@@ -117,36 +117,32 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     /// <summary>Id of the playlist shown; used to sync the sidebar highlight on Back/Forward.</summary>
     public Guid PlaylistId => _playlist.Id;
 
+    // The header's dates in the UI language (11-30: "Created July 2026" / "Updated Jul 18" were
+    // English words with the OS's month names in every language).
+
     /// <summary>Formatted creation date, e.g. "Created July 2026".</summary>
-    public string CreatedDateDisplay =>
-        $"Created {_playlist.CreatedAt.ToLocalTime():MMMM yyyy}";
+    public string CreatedDateDisplay => Localization.Loc.T("Playlist.CreatedOn", CreatedDateValue);
 
     /// <summary>Formatted last-modified date, e.g. "Updated Jul 18".</summary>
-    public string ModifiedDateDisplay
-    {
-        get
-        {
-            var modified = _playlist.ModifiedAt.ToLocalTime();
-            return modified.Year == DateTime.Now.Year
-                ? $"Updated {modified:MMM d}"
-                : $"Updated {modified:MMM yyyy}";
-        }
-    }
+    public string ModifiedDateDisplay => Localization.Loc.T("Playlist.UpdatedOn", ModifiedDateValue);
 
     /// <summary>Creation date without the "Created " prefix, for the labelled fact
     /// tiles in the description dialog (the label already says CREATED).</summary>
-    public string CreatedDateValue => _playlist.CreatedAt.ToLocalTime().ToString("MMMM yyyy");
+    public string CreatedDateValue =>
+        LocalDateFormat.YearMonth(_playlist.CreatedAt.ToLocalTime(), Localization.Loc.Instance.Culture);
 
     /// <summary>Last-modified date without the "Updated " prefix; see
-    /// <see cref="CreatedDateValue"/>.</summary>
+    /// <see cref="CreatedDateValue"/>. Day and short month this year, else short month and year.</summary>
     public string ModifiedDateValue
     {
         get
         {
             var modified = _playlist.ModifiedAt.ToLocalTime();
-            return modified.Year == DateTime.Now.Year
-                ? modified.ToString("MMM d")
-                : modified.ToString("MMM yyyy");
+            var culture = Localization.Loc.Instance.Culture;
+            var pattern = modified.Year == DateTime.Now.Year
+                ? culture.DateTimeFormat.MonthDayPattern
+                : culture.DateTimeFormat.YearMonthPattern;
+            return modified.ToString(pattern.Replace("MMMM", "MMM"), culture);
         }
     }
 
@@ -392,11 +388,16 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
 
     private TimeSpan? _totalLength; // null until the first load
 
-    /// <summary>The header's length again in the current language (a language switch while
-    /// the playlist is open; the view calls it).</summary>
+    /// <summary>The header's length, count and dates again in the current language (a language
+    /// switch while the playlist is open; the view calls it).</summary>
     public void RefreshLocalizedTexts()
     {
         if (_totalLength is { } length) TotalDuration = Localization.DurationText.HoursMinutes(length);
+        OnPropertyChanged(nameof(TrackCountText));
+        OnPropertyChanged(nameof(CreatedDateDisplay));
+        OnPropertyChanged(nameof(ModifiedDateDisplay));
+        OnPropertyChanged(nameof(CreatedDateValue));
+        OnPropertyChanged(nameof(ModifiedDateValue));
     }
 
     /// <summary>Header count, length and size of the whole playlist (<paramref name="all"/>),

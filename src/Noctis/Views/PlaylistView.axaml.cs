@@ -243,7 +243,8 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         var countText = header.Children.OfType<TextBlock>()
             .FirstOrDefault(t => t.Classes.Contains("run-count"));
         if (countText != null)
-            countText.Text = $"·  {runLength} TRACK{(runLength == 1 ? "" : "S")}";
+            // The track count in the UI language (it read "N TRACKS" in every language).
+            countText.Text = "·  " + Localization.Loc.Plural("Count.Tracks", runLength).ToUpper(Localization.Loc.Instance.Culture);
 
         return true;
     }
@@ -898,7 +899,11 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         _cancelReveal = RowReveal.RevealInList(TrackList, id, RevealBottomInset);
     }
 
-    private void OnCultureChanged(object? sender, EventArgs e) => (DataContext as PlaylistViewModel)?.RefreshLocalizedTexts();
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
+        (DataContext as PlaylistViewModel)?.RefreshLocalizedTexts();
+        RefreshAllRowVisuals(); // the album-run headers' track counts
+    }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
