@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Noctis.Controls;
@@ -214,5 +215,29 @@ public static class UiScale
                 new Setter(Popup.InheritsTransformProperty, PopupInherit.ToBinding()),
             },
         });
+        // The scaled popup host (Fluent template: LayoutTransformControl > the content) is the
+        // card's size times the scale, rounded up to a whole pixel, and it clips. Its
+        // LayoutTransformControl hands the card that rounded size divided by the scale, a
+        // fraction more than the card asked for, and layout rounding then rounded the card up
+        // to the next whole unit: scaled, it came out up to one unit times the scale larger than
+        // the host, whose clip sliced its right and bottom edge (Discord 11-29, tooltips at
+        // 125 / 150 %: a 97 x 29 card arranged at 98 x 30 in a 146 x 44 host). Top-left aligned,
+        // the content keeps the size it measured, which always fits. At 100 % (no transform) the
+        // host is the content's own size, so nothing moves.
+        foreach (var host in new Func<Selector?, Selector>[]
+                 {
+                     x => x.OfType<OverlayPopupHost>().Template().OfType<LayoutTransformControl>().Child(),
+                     x => x.OfType<PopupRoot>().Template().OfType<LayoutTransformControl>().Child(),
+                 })
+        {
+            app.Styles.Add(new Style(host)
+            {
+                Setters =
+                {
+                    new Setter(Layoutable.HorizontalAlignmentProperty, HorizontalAlignment.Left),
+                    new Setter(Layoutable.VerticalAlignmentProperty, VerticalAlignment.Top),
+                },
+            });
+        }
     }
 }
