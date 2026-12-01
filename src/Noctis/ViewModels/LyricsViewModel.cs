@@ -766,6 +766,15 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                 _lyricsSyncTimer.Stop();
                 return;
             }
+            // The same for a paused or stopped player (a song change while paused, the app
+            // starting with the last song loaded): lines only move while playing, and the
+            // timer woke the UI thread ten times a second for nothing (GitHub #283). The
+            // State handler in OnPlayerPropertyChanged starts it again on play.
+            if (_player.State != Models.PlaybackState.Playing)
+            {
+                _lyricsSyncTimer.Stop();
+                return;
+            }
             if (_hasSyncedLyrics && _player.State == Models.PlaybackState.Playing)
                 UpdateActiveLine(GetPlaybackPosition());
             UpdateWordClockSubscription();

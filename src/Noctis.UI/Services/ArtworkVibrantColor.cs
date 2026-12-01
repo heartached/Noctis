@@ -94,12 +94,10 @@ public static class ArtworkVibrantColor
             // below ever runs, so a 20000×20000 cover next to a track — or embedded in a
             // downloaded one — meant a ~1.6 GB allocation and an OOM kill, on a path that
             // runs at every track change.
-            using var raw = SkiaArtworkDecoder.DecodeSubsampled(path, MaxDecodeDimension);
-            if (raw == null) return null;
-
             // Downscale once so the color passes and card drawing stay cheap. 1024px keeps
             // the artwork sharp on the 2× supersampled export (poster art draws at ~920px).
-            return SkiaArtworkDecoder.Downscale(raw, new SKImageInfo(1024, 1024));
+            // The full-size decode is shared with the other readers of a new song's cover.
+            return SkiaArtworkDecoder.DecodeAndDownscale(path, MaxDecodeDimension, new SKImageInfo(1024, 1024));
         }
         catch
         {

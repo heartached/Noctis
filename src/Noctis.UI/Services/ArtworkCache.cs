@@ -226,6 +226,29 @@ public static class ArtworkCache
     }
 
     /// <summary>
+    /// <see cref="Release"/> for a holder whose bitmap is not coming back: a song's cover on a
+    /// now-playing surface once the next song replaced it (GitHub #270). When this was the last
+    /// holder the entry leaves the cache too and is disposed after the grace period, instead of
+    /// staying resident until the byte budget pushes it out: one such cover per song change
+    /// filled the whole budget with songs already played. A bitmap another surface still holds
+    /// stays cached.
+    /// </summary>
+    public static void ReleaseAndForget(Bitmap? bitmap)
+    {
+        if (bitmap is null || !EntryByBitmap.TryGetValue(bitmap, out var entry)) return;
+        var refs = Interlocked.Decrement(ref entry.Refs);
+        if (refs < 0) Interlocked.Exchange(ref entry.Refs, 0);
+        if (refs > 0) return;
+        if (Volatile.Read(ref entry.State) == 1)
+        {
+            ScheduleDispose(entry);
+            return;
+        }
+        if (Cache.TryRemove(new KeyValuePair<string, CacheEntry>(entry.Key, entry)))
+            OnEntryRemoved(entry);
+    }
+
+    /// <summary>
     /// Removes a cached bitmap for the given path so the next load reads fresh data from disk.
     /// The bitmap is disposed once every holder has released it.
     /// </summary>
@@ -606,6 +629,8 @@ public static class ArtworkCache
         if (Volatile.Read(ref entry.Refs) > 0) return; // Release will reschedule
         if (Interlocked.CompareExchange(ref entry.State, 2, 1) != 1) return; // still cached, or already disposed
         EntryByBitmap.TryRemove(entry.Bitmap, out _);
+        try { Disposing?.Invoke(entry.Bitmap); }
+        catch { /* a listener's failure must not keep the bitmap alive */ }
         try { entry.Bitmap.Dispose(); }
         catch { /* a bitmap the platform already tore down */ }
         if (!entry.Pressured) return;
@@ -613,6 +638,13 @@ public static class ArtworkCache
         try { GC.RemoveMemoryPressure(entry.Bytes); }
         catch { /* mismatched pressure is non-fatal */ }
     }
+
+    /// <summary>
+    /// Raised (on any thread) right before a cached bitmap is disposed: what was made from it
+    /// (the lyrics page's blurred copy, PreBlurredArtworkConverter) can be freed with it instead
+    /// of waiting for the finalizer.
+    /// </summary>
+    public static event Action<Bitmap>? Disposing;
 
     /// <summary>Test seam: raised by <see cref="ClearForTests"/> before it disposes the bitmaps.</summary>
     internal static event Action? ClearingForTests;

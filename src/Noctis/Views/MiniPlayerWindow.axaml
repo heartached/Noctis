@@ -1019,13 +1019,13 @@
             <!-- ── Form: Icon (tiny square — artwork only, hover controls) ── -->
             <Grid x:Name="IconFormRoot" Classes="form-root" Background="Transparent">
                 <Panel x:Name="IconArtClip">
-                    <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True"
+                    <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True" ForgetReplaced="True"
                                           DecodeWidth="512"
                                           Stretch="UniformToFill"
                                           RenderOptions.BitmapInterpolationMode="HighQuality"
                                           IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     <controls:AnimatedCoverImage x:Name="IconAnimatedArt"
-                                                 Source="{Binding Player.CurrentAnimatedCoverPath}"
+                                                 Source="{Binding Player.CurrentAnimatedCoverPath}" IsPaused="{Binding !Player.IsPlaying}"
                                                  IsActive="{Binding Settings.EnableAnimatedCovers}"/>
                     <TextBlock Classes="mini-art-placeholder" FontSize="56"/>
                 </Panel>
@@ -1199,13 +1199,13 @@
                      since the frost is a copy of that same artwork, both the sharp top and
                      the frosted bottom faded together — which left no visible band at all. -->
                 <Panel x:Name="LargeArtClip">
-                    <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True"
+                    <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True" ForgetReplaced="True"
                                           DecodeWidth="768"
                                           Stretch="UniformToFill"
                                           RenderOptions.BitmapInterpolationMode="HighQuality"
                                           IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     <controls:AnimatedCoverImage x:Name="LargeAnimatedArt"
-                                                 Source="{Binding Player.CurrentAnimatedCoverPath}"
+                                                 Source="{Binding Player.CurrentAnimatedCoverPath}" IsPaused="{Binding !Player.IsPlaying}"
                                                  IsActive="{Binding Settings.EnableAnimatedCovers}"/>
                     <TextBlock Classes="mini-art-placeholder" FontSize="72"/>
                 </Panel>
@@ -1337,13 +1337,13 @@
                          out mid-column and parked a hard-edged blur smudge above the
                          transport buttons.) -->
                     <Panel x:Name="LyricsArtClip">
-                        <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True"
+                        <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True" ForgetReplaced="True"
                                               DecodeWidth="512"
                                               Stretch="UniformToFill"
                                               RenderOptions.BitmapInterpolationMode="HighQuality"
                                               IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         <controls:AnimatedCoverImage x:Name="LyricsAnimatedArt"
-                                                     Source="{Binding Player.CurrentAnimatedCoverPath}"
+                                                     Source="{Binding Player.CurrentAnimatedCoverPath}" IsPaused="{Binding !Player.IsPlaying}"
                                                      IsActive="{Binding Settings.EnableAnimatedCovers}"/>
                         <TextBlock Classes="mini-art-placeholder" FontSize="42"/>
                     </Panel>
@@ -1897,6 +1897,7 @@
                                                DecodeWidth="768"
                                                AnimatedSource="{Binding Player.CurrentAnimatedCoverPath}"
                                                AnimatedActive="{Binding Settings.EnableAnimatedCovers}"
+                                               AnimatedPaused="{Binding !Player.IsPlaying}"
                                                ScratchEnabled="{Binding Settings.DiscScratching}"
                                                ScratchTarget="{Binding Player}">
                             <controls:MediaArtwork.IsSpinning>

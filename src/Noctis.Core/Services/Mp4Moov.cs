@@ -258,6 +258,34 @@ public sealed class Mp4Moov
         return null;
     }
 
+    /// <summary>
+    /// The text of the first ilst item of type <paramref name="type"/> (its raw four bytes, e.g.
+    /// "©lyr" as A9 6C 79 72): its first data box decoded as UTF-8 when the data type marks
+    /// text, else null. Same search order as <see cref="GetDashBox"/>.
+    /// </summary>
+    public string? GetItemText(ReadOnlySpan<byte> type)
+    {
+        var ilst = FindIlst();
+        if (ilst is not { } range || type.Length != 4) return null;
+        var buf = _buffer;
+        foreach (var (start, end, _) in Children(buf, range.Start, range.End))
+        {
+            // The type sits 4 bytes before the payload of a plain box, 12 before a 64-bit-size one.
+            var plain = start >= 8 && BinaryPrimitives.ReadUInt32BigEndian(buf.AsSpan(start - 8, 4)) == end - start + 8;
+            var typeAt = plain ? start - 4 : start - 12;
+            if (typeAt < 0 || !buf.AsSpan(typeAt, 4).SequenceEqual(type)) continue;
+            foreach (var (cs, ce, ct) in Children(buf, start, end))
+            {
+                if (ct != "data") continue;
+                if (ce - cs < 8) return null;
+                var flags = BinaryPrimitives.ReadUInt32BigEndian(buf.AsSpan(cs, 4)) & 0xFFFFFF;
+                return (flags & 1) != 0 ? Encoding.UTF8.GetString(buf, cs + 8, ce - cs - 8) : null;
+            }
+            return null;
+        }
+        return null;
+    }
+
     private (int Start, int End)? FindIlst()
     {
         var buf = _buffer;

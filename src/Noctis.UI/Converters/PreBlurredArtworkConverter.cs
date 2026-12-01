@@ -66,6 +66,29 @@ public class PreBlurredArtworkConverter : IValueConverter, IMultiValueConverter
 
     private static readonly ConditionalWeakTable<Bitmap, TunedArt> TunedCache = new();
 
+    static PreBlurredArtworkConverter() => Noctis.Services.ArtworkCache.Disposing += OnSourceDisposing;
+
+    /// <summary>
+    /// A cover the cache is disposing (the song moved on and nothing shows it any more): its
+    /// blurred copies go with it. They were left to the finalizer, one 128 px native bitmap per
+    /// song for as long as no full collection happened to run. Every surface that showed one
+    /// binds the player's current cover, so it already shows the next song's copy. Disposed on
+    /// the UI thread after the render that may still hold the old one. The phone's washes are
+    /// left as they were: they are shown from their own caches.
+    /// </summary>
+    private static void OnSourceDisposing(Bitmap source)
+    {
+        Bitmap? blurred = null, tuned = null;
+        if (Cache.TryGetValue(source, out var b)) { blurred = b; Cache.Remove(source); }
+        if (TunedCache.TryGetValue(source, out var t)) { tuned = t.Result; t.Result = null; TunedCache.Remove(source); }
+        if (blurred is null && tuned is null) return;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            blurred?.Dispose();
+            tuned?.Dispose();
+        }, Avalonia.Threading.DispatcherPriority.Background);
+    }
+
     public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
     {
         var art = values.Count > 0 ? values[0] : null;

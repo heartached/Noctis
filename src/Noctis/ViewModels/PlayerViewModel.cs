@@ -72,7 +72,9 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     partial void OnAlbumArtChanged(Bitmap? oldValue, Bitmap? newValue)
     {
         ArtworkCache.Acquire(newValue);
-        ArtworkCache.Release(oldValue);
+        // The song before's cover is not coming back to the player: out of the cache once no
+        // other surface shows it, not resident until the byte budget evicts it (GitHub #270).
+        ArtworkCache.ReleaseAndForget(oldValue);
     }
     [ObservableProperty] private string? _currentAnimatedCoverPath;
 
@@ -4197,14 +4199,18 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
                 if (bitmap == null) return;
                 Dispatcher.UIThread.Post(() =>
                 {
+                    var current = false;
                     try
                     {
-                        if (generation == Volatile.Read(ref _albumArtGeneration))
+                        current = generation == Volatile.Read(ref _albumArtGeneration);
+                        if (current)
                             AlbumArt = bitmap;
                     }
                     finally
                     {
-                        ArtworkCache.Release(bitmap);
+                        // A cover skipped past before it landed is not kept either.
+                        if (current) ArtworkCache.Release(bitmap);
+                        else ArtworkCache.ReleaseAndForget(bitmap);
                     }
                 });
             });
