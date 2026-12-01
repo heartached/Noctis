@@ -131,7 +131,7 @@ problems on that repository.
 
 ### Look and feel
 
-- [x] Cover Flow browsing with Carousel, Cascade and Collage layouts
+- [x] Cover Flow browsing with Classic, Cascade and Collage layouts
 - [x] Now Playing artwork as a CD, a vinyl record or a cassette
 - [x] Animated cover art
 - [x] Ambient blurred backdrops on the lyrics page

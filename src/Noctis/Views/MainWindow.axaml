@@ -202,7 +202,8 @@
                      the Library / Cover Flow segment is one icon showing the mode you would
                      switch TO. Order, left to right (11-02, every section): page option
                      (Folders: Manage Folders) · filter (FilterIcon) · sort (SortIcon) · view
-                     (ViewIcon menu or View Options) · shuffle icon + primary pill · Cover Flow.
+                     (ViewIcon layout menu, or Songs' View Options with ViewOptionsIcon) · shuffle
+                     icon + primary pill · Cover Flow.
                      Corner width is now the same band on every section. -->
                 <StackPanel x:Name="CornerActions"
                             Grid.Column="1"
@@ -365,11 +366,14 @@
                         </Panel>
 
                         <!-- View (GitHub #149): grid or album carousel, and the carousel's case
-                             style. The shared View glyph, like every page's view control. Gone with the Album
-                             Carousel built-in feature: the grid is then the only layout. -->
+                             style. The View glyph of every menu that switches a layout (Artists, Cover
+                             Flow); the tooltip names the layout on, as theirs do (Discord 12-01). Gone
+                             with the Album Carousel built-in feature: the grid is then the only layout. -->
                         <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.AlbumView}"
-                                ToolTip.Tip="{loc:T Main.AlbumView}"
                                 IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumCarouselEnabled, FallbackValue=True}">
+                            <ToolTip.Tip>
+                                <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding AlbumLayoutLabel}"/></TextBlock>
+                            </ToolTip.Tip>
                             <PathIcon Data="{StaticResource ViewIcon}"/>
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedRight"
@@ -416,7 +420,8 @@
                                         <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Cassette}"/></MenuItem.Icon>
                                     </MenuItem>
                                     <!-- GitHub #164: the top-right icon is the album carousel here, so the
-                                         queue's Cover Flow is reached from this menu on Albums. -->
+                                         queue's Cover Flow is reached from this menu on Albums (its only
+                                         entry on this page; kept on 12-01 for that reason). -->
                                     <Separator/>
                                     <MenuItem Header="{loc:T Main.NowPlayingCoverFlow}" Command="{Binding SetCoverFlowModeCommand}"/>
                                 </MenuFlyout>
@@ -540,7 +545,9 @@
                                 Command="{Binding PageViewOptionsCommand}"
                                 AutomationProperties.Name="{loc:T Main.ShowViewOptions}"
                                 ToolTip.Tip="{loc:T Main.ShowViewOptions}">
-                            <PathIcon Data="{StaticResource ViewIcon}"/>
+                            <!-- Its own glyph (Discord 12-01): it opens the sort / filter / columns
+                                 dialog, not a layout menu like the View glyph elsewhere. -->
+                            <PathIcon Data="{StaticResource ViewOptionsIcon}"/>
                         </Button>
 
                         <!-- Plugin buttons (API 1.7 library commands on the Songs page), e.g. Album Roulette. -->
@@ -757,9 +764,12 @@
                                 </Button.Flyout>
                             </Button>
                         </Panel>
-                        <!-- View: Grid / List, the same View glyph and menu shape as Albums. -->
-                        <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.AlbumView}"
-                                ToolTip.Tip="{loc:T Main.AlbumView}">
+                        <!-- View: Grid / List, the same View glyph, menu shape and "Layout: …" tooltip
+                             as Albums. -->
+                        <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.AlbumView}">
+                            <ToolTip.Tip>
+                                <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding ArtistLayoutLabel}"/></TextBlock>
+                            </ToolTip.Tip>
                             <PathIcon Data="{StaticResource ViewIcon}"/>
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedRight"
@@ -861,9 +871,18 @@
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedRight"
                                             helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                    <MenuItem Header="{loc:T Main.Carousel}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Carousel"/>
-                                    <MenuItem Header="{loc:T Main.Cascade}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Cascade"/>
-                                    <MenuItem Header="{loc:T Main.Collage}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Collage"/>
+                                    <!-- Checks like the Albums / Artists View menus (Discord 12-01). The
+                                         "Carousel" layout reads "Classic" (Main.Carousel), so it is not
+                                         taken for the Albums page's Carousel; the setting keeps its name. -->
+                                    <MenuItem Header="{loc:T Main.Carousel}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Carousel">
+                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Carousel}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.Cascade}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Cascade">
+                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Cascade}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.Collage}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Collage">
+                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Collage}"/></MenuItem.Icon>
+                                    </MenuItem>
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>

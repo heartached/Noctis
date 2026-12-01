@@ -1061,9 +1061,11 @@ public partial class MainWindowViewModel : ViewModelBase
             {
                 Settings.CoverFlowLayoutMode = _coverFlowVm.Layout;
                 TopBar.CoverFlowLayoutLabel = _coverFlowVm.LayoutLabel;
+                TopBar.CoverFlowLayoutName = _coverFlowVm.Layout.ToString();
             }
         };
         TopBar.CoverFlowLayoutLabel = _coverFlowVm.LayoutLabel;
+        TopBar.CoverFlowLayoutName = _coverFlowVm.Layout.ToString();
         Settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SettingsViewModel.CoverFlowLayout))

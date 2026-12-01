@@ -816,6 +816,15 @@
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEdit}"/>
                             </MenuItem.Icon>
                         </MenuItem>
+                        <!-- Discord 12-01: Undo Grouping here too, by the album tile menus' rule
+                             (UndoGroupingFlow), next to Metadata as there. -->
+                        <MenuItem Header="{loc:T GroupAlbums.Undo}"
+                                  Command="{Binding UndoGroupingCommand}"
+                                  IsVisible="{Binding CanUndoGrouping}">
+                            <MenuItem.Icon>
+                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineUngroup}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <!-- GitHub #167: one click for a wrong loop; it is not fetched again. -->
                         <MenuItem Header="{loc:T AlbumDetail.RemoveAnimatedArtwork}"
                                   Command="{Binding RemoveAnimatedArtworkCommand}"
