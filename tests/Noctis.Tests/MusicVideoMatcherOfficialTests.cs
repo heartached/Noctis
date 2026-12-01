@@ -38,6 +38,26 @@ public class MusicVideoMatcherOfficialTests
         Assert.Null(MusicVideoMatcher.PickBest(Results(fixture), artist, title, seconds));
     }
 
+    /// <summary>
+    /// Review 12-01 b (the known bug "Take On Me auto-matched a 360p re-upload in one live
+    /// search"): a flat search sometimes comes back with only id, title and length (the "hello"
+    /// fixture is such a run). Then nothing tells the official upload from a re-upload titled
+    /// "Official Music video" but the length, and the exact-length re-upload won on it (0.95
+    /// against 0.90 for Take On Me). An official video running longer than the song (an intro)
+    /// says nothing against it, so YouTube's order, official first in every fixture, decides.
+    /// </summary>
+    [Theory]
+    [InlineData("takeonme", "a-ha", "Take On Me", 225, "djV11Xbc914")]
+    [InlineData("blindinglights", "The Weeknd", "Blinding Lights", 200, "4NRXx6U8ABQ")]
+    [InlineData("billiejean", "Michael Jackson", "Billie Jean", 294, "Zi_XLOBDo_Y")]
+    [InlineData("bohemian", "Queen", "Bohemian Rhapsody", 355, "fJ9rUzIMcZQ")]
+    [InlineData("hello", "Adele", "Hello", 295, "YQHsXMglC9A")]
+    public void WithoutChannelData_TheOfficialVideoStillWins(string fixture, string artist, string title, double seconds, string expected)
+    {
+        var bare = Results(fixture).Select(r => new YouTubeVideoInfo(r.Id, r.Title, null, r.DurationSeconds)).ToList();
+        Assert.Equal(expected, MusicVideoMatcher.PickBest(bare, artist, title, seconds)?.Id);
+    }
+
     [Theory]
     [InlineData("takeonme", "a-ha", "Take On Me", 225, "djV11Xbc914")]
     [InlineData("blindinglights", "The Weeknd", "Blinding Lights", 200, "4NRXx6U8ABQ")]
