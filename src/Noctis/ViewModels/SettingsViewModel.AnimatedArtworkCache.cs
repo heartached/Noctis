@@ -214,7 +214,9 @@ public partial class SettingsViewModel
         AnimatedArtworkCacheMb = AppSettings.SnapAnimatedArtworkCacheMb(_settings.AnimatedArtworkCacheMb);
         AnimatedArtworkQuality = AnimatedArtworkQualities.Normalize(_settings.AnimatedArtworkQuality);
         ArtistVideoQuality = ArtistVideoQualities.Normalize(_settings.ArtistVideoQuality);
-        _ = RefreshAnimatedArtworkCacheUsageAsync();
+        // Start-up: downloads a crash or a killed app left half-done go first.
+        var files = AnimatedArtworkCacheFiles;
+        _ = RefreshAnimatedArtworkCacheUsageAsync(() => files.DeleteStaleParts());
     }
 
     private void SaveAnimatedArtworkCacheSettings()

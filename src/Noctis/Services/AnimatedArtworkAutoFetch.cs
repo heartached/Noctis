@@ -123,6 +123,7 @@ public sealed class AnimatedArtworkCache
     /// </summary>
     public int Trim(long capBytes)
     {
+        DeleteStaleParts();
         List<FileInfo> files;
         try { files = Loops().OrderBy(f => f.LastWriteTimeUtc).ToList(); }
         catch (IOException) { return 0; }
@@ -145,6 +146,41 @@ public sealed class AnimatedArtworkCache
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
+        return deleted;
+    }
+
+    /// <summary>A ".part" untouched this long belongs to no download (one writes to it every few
+    /// hundred milliseconds and none runs for an hour): a crash or a killed app left it.</summary>
+    internal static readonly TimeSpan StalePartAge = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Deletes the downloads a crash or a killed app left half-done (".part" files older than
+    /// <see cref="StalePartAge"/>): they were never counted in the cache's size nor trimmed, so
+    /// only Clear took them. Run by every <see cref="Trim"/> and at start-up (the Settings load).
+    /// A download in progress is fresh, and held open, and stays. Returns how many went.
+    /// </summary>
+    public int DeleteStaleParts()
+    {
+        var deleted = 0;
+        try
+        {
+            var dir = new DirectoryInfo(Folder);
+            if (!dir.Exists) return 0;
+            var cutoff = _now() - StalePartAge;
+            foreach (var part in dir.EnumerateFiles("*.part"))
+            {
+                try
+                {
+                    if (part.LastWriteTimeUtc > cutoff) continue;
+                    part.Delete();
+                    deleted++;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
         return deleted;
     }
 

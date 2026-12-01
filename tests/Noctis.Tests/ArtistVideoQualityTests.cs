@@ -398,6 +398,43 @@ public class ArtistVideoQualityTests : IDisposable
         Assert.False(File.Exists(path));
     }
 
+    // ── Leftover downloads ──
+
+    /// <summary>A download cut off by a crash or a killed app left its ".part" behind: never
+    /// counted in the cache's size, never trimmed, only Clear took it. One older than an hour (no
+    /// download runs that long) goes with the next trim and at start-up; a fresh one is a
+    /// download in progress and stays.</summary>
+    [AvaloniaFact]
+    public async Task StalePartFiles_GoWithTheTrimAndAtStartUp_ARunningDownloadsStays()
+    {
+        var cache = new AnimatedArtworkCache(_persistence, null, () => _clock);
+        Directory.CreateDirectory(cache.Folder);
+        string Part(string name, TimeSpan age)
+        {
+            var p = Path.Combine(cache.Folder, name);
+            File.WriteAllBytes(p, new byte[50]);
+            File.SetLastWriteTimeUtc(p, _clock - age);
+            return p;
+        }
+        var stale = Part("artist_1.mp4.part", TimeSpan.FromHours(3));
+        var staleShrink = Part("artist_2.shrink.part", TimeSpan.FromHours(2));
+        var running = Part("artist_3.mp4.part", TimeSpan.FromMinutes(2));
+
+        cache.Trim(long.MaxValue);
+        Assert.False(File.Exists(stale));
+        Assert.False(File.Exists(staleShrink));
+        Assert.True(File.Exists(running));
+
+        // Start-up: the Settings load sweeps them too (its cache runs on the real clock).
+        File.SetLastWriteTimeUtc(running, DateTime.UtcNow - TimeSpan.FromMinutes(2));
+        var leftover = Part("0b5e7f0e-0000-0000-0000-000000000000.mp4.part", TimeSpan.FromDays(1));
+        var vm = new SettingsViewModel(_persistence, new FakeLibraryService(), new FakeHistoryLog());
+        await vm.LoadAsync();
+        for (var i = 0; i < 100 && File.Exists(leftover); i++) { await Task.Delay(20); Dispatcher.UIThread.RunJobs(); }
+        Assert.False(File.Exists(leftover));
+        Assert.True(File.Exists(running));
+    }
+
     // ── The setting ──
 
     [AvaloniaFact]
