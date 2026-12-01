@@ -58,6 +58,10 @@ public partial class TopBarViewModel : ViewModelBase
         OnPropertyChanged(nameof(QualityFilterDisplay));
         OnPropertyChanged(nameof(LyricsSearchTip));
         OnPropertyChanged(nameof(ArtistSmallFilterDetail));
+        // 12-01: the "Layout: …" tooltips of the Albums, Artists and Cover Flow layout buttons.
+        OnPropertyChanged(nameof(AlbumLayoutLabel));
+        OnPropertyChanged(nameof(ArtistLayoutLabel));
+        OnPropertyChanged(nameof(CoverFlowLayoutLabel));
     }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSearchActionAvailable))]
@@ -219,10 +223,15 @@ public partial class TopBarViewModel : ViewModelBase
     // Cover Flow layout picker (Carousel / Cascade / Collage), shown as a labelled
     // dropdown segment on the view-mode pill while Cover Flow is active.
     [ObservableProperty] private ICommand? _setCoverFlowLayoutCommand;
-    [ObservableProperty] private string _coverFlowLayoutLabel = "Carousel";
     /// <summary>The Cover Flow layout's setting name ("Carousel" / "Cascade" / "Collage"), for the
     /// layout menu's checkmarks (Discord 12-01: the only layout menu without one).</summary>
-    [ObservableProperty] private string _coverFlowLayoutName = "Carousel";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CoverFlowLayoutLabel))]
+    private string _coverFlowLayoutName = "Carousel";
+    /// <summary>The layout's name as shown ("Classic" for Carousel), like
+    /// <see cref="CoverFlowViewModel.LayoutLabel"/>; read in the current language, so a language
+    /// switch re-reads it (<see cref="RefreshLocalizedTitles"/>).</summary>
+    public string CoverFlowLayoutLabel => Loc.T("Main." + CoverFlowLayoutName);
 
     // Artists grid sort (Name / Songs / Albums + direction), mirrored here for top-bar
     // placement — same pattern as the Albums sort chip.
@@ -501,7 +510,7 @@ public partial class TopBarViewModel : ViewModelBase
 
     public void ShowViewModeToggle(ICommand setLibraryMode, ICommand setCoverFlowMode, bool isCoverFlowMode,
         ICommand? toggleCollageMode = null, bool isCollageMode = false,
-        ICommand? setLayoutCommand = null, string? layoutLabel = null)
+        ICommand? setLayoutCommand = null, string? layoutName = null)
     {
         SetLibraryModeCommand = setLibraryMode;
         SetCoverFlowModeCommand = setCoverFlowMode;
@@ -509,7 +518,7 @@ public partial class TopBarViewModel : ViewModelBase
         ToggleCollageModeCommand = toggleCollageMode;
         IsCollageMode = isCollageMode;
         SetCoverFlowLayoutCommand = setLayoutCommand;
-        if (layoutLabel != null) CoverFlowLayoutLabel = layoutLabel;
+        if (layoutName != null) CoverFlowLayoutName = layoutName;
         HasViewModeToggle = true;
     }
 
