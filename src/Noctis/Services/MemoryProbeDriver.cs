@@ -14,7 +14,7 @@ namespace Noctis.Services;
 /// run on the UI thread, one by one; each writes a line to <c>ack.txt</c>. Commands:
 /// <c>nav &lt;key&gt;</c>, <c>album &lt;index&gt;</c>, <c>artist &lt;index&gt;</c>,
 /// <c>settings open|close</c>, <c>lyrics</c>, <c>play</c>, <c>pause</c>, <c>next</c>,
-/// <c>volume &lt;0-100&gt;</c>, <c>playlist &lt;file of paths&gt;</c>, <c>stop</c>,
+/// <c>prev</c>, <c>mini</c> (toggle), <c>volume &lt;0-100&gt;</c>, <c>playlist &lt;file of paths&gt;</c>, <c>stop</c>,
 /// <c>set &lt;Settings property&gt; &lt;value&gt;</c>, <c>window min|restore</c>, <c>snap &lt;label&gt;</c> (memory
 /// figures), <c>snapgc &lt;label&gt;</c> (the same after a full blocking collection: what is
 /// really retained). Costs one environment read when off.
@@ -168,6 +168,13 @@ internal sealed class MemoryProbeDriver
             case "next":
                 _vm.Player.NextCommand.Execute(null);
                 return _vm.Player.CurrentTrack?.Title ?? "(no track)";
+            case "prev":
+                _vm.Player.PreviousCommand.Execute(null);
+                return _vm.Player.CurrentTrack?.Title ?? "(no track)";
+            case "mini":
+                // Opens or closes the mini player as its shortcut does.
+                if (_window is Views.MainWindow main) main.ToggleMiniPlayer();
+                return "";
             case "state":
                 return $"{_vm.Player.State} volume={_vm.Player.Volume} track={_vm.Player.CurrentTrack?.Title}";
             case "volume":
