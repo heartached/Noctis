@@ -733,7 +733,8 @@
                      header sits exactly over its column's data. -->
                 <Grid Grid.Row="0"
                       ColumnDefinitions="34,48,2*,1.4*,Auto,Auto,64,40"
-                      Margin="1,0,9,6">
+                      Margin="1,0,9,6"
+                      IsVisible="{Binding ShowColumnHeaders}">
                     <TextBlock Grid.Column="0" Text="#"
                                FontSize="12" FontWeight="SemiBold" Opacity="0.5"
                                HorizontalAlignment="Center" />
@@ -1226,7 +1227,7 @@
                 <!-- Hideable (options menu, Settings): the Auto column folds and the list takes the width. -->
                 <Border Grid.Column="1"
                         x:Name="PlaylistSideRail"
-                        IsVisible="{Binding ShowSideRail}"
+                        IsVisible="{Binding ShowSideRailColumn}"
                         Width="292"
                         Margin="0,12,0,0"
                         Padding="20,0,20,0"

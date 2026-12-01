@@ -105,6 +105,28 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     [ObservableProperty] private bool _showEmptySmart;
     [ObservableProperty] private bool _showNoResults;
 
+    /// <summary>The column headers (# Title Album ...) only over rows: an empty playlist, or a
+    /// search that matched nothing, showed them over the empty-state message (12-01).</summary>
+    public bool ShowColumnHeaders => !(ShowEmptyManual || ShowEmptySmart || ShowNoResults);
+
+    /// <summary>The right rail's column: switched on (<see cref="ShowSideRail"/>) and with something
+    /// in it. An empty playlist showed a bare 292 px column with its divider (12-01).</summary>
+    public bool ShowSideRailColumn => ShowSideRail && (HasFeaturedArtists || HasSuggestions);
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        switch (e.PropertyName)
+        {
+            case nameof(ShowEmptyManual) or nameof(ShowEmptySmart) or nameof(ShowNoResults):
+                base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowColumnHeaders)));
+                break;
+            case nameof(ShowSideRail) or nameof(HasFeaturedArtists) or nameof(HasSuggestions):
+                base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowSideRailColumn)));
+                break;
+        }
+    }
+
     public bool HasDescription => !string.IsNullOrWhiteSpace(PlaylistDescription);
     public bool HasDescriptionChanges =>
         !string.Equals(
