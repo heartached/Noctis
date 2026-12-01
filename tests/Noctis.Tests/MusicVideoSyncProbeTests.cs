@@ -17,7 +17,8 @@ namespace Noctis.Tests;
 /// 25 fps), made with ffmpeg geq. The song's clock runs on a stopwatch and jumps forward and
 /// back like the user's seeks; every presented frame is read back, so the numbers are what was
 /// on screen: first frame, error against the song, late frames, frames that jumped, seeks.
-/// NOCTIS_MV_TC_RATE overrides the clock's update period (ms, default 250 like the player).
+/// NOCTIS_MV_TC_RATE overrides the clock's update period (ms, default 250 like the player);
+/// NOCTIS_MV_TC_SIDE the decode cap (default 960).
 /// </summary>
 public class MusicVideoSyncProbeTests
 {
@@ -71,7 +72,8 @@ public class MusicVideoSyncProbeTests
             {
                 ("start", 0, 12), ("seek fwd", 90000, 8), ("seek back", 40000, 8), ("steady", -1, 20),
             };
-            var video = new VideoBackdrop { LogName = "Probe", SyncPosition = TimeSpan.Zero };
+            var side = int.TryParse(Environment.GetEnvironmentVariable("NOCTIS_MV_TC_SIDE"), out var sd) ? sd : VideoBackdrop.MaxLongSide;
+            var video = new VideoBackdrop { LogName = "Probe", SyncPosition = TimeSpan.Zero, MaxDecodeSide = side };
             var win = new Window { Width = 960, Height = 540, Content = video };
             win.Show();
             var seeks0 = VideoBackdrop.SyncSeeksForTests;
@@ -93,6 +95,8 @@ public class MusicVideoSyncProbeTests
                     video.SyncPosition = TimeSpan.FromMilliseconds(Song());
                 }
                 var phaseSeeks = VideoBackdrop.SyncSeeksForTests;
+                proc.Refresh();
+                var phaseCpu = proc.TotalProcessorTime;
                 var samples = new List<Sample>();
                 var phaseStart = wall.Elapsed.TotalMilliseconds;
                 var lastPresented = video.FramesPresented;
@@ -122,7 +126,9 @@ public class MusicVideoSyncProbeTests
                     }
                     Thread.Sleep(2);
                 }
-                Report(label, name, samples, VideoBackdrop.SyncSeeksForTests - phaseSeeks);
+                proc.Refresh();
+                Report(label, name, samples, VideoBackdrop.SyncSeeksForTests - phaseSeeks,
+                    (proc.TotalProcessorTime - phaseCpu).TotalMilliseconds / (seconds * 10), proc.PrivateMemorySize64 / 1048576.0);
             }
             proc.Refresh();
             var cpu = (proc.TotalProcessorTime - cpu0).TotalMilliseconds / wall.Elapsed.TotalMilliseconds * 100;
@@ -135,7 +141,7 @@ public class MusicVideoSyncProbeTests
         }
     }
 
-    private void Report(string label, string phase, List<Sample> s, int seeks)
+    private void Report(string label, string phase, List<Sample> s, int seeks, double cpuPct = double.NaN, double privateMb = double.NaN)
     {
         if (s.Count == 0) { _out.WriteLine($"{label} / {phase}: no frame"); return; }
         if (Environment.GetEnvironmentVariable("NOCTIS_MV_TC_DUMP") == "1")
@@ -155,7 +161,7 @@ public class MusicVideoSyncProbeTests
         // When the picture first lands within 300 ms of the song in this phase.
         var inStep = s.FirstOrDefault(x => Math.Abs(x.VideoMs - x.SongMs) <= 300);
         _out.WriteLine($"{label} / {phase}: {s.Count} frames ({s.Count / (s.Last().WallMs / 1000):0.0} fps), first in step at {(inStep is null ? "never" : $"{inStep.WallMs:0} ms")}, " +
-                       $"|error| after 1 s median {P(settled, 0.5):0} ms p95 {P(settled, 0.95):0} ms, late {late}, longest gap {longest:0} ms, picture jumps {jumps}, seeks {seeks}");
+                       $"|error| after 1 s median {P(settled, 0.5):0} ms p95 {P(settled, 0.95):0} ms, late {late}, longest gap {longest:0} ms, picture jumps {jumps}, seeks {seeks}, CPU {cpuPct:0}% private {privateMb:0} MB");
     }
 
     private static void Pump(int ms)
