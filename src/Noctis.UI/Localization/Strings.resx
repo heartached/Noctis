@@ -4674,4 +4674,11 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>BORN</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
   <data name="ArtistDetail.FORMED" xml:space="preserve"><value>FORMED</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
   <data name="ArtistDetail.Source" xml:space="preserve"><value>Source:</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>
+  <data name="Album.Kind.Album" xml:space="preserve"><value>Album</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Single" xml:space="preserve"><value>Single</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.EP" xml:space="preserve"><value>EP</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Compilation" xml:space="preserve"><value>Compilation</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Live" xml:space="preserve"><value>Live Album</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Remix" xml:space="preserve"><value>Remix Album</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Soundtrack" xml:space="preserve"><value>Soundtrack</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
 </root>

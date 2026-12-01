@@ -9675,4 +9675,11 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>出生</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
   <data name="ArtistDetail.FORMED" xml:space="preserve"><value>成立</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
   <data name="ArtistDetail.Source" xml:space="preserve"><value>来源：</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>
+  <data name="Album.Kind.Album" xml:space="preserve"><value>专辑</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Single" xml:space="preserve"><value>单曲</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.EP" xml:space="preserve"><value>EP</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Compilation" xml:space="preserve"><value>合辑</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Live" xml:space="preserve"><value>现场专辑</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Remix" xml:space="preserve"><value>混音专辑</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Soundtrack" xml:space="preserve"><value>原声带</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
 </root>
