@@ -118,6 +118,10 @@ public partial class LyricsView
     private void ApplyChrome()
     {
         var shown = _chrome.IsShown;
+        // Hidden takes no pointer: a tap, or the first click on an inactive window (no move before
+        // it), must not switch Audio / Video on a control nobody can see. Tab still focuses it,
+        // and focusing it shows it (GotFocus wakes the chrome).
+        MusicVideoChrome.IsHitTestVisible = shown;
         FadeTo(MusicVideoChrome, shown ? 1 : 0, _pageAttached && VisualRoot != null ? ChromeFade : TimeSpan.Zero);
         if (!shown) StopChromeTimer();
     }
@@ -129,5 +133,6 @@ public partial class LyricsView
         _chrome.Wake(ChromeNowMs(), timerRunning: true);
         MusicVideoChrome.Transitions = null;
         MusicVideoChrome.Opacity = 1;
+        MusicVideoChrome.IsHitTestVisible = true;
     }
 }
