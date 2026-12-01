@@ -315,4 +315,36 @@ public class MiniPlayerLyricsFlowTests
             lyrics.Dispose();
         }
     }
+
+    /// <summary>Discord 11-29 ("Lyrics CutOff") follow-up: the mini player's lyrics column at
+    /// its top and bottom edge, saved as PNGs with the scroller's edges. Explicit only:
+    /// NOCTIS_TEST_SKIA=1 and NOCTIS_MINI_EDGE_SHOTS = output folder.</summary>
+    [AvaloniaFact]
+    public async Task Shots_MiniLyricsEdges()
+    {
+        var dir = Environment.GetEnvironmentVariable("NOCTIS_MINI_EDGE_SHOTS");
+        if (!HeadlessTestApp.RealRendering || string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        var (lyrics, player, mini) = await LoadSong();
+        var win = ShowMiniLyrics(mini);
+        try
+        {
+            var scroller = win.FindControl<ScrollViewer>("LyricsScroll")!;
+            var log = new StringBuilder();
+            foreach (var index in new[] { 12, 13, 14, 15, 16, 17 })
+            {
+                GoTo(player, lyrics, index, 1500);
+                using var bmp = win.CaptureRenderedFrame()!;
+                bmp.Save(Path.Combine(dir, $"mini-{index}.png"));
+                var top = scroller.TranslatePoint(default, win)!.Value;
+                var bottom = scroller.TranslatePoint(new Point(scroller.Bounds.Width, scroller.Bounds.Height), win)!.Value;
+                log.AppendLine($"mini-{index}: scroller {top} .. {bottom}");
+            }
+            File.WriteAllText(Path.Combine(dir, "mini-geometry.txt"), log.ToString());
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
 }
