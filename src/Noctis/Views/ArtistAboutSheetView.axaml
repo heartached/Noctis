@@ -163,7 +163,10 @@
                                FlowDirection="{Binding About.Bio, Converter={x:Static views:TextFlowConverter.Instance}, FallbackValue=LeftToRight}"
                                FontSize="14.5" LineHeight="24" Opacity="0.9"
                                TextWrapping="Wrap" />
+                    <!-- "Source: Wikipedia" reads in the label's own direction: in Arabic or Persian the
+                         label (its colon at its end) sits on the right, the source after it. -->
                     <StackPanel x:Name="SheetSource" Orientation="Horizontal" Spacing="4"
+                                FlowDirection="{Binding Source={x:Static loc:Loc.Instance}, Path=[ArtistDetail.Source], Converter={x:Static views:TextFlowConverter.Instance}}"
                                 IsVisible="{Binding About.BioSource, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
                         <TextBlock Text="{loc:T ArtistDetail.Source}" FontSize="12" Opacity="0.5" VerticalAlignment="Center" />
                         <Button Classes="source-link" VerticalAlignment="Center"

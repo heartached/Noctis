@@ -454,6 +454,26 @@ public class ArtistAboutSheetTests
         Assert.Same(Named<GlassPanel>(b, "SettingsGlass"), Named<BlurredBackdrop>(b, "SettingsScrim").Hole);
     }
 
+    /// <summary>The Source line reads in its label's direction: right to left in Arabic, so the
+    /// colon ends the label on its left and the source follows it.</summary>
+    [AvaloniaFact]
+    public void SourceLine_FollowsTheLabelsDirection()
+    {
+        using var b = Start();
+        OpenArtist(b);
+        ClickTitle(b);
+        var source = SheetView(b).FindControl<StackPanel>("SheetSource")!;
+        Assert.Equal(Avalonia.Media.FlowDirection.LeftToRight, source.FlowDirection);
+        try
+        {
+            Loc.Instance.SetCulture("ar");
+            Pump();
+            Assert.Equal(Avalonia.Media.FlowDirection.RightToLeft, source.FlowDirection);
+        }
+        finally { Loc.Instance.SetCulture("en"); Pump(); }
+        Assert.Equal(Avalonia.Media.FlowDirection.LeftToRight, source.FlowDirection);
+    }
+
     [AvaloniaFact]
     public void MaxHeight_IsEightyPercent_AndNeverTheWholeWindow()
     {
@@ -474,8 +494,13 @@ public class ArtistAboutSheetTests
         if (!HeadlessTestApp.RealRendering || string.IsNullOrEmpty(dir)) return;
         var only = Environment.GetEnvironmentVariable("NOCTIS_ARTIST_SHOTS_ONLY");
         Directory.CreateDirectory(dir);
-        try { FontManager.Current.AddFontCollection(new Avalonia.Fonts.Inter.InterFontCollection()); }
-        catch (ArgumentException) { }
+        // The app's TextBlock style (Styles.axaml) sets every TextBlock to the InterSemiBold resource,
+        // read once when the styles load. Loaded by another test's helper first, that resource is
+        // FontFamily.Default and every text, the pop-up's included, draws in the system face:
+        // load them here with the app's real Inter SemiBold. Run this test in its own process.
+        // NOCTIS_SHOTS_SYSTEM_FONT=1 reproduces the first renders (helper order reversed).
+        if (Environment.GetEnvironmentVariable("NOCTIS_SHOTS_SYSTEM_FONT") == "1") AddToPlaylistDialogTests.EnsureAppStyles();
+        ArtistOverviewShotsTests.EnsureAppStyles();
         UiScale.Install();
         var scenes = new[]
         {
@@ -489,6 +514,7 @@ public class ArtistAboutSheetTests
             new PopScene("popup-ui150", ThemeVariant.Dark, About: "long", Scale: 1.5),
             new PopScene("popup-ui60", ThemeVariant.Dark, Scale: 0.6),
             new PopScene("popup-glass", ThemeVariant.Dark, Glass: true),
+            new PopScene("compare-settings-sheet", ThemeVariant.Dark, About: "settings"),
         };
         foreach (var scene in scenes)
         {
@@ -514,7 +540,13 @@ public class ArtistAboutSheetTests
                 var page = OpenArtist(b, scene.About == "persian" ? "Gracie Abrams" : "Gracie Abrams", info);
                 if (scene.About == "short") page.GenreKicker = "";
                 Pump();
-                ClickTitle(b);
+                if (scene.About == "settings")
+                {
+                    // The Settings sheet in the same harness, to compare the typeface with.
+                    b.Vm.OpenSettingsCommand.Execute(null);
+                    PumpFor(1500);
+                }
+                else ClickTitle(b);
                 PumpFor(500);
                 var path = Path.Combine(dir, scene.Name + ".png");
                 b.Window.CaptureRenderedFrame()!.Save(path);
