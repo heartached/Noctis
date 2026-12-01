@@ -117,9 +117,10 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// <summary>The clip fills the page behind the lyrics.</summary>
     public bool ShowsMusicVideoBackdrop => HasMusicVideo && PlacesMusicVideoBehindLyrics && !IsWatchingMusicVideo;
 
-    /// <summary>Behind the lyrics: the setting, or a video streamed from YouTube (always behind
-    /// the lyrics, as asked on Discord 11-25: the cover stays the song's own artwork).</summary>
-    private bool PlacesMusicVideoBehindLyrics => MusicVideoAsBackground || IsStreamingMusicVideo;
+    /// <summary>Behind the lyrics: the setting, a video streamed from YouTube (always behind
+    /// the lyrics, as asked on Discord 11-25: the cover stays the song's own artwork), or the
+    /// song's own lyrics background video playing in step (it was chosen as a background).</summary>
+    private bool PlacesMusicVideoBehindLyrics => MusicVideoAsBackground || IsStreamingMusicVideo || IsOwnLyricsVideoPlaying;
 
     /// <summary>The clip plays full size over the page (Video side of the switch).</summary>
     public bool ShowsMusicVideoFullSize => HasMusicVideo && IsWatchingMusicVideo;
@@ -139,6 +140,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         OnPropertyChanged(nameof(ShowsMusicVideoBackdrop));
         OnPropertyChanged(nameof(ShowsMusicVideoFullSize));
         OnPropertyChanged(nameof(ShowsLyricsBackgroundMedia));
+        OnPropertyChanged(nameof(IsOwnLyricsVideoPlaying));
     }
 
     [RelayCommand]
@@ -175,9 +177,16 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             : null;
         _resolvedMusicVideoPath = found;
         CurrentTrackHasMusicVideoFile = found != null;
-        CurrentMusicVideoPath = MusicVideosEnabled ? found : null;
+        // The clip next to the song wins; else the song's own lyrics background video when it
+        // plays in step (Discord 11-29); else a stream may be looked up below.
+        CurrentMusicVideoPath = (MusicVideosEnabled ? found : null) ?? _ownLyricsVideoInStep;
+        RaiseMusicVideoPlacement();
         ResolveMusicVideoStream();
     }
+
+    /// <summary>A clip from disk plays (or is being decided) for this song: no stream is looked up.</summary>
+    private bool HasLocalMusicVideo =>
+        _resolvedMusicVideoPath != null || _ownLyricsVideoInStep != null || _ownLyricsVideoProbe != null;
 
     /// <summary>What the music video follows: the song's position minus the engine's output
     /// latency (the gapless engine reports what it has fed, ~100 ms ahead of the speaker),
@@ -613,13 +622,20 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// <summary>What the lyrics page's VideoBackdrop binds as IsPaused.</summary>
     public bool LyricsBackgroundHoldsWhilePaused => LyricsBackgroundPausesWithPlayback && !IsPlaying;
 
-    /// <summary>Settings hands over the default clip and the per-song/per-album overrides;
-    /// <see cref="LyricsBackgroundMediaPath"/> is re-resolved for the current track.</summary>
-    public void SetLyricsBackgroundSources(string defaultPath, IReadOnlyDictionary<string, string> overrides)
+    /// <summary>Settings hands over the default clip, the per-song/per-album overrides and the
+    /// per-song in step / loop choices; <see cref="LyricsBackgroundMediaPath"/> is re-resolved
+    /// for the current track.</summary>
+    public void SetLyricsBackgroundSources(string defaultPath, IReadOnlyDictionary<string, string> overrides,
+        IReadOnlyDictionary<string, string>? syncModes = null)
     {
         _lyricsBackgroundDefaultPath = defaultPath ?? string.Empty;
         _lyricsBackgroundOverrides = overrides ?? new Dictionary<string, string>();
+        _lyricsBackgroundSyncModes = syncModes ?? new Dictionary<string, string>();
+        var before = _ownLyricsVideoInStep;
+        var probing = _ownLyricsVideoProbe;
         ResolveLyricsBackground();
+        if (!string.Equals(before, _ownLyricsVideoInStep, StringComparison.Ordinal) || probing != _ownLyricsVideoProbe)
+            ResolveMusicVideo();
     }
 
     /// <summary>The song's own clip, else its album's, else the default; a recorded clip whose
@@ -645,7 +661,83 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         }
     }
 
-    private void ResolveLyricsBackground() => LyricsBackgroundMediaPath = ResolveLyricsBackgroundFor(CurrentTrack);
+    // ── The song's own lyrics background video in step with the song (Discord 11-29, Halil:
+    // "local videos are not synced with the music, they just play on an endless loop ... and do
+    // not get the top controls"). A video chosen for one song that is about as long as the song
+    // (Helpers.LyricsVideoSync) plays as that song's music video: behind the lyrics, following
+    // position, pause, seek and speed, with the Audio / Video switch. A short clip keeps looping;
+    // the user can switch either way per song. Album and default videos always loop.
+
+    private IReadOnlyDictionary<string, string> _lyricsBackgroundSyncModes = new Dictionary<string, string>();
+    /// <summary>The song's own clip while it plays in step, else null.</summary>
+    private string? _ownLyricsVideoInStep;
+    /// <summary>The length read deciding whether the song's own clip plays in step (null when none runs).</summary>
+    private Task? _ownLyricsVideoProbe;
+    private int _ownLyricsVideoGeneration;
+
+    /// <summary>The length read for the current song's own clip (tests await it).</summary>
+    internal Task OwnLyricsVideoProbe => _ownLyricsVideoProbe ?? Task.CompletedTask;
+
+    /// <summary>The music video on screen is the song's own lyrics background video, in step.</summary>
+    public bool IsOwnLyricsVideoPlaying =>
+        _ownLyricsVideoInStep != null && string.Equals(CurrentMusicVideoPath, _ownLyricsVideoInStep, StringComparison.Ordinal);
+
+    /// <summary>The song's own clip (not its album's or the default), when its file is there.</summary>
+    private string? OwnLyricsVideoFor(Track track) =>
+        _lyricsBackgroundOverrides.TryGetValue(Helpers.LyricsBackgroundOverrides.KeyForTrack(track), out var p)
+        && !string.IsNullOrEmpty(p) && File.Exists(p) ? p : null;
+
+    /// <summary>Whether <paramref name="track"/>'s own clip plays in step: the user's choice for the
+    /// song, else by length (<paramref name="clipLength"/>, null while unknown).</summary>
+    internal bool? OwnLyricsVideoPlaysInStep(Track track, TimeSpan? clipLength)
+    {
+        _lyricsBackgroundSyncModes.TryGetValue(Helpers.LyricsBackgroundOverrides.KeyForTrack(track), out var stored);
+        if (Helpers.LyricsVideoSync.ParseMode(stored) is { } chosen) return chosen;
+        return clipLength is { } length ? Helpers.LyricsVideoSync.PlaysInStepByLength(length, track.Duration) : null;
+    }
+
+    private void ResolveLyricsBackground()
+    {
+        var track = CurrentTrack;
+        var path = ResolveLyricsBackgroundFor(track);
+        var generation = ++_ownLyricsVideoGeneration;
+        _ownLyricsVideoProbe = null;
+        string? inStep = null;
+        var own = track != null && !track.IsRemoteStream ? OwnLyricsVideoFor(track) : null;
+        if (track != null && own != null && string.Equals(own, path, StringComparison.Ordinal))
+        {
+            TimeSpan? known = Helpers.LyricsVideoSync.TryGetKnownLength(own, out var length) ? length : null;
+            switch (OwnLyricsVideoPlaysInStep(track, known))
+            {
+                case true:
+                    inStep = own;
+                    break;
+                case null:
+                    // First time this copy plays: its length is read off the UI thread; it
+                    // loops as before until that says otherwise.
+                    _ownLyricsVideoProbe = ProbeOwnLyricsVideoAsync(track, own, generation);
+                    break;
+            }
+        }
+        _ownLyricsVideoInStep = inStep;
+        // In step it plays as the music video; the background video layer stays empty.
+        LyricsBackgroundMediaPath = inStep != null ? string.Empty : path;
+        OnPropertyChanged(nameof(IsOwnLyricsVideoPlaying));
+    }
+
+    private async Task ProbeOwnLyricsVideoAsync(Track track, string clip, int generation)
+    {
+        var length = await Task.Run(() => Helpers.LyricsVideoSync.ReadLength(clip));
+        if (generation != _ownLyricsVideoGeneration || !ReferenceEquals(CurrentTrack, track)) return;
+        _ownLyricsVideoProbe = null;
+        var inStep = OwnLyricsVideoPlaysInStep(track, length) == true;
+        DebugLogger.Info(DebugLogger.Category.Playback, "LyricsVideo.Mode",
+            $"{Path.GetFileName(clip)} length={length:m\\:ss} song={track.Duration:m\\:ss} → {(inStep ? "in step" : "loop")}");
+        _ownLyricsVideoInStep = inStep ? clip : null;
+        LyricsBackgroundMediaPath = inStep ? string.Empty : clip;
+        ResolveMusicVideo();
+        OnPropertyChanged(nameof(IsOwnLyricsVideoPlaying));
+    }
     /// <summary>Opt-in fullscreen lyrics focus — dims all but the active line and its
     /// closest neighbors while the lyrics page is fullscreen. Driven by Settings.</summary>
     [ObservableProperty] private bool _lyricsFullScreenFocusEnabled;
