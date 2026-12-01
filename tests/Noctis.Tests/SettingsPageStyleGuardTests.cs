@@ -10,6 +10,10 @@ using Avalonia.Data;
 using Avalonia.Diagnostics;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Media.Transformation;
+using Avalonia.Controls.Presenters;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -65,6 +69,12 @@ public class SettingsPageStyleGuardTests
             result[c] = string.Join(";", lines);
         }
         return result;
+    }
+
+    /// <summary>Lets the page switch glide finish (real time, with frames).</summary>
+    private static async Task Settle()
+    {
+        for (var i = 0; i < 40; i++) { Pump(); await Task.Delay(16); }
     }
 
     private static bool HiddenBySearch(Control c) =>
@@ -132,6 +142,66 @@ public class SettingsPageStyleGuardTests
             var cleared = StyledValues(about).Concat(StyledValues(integrations)).ToDictionary(kv => kv.Key, kv => kv.Value);
             foreach (var (control, values) in before)
                 Assert.Equal(values, cleared[control]);
+        }
+        finally
+        {
+            try { Directory.Delete(root, true); } catch { }
+        }
+    }
+
+    /// <summary>The hover and press looks of the About update pill and a red pill come from the
+    /// page-guarded styles, in the same order against Settings' generic Button rules as before:
+    /// hover keeps the pill at scale 1 and deepens it; press still takes the generic 0.97 press
+    /// (that rule comes later in the file and wins, as it did before the guard).</summary>
+    [AvaloniaFact]
+    public async Task AboutPills_HoverAndPress_TakeTheirPageStyles()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var vm = new SettingsViewModel(new PersistenceService(root), new FakeLibraryService(), new NoOpPlayHistory());
+            await vm.LoadAsync();
+            var view = new SettingsView { DataContext = vm };
+            var window = new Window { Width = 1100, Height = 900, Content = view };
+            // The accent shades come from the app's theme, which the headless app does not load.
+            var hover = Color.Parse("#123456");
+            window.Resources["AccentColorBrushDark1"] = new SolidColorBrush(hover);
+            window.Show();
+            vm.SelectedSettingsTab = SettingsViewModel.TabAbout;
+            await Settle();
+            var about = view.FindControl<Control>("AboutTabPanel")!;
+            var pill = about.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("update-pill"));
+            var red = about.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("red-pill"));
+            red.IsVisible = true; // shown only while an update is out
+            Pump();
+
+            static ContentPresenter Presenter(Button b) => b.GetVisualDescendants().OfType<ContentPresenter>().First();
+            Point Centre(Button b) => b.TranslatePoint(new Point(b.Bounds.Width / 2, b.Bounds.Height / 2), window)!.Value;
+            static string Scale(Button b) => (b.RenderTransform as TransformOperations)?.ToString() ?? b.RenderTransform?.ToString() ?? "none";
+
+            pill.BringIntoView();
+            await Settle();
+            Assert.False(pill.IsPointerOver);
+            var restPill = (Presenter(pill).Background as ISolidColorBrush)?.Color;
+            window.MouseMove(Centre(pill), RawInputModifiers.None);
+            Pump();
+            Assert.True(pill.IsPointerOver, $"pointer at {Centre(pill)}, window {window.Bounds}, over {(window.InputHitTest(Centre(pill)) as Control)?.Classes.FirstOrDefault()}/{(window.InputHitTest(Centre(pill)) as Control)?.Name}, vis {pill.IsEffectivelyVisible} {pill.Bounds} op {pill.Opacity} hit {pill.IsHitTestVisible} en {pill.IsEffectivelyEnabled}");
+            Assert.Equal(hover, (Presenter(pill).Background as ISolidColorBrush)?.Color);
+            Assert.Equal(TransformOperations.Parse("scale(1)").ToString(), Scale(pill));
+            window.MouseDown(Centre(pill), MouseButton.Left, RawInputModifiers.None);
+            Pump();
+            Assert.Equal(TransformOperations.Parse("scale(0.97)").ToString(), Scale(pill));
+            window.MouseUp(Centre(pill), MouseButton.Left, RawInputModifiers.None);
+            window.MouseMove(new Point(2, 2), RawInputModifiers.None);
+            Pump();
+
+            red.BringIntoView();
+            await Settle();
+            window.MouseMove(Centre(red), RawInputModifiers.None);
+            Pump();
+            Assert.True(red.IsPointerOver);
+            Assert.Equal(Color.Parse("#C73E4C"), (Presenter(red).Background as ISolidColorBrush)?.Color);
+            Assert.NotEqual(restPill, Color.Parse("#C73E4C"));
         }
         finally
         {
