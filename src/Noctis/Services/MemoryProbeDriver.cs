@@ -14,7 +14,8 @@ namespace Noctis.Services;
 /// run on the UI thread, one by one; each writes a line to <c>ack.txt</c>. Commands:
 /// <c>nav &lt;key&gt;</c>, <c>album &lt;index&gt;</c>, <c>artist &lt;index&gt;</c>,
 /// <c>settings open|close</c>, <c>lyrics</c>, <c>play</c>, <c>pause</c>, <c>next</c>,
-/// <c>volume &lt;0-100&gt;</c>, <c>window min|restore</c>, <c>snap &lt;label&gt;</c> (memory
+/// <c>volume &lt;0-100&gt;</c>, <c>playlist &lt;file of paths&gt;</c>, <c>stop</c>,
+/// <c>set &lt;Settings property&gt; &lt;value&gt;</c>, <c>window min|restore</c>, <c>snap &lt;label&gt;</c> (memory
 /// figures), <c>snapgc &lt;label&gt;</c> (the same after a full blocking collection: what is
 /// really retained). Costs one environment read when off.
 /// </summary>
@@ -132,6 +133,34 @@ internal sealed class MemoryProbeDriver
                 if (tracks.Count == 0) return "(no track on disk)";
                 _vm.Player.PlayAll(tracks);
                 return tracks[0].Title;
+            }
+            case "playlist":
+            {
+                // The library's tracks for the file paths listed in the given text file, in that order.
+                var byPath = _library.Tracks
+                    .GroupBy(t => t.FilePath, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+                var tracks = File.ReadAllLines(arg)
+                    .Select(l => l.Trim())
+                    .Where(l => l.Length > 0 && byPath.ContainsKey(l))
+                    .Select(l => byPath[l])
+                    .ToList();
+                if (tracks.Count == 0) return "(no listed track in the library)";
+                _vm.Player.PlayAll(tracks);
+                return $"{tracks.Count} tracks, first={tracks[0].Title}";
+            }
+            case "stop":
+                _vm.Player.StopPlaybackCommand.Execute(null);
+                return _vm.Player.State.ToString();
+            case "set":
+            {
+                // A Settings page property by name (bool, number or text), as if switched there.
+                var kv = arg.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+                var prop = _vm.Settings.GetType().GetProperty(kv[0])
+                    ?? throw new ArgumentException("no setting " + kv[0]);
+                var value = Convert.ChangeType(kv[1], prop.PropertyType, CultureInfo.InvariantCulture);
+                prop.SetValue(_vm.Settings, value);
+                return Convert.ToString(prop.GetValue(_vm.Settings), CultureInfo.InvariantCulture) ?? "";
             }
             case "pause":
                 if (_vm.Player.State == Models.PlaybackState.Playing) _vm.Player.PlayPauseCommand.Execute(null);
