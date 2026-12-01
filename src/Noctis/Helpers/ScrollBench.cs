@@ -33,7 +33,10 @@ namespace Noctis.Helpers;
 /// muted first; NOCTIS_SCROLL_BENCH_TRACK names the file), pause, cycles:N, wheel:posted|routed,
 /// gpusync:on|off (the closing op waits for the GPU, so the draw time includes its work),
 /// warmlog / warmdump:NAME (Settings page warm-up slices), scroll:LABEL, idle:LABEL[@MS] (CPU,
-/// private bytes, allocations and retakes while nobody touches the app), quit.
+/// private bytes, allocations and retakes while nobody touches the app), artist:NAME (opens the
+/// artist's page), hero:LABEL[@MS] (the artist page's video: frames shown, the longest wait
+/// between two, times it left the screen, its clip and decode size, with CPU and private bytes),
+/// quit.
 /// </summary>
 internal static class ScrollBench
 {
@@ -177,6 +180,14 @@ internal static class ScrollBench
                         break;
                     case "idle":
                         output.WriteLine(await IdleRunAsync(window, vm, brackets, arg));
+                        break;
+                    case "artist":
+                        if (vm is not null && vm.IsSettingsModalOpen) vm.CloseSettingsCommand.Execute(null);
+                        vm?.OpenArtistByName(arg);
+                        await Task.Delay(1500);
+                        break;
+                    case "hero":
+                        output.WriteLine(await HeroRunAsync(window, arg));
                         break;
                     case "quit":
                         if (vm?.Player.IsPlaying == true) vm.Player.PlayPauseCommand.Execute(null);
@@ -364,6 +375,60 @@ internal static class ScrollBench
             $"idle,{label},{glass},{playing},cpu_pct={cpuPct:0.0},priv_start_mb={privStart / 1048576.0:0},priv_end_mb={proc.PrivateMemorySize64 / 1048576.0:0},priv_max_mb={privMax / 1048576.0:0},"
             + $"alloc_mb={allocMb:0.0},gc={GC.CollectionCount(0) - gc0}/{GC.CollectionCount(1) - gc1}/{GC.CollectionCount(2) - gc2},retakes={n},alloc_per_retake_kb={(n > 0 ? allocMb * 1024 / n : 0):0},"
             + $"rt_frames_per_s={frames.Count / sw.Elapsed.TotalSeconds:0.0},dirty_mpx_per_s={dirtyPx / 1e6 / sw.Elapsed.TotalSeconds:0.00}");
+    }
+
+    /// <summary>hero:LABEL[@MS]: the artist page's video over a window long enough to hold a loop
+    /// (the clips run 10-25 s): frames shown a second, the longest gap between two new frames
+    /// (a seam at the loop point shows here), how often its frame went away (a flash), and the
+    /// process CPU and private bytes meanwhile.</summary>
+    private static async Task<string> HeroRunAsync(Window window, string arg)
+    {
+        var at = arg.IndexOf('@');
+        var label = at < 0 ? arg : arg[..at];
+        var ms = at < 0 ? 30000 : int.Parse(arg[(at + 1)..], CultureInfo.InvariantCulture);
+        var hero = window.GetVisualDescendants().OfType<Noctis.Controls.VideoBackdrop>().FirstOrDefault(v => v.Name == "HeroVideo");
+        if (hero is null) return $"hero,{label},no hero";
+        using var proc = Process.GetCurrentProcess();
+        proc.Refresh();
+        var cpu = proc.TotalProcessorTime;
+        var privStart = proc.PrivateMemorySize64;
+        var privMax = privStart;
+        var frames0 = hero.FramesPresented;
+        var lastCount = frames0;
+        var lastChange = Stopwatch.GetTimestamp();
+        double longestGap = 0;
+        var frameLost = 0;
+        var hadFrame = hero.HasFrame;
+        var sw = Stopwatch.StartNew();
+        var done = new TaskCompletionSource();
+        void OnFrame(TimeSpan _)
+        {
+            var now = Stopwatch.GetTimestamp();
+            if (hero.FramesPresented != lastCount)
+            {
+                if (lastCount != frames0) longestGap = Math.Max(longestGap, Stopwatch.GetElapsedTime(lastChange, now).TotalMilliseconds);
+                lastCount = hero.FramesPresented;
+                lastChange = now;
+            }
+            if (hadFrame && !hero.HasFrame) frameLost++;
+            hadFrame = hero.HasFrame;
+            if (sw.ElapsedMilliseconds < ms) window.RequestAnimationFrame(OnFrame);
+            else done.TrySetResult();
+        }
+        window.RequestAnimationFrame(OnFrame);
+        while (!done.Task.IsCompleted)
+        {
+            await Task.WhenAny(done.Task, Task.Delay(500));
+            proc.Refresh();
+            privMax = Math.Max(privMax, proc.PrivateMemorySize64);
+        }
+        proc.Refresh();
+        var seconds = sw.Elapsed.TotalSeconds;
+        var cpuPct = (proc.TotalProcessorTime - cpu).TotalMilliseconds / sw.Elapsed.TotalMilliseconds * 100;
+        return string.Create(CultureInfo.InvariantCulture,
+            $"hero,{label},clip={hero.ClipPixelSize.Width}x{hero.ClipPixelSize.Height},decode_cap={hero.MaxDecodeSide},paused={hero.IsPaused},"
+            + $"fps={(hero.FramesPresented - frames0) / seconds:0.0},longest_gap_ms={longestGap:0},frame_lost={frameLost},"
+            + $"cpu_pct={cpuPct:0.0},priv_start_mb={privStart / 1048576.0:0},priv_end_mb={proc.PrivateMemorySize64 / 1048576.0:0},priv_max_mb={privMax / 1048576.0:0}");
     }
 
     /// <summary>
