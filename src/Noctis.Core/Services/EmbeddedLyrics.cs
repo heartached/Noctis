@@ -63,12 +63,29 @@ public static class EmbeddedLyrics
 
     private static bool IsSyncedAlias(string? name) => SyncedAliases.Contains(Key(name));
 
-    /// <summary>Opens <paramref name="path"/> (tags only) and reads its lyrics; empty on any failure.</summary>
+    /// <summary>
+    /// Opens <paramref name="path"/> (tags only) and reads its lyrics; empty on any failure.
+    /// Never reads the embedded cover (GitHub #270: the lyrics page read it at every song change,
+    /// 10-17 MB of garbage per hi-res FLAC): a plain FLAC is read from its comment block alone
+    /// (TagLib# loads every FLAC block, covers included, whatever the ReadStyle), anything else
+    /// opens with PictureLazy.
+    /// </summary>
     public static EmbeddedLyricsText ReadFile(string path)
     {
         try
         {
-            using var file = TagLib.File.Create(path, TagLib.ReadStyle.None);
+            var ext = Path.GetExtension(path);
+            if (ext.Equals(".flac", StringComparison.OrdinalIgnoreCase))
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                if (TryReadPlainFlac(stream, out var flac)) return flac;
+            }
+            else if (IsMp4(ext))
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                if (TryReadMp4(stream, out var mp4)) return mp4;
+            }
+            using var file = TagLib.File.Create(path, TagLib.ReadStyle.None | TagLib.ReadStyle.PictureLazy);
             return Read(file);
         }
         catch
@@ -83,8 +100,18 @@ public static class EmbeddedLyrics
     {
         try
         {
+            // As ReadFile: a plain FLAC's comment block only, else TagLib without the pictures.
+            if (audio.CanSeek && Path.GetExtension(fileName).Equals(".flac", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TryReadPlainFlac(audio, out var flac))
+                {
+                    audio.Dispose();
+                    return flac;
+                }
+                audio.Seek(0, SeekOrigin.Begin);
+            }
             using var abstraction = new MetadataService.StreamFileAbstraction(fileName, audio);
-            using var file = TagLib.File.Create(abstraction, null, TagLib.ReadStyle.None);
+            using var file = TagLib.File.Create(abstraction, null, TagLib.ReadStyle.None | TagLib.ReadStyle.PictureLazy);
             return Read(file);
         }
         catch
@@ -94,12 +121,51 @@ public static class EmbeddedLyrics
         }
     }
 
+    /// <summary>A plain FLAC's lyrics from its VORBIS_COMMENT block alone (<see cref="ExtendedTagIO.TryReadFlacComments"/>,
+    /// which leaves anything unusual to TagLib: false then). The fields go into a XiphComment in
+    /// the order the file has them, so the same rules as <see cref="Read"/> pick the same text.</summary>
+    private static bool TryReadPlainFlac(Stream stream, out EmbeddedLyricsText lyrics)
+    {
+        lyrics = EmbeddedLyricsText.Empty;
+        if (!ExtendedTagIO.TryReadFlacComments(stream, out var fields)) return false;
+        var xiph = new TagLib.Ogg.XiphComment();
+        foreach (var (key, values) in fields) xiph.SetField(key, values.ToArray());
+        TagLib.Ogg.XiphComment[] xiphs = [xiph];
+        // A plain FLAC has no ID3v2 tag, and TagLib's combined Lyrics is the comment's own.
+        var text = ReadText(xiphs, xiph.Lyrics, null);
+        var synced = ReadSynced(xiphs, null, out var sylt);
+        lyrics = Compose(text, synced, sylt);
+        return true;
+    }
+
+    private static bool IsMp4(string ext) =>
+        ext.Equals(".m4a", StringComparison.OrdinalIgnoreCase) || ext.Equals(".m4b", StringComparison.OrdinalIgnoreCase) ||
+        ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase) || ext.Equals(".alac", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>An MP4's lyrics (the ©lyr item, all <see cref="Read"/> finds in an MP4: no Vorbis
+    /// comment, no ID3v2) from its moov without the cover (<see cref="Mp4Moov"/>): TagLib# reads
+    /// the 'covr' data even with lazy pictures. False means "ask TagLib": no readable moov.</summary>
+    private static bool TryReadMp4(Stream stream, out EmbeddedLyricsText lyrics)
+    {
+        lyrics = EmbeddedLyricsText.Empty;
+        var moov = Mp4Moov.Read(stream, 64L << 20);
+        if (moov == null) return false;
+        var text = moov.GetItemText([0xA9, (byte)'l', (byte)'y', (byte)'r']);
+        lyrics = Compose(string.IsNullOrWhiteSpace(text) ? string.Empty : text, string.Empty, false);
+        return true;
+    }
+
     /// <summary>Both kinds. A SYLT under a text field that is LRC itself is left out: the text is the
     /// richer copy (SYLT has no word timings; Noctis writes ELRC there with a line-level SYLT beside).</summary>
     public static EmbeddedLyricsText Read(TagLib.File file)
     {
         var text = ReadText(file);
         var synced = ReadSynced(file, out var sylt);
+        return Compose(text, synced, sylt);
+    }
+
+    private static EmbeddedLyricsText Compose(string text, string synced, bool sylt)
+    {
         if (sylt && LyricsTextHelper.ContainsTimestamps(text)) return new(text, string.Empty);
         return new(text, synced, sylt);
     }
@@ -109,23 +175,28 @@ public static class EmbeddedLyrics
     /// stamps. Empty when none holds text.</summary>
     public static string ReadText(TagLib.File file)
     {
-        // Every LYRICS comment, not only the first one TagLib's Tag.Lyrics returns: some taggers
-        // write one comment per line (GitHub #149), and the song showed its first line alone.
-        foreach (var xiph in XiphComments(file))
-            if (FirstField(xiph, "LYRICS") is { } all) return all;
-
         string? main = null;
         try { main = file.Tag.Lyrics; } catch { }
+        return ReadText(XiphComments(file), main, Id3v2(file));
+    }
+
+    private static string ReadText(IEnumerable<TagLib.Ogg.XiphComment> xiphs, string? main, TagLib.Id3v2.Tag? id3)
+    {
+        // Every LYRICS comment, not only the first one TagLib's Tag.Lyrics returns: some taggers
+        // write one comment per line (GitHub #149), and the song showed its first line alone.
+        foreach (var xiph in xiphs)
+            if (FirstField(xiph, "LYRICS") is { } all) return all;
+
         if (!string.IsNullOrWhiteSpace(main)) return main;
 
-        foreach (var xiph in XiphComments(file))
+        foreach (var xiph in xiphs)
             if (XiphAlias(xiph, IsTextAlias) is { } text) return text;
 
-        if (Id3v2(file) is { } id3
+        if (id3 != null
             && Txxx(id3, d => Key(d) == "LYRICS" || IsTextAlias(d)) is { } txxx) return txxx;
 
         // A "synced" field holding words without a single stamp is still the song's lyrics.
-        foreach (var xiph in XiphComments(file))
+        foreach (var xiph in xiphs)
             if (XiphAlias(xiph, IsSyncedAlias, t => !LyricsTextHelper.ContainsTimestamps(t)) is { } text) return text;
 
         return string.Empty;
@@ -134,12 +205,15 @@ public static class EmbeddedLyrics
     /// <summary>Timed lyrics kept apart from the text field, as LRC/ELRC: a SYNCEDLYRICS comment
     /// (or TXXX) holding timestamps, else the ID3v2 SYLT frame. Empty when the file has none.</summary>
     public static string ReadSynced(TagLib.File file, out bool fromSylt)
+        => ReadSynced(XiphComments(file), Id3v2(file), out fromSylt);
+
+    private static string ReadSynced(IEnumerable<TagLib.Ogg.XiphComment> xiphs, TagLib.Id3v2.Tag? id3, out bool fromSylt)
     {
         fromSylt = false;
-        foreach (var xiph in XiphComments(file))
+        foreach (var xiph in xiphs)
             if (XiphAlias(xiph, IsSyncedAlias, LyricsTextHelper.ContainsTimestamps) is { } text) return text;
 
-        if (Id3v2(file) is not { } id3) return string.Empty;
+        if (id3 is null) return string.Empty;
         if (Txxx(id3, IsSyncedAlias, LyricsTextHelper.ContainsTimestamps) is { } timed) return timed;
 
         var lrc = SyltToLrc(id3);
