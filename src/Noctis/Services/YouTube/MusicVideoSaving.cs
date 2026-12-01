@@ -51,8 +51,19 @@ internal static class MusicVideoSaving
                     if (Path.GetDirectoryName(Path.GetDirectoryName(file)) is { } runDir) DeleteLater(runDir);
                 }
             },
-            track => Dispatcher.UIThread.Post(() =>
-                App.Services?.GetService<MainWindowViewModel>()?.Settings.ClearLyricsBackgroundOverride(LyricsBackgroundOverrides.KeyForTrack(track))));
+            (track, savedFile) =>
+            {
+                void Drop()
+                {
+                    if (App.Services?.GetService<MainWindowViewModel>()?.Settings is not { } settings) return;
+                    var key = LyricsBackgroundOverrides.KeyForTrack(track);
+                    // Only the saved copy: a clip the user chose for the song since then stays.
+                    if (string.Equals(settings.GetLyricsBackgroundOverridePath(key), savedFile, StringComparison.OrdinalIgnoreCase))
+                        settings.ClearLyricsBackgroundOverride(key); // deletes the file too
+                }
+                if (Dispatcher.UIThread.CheckAccess()) Drop();
+                else Dispatcher.UIThread.Post(Drop);
+            });
     }
 
     /// <summary>yt-dlp / ffmpeg may still hold a file for a moment after a cancel.</summary>

@@ -9594,6 +9594,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.MusicVideoBrowserSignIn" xml:space="preserve"><value>ブラウザの YouTube ログインを使用</value><comment>Settings ▸ Lyrics ▸ Music videos toggle</comment></data>
   <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>YouTube の「ボットではないことを確認」を解決します。ブラウザの YouTube の Cookie は YouTube にだけ使われます。Windows では Firefox がいちばん確実です。Chrome、Edge、Brave などの Chromium ブラウザは完全に閉じておく必要があり、Chrome のサインインは読み取れないことがよくあります。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>ブラウザ</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
+  <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>現在は保存した動画だけが再生されます。表示するにはこの動画を保存してください。</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
   <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>この動画を保存</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
   <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>この動画をコンピューターに保存し、ストリーミングせずに曲と同期してそこから再生します。</value><comment>Tooltip of Save this video</comment></data>
   <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>保存した動画を削除</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>

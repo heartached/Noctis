@@ -42,6 +42,8 @@ public class MusicVideoSaverTests : IDisposable
         public required Source Source;
         public readonly List<(string Id, int Height)> Downloads = new();
         public readonly List<Track> Dropped = new();
+        /// <summary>The songs' own clips (the app: Settings' lyrics background entries).</summary>
+        public readonly Dictionary<Guid, string> OwnClip = new();
         public Func<CancellationToken, Task>? DownloadGate;
     }
 
@@ -69,9 +71,19 @@ public class MusicVideoSaverTests : IDisposable
                 Directory.CreateDirectory(keepDir);
                 var target = Path.Combine(keepDir, "track_" + track.Id.ToString("N") + ".mp4");
                 File.Copy(file, target, true);
+                h!.OwnClip[track.Id] = target;
                 return Task.FromResult<string?>(target);
             },
-            track => h!.Dropped.Add(track));
+            (track, savedFile) =>
+            {
+                // As the app: only while the song's own clip is still that copy.
+                h!.Dropped.Add(track);
+                if (h.OwnClip.TryGetValue(track.Id, out var own) && own == savedFile)
+                {
+                    h.OwnClip.Remove(track.Id);
+                    File.Delete(savedFile);
+                }
+            });
         h = new Harness { Service = service, Saver = saver, Source = source };
         return h;
     }
@@ -95,9 +107,10 @@ public class MusicVideoSaverTests : IDisposable
         Assert.False(h.Saver.CanSave(song));
         Assert.Equal((1, 1234L), h.Saver.Usage());
 
-        // Another pick in the dialog keeps the saved copy (it plays until removed).
-        h.Service.SetUserVideo(song, new YouTubeVideoInfo("yPYZpwSpKmA", "Other", "Artist", 200));
+        // The same video picked again keeps the copy.
+        h.Service.SetUserVideo(song, new YouTubeVideoInfo("dQw4w9WgXcQ", "Official Video", "Artist", 200));
         Assert.Equal(saved, h.Saver.SavedFileFor(song));
+        Assert.Empty(h.Dropped);
 
         h.Saver.Remove(song);
         Assert.Single(h.Dropped);
@@ -204,5 +217,130 @@ public class MusicVideoSaverTests : IDisposable
         Assert.Equal(Noctis.Localization.Loc.T("Settings.MusicVideoSavedNone"), SettingsViewModel.SavedVideosLine(0, 0));
         Assert.Contains("3", SettingsViewModel.SavedVideosLine(3, 412L * 1024 * 1024));
         Assert.Contains("412", SettingsViewModel.SavedVideosLine(3, 412L * 1024 * 1024));
+    }
+
+    // ── The saved copy belongs to its video (review 12-01) ──
+
+    private async Task<(Harness H, Track Song, string Saved)> Saved()
+    {
+        var h = Make();
+        var song = Song();
+        h.Service.SetUserVideo(song, new YouTubeVideoInfo("dQw4w9WgXcQ", "Official Video", "Artist", 200));
+        await h.Saver.SaveAsync(song, 1080, null, CancellationToken.None);
+        var saved = h.Saver.SavedFileFor(song)!;
+        Assert.True(File.Exists(saved));
+        return (h, song, saved);
+    }
+
+    private static void AssertCopyGone(Harness h, Track song, string saved)
+    {
+        Assert.False(File.Exists(saved));                 // the file
+        Assert.False(h.OwnClip.ContainsKey(song.Id));     // the song's own-clip entry
+        Assert.Null(h.Saver.SavedFileFor(song));
+        Assert.Equal((0, 0L), h.Saver.Usage());           // the card's count follows
+    }
+
+    [Fact]
+    public async Task AnotherVideoPicked_RemovesTheOldCopy_AndOffersSavingTheNewOne()
+    {
+        var (h, song, saved) = await Saved();
+        var changed = 0;
+        h.Saver.Changed += (_, _) => changed++;
+        h.Service.SetUserVideo(song, new YouTubeVideoInfo("yPYZpwSpKmA", "Other", "Artist", 200));
+        AssertCopyGone(h, song, saved);
+        Assert.Equal(1, changed);                         // the card refreshes on it
+        Assert.Equal("yPYZpwSpKmA", h.Saver.VideoIdFor(song));
+        Assert.True(h.Saver.CanSave(song));
+    }
+
+    [Fact]
+    public async Task NoVideo_RemovesTheCopy()
+    {
+        var (h, song, saved) = await Saved();
+        h.Service.SetNoVideo(song);
+        AssertCopyGone(h, song, saved);
+        Assert.False(h.Saver.CanSave(song));
+    }
+
+    [Fact]
+    public async Task BackToAutomatic_RemovesTheCopy()
+    {
+        var (h, song, saved) = await Saved();
+        h.Service.ClearChoice(song);
+        AssertCopyGone(h, song, saved);
+    }
+
+    [Fact]
+    public async Task ANewAutomaticMatch_RemovesTheCopyOfTheOldOne()
+    {
+        var h = Make();
+        var song = Song();
+        // An automatic match from the old matcher, saved: the next lookup searches again and
+        // (this fake finds nothing) the choice becomes "no video".
+        h.Service.Store.Set(new MusicVideoChoice { TrackKey = MusicVideoChoiceStore.KeyFor(song.Id), Kind = MusicVideoChoiceKind.Video,
+            Source = MusicVideoChoiceSource.Auto, VideoId = "ZKspel3BEog", UpdatedUtc = Now });
+        await h.Saver.SaveAsync(song, 1080, null, CancellationToken.None);
+        var saved = h.Saver.SavedFileFor(song)!;
+        await h.Service.FindForTrackAsync(song, autoFind: true, CancellationToken.None);
+        AssertCopyGone(h, song, saved);
+    }
+
+    [Fact]
+    public async Task AClipTheUserChoseThemselves_IsNeverTouched()
+    {
+        var (h, song, saved) = await Saved();
+        // "Choose video for this song": the song's own clip is the user's file now (the app's copy
+        // under the same name replaces the saved one).
+        var mine = Path.Combine(_dir, "mine.mp4");
+        File.WriteAllBytes(mine, new byte[10]);
+        File.Delete(saved);
+        h.OwnClip[song.Id] = mine;
+
+        h.Service.SetUserVideo(song, new YouTubeVideoInfo("yPYZpwSpKmA", "Other", "Artist", 200));
+        h.Service.SetNoVideo(song);
+        Assert.Equal(mine, h.OwnClip[song.Id]);
+        Assert.True(File.Exists(mine));
+    }
+
+    [AvaloniaFact]
+    public async Task APickWhileOnlySavedVideosPlay_StaysInTheDialog_AndSaysSo()
+    {
+        var (h, song, saved) = await Saved();
+        var vm = new MusicVideoPickerViewModel(song, h.Service, saver: h.Saver, onlySaved: () => true);
+        var closed = false;
+        vm.Closed += (_, _) => closed = true;
+        Assert.True(vm.IsVideoSaved);
+
+        vm.UseCandidateCommand.Execute(new MusicVideoCandidateRow(new YouTubeVideoInfo("yPYZpwSpKmA", "Other", "Artist", 200)));
+        Assert.False(closed);
+        Assert.Equal(Noctis.Localization.Loc.T("MusicVideo.OnlySavedPick"), vm.SaveStatus);
+        Assert.False(vm.IsVideoSaved);
+        Assert.True(vm.CanSaveVideo);
+        Assert.False(File.Exists(saved));
+
+        // Without the switch a pick closes the dialog as before.
+        var vm2 = new MusicVideoPickerViewModel(song, h.Service, saver: h.Saver, onlySaved: () => false);
+        var closed2 = false;
+        vm2.Closed += (_, _) => closed2 = true;
+        vm2.UseCandidateCommand.Execute(new MusicVideoCandidateRow(new YouTubeVideoInfo("dQw4w9WgXcQ", "Official Video", "Artist", 200)));
+        Assert.True(closed2);
+    }
+
+    [AvaloniaFact]
+    public async Task AfterAnotherPick_TheNewVideoStreams()
+    {
+        var (h, song, _) = await Saved();
+        var vm = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService())
+        {
+            MusicVideosEnabled = true,
+            MusicVideoStreams = h.Service,
+        };
+        vm.StreamClock = () => Now;
+        vm.CurrentTrack = song;
+        await vm.MusicVideoStreamTask;
+        h.Service.SetUserVideo(song, new YouTubeVideoInfo("yPYZpwSpKmA", "Other", "Artist", 200));
+        await vm.MusicVideoStreamTask;
+        Assert.True(vm.IsStreamingMusicVideo);
+        Assert.Contains("id=yPYZpwSpKmA", vm.CurrentMusicVideoPath);
     }
 }

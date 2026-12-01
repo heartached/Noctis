@@ -90,7 +90,8 @@ public static class MetadataHelper
             download,
             tool == null ? null : (progress, ct) => tool.InstallAsync(progress, ct),
             services.GetService<Services.YouTube.MusicVideoSaver>(),
-            () => Models.MusicVideoQualities.MaxHeight(services.GetService<MainWindowViewModel>()?.Settings.MusicVideoQuality));
+            () => Models.MusicVideoQualities.MaxHeight(services.GetService<MainWindowViewModel>()?.Settings.MusicVideoQuality),
+            () => services.GetService<MainWindowViewModel>()?.Settings.MusicVideoOnlySaved == true);
         if (startSaving && vm.CanSaveVideo) _ = vm.SaveVideoCommand.ExecuteAsync(null);
         await ShowDialogOwned(new MusicVideoPickerDialog(vm));
     }

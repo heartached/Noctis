@@ -195,8 +195,8 @@ public sealed class MusicVideoStreamService
         var best = MusicVideoMatcher.PickBest(results, track.Artist, track.Title, track.Duration.TotalSeconds);
         // The user may have picked meanwhile (the dialog): theirs stays.
         if (_store.Get(track.Id)?.Source == MusicVideoChoiceSource.User) return null;
-        _store.Set(NewChoice(track, best is null ? MusicVideoChoiceKind.NoVideo : MusicVideoChoiceKind.Video,
-            MusicVideoChoiceSource.Auto, best));
+        SetChoice(NewChoice(track, best is null ? MusicVideoChoiceKind.NoVideo : MusicVideoChoiceKind.Video,
+            MusicVideoChoiceSource.Auto, best), track);
         DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.AutoMatch",
             best is null ? $"none of {results.Count}" : $"{best.Id} of {results.Count}");
         if (best is null) return null;
@@ -261,22 +261,55 @@ public sealed class MusicVideoStreamService
     /// <summary>The user's video for this song: it wins over any automatic match from now on.</summary>
     public void SetUserVideo(Track track, YouTubeVideoInfo video)
     {
-        _store.Set(NewChoice(track, MusicVideoChoiceKind.Video, MusicVideoChoiceSource.User, video));
+        SetChoice(NewChoice(track, MusicVideoChoiceKind.Video, MusicVideoChoiceSource.User, video), track);
         ChoiceChanged?.Invoke(this, track.Id);
     }
 
     /// <summary>"Don't use a video for this song".</summary>
     public void SetNoVideo(Track track)
     {
-        _store.Set(NewChoice(track, MusicVideoChoiceKind.NoVideo, MusicVideoChoiceSource.User, null));
+        SetChoice(NewChoice(track, MusicVideoChoiceKind.NoVideo, MusicVideoChoiceSource.User, null), track);
         ChoiceChanged?.Invoke(this, track.Id);
     }
 
-    /// <summary>Back to automatic: the user's choice (and a remembered match) is forgotten.</summary>
+    /// <summary>Back to automatic: the user's choice (and a remembered match) is forgotten, and
+    /// with it a saved copy of that video (the automatic match decides anew).</summary>
     public void ClearChoice(Track track)
     {
+        var old = _store.Get(track.Id);
         _store.Remove(track.Id);
+        if (old?.SavedFile is { Length: > 0 } file) SavedCopyReleased?.Invoke(this, (track, file));
         ChoiceChanged?.Invoke(this, track.Id);
+    }
+
+    /// <summary>
+    /// A song's choice moved off the video its saved copy is of (another video, "no video", back to
+    /// automatic; by the user or by a new automatic match): that copy goes (review 12-01: the old
+    /// copy kept playing as the song's own clip and the new pick had no visible effect). Raised
+    /// after the store changed, with the copy's path; <see cref="MusicVideoSaver"/> removes it.
+    /// </summary>
+    public event EventHandler<(Track Track, string File)>? SavedCopyReleased;
+
+    /// <summary>Stores a new choice; a saved copy stays only with the same video.</summary>
+    private void SetChoice(MusicVideoChoice choice, Track track)
+    {
+        var old = _store.Get(track.Id);
+        if (old?.SavedFile is { Length: > 0 } file)
+        {
+            var sameVideo = choice.Kind == MusicVideoChoiceKind.Video && choice.VideoId != null
+                            && string.Equals(choice.VideoId, old.SavedVideoId ?? old.VideoId, StringComparison.Ordinal);
+            if (sameVideo)
+            {
+                choice.SavedFile = file;
+                choice.SavedVideoId = old.SavedVideoId ?? old.VideoId;
+                _store.Set(choice);
+                return;
+            }
+            _store.Set(choice);
+            SavedCopyReleased?.Invoke(this, (track, file));
+            return;
+        }
+        _store.Set(choice);
     }
 
     /// <summary>Settings › Reset Everything: every song's choice and the stream addresses held.</summary>
@@ -299,8 +332,6 @@ public sealed class MusicVideoStreamService
         VideoTitle = video?.Title,
         UpdatedUtc = Clock(),
         MatcherVersion = source == MusicVideoChoiceSource.Auto ? MusicVideoMatcher.Version : 0,
-        // A saved video stays the song's own clip whatever is picked next: it plays until removed.
-        SavedFile = _store.Get(track.Id)?.SavedFile,
     };
 
     private async Task<MusicVideoStream?> StreamForAsync(string videoId, bool isUser, Track track, bool forget, CancellationToken ct)

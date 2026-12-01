@@ -44,6 +44,10 @@ public sealed class MusicVideoChoice
     /// <summary>"Save this video": the saved copy of <see cref="VideoId"/> (the song's own clip
     /// under the data folder), or null.</summary>
     public string? SavedFile { get; set; }
+
+    /// <summary>The YouTube video <see cref="SavedFile"/> is a copy of (it may differ from
+    /// <see cref="VideoId"/> only between a new pick and the copy's removal).</summary>
+    public string? SavedVideoId { get; set; }
 }
 
 /// <summary>
@@ -163,5 +167,6 @@ public sealed class MusicVideoChoiceStore
         UpdatedUtc = c.UpdatedUtc,
         MatcherVersion = c.MatcherVersion,
         SavedFile = c.SavedFile,
+        SavedVideoId = c.SavedVideoId,
     };
 }

@@ -20,19 +20,28 @@ public sealed class MusicVideoSaver
     /// <summary>Keeps a downloaded file as the song's own clip, in step; returns where it is now.</summary>
     public delegate Task<string?> Keeper(Track track, string downloadedFile);
 
+    /// <summary>Lets a saved copy go: the song's own-clip entry and the file, but only while the
+    /// entry is still that copy (a clip the user chose themselves is never touched).</summary>
+    public delegate void Dropper(Track track, string savedFile);
+
     private readonly MusicVideoStreamService _service;
     private readonly MusicVideoChoiceStore _store;
     private readonly Downloader _download;
     private readonly Keeper _keep;
-    private readonly Action<Track> _drop;
+    private readonly Dropper _drop;
 
-    public MusicVideoSaver(MusicVideoStreamService service, MusicVideoChoiceStore store, Downloader download, Keeper keep, Action<Track> drop)
+    public MusicVideoSaver(MusicVideoStreamService service, MusicVideoChoiceStore store, Downloader download, Keeper keep, Dropper drop)
     {
         _service = service;
         _store = store;
         _download = download;
         _keep = keep;
         _drop = drop;
+        service.SavedCopyReleased += (_, e) =>
+        {
+            _drop(e.Track, e.File);
+            Changed?.Invoke(this, e.Track.Id);
+        };
     }
 
     /// <summary>A song's video was saved or removed.</summary>
@@ -61,7 +70,13 @@ public sealed class MusicVideoSaver
         if (_store.Get(track.Id) is { } choice && choice.VideoId == videoId)
         {
             choice.SavedFile = kept;
+            choice.SavedVideoId = videoId;
             _store.Set(choice);
+        }
+        else
+        {
+            // Picked away while it downloaded: the copy is not this song's video any more.
+            _drop(track, kept);
         }
         Changed?.Invoke(this, track.Id);
     }
@@ -70,9 +85,10 @@ public sealed class MusicVideoSaver
     public void Remove(Track track)
     {
         var choice = _store.Get(track.Id);
-        if (choice?.SavedFile is null) return;
-        _drop(track);
+        if (choice?.SavedFile is not { } file) return;
+        _drop(track, file);
         choice.SavedFile = null;
+        choice.SavedVideoId = null;
         _store.Set(choice);
         Changed?.Invoke(this, track.Id);
     }

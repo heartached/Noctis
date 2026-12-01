@@ -52,6 +52,7 @@ public partial class MusicVideoPickerViewModel : ObservableObject
     private readonly Func<IProgress<double>?, CancellationToken, Task>? _installTool;
     private readonly MusicVideoSaver? _saver;
     private readonly Func<int> _saveHeight;
+    private readonly Func<bool> _onlySaved;
     private CancellationTokenSource? _saveCts;
     private readonly CancellationTokenSource _lifetime = new();
     private CancellationTokenSource? _linkCts;
@@ -68,8 +69,9 @@ public partial class MusicVideoPickerViewModel : ObservableObject
         Func<string, CancellationToken, Task<Bitmap?>>? thumbnail = null,
         Func<string, IProgress<double>?, CancellationToken, Task>? download = null,
         Func<IProgress<double>?, CancellationToken, Task>? installTool = null,
-        MusicVideoSaver? saver = null, Func<int>? saveHeight = null)
+        MusicVideoSaver? saver = null, Func<int>? saveHeight = null, Func<bool>? onlySaved = null)
     {
+        _onlySaved = onlySaved ?? (() => false);
         _saver = saver;
         _saveHeight = saveHeight ?? (() => YtDlpParsing.StreamMaxHeight);
         _track = track;
@@ -276,6 +278,20 @@ public partial class MusicVideoPickerViewModel : ObservableObject
     {
         if (LinkPreview is not { } row) return;
         _service.SetUserVideo(_track, row.Info);
+        ClosePicked();
+    }
+
+    /// <summary>A video was picked. With "Only play saved videos" on, a pick that is not saved
+    /// shows nothing until it is: the dialog stays open, says so, and offers Save this video.</summary>
+    private void ClosePicked()
+    {
+        RefreshCurrent();
+        OnSavedChanged();
+        if (_saver != null && _onlySaved() && !IsVideoSaved)
+        {
+            SaveStatus = Loc.T("MusicVideo.OnlySavedPick");
+            return;
+        }
         Close();
     }
 
@@ -354,7 +370,7 @@ public partial class MusicVideoPickerViewModel : ObservableObject
     {
         if (row is null) return;
         _service.SetUserVideo(_track, row.Info);
-        Close();
+        ClosePicked();
     }
 
     [RelayCommand]
