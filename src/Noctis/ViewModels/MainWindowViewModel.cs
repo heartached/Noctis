@@ -46,6 +46,14 @@ public partial class MainWindowViewModel : ViewModelBase
     /// undimmed for its first frames. Cleared by the MainWindow open handler.</summary>
     public bool SkipNextSettingsOpenAnimation { get; set; }
 
+    /// <summary>Settings at Lyrics › Lyrics background (the lyrics page's island ⋯, Lyrics Studio).</summary>
+    public void OpenLyricsBackgroundSettings()
+    {
+        Settings.SelectedSettingsTab = SettingsViewModel.TabLyrics;
+        OpenSettings();
+        Dispatcher.UIThread.Post(Settings.RequestLyricsBackgroundSection);
+    }
+
     /// <summary>Opens the Settings modal popup. Replaces page-based navigation to Settings.</summary>
     [RelayCommand]
     private void OpenSettings()
@@ -503,6 +511,8 @@ public partial class MainWindowViewModel : ViewModelBase
             Settings.SelectedSettingsTab = SettingsViewModel.TabPlayer;
             OpenSettings();
         };
+        // Discord 11-29: every lyrics background option in one place, one step from the page.
+        Player.LyricsBackgroundSettingsRequested += (_, _) => OpenLyricsBackgroundSettings();
         Player.SetPlayHistory(playHistory);
         if (App.Services?.GetService<Services.Waveform.WaveformService>() is { } waveforms)
             Player.SetWaveformService(waveforms);
@@ -1060,10 +1070,10 @@ public partial class MainWindowViewModel : ViewModelBase
             else if (e.PropertyName == nameof(CoverFlowViewModel.Layout))
             {
                 Settings.CoverFlowLayoutMode = _coverFlowVm.Layout;
-                TopBar.CoverFlowLayoutLabel = _coverFlowVm.LayoutLabel;
+                TopBar.CoverFlowLayoutName = _coverFlowVm.Layout.ToString();
             }
         };
-        TopBar.CoverFlowLayoutLabel = _coverFlowVm.LayoutLabel;
+        TopBar.CoverFlowLayoutName = _coverFlowVm.Layout.ToString();
         Settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SettingsViewModel.CoverFlowLayout))
@@ -3435,7 +3445,7 @@ public partial class MainWindowViewModel : ViewModelBase
             _coverFlowVm.ToggleCollageModeCommand,
             _coverFlowVm.IsCollageMode,
             _coverFlowVm.SetLayoutCommand,
-            _coverFlowVm.LayoutLabel);
+            _coverFlowVm.Layout.ToString());
 
         // Home and Cover Flow do not use the top-bar search field.
         if (_isCoverFlowMode || _currentSectionKey == "home")

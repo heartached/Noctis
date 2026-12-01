@@ -347,6 +347,76 @@ public static class AlbumGrouping
         return true;
     }
 
+    /// <summary>
+    /// Discord 12-01 (Halil): Group into One Album over albums that each start at track 1 gave a
+    /// grouped album that played 1, 1, 2, 2, 3 (albums sort by disc, then track). When two of the
+    /// source albums number a song alike (same disc and track), each source album becomes its own
+    /// disc: the album grouped into (<paramref name="targetAlbumId"/>, its songs not being grouped
+    /// in <paramref name="staying"/>) first, then the others in the order of
+    /// <paramref name="grouping"/> (the selection order). An album with several discs keeps them,
+    /// shifted after the discs before it. Returns each grouped song's new disc and disc count by
+    /// track id, or null when nothing collides (one album split by differing tags, #178: nothing
+    /// is renumbered). The album grouped into is left as it is (it gets no entry), so its files
+    /// are not rewritten for a disc count.
+    /// </summary>
+    public static Dictionary<Guid, (int Disc, int DiscCount)>? PlanDiscs(
+        IReadOnlyList<Track> grouping, IReadOnlyList<Track> staying, Guid targetAlbumId)
+    {
+        var order = new List<Guid>();
+        var groups = new Dictionary<Guid, List<Track>>();
+        void Add(Track t)
+        {
+            if (!groups.TryGetValue(t.AlbumId, out var list))
+            {
+                groups[t.AlbumId] = list = new List<Track>();
+                order.Add(t.AlbumId);
+            }
+            list.Add(t);
+        }
+        foreach (var t in staying) if (t != null) Add(t);
+        var groupingIds = new HashSet<Guid>();
+        foreach (var t in grouping)
+            if (t != null && groupingIds.Add(t.Id)) Add(t);
+        if (groups.Count < 2) return null;
+        if (order.Remove(targetAlbumId)) order.Insert(0, targetAlbumId);
+
+        // A disc and track number two source albums both use; songs without a number never collide.
+        var owner = new Dictionary<(int Disc, int Track), Guid>();
+        var collide = false;
+        foreach (var id in order)
+        {
+            foreach (var t in groups[id])
+            {
+                if (t.TrackNumber <= 0) continue;
+                var key = (DiscOf(t), t.TrackNumber);
+                if (!owner.TryAdd(key, id) && owner[key] != id) { collide = true; break; }
+            }
+            if (collide) break;
+        }
+        if (!collide) return null;
+
+        var discs = new Dictionary<Guid, int>();
+        var offset = 0;
+        foreach (var id in order)
+        {
+            var list = groups[id];
+            foreach (var t in list) discs[t.Id] = offset + DiscOf(t);
+            offset += list.Max(DiscOf);
+        }
+        var plan = new Dictionary<Guid, (int Disc, int DiscCount)>();
+        foreach (var t in grouping)
+            if (t != null && t.AlbumId != targetAlbumId)
+                plan[t.Id] = (discs[t.Id], offset);
+        return plan;
+    }
+
+    /// <summary>Whether grouping <paramref name="tracks"/> under a new name would give their
+    /// albums discs of their own (<see cref="PlanDiscs"/>): the Group prompt says so.</summary>
+    public static bool WouldAssignDiscs(IReadOnlyList<Track> tracks) =>
+        PlanDiscs(tracks, Array.Empty<Track>(), Guid.Empty) is { Count: > 0 };
+
+    private static int DiscOf(Track t) => t.DiscNumber <= 0 ? 1 : t.DiscNumber;
+
     internal static int AlbumOrder(Track a, Track b)
     {
         var c = (a.DiscNumber <= 0 ? 1 : a.DiscNumber).CompareTo(b.DiscNumber <= 0 ? 1 : b.DiscNumber);

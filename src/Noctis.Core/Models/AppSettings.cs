@@ -1502,6 +1502,11 @@ public class AppSettings : IJsonOnDeserializing
     /// clip beats its album's, which beats <see cref="LyricsBackgroundMediaPath"/>.</summary>
     public Dictionary<string, string>? LyricsBackgroundMediaOverrides { get; set; }
 
+    /// <summary>Per-song choice for the song's own clip (Discord 11-29): "track:{id}" → "sync"
+    /// (plays in step with the song, as its music video) or "loop". A song with no entry is
+    /// decided by the clip's length (Helpers.LyricsVideoSync). Album and default clips loop.</summary>
+    public Dictionary<string, string>? LyricsBackgroundSyncModes { get; set; }
+
     /// <summary>Freeze the lyrics background video while playback is paused (off = keep looping).</summary>
     public bool LyricsBackgroundPausesWithPlayback { get; set; }
 

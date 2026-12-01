@@ -159,13 +159,13 @@ public partial class PlayerViewModel
         _streamFailures = 0;
         // The stream's address goes before the flag: the other way round the stream sat in the
         // cover slot for an instant, and that slot's decoder started on it (see ShowStream).
-        if (wasStreaming && _resolvedMusicVideoPath == null) CurrentMusicVideoPath = null;
+        if (wasStreaming && !HasLocalMusicVideo) CurrentMusicVideoPath = null; // mvui 12-01: a local clip may have taken over
         IsStreamingMusicVideo = false;
         OnPropertyChanged(nameof(CanPickMusicVideo));
 
         var track = CurrentTrack;
         var service = _musicVideoStreams;
-        if (track == null || track.IsRemoteStream || service == null || _resolvedMusicVideoPath != null)
+        if (track == null || track.IsRemoteStream || service == null || HasLocalMusicVideo) // mvui 12-01: also the song's own video in step
         {
             MusicVideoStreamTask = Task.CompletedTask;
             return;

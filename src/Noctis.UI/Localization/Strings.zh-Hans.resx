@@ -779,7 +779,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Carousel" xml:space="preserve">
-    <value>轮播</value>
+    <value>经典</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TiltedCoversDiagonalPathTip" xml:space="preserve">
@@ -4007,7 +4007,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Cover Flow layout icon tooltip prefix</comment>
   </data>
   <data name="Main.Carousel" xml:space="preserve">
-    <value>轮播</value>
+    <value>经典</value>
     <comment>Header in MainWindow.axaml</comment>
   </data>
   <data name="Main.Cascade" xml:space="preserve">
@@ -9420,6 +9420,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>专辑</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>专辑艺人</value><comment>Field label</comment></data>
   <data name="GroupAlbums.Hint" xml:space="preserve"><value>{0} 张专辑、{1} 首歌曲将合并为一张专辑。文件的“专辑”和“专辑艺人”标签会被修改。如需还原，请使用专辑菜单中的“撤销合并”。</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.HintDiscs" xml:space="preserve"><value>它们的曲目编号重叠，因此每张专辑会成为单独的一张碟（碟 1、碟 2 等），文件中的碟号也会随之修改。</value><comment>Appended to the Group prompt when the albums become discs of their own (their track numbers overlap)</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>合并</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>没有其他专辑使用此名称。请在“专辑”网格中按住 Ctrl 点击属于同一张专辑的各项，然后右键点击其中一个。</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>已在 Noctis 中合并，但部分文件（{0}）无法保存（只读或在其他应用中打开）。如果此类文件发生变化，下次扫描时会回到原来的专辑。</value><comment>{0} file count; list of file names follows</comment></data>
@@ -9656,4 +9657,9 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0} 分 {1:00} 秒</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
   <data name="Playlist.CreatedOn" xml:space="preserve"><value>创建于 {0}</value><comment>Playlist header: when the playlist was created, {0} is a month and year (July 2026)</comment></data>
   <data name="Playlist.UpdatedOn" xml:space="preserve"><value>更新于 {0}</value><comment>Playlist header: when the playlist last changed, {0} is a date (Jul 18, or Jul 2025)</comment></data>
+  <data name="LyricsVideo.InStep" xml:space="preserve"><value>与歌曲同步</value><comment>Song menu ▸ Lyrics Background Video, lyrics background picker: the song's own video follows the song (checked) or loops</comment></data>
+  <data name="LyricsVideo.InStepTip" xml:space="preserve"><value>视频跟随歌曲的位置、暂停和速度。关闭后独立循环播放。</value><comment>Tooltip of In step with the song</comment></data>
+  <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>歌词背景</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
+  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>歌词后面显示模糊封面、纯色或渐变。</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
+  <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>歌词背景设置</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
 </root>

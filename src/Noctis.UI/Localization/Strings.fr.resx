@@ -306,7 +306,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Menu.CarouselStyle" xml:space="preserve"><value>Style du carrousel</value><comment>Album menu: submenu choosing this album's carousel style (GitHub #233)</comment></data>
   <data name="Menu.CarouselStyleDefault" xml:space="preserve"><value>Par défaut</value><comment>Album menu › Carousel Style: follow the global carousel style</comment></data>
   <data name="Settings.ClassicRowPlayingCoverTip" xml:space="preserve"><value>La rangée classique : pochette en cours au centre, historique et à suivre de chaque côté</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
-  <data name="Settings.Carousel" xml:space="preserve"><value>Carrousel</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.Carousel" xml:space="preserve"><value>Classique</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TiltedCoversDiagonalPathTip" xml:space="preserve"><value>Pochettes inclinées sur une trajectoire diagonale avec les détails du titre à côté</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Cascade" xml:space="preserve"><value>Cascade</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MosaicQueueSCoversTip" xml:space="preserve"><value>Une mosaïque des pochettes de la file d'attente</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -1514,7 +1514,7 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
   <data name="Main.SwitchToArtistList" xml:space="preserve"><value>Passer en liste</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.SwitchToArtistGrid" xml:space="preserve"><value>Passer en grille</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.Layout" xml:space="preserve"><value>Mise en page :</value><comment>Cover Flow layout icon tooltip prefix</comment></data>
-  <data name="Main.Carousel" xml:space="preserve"><value>Carrousel</value><comment>Header in MainWindow.axaml</comment></data>
+  <data name="Main.Carousel" xml:space="preserve"><value>Classique</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Cascade" xml:space="preserve"><value>Cascade</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Collage" xml:space="preserve"><value>Collage</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Queue" xml:space="preserve"><value>File d'attente</value><comment>Text in MainWindow.axaml</comment></data>
@@ -4452,6 +4452,7 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>Album</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>Artiste de l'album</value><comment>Field label</comment></data>
   <data name="GroupAlbums.Hint" xml:space="preserve"><value>{0} albums, {1} titres deviennent un seul album. Les tags Album et Artiste de l'album des fichiers sont modifiés. Pour revenir en arrière, utilisez « Annuler le regroupement » dans le menu de l'album.</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.HintDiscs" xml:space="preserve"><value>Leurs numéros de piste se chevauchent : chaque album devient son propre disque (Disque 1, Disque 2, etc.) et les numéros de disque des fichiers changent aussi.</value><comment>Appended to the Group prompt when the albums become discs of their own (their track numbers overlap)</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>Regrouper</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>Aucun autre album ne porte ce nom. Faites Ctrl+clic sur les albums qui vont ensemble dans la grille Albums, puis faites un clic droit sur l'un d'eux.</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>Regroupés dans Noctis, mais certains fichiers ({0}) n'ont pas pu être enregistrés (en lecture seule ou ouverts dans une autre application). Si un tel fichier change, il retourne dans son ancien album à la prochaine analyse.</value><comment>{0} file count; list of file names follows</comment></data>
@@ -4685,4 +4686,9 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0} min {1:00} s</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
   <data name="Playlist.CreatedOn" xml:space="preserve"><value>Création : {0}</value><comment>Playlist header: when the playlist was created, {0} is a month and year (July 2026)</comment></data>
   <data name="Playlist.UpdatedOn" xml:space="preserve"><value>Mise à jour : {0}</value><comment>Playlist header: when the playlist last changed, {0} is a date (Jul 18, or Jul 2025)</comment></data>
+  <data name="LyricsVideo.InStep" xml:space="preserve"><value>Synchronisée avec le morceau</value><comment>Song menu ▸ Lyrics Background Video, lyrics background picker: the song's own video follows the song (checked) or loops</comment></data>
+  <data name="LyricsVideo.InStepTip" xml:space="preserve"><value>La vidéo suit le morceau : position, pauses et vitesse. Désactivé : elle tourne en boucle seule.</value><comment>Tooltip of In step with the song</comment></data>
+  <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>Arrière-plan des paroles</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
+  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>La pochette floutée, une couleur ou un dégradé derrière les paroles.</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
+  <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>Réglages de l'arrière-plan des paroles</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
 </root>

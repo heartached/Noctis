@@ -594,7 +594,7 @@
                             <DataTemplate x:DataType="m:NavItem">
                                 <!-- DockPanel, not a horizontal StackPanel: the label gets the width
                                      left in the row and trims, at every dragged sidebar width. -->
-                                <DockPanel ToolTip.Tip="{Binding Label}"
+                                <DockPanel ToolTip.Tip="{Binding Label}" helpers:LabelTip.OnlyWhenCut="True"
                                            HorizontalAlignment="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded, Converter={StaticResource BoolToAlignment}}">
                                     <Grid Width="28"
                                           Height="28"
@@ -663,7 +663,7 @@
                              Margin="6,0,6,4">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="m:NavItem">
-                                <DockPanel ToolTip.Tip="{Binding Label}"
+                                <DockPanel ToolTip.Tip="{Binding Label}" helpers:LabelTip.OnlyWhenCut="True"
                                            HorizontalAlignment="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded, Converter={StaticResource BoolToAlignment}}">
                                     <!-- Heart cover art thumbnail -->
                                     <Border Width="28" Height="28"
@@ -737,7 +737,7 @@
                                  Margin="6,0,6,4">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:PluginNavItem">
-                                    <DockPanel ToolTip.Tip="{Binding Label}"
+                                    <DockPanel ToolTip.Tip="{Binding Label}" helpers:LabelTip.OnlyWhenCut="True"
                                                HorizontalAlignment="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded, Converter={StaticResource BoolToAlignment}}">
                                         <!-- The plugin's icon (as on its Settings card), else its letter tile. -->
                                         <Panel Width="28" Height="28" VerticalAlignment="Center">
@@ -825,7 +825,7 @@
                                 </Canvas>
 
                                 <!-- Folder header row -->
-                                <DockPanel ToolTip.Tip="{Binding Label}"
+                                <DockPanel ToolTip.Tip="{Binding Label}" helpers:LabelTip.OnlyWhenCut="True"
                                            IsVisible="{Binding IsFolder}"
                                            HorizontalAlignment="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded, Converter={StaticResource BoolToAlignment}}">
                                     <Border Width="28" Height="28"
@@ -867,7 +867,7 @@
 
                                 <!-- Playlist row. Reorder / move-to-folder is an in-app pointer drag
                                      handled by SidebarView (LiquidReorder). -->
-                                <DockPanel ToolTip.Tip="{Binding Label}"
+                                <DockPanel ToolTip.Tip="{Binding Label}" helpers:LabelTip.OnlyWhenCut="True"
                                            IsVisible="{Binding !IsFolder}"
                                            Background="Transparent"
                                            HorizontalAlignment="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded, Converter={StaticResource BoolToAlignment}}">

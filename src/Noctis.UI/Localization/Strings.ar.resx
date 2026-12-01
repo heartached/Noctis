@@ -779,7 +779,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Carousel" xml:space="preserve">
-    <value>دوّار</value>
+    <value>كلاسيكي</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TiltedCoversDiagonalPathTip" xml:space="preserve">
@@ -4007,7 +4007,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Cover Flow layout icon tooltip prefix</comment>
   </data>
   <data name="Main.Carousel" xml:space="preserve">
-    <value>دوّار</value>
+    <value>كلاسيكي</value>
     <comment>Header in MainWindow.axaml</comment>
   </data>
   <data name="Main.Cascade" xml:space="preserve">
@@ -9423,6 +9423,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>الألبوم</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>فنان الألبوم</value><comment>Field label</comment></data>
   <data name="GroupAlbums.Hint" xml:space="preserve"><value>الألبومات: {0}، الأغاني: {1} — ستصبح ألبومًا واحدًا. يتغيّر وسما «الألبوم» و«فنان الألبوم» في الملفات. للتراجع، استخدم «التراجع عن التجميع» في قائمة الألبوم.</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.HintDiscs" xml:space="preserve"><value>أرقام المقاطع متداخلة، لذا يصبح كل ألبوم قرصًا مستقلًا (القرص 1، القرص 2 وهكذا)، وتتغيّر أرقام الأقراص في الملفات أيضًا.</value><comment>Appended to the Group prompt when the albums become discs of their own (their track numbers overlap)</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>تجميع</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>لا يوجد ألبوم آخر بهذا الاسم. انقر مع Ctrl على الألبومات التي تنتمي معًا في شبكة الألبومات، ثم انقر بزر الماوس الأيمن على أحدها.</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>جُمّعت في Noctis، لكن تعذّر حفظ بعض الملفات ({0}) (للقراءة فقط أو مفتوحة في تطبيق آخر). إذا تغيّر أحد هذه الملفات، فسيعود إلى ألبومه القديم في الفحص التالي.</value><comment>{0} file count; list of file names follows</comment></data>
@@ -9656,4 +9657,9 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0} د {1:00} ث</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
   <data name="Playlist.CreatedOn" xml:space="preserve"><value>الإنشاء: {0}</value><comment>Playlist header: when the playlist was created, {0} is a month and year (July 2026)</comment></data>
   <data name="Playlist.UpdatedOn" xml:space="preserve"><value>التحديث: {0}</value><comment>Playlist header: when the playlist last changed, {0} is a date (Jul 18, or Jul 2025)</comment></data>
+  <data name="LyricsVideo.InStep" xml:space="preserve"><value>متزامن مع الأغنية</value><comment>Song menu ▸ Lyrics Background Video, lyrics background picker: the song's own video follows the song (checked) or loops</comment></data>
+  <data name="LyricsVideo.InStepTip" xml:space="preserve"><value>يتبع الفيديو الأغنية: الموضع والإيقاف المؤقت والسرعة. عند الإيقاف: يتكرر وحده.</value><comment>Tooltip of In step with the song</comment></data>
+  <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>خلفية كلمات الأغنية</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
+  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>الغلاف المموّه أو لون أو تدرّج خلف الكلمات.</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
+  <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>إعدادات خلفية الكلمات</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
 </root>

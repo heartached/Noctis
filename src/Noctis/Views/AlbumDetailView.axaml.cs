@@ -542,6 +542,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
     private void OnAlbumFlyoutOpened(object? sender, EventArgs e)
     {
         if (sender is not MenuFlyout flyout || DataContext is not AlbumDetailViewModel vm) return;
+        vm.RefreshUndoGrouping();
         foreach (var item in flyout.Items.OfType<MenuItem>())
         {
             var (albums, command) = item.Tag switch

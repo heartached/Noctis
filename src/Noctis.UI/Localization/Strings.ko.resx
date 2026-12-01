@@ -779,7 +779,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Carousel" xml:space="preserve">
-    <value>캐러셀</value>
+    <value>클래식</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TiltedCoversDiagonalPathTip" xml:space="preserve">
@@ -4007,7 +4007,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <comment>Cover Flow layout icon tooltip prefix</comment>
   </data>
   <data name="Main.Carousel" xml:space="preserve">
-    <value>캐러셀</value>
+    <value>클래식</value>
     <comment>Header in MainWindow.axaml</comment>
   </data>
   <data name="Main.Cascade" xml:space="preserve">
@@ -9423,6 +9423,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>앨범</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>앨범 아티스트</value><comment>Field label</comment></data>
   <data name="GroupAlbums.Hint" xml:space="preserve"><value>앨범 {0}개, 노래 {1}곡이 하나의 앨범이 됩니다. 파일의 앨범 및 앨범 아티스트 태그가 변경됩니다. 되돌리려면 앨범 메뉴에서 '묶기 실행 취소'를 사용하세요.</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.HintDiscs" xml:space="preserve"><value>트랙 번호가 겹치므로 각 앨범이 별도의 디스크(디스크 1, 디스크 2 등)가 되며, 파일의 디스크 번호도 변경됩니다.</value><comment>Appended to the Group prompt when the albums become discs of their own (their track numbers overlap)</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>묶기</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>이 이름의 다른 앨범이 없습니다. 앨범 그리드에서 함께 묶을 앨범을 Ctrl+클릭한 다음, 그중 하나를 마우스 오른쪽 버튼으로 클릭하세요.</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>Noctis에서는 묶었지만 일부 파일({0}개)을 저장하지 못했습니다(읽기 전용이거나 다른 앱에서 열려 있음). 해당 파일이 변경되면 다음 스캔 때 원래 앨범으로 돌아갑니다.</value><comment>{0} file count; list of file names follows</comment></data>
@@ -9656,4 +9657,9 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0}분 {1:00}초</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
   <data name="Playlist.CreatedOn" xml:space="preserve"><value>생성: {0}</value><comment>Playlist header: when the playlist was created, {0} is a month and year (July 2026)</comment></data>
   <data name="Playlist.UpdatedOn" xml:space="preserve"><value>업데이트: {0}</value><comment>Playlist header: when the playlist last changed, {0} is a date (Jul 18, or Jul 2025)</comment></data>
+  <data name="LyricsVideo.InStep" xml:space="preserve"><value>곡에 맞춰 재생</value><comment>Song menu ▸ Lyrics Background Video, lyrics background picker: the song's own video follows the song (checked) or loops</comment></data>
+  <data name="LyricsVideo.InStepTip" xml:space="preserve"><value>영상이 곡의 위치, 일시정지, 속도를 따라갑니다. 끄면 따로 반복 재생됩니다.</value><comment>Tooltip of In step with the song</comment></data>
+  <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>가사 배경</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
+  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>가사 뒤에 흐린 커버, 단색 또는 그라데이션을 표시합니다.</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
+  <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>가사 배경 설정</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
 </root>

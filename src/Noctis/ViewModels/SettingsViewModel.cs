@@ -637,6 +637,17 @@ public partial class SettingsViewModel : ViewModelBase
 
     private AppSettings _settings;
 
+    /// <summary>Bumped to bring Settings › Lyrics › Lyrics background into view (Discord 11-29).</summary>
+    [ObservableProperty] private int _lyricsBackgroundScrollRequest;
+
+    /// <summary>The lyrics page's island ⋯ ▸ Lyrics background settings, and Lyrics Studio's
+    /// backdrops button: the Lyrics tab, scrolled to its Lyrics background section.</summary>
+    public void RequestLyricsBackgroundSection()
+    {
+        SelectSettingsTab(TabLyrics);
+        LyricsBackgroundScrollRequest++;
+    }
+
     public void RequestMediaFoldersSection()
     {
         // The media-folders card lives on the Library tab; switch there so the
@@ -1591,6 +1602,8 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Per-song / per-album clips ("track:{id}" / "album:{id}" → copied file); see
     /// Helpers.LyricsBackgroundOverrides for the menus that fill it.</summary>
     private Dictionary<string, string> _lyricsBackgroundOverrides = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Per-song in step / loop choices for the song's own clip; see AppSettings.LyricsBackgroundSyncModes.</summary>
+    private Dictionary<string, string> _lyricsBackgroundSyncModes = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>"Don't scrobble" keys (Helpers.ScrobbleExclusionKeys); see AppSettings.ScrobbleExcludedKeys.</summary>
     private HashSet<string> _scrobbleExclusions = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Freeze the lyrics background video while playback is paused.</summary>
@@ -3995,6 +4008,9 @@ public partial class SettingsViewModel : ViewModelBase
             _lyricsBackgroundOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var (key, path) in _settings.LyricsBackgroundMediaOverrides ?? new Dictionary<string, string>())
                 if (!string.IsNullOrEmpty(path) && File.Exists(path)) _lyricsBackgroundOverrides[key] = path;
+            _lyricsBackgroundSyncModes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (key, mode) in _settings.LyricsBackgroundSyncModes ?? new Dictionary<string, string>())
+                if (LyricsVideoSync.ParseMode(mode) != null) _lyricsBackgroundSyncModes[key] = mode;
             _scrobbleExclusions = new HashSet<string>(
                 (_settings.ScrobbleExcludedKeys ?? new List<string>()).Where(k => !string.IsNullOrWhiteSpace(k)),
                 StringComparer.OrdinalIgnoreCase);
@@ -4657,6 +4673,9 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LyricsVisualizerFullSpectrum = LyricsVisualizerFullSpectrum;
         _settings.LyricsBackgroundMediaPath = LyricsBackgroundMediaPath ?? string.Empty;
         _settings.LyricsBackgroundMediaOverrides = new Dictionary<string, string>(_lyricsBackgroundOverrides);
+        _settings.LyricsBackgroundSyncModes = _lyricsBackgroundSyncModes.Count > 0
+            ? new Dictionary<string, string>(_lyricsBackgroundSyncModes)
+            : null;
         _settings.ScrobbleExcludedKeys = _scrobbleExclusions.Count > 0 ? _scrobbleExclusions.ToList() : null;
         _settings.LyricsBackgroundPausesWithPlayback = LyricsBackgroundPausesWithPlayback;
         _settings.MusicVideosEnabled = MusicVideosEnabled;
@@ -5089,7 +5108,8 @@ public partial class SettingsViewModel : ViewModelBase
         _player.LyricsVisualizerArtworkColor = LyricsVisualizerArtworkColor;
         _player.LyricsVisualizerFullSpectrum = LyricsVisualizerFullSpectrum;
         _player.SetLyricsBackgroundSources(LyricsBackgroundMediaPath ?? string.Empty,
-            new Dictionary<string, string>(_lyricsBackgroundOverrides, StringComparer.OrdinalIgnoreCase));
+            new Dictionary<string, string>(_lyricsBackgroundOverrides, StringComparer.OrdinalIgnoreCase),
+            new Dictionary<string, string>(_lyricsBackgroundSyncModes, StringComparer.OrdinalIgnoreCase));
         _player.LyricsBackgroundPausesWithPlayback = LyricsBackgroundPausesWithPlayback;
         _player.MusicVideosEnabled = MusicVideosEnabled;
         _player.MusicVideoCornerRadius = MusicVideoRoundedCorners ? 18 : 0;
@@ -6645,8 +6665,12 @@ public partial class SettingsViewModel : ViewModelBase
                 }
             }
             File.Copy(sourcePath, target, overwrite: true);
+            // Decided when chosen: the song's first play and its menus need no read (12-01).
+            LyricsVideoSync.ReadLength(target);
         });
         _lyricsBackgroundOverrides[key] = target;
+        // Another clip: in step or loop is decided by its length again.
+        _lyricsBackgroundSyncModes.Remove(key);
         // Same file picked again for the song that is playing: bounce through empty so the
         // backdrop restarts on the new copy (same trick as the default clip).
         if (_player != null && string.Equals(_player.LyricsBackgroundMediaPath, target, StringComparison.OrdinalIgnoreCase))
@@ -6659,7 +6683,22 @@ public partial class SettingsViewModel : ViewModelBase
     public void ClearLyricsBackgroundOverride(string key)
     {
         if (!_lyricsBackgroundOverrides.Remove(key, out var path)) return;
+        _lyricsBackgroundSyncModes.Remove(key);
         _ = Task.Run(() => { try { File.Delete(path); } catch { } });
+        ApplyPlayerSettings();
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    /// <summary>The song's own clip plays in step with it (true), loops (false), or follows its
+    /// length (null: no choice made). Discord 11-29.</summary>
+    public bool? GetLyricsBackgroundSyncMode(string key)
+        => _lyricsBackgroundSyncModes.TryGetValue(key, out var mode) ? LyricsVideoSync.ParseMode(mode) : null;
+
+    /// <summary>Records the song's own clip as playing in step or looping, and applies it at once.</summary>
+    public void SetLyricsBackgroundSyncMode(string key, bool inStep)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return;
+        _lyricsBackgroundSyncModes[key] = LyricsVideoSync.ModeValue(inStep);
         ApplyPlayerSettings();
         if (_settingsLoaded) _ = SaveAsync();
     }
@@ -9373,6 +9412,7 @@ public partial class SettingsViewModel : ViewModelBase
             LanguageChoice = LanguageOptions[0];
             LyricsBackgroundMediaPath = defaultSettings.LyricsBackgroundMediaPath;
             _lyricsBackgroundOverrides.Clear(); // ApplyPlayerSettings below pushes the empty map
+            _lyricsBackgroundSyncModes.Clear();
             // "Don't scrobble" choices: SyncToSettings writes the set back, so it survived the reset.
             _scrobbleExclusions.Clear();
             LyricsBackgroundPausesWithPlayback = defaultSettings.LyricsBackgroundPausesWithPlayback;
