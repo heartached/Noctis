@@ -401,6 +401,21 @@ public sealed class AlbumCarousel : Panel
 
     private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ReloadItems();
 
+    /// <summary>The cards still hold the list as it is now (same albums, same order).</summary>
+    private bool ShowsAlbums()
+    {
+        var now = Albums switch
+        {
+            null => (IReadOnlyList<Album>)Array.Empty<Album>(),
+            IReadOnlyList<Album> list => list,
+            _ => Albums.OfType<Album>().ToList(),
+        };
+        if (now.Count != _items.Count) return false;
+        for (var i = 0; i < now.Count; i++)
+            if (!ReferenceEquals(now[i], _items[i])) return false;
+        return true;
+    }
+
     /// <summary>Re-reads the list, keeping the centred album centred when it is still there
     /// (a search, a re-sort or an artist page filling in batches must not throw the row back
     /// to the first album).</summary>
@@ -980,6 +995,13 @@ public sealed class AlbumCarousel : Panel
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        // Back on screen: watch the list again, and catch up with what changed while away.
+        if (_observed != null)
+        {
+            _observed.CollectionChanged -= OnItemsChanged;
+            _observed.CollectionChanged += OnItemsChanged;
+            if (!ShowsAlbums()) ReloadItems();
+        }
         AlbumCarouselStyleOverrides.Changed += OnStylePrefsChanged;
         // The caption under the front cover is text set here, not bindings: a language switch
         // writes it again (it waited for the next card change).
@@ -992,6 +1014,10 @@ public sealed class AlbumCarousel : Panel
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        // Off screen the list is not watched: its owner (an artist page's view model, kept for
+        // Back) held this carousel, and with it the whole page it sat in, through the handler
+        // (12-01: an artist page's view lived on after the page was left, ~6 MB).
+        if (_observed != null) _observed.CollectionChanged -= OnItemsChanged;
         AlbumCarouselStyleOverrides.Changed -= OnStylePrefsChanged;
         Noctis.Localization.Loc.Instance.CultureChanged -= OnCultureChanged;
         _bleed.Detach();

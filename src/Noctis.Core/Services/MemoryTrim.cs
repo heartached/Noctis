@@ -94,6 +94,7 @@ public static class MemoryTrim
             _appInBackground = null;
             _deferred = false;
             _holdAfterStop = false;
+            _compactWanted = false;
             ApplyLatencyModeLocked();
         }
     }
@@ -136,6 +137,27 @@ public static class MemoryTrim
     internal static Action? BeforeCompactCheck { get; set; }
 
     private static bool _compactedThisIdle; // one compacting collection per idle stretch (guarded by Gate)
+    private static bool _compactWanted; // a large release asked for one more (guarded by Gate)
+
+    /// <summary>
+    /// As <see cref="RequestAfterIdle(string)"/>, after a large release (a view of tens of MB let
+    /// go): the background collection frees it but gives no memory back, and the compaction is
+    /// otherwise skipped when the heap left is small, or already ran in this idle stretch. This
+    /// one compacts when it may (<see cref="MayCompact"/>, <see cref="WorthCompacting"/>). 12-01, the
+    /// Settings view let go: private bytes 483 MB unchanged 3 min later, 402 MB after a compacting
+    /// collection.
+    /// </summary>
+    public static void RequestCompactAfterIdle(string reason)
+    {
+        lock (Gate) _compactWanted = true;
+        RequestAfterIdle(reason);
+    }
+
+    /// <summary>Test seam: whether a compaction asked for by <see cref="RequestCompactAfterIdle"/> is owed.</summary>
+    internal static bool CompactWantedForTests
+    {
+        get { lock (Gate) return _compactWanted; }
+    }
 
     /// <summary>
     /// Called by the app on every playback state change. While music plays the GC runs in
@@ -279,7 +301,9 @@ public static class MemoryTrim
                 line = $"trim after {_reason}: managed {before / 1048576} MB, too little to collect";
             }
             // Before the working-set trim, so the pages it frees are among those handed back.
-            if (ShouldCollect(GC.GetTotalMemory(false)) && CompactWhenSilent() is { } compacted)
+            bool compactWanted;
+            lock (Gate) compactWanted = _compactWanted;
+            if ((compactWanted || ShouldCollect(GC.GetTotalMemory(false))) && CompactWhenSilent() is { } compacted)
                 line += "; " + compacted;
             ReleaseHoldIfIdle();
             if (trimWorkingSet && OperatingSystem.IsWindows())
@@ -352,8 +376,10 @@ public static class MemoryTrim
         BeforeCompactCheck?.Invoke();
         lock (Gate)
         {
-            if (_compactedThisIdle || !MayCompact(AudioPlaying, _appInBackground, Now() - _idleSince, LongIdle)) return null;
+            var wanted = _compactWanted;
+            if ((_compactedThisIdle && !wanted) || !MayCompact(AudioPlaying, _appInBackground, Now() - _idleSince, LongIdle)) return null;
             _compactedThisIdle = true;
+            _compactWanted = false;
             _holdAfterStop = false;
             ApplyLatencyModeLocked();
             if (Compactor is { } custom)

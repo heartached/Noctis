@@ -21,6 +21,8 @@ namespace Noctis.Services;
 /// the rest, <see cref="NativeMemorySplit"/>), <c>styles &lt;name&gt;</c> (style instances by
 /// style into styles-NAME.txt, <see cref="StyleInstanceCensus"/>), <c>propdump &lt;name&gt;</c>
 /// (style-set values into props-NAME.txt), <c>search &lt;text&gt;</c> (the top bar search text),
+/// <c>settingsrelease</c> (the Settings sheet's after-close release, now), <c>timed &lt;command&gt;</c>
+/// (a second ack when the second frame after the command starts),
 /// <c>tip &lt;x&gt; &lt;y&gt;</c> (opens the tooltip of the control at that point of the
 /// window, in its layout units: a hover a posted mouse move cannot hold), <c>tip off</c>,
 /// <c>visuals &lt;x&gt; &lt;y&gt;</c> (every visible visual at that window point, into visuals.txt). Costs one
@@ -257,12 +259,58 @@ internal sealed class MemoryProbeDriver
                 return $"label={arg} " + NativeMemorySplit.Describe();
             case "styles":
                 return StyleInstanceCensus.Write(_window, Path.Combine(Path.GetDirectoryName(_ackPath)!, $"styles-{arg}.txt"));
+            case "settingsrelease":
+            {
+                // The Settings sheet's after-close release, now instead of minutes later.
+                if (_window.FindControl<ContentControl>("SettingsViewHost")?.Content is not Views.SettingsView sv) return "no view";
+                var outcome = sv.CanRelease();
+                if (outcome != Views.SettingsView.ReleaseOutcome.Release) return outcome.ToString();
+                var swapStarted = Stopwatch.GetTimestamp();
+                var released = (_window as Views.MainWindow)?.ReleaseSettingsView() == true;
+                return $"released={released} {Stopwatch.GetElapsedTime(swapStarted).TotalMilliseconds:F0}ms";
+            }
+            case "where":
+            {
+                // Window bounds (DIPs) of the first visible control carrying the class.
+                foreach (var v in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(_window))
+                    if (v is Control c && c.IsEffectivelyVisible && c.Classes.Contains(arg)
+                        && Avalonia.VisualExtensions.TranslatePoint(c, default, _window) is { } at)
+                        return string.Create(CultureInfo.InvariantCulture, $"{at.X:F0} {at.Y:F0} {c.Bounds.Width:F0} {c.Bounds.Height:F0}");
+                return "none";
+            }
+            case "deck":
+            {
+                // The page deck's kept sections, least recently shown first; "deck off|on" sets
+                // whether hidden sections stay styled.
+                if (arg is "on" or "off") Controls.PageDeck.KeepSections = arg == "on";
+                var deck = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(_window).OfType<Controls.PageDeck>().FirstOrDefault();
+                return deck is null ? "no deck" : $"keep={Controls.PageDeck.KeepSections} kept=" + string.Join(",", deck.KeptViews.Select(v => v.GetType().Name));
+            }
+            case "timed":
+            {
+                // Runs a command, then acks again when the second frame after it starts: the frame
+                // that shows its result has been drawn (open time as the user sees it).
+                var started = Stopwatch.GetTimestamp();
+                var inner = Run(arg);
+                var frames = 0;
+                void OnFrame(TimeSpan _)
+                {
+                    if (++frames < 2) { _window.RequestAnimationFrame(OnFrame); return; }
+                    Ack("timed-frame " + arg, "ok", $"{Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0}ms to the second frame");
+                }
+                _window.RequestAnimationFrame(OnFrame);
+                return inner;
+            }
             case "search":
                 // The top bar's search text, as typed (one command per keystroke).
                 _vm.TopBar.SearchText = arg;
                 return arg;
             case "propdump":
                 return StyledValueDump.Write(_window, Path.Combine(Path.GetDirectoryName(_ackPath)!, $"props-{arg}.txt"));
+            case "snapaggr":
+                // As snapgc, but the collection also gives freed memory back to the OS.
+                GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                return Snapshot(arg);
             case "snapgc":
                 GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
                 GC.WaitForPendingFinalizers();

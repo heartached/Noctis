@@ -989,6 +989,11 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                             // Builds the pages not visited yet in small idle slices while it is open.
                             (this.FindControl<ContentControl>("SettingsViewHost")?.Content as SettingsView)?.OnSheetOpened();
                         }
+                        else
+                        {
+                            // A few minutes closed, the pages its visits built go back to their start-up state.
+                            (this.FindControl<ContentControl>("SettingsViewHost")?.Content as SettingsView)?.OnSheetClosed();
+                        }
 
                         if (_settingsOverlay != null && _settingsCard != null)
                         {
@@ -1296,9 +1301,48 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
         var settingsVm = (DataContext as MainWindowViewModel)?.Settings;
         var view = SettingsViewForSheet(settingsVm is null ? null : App.CachedLocator?.Build(settingsVm));
+        WireSettingsView(view);
+        host.Content = view;
+    }
+
+    /// <summary>
+    /// The Settings view asked to be let go (closed for a few minutes, see SettingsView.Release):
+    /// it leaves the sheet, and with it what its page visits built (styles, templates, composition
+    /// visuals of every page). The view locator's cache holds the sheet's view too and forgets it,
+    /// or it would live on. The next view is built ahead at idle, as at start-up, and joins the
+    /// sheet when it next opens (EnsureSettingsViewLoaded). False when the sheet holds no view or
+    /// shows it.
+    /// </summary>
+    internal bool ReleaseSettingsView()
+    {
+        var host = this.FindControl<ContentControl>("SettingsViewHost");
+        if (host?.Content is not SettingsView old || old.IsEffectivelyVisible) return false;
+        old.CardSizeRequested -= SizeSettingsCard;
+        old.ReleaseRequested -= OnSettingsViewReleaseRequested;
+        old.StopReleaseTimer();
+        host.Content = null;
+        if ((DataContext as MainWindowViewModel)?.Settings is { } settingsVm && App.CachedLocator is { } locator)
+        {
+            locator.Forget(settingsVm.GetType());
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (host.Content is null) locator.Build(settingsVm);
+            }, Avalonia.Threading.DispatcherPriority.Background);
+        }
+        // An idle app runs no full collection on its own: the old view sat in the heap for
+        // minutes (measured 12-01: private bytes unchanged 4 min after, -112 MB after a full
+        // collection). The idle trim collects it, and compacts only where no one can hear it.
+        MemoryTrim.RequestCompactAfterIdle("Settings released");
+        return true;
+    }
+
+    private void OnSettingsViewReleaseRequested(object? sender, EventArgs e) => ReleaseSettingsView();
+
+    private void WireSettingsView(SettingsView view)
+    {
         view.Background = Avalonia.Media.Brushes.Transparent;
         view.CardSizeRequested += SizeSettingsCard;
-        host.Content = view;
+        view.ReleaseRequested += OnSettingsViewReleaseRequested;
     }
 
     /// <summary>

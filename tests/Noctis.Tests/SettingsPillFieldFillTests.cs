@@ -84,12 +84,29 @@ public class SettingsPillFieldFillTests
         var rowOff = new StackPanel { IsEnabled = false, Children = { Field(), Combo("pill-list") } };
         rowOff.Classes.Add("sub-setting");
 
+        static StackPanel Page(string name, params Control[] children)
+        {
+            var page = new StackPanel { Name = name, Spacing = 6 };
+            page.Children.AddRange(children);
+            return page;
+        }
+
         donor.Content = new ScrollViewer
         {
             Content = new StackPanel
             {
                 Spacing = 6,
-                Children = { plain, plainOff, search, info, infoOff, profile, list, listOff, plainCombo, preset, eqNumber, number, shell, rowOff },
+                Children =
+                {
+                    plain, plainOff, search,
+                    // Styles used on one page only name that page (12-01): these classes live on
+                    // the Integrations, Account and Audio pages, so they sit in panels named so.
+                    Page("IntegrationsTabPanel", info, infoOff, shell),
+                    Page("AccountSyncTabPanel", profile),
+                    list, listOff, plainCombo, preset,
+                    Page("AudioTabPanel", eqNumber),
+                    number, rowOff,
+                },
             },
         };
         window.Show();
