@@ -44,7 +44,7 @@ public class TopBarCornerOrderTests
     private static readonly string[] IconKeys =
     {
         "FilterIcon", "SortIcon", "ViewIcon", "ShuffleIcon", "FolderIcon", "CoverFlowIcon",
-        "GridViewIcon", "ListViewIcon", "ReleaseTypeIcon", "ViewOptionsIcon", "SettingsIcon",
+        "GridViewIcon", "ListViewIcon", "ViewOptionsIcon", "SettingsIcon",
         "AlbumCarouselIcon", "LayoutIcon",
     };
 
@@ -66,6 +66,13 @@ public class TopBarCornerOrderTests
         ("Folders", vm => vm.ShowFoldersActions(Noop, Noop, Noop, Noop)),
         ("Favorites", vm => vm.ShowFavoritesActions(Noop, Noop)),
         ("Playlists", vm => vm.ShowPlaylistActions(Noop, Noop, Noop, Noop, "Default")),
+        // Inside Cover Flow (any section): the layout menu and the way back to the library.
+        ("CoverFlow", vm =>
+        {
+            vm.ShowViewModeToggle(Noop, Noop, true, setLayoutCommand: Noop,
+                layoutLabel: Noctis.Localization.Loc.T("Main.Carousel"));
+            vm.CoverFlowLayoutName = "Carousel";
+        }),
     };
 
     private static void Pump(int ms = 0)
@@ -143,7 +150,9 @@ public class TopBarCornerOrderTests
 
     [AvaloniaTheory]
     [InlineData("Home", "CoverFlow")]
-    [InlineData("Songs", "Filter|Sort|View|Pill:Shuffle|CoverFlow")]
+    // Discord 12-01 (Halil): View Options wears its own glyph, not the View glyph of the
+    // menus that switch a layout.
+    [InlineData("Songs", "Filter|Sort|ViewOptions|Pill:Shuffle|CoverFlow")]
     // GitHub #164: Albums wears the grid / album carousel toggle in the Cover Flow icon's place.
     [InlineData("Albums", "Filter|Sort|View|AlbumCarousel")]
     [InlineData("Artists", "Filter|Sort|View|CoverFlow")]
@@ -151,6 +160,7 @@ public class TopBarCornerOrderTests
     [InlineData("Folders", "Folder|Sort|Pill:Shuffle|Pill:Play|CoverFlow")]
     [InlineData("Favorites", "Pill:Shuffle|Pill:Play|CoverFlow")]
     [InlineData("Playlists", "Sort|Pill:New|CoverFlow")]
+    [InlineData("CoverFlow", "View|GridView")]
     public void CornerButtons_OneOrderAndGlyphPerFunction_NamedAndTabbedLeftToRight(string page, string expected)
     {
         var (window, corner) = Mount(Pages.Single(p => p.Page == page).Setup);
@@ -232,6 +242,133 @@ public class TopBarCornerOrderTests
                 Assert.True(active == isAccent, $"{page} {iconKey}: icon {icon.Foreground} vs accent {accent}");
             }
             finally { window.Close(); }
+        }
+    }
+
+    /// <summary>The tooltip a corner button shows: its text, or a TextBlock's runs once bound.</summary>
+    private static string TipText(Button b)
+    {
+        var tip = ToolTip.GetTip(b);
+        if (tip is string text) return text;
+        var block = Assert.IsType<TextBlock>(tip);
+        // The runs bind to the corner's view model, as they do once the tooltip shows.
+        block.DataContext ??= b.DataContext;
+        Pump();
+        return block.Inlines is { Count: > 0 } inlines
+            ? string.Concat(inlines.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text))
+            : block.Text ?? "";
+    }
+
+    private static Button ButtonWith(StackPanel corner, string iconKey)
+    {
+        Application.Current!.TryGetResource(iconKey, null, out var glyph);
+        return VisibleButtons(corner).Single(b =>
+            ReferenceEquals(b.GetLogicalDescendants().OfType<PathIcon>().FirstOrDefault()?.Data, glyph));
+    }
+
+    /// <summary>
+    /// Discord 12-01 (Halil): "the exact same icon opens a column settings modal in one place and
+    /// quick layout menus everywhere else (with different tooltips)". Each corner button now says
+    /// what it does, and the three layout menus say it the same way: "Layout: …" with the
+    /// layout that is on.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("Songs", "ViewOptionsIcon", "Main.ShowViewOptions", null)]
+    [InlineData("Albums", "ViewIcon", "Main.Layout", "Main.AlbumGrid")]
+    [InlineData("Artists", "ViewIcon", "Main.Layout", "Main.AlbumGrid")]
+    [InlineData("CoverFlow", "ViewIcon", "Main.Layout", "Main.Carousel")]
+    [InlineData("Artists", "CoverFlowIcon", "Main.SwitchToCoverFlow", null)]
+    [InlineData("Albums", "AlbumCarouselIcon", "ArtistDetail.ShowCarousel", null)]
+    [InlineData("CoverFlow", "GridViewIcon", "Main.SwitchToLibrary", null)]
+    public void CornerButtons_TooltipSaysWhatTheButtonDoes(string page, string iconKey, string key, string? layoutKey)
+    {
+        var (window, corner) = Mount(Pages.Single(p => p.Page == page).Setup);
+        try
+        {
+            var want = Noctis.Localization.Loc.T(key)
+                       + (layoutKey == null ? "" : " " + Noctis.Localization.Loc.T(layoutKey));
+            Assert.Equal(want, TipText(ButtonWith(corner, iconKey)));
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void LayoutTooltips_FollowTheLayoutOn()
+    {
+        var vm = new TopBarViewModel();
+        Assert.Equal(Noctis.Localization.Loc.T("Main.AlbumGrid"), vm.AlbumLayoutLabel);
+        vm.IsAlbumCarouselView = true;
+        Assert.Equal(Noctis.Localization.Loc.T("Main.AlbumCarousel"), vm.AlbumLayoutLabel);
+        Assert.Equal(Noctis.Localization.Loc.T("Main.AlbumGrid"), vm.ArtistLayoutLabel);
+        vm.IsArtistListView = true;
+        Assert.Equal(Noctis.Localization.Loc.T("Main.ViewList"), vm.ArtistLayoutLabel);
+    }
+
+    /// <summary>
+    /// Discord 12-01 (Halil): Cover Flow's Carousel / Cascade / Collage menu had no check on the
+    /// layout that is on, while the Albums and Artists View menus have one. Same check glyph and
+    /// classes (so the same place in the row) as theirs.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("Carousel")]
+    [InlineData("Cascade")]
+    [InlineData("Collage")]
+    public void CoverFlowLayoutMenu_ChecksTheLayoutOn_LikeTheOtherViewMenus(string layout)
+    {
+        var (window, corner) = Mount(vm =>
+        {
+            Pages.Single(p => p.Page == "CoverFlow").Setup(vm);
+            vm.CoverFlowLayoutName = layout;
+        });
+        try
+        {
+            var button = ButtonWith(corner, "ViewIcon");
+            var flyout = Assert.IsType<MenuFlyout>(button.Flyout);
+            flyout.ShowAt(button);
+            Pump();
+            var items = flyout.Items.OfType<MenuItem>().ToList();
+            Assert.Equal(new[] { "Carousel", "Cascade", "Collage" }, items.Select(i => i.CommandParameter as string));
+            Application.Current!.TryGetResource("MenuLineCheck", null, out var check);
+            foreach (var item in items)
+            {
+                var icon = Assert.IsType<Noctis.Controls.LineIcon>(item.Icon);
+                Assert.Contains("mv2-icon", icon.Classes);
+                Assert.Contains("mv2-check", icon.Classes);
+                Assert.Same(check, icon.Data);
+                Assert.Equal((string)item.CommandParameter! == layout, icon.IsVisible);
+            }
+            flyout.Hide();
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// Discord 12-01 (Halil): Albums had a "Carousel" view and Cover Flow a "Carousel" layout,
+    /// two different modes with one name. Cover Flow's reads "Classic" in every language (menu,
+    /// tooltip and Settings); the stored setting keeps the name Carousel (no migration).
+    /// </summary>
+    [Fact]
+    public void CoverFlowCarousel_ReadsClassic_AndNeverSharesTheAlbumsCarouselName()
+    {
+        Assert.Equal("Classic", Noctis.Localization.Loc.T("Main.Carousel"));
+        Assert.Equal("Classic", Noctis.Localization.Loc.T("Settings.Carousel"));
+        Assert.Equal("Carousel", Noctis.Localization.Loc.T("Main.AlbumCarousel"));
+        Assert.Equal("Carousel", Noctis.Models.CoverFlowLayouts.DefaultSetting);
+        Assert.Equal(Noctis.Models.CoverFlowLayout.Carousel, Noctis.Models.CoverFlowLayouts.Parse("Carousel"));
+
+        var dir = Path.Combine(FindRepoRoot(), "src", "Noctis.UI", "Localization");
+        var files = Directory.GetFiles(dir, "Strings*.resx");
+        Assert.True(files.Length >= 11, $"{files.Length} language files");
+        foreach (var f in files)
+        {
+            var values = System.Xml.Linq.XDocument.Load(f).Root!.Elements("data")
+                .ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("value") ?? "");
+            var name = Path.GetFileName(f);
+            Assert.NotEqual(values["Main.AlbumCarousel"], values["Main.Carousel"]);
+            Assert.Equal(values["Main.Carousel"], values["Settings.Carousel"]);
+            Assert.False(string.IsNullOrWhiteSpace(values["Main.Carousel"]), name);
+            if (name != "Strings.resx")
+                Assert.NotEqual("Classic", values["Main.Carousel"]);
         }
     }
 
