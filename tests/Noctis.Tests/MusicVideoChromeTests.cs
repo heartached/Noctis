@@ -297,6 +297,37 @@ public class MusicVideoChromeTests
         finally { win.Close(); }
     }
 
+    /// <summary>12-01 b: in the narrow layout (a page under 900 px: a small window, or 200 %
+    /// Interface Size on a 1080p screen) the header row sits at the page's top and the switch
+    /// with its round buttons was drawn over the song's title. The header now starts below the
+    /// switch while the song has a video, and goes back up without one.</summary>
+    [AvaloniaTheory]
+    [InlineData(700)]
+    [InlineData(860)]
+    public void NarrowLayout_TheHeaderStartsBelowTheSwitch(double width)
+    {
+        var (win, view, player) = Mount(width);
+        try
+        {
+            var title = view.FindControl<Control>("TitleMarquee")!;
+            var cover = view.FindControl<Border>("AlbumArtBorder")!;
+            var before = cover.TranslatePoint(default, view)!.Value.Y;
+            Stream(player);
+            var pill = view.FindControl<Border>("MusicVideoSwitch")!;
+            var pillBottom = pill.TranslatePoint(new Point(0, pill.Bounds.Height), view)!.Value.Y;
+            Assert.True(pillBottom > 0);
+            Assert.True(title.TranslatePoint(default, view)!.Value.Y >= pillBottom,
+                $"title top {title.TranslatePoint(default, view)} above the switch's bottom {pillBottom}");
+            Assert.True(cover.TranslatePoint(default, view)!.Value.Y >= pillBottom);
+
+            player.IsStreamingMusicVideo = false;
+            player.CurrentMusicVideoPath = null;
+            Pump();
+            Assert.Equal(before, cover.TranslatePoint(default, view)!.Value.Y, 0.5);
+        }
+        finally { win.Close(); }
+    }
+
     private static Button? Hit(LyricsView view, Point at) =>
         (view.InputHitTest(at) as Visual)?.FindAncestorOfType<Button>(includeSelf: true);
 

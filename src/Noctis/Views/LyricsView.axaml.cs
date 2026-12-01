@@ -207,6 +207,7 @@ public partial class LyricsView : UserControl
             // The state may have moved while this view was cached off screen: open on it.
             ApplyNoLyricsCentered(animate: false);
             ApplyIslandHidden();
+            ApplyNarrowHeaderPadding();
             JumpToActiveLineWhenReady(vm.ScrollLineIndex);
 
             // Start the artwork flow if the artwork background mode is active.
@@ -310,7 +311,7 @@ public partial class LyricsView : UserControl
                 Grid.SetColumnSpan(LeftPanel, 2);
                 Grid.SetRow(LeftPanel, 0);
                 Grid.SetRowSpan(LeftPanel, 1);
-                LeftPanel.Padding = new Thickness(30, 20);
+                ApplyNarrowHeaderPadding();
 
                 Grid.SetColumn(RightPanel, 0);
                 Grid.SetColumnSpan(RightPanel, 2);
@@ -381,6 +382,19 @@ public partial class LyricsView : UserControl
             ? ((zoom - 1) * height + gap) / zoom
             : gap;
         FollowButton.Margin = new Thickness(0, 0, 0, bottom);
+    }
+
+    /// <summary>Narrow mode's header row sits at the page's top, where the Audio / Video switch
+    /// and its round buttons are: while the song has a music video the row starts below them, or
+    /// they were drawn over the song's title (12-01 b; a page under 900 px is a small window, or
+    /// 200 % Interface Size on a 1080p screen). Wide mode centres the column well clear of it.</summary>
+    private void ApplyNarrowHeaderPadding()
+    {
+        if (!_isNarrowMode) return;
+        var top = DataContext is LyricsViewModel { Player.HasMusicVideo: true }
+            ? MusicVideoPillBottom + MusicVideoPillGap
+            : 20;
+        LeftPanel.Padding = new Thickness(30, top, 30, 20);
     }
 
     /// <summary>Lowest the Audio / Video pill reaches on the page (its 14px top margin and
@@ -1133,7 +1147,10 @@ public partial class LyricsView : UserControl
         else if (e.PropertyName == nameof(PlayerViewModel.QueuePanelWidth))
             ApplyQueueInset(animate: false);
         else if (e.PropertyName == nameof(PlayerViewModel.HasMusicVideo))
+        {
+            ApplyNarrowHeaderPadding();
             UpdateLyricsEdgeMask();
+        }
     }
 
     /// <summary>GitHub #184: the backdrop layers reach under the sidebar rail while the
