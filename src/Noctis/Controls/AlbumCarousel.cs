@@ -775,6 +775,14 @@ public sealed class AlbumCarousel : Panel
         return ((Rotate3DTransform)group.Children[0], (ScaleTransform)group.Children[1], (TranslateTransform)group.Children[2]);
     }
 
+    /// <summary>The caption is written once per front card (_captionIndex); a language switch
+    /// writes the same card's again.</summary>
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
+        _captionIndex = -2;
+        UpdateCaption();
+    }
+
     private void UpdateCaption()
     {
         var index = _items.Count == 0 ? -1 : Math.Clamp((int)Math.Round(_position), 0, _items.Count - 1);
@@ -973,6 +981,9 @@ public sealed class AlbumCarousel : Panel
     {
         base.OnAttachedToVisualTree(e);
         AlbumCarouselStyleOverrides.Changed += OnStylePrefsChanged;
+        // The caption under the front cover is text set here, not bindings: a language switch
+        // writes it again (it waited for the next card change).
+        Noctis.Localization.Loc.Instance.CultureChanged += OnCultureChanged;
         OnStylePrefsChanged(null, EventArgs.Empty);
         if (IsVisible) FocusSoon();
         _bleed.Attach();
@@ -982,6 +993,7 @@ public sealed class AlbumCarousel : Panel
     {
         base.OnDetachedFromVisualTree(e);
         AlbumCarouselStyleOverrides.Changed -= OnStylePrefsChanged;
+        Noctis.Localization.Loc.Instance.CultureChanged -= OnCultureChanged;
         _bleed.Detach();
         ClearValue(ClipProperty);
         _reachLeft = _reachRight = 0;

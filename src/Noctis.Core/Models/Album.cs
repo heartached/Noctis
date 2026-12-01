@@ -396,15 +396,15 @@ public class Album : ObservableObject
     /// "Single", "EP", "Live Album"); the kicker keeps its upper-case form. Every word is
     /// capitalised: "Live album" read as a typo next to the other title-case captions
     /// (GitHub #122, 2026-10-10).</summary>
-    public string ReleaseKindTitle
-    {
-        get
-        {
-            var label = ReleaseKindLabel;
-            if (label == "EP") return label;
-            return string.Join(' ', label.Split(' ').Select(w => char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant()));
-        }
-    }
+    public string ReleaseKindTitle => s_kindTitleFormat(ReleaseKindLabel);
+
+    /// <summary>English title case of a <see cref="ReleaseKindLabel"/> ("LIVE ALBUM" to
+    /// "Live Album"); the default until the app passes its localized kinds.</summary>
+    private static string DefaultKindTitle(string label) => label == "EP"
+        ? label
+        : string.Join(' ', label.Split(' ').Select(w => char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant()));
+
+    private static Func<string, string> s_kindTitleFormat = DefaultKindTitle;
 
     /// <summary>Artist-page tile caption: "Album · 1982"; the kind alone when the year is unknown.</summary>
     public string ReleaseKindYearLine => Year > 0 ? $"{ReleaseKindTitle} · {Year}" : ReleaseKindTitle;
@@ -435,6 +435,8 @@ public class Album : ObservableObject
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, string> s_songCountTexts = new();
 
     private static string DefaultSongCount(int n) => n == 1 ? "1 song" : $"{n} songs";
+    private static string DefaultTrackCount(int n) => n == 1 ? "1 track" : $"{n} tracks";
+    private static Func<int, string> s_trackCountFormat = DefaultTrackCount;
 
     /// <summary>How a song count reads ("12 songs" in the user's language); the app passes
     /// its localized plural, and sets it again on a language switch to drop the texts made in
@@ -443,6 +445,19 @@ public class Album : ObservableObject
     {
         s_songCountFormat = format ?? DefaultSongCount;
         s_songCountTexts.Clear();
+    }
+
+    /// <summary>
+    /// Owner 11-30: the album page's "12 tracks" and the release kind on the artist page
+    /// ("Single · 2026") read English in every language. The app passes its localized track
+    /// count (plural forms) and kind title (given the <see cref="ReleaseKindLabel"/>, "SINGLE"),
+    /// and again on a language switch, then re-raises the shown albums
+    /// (<see cref="NotifyCaptionChanged"/>). Null restores the English defaults.
+    /// </summary>
+    public static void SetDisplayTextFormats(Func<int, string>? trackCount, Func<string, string>? kindTitle)
+    {
+        s_trackCountFormat = trackCount ?? DefaultTrackCount;
+        s_kindTitleFormat = kindTitle ?? DefaultKindTitle;
     }
 
     /// <summary>The song count text for <paramref name="count"/>, made once per count: card
@@ -456,6 +471,9 @@ public class Album : ObservableObject
         OnPropertyChanged(nameof(CardCaption));
         OnPropertyChanged(nameof(KindCardCaption));
         OnPropertyChanged(nameof(YearSongsLine));
+        OnPropertyChanged(nameof(ReleaseKindTitle));
+        OnPropertyChanged(nameof(ReleaseKindYearLine));
+        OnPropertyChanged(nameof(TrackCountText));
     }
 
     /// <summary>
@@ -482,8 +500,9 @@ public class Album : ObservableObject
         return string.Empty;
     }
 
-    /// <summary>"12 tracks" / "1 track" for the album header's facts line.</summary>
-    public string TrackCountText => TrackCount == 1 ? "1 track" : $"{TrackCount} tracks";
+    /// <summary>"12 tracks" / "1 track" for the album header's facts line, in the user's language
+    /// (<see cref="SetDisplayTextFormats"/>).</summary>
+    public string TrackCountText => s_trackCountFormat(TrackCount);
 
     /// <summary>Header duration with seconds ("55m 51s"), hours when long ("1h 12m").</summary>
     public string HeaderDurationFormatted => FormatHeaderDuration(TotalDuration);

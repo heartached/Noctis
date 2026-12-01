@@ -76,6 +76,19 @@ public partial class MainWindowViewModel : ViewModelBase
         if (!value) Settings.LeavePluginView();
     }
 
+    /// <summary>A release kind (Album.ReleaseKindLabel, "LIVE ALBUM") as the artist page's captions
+    /// write it, in the UI language ("Live-Album").</summary>
+    internal static string LocalizedReleaseKind(string label) => Loc.T(label switch
+    {
+        "SINGLE" => "Album.Kind.Single",
+        "EP" => "Album.Kind.EP",
+        "COMPILATION" => "Album.Kind.Compilation",
+        "LIVE ALBUM" => "Album.Kind.Live",
+        "REMIX ALBUM" => "Album.Kind.Remix",
+        "SOUNDTRACK" => "Album.Kind.Soundtrack",
+        _ => "Album.Kind.Album",
+    });
+
     // ── Artist About pop-up (owner 11-30) ──
 
     /// <summary>
@@ -637,11 +650,14 @@ public partial class MainWindowViewModel : ViewModelBase
         // GitHub #258: album card captions write the song count in the user's language; a
         // language switch makes the counts again and re-raises the shown captions.
         Album.SetSongCountFormat(n => Loc.Plural("Count.Songs", n));
+        // 11-30: the track count and the release kind ("Single · 2026") too.
+        Album.SetDisplayTextFormats(n => Loc.Plural("Count.Tracks", n), LocalizedReleaseKind);
         Loc.Instance.CultureChanged += (_, _) =>
         {
             TopBar.RefreshLocalizedTitles();
             RefreshBackButton();
             Album.SetSongCountFormat(n => Loc.Plural("Count.Songs", n));
+            Album.SetDisplayTextFormats(n => Loc.Plural("Count.Tracks", n), LocalizedReleaseKind);
             Settings.RefreshAlbumCardCaptions();
             Player.RefreshPlaySourceText();
         };

@@ -4674,4 +4674,11 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>NACIMIENTO</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
   <data name="ArtistDetail.FORMED" xml:space="preserve"><value>FORMACIÓN</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
   <data name="ArtistDetail.Source" xml:space="preserve"><value>Fuente:</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>
+  <data name="Album.Kind.Album" xml:space="preserve"><value>Álbum</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Single" xml:space="preserve"><value>Sencillo</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.EP" xml:space="preserve"><value>EP</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Compilation" xml:space="preserve"><value>Recopilatorio</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Live" xml:space="preserve"><value>Álbum en vivo</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Remix" xml:space="preserve"><value>Álbum de remezclas</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Album.Kind.Soundtrack" xml:space="preserve"><value>Banda sonora</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
 </root>

@@ -1311,7 +1311,7 @@
                                     <TextBlock Text="{Binding LatestRelease.Name, FallbackValue=''}"
                                                FontSize="17" FontWeight="Bold"
                                                TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding LatestReleaseKindLine}" FontSize="12" Opacity="0.6" />
+                                    <TextBlock Text="{Binding LatestRelease.ReleaseKindYearLine, FallbackValue=''}" FontSize="12" Opacity="0.6" />
                                     <TextBlock Text="{Binding LatestReleaseSongsLine}" FontSize="12" Opacity="0.6" />
                                 </StackPanel>
                                 <Button x:Name="LatestPlay" Grid.Row="2" Classes="grey-pill" Margin="0,10,0,0" Padding="20,7"
