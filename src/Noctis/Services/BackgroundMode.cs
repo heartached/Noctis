@@ -19,17 +19,23 @@ internal static class BackgroundMode
     private const int ThreadModeBackgroundBegin = 0x00010000;
     private const int ThreadModeBackgroundEnd = 0x00020000;
 
+    /// <summary>The calling thread is inside <see cref="Run"/> (tests).</summary>
+    [ThreadStatic] internal static bool Active;
+
     public static T Run<T>(Func<T> work)
     {
         var background = false;
+        var wasActive = Active;
         try
         {
+            Active = true;
             if (OperatingSystem.IsWindows())
                 background = SetThreadPriority(GetCurrentThread(), ThreadModeBackgroundBegin);
             return work();
         }
         finally
         {
+            Active = wasActive;
             // A pool thread: it must leave background mode before it serves anything else.
             if (background) SetThreadPriority(GetCurrentThread(), ThreadModeBackgroundEnd);
         }

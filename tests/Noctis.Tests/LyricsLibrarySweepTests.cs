@@ -81,8 +81,9 @@ public class LyricsLibrarySweepTests
 
         var run = Assert.Single(stub.Runs);
         Assert.Equal(new[] { none, plain }, run);
-        // Default options: the ledger keeps a song not found from being asked again for a month.
-        Assert.Equal(new LyricsBulkOptions(), stub.Options);
+        // Default options (the ledger keeps a song not found from being asked again for a month), in the
+        // background (GitHub #283: its folder reads at background disk priority).
+        Assert.Equal(new LyricsBulkOptions(Background: true), stub.Options);
     }
 
     [Fact]

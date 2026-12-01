@@ -112,25 +112,57 @@ public class LyricsAutoFindCostTests : IDisposable
     }
 
     [Fact]
-    public async Task ManyBatches_ReadTheLedgerOnce_AndWriteItTwicePerBatch()
+    public async Task ManyBatches_ReadTheLedgerOnce_AndAppendOnlyWhatTheyRecorded()
     {
-        // A big library's ledger: 20,000 songs looked up earlier.
+        // A big library's ledger: 100,000 songs looked up earlier (an 11 MB file).
         var earlier = new BulkRunLedger(LedgerPath, () => _clock);
-        for (var i = 0; i < 20_000; i++) earlier.Record(Guid.NewGuid(), 0);
+        for (var i = 0; i < 100_000; i++) earlier.Record(Guid.NewGuid(), 0);
         earlier.Save();
-        var songs = Enumerable.Range(0, 300).Select(i => Song("s" + i)).ToList();
+        var fileBytes = new FileInfo(LedgerPath).Length;
+        var songs = Enumerable.Range(0, 400).Select(i => Song("s" + i)).ToList();
         var bulk = Bulk(() => null);
 
-        // Three batches of 100, as the background lookup runs them: each used to read the whole file,
-        // and write it back every 25 songs (18 reads and 15 writes here).
-        for (var b = 0; b < 3; b++)
-            await bulk.FetchAsync(songs.Skip(b * 100).Take(100).ToList(), new LyricsBulkOptions(), null, CancellationToken.None);
+        // Two batches of 200, as the background lookup runs them: each used to read the whole file and
+        // write it back every 25 songs (20 reads and 18 whole-file writes here, about 200 MB).
+        for (var b = 0; b < 2; b++)
+            await bulk.FetchAsync(songs.Skip(b * 200).Take(200).ToList(), new LyricsBulkOptions(), null, CancellationToken.None);
 
         var ledger = bulk.CurrentLedger!;
         Assert.Equal(1, ledger.FileReads);
-        // 100 songs paced 350 ms apart are 35 s of a batch: one save after 30 s, one at its end.
-        Assert.Equal(6, ledger.FileWrites);
-        Assert.Equal(20_300, new BulkRunLedger(LedgerPath, () => _clock).Count);
+        Assert.Equal(0, ledger.FileWrites);
+        // 200 songs paced 350 ms apart are 70 s of a batch: two appends during it, one at its end.
+        Assert.InRange(ledger.JournalAppends, 2, 6);
+        Assert.InRange(ledger.BytesWritten, 1, 400 * 200); // about 110 bytes a song, not the 11 MB file
+        Assert.True(fileBytes > 10_000_000);
+        if (Environment.GetEnvironmentVariable("NOCTIS_LF_LEDGER_OUT") is { Length: > 0 } report)
+            File.WriteAllText(report, $"ledger file {fileBytes} B; 2 batches of 200 songs: {ledger.JournalAppends} appends, " +
+                $"{ledger.BytesWritten} B written, {ledger.FileWrites} whole-file writes");
+        Assert.Equal(100_400, new BulkRunLedger(LedgerPath, () => _clock).Count);
+
+        // The end of the pass folds the journal in.
+        bulk.CompactLedger();
+        Assert.False(File.Exists(LedgerPath + ".journal"));
+        Assert.Equal(100_400, new BulkRunLedger(LedgerPath, () => _clock).Count);
+    }
+
+    [Fact]
+    public void ALedger_ReadsAnOldFileWithoutAJournal_AndSkipsATornLastJournalLine()
+    {
+        var id = Guid.NewGuid();
+        File.WriteAllText(LedgerPath, "{\"" + id + "\":{\"CheckedUtc\":\"" + _clock.AddDays(-1).ToString("O") + "\",\"Rank\":0,\"Generation\":0}}");
+        var a = new BulkRunLedger(LedgerPath, () => _clock);
+        Assert.True(a.CheckedRecently(id, 0));
+
+        var id2 = Guid.NewGuid();
+        a.Record(id2, 1);
+        a.Save();
+        // A crash in the middle of the next append: half a line at the end.
+        File.AppendAllText(LedgerPath + ".journal", "{\"Id\":\"" + Guid.NewGuid() + "\",\"Entry\":{\"Check");
+
+        var reread = new BulkRunLedger(LedgerPath, () => _clock);
+        Assert.True(reread.CheckedRecently(id, 0));
+        Assert.True(reread.CheckedRecently(id2, 1));
+        Assert.Equal(2, reread.Count);
     }
 
     [Fact]
@@ -164,8 +196,9 @@ public class LyricsAutoFindCostTests : IDisposable
         Assert.True(a.CheckedRecently(id2, 1));
         Assert.True(a.CheckedRecently(id, 0));
 
-        // Reset Everything deletes the file: what it held is forgotten.
+        // Reset Everything deletes the file and its journal: what it held is forgotten.
         File.Delete(LedgerPath);
+        File.Delete(LedgerPath + ".journal");
         a.Refresh();
         Assert.False(a.CheckedRecently(id, 0));
     }
@@ -238,5 +271,134 @@ public class LyricsAutoFindCostTests : IDisposable
         _library.IsScanning = false;
         await auto.SweepAsync();
         Assert.Equal(1, _detections);
+    }
+
+    [Fact]
+    public async Task OnlyABackgroundRun_ReadsAtBackgroundDiskPriority()
+    {
+        // The Find Lyrics dialog's run (someone is waiting on it) must not queue behind other disk work.
+        var t = Song("one");
+        var background = new List<bool>();
+        var bulk = new LyricsBulkService(null!, new LyricsWriter(new LyricsSaveTargetTests.RecordingMetadata(), null,
+                new AppWrittenSidecarRegistry(Path.Combine(_dir, "registry.json")), Path.Combine(_dir, "cache")),
+            _library, () => _settings, () => new[] { new LyricsBulkSource("A", _ => true, (a, b, d, c) => Task.FromResult<LrcLibResult?>(null)) },
+            LedgerPath)
+        {
+            Clock = () => _clock,
+            Delay = (d, _) => { _clock += d; return Task.CompletedTask; },
+            DetectFormats = (tracks, ct) =>
+            {
+                lock (background) background.Add(BackgroundMode.Active);
+                return ExistingLyricsLoader.DetectFormats(tracks, ct);
+            },
+        };
+
+        await bulk.FetchAsync(new[] { t }, new LyricsBulkOptions(Recheck: true), null, CancellationToken.None);
+        await bulk.FetchAsync(new[] { t }, new LyricsBulkOptions(Recheck: true, Background: true), null, CancellationToken.None);
+
+        Assert.Equal(new[] { false, true }, background);
+    }
+
+    [Fact]
+    public async Task ASongWithItsOwnLyricsFile_IsLookedAtAgainAfterTheEntryLifetime_AndLookedUpOnceTheFileIsGone()
+    {
+        var own = Song("own", sidecar: Lrc);
+        var asked = 0;
+        var bulk = Bulk(() => { Interlocked.Increment(ref asked); return null; });
+        using var auto = Auto(bulk);
+
+        await auto.SweepAsync();
+        Assert.Equal(0, asked);
+        Assert.True(bulk.CurrentLedger!.HadTimedLyrics(own.Id));
+
+        // The user deletes the .lrc. Within the lifetime the sweep trusts the entry (a probe of every
+        // song's folder each day is what it avoids); after it, the song is queued and looked up.
+        File.Delete(Path.ChangeExtension(own.FilePath, ".lrc"));
+        _clock += TimeSpan.FromDays(29);
+        _detections = 0;
+        await auto.SweepAsync();
+        Assert.Equal(0, _detections);
+
+        _clock += TimeSpan.FromDays(2);
+        await auto.SweepAsync();
+        Assert.Equal(1, _detections);
+        Assert.Equal(1, asked);
+    }
+
+    private sealed class NoAudit : IAuditTrailService
+    {
+        public Task AppendAsync(AuditEvent auditEvent, CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task LyricsABulkRunSavesAndRemoves_AreAllThereAfterARestart_WithoutALibrarySave()
+    {
+        var data = Path.Combine(_dir, "data");
+        Directory.CreateDirectory(data);
+        Track Make(string name)
+        {
+            var audio = Path.Combine(_dir, name + ".flac");
+            File.WriteAllText(audio, "x");
+            return new Track
+            {
+                Title = name, Artist = "Artist", Album = "Album", FilePath = audio, SourceType = SourceType.Local,
+                Duration = TimeSpan.FromMinutes(3), FileSize = 1, LastModified = _clock, DateAdded = _clock,
+                ReplayGainChecked = true,
+            };
+        }
+        var found = Make("found");
+        var removed = Make("removed");
+        var plain = Make("plain");
+        var untouched = Make("untouched");
+        removed.Lyrics = "old words";
+        removed.SyncedLyrics = Lrc;
+        untouched.Lyrics = "kept words";
+        var first = new PersistenceService(data);
+        await first.SaveLibraryAsync(new List<Track> { found, removed, plain, untouched });
+
+        var library = new LibraryService(new MetadataService(), first, new SqliteLibraryIndexService(first), new NoAudit());
+        await library.LoadAsync();
+        await library.BackgroundInit;
+        await library.LabelBackfill;
+        var libraryJson = Path.Combine(data, "library.json");
+        var written = File.GetLastWriteTimeUtc(libraryJson);
+        var bytes = File.ReadAllBytes(libraryJson);
+
+        var answers = new Dictionary<string, LrcLibResult?>
+        {
+            ["found"] = new LrcLibResult { SyncedLyrics = Lrc, PlainLyrics = "Hello world" },
+            ["plain"] = new LrcLibResult { PlainLyrics = "Only words" },
+        };
+        var bulk = new LyricsBulkService(null!, new LyricsWriter(new LyricsSaveTargetTests.RecordingMetadata(), null,
+                new AppWrittenSidecarRegistry(Path.Combine(_dir, "registry.json")), Path.Combine(_dir, "cache")) { SaveTarget = () => LyricsSaveTarget.Sidecar },
+            library, () => _settings,
+            () => new[] { new LyricsBulkSource("A", _ => true, (a, t, d, c) => Task.FromResult(answers.GetValueOrDefault(t))) },
+            Path.Combine(data, "lyrics_bulk_ledger.json"))
+        { Clock = () => _clock, Delay = (d, _) => { _clock += d; return Task.CompletedTask; } };
+        var loaded = library.Tracks.ToDictionary(t => t.Title);
+        var s = await bulk.FetchAsync(new[] { loaded["found"], loaded["plain"] }, new LyricsBulkOptions(), null, CancellationToken.None);
+        Assert.Equal((1, 1), (s.Synced, s.PlainOnly));
+        Assert.Equal(1, await bulk.RemoveAsync(new[] { loaded["removed"] }, null, CancellationToken.None));
+
+        // No library save happened: library.json is the same file, byte for byte.
+        Assert.Equal(written, File.GetLastWriteTimeUtc(libraryJson));
+        Assert.Equal(bytes, File.ReadAllBytes(libraryJson));
+        var before = library.Tracks.ToDictionary(t => t.Id,
+            t => (t.Lyrics, t.SyncedLyrics, t.NoLyrics, t.LyricsOffsetMs, System.Text.Json.JsonSerializer.Serialize(t)));
+
+        // A restart: a new persistence and library over the same folder.
+        var second = new PersistenceService(data);
+        var after = new LibraryService(new MetadataService(), second, new SqliteLibraryIndexService(second), new NoAudit());
+        await after.LoadAsync();
+        await after.BackgroundInit;
+        Assert.Equal(4, after.Tracks.Count);
+        foreach (var t in after.Tracks)
+            Assert.Equal(before[t.Id], (t.Lyrics, t.SyncedLyrics, t.NoLyrics, t.LyricsOffsetMs, System.Text.Json.JsonSerializer.Serialize(t)));
+        var again = after.Tracks.ToDictionary(t => t.Title);
+        Assert.Equal(Lrc, again["found"].SyncedLyrics);
+        Assert.Equal("Only words", again["plain"].Lyrics);
+        Assert.Equal((string.Empty, string.Empty), (again["removed"].Lyrics, again["removed"].SyncedLyrics));
+        Assert.Equal("kept words", again["untouched"].Lyrics);
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
     }
 }

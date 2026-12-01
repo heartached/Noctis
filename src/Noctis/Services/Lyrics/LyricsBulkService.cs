@@ -56,8 +56,10 @@ public sealed record LyricsBulkFind(Track Track, LrcLibResult Result, string Sou
 /// <param name="ArtistOverrides">GitHub #232: the artist name to search under, by the songs' own artist
 /// (trimmed; the dictionary's comparer applies). Used for the lookup and its match check only, never
 /// written to the tags; a song with an override is asked again even when an earlier run checked it.</param>
+/// <param name="Background">GitHub #283: a run nobody waits for (Find lyrics for new songs / the whole library):
+/// its reads of the music folders run at Windows' background disk priority. Off for the Find Lyrics dialog.</param>
 public sealed record LyricsBulkOptions(bool Upgrade = false, bool Recheck = false, bool SyncedOnly = false, bool ReviewOnly = false,
-    bool RetryBusy = false, IReadOnlyDictionary<string, string>? ArtistOverrides = null)
+    bool RetryBusy = false, IReadOnlyDictionary<string, string>? ArtistOverrides = null, bool Background = false)
 {
     /// <summary>The artist <paramref name="track"/> is looked up under: its override, else its own.</summary>
     public string LookupArtist(Track track)
@@ -102,6 +104,10 @@ public interface ILyricsBulkService
     /// never exceeds what a run detects, so a song left out here is one a run would skip too.
     /// </summary>
     IReadOnlyList<Track> WithoutRecentLookups(IReadOnlyList<Track> tracks) => tracks;
+
+    /// <summary>GitHub #283: folds the lookup ledger's journal of new entries into its file (end of a
+    /// whole-library pass, shutdown). Between those, runs only append what they recorded.</summary>
+    void CompactLedger() { }
 
     /// <summary>Removes app-written lyrics from the tracks.</summary>
     Task<int> RemoveAsync(IReadOnlyList<Track> tracks, IProgress<LyricsBulkProgress>? progress, CancellationToken ct);
@@ -151,6 +157,13 @@ public sealed class LyricsBulkService : ILyricsBulkService
     // of the background lookup) used to read the whole file, and write it back every 25 songs.
     private BulkRunLedger? _ledger;
     private readonly object _ledgerGate = new();
+
+    public void CompactLedger()
+    {
+        BulkRunLedger? ledger;
+        lock (_ledgerGate) ledger = _ledger;
+        ledger?.Compact();
+    }
 
     /// <summary>The shared ledger once a run or sweep has used it (tests).</summary>
     internal BulkRunLedger? CurrentLedger { get { lock (_ledgerGate) return _ledger; } }
@@ -204,8 +217,11 @@ public sealed class LyricsBulkService : ILyricsBulkService
 
         // What each song has now, sidecars included (a .elrc next to the file is word-synced even
         // when the store holds nothing) — read off the caller's thread, once for the whole list.
-        // GitHub #283: at background disk priority, so playback and a scan go first.
-        var formats = await Task.Run(() => BackgroundMode.Run(() => DetectFormats(tracks, ct)), ct).ConfigureAwait(false);
+        // GitHub #283: a background run reads at background disk priority, so playback and a scan go first.
+        // DetectFormats holds no lock while it reads (ExistingLyricsLoader.SidecarFormat, LyricsStore.Read).
+        var formats = await Task.Run(() => options.Background
+            ? BackgroundMode.Run(() => DetectFormats(tracks, ct))
+            : DetectFormats(tracks, ct), ct).ConfigureAwait(false);
 
         var gate = new SemaphoreSlim(2, 2);
         var work = tracks.Select(async (track, i) =>

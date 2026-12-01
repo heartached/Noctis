@@ -285,7 +285,8 @@ public class LyricsUpgradeAndReviewTests : IDisposable
         await auto.TickAsync();
 
         Assert.Same(local, Assert.Single(Assert.Single(stub.Runs)));
-        Assert.Equal(new LyricsBulkOptions(), stub.Options);
+        // Default options, run in the background (GitHub #283: its folder reads at background disk priority).
+        Assert.Equal(new LyricsBulkOptions(Background: true), stub.Options);
         Assert.Equal(0, auto.PendingCount);
     }
 

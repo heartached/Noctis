@@ -274,15 +274,23 @@ public sealed class LyricsAutoFindService : IDisposable
 
     private async Task RunAsync(CancellationToken ct)
     {
+        var looked = false;
         try
         {
             while (!ct.IsCancellationRequested)
             {
                 List<Track> batch;
+                var over = false;
                 lock (_gate)
                 {
                     if (!Enabled) { _pending.Clear(); _pendingIds.Clear(); _sweepIds.Clear(); }
-                    if (_pending.Count == 0) { EndPassLocked(); _running = false; return; }
+                    if (_pending.Count == 0) { EndPassLocked(); _running = false; over = true; }
+                }
+                if (over)
+                {
+                    // GitHub #283: the pass is done: its ledger journal is folded into the ledger file.
+                    if (looked) SafeCompactLedger();
+                    return;
                 }
                 // Offline: the songs stay queued and the run tries again later (GitHub #219).
                 if (!SafeIsOnline())
@@ -317,8 +325,9 @@ public sealed class LyricsAutoFindService : IDisposable
                 }
                 // Default options: songs without lyrics and with plain ones are looked up, a
                 // richer find is saved, synced lyrics are left alone (as Find Lyrics does).
-                var s = await _bulk.FetchAsync(batch, new LyricsBulkOptions(), _progress ??= new DoneCounter(this), ct).ConfigureAwait(false);
+                var s = await _bulk.FetchAsync(batch, new LyricsBulkOptions(Background: true), _progress ??= new DoneCounter(this), ct).ConfigureAwait(false);
                 lock (_gate) { _batchHasSweep = false; _batchNew = null; }
+                looked = true;
                 DebugLog.Write("Lyrics", $"Auto find: {batch.Count} song(s) — {s.Synced} synced, {s.PlainOnly} plain, " +
                     $"{s.NotFound} not found, {s.Skipped} kept, {s.Failed} failed");
                 bool more;
@@ -402,6 +411,14 @@ public sealed class LyricsAutoFindService : IDisposable
         }
         try { await run.WaitAsync(timeout).ConfigureAwait(false); }
         catch { /* timed out, or the run's own failure (already logged) */ }
+        // Shutdown: what the runs appended to the ledger's journal is folded into the ledger file.
+        SafeCompactLedger();
+    }
+
+    private void SafeCompactLedger()
+    {
+        try { _bulk.CompactLedger(); }
+        catch (Exception ex) { DebugLog.Write("Lyrics", $"Auto find: ledger fold failed: {ex.Message}"); }
     }
 
     public void Dispose()
