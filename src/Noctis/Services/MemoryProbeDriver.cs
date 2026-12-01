@@ -259,6 +259,16 @@ internal sealed class MemoryProbeDriver
                 return $"label={arg} " + NativeMemorySplit.Describe();
             case "styles":
                 return StyleInstanceCensus.Write(_window, Path.Combine(Path.GetDirectoryName(_ackPath)!, $"styles-{arg}.txt"));
+            case "releasetiming":
+            {
+                // The Settings release's wait after close and its retry period, in seconds (measurements).
+                var s = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                Views.SettingsView.ReleaseAfterClosed = TimeSpan.FromSeconds(double.Parse(s[0], CultureInfo.InvariantCulture));
+                Views.SettingsView.ReleaseRetry = TimeSpan.FromSeconds(double.Parse(s[1], CultureInfo.InvariantCulture));
+                return $"{Views.SettingsView.ReleaseAfterClosed.TotalSeconds}/{Views.SettingsView.ReleaseRetry.TotalSeconds}";
+            }
+            case "quiet":
+                return (_window as Views.MainWindow)?.IsQuietMomentNow().ToString() ?? "no window";
             case "settingsrelease":
             {
                 // The Settings sheet's after-close release, now instead of minutes later.

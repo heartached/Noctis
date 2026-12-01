@@ -1299,8 +1299,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         var host = this.FindControl<ContentControl>("SettingsViewHost");
         if (host is null || host.Content is not null) return;
 
+        _settingsBuildAhead?.Stop(); // opened before the next view was built ahead: built now
         var settingsVm = (DataContext as MainWindowViewModel)?.Settings;
-        var view = SettingsViewForSheet(settingsVm is null ? null : App.CachedLocator?.Build(settingsVm));
+        var view = SettingsViewForSheet(settingsVm is null ? null : SettingsLocator?.Build(settingsVm));
         WireSettingsView(view);
         host.Content = view;
     }
@@ -1319,15 +1320,16 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         if (host?.Content is not SettingsView old || old.IsEffectivelyVisible) return false;
         old.CardSizeRequested -= SizeSettingsCard;
         old.ReleaseRequested -= OnSettingsViewReleaseRequested;
+        old.IsQuietMoment = null;
         old.StopReleaseTimer();
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         host.Content = null;
-        if ((DataContext as MainWindowViewModel)?.Settings is { } settingsVm && App.CachedLocator is { } locator)
+        DebugLog.Write("Settings",
+            $"view let go in {System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} ms");
+        if ((DataContext as MainWindowViewModel)?.Settings is { } settingsVm && SettingsLocator is { } locator)
         {
             locator.Forget(settingsVm.GetType());
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-            {
-                if (host.Content is null) locator.Build(settingsVm);
-            }, Avalonia.Threading.DispatcherPriority.Background);
+            ScheduleSettingsBuildAhead(host, locator, settingsVm);
         }
         // An idle app runs no full collection on its own: the old view sat in the heap for
         // minutes (measured 12-01: private bytes unchanged 4 min after, -112 MB after a full
@@ -1338,12 +1340,77 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
     private void OnSettingsViewReleaseRequested(object? sender, EventArgs e) => ReleaseSettingsView();
 
+    private Avalonia.Threading.DispatcherTimer? _settingsBuildAhead;
+
+    /// <summary>The view locator that holds the sheet's Settings view (the app's; tests give their own).</summary>
+    private Controls.CachedViewLocator? SettingsLocator => SettingsLocatorForTests ?? App.CachedLocator;
+
+    internal Controls.CachedViewLocator? SettingsLocatorForTests { get; set; }
+
+    /// <summary>How soon after the release the next view is first tried (then every
+    /// <see cref="SettingsView.ReleaseRetry"/>). Internal for tests.</summary>
+    internal static TimeSpan SettingsBuildAheadDelay = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// The next Settings view, built ahead as at start-up, at a moment nobody can see its
+    /// construction (one block of the UI thread, the size of the view's XAML): under the same rule
+    /// as the release (<see cref="IsQuietMomentNow"/>), looking again every 30 s. Opening Settings
+    /// before then builds it on the open, as a first open of a session does.
+    /// </summary>
+    private void ScheduleSettingsBuildAhead(ContentControl host, Controls.CachedViewLocator locator, SettingsViewModel settingsVm)
+    {
+        _settingsBuildAhead?.Stop();
+        var timer = new Avalonia.Threading.DispatcherTimer(Avalonia.Threading.DispatcherPriority.Background) { Interval = SettingsBuildAheadDelay };
+        timer.Tick += (_, _) =>
+        {
+            if (host.Content is not null) { timer.Stop(); return; }
+            if (!IsQuietMomentNow()) { timer.Interval = SettingsView.ReleaseRetry; return; }
+            timer.Stop();
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            locator.Build(settingsVm);
+            DebugLog.Write("Settings",
+                $"next view built ahead in {System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} ms");
+        };
+        _settingsBuildAhead = timer;
+        timer.Start();
+    }
+
     private void WireSettingsView(SettingsView view)
     {
         view.Background = Avalonia.Media.Brushes.Transparent;
         view.CardSizeRequested += SizeSettingsCard;
         view.ReleaseRequested += OnSettingsViewReleaseRequested;
+        view.IsQuietMoment = IsQuietMomentNow;
     }
+
+    private long _lastInputTicks = Environment.TickCount64;
+
+    /// <summary>Test seam: what <see cref="IsQuietMomentNow"/> reads (null: the window's own state).</summary>
+    internal Func<QuietMoment.State>? QuietStateForTests { get; set; }
+
+    /// <summary>Now is a moment a short block of the UI thread cannot be seen (<see cref="QuietMoment"/>).</summary>
+    internal bool IsQuietMomentNow() => QuietMoment.IsQuiet(QuietStateForTests?.Invoke() ?? CurrentQuietState());
+
+    private QuietMoment.State CurrentQuietState()
+    {
+        var vm = DataContext as MainWindowViewModel;
+        var view = vm?.CurrentView;
+        var videoPlaying = false;
+        if (!IsInBackground)
+            foreach (var video in this.GetVisualDescendants().OfType<Controls.VideoBackdrop>())
+                if (video.IsActive && !video.IsPaused && video.IsEffectivelyVisible) { videoPlaying = true; break; }
+        return new QuietMoment.State(
+            WindowHidden: IsInBackground,
+            SinceInput: TimeSpan.FromMilliseconds(Environment.TickCount64 - _lastInputTicks),
+            Playing: vm?.Player.IsPlaying == true,
+            LyricsOnScreen: view is LyricsViewModel || vm?.IsLyricsPanelOpen == true,
+            MiniPlayerLyricsOnScreen: _miniPlayer is { IsVisible: true, DataContext: MiniPlayerViewModel { IsLyricsForm: true } },
+            CoverFlowOnScreen: vm?.TopBar.IsCoverFlowMode == true || view is CoverFlowViewModel,
+            VisualizerOnScreen: view is VisualizerViewModel,
+            VideoPlaying: videoPlaying);
+    }
+
+    private void NoteInput(object? sender, RoutedEventArgs e) => _lastInputTicks = Environment.TickCount64;
 
     /// <summary>
     /// The sheet's Settings view: the one the startup warm-up built ahead (MainWindowViewModel posts
@@ -1383,6 +1450,11 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     {
         // Close queue popup on outside click (tunnel so it fires before button commands)
         AddHandler(PointerPressedEvent, OnGlobalPointerPressed, RoutingStrategies.Tunnel);
+
+        // Last pointer or key input, for QuietMoment (the Settings view is let go only when
+        // nobody touched the app for a while).
+        foreach (var routed in new RoutedEvent[] { PointerMovedEvent, PointerPressedEvent, PointerWheelChangedEvent, KeyDownEvent })
+            AddHandler(routed, NoteInput, RoutingStrategies.Tunnel, handledEventsToo: true);
 
         // Space = play/pause has to beat whatever currently holds focus. Avalonia's
         // Button treats Space as its keyboard "click" and marks KeyDown handled, so the

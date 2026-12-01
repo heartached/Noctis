@@ -176,7 +176,9 @@ public class SettingsReleaseTests : IDisposable
     public async Task Timer_WaitsWhileWorkRuns_ThenAsks()
     {
         var keep = SettingsView.ReleaseAfterClosed;
+        var retry = SettingsView.ReleaseRetry;
         SettingsView.ReleaseAfterClosed = TimeSpan.FromMilliseconds(40);
+        SettingsView.ReleaseRetry = TimeSpan.FromMilliseconds(40);
         try
         {
             var (vm, view, window) = await MountWithTabsVisited();
@@ -201,6 +203,111 @@ public class SettingsReleaseTests : IDisposable
         finally
         {
             SettingsView.ReleaseAfterClosed = keep;
+            SettingsView.ReleaseRetry = retry;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Timer_WaitsForAQuietMoment_LookingAgain_ThenAsks()
+    {
+        var keep = (SettingsView.ReleaseAfterClosed, SettingsView.ReleaseRetry);
+        SettingsView.ReleaseAfterClosed = TimeSpan.FromMilliseconds(40);
+        SettingsView.ReleaseRetry = TimeSpan.FromMilliseconds(40);
+        try
+        {
+            var (_, view, window) = await MountWithTabsVisited();
+            var asked = 0;
+            var checks = 0;
+            var quiet = false;
+            view.ReleaseRequested += (_, _) => asked++;
+            view.IsQuietMoment = () => { checks++; return quiet; };
+            view.IsVisible = false;
+            view.OnSheetClosed();
+            var deadline = Environment.TickCount64 + 3000;
+            while (checks < 3 && Environment.TickCount64 < deadline)
+            {
+                await Task.Delay(20);
+                Pump();
+            }
+            Assert.True(checks >= 3, "the release did not look again");
+            Assert.Equal(0, asked);
+
+            quiet = true;
+            deadline = Environment.TickCount64 + 3000;
+            while (asked == 0 && Environment.TickCount64 < deadline)
+            {
+                await Task.Delay(20);
+                Pump();
+            }
+            Assert.Equal(1, asked);
+            window.Close();
+        }
+        finally
+        {
+            (SettingsView.ReleaseAfterClosed, SettingsView.ReleaseRetry) = keep;
+        }
+    }
+
+    /// <summary>In the window: the next view is built ahead only at a quiet moment, and opening
+    /// Settings before then builds it on the open.</summary>
+    [AvaloniaFact]
+    public void Window_BuildAhead_WaitsForAQuietMoment()
+    {
+        var quietKeep = Noctis.Services.MemoryTrim.Quiet;
+        Noctis.Services.MemoryTrim.Quiet = TimeSpan.FromHours(1);
+        var timing = (SettingsView.ReleaseRetry, MainWindow.SettingsBuildAheadDelay);
+        SettingsView.ReleaseRetry = TimeSpan.FromMilliseconds(40);
+        MainWindow.SettingsBuildAheadDelay = TimeSpan.FromMilliseconds(40);
+        var built = 0;
+        try
+        {
+            using var boot = ArtistAboutSheetTests.Start();
+            boot.Window.SettingsLocatorForTests = new Noctis.Controls.CachedViewLocator(new Dictionary<Type, Func<Control>>
+            {
+                [typeof(SettingsViewModel)] = () => { built++; return new SettingsView(); },
+            });
+            var quiet = false;
+            boot.Window.QuietStateForTests = () => new QuietMoment.State(false, quiet ? TimeSpan.FromMinutes(1) : TimeSpan.Zero,
+                false, false, false, false, false, false);
+            boot.Vm.OpenSettingsCommand.Execute(null);
+            ArtistAboutSheetTests.PumpFor(400);
+            boot.Vm.Settings.SelectedSettingsTab = SettingsViewModel.TabAbout;
+            ArtistAboutSheetTests.PumpFor(150);
+            boot.Vm.CloseSettingsCommand.Execute(null);
+            ArtistAboutSheetTests.PumpFor(600);
+            var before = built;
+            Assert.True(boot.Window.ReleaseSettingsView());
+            ArtistAboutSheetTests.PumpFor(400);
+            Assert.Equal(before, built); // not a quiet moment: nothing built
+
+            quiet = true;
+            ArtistAboutSheetTests.PumpUntil(() => built > before, 3000);
+            Assert.Equal(before + 1, built);
+
+            // Released again, then opened before the build ran: the open builds it.
+            quiet = false;
+            boot.Vm.OpenSettingsCommand.Execute(null);
+            ArtistAboutSheetTests.PumpFor(400);
+            boot.Vm.Settings.SelectedSettingsTab = SettingsViewModel.TabAudio;
+            ArtistAboutSheetTests.PumpFor(150);
+            boot.Vm.CloseSettingsCommand.Execute(null);
+            ArtistAboutSheetTests.PumpFor(600);
+            Assert.True(boot.Window.ReleaseSettingsView());
+            var released = built;
+            boot.Vm.OpenSettingsCommand.Execute(null);
+            ArtistAboutSheetTests.PumpFor(400);
+            Assert.Equal(released + 1, built);
+            Assert.IsType<SettingsView>(boot.Window.FindControl<ContentControl>("SettingsViewHost")!.Content);
+            quiet = true;
+            ArtistAboutSheetTests.PumpFor(300);
+            Assert.Equal(released + 1, built); // the stopped build-ahead did not build a second one
+            boot.Vm.CloseSettingsCommand.Execute(null);
+            ArtistAboutSheetTests.PumpFor(400);
+        }
+        finally
+        {
+            (SettingsView.ReleaseRetry, MainWindow.SettingsBuildAheadDelay) = timing;
+            Noctis.Services.MemoryTrim.Quiet = quietKeep;
         }
     }
 

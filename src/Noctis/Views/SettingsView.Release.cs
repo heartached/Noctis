@@ -23,7 +23,14 @@ public partial class SettingsView
     /// <summary>How long the sheet stays closed before this view is replaced.</summary>
     internal static TimeSpan ReleaseAfterClosed = TimeSpan.FromMinutes(3);
 
+    /// <summary>How often a held-back release looks again (work running, or no quiet moment).</summary>
+    internal static TimeSpan ReleaseRetry = TimeSpan.FromSeconds(30);
+
     private DispatcherTimer? _releaseTimer;
+
+    /// <summary>The window's say on whether now is a moment the release cannot be seen
+    /// (<see cref="QuietMoment"/>); null lets it run as soon as this view allows.</summary>
+    public Func<bool>? IsQuietMoment { get; set; }
 
     /// <summary>Raised (UI thread) when this view should be let go; the window does it
     /// (<see cref="MainWindow.ReleaseSettingsView"/>).</summary>
@@ -44,8 +51,12 @@ public partial class SettingsView
         timer.Tick += (_, _) =>
         {
             var outcome = CanRelease();
-            // Busy or shown: ask again a period later.
-            if (outcome == ReleaseOutcome.Wait) return;
+            // Busy, shown, or not a moment nobody can see a short block: look again shortly.
+            if (outcome == ReleaseOutcome.Wait || (outcome == ReleaseOutcome.Release && IsQuietMoment?.Invoke() == false))
+            {
+                timer.Interval = ReleaseRetry;
+                return;
+            }
             timer.Stop();
             if (outcome == ReleaseOutcome.Release) ReleaseRequested?.Invoke(this, EventArgs.Empty);
         };
