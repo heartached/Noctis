@@ -1052,8 +1052,11 @@
 
                     <!-- Floating drag card: lifts and springs after the pointer while
                          reordering (transforms driven per frame by LiquidReorder). -->
+                    <!-- DataContext null until a drag hands it the song (StartPlaylistDrag): inherited, its
+                         Track bindings read the page's view model and logged four cast errors per page open. -->
                     <Border x:Name="PlaylistDragPreview"
                             x:DataType="m:Track"
+                            DataContext="{x:Null}"
                             IsHitTestVisible="False"
                             IsVisible="False"
                             Margin="6,0,6,0"
