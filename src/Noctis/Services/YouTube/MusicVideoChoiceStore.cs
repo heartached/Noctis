@@ -36,6 +36,10 @@ public sealed class MusicVideoChoice
     /// <summary>The video's title when chosen, for the "Wrong video?" dialog.</summary>
     public string? VideoTitle { get; set; }
     public DateTime UpdatedUtc { get; set; }
+
+    /// <summary>The <see cref="MusicVideoMatcher.Version"/> an automatic match was made with (0:
+    /// before 12-01). An older automatic match is searched again once; a user's choice never is.</summary>
+    public int MatcherVersion { get; set; }
 }
 
 /// <summary>
@@ -153,5 +157,6 @@ public sealed class MusicVideoChoiceStore
         VideoId = c.VideoId,
         VideoTitle = c.VideoTitle,
         UpdatedUtc = c.UpdatedUtc,
+        MatcherVersion = c.MatcherVersion,
     };
 }

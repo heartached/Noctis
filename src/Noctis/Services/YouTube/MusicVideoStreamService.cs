@@ -157,7 +157,9 @@ public sealed class MusicVideoStreamService
 
         if (!autoFind || !_source.IsAvailable) return null;
 
-        if (choice?.Source == MusicVideoChoiceSource.Auto)
+        // An automatic match made by an older matcher is searched again (once: the new match is
+        // stored with the current version). A user's choice above never is.
+        if (choice?.Source == MusicVideoChoiceSource.Auto && choice.MatcherVersion >= MusicVideoMatcher.Version)
         {
             if (choice.Kind == MusicVideoChoiceKind.Video && !string.IsNullOrEmpty(choice.VideoId))
             {
@@ -293,6 +295,7 @@ public sealed class MusicVideoStreamService
         VideoId = video?.Id,
         VideoTitle = video?.Title,
         UpdatedUtc = Clock(),
+        MatcherVersion = source == MusicVideoChoiceSource.Auto ? MusicVideoMatcher.Version : 0,
     };
 
     private async Task<MusicVideoStream?> StreamForAsync(string videoId, bool isUser, Track track, bool forget, CancellationToken ct)
