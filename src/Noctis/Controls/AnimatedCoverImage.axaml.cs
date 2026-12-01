@@ -28,6 +28,18 @@ public partial class AnimatedCoverImage : UserControl
     public static readonly StyledProperty<bool> IsActiveProperty =
         AvaloniaProperty.Register<AnimatedCoverImage, bool>(nameof(IsActive), defaultValue: false);
 
+    /// <summary>The song this cover belongs to is paused or stopped: once every surface showing
+    /// the same file says so, the shared decoder slows to a stop on its frame (GitHub #283).
+    /// Default off: a surface that is not about the playing song keeps the loop going.</summary>
+    public static readonly StyledProperty<bool> IsPausedProperty =
+        AvaloniaProperty.Register<AnimatedCoverImage, bool>(nameof(IsPaused));
+
+    public bool IsPaused
+    {
+        get => GetValue(IsPausedProperty);
+        set => SetValue(IsPausedProperty, value);
+    }
+
     public string? Source
     {
         get => GetValue(SourceProperty);
@@ -121,6 +133,8 @@ public partial class AnimatedCoverImage : UserControl
         // so its decoder (if this was the last viewer) stops at once and unlocks the file.
         if (change.Property == SourceProperty || change.Property == IsActiveProperty)
             UpdateLease(linger: false);
+        else if (change.Property == IsPausedProperty)
+            _feed?.UpdateRest();
     }
 
     private void UpdateLease(bool linger)

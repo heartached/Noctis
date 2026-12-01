@@ -1025,7 +1025,7 @@
                                           RenderOptions.BitmapInterpolationMode="HighQuality"
                                           IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     <controls:AnimatedCoverImage x:Name="IconAnimatedArt"
-                                                 Source="{Binding Player.CurrentAnimatedCoverPath}"
+                                                 Source="{Binding Player.CurrentAnimatedCoverPath}" IsPaused="{Binding !Player.IsPlaying}"
                                                  IsActive="{Binding Settings.EnableAnimatedCovers}"/>
                     <TextBlock Classes="mini-art-placeholder" FontSize="56"/>
                 </Panel>
@@ -1205,7 +1205,7 @@
                                           RenderOptions.BitmapInterpolationMode="HighQuality"
                                           IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     <controls:AnimatedCoverImage x:Name="LargeAnimatedArt"
-                                                 Source="{Binding Player.CurrentAnimatedCoverPath}"
+                                                 Source="{Binding Player.CurrentAnimatedCoverPath}" IsPaused="{Binding !Player.IsPlaying}"
                                                  IsActive="{Binding Settings.EnableAnimatedCovers}"/>
                     <TextBlock Classes="mini-art-placeholder" FontSize="72"/>
                 </Panel>
@@ -1343,7 +1343,7 @@
                                               RenderOptions.BitmapInterpolationMode="HighQuality"
                                               IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         <controls:AnimatedCoverImage x:Name="LyricsAnimatedArt"
-                                                     Source="{Binding Player.CurrentAnimatedCoverPath}"
+                                                     Source="{Binding Player.CurrentAnimatedCoverPath}" IsPaused="{Binding !Player.IsPlaying}"
                                                      IsActive="{Binding Settings.EnableAnimatedCovers}"/>
                         <TextBlock Classes="mini-art-placeholder" FontSize="42"/>
                     </Panel>
@@ -1897,6 +1897,7 @@
                                                DecodeWidth="768"
                                                AnimatedSource="{Binding Player.CurrentAnimatedCoverPath}"
                                                AnimatedActive="{Binding Settings.EnableAnimatedCovers}"
+                                               AnimatedPaused="{Binding !Player.IsPlaying}"
                                                ScratchEnabled="{Binding Settings.DiscScratching}"
                                                ScratchTarget="{Binding Player}">
                             <controls:MediaArtwork.IsSpinning>

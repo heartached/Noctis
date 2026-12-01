@@ -570,6 +570,7 @@
                             DecodeWidth="1280"
                             AnimatedSource="{Binding Player.CurrentAnimatedCoverPath}"
                             AnimatedActive="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.EnableAnimatedCovers, FallbackValue=False}"
+                            AnimatedPaused="{Binding !Player.IsPlaying}"
                             Medium="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.NowPlayingArtworkMedium, FallbackValue={x:Static m:ArtworkMedium.Cover}}"
                             ScratchEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.DiscScratching, FallbackValue=False}"
                             ScratchTarget="{Binding Player}"

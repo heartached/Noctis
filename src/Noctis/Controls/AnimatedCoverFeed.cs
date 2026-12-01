@@ -57,6 +57,11 @@ internal sealed class AnimatedCoverFeed
     private bool _closed;
     private int _lingerToken;
     private int _peakConsumers;
+    // GitHub #283: resting while every consumer's song is paused (see UpdateRest).
+    private bool _restWanted;
+    private bool _resting;
+    private long _pausedSince;
+    private DispatcherTimer? _restTimer;
 
     private AnimatedCoverFeed(string source) => Source = source;
 
@@ -85,6 +90,7 @@ internal sealed class AnimatedCoverFeed
         feed._peakConsumers = Math.Max(feed._peakConsumers, s_leases.CountOf(source));
         consumer.ShowFrame(feed._frame);
         feed.QueueStart();
+        feed.UpdateRest();
         return feed;
     }
 
@@ -97,6 +103,7 @@ internal sealed class AnimatedCoverFeed
     public void Release(AnimatedCoverImage consumer, bool linger)
     {
         var (_, wasLast) = s_leases.Release(consumer);
+        if (!wasLast && !_closed) UpdateRest();
         if (!wasLast || _closed) return;
 
         if (!linger)
@@ -136,10 +143,64 @@ internal sealed class AnimatedCoverFeed
         ThreadPool.QueueUserWorkItem(_ => session.Open(consumers));
     }
 
+    /// <summary>
+    /// UI thread, on any lease or consumer pause change: with every consumer's song paused the
+    /// loop keeps its pace for a moment, slows down and stops on its frame, so a paused lyrics
+    /// page stops decoding video (a 1080 px cover measured 17-18% of a core while paused,
+    /// 11-30); play resumes it at full pace from there.
+    /// </summary>
+    internal void UpdateRest()
+    {
+        if (_closed) return;
+        var consumers = s_leases.ConsumersOf(Source);
+        var paused = new bool[consumers.Count];
+        for (var i = 0; i < paused.Length; i++) paused[i] = consumers[i].IsPaused;
+        var wanted = AnimatedCoverPolicy.ShouldRest(paused);
+        if (wanted == _restWanted) return;
+        _restWanted = wanted;
+        if (wanted)
+        {
+            _pausedSince = Stopwatch.GetTimestamp();
+            if (_restTimer == null)
+            {
+                _restTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
+                _restTimer.Tick += (_, _) => StepRest();
+            }
+            _restTimer.Start();
+        }
+        else
+        {
+            _restTimer?.Stop();
+            _resting = false;
+            _session?.SetPace(1f, paused: false);
+        }
+    }
+
+    private void StepRest()
+    {
+        if (_closed || !_restWanted)
+        {
+            _restTimer?.Stop();
+            return;
+        }
+        var rate = AnimatedCoverPolicy.PausedRate(Stopwatch.GetElapsedTime(_pausedSince).TotalMilliseconds,
+            Helpers.FlowingArtworkAnimator.PauseHoldMs, Helpers.FlowingArtworkAnimator.PauseEaseMs);
+        if (rate is { } pace)
+        {
+            _session?.SetPace(pace, paused: false);
+            return;
+        }
+        _restTimer?.Stop();
+        _resting = true;
+        // Only on a frame: a loop still starting keeps going until OnFrame shows its first one.
+        if (_frame != null) _session?.SetPace(1f, paused: true);
+    }
+
     private void Close()
     {
         if (_closed) return;
         _closed = true;
+        _restTimer?.Stop();
         s_feeds.Remove(Source);
 
         var session = _session;
@@ -167,6 +228,8 @@ internal sealed class AnimatedCoverFeed
         _frame = bitmap;
         foreach (var consumer in s_leases.ConsumersOf(Source))
             consumer.ShowFrame(bitmap);
+        // A loop (re)started while resting stops on its first frame.
+        if (_resting) session.SetPace(1f, paused: true);
 
         // First real frame of this loop: the bridge frame it replaces came from the cache.
         // It can only be disposed after every Image let go of it, and after the render
@@ -343,6 +406,39 @@ internal sealed class AnimatedCoverFeed
             for (var y = 0; y < RenderSize; y++)
                 Marshal.Copy(_pixels, y * Stride, fb.Address + y * fb.RowBytes, Stride);
             return bitmap;
+        }
+
+        private float _wantedRate = 1f;
+        private bool _wantedPaused;
+        private float _appliedRate = 1f;
+        private bool _appliedPaused;
+
+        /// <summary>UI thread: the pace and pause wanted (UpdateRest). LibVLC calls block, so a
+        /// worker applies whatever is wanted when it gets the player (the latest wins).</summary>
+        public void SetPace(float rate, bool paused)
+        {
+            if (IsDead) return;
+            _wantedRate = rate;
+            _wantedPaused = paused;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                lock (_playerGate)
+                {
+                    var player = _player;
+                    if (player == null || IsDead) return;
+                    try
+                    {
+                        var wantRate = _wantedRate;
+                        var wantPaused = _wantedPaused;
+                        if (wantRate != _appliedRate) { player.SetRate(wantRate); _appliedRate = wantRate; }
+                        if (wantPaused != _appliedPaused) { player.SetPause(wantPaused); _appliedPaused = wantPaused; }
+                    }
+                    catch
+                    {
+                        // A player going away: the next session starts at full pace.
+                    }
+                }
+            });
         }
 
         /// <summary>
