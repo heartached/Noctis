@@ -308,7 +308,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Menu.CarouselStyle" xml:space="preserve"><value>Karussell-Stil</value><comment>Album menu: submenu choosing this album's carousel style (GitHub #233)</comment></data>
   <data name="Menu.CarouselStyleDefault" xml:space="preserve"><value>Standard</value><comment>Album menu › Carousel Style: follow the global carousel style</comment></data>
   <data name="Settings.ClassicRowPlayingCoverTip" xml:space="preserve"><value>Die klassische Zeile: laufendes Cover mittig, Verlauf und Als Nächstes daneben</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
-  <data name="Settings.Carousel" xml:space="preserve"><value>Karussell</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.Carousel" xml:space="preserve"><value>Klassisch</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TiltedCoversDiagonalPathTip" xml:space="preserve"><value>Geneigte Cover auf diagonalem Pfad mit den Titeldetails daneben</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Cascade" xml:space="preserve"><value>Kaskade</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MosaicQueueSCoversTip" xml:space="preserve"><value>Ein Mosaik aus den Covern der Warteschlange</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -1518,7 +1518,7 @@ Speichern ersetzt sie durch den Songtext auf dem Bildschirm. Eine Songtextdatei,
   <data name="Main.SwitchToArtistList" xml:space="preserve"><value>Zu Liste wechseln</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.SwitchToArtistGrid" xml:space="preserve"><value>Zu Raster wechseln</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.Layout" xml:space="preserve"><value>Layout:</value><comment>Cover Flow layout icon tooltip prefix</comment></data>
-  <data name="Main.Carousel" xml:space="preserve"><value>Karussell</value><comment>Header in MainWindow.axaml</comment></data>
+  <data name="Main.Carousel" xml:space="preserve"><value>Klassisch</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Cascade" xml:space="preserve"><value>Kaskade</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Collage" xml:space="preserve"><value>Collage</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Queue" xml:space="preserve"><value>Warteschlange</value><comment>Text in MainWindow.axaml</comment></data>
@@ -4452,6 +4452,7 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>Album</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>Albuminterpret</value><comment>Field label</comment></data>
   <data name="GroupAlbums.Hint" xml:space="preserve"><value>{0} Alben mit {1} Titeln werden zu einem Album. Die Tags Album und Albuminterpret der Dateien werden geändert. Rückgängig machen kannst du das mit „Zusammenfassen rückgängig machen“ im Menü des Albums.</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.HintDiscs" xml:space="preserve"><value>Ihre Titelnummern überschneiden sich, daher wird jedes Album eine eigene Disc (Disc 1, Disc 2 und so weiter), und auch die Disc-Nummern der Dateien ändern sich.</value><comment>Appended to the Group prompt when the albums become discs of their own (their track numbers overlap)</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>Zusammenfassen</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>Kein anderes Album hat diesen Namen. Klicke in der Albenansicht mit Strg auf die zusammengehörenden Alben und dann mit der rechten Maustaste auf eines davon.</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.SelectHintMac" xml:space="preserve"><value>Kein anderes Album hat diesen Namen. Klicke in der Albenansicht mit ⌘ auf die zusammengehörenden Alben und dann mit der rechten Maustaste auf eines davon.</value><comment>GroupAlbums.SelectHint on macOS, where Ctrl-click is a right-click and ⌘-click adds to the selection</comment></data>
@@ -4669,4 +4670,9 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0} Min. {1:00} s</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
   <data name="Playlist.CreatedOn" xml:space="preserve"><value>Erstellt {0}</value><comment>Playlist header: when the playlist was created, {0} is a month and year (July 2026)</comment></data>
   <data name="Playlist.UpdatedOn" xml:space="preserve"><value>Aktualisiert {0}</value><comment>Playlist header: when the playlist last changed, {0} is a date (Jul 18, or Jul 2025)</comment></data>
+  <data name="LyricsVideo.InStep" xml:space="preserve"><value>Synchron zum Song</value><comment>Song menu ▸ Lyrics Background Video, lyrics background picker: the song's own video follows the song (checked) or loops</comment></data>
+  <data name="LyricsVideo.InStepTip" xml:space="preserve"><value>Das Video folgt dem Song: Position, Pausen und Tempo. Aus: Es läuft in einer eigenen Schleife.</value><comment>Tooltip of In step with the song</comment></data>
+  <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>Songtext-Hintergrund</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
+  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>Das unscharfe Cover, eine Farbe oder ein Verlauf hinter dem Songtext.</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
+  <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>Songtext-Hintergrund-Einstellungen</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
 </root>

@@ -779,7 +779,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Carousel" xml:space="preserve">
-    <value>カルーセル</value>
+    <value>クラシック</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TiltedCoversDiagonalPathTip" xml:space="preserve">
@@ -4007,7 +4007,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Cover Flow layout icon tooltip prefix</comment>
   </data>
   <data name="Main.Carousel" xml:space="preserve">
-    <value>カルーセル</value>
+    <value>クラシック</value>
     <comment>Header in MainWindow.axaml</comment>
   </data>
   <data name="Main.Cascade" xml:space="preserve">
@@ -9423,6 +9423,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>アルバム</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>アルバムアーティスト</value><comment>Field label</comment></data>
   <data name="GroupAlbums.Hint" xml:space="preserve"><value>アルバム{0}枚、{1}曲が1つのアルバムになります。ファイルの「アルバム」と「アルバムアーティスト」タグが変更されます。元に戻すには、アルバムのメニューの「まとめを元に戻す」を使います。</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.HintDiscs" xml:space="preserve"><value>トラック番号が重なるため、各アルバムがそれぞれ別のディスク（ディスク1、ディスク2など）になり、ファイルのディスク番号も変更されます。</value><comment>Appended to the Group prompt when the albums become discs of their own (their track numbers overlap)</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>まとめる</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>同じ名前のアルバムはほかにありません。アルバムのグリッドで、まとめたいアルバムを Ctrl を押しながらクリックし、そのうちの1つを右クリックしてください。</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>Noctis 内ではまとめましたが、一部のファイル ({0}) を保存できませんでした (読み取り専用か、別のアプリで開かれています)。そのファイルが変更されると、次回のスキャンで元のアルバムに戻ります。</value><comment>{0} file count; list of file names follows</comment></data>
@@ -9649,4 +9650,9 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0}分{1:00}秒</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
   <data name="Playlist.CreatedOn" xml:space="preserve"><value>作成: {0}</value><comment>Playlist header: when the playlist was created, {0} is a month and year (July 2026)</comment></data>
   <data name="Playlist.UpdatedOn" xml:space="preserve"><value>更新: {0}</value><comment>Playlist header: when the playlist last changed, {0} is a date (Jul 18, or Jul 2025)</comment></data>
+  <data name="LyricsVideo.InStep" xml:space="preserve"><value>曲に合わせて再生</value><comment>Song menu ▸ Lyrics Background Video, lyrics background picker: the song's own video follows the song (checked) or loops</comment></data>
+  <data name="LyricsVideo.InStepTip" xml:space="preserve"><value>動画が曲の位置・一時停止・速度に合わせて再生されます。オフにすると単独でループします。</value><comment>Tooltip of In step with the song</comment></data>
+  <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>歌詞の背景</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
+  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>歌詞の背後に、ぼかしたカバー・単色・グラデーションを表示します。</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
+  <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>歌詞の背景の設定</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
 </root>

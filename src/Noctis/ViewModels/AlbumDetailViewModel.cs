@@ -52,6 +52,21 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private Album _album;
     [ObservableProperty] private Bitmap? _albumArt;
 
+    /// <summary>Undo Grouping in the ⋯ menu (Discord 12-01, Halil: "i tried every 3 dot menu"):
+    /// shown by the rule every album menu uses (<see cref="UndoGroupingFlow.CanUndo(Album)"/>).
+    /// Set with the album and again as the menu opens.</summary>
+    [ObservableProperty] private bool _canUndoGrouping;
+
+    public void RefreshUndoGrouping() => CanUndoGrouping = UndoGroupingFlow.CanUndo(Album);
+
+    /// <summary>Shows the Undo Grouping confirmation and notice (test seam).</summary>
+    internal Func<Views.ConfirmationRequest, Task<Views.ConfirmationResult>> ShowGroupNotice { get; set; }
+        = Views.ConfirmationDialog.ShowAsync;
+
+    /// <summary>The ⋯ menu's Undo Grouping: this album's grouped songs back where they were.</summary>
+    [RelayCommand]
+    private Task UndoGrouping() => UndoGroupingFlow.RunAsync(new[] { Album }, _library, ShowGroupNotice);
+
     /// <summary>Path to the album's artwork file used by <see cref="Controls.CachedImage"/>
     /// in the header. Set synchronously when the page opens so the cover paints on
     /// the first frame from the shared LRU cache — no flash. (The Bitmap-based
@@ -328,6 +343,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable
         // One link per credited name, separators as the album artist line shows them
         ArtistTokens = ArtistTokenItem.FromCredit(album.ArtistDisplay);
         GenreTokens = BuildGenreTokens(album);
+        RefreshUndoGrouping();
 
         // Load tracks (single Reset event instead of N Add events). The edition's list: its own
         // files plus any songs linked in from another album (AlbumLinks).
@@ -423,6 +439,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable
 
     partial void OnAlbumChanged(Album value)
     {
+        RefreshUndoGrouping();
         ArtistTokens = ArtistTokenItem.FromCredit(value.ArtistDisplay);
         OnPropertyChanged(nameof(ArtistTokens));
         OnPropertyChanged(nameof(HasMultipleArtists));

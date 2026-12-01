@@ -58,6 +58,10 @@ public partial class TopBarViewModel : ViewModelBase
         OnPropertyChanged(nameof(QualityFilterDisplay));
         OnPropertyChanged(nameof(LyricsSearchTip));
         OnPropertyChanged(nameof(ArtistSmallFilterDetail));
+        // 12-01: the "Layout: …" tooltips of the Albums, Artists and Cover Flow layout buttons.
+        OnPropertyChanged(nameof(AlbumLayoutLabel));
+        OnPropertyChanged(nameof(ArtistLayoutLabel));
+        OnPropertyChanged(nameof(CoverFlowLayoutLabel));
     }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSearchActionAvailable))]
@@ -219,7 +223,15 @@ public partial class TopBarViewModel : ViewModelBase
     // Cover Flow layout picker (Carousel / Cascade / Collage), shown as a labelled
     // dropdown segment on the view-mode pill while Cover Flow is active.
     [ObservableProperty] private ICommand? _setCoverFlowLayoutCommand;
-    [ObservableProperty] private string _coverFlowLayoutLabel = "Carousel";
+    /// <summary>The Cover Flow layout's setting name ("Carousel" / "Cascade" / "Collage"), for the
+    /// layout menu's checkmarks (Discord 12-01: the only layout menu without one).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CoverFlowLayoutLabel))]
+    private string _coverFlowLayoutName = "Carousel";
+    /// <summary>The layout's name as shown ("Classic" for Carousel), like
+    /// <see cref="CoverFlowViewModel.LayoutLabel"/>; read in the current language, so a language
+    /// switch re-reads it (<see cref="RefreshLocalizedTitles"/>).</summary>
+    public string CoverFlowLayoutLabel => Loc.T("Main." + CoverFlowLayoutName);
 
     // Artists grid sort (Name / Songs / Albums + direction), mirrored here for top-bar
     // placement — same pattern as the Albums sort chip.
@@ -233,7 +245,12 @@ public partial class TopBarViewModel : ViewModelBase
     [ObservableProperty] private ICommand? _artistSortCommand;
     /// <summary>Artists page grid ↔ list icon (rides <see cref="ArtistSortVisible"/>).</summary>
     [ObservableProperty] private ICommand? _toggleArtistViewCommand;
-    [ObservableProperty] private bool _isArtistListView;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ArtistLayoutLabel))]
+    private bool _isArtistListView;
+    /// <summary>The Artists View button's tooltip, "Layout: Grid" / "Layout: List", worded like
+    /// the Albums and Cover Flow layout buttons (Discord 12-01).</summary>
+    public string ArtistLayoutLabel => Loc.T(IsArtistListView ? "Main.ViewList" : "Main.AlbumGrid");
     [ObservableProperty] private string _artistSortLabel = "Name";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ArtistSortDescending))]
@@ -493,7 +510,7 @@ public partial class TopBarViewModel : ViewModelBase
 
     public void ShowViewModeToggle(ICommand setLibraryMode, ICommand setCoverFlowMode, bool isCoverFlowMode,
         ICommand? toggleCollageMode = null, bool isCollageMode = false,
-        ICommand? setLayoutCommand = null, string? layoutLabel = null)
+        ICommand? setLayoutCommand = null, string? layoutName = null)
     {
         SetLibraryModeCommand = setLibraryMode;
         SetCoverFlowModeCommand = setCoverFlowMode;
@@ -501,7 +518,7 @@ public partial class TopBarViewModel : ViewModelBase
         ToggleCollageModeCommand = toggleCollageMode;
         IsCollageMode = isCollageMode;
         SetCoverFlowLayoutCommand = setLayoutCommand;
-        if (layoutLabel != null) CoverFlowLayoutLabel = layoutLabel;
+        if (layoutName != null) CoverFlowLayoutName = layoutName;
         HasViewModeToggle = true;
     }
 
@@ -560,7 +577,12 @@ public partial class TopBarViewModel : ViewModelBase
     [ObservableProperty] private ICommand? _albumCarouselStyleCommand;
     /// <summary>Flips the Albums page between grid and carousel (GitHub #164 top-right icon).</summary>
     [ObservableProperty] private ICommand? _albumViewToggleCommand;
-    [ObservableProperty] private bool _isAlbumCarouselView;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AlbumLayoutLabel))]
+    private bool _isAlbumCarouselView;
+    /// <summary>The Albums View button's tooltip, "Layout: Grid" / "Layout: Carousel", worded like
+    /// the Artists and Cover Flow layout buttons (Discord 12-01).</summary>
+    public string AlbumLayoutLabel => Loc.T(IsAlbumCarouselView ? "Main.AlbumCarousel" : "Main.AlbumGrid");
     /// <summary>GitHub #213: the View menu's Masonry check and its toggle.</summary>
     [ObservableProperty] private bool _isAlbumMasonry;
     [ObservableProperty] private ICommand? _albumMasonryCommand;

@@ -306,7 +306,7 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="Menu.CarouselStyle" xml:space="preserve"><value>Estilo del carrusel</value><comment>Album menu: submenu choosing this album's carousel style (GitHub #233)</comment></data>
   <data name="Menu.CarouselStyleDefault" xml:space="preserve"><value>Predeterminado</value><comment>Album menu › Carousel Style: follow the global carousel style</comment></data>
   <data name="Settings.ClassicRowPlayingCoverTip" xml:space="preserve"><value>La fila clásica: la portada en reproducción centrada, con el historial y lo siguiente a cada lado</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
-  <data name="Settings.Carousel" xml:space="preserve"><value>Carrusel</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.Carousel" xml:space="preserve"><value>Clásico</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TiltedCoversDiagonalPathTip" xml:space="preserve"><value>Portadas inclinadas en una trayectoria diagonal con los detalles de la pista al lado</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Cascade" xml:space="preserve"><value>Cascada</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MosaicQueueSCoversTip" xml:space="preserve"><value>Un mosaico con las portadas de la cola</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -1514,7 +1514,7 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="Main.SwitchToArtistList" xml:space="preserve"><value>Cambiar a lista</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.SwitchToArtistGrid" xml:space="preserve"><value>Cambiar a cuadrícula</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.Layout" xml:space="preserve"><value>Diseño:</value><comment>Cover Flow layout icon tooltip prefix</comment></data>
-  <data name="Main.Carousel" xml:space="preserve"><value>Carrusel</value><comment>Header in MainWindow.axaml</comment></data>
+  <data name="Main.Carousel" xml:space="preserve"><value>Clásico</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Cascade" xml:space="preserve"><value>Cascada</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Collage" xml:space="preserve"><value>Collage</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Queue" xml:space="preserve"><value>Cola</value><comment>Text in MainWindow.axaml</comment></data>
@@ -4452,6 +4452,7 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>Álbum</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>Artista del álbum</value><comment>Field label</comment></data>
   <data name="GroupAlbums.Hint" xml:space="preserve"><value>{0} álbumes, {1} canciones pasan a ser un solo álbum. Se cambian las etiquetas Álbum y Artista del álbum de los archivos. Para revertirlo, usa «Deshacer agrupación» en el menú del álbum.</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.HintDiscs" xml:space="preserve"><value>Sus números de pista coinciden, así que cada álbum pasa a ser su propio disco (Disco 1, Disco 2, etc.) y también cambian los números de disco de los archivos.</value><comment>Appended to the Group prompt when the albums become discs of their own (their track numbers overlap)</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>Agrupar</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>Ningún otro álbum tiene este nombre. En la cuadrícula de Álbumes, haz Ctrl+clic en los álbumes que van juntos y luego clic derecho en uno de ellos.</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>Agrupado en Noctis, pero algunos archivos ({0}) no se pudieron guardar (de solo lectura o abiertos en otra aplicación). Si uno de esos archivos cambia, volverá a su álbum anterior en el próximo escaneo.</value><comment>{0} file count; list of file names follows</comment></data>
@@ -4678,4 +4679,9 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0} min {1:00} s</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
   <data name="Playlist.CreatedOn" xml:space="preserve"><value>Creación: {0}</value><comment>Playlist header: when the playlist was created, {0} is a month and year (July 2026)</comment></data>
   <data name="Playlist.UpdatedOn" xml:space="preserve"><value>Actualización: {0}</value><comment>Playlist header: when the playlist last changed, {0} is a date (Jul 18, or Jul 2025)</comment></data>
+  <data name="LyricsVideo.InStep" xml:space="preserve"><value>Sincronizado con la canción</value><comment>Song menu ▸ Lyrics Background Video, lyrics background picker: the song's own video follows the song (checked) or loops</comment></data>
+  <data name="LyricsVideo.InStepTip" xml:space="preserve"><value>El vídeo sigue a la canción: posición, pausas y velocidad. Desactivado: se repite por su cuenta.</value><comment>Tooltip of In step with the song</comment></data>
+  <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>Fondo de las letras</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
+  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>La portada difuminada, un color o un degradado detrás de las letras.</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
+  <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>Ajustes del fondo de las letras</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
 </root>

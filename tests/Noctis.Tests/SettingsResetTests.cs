@@ -196,6 +196,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.Shortcuts)] = _ => new Dictionary<string, string> { [nameof(ShortcutAction.PlayPause)] = "P" },
         [nameof(AppSettings.LyricsBackgroundMediaPath)] = clip => clip,
         [nameof(AppSettings.LyricsBackgroundMediaOverrides)] = clip => new Dictionary<string, string> { ["track:1"] = clip },
+        [nameof(AppSettings.LyricsBackgroundSyncModes)] = _ => new Dictionary<string, string> { ["track:1"] = "sync" },
         [nameof(AppSettings.FolderRules)] = _ => new List<FolderRule> { new() { Path = Path.GetTempPath(), Include = false } },
         [nameof(AppSettings.CustomThemes)] = _ => new List<CustomThemeDefinition> { new() { Name = "Mine" } },
         [nameof(AppSettings.UserEqPresets)] = _ => new List<UserEqPreset>

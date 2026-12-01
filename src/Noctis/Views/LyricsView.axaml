@@ -199,6 +199,21 @@
         <Style Selector="Button.mv-seg.on:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource LyricsBtnBgHoverRes}"/>
         </Style>
+        <!-- Wrong video? beside the switch: the switch's own fill, round, an icon at its height. -->
+        <Style Selector="Button.mv-round">
+            <Setter Property="Background" Value="{DynamicResource LyricsSecBtnBgRes}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.mv-round:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource LyricsBtnBgHoverRes}"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
 
         <!-- AMLL-style active-line presentation: inactive lines sit at 0.96× and the
              active line grows to natural size (same visual zoom as scaling up, but
@@ -1123,19 +1138,22 @@
             <!-- Opacity-masked lyrics container.
                  ClipToBounds=False so the active line's 1.07× scale doesn't get hard-clipped
                  on the right edge ("…GOA" → "…GOAT"). Vertical clipping still handled by the
-                 ScrollViewer below; the OpacityMask handles the soft top/bottom fade. -->
+                 ScrollViewer below; the OpacityMask handles the soft top/bottom fade, down to
+                 nothing at the clip so no line shows sliced letters. Code-behind
+                 (UpdateLyricsEdgeMask) re-fits it to the visible page and the music video
+                 pill; this is its shape before the first layout. -->
             <Border x:Name="LyricsContentHost"
                     ClipToBounds="False"
                     VerticalAlignment="Stretch"
                     Margin="0,20,0,20">
                 <Border.OpacityMask>
                     <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
-                        <GradientStop Color="#A0FFFFFF" Offset="0.0"/>
-                        <GradientStop Color="#E0FFFFFF" Offset="0.06"/>
+                        <GradientStop Color="#00FFFFFF" Offset="0.0"/>
+                        <GradientStop Color="#80FFFFFF" Offset="0.075"/>
                         <GradientStop Color="#FFFFFFFF" Offset="0.15"/>
-                        <GradientStop Color="#FFFFFFFF" Offset="0.80"/>
-                        <GradientStop Color="#E0FFFFFF" Offset="0.93"/>
-                        <GradientStop Color="#A0FFFFFF" Offset="1.0"/>
+                        <GradientStop Color="#FFFFFFFF" Offset="0.85"/>
+                        <GradientStop Color="#80FFFFFF" Offset="0.925"/>
+                        <GradientStop Color="#00FFFFFF" Offset="1.0"/>
                     </LinearGradientBrush>
                 </Border.OpacityMask>
 
@@ -1516,38 +1534,57 @@
 
         <!-- Audio / Video switch: shown while the song has a music video (Settings → Lyrics
              Studio → Music videos on). Video plays the clip full size; Audio is the normal
-             page. Sound never changes here: the song keeps the audio it started with. -->
-        <Border x:Name="MusicVideoSwitch"
-                Grid.ColumnSpan="2"
-                ZIndex="6"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Top"
-                Margin="0,14,0,0"
-                Padding="3"
-                CornerRadius="999"
-                Background="{DynamicResource LyricsSecBtnBgRes}"
-                IsVisible="{Binding Player.HasMusicVideo}">
-            <StackPanel Orientation="Horizontal" Spacing="2">
-                <Button Classes="mv-seg"
-                        Classes.on="{Binding !Player.IsWatchingMusicVideo}"
-                        Command="{Binding Player.ShowMusicVideoAudioCommand}"
-                        Content="{loc:T Lyrics.MusicVideoAudioSide}"
-                        AutomationProperties.Name="{loc:T Lyrics.MusicVideoAudioSide}"/>
-                <Button Classes="mv-seg"
-                        Classes.on="{Binding Player.IsWatchingMusicVideo}"
-                        Command="{Binding Player.ShowMusicVideoFullSizeCommand}"
-                        Content="{loc:T Lyrics.MusicVideoVideoSide}"
-                        AutomationProperties.Name="{loc:T Lyrics.MusicVideoVideoSide}"/>
-                <!-- Discord 11-25: a video streamed from YouTube can be the wrong one; this opens
-                     the song's Music Video from YouTube dialog (other results, a link, no video). -->
-                <Button x:Name="WrongMusicVideoButton"
-                        Classes="mv-seg"
-                        Command="{Binding Player.PickMusicVideoCommand}"
-                        Content="{loc:T Lyrics.WrongVideo}"
-                        ToolTip.Tip="{loc:T Lyrics.WrongVideoTip}"
-                        AutomationProperties.Name="{loc:T Lyrics.WrongVideo}"
-                        IsVisible="{Binding Player.IsStreamingMusicVideo}"/>
-            </StackPanel>
-        </Border>
+             page. Sound never changes here: the song keeps the audio it started with.
+             Discord 11-29 (Halil): the switch and its "Wrong video?" button fade out after 3 s
+             without pointer movement over the page, at once when the pointer leaves the window
+             or the window goes inactive, and stay while hovered or focused
+             (LyricsView.MusicVideoChrome.cs). Three columns keep the switch centred whether or
+             not the round button beside it shows. No background: the empty columns let clicks
+             through to the page. -->
+        <Grid x:Name="MusicVideoChrome"
+              Grid.ColumnSpan="2"
+              ZIndex="6"
+              VerticalAlignment="Top"
+              Margin="0,14,0,0"
+              ColumnDefinitions="*,Auto,*">
+            <Border x:Name="MusicVideoSwitch"
+                    Grid.Column="1"
+                    Padding="3"
+                    CornerRadius="999"
+                    Background="{DynamicResource LyricsSecBtnBgRes}"
+                    IsVisible="{Binding Player.HasMusicVideo}">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Button Classes="mv-seg"
+                            Classes.on="{Binding !Player.IsWatchingMusicVideo}"
+                            Command="{Binding Player.ShowMusicVideoAudioCommand}"
+                            Content="{loc:T Lyrics.MusicVideoAudioSide}"
+                            AutomationProperties.Name="{loc:T Lyrics.MusicVideoAudioSide}"/>
+                    <Button Classes="mv-seg"
+                            Classes.on="{Binding Player.IsWatchingMusicVideo}"
+                            Command="{Binding Player.ShowMusicVideoFullSizeCommand}"
+                            Content="{loc:T Lyrics.MusicVideoVideoSide}"
+                            AutomationProperties.Name="{loc:T Lyrics.MusicVideoVideoSide}"/>
+                </StackPanel>
+            </Border>
+            <!-- Discord 11-25: a video streamed from YouTube can be the wrong one; this opens the
+                 song's Music Video from YouTube dialog (other results, a link, no video). Discord
+                 11-29 (Halil's mock-up): a small round button beside the switch, as tall as it,
+                 not a third segment wider than the other two. -->
+            <Button x:Name="WrongMusicVideoButton"
+                    Grid.Column="2"
+                    Classes="mv-round"
+                    HorizontalAlignment="Left"
+                    Margin="6,0,0,0"
+                    Width="{Binding #MusicVideoSwitch.Bounds.Height}"
+                    Height="{Binding #MusicVideoSwitch.Bounds.Height}"
+                    Command="{Binding Player.PickMusicVideoCommand}"
+                    ToolTip.Tip="{loc:T Lyrics.WrongVideoTip}"
+                    AutomationProperties.Name="{loc:T Lyrics.WrongVideo}"
+                    IsVisible="{Binding Player.IsStreamingMusicVideo}">
+                <controls:LineIcon Data="{DynamicResource PageLineQuestion}"
+                                   Width="18" Height="18"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Button>
+        </Grid>
     </Grid>
 </UserControl>

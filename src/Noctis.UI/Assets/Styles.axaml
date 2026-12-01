@@ -776,6 +776,10 @@
     <!-- Tooltip popup chrome (matches the pill-rounded card look used by menus) -->
     <Style Selector="ToolTip">
         <Setter Property="CornerRadius" Value="14" />
+        <!-- Even top and bottom (Fluent's ToolTipBorderThemePadding is 8,5,8,7, made for Segoe
+             UI): Inter's line box already sits its capitals centred, so the extra 2px below
+             left the text 1px high in the card, 2px at 200 % (Discord 11-29). Same height. -->
+        <Setter Property="Padding" Value="8,6,8,6" />
         <!-- Match the active theme background like menus do. -->
         <Setter Property="Background" Value="{DynamicResource AppSidebarBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />

@@ -20,7 +20,11 @@ namespace Noctis.Services;
 /// really retained), <c>native &lt;label&gt;</c> (private memory split into GC, native heaps and
 /// the rest, <see cref="NativeMemorySplit"/>), <c>styles &lt;name&gt;</c> (style instances by
 /// style into styles-NAME.txt, <see cref="StyleInstanceCensus"/>), <c>propdump &lt;name&gt;</c>
-/// (style-set values into props-NAME.txt), <c>search &lt;text&gt;</c> (the top bar search text). Costs one environment read when off.
+/// (style-set values into props-NAME.txt), <c>search &lt;text&gt;</c> (the top bar search text),
+/// <c>tip &lt;x&gt; &lt;y&gt;</c> (opens the tooltip of the control at that point of the
+/// window, in its layout units: a hover a posted mouse move cannot hold), <c>tip off</c>,
+/// <c>visuals &lt;x&gt; &lt;y&gt;</c> (every visible visual at that window point, into visuals.txt). Costs one
+/// environment read when off.
 /// </summary>
 internal sealed class MemoryProbeDriver
 {
@@ -200,6 +204,44 @@ internal sealed class MemoryProbeDriver
                 // Settings page warm-up on/off, to weigh its memory against first-visit time.
                 Views.SettingsView.WarmUpEnabled = arg == "on";
                 return Views.SettingsView.WarmUpEnabled.ToString();
+            case "tip":
+                return Tip(arg);
+            case "visuals":
+            {
+                // Every visible visual whose bounds hold the window point (DIPs), back to front, with
+                // its fill and opacity: what paints a given pixel (12-01, the band over the video).
+                var xy = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var point = new Avalonia.Point(double.Parse(xy[0], CultureInfo.InvariantCulture), double.Parse(xy[1], CultureInfo.InvariantCulture));
+                var sb = new StringBuilder();
+                foreach (var v in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(_window))
+                {
+                    if (!v.IsEffectivelyVisible || Avalonia.VisualExtensions.TranslatePoint(v, default, _window) is not { } at) continue;
+                    if (!new Avalonia.Rect(at, v.Bounds.Size).Contains(point)) continue;
+                    var fill = v switch
+                    {
+                        Avalonia.Controls.Border b => b.Background?.ToString(),
+                        Avalonia.Controls.Panel p => p.Background?.ToString(),
+                        Avalonia.Controls.Shapes.Shape sh => sh.Fill?.ToString(),
+                        Avalonia.Controls.Image im => "image",
+                        Noctis.Controls.VideoBackdrop vb => $"video frame={vb.HasFrame} active={vb.IsActive} stream={vb.HasVideoStream} src={System.IO.Path.GetFileName(vb.Source ?? "")}",
+                        _ => null,
+                    };
+                    sb.Append(CultureInfo.InvariantCulture,
+                        $"{v.GetType().Name}#{(v as Avalonia.Controls.Control)?.Name} {at.X:F0},{at.Y:F0} {v.Bounds.Width:F0}x{v.Bounds.Height:F0} op={v.Opacity:F2} z={v.ZIndex} fill={fill}\n");
+                }
+                var file = Path.Combine(Path.GetDirectoryName(_cmdPath)!, "visuals.txt");
+                File.WriteAllText(file, sb.ToString());
+                return file;
+            }
+            case "chromeleave":
+                // Posted mouse moves come with an immediate pointer-left from the system (the real
+                // cursor is elsewhere): "ignore" lets a script see the lyrics page's switch come back.
+                Views.LyricsView.IgnorePointerLeaveForDrive = arg == "ignore";
+                return Views.LyricsView.IgnorePointerLeaveForDrive.ToString();
+            case "chrome":
+                return (Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(_window).OfType<Views.LyricsView>().FirstOrDefault() is { } page)
+                    ? $"shown={page.IsMusicVideoChromeShown} timer={page.IsChromeTimerRunning}"
+                    : "no lyrics page";
             case "snap":
                 return Snapshot(arg);
             case "native":
@@ -220,6 +262,27 @@ internal sealed class MemoryProbeDriver
             default:
                 throw new ArgumentException("unknown command");
         }
+    }
+
+    private Control? _tipOwner;
+
+    private string Tip(string arg)
+    {
+        if (_tipOwner != null) ToolTip.SetIsOpen(_tipOwner, false);
+        _tipOwner = null;
+        if (arg == "off") return "closed";
+        var xy = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var point = new Avalonia.Point(double.Parse(xy[0], CultureInfo.InvariantCulture), double.Parse(xy[1], CultureInfo.InvariantCulture));
+        for (var v = Avalonia.Input.InputExtensions.InputHitTest(_window, point) as Avalonia.Visual; v != null; v = Avalonia.VisualTree.VisualExtensions.GetVisualParent(v))
+        {
+            if (v is Control c && ToolTip.GetTip(c) != null)
+            {
+                _tipOwner = c;
+                ToolTip.SetIsOpen(c, true);
+                return $"{c.GetType().Name} {c.Name}";
+            }
+        }
+        return "no tooltip there";
     }
 
     private static string Snapshot(string label)
