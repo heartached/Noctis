@@ -306,7 +306,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Menu.CarouselStyle" xml:space="preserve"><value>Style du carrousel</value><comment>Album menu: submenu choosing this album's carousel style (GitHub #233)</comment></data>
   <data name="Menu.CarouselStyleDefault" xml:space="preserve"><value>Par défaut</value><comment>Album menu › Carousel Style: follow the global carousel style</comment></data>
   <data name="Settings.ClassicRowPlayingCoverTip" xml:space="preserve"><value>La rangée classique : pochette en cours au centre, historique et à suivre de chaque côté</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
-  <data name="Settings.Carousel" xml:space="preserve"><value>Carrousel</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.Carousel" xml:space="preserve"><value>Classique</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TiltedCoversDiagonalPathTip" xml:space="preserve"><value>Pochettes inclinées sur une trajectoire diagonale avec les détails du titre à côté</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Cascade" xml:space="preserve"><value>Cascade</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MosaicQueueSCoversTip" xml:space="preserve"><value>Une mosaïque des pochettes de la file d'attente</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -1514,7 +1514,7 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
   <data name="Main.SwitchToArtistList" xml:space="preserve"><value>Passer en liste</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.SwitchToArtistGrid" xml:space="preserve"><value>Passer en grille</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.Layout" xml:space="preserve"><value>Mise en page :</value><comment>Cover Flow layout icon tooltip prefix</comment></data>
-  <data name="Main.Carousel" xml:space="preserve"><value>Carrousel</value><comment>Header in MainWindow.axaml</comment></data>
+  <data name="Main.Carousel" xml:space="preserve"><value>Classique</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Cascade" xml:space="preserve"><value>Cascade</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Collage" xml:space="preserve"><value>Collage</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Queue" xml:space="preserve"><value>File d'attente</value><comment>Text in MainWindow.axaml</comment></data>

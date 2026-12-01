@@ -309,7 +309,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Menu.CarouselStyle" xml:space="preserve"><value>Стиль карусели</value><comment>Album menu: submenu choosing this album's carousel style (GitHub #233)</comment></data>
   <data name="Menu.CarouselStyleDefault" xml:space="preserve"><value>По умолчанию</value><comment>Album menu › Carousel Style: follow the global carousel style</comment></data>
   <data name="Settings.ClassicRowPlayingCoverTip" xml:space="preserve"><value>Классический ряд: текущая обложка по центру, история и следующие треки по сторонам</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
-  <data name="Settings.Carousel" xml:space="preserve"><value>Карусель</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.Carousel" xml:space="preserve"><value>Классический</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TiltedCoversDiagonalPathTip" xml:space="preserve"><value>Наклонённые обложки по диагонали, рядом сведения о треке</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Cascade" xml:space="preserve"><value>Каскад</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MosaicQueueSCoversTip" xml:space="preserve"><value>Мозаика из обложек очереди</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -1521,7 +1521,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Main.SwitchToArtistList" xml:space="preserve"><value>Переключиться на список</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.SwitchToArtistGrid" xml:space="preserve"><value>Переключиться на сетку</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.Layout" xml:space="preserve"><value>Макет:</value><comment>Cover Flow layout icon tooltip prefix</comment></data>
-  <data name="Main.Carousel" xml:space="preserve"><value>Карусель</value><comment>Header in MainWindow.axaml</comment></data>
+  <data name="Main.Carousel" xml:space="preserve"><value>Классический</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Cascade" xml:space="preserve"><value>Каскад</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Collage" xml:space="preserve"><value>Коллаж</value><comment>Header in MainWindow.axaml</comment></data>
   <data name="Main.Queue" xml:space="preserve"><value>Очередь</value><comment>Text in MainWindow.axaml</comment></data>

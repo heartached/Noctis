@@ -779,7 +779,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Carousel" xml:space="preserve">
-    <value>カルーセル</value>
+    <value>クラシック</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TiltedCoversDiagonalPathTip" xml:space="preserve">
@@ -4007,7 +4007,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Cover Flow layout icon tooltip prefix</comment>
   </data>
   <data name="Main.Carousel" xml:space="preserve">
-    <value>カルーセル</value>
+    <value>クラシック</value>
     <comment>Header in MainWindow.axaml</comment>
   </data>
   <data name="Main.Cascade" xml:space="preserve">
