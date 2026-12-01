@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Resources;
 using Noctis.Localization;
 using Xunit;
 
@@ -6,14 +8,22 @@ namespace Noctis.Tests;
 
 /// <summary>
 /// 11-30 (lead review): the Statistics durations ("1d 4h 31m") had English unit letters in every
-/// language. They now come from DurationText in the UI language's short units.
+/// language. They now come from DurationText in the UI language's short units. Each language's
+/// strings are read straight from the resources, so the app's language (which other tests
+/// switch in parallel) is never touched.
 /// </summary>
-[Collection("Localization")]
 public class DurationTextTests
 {
+    private static readonly ResourceManager Strings = new("Noctis.Localization.Strings", typeof(Loc).Assembly);
     private static readonly TimeSpan Days = TimeSpan.FromDays(7) + TimeSpan.FromHours(12) + TimeSpan.FromMinutes(6);
     private static readonly TimeSpan Hours = TimeSpan.FromHours(3) + TimeSpan.FromMinutes(5);
     private static readonly TimeSpan Minutes = TimeSpan.FromMinutes(42);
+
+    private static Func<string, object[], string> In(string culture)
+    {
+        var c = CultureInfo.GetCultureInfo(culture);
+        return (key, args) => string.Format(c, Strings.GetString(key, c)!, args);
+    }
 
     [Theory]
     [InlineData("en", "7d 12h 6m", "3h 5m", "42 min")]
@@ -29,28 +39,18 @@ public class DurationTextTests
     [InlineData("zh-Hant", "7 天 12 小時 6 分鐘", "3 小時 5 分鐘", "42 分鐘")]
     public void Units_AreTheLanguages(string culture, string days, string hours, string minutes)
     {
-        var before = Loc.Instance.Culture.Name;
-        try
-        {
-            Loc.Instance.SetCulture(culture);
-            Assert.Equal(days, DurationText.Short(Days));
-            Assert.Equal(hours, DurationText.Short(Hours));
-            Assert.Equal(minutes, DurationText.Short(Minutes));
-        }
-        finally { Loc.Instance.SetCulture(before); }
+        var text = In(culture);
+        Assert.Equal(days, DurationText.Short(Days, text));
+        Assert.Equal(hours, DurationText.Short(Hours, text));
+        Assert.Equal(minutes, DurationText.Short(Minutes, text));
     }
 
     [Fact]
     public void RoundsToTheMinute_AndNeverGoesNegative()
     {
-        var before = Loc.Instance.Culture.Name;
-        try
-        {
-            Loc.Instance.SetCulture("en");
-            Assert.Equal("1d 0h 0m", DurationText.Short(TimeSpan.FromMinutes(1439.6)));
-            Assert.Equal("1h 0m", DurationText.Short(TimeSpan.FromMinutes(59.5)));
-            Assert.Equal("0 min", DurationText.Short(TimeSpan.FromSeconds(-5)));
-        }
-        finally { Loc.Instance.SetCulture(before); }
+        var text = In("en");
+        Assert.Equal("1d 0h 0m", DurationText.Short(TimeSpan.FromMinutes(1439.6), text));
+        Assert.Equal("1h 0m", DurationText.Short(TimeSpan.FromMinutes(59.5), text));
+        Assert.Equal("0 min", DurationText.Short(TimeSpan.FromSeconds(-5), text));
     }
 }

@@ -11,14 +11,20 @@ namespace Noctis.Localization;
 /// </summary>
 public static class DurationText
 {
-    public static string Short(TimeSpan span)
+    public static string Short(TimeSpan span) => Short(span, Loc.T);
+
+    /// <summary><see cref="Short(TimeSpan)"/> with the string lookup given (tests read each
+    /// language's strings without switching the app's language).</summary>
+    internal static string Short(TimeSpan span, Func<string, object[], string> text)
     {
         var minutes = (long)Math.Round(Math.Max(0, span.TotalMinutes), MidpointRounding.AwayFromZero);
         if (minutes >= 24 * 60)
-            return Loc.T("Duration.DaysHoursMinutes",
-                (minutes / (24 * 60)).ToString("N0", CultureInfo.CurrentCulture), minutes % (24 * 60) / 60, minutes % 60);
+            return text("Duration.DaysHoursMinutes", new object[]
+            {
+                (minutes / (24 * 60)).ToString("N0", CultureInfo.CurrentCulture), minutes % (24 * 60) / 60, minutes % 60,
+            });
         if (minutes >= 60)
-            return Loc.T("Duration.HoursMinutes", minutes / 60, minutes % 60);
-        return Loc.T("Duration.Minutes", minutes);
+            return text("Duration.HoursMinutes", new object[] { minutes / 60, minutes % 60 });
+        return text("Duration.Minutes", new object[] { minutes });
     }
 }
