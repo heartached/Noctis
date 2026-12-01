@@ -9594,6 +9594,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Settings.MusicVideoBrowserSignIn" xml:space="preserve"><value>使用我浏览器的 YouTube 登录</value><comment>Settings ▸ Lyrics ▸ Music videos toggle</comment></data>
   <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>解决 YouTube 的“确认你不是机器人”检查。浏览器的 YouTube Cookie 只用于 YouTube。在 Windows 上 Firefox 最可靠：Chrome、Edge、Brave 等 Chromium 浏览器必须完全关闭，而且 Chrome 的登录信息常常完全无法读取。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>浏览器</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
+  <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>现在只播放已保存的视频。保存此视频即可观看。</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
   <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>保存此视频</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
   <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>将此视频保存在电脑上，并从电脑播放，与歌曲同步，无需串流。</value><comment>Tooltip of Save this video</comment></data>
   <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>移除已保存的视频</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
