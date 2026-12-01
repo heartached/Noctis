@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -252,8 +251,8 @@ public class MetadataSearchBenchTests
         _out.WriteLine(report.ToString());
         if (Environment.GetEnvironmentVariable("NOCTIS_MSBENCH_OUT") is { Length: > 0 } outFile)
             File.WriteAllText(outFile, report.ToString(), new UTF8Encoding(false));
-        if (Environment.GetEnvironmentVariable("NOCTIS_MSBENCH_USED") is { Length: > 0 } usedFile)
-            File.WriteAllLines(usedFile, handler.Used.Order());
+        // NOCTIS_MSBENCH_PRUNE=1 (with RECORD): keep only the recordings this run used.
+        handler.SaveRecordings(Environment.GetEnvironmentVariable("NOCTIS_MSBENCH_PRUNE") == "1" ? handler.Used : null);
 
         if (live || only is { Length: > 0 }) return;
         Assert.True(handler.Missing.Count == 0, "No recording for: " + string.Join(" ", handler.Missing.Take(5)));
@@ -336,18 +335,27 @@ public class MetadataSearchBenchTests
 
     internal enum FixtureMode { Replay, Record, Live }
 
-    /// <summary>Serves recorded responses by URL; records missing ones (trimmed of fields no
-    /// provider reads) in Record mode; passes through in Live mode. Counts requests and bytes.</summary>
+    /// <summary>
+    /// Serves recorded responses by URL from one gzip'd JSON map (Fixtures/MetadataSearchBench/
+    /// recordings.json.gz: URL → body, null for a 404). Record mode fetches what is missing
+    /// (trimmed of fields no provider reads) and <see cref="SaveRecordings"/> writes the map
+    /// back to the source tree; Live mode passes through. Counts requests and bytes.
+    /// </summary>
     internal sealed class FixtureHandler : HttpMessageHandler
     {
+        internal const string PackName = "recordings.json.gz";
+        private static readonly object s_packGate = new();
+        private static Dictionary<string, string?>? s_pack;
+
         private readonly string _writeDir;
         private readonly string _readDir;
         private readonly FixtureMode _mode;
         private readonly HttpMessageInvoker _net = new(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All });
         private int _requests;
         private long _bytes;
+        private bool _added;
         public List<string> Missing { get; } = new();
-        /// <summary>Recordings served (file names), to keep only the ones the engine asks for.</summary>
+        /// <summary>URLs served, to keep only the recordings the engine asks for.</summary>
         public HashSet<string> Used { get; } = new();
 
         public FixtureHandler(string writeDir, string readDir, FixtureMode mode)
@@ -360,11 +368,37 @@ public class MetadataSearchBenchTests
         public (int Requests, long Bytes) Counters => (_requests, Interlocked.Read(ref _bytes));
         public void ResetCounters() { _requests = 0; Interlocked.Exchange(ref _bytes, 0); }
 
-        internal static string Key(Uri u)
+        private Dictionary<string, string?> Pack()
         {
-            var hash = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(u.AbsoluteUri)))[..12].ToLowerInvariant();
-            var host = u.Host.Split('.')[^2];
-            return $"{host}_{hash}";
+            lock (s_packGate)
+            {
+                if (s_pack != null) return s_pack;
+                var path = Path.Combine(_mode == FixtureMode.Record ? _writeDir : _readDir, PackName);
+                if (!File.Exists(path)) return s_pack = new Dictionary<string, string?>();
+                using var gz = new System.IO.Compression.GZipStream(File.OpenRead(path), System.IO.Compression.CompressionMode.Decompress);
+                return s_pack = JsonSerializer.Deserialize<Dictionary<string, string?>>(gz) ?? new Dictionary<string, string?>();
+            }
+        }
+
+        /// <summary>One recorded response (null when none or a 404).</summary>
+        internal static string? Recorded(string url)
+        {
+            var replay = new FixtureHandler(Dir, Dir, FixtureMode.Replay);
+            lock (s_packGate) return replay.Pack().GetValueOrDefault(url);
+        }
+
+        /// <summary>Record mode: writes the map (old and new recordings, or only the
+        /// <paramref name="keep"/> ones) back to the source tree.</summary>
+        public void SaveRecordings(IReadOnlySet<string>? keep = null)
+        {
+            if (_mode != FixtureMode.Record || (!_added && keep == null)) return;
+            Dictionary<string, string?> map;
+            lock (s_packGate) map = Pack().Where(kv => keep == null || keep.Contains(kv.Key)).OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                .ToDictionary(kv => kv.Key, kv => kv.Value);
+            Directory.CreateDirectory(_writeDir);
+            using var file = File.Create(Path.Combine(_writeDir, PackName));
+            using var gz = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionLevel.SmallestSize);
+            JsonSerializer.Serialize(gz, map, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -382,25 +416,20 @@ public class MetadataSearchBenchTests
                 return copy;
             }
 
-            var key = Key(uri);
-            var json = Path.Combine(_readDir, key + ".json");
-            var notFound = Path.Combine(_readDir, key + ".404");
-            if (!File.Exists(json) && _readDir != _writeDir)
+            var url = uri.AbsoluteUri;
+            string? recorded;
+            bool known;
+            lock (s_packGate) known = Pack().TryGetValue(url, out recorded);
+            if (known)
             {
-                json = Path.Combine(_writeDir, key + ".json");
-                notFound = Path.Combine(_writeDir, key + ".404");
-            }
-            if (File.Exists(notFound)) { lock (Used) Used.Add(key + ".404"); return new HttpResponseMessage(HttpStatusCode.NotFound); }
-            if (File.Exists(json))
-            {
-                lock (Used) Used.Add(key + ".json");
-                var text = await File.ReadAllTextAsync(json, ct);
-                Interlocked.Add(ref _bytes, Encoding.UTF8.GetByteCount(text));
-                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(text, Encoding.UTF8, "application/json") };
+                lock (Used) Used.Add(url);
+                if (recorded == null) return new HttpResponseMessage(HttpStatusCode.NotFound);
+                Interlocked.Add(ref _bytes, Encoding.UTF8.GetByteCount(recorded));
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(recorded, Encoding.UTF8, "application/json") };
             }
             if (_mode == FixtureMode.Replay)
             {
-                lock (Missing) Missing.Add(uri.AbsoluteUri);
+                lock (Missing) Missing.Add(url);
                 return new HttpResponseMessage(HttpStatusCode.NotFound);
             }
 
@@ -415,17 +444,16 @@ public class MetadataSearchBenchTests
                     await Task.Delay(TimeSpan.FromSeconds(2), ct);
                     continue;
                 }
-                Directory.CreateDirectory(_writeDir);
-                if (resp.StatusCode == HttpStatusCode.NotFound)
+                string? body = null;
+                if (resp.StatusCode != HttpStatusCode.NotFound)
                 {
-                    await File.WriteAllTextAsync(Path.Combine(_writeDir, key + ".404"), uri.AbsoluteUri, ct);
-                    lock (_writeDir) File.AppendAllText(Path.Combine(_writeDir, "index.tsv"), $"{key}.404\t{uri.AbsoluteUri}\n");
-                    return new HttpResponseMessage(HttpStatusCode.NotFound);
+                    resp.EnsureSuccessStatusCode();
+                    body = Trim(await resp.Content.ReadAsStringAsync(ct));
                 }
-                resp.EnsureSuccessStatusCode();
-                var body = Trim(await resp.Content.ReadAsStringAsync(ct));
-                await File.WriteAllTextAsync(Path.Combine(_writeDir, key + ".json"), body, new UTF8Encoding(false), ct);
-                lock (_writeDir) File.AppendAllText(Path.Combine(_writeDir, "index.tsv"), $"{key}.json\t{uri.AbsoluteUri}\n");
+                lock (s_packGate) Pack()[url] = body;
+                lock (Used) Used.Add(url);
+                _added = true;
+                if (body == null) return new HttpResponseMessage(HttpStatusCode.NotFound);
                 Interlocked.Add(ref _bytes, Encoding.UTF8.GetByteCount(body));
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
             }

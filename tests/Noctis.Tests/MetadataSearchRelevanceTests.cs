@@ -15,9 +15,6 @@ namespace Noctis.Tests;
 /// </summary>
 public class MetadataSearchRelevanceTests
 {
-    private static string Bench(string name)
-        => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "MetadataSearchBench", name), Encoding.UTF8);
-
     private static MetadataSearchService ReplayEngine()
     {
         var dir = Path.Combine(AppContext.BaseDirectory, "Fixtures", "MetadataSearchBench");
@@ -74,7 +71,7 @@ public class MetadataSearchRelevanceTests
     public void Apple_BarcodeLookup_OfASingleWithNoSongRow_StandsForItsSong()
     {
         // Verified 11-30: lookup?upc=00602448633637 returns only the collection.
-        var json = Bench("apple_5e754781c8cf.json");
+        var json = MetadataSearchBenchTests.FixtureHandler.Recorded("https://itunes.apple.com/lookup?upc=00602448633637&entity=song&country=us");
         var c = AppleMusicProvider.ParseBarcodeLookup(json, Difficult)!;
 
         Assert.Equal("Difficult", c.Title);
