@@ -133,7 +133,7 @@ public class MetadataSearchPanelShotsTests
                 Provider = "Apple Music", ProviderId = "2", Confidence = 0.88, MatchNotes = new[] { "Duration ±2 s" },
                 Title = "MONACO", Artist = "Bad Bunny", Album = "nadie sabe lo que va a pasar mañana", Year = 2023,
                 Genre = "Latin", TrackNumber = 2, ArtworkUrl = new Uri("https://example.test/b.jpg"), ArtworkSize = 3000,
-                IsCleanEdition = true,
+                ExplicitEdition = false,
             },
             new MetadataCandidate
             {

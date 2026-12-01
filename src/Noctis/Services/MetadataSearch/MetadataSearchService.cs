@@ -119,6 +119,7 @@ public sealed class MetadataSearchService : IMetadataSearchService
             .OrderBy(c => c.MatchedAcrossScripts)
             .ToList();
         candidates = Relevance.WithoutLookAlikes(candidates, query.AlbumScope).Take(MaxCandidates).ToList();
+        if (!query.AlbumScope) candidates = ShareSongwriters(candidates, scored);
 
         return new MetadataSearchResult
         {
@@ -126,6 +127,21 @@ public sealed class MetadataSearchService : IMetadataSearchService
             Providers = requested.Select((p, i) => done[i]?.Status ?? new ProviderStatus(p.Name, ProviderOutcome.Pending, 0)).ToList(),
         };
     }
+
+    /// <summary>
+    /// Songwriters belong to the recording, not to the release it sits on: a row without them
+    /// takes them from a result with the same ISRC. Since two releases with different barcodes
+    /// no longer merge (lead review 11-30), MusicBrainz's row often stands apart from the
+    /// Apple/Deezer one of the same recording; its composers still reach that row.
+    /// </summary>
+    private static List<MetadataCandidate> ShareSongwriters(List<MetadataCandidate> rows, IReadOnlyList<MetadataCandidate> all)
+        => rows.Select(c =>
+        {
+            if (c.Composer.Length > 0 || MatchText.NormalizeCode(c.Isrc).Length == 0) return c;
+            var donor = all.FirstOrDefault(d => d.Composer.Length > 0
+                && d.Isrcs.Append(d.Isrc).Any(i => MatchText.SameIsrc(i, c.Isrc)));
+            return donor is null ? c : c with { Composer = donor.Composer };
+        }).ToList();
 
     private static int Completeness(MetadataCandidate c)
     {
