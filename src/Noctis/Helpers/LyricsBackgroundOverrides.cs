@@ -44,23 +44,42 @@ public static class LyricsBackgroundOverrides
 
     /// <summary>Song menu ▸ Lyrics Background Video ▸ In step with the song (Discord 11-29): the
     /// song's own clip follows the song like a music video, or loops. Shown only for a song with
-    /// a clip of its own; album and default videos always loop.</summary>
+    /// a clip of its own; album and default videos always loop. Flips what the menu showed.</summary>
     public static ICommand ToggleInStepForTrackCommand { get; } =
         new RelayCommand<object?>(p =>
         {
             if (p is Track t && Settings is { } settings && HasOverride(KeyForTrack(t)))
-                settings.SetLyricsBackgroundSyncMode(KeyForTrack(t), !IsInStep(t));
+                settings.SetLyricsBackgroundSyncMode(KeyForTrack(t), KnownInStep(t) != true);
         });
 
-    /// <summary>Whether the song's own clip plays in step: the user's choice for the song, else
-    /// by the clip's length (read once per copy). False without a clip of its own.</summary>
-    public static bool IsInStep(Track track)
+    /// <summary>Whether the song's own clip plays in step, from what is known without touching
+    /// the clip: the user's choice for the song, else its length if it was read before. Null when
+    /// the length is still unknown; false without a clip of its own.</summary>
+    public static bool? KnownInStep(Track track)
     {
         var settings = Settings;
         var key = KeyForTrack(track);
         if (settings?.GetLyricsBackgroundOverridePath(key) is not { } clip) return false;
-        return settings.GetLyricsBackgroundSyncMode(key)
-               ?? LyricsVideoSync.PlaysInStepByLength(LyricsVideoSync.ReadLength(clip), track.Duration);
+        if (settings.GetLyricsBackgroundSyncMode(key) is { } chosen) return chosen;
+        return LyricsVideoSync.TryGetKnownLength(clip, out var length)
+            ? LyricsVideoSync.PlaysInStepByLength(length, track.Duration)
+            : null;
+    }
+
+    /// <summary>
+    /// A menu's "In step with the song" check (12-01: opening a menu must not wait on the disk).
+    /// <paramref name="show"/> gets what is known now; when the clip's length is still unknown it
+    /// is read off the UI thread and <paramref name="show"/> runs again on the UI thread with the
+    /// answer (the caller drops it when its menu shows another song by then).
+    /// </summary>
+    public static Task ShowInStep(Track track, Action<bool> show)
+    {
+        var known = KnownInStep(track);
+        show(known == true);
+        if (known != null || Settings?.GetLyricsBackgroundOverridePath(KeyForTrack(track)) is not { } clip)
+            return Task.CompletedTask;
+        return Task.Run(() => LyricsVideoSync.ReadLength(clip)).ContinueWith(_ =>
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => show(KnownInStep(track) == true)), TaskScheduler.Default);
     }
 
     /// <summary>Settings › Lyrics › Lyrics background › Background video › Modify: the default
@@ -85,7 +104,10 @@ public static class LyricsBackgroundOverrides
         new FilePickerFileType(Noctis.Localization.Loc.T("Picker.AllFiles")) { Patterns = new[] { "*" } },
     };
 
-    private static SettingsViewModel? Settings => App.Services?.GetService<MainWindowViewModel>()?.Settings;
+    private static SettingsViewModel? Settings => SettingsForTests ?? App.Services?.GetService<MainWindowViewModel>()?.Settings;
+
+    /// <summary>Tests: the settings the menus read (no app services there).</summary>
+    internal static SettingsViewModel? SettingsForTests { get; set; }
 
     private static async Task ChooseAsync(string? key)
     {

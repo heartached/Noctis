@@ -1082,8 +1082,10 @@ public partial class LyricsView : UserControl
         // A video on screen (the background video, a music video in any placement) parks the
         // flowing layer once its picture has faded in; until then the cover keeps moving
         // (LyricsView.VideoLayers.cs).
-        var flowing = vm.Player.LyricsFlowingLightEnabled
-                      && !SyncVideoCover(vm.Player);
+        // Always synced first: with the flowing background off, a short-circuit here left the
+        // video layers at opacity 0 (never faded in).
+        var videoCovers = SyncVideoCover(vm.Player);
+        var flowing = vm.Player.LyricsFlowingLightEnabled && !videoCovers;
         var style = FlowingStyles.Normalize(vm.Player.LyricsFlowingStyle);
         var kawarp = flowing && vm.IsColorModeArtwork && FlowingStyles.IsKawarp(style);
         var plugin = flowing && vm.IsColorModeArtwork && !kawarp ? SelectedPluginLayer(vm) : null;

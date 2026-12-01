@@ -82,6 +82,8 @@ public sealed class TrackContextMenuBuilder
     public MenuItem LyricsBackgroundYouTube { get; private set; } = null!;
     /// <summary>Discord 11-29: the song's own clip plays in step with it, or loops (checked = in step).</summary>
     public MenuItem LyricsBackgroundInStep { get; private set; } = null!;
+    /// <summary>The last off-thread length read behind the In step check (tests await it).</summary>
+    internal Task InStepCheckRead { get; private set; } = Task.CompletedTask;
     public MenuItem DontScrobble { get; private set; } = null!;
     public MenuItem ShowFolder { get; private set; } = null!;
     public MenuItem OpenWith { get; private set; } = null!;
@@ -600,7 +602,15 @@ public sealed class TrackContextMenuBuilder
         LyricsBackgroundInStep.CommandParameter = track;
         LyricsBackgroundInStep.IsVisible = hasOwnVideo;
         if (LyricsBackgroundInStep.Icon is Control inStepCheck)
-            inStepCheck.IsVisible = hasOwnVideo && LyricsBackgroundOverrides.IsInStep(track);
+        {
+            inStepCheck.IsVisible = false;
+            // What is known now; an unknown clip length is read off the UI thread (12-01).
+            if (hasOwnVideo)
+                InStepCheckRead = LyricsBackgroundOverrides.ShowInStep(track, on =>
+                {
+                    if (ReferenceEquals(LyricsBackgroundInStep.CommandParameter, track)) inStepCheck.IsVisible = on;
+                });
+        }
 
         ScrobbleMenu.BindTrack(DontScrobble, track);
 

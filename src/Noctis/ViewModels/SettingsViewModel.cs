@@ -6657,6 +6657,8 @@ public partial class SettingsViewModel : ViewModelBase
                 }
             }
             File.Copy(sourcePath, target, overwrite: true);
+            // Decided when chosen: the song's first play and its menus need no read (12-01).
+            LyricsVideoSync.ReadLength(target);
         });
         _lyricsBackgroundOverrides[key] = target;
         // Another clip: in step or loop is decided by its length again.

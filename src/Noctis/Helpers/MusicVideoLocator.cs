@@ -6,8 +6,9 @@ namespace Noctis.Helpers;
 /// </summary>
 public static class MusicVideoLocator
 {
-    public static readonly string[] Extensions = { ".mp4", ".m4v", ".mov", ".mkv", ".webm" };
-    private static readonly string[] SubFolders = { "videos", "Videos", "video", "Video" };
+    // One list with the library scan, which leaves these clips out (Services.MusicVideoClips).
+    public static readonly string[] Extensions = Services.MusicVideoClips.Extensions;
+    private static readonly string[] SubFolders = Services.MusicVideoClips.SubFolders;
 
     public static string? Find(string? audioPath)
     {

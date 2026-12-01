@@ -193,6 +193,38 @@ public class MusicVideoChromeTests
         finally { win.Close(); }
     }
 
+    /// <summary>Lead, 12-01: the faded switch still took clicks; a tap or the first click on an
+    /// inactive window (no move first) switched Audio / Video on a control nobody could see.</summary>
+    [AvaloniaFact]
+    public void HiddenSwitch_TakesNoPointer_ButTabStillReachesIt()
+    {
+        var (win, view, player) = Mount();
+        try
+        {
+            var now = 0L;
+            view.ChromeNowMs = () => now;
+            Stream(player);
+            var video = view.FindControl<Border>("MusicVideoSwitch")!.GetVisualDescendants().OfType<Button>().ElementAt(1);
+            var centre = video.TranslatePoint(new Point(video.Bounds.Width / 2, video.Bounds.Height / 2), view)!.Value;
+            Assert.Same(video, Hit(view, centre));
+
+            now += 3_100;
+            view.FireChromeTimerForTests();
+            Assert.False(view.IsMusicVideoChromeShown);
+            Assert.NotSame(video, Hit(view, centre));
+            Assert.Null(Hit(view, view.FindControl<Button>("WrongMusicVideoButton")!.TranslatePoint(new Point(5, 5), view)!.Value) as Button);
+
+            video.Focus(NavigationMethod.Tab);
+            Pump();
+            Assert.True(view.IsMusicVideoChromeShown);
+            Assert.Same(video, Hit(view, centre));
+        }
+        finally { win.Close(); }
+    }
+
+    private static Button? Hit(LyricsView view, Point at) =>
+        (view.InputHitTest(at) as Visual)?.FindAncestorOfType<Button>(includeSelf: true);
+
     [AvaloniaFact]
     public void NoMusicVideo_NoTimer()
     {

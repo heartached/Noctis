@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -159,21 +160,149 @@ public class OwnLyricsVideoInStepTests : IDisposable
         Assert.False(player.IsOwnLyricsVideoPlaying);
     }
 
+    /// <summary>12-01 (lead): the first play of a song's own clip started it looping, then started
+    /// it again in step once its length was read: a visible reload. Now nothing starts while the
+    /// length is read; the clip opens once, in the right layer.</summary>
     [AvaloniaFact]
-    public async Task FirstPlay_ReadsTheLengthOffTheUiThread_AndLoopsMeanwhile()
+    public async Task FirstPlay_HoldsThePicture_WhileTheLengthIsRead_ThenOpensItOnce()
+    {
+        var player = NewPlayer();
+        var song = Song();
+        var clip = Clip("unread.mp4", null);
+        var gate = new TaskCompletionSource();
+        var reader = LyricsVideoSync.ContainerReader;
+        LyricsVideoSync.ContainerReader = p => p == clip ? Gate(gate, SongLength) : LyricsVideoSync.ReadContainer(p);
+        try
+        {
+            var paths = new List<string>();
+            player.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(PlayerViewModel.LyricsBackgroundMediaPath) && player.LyricsBackgroundMediaPath.Length > 0)
+                    paths.Add("loop");
+                if (e.PropertyName == nameof(PlayerViewModel.CurrentMusicVideoPath) && player.CurrentMusicVideoPath != null)
+                    paths.Add("in step");
+            };
+            player.SetLyricsBackgroundSources("", Own(song, clip));
+            player.CurrentTrack = song;
+            Assert.Equal(string.Empty, player.LyricsBackgroundMediaPath); // held
+            Assert.False(player.HasMusicVideo);
+
+            gate.SetResult();
+            await player.OwnLyricsVideoProbe;
+            Assert.Equal(clip, player.CurrentMusicVideoPath);
+            Assert.Equal(new[] { "in step" }, paths); // opened once, never as a loop first
+        }
+        finally { LyricsVideoSync.ContainerReader = reader; }
+    }
+
+    [AvaloniaFact]
+    public async Task SlowRead_LoopsAfterTheHoldLimit_ThenGoesInStep()
+    {
+        var player = NewPlayer();
+        var song = Song();
+        var clip = Clip("slow.mp4", null);
+        var gate = new TaskCompletionSource();
+        var reader = LyricsVideoSync.ContainerReader;
+        var limit = PlayerViewModel.OwnLyricsVideoHoldLimit;
+        LyricsVideoSync.ContainerReader = p => p == clip ? Gate(gate, SongLength) : LyricsVideoSync.ReadContainer(p);
+        PlayerViewModel.OwnLyricsVideoHoldLimit = TimeSpan.FromMilliseconds(50);
+        try
+        {
+            player.SetLyricsBackgroundSources("", Own(song, clip));
+            player.CurrentTrack = song;
+            var until = Environment.TickCount64 + 3000;
+            while (player.LyricsBackgroundMediaPath.Length == 0 && Environment.TickCount64 < until)
+            {
+                Dispatcher.UIThread.RunJobs();
+                await Task.Delay(10);
+            }
+            Assert.Equal(clip, player.LyricsBackgroundMediaPath); // a slow disk: it loops meanwhile
+
+            gate.SetResult();
+            await player.OwnLyricsVideoProbe;
+            Assert.Equal(clip, player.CurrentMusicVideoPath);
+            Assert.Equal(string.Empty, player.LyricsBackgroundMediaPath);
+        }
+        finally
+        {
+            LyricsVideoSync.ContainerReader = reader;
+            PlayerViewModel.OwnLyricsVideoHoldLimit = limit;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task UnreadableClip_LoopsOnceItsLengthIsKnownToBeMissing()
     {
         var player = NewPlayer();
         var song = Song();
         var clip = Clip("unread.gif", null); // TagLib reads no length from it: it loops
         player.SetLyricsBackgroundSources("", Own(song, clip));
         player.CurrentTrack = song;
-        Assert.Equal(clip, player.LyricsBackgroundMediaPath); // loops, as before, while the length is read
-        Assert.False(player.HasMusicVideo);
-
         await player.OwnLyricsVideoProbe;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(clip, player.LyricsBackgroundMediaPath);
         Assert.False(player.HasMusicVideo);
+    }
+
+    /// <summary>12-01 (lead): opening a song menu read the song's own clip on the UI thread to
+    /// decide the In step check, so a clip on a slow or sleeping disk froze the menu. Bind uses
+    /// what is known and reads an unknown length off the UI thread, then sets the check.</summary>
+    [AvaloniaFact]
+    public async Task SongMenu_Bind_ReadsNoClipOnTheUiThread_AndChecksWhenTheLengthArrives()
+    {
+        var song = Song();
+        var key = LyricsBackgroundOverrides.KeyForTrack(song);
+        var clip = Clip("menu.mp4", null);
+        var persistence = new PersistenceService(Path.Combine(_dir, "menu-data"));
+        await persistence.SaveSettingsAsync(new AppSettings { LyricsBackgroundMediaOverrides = new() { [key] = clip } });
+        var settings = new SettingsViewModel(persistence, new FakeLibraryService(), new NoOpPlayHistoryService());
+        await settings.LoadAsync();
+        var gate = new TaskCompletionSource();
+        var readThreads = new List<int>();
+        var reader = LyricsVideoSync.ContainerReader;
+        LyricsVideoSync.ContainerReader = p =>
+        {
+            if (p != clip) return LyricsVideoSync.ReadContainer(p);
+            lock (readThreads) readThreads.Add(Environment.CurrentManagedThreadId);
+            return Gate(gate, SongLength); // a disk that does not answer
+        };
+        LyricsBackgroundOverrides.SettingsForTests = settings;
+        try
+        {
+            var builder = new TrackContextMenuBuilder();
+            builder.Build("Remove", null, new Border(), v2: true);
+            ICommand none = new CommunityToolkit.Mvvm.Input.RelayCommand(() => { });
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            builder.Bind(song, none, none, none, none, none, none, none, none, none, none);
+            Assert.True(clock.ElapsedMilliseconds < 2000, $"Bind waited {clock.ElapsedMilliseconds} ms");
+            var check = (Control)builder.LyricsBackgroundInStep.Icon!;
+            Assert.True(builder.LyricsBackgroundInStep.IsVisible);
+            Assert.False(check.IsVisible); // not known yet
+
+            gate.SetResult();
+            await builder.InStepCheckRead;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(check.IsVisible); // the song's length: in step
+            Assert.DoesNotContain(Environment.CurrentManagedThreadId, readThreads);
+
+            // Known now: the next open reads nothing.
+            lock (readThreads) readThreads.Clear();
+            builder.Bind(song, none, none, none, none, none, none, none, none, none, none);
+            Assert.True(check.IsVisible);
+            await builder.InStepCheckRead;
+            Assert.Empty(readThreads);
+        }
+        finally
+        {
+            LyricsVideoSync.ContainerReader = reader;
+            LyricsBackgroundOverrides.SettingsForTests = null;
+        }
+    }
+
+    private static TimeSpan Gate(TaskCompletionSource gate, TimeSpan length)
+    {
+        gate.Task.Wait(TimeSpan.FromSeconds(10));
+        return length;
     }
 
     [Fact]
