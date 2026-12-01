@@ -1194,7 +1194,7 @@
                             BorderThickness="1"
                             BoxShadow="0 8 30 0 #99000000">
                         <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="{Binding SelectedCount, StringFormat='{}{0} selected'}"
+                            <TextBlock Text="{Binding SelectedCountText}"
                                        FontSize="12"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center"

@@ -190,7 +190,15 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     /// <summary>Number of Ctrl-selected rows; drives the floating selection action bar.</summary>
     [ObservableProperty] private int _selectedCount;
     public bool HasSelection => SelectedCount > 0;
-    partial void OnSelectedCountChanged(int value) => OnPropertyChanged(nameof(HasSelection));
+    partial void OnSelectedCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectedCountText));
+    }
+
+    /// <summary>The selection bar's "3 selected", in the UI language (the Add Songs footer's
+    /// words; the bar read English in every language, 12-01).</summary>
+    public string SelectedCountText => Noctis.Localization.Loc.T("AddSongs.SelectedCount", SelectedCount);
 
     /// <summary>Inline title rename state (click the title to edit).</summary>
     [ObservableProperty] private bool _isRenamingName;
@@ -394,6 +402,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     {
         if (_totalLength is { } length) TotalDuration = Localization.DurationText.HoursMinutes(length);
         OnPropertyChanged(nameof(TrackCountText));
+        OnPropertyChanged(nameof(SelectedCountText));
         OnPropertyChanged(nameof(CreatedDateDisplay));
         OnPropertyChanged(nameof(ModifiedDateDisplay));
         OnPropertyChanged(nameof(CreatedDateValue));
