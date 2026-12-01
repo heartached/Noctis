@@ -68,7 +68,7 @@ or `noctis-server-linux-arm64.tar.gz` from the
 ```sh
 docker build -t noctis-server .
 docker run -d --name noctis -p 4747:4747 -v /path/to/music:/music:ro -v noctis-data:/data noctis-server
-docker exec -it noctis /app/noctis-server user add alice
+docker exec -it -u app noctis /app/noctis-server user add alice
 ```
 
 Options and client notes are in [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md).

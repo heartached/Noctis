@@ -19,8 +19,13 @@ docker run -d --name noctis -p 4747:4747 \
   -v /path/to/music:/music:ro \
   -v noctis-data:/data \
   noctis-server
-docker exec -it noctis /app/noctis-server user add alice
+docker exec -it -u app noctis /app/noctis-server user add alice
 ```
+
+The server runs as the image's unprivileged `app` user, never as root. A data volume
+written by an earlier image (which ran as root) is handed to `app` at the first start, so
+it keeps working; run `docker exec` with `-u app`, as above, so the files it writes stay
+that user's.
 
 The container listens on plain HTTP (`NOCTIS_TLS=0`): put a TLS-terminating reverse
 proxy in front of it for anything beyond your LAN. Set `NOCTIS_TLS=1` to let it use
