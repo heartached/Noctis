@@ -1287,6 +1287,7 @@
                                                     Opacity="{Binding LineOpacity}"
                                                     IsVisible="{Binding IsIntroPlaceholder}"
                                                     Classes.active="{Binding IsActive}"
+                                                    Classes.playing="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).Player.IsPlaying}"
                                                     RenderTransformOrigin="0%,50%">
                                             <StackPanel.RenderTransform>
                                                 <ScaleTransform/>
@@ -1297,7 +1298,10 @@
                                                 </Transitions>
                                             </StackPanel.Transitions>
                                             <StackPanel.Styles>
-                                                <Style Selector="StackPanel.interlude-dots.active">
+                                                <!-- Only while the song plays (GitHub #283): stopped at 0:00 on a song
+                                                     whose words start late, or paused in a break, the breathing
+                                                     redrew the whole page every frame for nothing. -->
+                                                <Style Selector="StackPanel.interlude-dots.active.playing">
                                                     <Style.Animations>
                                                         <Animation Duration="0:0:2.1" IterationCount="INFINITE" PlaybackDirection="Alternate" Easing="SineEaseInOut">
                                                             <KeyFrame Cue="0%">
