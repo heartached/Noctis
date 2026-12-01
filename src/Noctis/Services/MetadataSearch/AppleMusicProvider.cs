@@ -276,7 +276,7 @@ public sealed partial class AppleMusicProvider : IMetadataProvider
                 DiscNumber = Json.Int(r, "discNumber") is > 0 and var dn ? dn : null,
                 DiscCount = Json.Int(r, "discCount") is > 0 and var dc ? dc : null,
                 Explicit = Explicitness(Json.Str(r, "trackExplicitness")),
-                IsCleanEdition = Json.Str(r, "collectionExplicitness") == "cleaned",
+                ExplicitEdition = Edition(Json.Str(r, "collectionExplicitness")),
                 Duration = Json.Millis(Json.Long(r, "trackTimeMillis")),
                 ArtworkUrl = ResizeArtwork(art, 3000),
                 ArtworkThumbUrl = ResizeArtwork(art, 300),
@@ -319,7 +319,7 @@ public sealed partial class AppleMusicProvider : IMetadataProvider
             Copyright = Json.Str(r, "copyright"),
             TrackCount = Json.Int(r, "trackCount") is > 0 and var tc ? tc : null,
             Explicit = Explicitness(Json.Str(r, "collectionExplicitness")),
-            IsCleanEdition = Json.Str(r, "collectionExplicitness") == "cleaned",
+            ExplicitEdition = Edition(Json.Str(r, "collectionExplicitness")),
             ArtworkUrl = ResizeArtwork(art, 3000),
             ArtworkThumbUrl = ResizeArtwork(art, 300),
         };
@@ -392,6 +392,15 @@ public sealed partial class AppleMusicProvider : IMetadataProvider
         if (discs <= 1 && Json.Int(collection, "trackCount") is > 0 and var total) count = Math.Max(count, total);
         return count;
     }
+
+    /// <summary>Apple's collectionExplicitness: "explicit" / "cleaned" name the two editions;
+    /// "notExplicit" is an album without such a pair.</summary>
+    private static bool? Edition(string collectionExplicitness) => collectionExplicitness switch
+    {
+        "explicit" => true,
+        "cleaned" => false,
+        _ => null,
+    };
 
     private static bool? Explicitness(string value) => value switch
     {

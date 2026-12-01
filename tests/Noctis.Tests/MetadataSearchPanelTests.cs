@@ -960,12 +960,12 @@ public class MetadataSearchPanelTests
         var c = new MetadataCandidate
         {
             Provider = "Apple Music", ProviderId = "1", Title = "Difficult", Artist = "Gracie Abrams",
-            Album = "Good Riddance (Deluxe)", Year = 2023, IsCleanEdition = true,
+            Album = "Good Riddance (Deluxe)", Year = 2023, ExplicitEdition = false,
         };
         var row = new CandidateItem(c, albumScope: false);
         Assert.Equal("Gracie Abrams · Clean", row.ArtistText);
         Assert.Equal("Good Riddance (Deluxe)", row.DetailText);
-        Assert.Equal("Gracie Abrams", new CandidateItem(c with { IsCleanEdition = false }, false).ArtistText);
+        Assert.Equal("Gracie Abrams", new CandidateItem(c with { ExplicitEdition = null }, false).ArtistText);
         Assert.Contains("Good Riddance (Deluxe)", row.Tip);
         Assert.Contains("Gracie Abrams · Clean", row.Tip);
     }

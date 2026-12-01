@@ -261,7 +261,7 @@ public class MetadataSearchRelevanceTests
     {
         var a = new MetadataCandidate { Provider = "Deezer", ProviderId = "1", Title = "Difficult", Artist = "Gracie Abrams", Album = "Good Riddance (Deluxe)", Year = 2023 };
         var b = a with { ProviderId = "2" };
-        var clean = a with { Provider = "Apple Music", ProviderId = "3", IsCleanEdition = true };
+        var clean = a with { Provider = "Apple Music", ProviderId = "3", ExplicitEdition = false };
         var kept = Relevance.WithoutLookAlikes(new[] { a, b, clean }, albumScope: false).ToList();
         Assert.Equal(new[] { "1", "3" }, kept.Select(c => c.ProviderId));
     }

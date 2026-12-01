@@ -84,6 +84,10 @@ public sealed record MetadataCandidate
     public string Label { get; init; } = string.Empty;
     public string Copyright { get; init; } = string.Empty;
     public string Isrc { get; init; } = string.Empty;
+    /// <summary>Every ISRC the source lists for this recording (MusicBrainz lists several;
+    /// <see cref="Isrc"/> is the one offered). Two rows differ by ISRC only when these share
+    /// none.</summary>
+    public IReadOnlyList<string> Isrcs { get; init; } = Array.Empty<string>();
     public string Barcode { get; init; } = string.Empty;
     public bool? Explicit { get; init; }
     public int? Bpm { get; init; }
@@ -92,10 +96,13 @@ public sealed record MetadataCandidate
     /// (MusicBrainz disambiguation: "explicit", "clean", "Walmart exclusive; ultra clear vinyl").
     /// Display-only, never a tag value; the scorer puts it in <see cref="MatchNotes"/>.</summary>
     public string Edition { get; init; } = string.Empty;
-    /// <summary>The release is the store's clean (censored) edition of an explicit album
-    /// (Apple's "cleaned"). Display-only: tells it apart from the explicit edition, whose row
-    /// otherwise reads the same.</summary>
-    public bool IsCleanEdition { get; init; }
+    /// <summary>Which edition of an album that has both the release is: true the explicit
+    /// edition, false the clean (edited) one, null unknown or an album without such a pair.
+    /// Apple's collectionExplicitness, Deezer's explicit content codes, MusicBrainz's
+    /// "explicit"/"clean" disambiguation. Two rows of different editions never merge.</summary>
+    public bool? ExplicitEdition { get; init; }
+    /// <summary>The clean edition (display: tells it apart from the explicit one).</summary>
+    public bool IsCleanEdition => ExplicitEdition == false;
     /// <summary>Listed although its title or artist is in another script than the searched
     /// one (not comparable as text), on the file's length: capped low, ranked last.</summary>
     public bool MatchedAcrossScripts { get; init; }

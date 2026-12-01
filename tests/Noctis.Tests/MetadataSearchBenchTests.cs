@@ -506,7 +506,7 @@ public class MetadataSearchBenchTests
             "previewUrl", "artworkUrl30", "artworkUrl60", "collectionCensoredName", "trackCensoredName", "artistViewUrl",
             "collectionPrice", "trackPrice", "currency", "country", "isStreamable", "collectionHdPrice", "trackRentalPrice",
             "trackHdPrice", "trackHdRentalPrice", "contentAdvisoryRating",
-            "available_countries", "preview", "md5_image", "readable", "rank", "explicit_content_lyrics", "explicit_content_cover",
+            "available_countries", "preview", "md5_image", "readable", "rank",
             "picture", "picture_small", "picture_medium", "picture_big", "picture_xl", "cover", "cover_small", "tracklist",
             "contributors", "gain", "share", "fans", "md5_origin", "media_version", "track_token",
             "tags", "aliases", "text-representation", "release-events", "iso-3166-1-codes", "packaging-id", "sort-name",

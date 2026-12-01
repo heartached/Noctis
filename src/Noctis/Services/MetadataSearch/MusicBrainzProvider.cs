@@ -153,6 +153,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
             Title = Json.Str(pick.Track, "title"),
             Artist = credit.Length > 0 ? credit : Credit(recording),
             Isrc = isrcs.FirstOrDefault(i => MatchText.SameIsrc(i, q.Isrc)) ?? isrcs.FirstOrDefault() ?? string.Empty,
+            Isrcs = isrcs,
             Duration = Json.Millis(Json.Long(pick.Track, "length")) ?? Json.Millis(Json.Long(recording, "length")),
         };
         return ApplyRelease(c, releaseJson);
@@ -262,6 +263,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                 Title = title,
                 Artist = Credit(rec),
                 Isrc = isrc,
+                Isrcs = isrcs,
                 Duration = Json.Millis(Json.Long(rec, "length")),
                 ReleaseDate = date,
                 Year = year,
@@ -288,6 +290,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                     DiscNumber = Json.Int(medium, "position") is > 0 and var dn ? dn : null,
                     TrackCount = Json.Int(medium, "track-count") is > 0 and var tc ? tc : null,
                     Edition = Json.Str(release, "disambiguation"),
+                    ExplicitEdition = EditionOf(Json.Str(release, "disambiguation")),
                 };
             }
             list.Add((c, releaseId));
@@ -358,6 +361,17 @@ public sealed class MusicBrainzProvider : IMetadataProvider
         return best;
     }
 
+    /// <summary>The edition a MusicBrainz release's disambiguation names: "explicit" →
+    /// explicit, "clean" / "edited" → clean, anything else unknown.</summary>
+    internal static bool? EditionOf(string? disambiguation)
+    {
+        var words = (disambiguation ?? string.Empty).ToLowerInvariant()
+            .Split(new[] { ' ', ',', ';', '(', ')', '/', '-' }, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Contains("explicit")) return true;
+        if (words.Contains("clean") || words.Contains("edited") || words.Contains("censored")) return false;
+        return null;
+    }
+
     private static int? ParseTrackNumber(JsonElement track)
     {
         // "number" is the printed label ("A1" on vinyl); "position" is the ordinal on the medium.
@@ -398,6 +412,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
             ArtworkUrl = full.ArtworkUrl,
             ArtworkThumbUrl = full.ArtworkThumbUrl,
             Edition = full.Edition,
+            ExplicitEdition = full.ExplicitEdition,
         };
     }
 
@@ -432,10 +447,11 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                     people[at] = (key, name);
             }
         }
-        var isrc = c.Isrc.Length > 0 ? c.Isrc
-            : Json.Arr(rec, "isrcs").Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : "").FirstOrDefault(s => s.Length > 0) ?? "";
+        var all = Json.Arr(rec, "isrcs").Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : "").Where(s => s.Length > 0).ToList();
+        var isrc = c.Isrc.Length > 0 ? c.Isrc : all.FirstOrDefault() ?? "";
         return c with
         {
+            Isrcs = c.Isrcs.Concat(all).Distinct().ToList(),
             Composer = people.Count > 0 ? string.Join(ArtistCredit.JoinText, people.Select(p => p.Name)) : c.Composer,
             Isrc = isrc,
             Genre = c.Genre.Length > 0 ? c.Genre : TopGenre(rec),
@@ -491,6 +507,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                 // Number of media = discs. (The search's "disc-count" is the number of disc IDs.)
                 DiscCount = media.Count > 0 ? media.Count : null,
                 Edition = Json.Str(r, "disambiguation"),
+                ExplicitEdition = EditionOf(Json.Str(r, "disambiguation")),
                 ArtworkUrl = groupId.Length > 0 ? Json.Url($"{Caa}/release-group/{groupId}/front-1200") : null,
                 ArtworkThumbUrl = groupId.Length > 0 ? Json.Url($"{Caa}/release-group/{groupId}/front-250") : null,
             }, Json.Str(r, "status")));
@@ -573,6 +590,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
             ArtworkThumbUrl = hasFront ? Json.Url($"{Caa}/release/{id}/front-250")
                 : groupArt ? Json.Url($"{Caa}/release-group/{groupId}/front-250") : null,
             Edition = Json.Str(r, "disambiguation"),
+            ExplicitEdition = EditionOf(Json.Str(r, "disambiguation")),
             Tracks = tracks,
         };
     }

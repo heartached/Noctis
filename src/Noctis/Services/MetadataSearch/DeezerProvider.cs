@@ -302,6 +302,7 @@ public sealed class DeezerProvider : IMetadataProvider
             DiscNumber = Json.Int(t, "disk_number") is > 0 and var dn ? dn : null,
             Isrc = Json.Str(t, "isrc"),
             Explicit = Json.Bool(t, "explicit_lyrics"),
+            ExplicitEdition = EditionOf(t),
             Bpm = bpm is > 0 ? (int)Math.Round(bpm.Value) : null,
             Duration = Json.Seconds(Json.Int(t, "duration")),
         };
@@ -327,6 +328,8 @@ public sealed class DeezerProvider : IMetadataProvider
             TrackCount = Json.Int(a, "nb_tracks") is > 0 and var n ? n : null,
             ReleaseDate = date,
             Year = year,
+            // The album's own code is the edition; the track's stands in when it says nothing.
+            ExplicitEdition = EditionOf(a) ?? track.ExplicitEdition,
         };
         return result.ArtworkUrl is null ? WithCover(result, a) : result;
     }
@@ -353,6 +356,7 @@ public sealed class DeezerProvider : IMetadataProvider
                 AlbumArtist = artist,
                 TrackCount = Json.Int(a, "nb_tracks") is > 0 and var n ? n : null,
                 Explicit = Json.Bool(a, "explicit_lyrics"),
+                ExplicitEdition = EditionOf(a),
             }, a));
         }
         return list;
@@ -398,6 +402,7 @@ public sealed class DeezerProvider : IMetadataProvider
             Label = Json.Str(a, "label"),
             Barcode = Json.Str(a, "upc"),
             Explicit = Json.Bool(a, "explicit_lyrics"),
+            ExplicitEdition = EditionOf(a),
             TrackCount = Json.Int(a, "nb_tracks") is > 0 and var nb ? nb : tracks.Count > 0 ? tracks.Count : null,
             DiscCount = tracks.Count > 0 ? discs : null,
             Duration = Json.Seconds(Json.Int(a, "duration")),
@@ -415,6 +420,24 @@ public sealed class DeezerProvider : IMetadataProvider
         Isrc = Json.Str(t, "isrc"),
         Explicit = Json.Bool(t, "explicit_lyrics"),
     };
+
+    /// <summary>
+    /// Which edition a Deezer track or album object belongs to. Deezer's explicit content
+    /// codes: 0 not explicit, 1 explicit, 2 unknown, 3 edited (the clean version), 4 partly
+    /// explicit, 6 no advice. Probed 11-30 on three songs Apple sells in both editions: the
+    /// explicit and clean "Good Riddance (Deluxe)" albums carry explicit_content_lyrics 4 / 3,
+    /// their clean-lyric "Difficult" tracks lyrics 0 with explicit_content_cover 1 / 3; the
+    /// "DAMN." tracks HUMBLE. 1 / 3; the "Come Home The Kids Miss You" albums 4 / 3 with
+    /// tracks 0 and cover 2 (unknown). So: lyrics 1 or 4 explicit, 3 clean, else the cover
+    /// code 1 or 3, else unknown.
+    /// </summary>
+    internal static bool? EditionOf(JsonElement el)
+    {
+        var lyrics = Json.Int(el, "explicit_content_lyrics");
+        if (lyrics is 1 or 4) return true;
+        if (lyrics == 3) return false;
+        return Json.Int(el, "explicit_content_cover") switch { 1 => true, 3 => false, _ => null };
+    }
 
     private static string FirstGenre(JsonElement album)
         => Json.Arr(Json.Obj(album, "genres"), "data").Select(g => Json.Str(g, "name")).FirstOrDefault(s => s.Length > 0) ?? string.Empty;
