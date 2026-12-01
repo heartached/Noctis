@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.Input;
@@ -40,6 +41,42 @@ public static class LyricsBackgroundOverrides
 
     /// <summary>True when the key has its own clip on disk (drives the "Use default video" item).</summary>
     public static bool HasOverride(string key) => Settings?.HasLyricsBackgroundOverride(key) == true;
+
+    /// <summary>Song menu ▸ Lyrics Background Video ▸ In step with the song (Discord 11-29): the
+    /// song's own clip follows the song like a music video, or loops. Shown only for a song with
+    /// a clip of its own; album and default videos always loop.</summary>
+    public static ICommand ToggleInStepForTrackCommand { get; } =
+        new RelayCommand<object?>(p =>
+        {
+            if (p is Track t && Settings is { } settings && HasOverride(KeyForTrack(t)))
+                settings.SetLyricsBackgroundSyncMode(KeyForTrack(t), !IsInStep(t));
+        });
+
+    /// <summary>Whether the song's own clip plays in step: the user's choice for the song, else
+    /// by the clip's length (read once per copy). False without a clip of its own.</summary>
+    public static bool IsInStep(Track track)
+    {
+        var settings = Settings;
+        var key = KeyForTrack(track);
+        if (settings?.GetLyricsBackgroundOverridePath(key) is not { } clip) return false;
+        return settings.GetLyricsBackgroundSyncMode(key)
+               ?? LyricsVideoSync.PlaysInStepByLength(LyricsVideoSync.ReadLength(clip), track.Duration);
+    }
+
+    /// <summary>Settings › Lyrics › Lyrics background › Background video › Modify: the default
+    /// clip and the songs and albums with their own, owned by <paramref name="owner"/>.</summary>
+    public static async Task OpenPickerAsync(Window owner)
+    {
+        if (Settings is not { } settings || App.Services?.GetService<Services.ILibraryService>() is not { } library) return;
+        var ytDlp = App.Services.GetService<Services.YouTube.YtDlpTool>();
+        var ffmpeg = App.Services.GetService<Services.IAudioConverterService>();
+        var dialog = new Views.LyricsBackgroundPickerDialog
+        {
+            DataContext = new LyricsBackgroundPickerViewModel(settings, library, ytDlp, () => ffmpeg?.GetFfmpegPath()),
+        };
+        DialogHelper.SizeToOwner(dialog, owner);
+        await dialog.ShowDialog(owner);
+    }
 
     /// <summary>The picker filter shared with the Settings "Choose" button.</summary>
     public static FilePickerFileType[] MediaFilter => new[]

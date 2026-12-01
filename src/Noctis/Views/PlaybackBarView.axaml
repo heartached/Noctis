@@ -1580,9 +1580,23 @@
                                     <MenuItem.Icon>
                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineVideo}"/>
                                     </MenuItem.Icon>
+                                    <!-- The song's own video: the same set, order and wording as the song
+                                         menus (TrackContextMenuBuilder), Discord 11-29. -->
                                     <MenuItem Header="{loc:T Menu.ChooseSongVideo}"
                                               Command="{x:Static helpers:LyricsBackgroundOverrides.ChooseForTrackCommand}"
                                               CommandParameter="{Binding CurrentTrack}" />
+                                    <MenuItem Header="{loc:T Menu.MusicVideoFromYouTube}"
+                                              Command="{Binding PickMusicVideoCommand}"
+                                              IsVisible="{Binding CanPickMusicVideo}" />
+                                    <MenuItem x:Name="LyricsBackgroundInStepMenuItem"
+                                              Header="{loc:T LyricsVideo.InStep}"
+                                              ToolTip.Tip="{loc:T LyricsVideo.InStepTip}"
+                                              Command="{x:Static helpers:LyricsBackgroundOverrides.ToggleInStepForTrackCommand}"
+                                              CommandParameter="{Binding CurrentTrack}">
+                                        <MenuItem.Icon>
+                                            <controls:LineIcon x:Name="LyricsBackgroundInStepCheck" Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}"/>
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem x:Name="LyricsBackgroundClearMenuItem"
                                               Header="{loc:T AlbumDetail.UseDefaultVideo}"
                                               Command="{x:Static helpers:LyricsBackgroundOverrides.ClearForTrackCommand}"
@@ -1726,6 +1740,16 @@
                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePalette}"/>
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <!-- Discord 11-29: every background option (colour, flowing style, video,
+                                     music videos) is in Settings › Lyrics › Lyrics background; one step there. -->
+                                <MenuItem x:Name="LyricsBackgroundSettingsMenuItem"
+                                          Header="{loc:T PlaybackBar.LyricsBackgroundSettings}"
+                                          Command="{Binding OpenLyricsBackgroundSettingsCommand}"
+                                          IsVisible="{Binding IsLyricsPageActive}">
+                                    <MenuItem.Icon>
+                                        <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEqualizer}"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="{loc:T PlaybackBar.MusicVideo}"
                                           Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.ToggleMusicVideosCommand}"
                                           ToolTip.Tip="{loc:T Settings.MusicVideosHint}"
@@ -1750,21 +1774,6 @@
                                           IsVisible="{Binding HasMusicVideo}">
                                     <MenuItem.Icon>
                                         <controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsWatchingMusicVideo}"/>
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                                <!-- Discord 11-25: the song's music video from YouTube (paste a link to
-                                     stream or download, pick from a search, or no video). -->
-                                <MenuItem x:Name="MusicVideoFromYouTubeMenuItem"
-                                          Header="{loc:T PlaybackBar.MusicVideoFromYouTube}"
-                                          Command="{Binding PickMusicVideoCommand}">
-                                    <MenuItem.IsVisible>
-                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                            <Binding Path="IsLyricsPageActive"/>
-                                            <Binding Path="CanPickMusicVideo"/>
-                                        </MultiBinding>
-                                    </MenuItem.IsVisible>
-                                    <MenuItem.Icon>
-                                        <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineVideo}"/>
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <Separator />

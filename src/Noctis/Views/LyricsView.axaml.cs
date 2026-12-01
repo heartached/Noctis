@@ -103,6 +103,8 @@ public partial class LyricsView : UserControl
         _backdropBleed = new BackdropBleed(MainLayoutGrid,
             LyricsBackdropFill, LyricsBlurBackdrop, LyricsMediaBackdrop, MusicVideoBackdropLayer,
             KawarpLayer, PluginLayerHost);
+        HookVideoLayers();
+        HookMusicVideoChrome();
         AttachedToVisualTree += (_, _) => HookPluginLayers();
         // Plugin API 1.8: a lyrics renderer chosen in Settings draws these lines (none: untouched).
         Controls.PluginLyricLines.Attach(LyricsItemsControl, Noctis.Plugins.LyricsSurface.Page, () => DataContext as LyricsViewModel);
@@ -158,6 +160,7 @@ public partial class LyricsView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _pageAttached = true;
         // Reset scroll guard so re-entering the page always scrolls to the active line
         _scroll.LastScrolledIndex = -1;
 
@@ -181,6 +184,7 @@ public partial class LyricsView : UserControl
             _hostWindow = window;
             _hostWindow.PropertyChanged += OnHostWindowPropertyChanged;
             _hostWindow.Activated += OnHostWindowActivated;
+            _hostWindow.Deactivated += OnChromeWindowDeactivated;
         }
 
         if (DataContext is LyricsViewModel vm)
@@ -207,6 +211,7 @@ public partial class LyricsView : UserControl
             // Start the artwork flow if the artwork background mode is active.
             UpdateFlowAnimationState(vm);
             ApplyBackdropBleed(vm);
+            SyncMusicVideoChrome();
         }
         _backdropBleed.Attach();
     }
@@ -242,6 +247,7 @@ public partial class LyricsView : UserControl
         {
             _hostWindow.PropertyChanged -= OnHostWindowPropertyChanged;
             _hostWindow.Activated -= OnHostWindowActivated;
+            _hostWindow.Deactivated -= OnChromeWindowDeactivated;
             _hostWindow = null;
         }
 
@@ -254,7 +260,11 @@ public partial class LyricsView : UserControl
             _countedVm = null;
         }
 
-        // The artwork flow only makes sense while this page can be seen.
+        // The artwork flow only makes sense while this page can be seen. The video layers
+        // tear down with the page: none of them may wake the flow while it is away.
+        _pageAttached = false;
+        ResetVideoCover();
+        ResetMusicVideoChrome();
         _flow.Enabled = false;
         _backdropBleed.Detach();
 
@@ -992,11 +1002,11 @@ public partial class LyricsView : UserControl
 
     private void UpdateFlowAnimationState(LyricsViewModel vm)
     {
-        // A music video behind the lyrics or full size covers the artwork stack the same way.
+        // A video on screen (the background video, a music video in any placement) parks the
+        // flowing layer once its picture has faded in; until then the cover keeps moving
+        // (LyricsView.VideoLayers.cs).
         var flowing = vm.Player.LyricsFlowingLightEnabled
-                      && string.IsNullOrEmpty(vm.Player.LyricsBackgroundMediaPath)
-                      && !vm.Player.ShowsMusicVideoBackdrop
-                      && !vm.Player.ShowsMusicVideoFullSize;
+                      && !SyncVideoCover(vm.Player);
         var style = FlowingStyles.Normalize(vm.Player.LyricsFlowingStyle);
         var kawarp = flowing && vm.IsColorModeArtwork && FlowingStyles.IsKawarp(style);
         var plugin = flowing && vm.IsColorModeArtwork && !kawarp ? SelectedPluginLayer(vm) : null;
@@ -1022,11 +1032,14 @@ public partial class LyricsView : UserControl
 
     private void OnPlayerPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(PlayerViewModel.HasMusicVideo))
+            SyncMusicVideoChrome();
         if (e.PropertyName is nameof(PlayerViewModel.LyricsFlowingLightEnabled)
                 or nameof(PlayerViewModel.LyricsFlowingStyle)
                 or nameof(PlayerViewModel.LyricsDriftMovement)
-                or nameof(PlayerViewModel.LyricsBackgroundMediaPath)
+                or nameof(PlayerViewModel.ShowsLyricsBackgroundMedia)
                 or nameof(PlayerViewModel.ShowsMusicVideoBackdrop)
+                or nameof(PlayerViewModel.ShowsMusicVideoInCover)
                 or nameof(PlayerViewModel.ShowsMusicVideoFullSize) &&
             DataContext is LyricsViewModel vm)
             UpdateFlowAnimationState(vm);

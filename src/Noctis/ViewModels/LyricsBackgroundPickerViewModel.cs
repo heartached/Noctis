@@ -35,10 +35,40 @@ public partial class LyricsBackgroundPickItem : ObservableObject
     /// album's (PlayerViewModel.ResolveLyricsBackgroundFor: song, then album, then default).</summary>
     public string? AlbumKey { get; init; }
 
+    /// <summary>Song rows: the song's length, against which its own clip's length decides
+    /// whether it plays in step (Helpers.LyricsVideoSync).</summary>
+    public TimeSpan SongLength { get; init; }
+
     /// <summary>File name of the item's own clip, or empty when it has none.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasOwnVideo), nameof(UsesAlbumVideo), nameof(StatusText), nameof(ChooseLabel))]
+    [NotifyPropertyChangedFor(nameof(HasOwnVideo), nameof(UsesAlbumVideo), nameof(StatusText), nameof(ChooseLabel), nameof(CanPlayInStep))]
     private string _videoName = string.Empty;
+
+    /// <summary>Song rows with a clip of their own (Discord 11-29): the clip plays in step with
+    /// the song (its music video) or loops. Album clips always loop, so their rows have no switch.</summary>
+    public bool CanPlayInStep => !IsAlbum && HasOwnVideo;
+
+    /// <summary>The song's own clip plays in step. Set by the picker from the stored choice or
+    /// the clip's length; a user's change goes to <see cref="InStepChanged"/>.</summary>
+    [ObservableProperty] private bool _inStep;
+
+    /// <summary>The user switched <see cref="InStep"/> (not the picker filling it in).</summary>
+    public Action<LyricsBackgroundPickItem, bool>? InStepChanged { get; init; }
+
+    private bool _settingInStep;
+
+    /// <summary>Shows the stored or decided state without reporting it as a user's change.</summary>
+    public void ShowInStep(bool value)
+    {
+        _settingInStep = true;
+        try { InStep = value; }
+        finally { _settingInStep = false; }
+    }
+
+    partial void OnInStepChanged(bool value)
+    {
+        if (!_settingInStep) InStepChanged?.Invoke(this, value);
+    }
 
     /// <summary>Song rows: the album has a clip of its own.</summary>
     [ObservableProperty]
@@ -299,6 +329,7 @@ public partial class LyricsBackgroundPickerViewModel : ObservableObject
         {
             Key = LyricsBackgroundOverrides.KeyForAlbum(album),
             IsAlbum = true,
+            InStepChanged = OnRowInStepChanged,
             Title = album.Name,
             Subtitle = Loc.T("LyricsVideo.AlbumBy", album.Artist),
             ArtworkPath = album.ArtworkPath,
@@ -313,6 +344,8 @@ public partial class LyricsBackgroundPickerViewModel : ObservableObject
         {
             Key = LyricsBackgroundOverrides.KeyForTrack(track),
             IsAlbum = false,
+            SongLength = track.Duration,
+            InStepChanged = OnRowInStepChanged,
             Title = track.TitleDisplay,
             Subtitle = string.IsNullOrEmpty(track.Album) ? track.ArtistDisplay : $"{track.ArtistDisplay} · {track.Album}",
             ArtworkPath = track.AlbumArtworkPath,
@@ -336,6 +369,47 @@ public partial class LyricsBackgroundPickerViewModel : ObservableObject
         row.AlbumHasVideo = row.AlbumKey is { } album && _settings.HasLyricsBackgroundOverride(album);
         row.IsDownloading = IsDownloading && !_downloadForDefault
                             && string.Equals(row.Key, _downloadKey, StringComparison.OrdinalIgnoreCase);
+        ApplyInStep(row);
+    }
+
+    /// <summary>The row's in step / loop state: the stored choice, else by the clip's length
+    /// (read off the UI thread the first time; the row loops meanwhile, as the player does).</summary>
+    private void ApplyInStep(LyricsBackgroundPickItem row)
+    {
+        if (!row.CanPlayInStep || _settings.GetLyricsBackgroundOverridePath(row.Key) is not { } clip)
+        {
+            row.ShowInStep(false);
+            return;
+        }
+        if (_settings.GetLyricsBackgroundSyncMode(row.Key) is { } chosen)
+        {
+            row.ShowInStep(chosen);
+            return;
+        }
+        if (LyricsVideoSync.TryGetKnownLength(clip, out var known))
+        {
+            row.ShowInStep(LyricsVideoSync.PlaysInStepByLength(known, row.SongLength));
+            return;
+        }
+        row.ShowInStep(false);
+        InStepReads = ReadInStepAsync(row, clip);
+    }
+
+    /// <summary>The last clip length read for a row (tests await it).</summary>
+    internal Task InStepReads { get; private set; } = Task.CompletedTask;
+
+    private async Task ReadInStepAsync(LyricsBackgroundPickItem row, string clip)
+    {
+        var length = await Task.Run(() => LyricsVideoSync.ReadLength(clip));
+        // The row may have been given another clip or a choice meanwhile.
+        if (_settings.GetLyricsBackgroundOverridePath(row.Key) != clip || _settings.GetLyricsBackgroundSyncMode(row.Key) != null) return;
+        row.ShowInStep(LyricsVideoSync.PlaysInStepByLength(length, row.SongLength));
+    }
+
+    /// <summary>The user switched a song row between in step and loop: stored for that song.</summary>
+    private void OnRowInStepChanged(LyricsBackgroundPickItem row, bool inStep)
+    {
+        if (row.CanPlayInStep) _settings.SetLyricsBackgroundSyncMode(row.Key, inStep);
     }
 
     /// <summary>After a clip changed: the overrides list (no search) gains or loses the row;
