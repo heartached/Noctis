@@ -222,6 +222,46 @@ public class MusicVideoChromeTests
         finally { win.Close(); }
     }
 
+    /// <summary>12-01 b: a mouse click on Audio or Video leaves that segment focused, and the
+    /// focus held the switch on screen for good (no fade on rest, none on leaving the page), so
+    /// after the first switch to Video it never hid again. Only keyboard focus holds it.</summary>
+    [AvaloniaTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ClickedSegment_DoesNotHoldTheSwitch_OnceThePointerRests(int segment)
+    {
+        var (win, view, player) = Mount();
+        try
+        {
+            var now = 0L;
+            view.ChromeNowMs = () => now;
+            Stream(player);
+            var button = view.FindControl<Border>("MusicVideoSwitch")!.GetVisualDescendants().OfType<Button>().ElementAt(segment);
+            var centre = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), win)!.Value;
+            win.MouseMove(centre);
+            win.MouseDown(centre, MouseButton.Left);
+            win.MouseUp(centre, MouseButton.Left);
+            Pump();
+            Assert.Equal(segment == 1, player.IsWatchingMusicVideo);
+            Assert.True(view.FindControl<Grid>("MusicVideoChrome")!.IsKeyboardFocusWithin); // the click focused it
+
+            // The pointer goes to the middle of the page and rests there.
+            win.MouseMove(new Point(700, 500));
+            Pump();
+            now += 3_100;
+            view.FireChromeTimerForTests();
+            Assert.False(view.IsMusicVideoChromeShown);
+
+            // And leaving the page hides it at once, as without the click.
+            win.MouseMove(new Point(700, 500));
+            Pump();
+            Assert.True(view.IsMusicVideoChromeShown);
+            view.PointerLeftForTests();
+            Assert.False(view.IsMusicVideoChromeShown);
+        }
+        finally { win.Close(); }
+    }
+
     private static Button? Hit(LyricsView view, Point at) =>
         (view.InputHitTest(at) as Visual)?.FindAncestorOfType<Button>(includeSelf: true);
 

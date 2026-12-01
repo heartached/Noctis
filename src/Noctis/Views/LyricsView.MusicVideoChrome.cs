@@ -18,8 +18,10 @@ namespace Noctis.Views;
 /// the one mechanism: <see cref="IdleChrome"/> state, one one-shot timer that runs only while
 /// the switch shows, pointer events. Shown on pointer movement over the page and when the switch
 /// appears or takes keyboard focus; faded out 3 s after the pointer rests, at once when it leaves
-/// the page or the window goes inactive; kept while hovered or focused. Faded, not removed: Tab
-/// still reaches it and focusing it brings it back.
+/// the page or the window goes inactive; kept while hovered or focused from the keyboard. Faded,
+/// not removed: Tab still reaches it and focusing it brings it back. A mouse click leaves the
+/// clicked segment focused too, and that focus held the switch on screen for good (12-01 b): only
+/// focus that came from Tab or the arrow keys holds it.
 /// </summary>
 public partial class LyricsView
 {
@@ -41,8 +43,20 @@ public partial class LyricsView
     {
         AddHandler(PointerMovedEvent, OnChromePointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         PointerExited += OnChromePointerExited;
-        MusicVideoChrome.AddHandler(GotFocusEvent, (_, _) => WakeChrome(), RoutingStrategies.Bubble, handledEventsToo: true);
+        MusicVideoChrome.AddHandler(GotFocusEvent, OnChromeGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
     }
+
+    /// <summary>The last focus inside the switch came from the keyboard (Tab, arrows).</summary>
+    private bool _chromeFocusFromKeyboard;
+
+    private void OnChromeGotFocus(object? sender, FocusChangedEventArgs e)
+    {
+        _chromeFocusFromKeyboard = e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional;
+        WakeChrome();
+    }
+
+    /// <summary>Someone is on the switch from the keyboard: it stays.</summary>
+    private bool ChromeHasKeyboardFocus => _chromeFocusFromKeyboard && MusicVideoChrome.IsKeyboardFocusWithin;
 
     private void OnChromePointerMoved(object? sender, PointerEventArgs e)
     {
@@ -57,7 +71,7 @@ public partial class LyricsView
     private void OnChromePointerExited(object? sender, PointerEventArgs e)
     {
         if (!ChromeApplies || (IgnorePointerLeaveForDrive && sender != null)) return;
-        _chrome.PointerLeft(MusicVideoChrome.IsKeyboardFocusWithin);
+        _chrome.PointerLeft(ChromeHasKeyboardFocus);
         ApplyChrome();
     }
 
@@ -87,7 +101,7 @@ public partial class LyricsView
     {
         StopChromeTimer();
         if (!ChromeApplies) return;
-        var held = MusicVideoChrome.IsPointerOver || MusicVideoChrome.IsKeyboardFocusWithin;
+        var held = MusicVideoChrome.IsPointerOver || ChromeHasKeyboardFocus;
         if (_chrome.Tick(ChromeNowMs(), held) is { } next) StartChromeTimer(next);
         else ApplyChrome();
     }
