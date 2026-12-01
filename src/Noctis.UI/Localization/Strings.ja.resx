@@ -9423,6 +9423,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>アルバム</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>アルバムアーティスト</value><comment>Field label</comment></data>
   <data name="GroupAlbums.Hint" xml:space="preserve"><value>アルバム{0}枚、{1}曲が1つのアルバムになります。ファイルの「アルバム」と「アルバムアーティスト」タグが変更されます。元に戻すには、アルバムのメニューの「まとめを元に戻す」を使います。</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.HintDiscs" xml:space="preserve"><value>トラック番号が重なるため、各アルバムがそれぞれ別のディスク（ディスク1、ディスク2など）になり、ファイルのディスク番号も変更されます。</value><comment>Appended to the Group prompt when the albums become discs of their own (their track numbers overlap)</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>まとめる</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>同じ名前のアルバムはほかにありません。アルバムのグリッドで、まとめたいアルバムを Ctrl を押しながらクリックし、そのうちの1つを右クリックしてください。</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>Noctis 内ではまとめましたが、一部のファイル ({0}) を保存できませんでした (読み取り専用か、別のアプリで開かれています)。そのファイルが変更されると、次回のスキャンで元のアルバムに戻ります。</value><comment>{0} file count; list of file names follows</comment></data>

@@ -9420,6 +9420,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>專輯</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>專輯藝人</value><comment>Field label</comment></data>
   <data name="GroupAlbums.Hint" xml:space="preserve"><value>{0} 張專輯、{1} 首歌曲將合併為一張專輯。檔案的「專輯」和「專輯藝人」標籤會被修改。如需還原，請使用專輯選單中的「復原合併」。</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.HintDiscs" xml:space="preserve"><value>它們的曲目編號重疊，因此每張專輯會成為獨立的一張光碟（光碟 1、光碟 2 等），檔案中的光碟編號也會隨之修改。</value><comment>Appended to the Group prompt when the albums become discs of their own (their track numbers overlap)</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>合併</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>沒有其他專輯使用此名稱。請在「專輯」格狀檢視中按住 Ctrl 點選屬於同一張專輯的各項，然後以滑鼠右鍵按一下其中一個。</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>已在 Noctis 中合併，但部分檔案（{0}）無法儲存（唯讀或在其他應用程式中開啟）。如果此類檔案發生變更，下次掃描時會回到原來的專輯。</value><comment>{0} file count; list of file names follows</comment></data>

@@ -1560,10 +1560,13 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
 
         var tracks = albums.SelectMany(a => a.Tracks).ToList();
         var (name, artist) = AlbumGrouping.SuggestGroupTarget(tracks);
+        var promptHint = Loc.T("GroupAlbums.Hint", albums.Count, tracks.Count);
+        // Discord 12-01: albums that number songs alike each become a disc (AlbumGrouping.PlanDiscs).
+        if (AlbumGrouping.WouldAssignDiscs(tracks)) promptHint += " " + Loc.T("GroupAlbums.HintDiscs");
         var answer = await PromptGroupTarget(Loc.T("GroupAlbums.Title"),
             Loc.T("GroupAlbums.AlbumName"), name,
             Loc.T("GroupAlbums.AlbumArtist"), artist,
-            Loc.T("GroupAlbums.Hint", albums.Count, tracks.Count),
+            promptHint,
             Loc.T("GroupAlbums.Confirm"));
         if (answer is not { } target || !Track.IsRealAlbumName(target.First) || string.IsNullOrWhiteSpace(target.Second))
             return;

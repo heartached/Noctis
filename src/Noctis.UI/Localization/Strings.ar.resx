@@ -9423,6 +9423,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="GroupAlbums.AlbumName" xml:space="preserve"><value>الألبوم</value><comment>Field label</comment></data>
   <data name="GroupAlbums.AlbumArtist" xml:space="preserve"><value>فنان الألبوم</value><comment>Field label</comment></data>
   <data name="GroupAlbums.Hint" xml:space="preserve"><value>الألبومات: {0}، الأغاني: {1} — ستصبح ألبومًا واحدًا. يتغيّر وسما «الألبوم» و«فنان الألبوم» في الملفات. للتراجع، استخدم «التراجع عن التجميع» في قائمة الألبوم.</value><comment>{0} album count, {1} song count</comment></data>
+  <data name="GroupAlbums.HintDiscs" xml:space="preserve"><value>أرقام المقاطع متداخلة، لذا يصبح كل ألبوم قرصًا مستقلًا (القرص 1، القرص 2 وهكذا)، وتتغيّر أرقام الأقراص في الملفات أيضًا.</value><comment>Appended to the Group prompt when the albums become discs of their own (their track numbers overlap)</comment></data>
   <data name="GroupAlbums.Confirm" xml:space="preserve"><value>تجميع</value><comment>Confirm button</comment></data>
   <data name="GroupAlbums.SelectHint" xml:space="preserve"><value>لا يوجد ألبوم آخر بهذا الاسم. انقر مع Ctrl على الألبومات التي تنتمي معًا في شبكة الألبومات، ثم انقر بزر الماوس الأيمن على أحدها.</value><comment>Shown when only one album is chosen</comment></data>
   <data name="GroupAlbums.NotWritten" xml:space="preserve"><value>جُمّعت في Noctis، لكن تعذّر حفظ بعض الملفات ({0}) (للقراءة فقط أو مفتوحة في تطبيق آخر). إذا تغيّر أحد هذه الملفات، فسيعود إلى ألبومه القديم في الفحص التالي.</value><comment>{0} file count; list of file names follows</comment></data>
