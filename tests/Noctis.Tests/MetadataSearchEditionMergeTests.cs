@@ -103,6 +103,54 @@ public class MetadataSearchEditionMergeTests
         Assert.Contains(groups, g => g.Contains(appleClean) && g.Contains(mbClean) && !g.Contains(deezer));
     }
 
+    // ── Songwriters belong to the song (lead review 11-30) ──
+
+    [Fact]
+    public async Task OwnersCase_BothEditionRows_CarryTheSongsSongwriters()
+    {
+        var q = new MetadataQuery
+        {
+            Title = "Difficult", Artist = "Gracie Abrams", Album = "Good Riddance (Deluxe)", AlbumArtist = "Gracie Abrams",
+            Duration = TimeSpan.FromSeconds(257), TrackNumber = 8, TrackCount = 16, DiscNumber = 1, Year = 2023,
+        };
+        var result = await ReplayEngine().SearchAsync(q, TestContext.Current.CancellationToken);
+        var explicitRow = result.Candidates.Single(c => c.Album == "Good Riddance (Deluxe)" && c.ExplicitEdition == true);
+        var cleanRow = result.Candidates.Single(c => c.Album == "Good Riddance (Deluxe)" && c.ExplicitEdition == false);
+
+        Assert.NotEqual(string.Empty, explicitRow.Composer);
+        Assert.Equal(explicitRow.Composer, cleanRow.Composer);
+        // Only the songwriters: each row keeps its own release's barcode.
+        Assert.NotEqual(explicitRow.Barcode, cleanRow.Barcode);
+    }
+
+    private static MetadataCandidate Take(string provider, string title, int seconds, string composer = "") => new()
+    {
+        Provider = provider, ProviderId = provider + title + seconds, Title = title, Artist = "Gracie Abrams",
+        Duration = TimeSpan.FromSeconds(seconds), Composer = composer, Label = provider + " label",
+    };
+
+    [Fact]
+    public void Songwriters_ComeOnlyFromTheSameRecording()
+    {
+        var donor = Take("MusicBrainz", "Difficult", 258, "Gracie Abrams, Aaron Dessner");
+        var rows = new List<MetadataCandidate>
+        {
+            Take("Apple Music", "Difficult", 257),                 // same take, 1 s apart
+            Take("Deezer", "Difficult (Live)", 275),                // a live take, another length
+            Take("Apple Music", "Best", 257),                       // another song, same length
+            Take("Deezer", "Difficult", 262),                       // 4 s apart
+            Take("Deezer", "Difficult (feat. Aaron Dessner)", 258), // another credit: its own writers
+        };
+        var shared = MetadataSearchService.ShareSongwriters(rows, rows.Append(donor).ToList());
+
+        Assert.Equal("Gracie Abrams, Aaron Dessner", shared[0].Composer);
+        Assert.Equal("Apple Music label", shared[0].Label); // nothing else is borrowed
+        Assert.Equal(string.Empty, shared[1].Composer);
+        Assert.Equal(string.Empty, shared[2].Composer);
+        Assert.Equal(string.Empty, shared[3].Composer);
+        Assert.Equal(string.Empty, shared[4].Composer);
+    }
+
     [Theory]
     [InlineData("explicit", true)]
     [InlineData("clean", false)]

@@ -236,7 +236,7 @@ public class MetadataSearchBenchTests
             report.AppendLine($"{(ok ? "OK " : "MISS")} {c.Id,-22} rows {list.Count,2} wrong {wrong,2} | top: {Describe(top)} | filled {filled.Count}/16 (no {string.Join(",", missing)}) | {status}");
             timings.Add($"{c.Id,-22} first {first.TotalMilliseconds,6:0} ms  done {cold.TotalMilliseconds,6:0} ms  req {reqCold,2}  {bytesCold / 1024.0,6:0.0} KB  [{providerTimes}]{warmText}");
             foreach (var r in list)
-                rows.AppendLine($"{c.Id}\t{(RowRight(c, r) ? "right" : "WRONG")}\t{r.Title}\t{r.Artist}\t{r.Album}\t{r.Year}\t{r.Provider}\t{r.Confidence:0.00}\t{r.Edition}{(r.IsCleanEdition ? " clean" : "")}	{(r.MatchedAcrossScripts ? "cross" : "")}	{(q.Duration is { } qd && r.Duration is { } rd ? Math.Abs((qd - rd).TotalSeconds).ToString("0.0", CultureInfo.InvariantCulture) : "")}	{r.DiscNumber}.{r.TrackNumber}/{r.TrackCount}");
+                rows.AppendLine($"{c.Id}\t{(RowRight(c, r) ? "right" : "WRONG")}\t{r.Title}\t{r.Artist}\t{r.Album}\t{r.Year}\t{r.Provider}\t{r.Confidence:0.00}\t{r.Edition}{(r.IsCleanEdition ? " clean" : "")}	{(r.MatchedAcrossScripts ? "cross" : "")}	{(q.Duration is { } qd && r.Duration is { } rd ? Math.Abs((qd - rd).TotalSeconds).ToString("0.0", CultureInfo.InvariantCulture) : "")}	{r.DiscNumber}.{r.TrackNumber}/{r.TrackCount}	{r.Composer}");
         }
 
         report.AppendLine();

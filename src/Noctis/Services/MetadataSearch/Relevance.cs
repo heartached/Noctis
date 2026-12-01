@@ -219,6 +219,17 @@ public static partial class Relevance
 
     /// <summary>True when the searched artist (any of its names: "A, B", "A &amp; B", "A feat.
     /// B") is one of the result's credited artists, or the whole credits agree.</summary>
+    /// <summary>Everyone a result credits, folded: its artist names and the ones its title
+    /// features ("Levitating (feat. DaBaby)" by Dua Lipa → dualipa, dababy).</summary>
+    public static IReadOnlySet<string> CreditedArtists(string? artist, string? title)
+    {
+        var set = new HashSet<string>(MatchText.SplitArtists(artist), StringComparer.Ordinal);
+        if (!string.IsNullOrEmpty(title))
+            foreach (Match m in Featured().Matches(title))
+                set.UnionWith(MatchText.SplitArtists(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value));
+        return set;
+    }
+
     public static bool ArtistMatches(string? query, string? candidateArtist, string? candidateTitle)
         => ArtistScore(query, candidateArtist, candidateTitle) >= ArtistThreshold;
 

@@ -129,19 +129,33 @@ public sealed class MetadataSearchService : IMetadataSearchService
     }
 
     /// <summary>
-    /// Songwriters belong to the recording, not to the release it sits on: a row without them
-    /// takes them from a result with the same ISRC. Since two releases with different barcodes
-    /// no longer merge (lead review 11-30), MusicBrainz's row often stands apart from the
-    /// Apple/Deezer one of the same recording; its composers still reach that row.
+    /// Songwriters belong to the song, not to the release it sits on, so a row without them
+    /// takes them from another result of the same recording: one with the same ISRC, or one
+    /// whose title and artist both pass the match rule (<see cref="Relevance"/>), with the same
+    /// version markers, the same credited artists and a length within 2 s (clean and explicit, deluxe and standard of one
+    /// take). Since rows of different releases no longer merge (lead review 11-30),
+    /// MusicBrainz's row, the one source of songwriters, often stands apart. Nothing else is
+    /// taken this way: label, date, barcode and the rest belong to the release.
     /// </summary>
-    private static List<MetadataCandidate> ShareSongwriters(List<MetadataCandidate> rows, IReadOnlyList<MetadataCandidate> all)
+    internal static List<MetadataCandidate> ShareSongwriters(List<MetadataCandidate> rows, IReadOnlyList<MetadataCandidate> all)
         => rows.Select(c =>
         {
-            if (c.Composer.Length > 0 || MatchText.NormalizeCode(c.Isrc).Length == 0) return c;
-            var donor = all.FirstOrDefault(d => d.Composer.Length > 0
-                && d.Isrcs.Append(d.Isrc).Any(i => MatchText.SameIsrc(i, c.Isrc)));
+            if (c.Composer.Length > 0) return c;
+            var donor = all.FirstOrDefault(d => d.Composer.Length > 0 && SameRecording(c, d));
             return donor is null ? c : c with { Composer = donor.Composer };
         }).ToList();
+
+    private static bool SameRecording(MetadataCandidate a, MetadataCandidate b)
+    {
+        if (MatchText.NormalizeCode(a.Isrc).Length > 0 && b.Isrcs.Append(b.Isrc).Any(i => MatchText.SameIsrc(i, a.Isrc)))
+            return true;
+        if (a.Duration is not { } da || b.Duration is not { } db || Math.Abs((da - db).TotalSeconds) > 2) return false;
+        if (!Relevance.TitleMatches(a.Title, b.Title) || !Relevance.ArtistMatches(a.Artist, b.Artist, b.Title)) return false;
+        // A featured verse is another recording with its own writer (bench: "Levitating" and
+        // "Levitating (feat. DaBaby)" run within 2 s; MusicBrainz credits DaBaby on the latter).
+        if (!Relevance.CreditedArtists(a.Artist, a.Title).SetEquals(Relevance.CreditedArtists(b.Artist, b.Title))) return false;
+        return MatchText.AnalyzeTitle(a.Title).Markers.SetEquals(MatchText.AnalyzeTitle(b.Title).Markers);
+    }
 
     private static int Completeness(MetadataCandidate c)
     {
