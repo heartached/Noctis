@@ -73,4 +73,21 @@ public class PlaylistSidebarRowFollowsPageTests
         Assert.Equal(songs[1].AlbumArtworkPath, page.Art1);
         Assert.Contains(nameof(PlaylistViewModel.Art1), changed);
     }
+
+    /// <summary>12-01 live check: after a remove or a drag the header still read "Updated Nov 1"
+    /// (the save had moved ModifiedAt to today) until the page was opened again.</summary>
+    [AvaloniaTheory]
+    [InlineData("remove")]
+    [InlineData("move")]
+    public async Task RemovingOrReordering_UpdatesTheHeadersUpdatedDate(string action)
+    {
+        var (_, page, _, songs) = await Setup();
+        var changed = new List<string?>();
+        page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        if (action == "remove") await page.RemoveTrackCommand.ExecuteAsync(songs[1]);
+        else await page.MoveTrack(0, 2);
+
+        Assert.Contains(nameof(PlaylistViewModel.ModifiedDateDisplay), changed);
+    }
 }

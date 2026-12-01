@@ -888,6 +888,8 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     {
         nameof(Art1), nameof(Art2), nameof(Art3), nameof(Art4), nameof(HasCollageArt), nameof(HasSingleArt),
         nameof(ShowFallbackIcon), nameof(BackdropArtPath), nameof(CanViewCover),
+        // ModifiedAt moved to now: the header's "Updated …" (it kept the old date until reopened).
+        nameof(ModifiedDateDisplay), nameof(ModifiedDateValue),
     };
 
     /// <summary>A remove or reorder here: the sidebar row (count, length, collage of the first
