@@ -179,7 +179,14 @@ public class SettingsTabSwitchAnimationTests : IDisposable
 
         Dispatcher.UIThread.RunJobs(); // after layout: the glide is armed, no frame has moved it yet
         Assert.Equal(2, view.AudioTabPanel.Transitions?.Count);
-        Assert.True(view.AudioTabPanel.Opacity < 0.05);
+        // Armed toward the end state and not there yet. This read "Opacity < 0.05", but the
+        // transition takes its first sample inside the same RunJobs from the wall clock (a probe
+        // with RunJobs alone moved a 200 ms fade to 0.005 once, then never again), and the curve's
+        // quick start passes 0.05 within a few ms: on a loaded machine the check failed while the
+        // glide was fine (11-30: 2 failures in parallel runs; 6/6 passes alone on 20d4f0e2 and on
+        // the integration branch).
+        Assert.Equal(1, view.AudioTabPanel.GetBaseValue(Visual.OpacityProperty).Value);
+        Assert.True(view.AudioTabPanel.Opacity < 1, "the glide jumped straight to its end");
 
         Land();
         AssertClean(view, view.AudioTabPanel);
