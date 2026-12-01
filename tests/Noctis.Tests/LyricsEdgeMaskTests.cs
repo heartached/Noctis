@@ -139,4 +139,31 @@ public class LyricsEdgeMaskTests
             win.Close();
         }
     }
+
+    /// <summary>The side lyrics panel had the same 63% stop at its scroller's clip.</summary>
+    [AvaloniaFact]
+    public void LyricsPanelFade_ReachesNothing_AtBothClipEdges()
+    {
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(),
+            new TestPersistenceService(), new FakeAnimatedCoverService());
+        var vm = new LyricsViewModel(player, new AppleFlowShotsTestsStubs.Lrc(), new AppleFlowShotsTestsStubs.NetEase(),
+            new AppleFlowShotsTestsStubs.Metadata(), new TestPersistenceService(), new FakeLibraryService());
+        var panel = new LyricsPanelView { DataContext = vm };
+        var win = new Window { Width = 420, Height = 760, Content = panel };
+        try
+        {
+            win.Show();
+            Pump(100);
+            var host = panel.FindControl<Border>("PanelLyricsHost")!;
+            var mask = Assert.IsType<LinearGradientBrush>(host.OpacityMask);
+            Assert.Equal(0, AlphaAt(mask.GradientStops, 0));
+            Assert.Equal(0, AlphaAt(mask.GradientStops, 1));
+            Assert.Equal(1, AlphaAt(mask.GradientStops, 0.5));
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
 }
