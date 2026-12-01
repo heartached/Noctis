@@ -1225,8 +1225,9 @@
 
                 <!-- ───────── Right rail: Featured Artists + Suggested ───────── -->
                 <!-- Hideable (options menu, Settings): the Auto column folds and the list takes the width. -->
-                <Border Grid.Column="1"
-                        x:Name="PlaylistSideRail"
+                <!-- Folds away on a narrow page (PlaylistView.NarrowPageWidth, e.g. Interface Size 200 %). -->
+                <Panel Grid.Column="1" x:Name="RailHost">
+                <Border x:Name="PlaylistSideRail"
                         IsVisible="{Binding ShowSideRailColumn}"
                         Width="292"
                         Margin="0,12,0,0"
@@ -1446,6 +1447,7 @@
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
+                </Panel>
             </Grid>
         </Grid>
     </Panel>

@@ -66,7 +66,12 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         }
 
         DataContextChanged += OnDataContextChanged;
+        SizeChanged += (_, e) => RailHost.IsVisible = e.NewSize.Width >= NarrowPageWidth;
     }
+
+    /// <summary>Below this page width the right rail folds away and the list takes the room
+    /// (12-01: at Interface Size 200 % the 292 px rail left the titles a few letters).</summary>
+    internal const double NarrowPageWidth = 960;
 
     private void WireTrackItem(ListBoxItem item)
     {

@@ -50,4 +50,25 @@ public class PlaylistEmptyStateLayoutTests
         }
         finally { win.Close(); }
     }
+
+    /// <summary>A narrow page (Interface Size 200 % halves it) folds the rail; a wide one keeps it.</summary>
+    [AvaloniaFact]
+    public async Task NarrowPage_FoldsTheRail()
+    {
+        var (win, view, _, _) = await PlaylistScrollLayoutCycleTests.Mount(PlaylistScrollLayoutCycleTests.AlbumRunTracks(10));
+        try
+        {
+            var host = view.FindControl<Panel>("RailHost")!;
+            Assert.True(host.IsVisible); // 1600 px wide
+            win.Width = 900;
+            win.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(host.IsVisible);
+            win.Width = 1400;
+            win.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(host.IsVisible);
+        }
+        finally { win.Close(); }
+    }
 }
