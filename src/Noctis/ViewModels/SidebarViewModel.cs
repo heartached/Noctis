@@ -722,6 +722,15 @@ public partial class SidebarViewModel : ViewModelBase
         }
     }
 
+    /// <summary>The playlist page removed or reordered songs: the playlist's row (the sidebar's and
+    /// the Playlists tile's) takes its new count, length and cover collage, as an add does.</summary>
+    public void RefreshPlaylistRow(Guid playlistId)
+    {
+        var playlist = Playlists.FirstOrDefault(p => p.Id == playlistId);
+        var navItem = PlaylistItems.FirstOrDefault(n => n.PlaylistId == playlistId);
+        if (playlist != null && navItem != null) ApplyRebuilt(navItem, BuildPlaylistNavItem(playlist));
+    }
+
     private static void ApplyRebuilt(PlaylistNavItem navItem, PlaylistNavItem rebuilt)
     {
         navItem.TrackCount = rebuilt.TrackCount;

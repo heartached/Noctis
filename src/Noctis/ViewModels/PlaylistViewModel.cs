@@ -105,6 +105,28 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     [ObservableProperty] private bool _showEmptySmart;
     [ObservableProperty] private bool _showNoResults;
 
+    /// <summary>The column headers (# Title Album ...) only over rows: an empty playlist, or a
+    /// search that matched nothing, showed them over the empty-state message (12-01).</summary>
+    public bool ShowColumnHeaders => !(ShowEmptyManual || ShowEmptySmart || ShowNoResults);
+
+    /// <summary>The right rail's column: switched on (<see cref="ShowSideRail"/>) and with something
+    /// in it. An empty playlist showed a bare 292 px column with its divider (12-01).</summary>
+    public bool ShowSideRailColumn => ShowSideRail && (HasFeaturedArtists || HasSuggestions);
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        switch (e.PropertyName)
+        {
+            case nameof(ShowEmptyManual) or nameof(ShowEmptySmart) or nameof(ShowNoResults):
+                base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowColumnHeaders)));
+                break;
+            case nameof(ShowSideRail) or nameof(HasFeaturedArtists) or nameof(HasSuggestions):
+                base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowSideRailColumn)));
+                break;
+        }
+    }
+
     public bool HasDescription => !string.IsNullOrWhiteSpace(PlaylistDescription);
     public bool HasDescriptionChanges =>
         !string.Equals(
@@ -190,7 +212,15 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     /// <summary>Number of Ctrl-selected rows; drives the floating selection action bar.</summary>
     [ObservableProperty] private int _selectedCount;
     public bool HasSelection => SelectedCount > 0;
-    partial void OnSelectedCountChanged(int value) => OnPropertyChanged(nameof(HasSelection));
+    partial void OnSelectedCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectedCountText));
+    }
+
+    /// <summary>The selection bar's "3 selected", in the UI language (the Add Songs footer's
+    /// words; the bar read English in every language, 12-01).</summary>
+    public string SelectedCountText => Noctis.Localization.Loc.T("AddSongs.SelectedCount", SelectedCount);
 
     /// <summary>Inline title rename state (click the title to edit).</summary>
     [ObservableProperty] private bool _isRenamingName;
@@ -394,6 +424,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     {
         if (_totalLength is { } length) TotalDuration = Localization.DurationText.HoursMinutes(length);
         OnPropertyChanged(nameof(TrackCountText));
+        OnPropertyChanged(nameof(SelectedCountText));
         OnPropertyChanged(nameof(CreatedDateDisplay));
         OnPropertyChanged(nameof(ModifiedDateDisplay));
         OnPropertyChanged(nameof(CreatedDateValue));
@@ -846,9 +877,26 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         UpdateEmptyStateFlags(_playlist.TrackIds.Count);
         // The rail describes the whole playlist too, not the search results.
         RebuildFeaturedArtists((_unfilteredTracks ?? Tracks).ToList());
+        RefreshSidebarRow();
 
         await _persistence.SavePlaylistsAsync(_sidebar.Playlists.ToList());
         CtrlSelectedTracks.Clear();
+    }
+
+    /// <summary>Header cover values read through the sidebar row (<see cref="Art1"/>…).</summary>
+    private static readonly string[] CollageProperties =
+    {
+        nameof(Art1), nameof(Art2), nameof(Art3), nameof(Art4), nameof(HasCollageArt), nameof(HasSingleArt),
+        nameof(ShowFallbackIcon), nameof(BackdropArtPath), nameof(CanViewCover),
+    };
+
+    /// <summary>A remove or reorder here: the sidebar row (count, length, collage of the first
+    /// albums) and this header's collage follow it (12-01: they kept the old ones).</summary>
+    private void RefreshSidebarRow()
+    {
+        _sidebar.RefreshPlaylistRow(_playlist.Id);
+        foreach (var property in CollageProperties)
+            OnPropertyChanged(property);
     }
 
     public async Task MoveTrack(int fromIndex, int toIndex)
@@ -869,6 +917,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         // Rebuild TrackIds to match new order
         ApplyDisplayedOrder(_playlist.TrackIds, Tracks);
         _playlist.ModifiedAt = DateTime.UtcNow;
+        RefreshSidebarRow();
 
         await _persistence.SavePlaylistsAsync(_sidebar.Playlists.ToList());
     }
@@ -900,6 +949,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
 
         ApplyDisplayedOrder(_playlist.TrackIds, Tracks);
         _playlist.ModifiedAt = DateTime.UtcNow;
+        RefreshSidebarRow();
 
         await _persistence.SavePlaylistsAsync(_sidebar.Playlists.ToList());
     }
