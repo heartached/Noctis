@@ -148,15 +148,6 @@
             <Setter Property="Foreground" Value="#E74856" />
         </Style>
 
-        <!-- Small value chip (library quality facts). -->
-        <Style Selector="Border.fact-chip">
-            <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Padding" Value="10,0" />
-            <Setter Property="Height" Value="26" />
-            <Setter Property="Margin" Value="0,0,6,6" />
-            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
-        </Style>
-
         <!-- Top Artists / Albums / Songs and Play History rows are read-only (owner 10-09: no
              click to open, no hover zoom or square), except Last.fm rows the library has (#222). -->
         <Style Selector="Border.stats-item">
@@ -164,26 +155,6 @@
             <Setter Property="Padding" Value="6,4" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
-        </Style>
-        <!-- GitHub #222: with Last.fm as the source, rows the library has open their page. -->
-        <Style Selector="Border.stats-item.linked">
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Border.stats-item.linked:pointerover">
-            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
-        </Style>
-
-        <!-- Rank numerals: tabular, the podium in the accent colour. -->
-        <Style Selector="TextBlock.rank">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Opacity" Value="0.4" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="TextBlock.rank.podium">
-            <Setter Property="Opacity" Value="1" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
         </Style>
 
         <!-- Cover thumbnail with a note placeholder underneath. -->
@@ -240,81 +211,22 @@
             <Setter Property="Opacity" Value="1" />
         </Style>
 
-        <!-- Responsive columns: set by style, not locally, so the narrow query can win. -->
-        <Style Selector="UniformGrid.hero">
-            <Setter Property="Columns" Value="4" />
-        </Style>
-        <!-- Top Artists | Albums | Songs: three across, each card as tall as its own list. -->
-        <Style Selector="Grid.three-col > Border.list">
-            <Setter Property="VerticalAlignment" Value="Top" />
-        </Style>
-        <Style Selector="Grid.three-col > Border.col2">
-            <Setter Property="Grid.Column" Value="1" />
-        </Style>
-        <Style Selector="Grid.three-col > Border.col3">
-            <Setter Property="Grid.Column" Value="2" />
-        </Style>
         <Style Selector="Border.bar-fill.neutral">
             <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
         </Style>
-        <!-- Two columns side by side (one row height), stacked when narrow. A Grid, not a
-             UniformGrid: stacked, a UniformGrid gives every row the tallest card's height. -->
-        <Style Selector="Grid.two-col > :is(Control).col2">
+        <!-- Play History: two columns side by side (one row height), stacked when narrow. A Grid,
+             not a UniformGrid: stacked, a UniformGrid gives every row the tallest card's height.
+             The Overview's columns are set in code (OnOverviewSizeChanged), not by container
+             queries: a query's activators were built and torn down for every control of every
+             top-list row on each refresh, which doubled the refresh's UI-thread time (11-30). -->
+        <Style Selector="Grid.two-col > Border.col2">
             <Setter Property="Grid.Column" Value="1" />
         </Style>
-        <Style Selector="Grid.two-col.inner > :is(Control).col1">
-            <Setter Property="Margin" Value="0,0,16,0" />
-        </Style>
-        <ContainerQuery Name="StatsOverview" Query="max-width:820">
-            <Style Selector="UniformGrid.hero">
-                <Setter Property="Columns" Value="2" />
-            </Style>
-            <Style Selector="Grid.two-col > :is(Control).col1">
-                <Setter Property="Grid.ColumnSpan" Value="2" />
-            </Style>
-            <Style Selector="Grid.two-col > :is(Control).col2">
-                <Setter Property="Grid.Column" Value="0" />
-                <Setter Property="Grid.Row" Value="1" />
-                <Setter Property="Grid.ColumnSpan" Value="2" />
-            </Style>
-            <Style Selector="Grid.two-col.inner > :is(Control).col1">
-                <Setter Property="Margin" Value="0,0,0,16" />
-            </Style>
-        </ContainerQuery>
-        <!-- The Library card's two halves stack sooner than the rest: beside the formats, its
-             three-column figures ran into each other ("1d 4h 31m" against "3:33" at 880). -->
-        <ContainerQuery Name="StatsOverview" Query="max-width:1000">
-            <Style Selector="Grid.two-col.inner > StackPanel.col2">
-                <Setter Property="Grid.Column" Value="0" />
-                <Setter Property="Grid.Row" Value="1" />
-                <Setter Property="Grid.ColumnSpan" Value="2" />
-            </Style>
-            <Style Selector="Grid.two-col.inner > views|StatsLibraryPanel.col1">
-                <Setter Property="Grid.ColumnSpan" Value="2" />
-                <Setter Property="Margin" Value="0,0,0,16" />
-            </Style>
-        </ContainerQuery>
-        <!-- Below this a list's titles get too short beside its neighbours: one list a row. -->
-        <ContainerQuery Name="StatsOverview" Query="max-width:1100">
-            <Style Selector="Grid.three-col > Border.col1">
-                <Setter Property="Grid.ColumnSpan" Value="3" />
-            </Style>
-            <Style Selector="Grid.three-col > Border.col2">
-                <Setter Property="Grid.Column" Value="0" />
-                <Setter Property="Grid.Row" Value="1" />
-                <Setter Property="Grid.ColumnSpan" Value="3" />
-            </Style>
-            <Style Selector="Grid.three-col > Border.col3">
-                <Setter Property="Grid.Column" Value="0" />
-                <Setter Property="Grid.Row" Value="2" />
-                <Setter Property="Grid.ColumnSpan" Value="3" />
-            </Style>
-        </ContainerQuery>
         <ContainerQuery Name="StatsHistory" Query="max-width:820">
-            <Style Selector="Grid.two-col > :is(Control).col1">
+            <Style Selector="Grid.two-col > Border.col1">
                 <Setter Property="Grid.ColumnSpan" Value="2" />
             </Style>
-            <Style Selector="Grid.two-col > :is(Control).col2">
+            <Style Selector="Grid.two-col > Border.col2">
                 <Setter Property="Grid.Column" Value="0" />
                 <Setter Property="Grid.Row" Value="1" />
                 <Setter Property="Grid.ColumnSpan" Value="2" />
@@ -389,8 +301,7 @@
                       IsVisible="{Binding IsOverviewTabSelected}"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="17,0,17,115" Spacing="14"
-                        Container.Name="StatsOverview" Container.Sizing="Width">
+            <StackPanel x:Name="OverviewPanel" Margin="17,0,17,115" Spacing="14">
 
                 <!-- Last.fm source: loading, offline or error, with Try Again after a failed read. -->
                 <Border x:Name="LastFmStatusCard" Classes="stats-card" IsVisible="{Binding HasLastFmStatus}">
@@ -412,7 +323,7 @@
                 </Border>
 
                 <!-- Summary: what the period adds up to. -->
-                <UniformGrid Classes="hero" IsVisible="{Binding HasPlayHistory}">
+                <UniformGrid x:Name="HeroGrid" Columns="4" IsVisible="{Binding HasPlayHistory}">
                     <Border Classes="stats-card" ToolTip.Tip="{Binding PlaysTip}">
                         <StackPanel Spacing="6">
                             <TextBlock Classes="tile-label" Text="{loc:T Stats.PlaysLabel}" />
@@ -450,36 +361,36 @@
                 </UniformGrid>
 
                 <!-- Top Artists | Top Albums | Top Songs (owner 11-30): the Settings tab's ranked
-                     lists, three across on a wide window and stacked when narrow. Each card is as
-                     tall as its own list: side by side they used to stretch to the longest one
-                     and leave a half-empty card. -->
-                <Grid Classes="three-col" ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" IsVisible="{Binding HasPlayHistory}">
-                    <Border Classes="stats-card list col1" Padding="14,18">
+                     lists, eight rows each, three across on a wide window and one under the other
+                     when narrow (OnOverviewSizeChanged). Cards sit at the top of their cell: a list
+                     that is genuinely shorter ends early instead of stretching half empty. -->
+                <UniformGrid x:Name="TopListsGrid" Columns="3" IsVisible="{Binding HasPlayHistory}">
+                    <Border Classes="stats-card" Padding="14,18" VerticalAlignment="Top">
                         <views:StatsTopList IsLarge="True" Title="{loc:T Statistics.TopArtists}" Caption="{Binding PeriodCaption}"
                                             ValueHeader="{loc:T Stats.PlaysLabel}" EmptyText="{loc:T Stats.NoPlaysInPeriod}"
                                             Items="{Binding TopArtists}" />
                     </Border>
-                    <Border Classes="stats-card list col2" Padding="14,18">
+                    <Border Classes="stats-card" Padding="14,18" VerticalAlignment="Top">
                         <views:StatsTopList IsLarge="True" Title="{loc:T Statistics.TopAlbums}" Caption="{Binding PeriodCaption}"
                                             ValueHeader="{loc:T Stats.PlaysLabel}" EmptyText="{loc:T Stats.NoPlaysInPeriod}"
                                             Items="{Binding TopAlbums}" Placeholder="{StaticResource AlbumsIcon}" />
                     </Border>
-                    <Border Classes="stats-card list col3" Padding="14,18">
+                    <Border Classes="stats-card" Padding="14,18" VerticalAlignment="Top">
                         <views:StatsTopList IsLarge="True" Title="{loc:T Stats.TopSongs}" Caption="{Binding PeriodCaption}"
                                             ValueHeader="{loc:T Stats.PlaysLabel}" EmptyText="{loc:T Stats.NoPlaysInPeriod}"
                                             Items="{Binding TopTracks}" Placeholder="{StaticResource SongsIcon}" />
                     </Border>
-                </Grid>
+                </UniformGrid>
 
                 <!-- Library: what's on disk (not period-bound). The Settings tab's block on the
                      left; the formats and the finer facts on the right. -->
                 <Border Classes="stats-card">
                     <StackPanel Spacing="16">
                         <TextBlock Classes="section-title" Text="{loc:T Statistics.Library}" />
-                        <Grid Classes="two-col inner" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
-                            <views:StatsLibraryPanel Classes="col1" DataContext="{Binding LibrarySummary}" />
+                        <Grid x:Name="LibraryGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                            <views:StatsLibraryPanel x:Name="LibraryBlock" Margin="0,0,16,0" DataContext="{Binding LibrarySummary}" />
 
-                            <StackPanel Classes="col2" Spacing="6" IsVisible="{Binding LibrarySummary.HasSongs}">
+                            <StackPanel x:Name="LibraryFacts" Grid.Column="1" Spacing="6" IsVisible="{Binding LibrarySummary.HasSongs}">
                                 <TextBlock Classes="tile-label" Text="{loc:T Stats.Formats}" />
                                 <ItemsControl ItemsSource="{Binding FormatBreakdown}">
                                     <ItemsControl.ItemTemplate>

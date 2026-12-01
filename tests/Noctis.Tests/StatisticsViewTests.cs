@@ -134,6 +134,41 @@ public class StatisticsViewTests
         }
     }
 
+    /// <summary>11-30 (lead review): Top Artists showed 6 rows beside 8 albums and 8 songs, so
+    /// its card ended two rows short. All three now hold 8 and end together when wide, and
+    /// stack one per row when narrow.</summary>
+    [AvaloniaFact]
+    public void TopLists_EndTogether_AndStackWhenNarrow()
+    {
+        EnsureAppStyles();
+        var (library, events) = SampleData(600, 4000);
+        var vm = new StatisticsViewModel(library, new StatisticsNumbersTests.History(events)) { Period = ListeningPeriod.AllTime };
+        foreach (var (width, columns) in new[] { (1600, 3), (900, 1) })
+        {
+            var view = new StatisticsView { DataContext = vm };
+            var window = new Window { Width = width, Height = 3000, Content = view };
+            window.Show();
+            StatisticsNumbersTests.Refresh(vm);
+            Pump();
+            Assert.Equal(8, vm.TopArtists.Count);
+            var grid = view.FindControl<Avalonia.Controls.Primitives.UniformGrid>("TopListsGrid")!;
+            Assert.Equal(columns, grid.Columns);
+            var cards = grid.Children.OfType<Border>().ToList();
+            Assert.Equal(3, cards.Count);
+            if (columns == 3)
+            {
+                var bottoms = cards.Select(c => Math.Round(c.TranslatePoint(new Point(0, c.Bounds.Height), view)!.Value.Y, 1)).Distinct().ToList();
+                Assert.True(bottoms.Count == 1, $"cards end at {string.Join(", ", bottoms)}");
+            }
+            else
+            {
+                var tops = cards.Select(c => c.TranslatePoint(new Point(0, 0), view)!.Value.Y).ToList();
+                Assert.True(tops[0] < tops[1] && tops[1] < tops[2], "stacked one under the other");
+            }
+            window.Close();
+        }
+    }
+
     /// <summary>11-30: a Last.fm row the library has still opens its page from the shared
     /// list (its taps reach the page's handler), and a library row stays read-only.</summary>
     [AvaloniaFact]
