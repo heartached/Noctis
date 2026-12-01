@@ -9654,4 +9654,9 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>如有艺人的 Apple Music 视频，在其页面背后播放。会查找你打开的每位艺人。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>移除艺人视频</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>正在载入视频…</value><comment>Text in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>阅读更多</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
+  <data name="ArtistDetail.AboutOpenTip" xml:space="preserve"><value>查看此艺人的全部介绍</value><comment>Tooltip on the About card title of the artist page; it opens the About pop-up</comment></data>
+  <data name="ArtistDetail.BORN" xml:space="preserve"><value>出生</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
+  <data name="ArtistDetail.FORMED" xml:space="preserve"><value>成立</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
+  <data name="ArtistDetail.Source" xml:space="preserve"><value>来源：</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>
 </root>

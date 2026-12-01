@@ -59,7 +59,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         OnPropertyChanged(nameof(OverviewSingleColumns));
         if (_allReleases.Count > 0 || _allSongs.Count > 0) ApplyLists(); // overview caps follow the column count
     }
-    private const int CollapsedBioLines = 7;
 
     private readonly ILibraryService _library;
     private readonly PlayerViewModel _player;
@@ -142,6 +141,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [NotifyPropertyChangedFor(nameof(HasGenreFact))]
     [NotifyPropertyChangedFor(nameof(HasAboutFacts))]
     [NotifyPropertyChangedFor(nameof(GenreFactLinks))]
+    [NotifyPropertyChangedFor(nameof(CanOpenAbout))]
+    [NotifyCanExecuteChangedFor(nameof(OpenAboutCommand))]
     private string _genreKicker = string.Empty;
     public bool HasGenreKicker => GenreKicker.Length > 0;
 
@@ -436,6 +437,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [NotifyPropertyChangedFor(nameof(GenreFact))]
     [NotifyPropertyChangedFor(nameof(HasGenreFact))]
     [NotifyPropertyChangedFor(nameof(GenreFactLinks))]
+    [NotifyPropertyChangedFor(nameof(CanOpenAbout))]
+    [NotifyCanExecuteChangedFor(nameof(OpenAboutCommand))]
     private ArtistInfo? _about;
     public bool HasAbout => About != null;
     /// <summary>True from page open until the web lookup settles; the card says so instead
@@ -448,19 +451,21 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>FROM / BORN (FORMED) / GENRE, Apple Music style; GENRE alone can come from
     /// the library, so the block shows even before (or without) the web lookup.</summary>
     public bool HasAboutFacts => (About is { } a && (a.HasFrom || a.HasBegin)) || HasGenreFact;
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BioMaxLines))]
-    [NotifyPropertyChangedFor(nameof(BioToggleText))]
-    private bool _isBioExpanded;
-    public int BioMaxLines => IsBioExpanded ? 0 : CollapsedBioLines;
-    public string BioToggleText => IsBioExpanded ? "Show less" : "Read more";
-    /// <summary>Set by the view from the text layout: true when the collapsed bio was
-    /// actually cut off. "Read more" only shows when there is more to read.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowBioToggle))]
-    private bool _bioOverflows;
-    public bool ShowBioToggle => BioOverflows || IsBioExpanded;
-    partial void OnIsBioExpandedChanged(bool value) => OnPropertyChanged(nameof(ShowBioToggle));
+    /// <summary>Set by the view from the text layout: true when the seven-line bio in the card
+    /// was actually cut off. "Read more" only shows when there is more to read.</summary>
+    [ObservableProperty] private bool _bioOverflows;
+
+    /// <summary>
+    /// Owner 11-30: the About card's title (and "Read more") opens the About pop-up over the
+    /// blurred page. Only once the lookup has something to show in it: a text, a fact, a link.
+    /// While nothing has loaded yet, or the lookup found nothing, the title is a plain title.
+    /// </summary>
+    public bool CanOpenAbout => About is { } a && (a.HasBio || a.HasLinks || HasAboutFacts);
+    /// <summary>The page asks the window to show its About pop-up (MainWindowViewModel).</summary>
+    public event EventHandler? AboutRequested;
+    [RelayCommand(CanExecute = nameof(CanOpenAbout))]
+    private void OpenAbout() => AboutRequested?.Invoke(this, EventArgs.Empty);
+
     /// <summary>Library-side facts for the About card — what no web service knows.</summary>
     [ObservableProperty] private string _mostPlayedTitle = string.Empty;
     [ObservableProperty] private string _inLibrarySince = string.Empty;
@@ -471,6 +476,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [ObservableProperty] private string _totalLengthDisplay = string.Empty;
     public bool HasMostPlayed => MostPlayedTitle.Length > 0;
     public bool HasInLibrarySince => InLibrarySince.Length > 0;
+    /// <summary>The Overview's "in library since" tile takes the most-played tile's place when
+    /// there is none (the tiles are five equal columns).</summary>
+    public int InLibrarySinceColumn => HasMostPlayed ? 4 : 3;
 
     // ── Similar artists ──
     [ObservableProperty] private bool _isSimilarLoading;
@@ -797,6 +805,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         InLibrarySince = songs.Count > 0 ? songs.Min(t => t.DateAdded).ToLocalTime().ToString("MMMM yyyy") : string.Empty;
         OnPropertyChanged(nameof(HasMostPlayed));
         OnPropertyChanged(nameof(HasInLibrarySince));
+        OnPropertyChanged(nameof(InLibrarySinceColumn));
 
         ApplyLists();
         if (string.IsNullOrEmpty(ImagePath))
@@ -1396,9 +1405,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         _artistsVm.ToggleFavoriteArtist(Artist);
         IsFavorite = _artistsVm.IsFavoriteArtist(ArtistName);
     }
-
-    [RelayCommand]
-    private void ToggleBio() => IsBioExpanded = !IsBioExpanded;
 
     [RelayCommand]
     private void OpenLink(string? url)

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -32,6 +33,10 @@ public partial class ArtistDetailView : UserControl
         // LayoutUpdated covers width changes and text swaps; the check is a few property
         // reads on the already-computed text layout, and the VM write is change-gated.
         BioText.LayoutUpdated += OnBioLayoutUpdated;
+        // The Overview's top row follows the rows' and header's laid-out sizes.
+        TopSongsColumn.SizeChanged += (_, _) => UpdateLatestRelease();
+        TopSongsHeader.SizeChanged += (_, _) => UpdateLatestRelease();
+        LatestReleaseInfo.SizeChanged += (_, _) => UpdateLatestRelease();
         // Closing Edit Info / Find Lyrics gave focus back to the clicked tab and the page
         // scrolled up to it (GitHub #223); only keyboard focus moves the page now.
         KeyboardFocusScroll.Apply(PageScrollViewer);
@@ -95,6 +100,7 @@ public partial class ArtistDetailView : UserControl
     private void OnTrackedVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ArtistDetailViewModel.IsCovered)) UpdateHeroVideoPause();
+        else if (e.PropertyName == nameof(ArtistDetailViewModel.HasLatestRelease)) UpdateLatestRelease();
     }
 
     /// <summary>
@@ -310,8 +316,81 @@ public partial class ArtistDetailView : UserControl
             vm.BioOverflows = overflows;
     }
 
-    /// <summary>Page width under which the Overview's About card stacks below (see above).</summary>
-    internal const double OverviewStackBelow = 64 + 380 + 24 + 24 + 340 + 340;
+    // ── Overview top row (owner 11-30): Top Songs | Latest Release | About ──
+
+    /// <summary>A Top Songs row as SongPill draws it: 48 high, 3 above and below.</summary>
+    internal const double SongRowHeight = 48, SongRowMargin = 3;
+    /// <summary>The cover beside a full Top Songs list: the five rows from the first's top to the
+    /// last's bottom (264). The live size comes from the rows themselves (UpdateLatestRelease).</summary>
+    internal const double FullListCover = ArtistDetailViewModel.MaxPopular * (SongRowHeight + 2 * SongRowMargin) - 2 * SongRowMargin;
+    /// <summary>The release's text beside the cover (a fixed width: a long name wraps, it never widens
+    /// the column), the gap to it, and the gaps between the columns.</summary>
+    internal const double LatestTextWidth = 160, LatestTextGap = 18, ColumnGap = 24;
+    internal const double AboutCardWidth = 340, TopSongsMinWidth = 340;
+    /// <summary>Latest Release's column with its gap: 24 + 264 + 18 + 160 = 466.</summary>
+    internal const double LatestColumnWidth = ColumnGap + FullListCover + LatestTextGap + LatestTextWidth;
+    /// <summary>Page width under which the About card stacks under the other two.</summary>
+    internal const double OverviewStackBelow = 64 + TopSongsMinWidth + LatestColumnWidth + ColumnGap + AboutCardWidth;
+    /// <summary>Page width under which Latest Release goes under Top Songs too.</summary>
+    internal const double OverviewNarrowBelow = 64 + TopSongsMinWidth + LatestColumnWidth;
+    /// <summary>The stat tiles' own bottom margin (library-stat), under their visible bottom edge.</summary>
+    private const double StatTileBottomMargin = 8;
+
+    /// <summary>
+    /// Places the Latest Release block against Top Songs. A full list (five rows): the cover is
+    /// the rows' height, its top on the first row's top and its bottom on the last row's bottom,
+    /// and the stat tiles run under both. A shorter list: the tiles stay under its rows and the
+    /// cover runs from the first row's top to the tiles' bottom, so neither side leaves a hole;
+    /// never smaller than the text beside it. Narrow (the release under Top Songs): the
+    /// full-list size. The About card's top is the first row's top too. Sizes are read from the
+    /// laid-out rows, so they follow the row template whatever it becomes.
+    /// </summary>
+    internal void UpdateLatestRelease()
+    {
+        if (DataContext is not ArtistDetailViewModel vm) return;
+        var narrow = OverviewTopRow.Classes.Contains("narrow");
+        var count = vm.PopularSongs.Count;
+        double rowHeight = SongRowHeight, rowMargin = SongRowMargin;
+        // The row is the SongPill button inside its item container (the container's bounds hold
+        // the button's margin as well).
+        if (count > 0 && PopularList.ContainerFromIndex(0) is ContentPresenter { Child: Control first } && first.Bounds.Height > 0)
+        {
+            rowHeight = first.Bounds.Height;
+            rowMargin = first.Margin.Top;
+        }
+        var fullList = ArtistDetailViewModel.MaxPopular * (rowHeight + 2 * rowMargin) - 2 * rowMargin;
+        var full = count >= ArtistDetailViewModel.MaxPopular;
+        var spanning = full && vm.HasLatestRelease && !narrow;
+        StatTilesSpanning.IsVisible = spanning;
+        StatTilesUnderSongs.IsVisible = !spanning;
+
+        double size;
+        if (full || narrow || count == 0)
+            size = fullList;
+        else
+        {
+            // First row's top to the tiles' visible bottom (TopSongsColumn is top-aligned, so its
+            // height is its content's, never the shared row's).
+            var column = TopSongsColumn.Bounds.Height;
+            if (column <= 0) return; // not laid out yet: SizeChanged calls again
+            size = column - rowMargin - (StatTilesUnderSongs.IsVisible ? StatTileBottomMargin : 0);
+            // Never shorter than the facts and Play beside it.
+            var text = LatestReleaseInfo.DesiredSize.Height + LatestPlay.DesiredSize.Height;
+            size = Math.Max(size, text);
+        }
+        size = Math.Round(size);
+        if (Math.Abs(LatestCover.Width - size) >= 0.5)
+        {
+            LatestCover.Width = size;
+            LatestCover.Height = size;
+        }
+
+        var stacked = OverviewTopRow.Classes.Contains("stacked");
+        var aboutMargin = stacked
+            ? new Thickness(0, 24, 0, 0)
+            : new Thickness(ColumnGap, TopSongsHeader.Bounds.Height + TopSongsHeader.Margin.Bottom + rowMargin, 0, 0);
+        if (AboutCard.Margin != aboutMargin) AboutCard.Margin = aboutMargin;
+    }
 
     /// <summary>The vertical scrollbar's gutter (Styles.axaml ScrollBar:vertical, measured
     /// 18px), always held back so the page width doesn't depend on whether the bar shows.</summary>
@@ -329,9 +408,11 @@ public partial class ArtistDetailView : UserControl
         // the content instead fed the bar back into the tile size: the bar appearing
         // shrank the tiles enough to hide it again, and they bounced (Discord, veil 10-07).
         var width = viewerWidth - ScrollBarGutter;
-        // Popular needs ~340px beside Latest Release (380) and About (340) + gaps (48) +
-        // margins (64); below that About drops under them (OverviewTopRow.stacked).
+        // Top Songs keeps at least TopSongsMinWidth beside Latest Release and About: below that
+        // About drops under them (stacked), and on a narrower page Latest Release too (narrow).
         OverviewTopRow.Classes.Set("stacked", width < OverviewStackBelow);
+        OverviewTopRow.Classes.Set("narrow", width < OverviewNarrowBelow);
+        UpdateLatestRelease();
         if (DataContext is not ArtistDetailViewModel vm) return;
 
         // Tiles at the size Home and the Albums grid use (AlbumGridMetrics: five across in

@@ -723,10 +723,11 @@ public class ArtistDetailViewMountTests
         var row = view.FindControl<Grid>("OverviewTopRow")!;
         var about = row.Children.OfType<Border>().Single(b => b.Classes.Contains("about-card"));
         Assert.Equal(stacked, row.Classes.Contains("stacked"));
+        // 11-30: the top row is OverviewMain (Top Songs, Latest Release) | About.
         Assert.Equal(stacked ? 1 : 0, Grid.GetRow(about));
-        Assert.Equal(stacked ? 0 : 4, Grid.GetColumn(about));
+        Assert.Equal(stacked ? 0 : 1, Grid.GetColumn(about));
         // Top Songs keeps a usable width either way.
-        var popular = row.Children.OfType<StackPanel>().First(p => Grid.GetColumn(p) == 0);
+        var popular = view.FindControl<StackPanel>("TopSongsColumn")!;
         Assert.True(popular.Bounds.Width >= 300, $"Top Songs column is {popular.Bounds.Width}px");
         win.Close();
     }

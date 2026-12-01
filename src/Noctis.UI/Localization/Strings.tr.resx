@@ -4706,4 +4706,9 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>Varsa sanatçının Apple Music videosunu sayfasının arkasında oynatır. Açtığın her sanatçıyı arar.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Sanatçı Videosunu Kaldır</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Video yükleniyor…</value><comment>Text in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>Devamını oku</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
+  <data name="ArtistDetail.AboutOpenTip" xml:space="preserve"><value>Bu sanatçı hakkında her şeyi göster</value><comment>Tooltip on the About card title of the artist page; it opens the About pop-up</comment></data>
+  <data name="ArtistDetail.BORN" xml:space="preserve"><value>DOĞUM</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
+  <data name="ArtistDetail.FORMED" xml:space="preserve"><value>KURULUŞ</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
+  <data name="ArtistDetail.Source" xml:space="preserve"><value>Kaynak:</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>
 </root>
