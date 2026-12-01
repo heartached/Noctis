@@ -69,9 +69,7 @@ public class TopBarCornerOrderTests
         // Inside Cover Flow (any section): the layout menu and the way back to the library.
         ("CoverFlow", vm =>
         {
-            vm.ShowViewModeToggle(Noop, Noop, true, setLayoutCommand: Noop,
-                layoutLabel: Noctis.Localization.Loc.T("Main.Carousel"));
-            vm.CoverFlowLayoutName = "Carousel";
+            vm.ShowViewModeToggle(Noop, Noop, true, setLayoutCommand: Noop, layoutName: "Carousel");
         }),
     };
 

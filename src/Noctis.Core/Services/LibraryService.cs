@@ -3372,26 +3372,48 @@ public class LibraryService : ILibraryService
         if (targets.Count == 0 || !Track.IsRealAlbumName(album) || string.IsNullOrWhiteSpace(albumArtist))
             return new AlbumGroupResult(Guid.Empty, 0, Array.Empty<string>());
 
-        // Album order, so the first song's old cover is the one the new album keeps.
-        targets.Sort(AlbumGrouping.AlbumOrder);
         var albumId = Track.ComputeAlbumId(albumArtist, album);
+        // Discord 12-01: source albums that number songs alike each become a disc of their own,
+        // in the order given (the album grouped into first); none when nothing collides.
+        var targetIds = targets.Select(t => t.Id).ToHashSet();
+        var staying = _tracks.Where(t => t.AlbumId == albumId && !targetIds.Contains(t.Id)).ToList();
+        var discs = AlbumGrouping.PlanDiscs(targets, staying, albumId);
+        // Album order (by the new discs), so the first song's old cover is the one the new album keeps.
+        targets.Sort(discs == null
+            ? AlbumGrouping.AlbumOrder
+            : (a, b) =>
+            {
+                var c = DiscFor(a).CompareTo(DiscFor(b));
+                return c != 0 ? c : AlbumGrouping.AlbumOrder(a, b);
+            });
         return await ReAlbumAsync(targets, album, albumArtist,
             apply: t =>
             {
+                (int Disc, int DiscCount)? disc = discs != null && discs.TryGetValue(t.Id, out var d) ? d : null;
                 // An album artist the grouping rule filled in (not from a tag) matches in the
                 // library but not in the file: write it too, or other apps and the next
                 // regroup still see the song split (GitHub #178).
                 var changed = !string.Equals(t.Album, album, StringComparison.Ordinal)
                               || !string.Equals(t.AlbumArtist, albumArtist, StringComparison.Ordinal)
                               || t.AlbumId != albumId
-                              || t.AlbumArtistFromTag != true;
+                              || t.AlbumArtistFromTag != true
+                              || (disc is { } n && (t.DiscNumber != n.Disc || t.DiscCount != n.DiscCount));
                 if (!changed) return false;
                 t.Album = album;
                 t.AlbumArtist = albumArtist;
+                if (disc is { } set)
+                {
+                    t.DiscNumber = set.Disc;
+                    t.DiscCount = set.DiscCount;
+                }
                 return true;
             },
-            tagsFor: _ => AlbumTagWrite.Group(album, albumArtist),
+            tagsFor: t => discs != null && discs.ContainsKey(t.Id)
+                ? AlbumTagWrite.GroupWithDisc(album, albumArtist, t)
+                : AlbumTagWrite.Group(album, albumArtist),
             logLabel: "Group into album (#178)");
+
+        int DiscFor(Track t) => discs!.TryGetValue(t.Id, out var d) ? d.Disc : (t.DiscNumber <= 0 ? 1 : t.DiscNumber);
     }
 
     /// <inheritdoc />

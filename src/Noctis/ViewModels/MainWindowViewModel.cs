@@ -1060,11 +1060,9 @@ public partial class MainWindowViewModel : ViewModelBase
             else if (e.PropertyName == nameof(CoverFlowViewModel.Layout))
             {
                 Settings.CoverFlowLayoutMode = _coverFlowVm.Layout;
-                TopBar.CoverFlowLayoutLabel = _coverFlowVm.LayoutLabel;
                 TopBar.CoverFlowLayoutName = _coverFlowVm.Layout.ToString();
             }
         };
-        TopBar.CoverFlowLayoutLabel = _coverFlowVm.LayoutLabel;
         TopBar.CoverFlowLayoutName = _coverFlowVm.Layout.ToString();
         Settings.PropertyChanged += (_, e) =>
         {
@@ -3437,7 +3435,7 @@ public partial class MainWindowViewModel : ViewModelBase
             _coverFlowVm.ToggleCollageModeCommand,
             _coverFlowVm.IsCollageMode,
             _coverFlowVm.SetLayoutCommand,
-            _coverFlowVm.LayoutLabel);
+            _coverFlowVm.Layout.ToString());
 
         // Home and Cover Flow do not use the top-bar search field.
         if (_isCoverFlowMode || _currentSectionKey == "home")
