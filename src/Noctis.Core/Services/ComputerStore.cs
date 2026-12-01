@@ -26,7 +26,12 @@ internal class SecretProtector
     private readonly IOsKeyStore? _keyStore;
     private readonly object _keyGate = new();
     private byte[]? _key;
-    private bool _keyUnavailable;
+    // Asked once per run: a key found; none there yet (a save may make one); or the store
+    // cannot be used (missing, locked past the timeout, refused), so this run stays plain.
+    private bool _keyUnavailable, _keyMissing;
+    // A value under a key this run could not find: a new key must not replace that one
+    // (the store may only be refusing to answer now), or the value could never be read again.
+    private bool _unreadableSeen;
 
     /// <summary>DPAPI on Windows; plain text, owner-only, elsewhere (as before the key store).</summary>
     public SecretProtector() { }
@@ -71,7 +76,11 @@ internal class SecretProtector
     {
         if (value is null || !value.StartsWith(KeyringPrefix, StringComparison.Ordinal))
             return PersistenceService.UnprotectSecret(value!);
-        if (Key(create: false) is not { } key) return string.Empty;
+        if (Key(create: false) is not { } key)
+        {
+            lock (_keyGate) _unreadableSeen = true;
+            return string.Empty;
+        }
         try
         {
             var bytes = Convert.FromBase64String(value[KeyringPrefix.Length..]);
@@ -89,37 +98,67 @@ internal class SecretProtector
         }
     }
 
+    /// <summary>Whether this protector uses an OS key store (macOS, Linux).</summary>
+    internal bool UsesKeyStore => _keyStore is not null;
+
     /// <summary>
-    /// The user's key from the OS store, asked for once per process; with <paramref name="create"/>
+    /// Asks the key store on a pool thread, once per run, so the caller (the settings read at
+    /// start, on the UI thread) only awaits it: a store that answers slowly or not at all
+    /// (an unlock prompt, a hung D-Bus) never freezes a window, and is cut at the store's timeout.
+    /// </summary>
+    internal Task PrepareKeyAsync(bool create)
+    {
+        if (_keyStore is null) return Task.CompletedTask;
+        lock (_keyGate)
+            if (_key is not null || _keyUnavailable || (!create && _keyMissing)) return Task.CompletedTask;
+        return Task.Run(() => Key(create));
+    }
+
+    /// <summary>
+    /// The user's key from the OS store, asked for once per run; with <paramref name="create"/>
     /// a new random one is stored when there is none, and used only once it reads back. Null when
-    /// the store cannot be used, logged once (never with the key).
+    /// there is none or the store cannot be used; the latter is logged once (never with the key)
+    /// and ends the store's use for this run, so a failing store costs one timeout, not one per value.
     /// </summary>
     private byte[]? Key(bool create)
     {
         lock (_keyGate)
         {
             if (_key is not null) return _key;
-            if (_keyUnavailable) return null;
-            var stored = _keyStore!.Read(KeyName);
-            if (stored is null && create)
+            if (_keyUnavailable || (!create && _keyMissing)) return null;
+            try
             {
-                var fresh = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-                if (_keyStore.Write(KeyName, fresh)) stored = _keyStore.Read(KeyName);
+                var stored = _keyStore!.Read(KeyName);
+                if (stored is null)
+                {
+                    if (!create)
+                    {
+                        _keyMissing = true;
+                        return null;
+                    }
+                    if (_unreadableSeen) return Unavailable("no key found for values saved under one");
+                    var fresh = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+                    if (_keyStore.Write(KeyName, fresh)) stored = _keyStore.Read(KeyName);
+                }
+                byte[]? key = null;
+                try { if (stored is not null) key = Convert.FromBase64String(stored.Trim()); }
+                catch (FormatException) { key = null; }
+                if (key is { Length: 32 }) return _key = key;
+                return Unavailable("it did not keep a usable key");
             }
-            byte[]? key = null;
-            try { if (stored is not null) key = Convert.FromBase64String(stored.Trim()); }
-            catch (FormatException) { key = null; }
-            if (key is { Length: 32 }) return _key = key;
-            // Unprotect asks without create: a missing key there is "nothing to read yet", so only
-            // a failed create (or a damaged entry) gives up for the rest of this run.
-            if (create || stored is not null)
+            catch (OsKeyStoreUnavailableException ex)
             {
-                _keyUnavailable = true;
-                DebugLog.Write("Persistence", "The system key store (Keychain / Secret Service) cannot be used now; " +
-                                              "sign-ins stay in the owner-only data folder as before.");
+                return Unavailable(ex.Message);
             }
-            return null;
         }
+    }
+
+    private byte[]? Unavailable(string why)
+    {
+        _keyUnavailable = true;
+        DebugLog.Write("Persistence", $"The system key store (Keychain / Secret Service) cannot be used now ({why}); " +
+                                      "sign-ins stay in the owner-only data folder as before.");
+        return null;
     }
 
     private static string ComputeComputerId()

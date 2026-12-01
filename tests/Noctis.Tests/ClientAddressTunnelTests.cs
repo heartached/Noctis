@@ -49,6 +49,25 @@ public class ClientAddressTunnelTests
         Assert.False(Allowed(Phone, "100.70.8.9"));
     }
 
+    /// <summary>PPP is how a PC without its own router gets a carrier address (PPPoE on DSL, a
+    /// mobile broadband dongle): a 100.64 address there is the carrier's, not a tailnet.</summary>
+    [Fact]
+    public void CarrierAddress_OnAPppAdapter_IsRefused_AndNotOffered()
+    {
+        var ppp = new VpnInterfaces.Adapter("Broadband Connection", "WAN Miniport (PPPOE)", NetworkInterfaceType.Ppp, new[] { IPAddress.Parse("100.70.8.9") });
+        Assert.False(Allowed(Phone, "100.70.8.9", ppp));
+        Assert.Empty(LanAddresses.Order("100.70.8.9", new[] { (IPAddress.Parse("100.70.8.9"), true) },
+            a => VpnInterfaces.IsTunnelAddress(a, new[] { ppp })));
+    }
+
+    /// <summary>A Windows VPN of type PPP on an ordinary private range still works: the plain rule takes it.</summary>
+    [Fact]
+    public void PppVpn_WithAPrivateRange_IsStillAccepted()
+    {
+        var vpn = new VpnInterfaces.Adapter("Office VPN", "WAN Miniport (SSTP)", NetworkInterfaceType.Ppp, new[] { IPAddress.Parse("10.8.0.5") });
+        Assert.True(Allowed(IPAddress.Parse("10.8.0.9"), "10.8.0.5", vpn));
+    }
+
     [Theory]
     [InlineData("127.0.0.1")]
     [InlineData("10.1.2.3")]

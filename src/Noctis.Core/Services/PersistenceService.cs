@@ -138,6 +138,8 @@ public class PersistenceService : IPersistenceService
         var settings = loaded ?? new AppSettings { CommunityPluginsEnabled = false };
         // GitHub #230: this computer's own slot (its window places, output device, interface
         // size and sign-ins) wins over what another computer sharing the folder saved last.
+        // macOS/Linux: the key store is asked off this thread (the UI's at start), once a run.
+        await Protector.PrepareKeyAsync(create: false);
         var slot = ComputerStore.ReadSlot(DataDirectory, Protector.ComputerId);
         ApplyComputerSettings(settings, slot);
         settings.ClampToValidRanges();
@@ -293,6 +295,7 @@ public class PersistenceService : IPersistenceService
 
     private async Task SaveSettingsCoreAsync(AppSettings settings)
     {
+        await Protector.PrepareKeyAsync(create: true).ConfigureAwait(false);
         // Roll the last known-good file aside before overwriting it. settings.json is
         // small and saves are debounced, so the copy is cheap next to the write itself —
         // and it is the difference between "the file got truncated" and "the user lost
