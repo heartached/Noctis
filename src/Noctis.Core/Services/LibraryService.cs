@@ -2735,6 +2735,9 @@ public class LibraryService : ILibraryService
         // after a rescan, and the next hide/link wrote them back into settings.json.
         _hiddenFolders = Array.Empty<string>();
         _albumLinks = new List<AlbumLink>();
+        // GitHub #283: the albums found without art (artwork_none.json, deleted by the reset): forget
+        // the loaded copy too, or the next change wrote it back.
+        _artlessAlbums = null;
         await _persistence.SaveLibraryAsync(_tracks);
         await _sqliteIndex.ClearAsync();
         // The ratings / favorites / play counts journal too: it outlives scans on purpose (a
