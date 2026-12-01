@@ -32,7 +32,7 @@ public sealed class AlbumContextMenuBuilder
     public MenuItem Metadata { get; private set; } = null!;
     /// <summary>GitHub #178: the album (or the Ctrl-selection) → one album. Bound by <see cref="BindGroupAlbums"/>.</summary>
     public MenuItem GroupAlbums { get; private set; } = null!;
-    /// <summary>Undo Grouping: puts back what Group into One Album / Move to Album changed. Bound by <see cref="BindUndoGroupAlbums"/>.</summary>
+    /// <summary>Undo Grouping: puts back what Group into One Album / Move to Album changed. Bound by <see cref="Bind"/> (rebound by <see cref="BindUndoGroupAlbums"/>).</summary>
     public MenuItem UndoGroupAlbums { get; private set; } = null!;
     public MenuItem EditDescription { get; private set; } = null!;
     public MenuItem Convert { get; private set; } = null!;
@@ -331,6 +331,9 @@ public sealed class AlbumContextMenuBuilder
         BindOptional(Convert, convertCommand, album);
         BindOptional(ScanReplayGain, scanReplayGainCommand, album);
         BindOptional(SnoozeForMonth, snoozeCommand, album);
+        // Discord 12-01: every album menu offers Undo Grouping by the one rule; the Albums page
+        // rebinds it for its Ctrl-selection (BindUndoGroupAlbums with its own command).
+        BindOptional(UndoGroupAlbums, ViewModels.UndoGroupingFlow.CommandFor(album), album);
 
         ShowFolder.Command = showInExplorerCommand;
         ShowFolder.CommandParameter = album;
@@ -370,7 +373,8 @@ public sealed class AlbumContextMenuBuilder
 
     /// <summary>
     /// Undo Grouping, next to Group into One Album: shown only with a command, which the view
-    /// passes only when the album holds songs a grouping changed that can be put back.
+    /// passes only when the album holds songs a grouping changed that can be put back. <see cref="Bind"/>
+    /// already binds it for the album alone; the Albums page calls this for its Ctrl-selection.
     /// </summary>
     public void BindUndoGroupAlbums(Album album, ICommand? undoCommand)
     {
