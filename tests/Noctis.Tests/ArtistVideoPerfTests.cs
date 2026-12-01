@@ -177,8 +177,10 @@ public class ArtistVideoPerfTests : IDisposable
         // The two hooks (OnIsSettingsModalOpenChanged, OnCurrentViewChanged) as source: the shell
         // needs the whole app to construct.
         var src = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Noctis", "ViewModels", "MainWindowViewModel.cs"));
-        Assert.Contains("if (CurrentView is ArtistDetailViewModel coveredArtist) coveredArtist.IsCovered = value;", src);
-        Assert.Contains("artistPage.IsCovered = IsSettingsModalOpen;", src);
+        // 11-30: one rule for Settings and the artist's About pop-up (UpdateArtistPageCovered),
+        // run from both hooks; ArtistAboutSheetTests drives it in the real window.
+        Assert.Contains("page.IsCovered = IsSettingsModalOpen || ReferenceEquals(ArtistAboutPage, page);", src);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(src, @"UpdateArtistPageCovered\(\);").Count);
         Assert.Contains("if (oldValue is ArtistDetailViewModel uncoveredArtist) uncoveredArtist.IsCovered = false;", src);
     }
 

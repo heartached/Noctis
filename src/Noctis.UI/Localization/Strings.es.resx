@@ -4661,4 +4661,9 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>Reproduce el vídeo de Apple Music de un artista detrás de su página cuando existe. Busca cada artista que abres.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Quitar vídeo del artista</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Cargando vídeo…</value><comment>Text in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>Leer más</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
+  <data name="ArtistDetail.AboutOpenTip" xml:space="preserve"><value>Ver todo sobre este artista</value><comment>Tooltip on the About card title of the artist page; it opens the About pop-up</comment></data>
+  <data name="ArtistDetail.BORN" xml:space="preserve"><value>NACIMIENTO</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
+  <data name="ArtistDetail.FORMED" xml:space="preserve"><value>FORMACIÓN</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
+  <data name="ArtistDetail.Source" xml:space="preserve"><value>Fuente:</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>
 </root>

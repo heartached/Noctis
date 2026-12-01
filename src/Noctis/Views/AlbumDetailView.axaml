@@ -538,7 +538,10 @@
                     <TextBlock FontSize="13" Opacity="0.5" VerticalAlignment="Center">
                         <TextBlock.Text>
                             <MultiBinding Converter="{StaticResource MetadataLine}">
-                                <Binding Path="Album.ReleaseDateFormatted" />
+                                <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="long">
+                                    <Binding Path="Album" />
+                                    <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
+                                </MultiBinding>
                                 <Binding Path="Album.TrackCountText" />
                                 <Binding Path="Album.HeaderDurationFormatted" />
                             </MultiBinding>
@@ -902,10 +905,16 @@
         <StackPanel DockPanel.Dock="Bottom"
                     Margin="10,24,16,28" Spacing="3"
                     TextElement.Foreground="{Binding PageForegroundBrush}">
-            <TextBlock Text="{Binding Album.ReleaseDateFormatted}"
-                       FontSize="13"
+            <TextBlock FontSize="13"
                        Opacity="0.45"
-                       IsVisible="{Binding Album.HasReleaseDate}" />
+                       IsVisible="{Binding Album.HasReleaseDate}">
+                <TextBlock.Text>
+                    <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="long">
+                        <Binding Path="Album" />
+                        <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
+                    </MultiBinding>
+                </TextBlock.Text>
+            </TextBlock>
             <TextBlock FontSize="13" Opacity="0.45">
                 <TextBlock.Text>
                     <MultiBinding Converter="{x:Static helpers:AlbumFacts.SongsAndLength}">
