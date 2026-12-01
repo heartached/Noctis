@@ -37,7 +37,8 @@ public class MetadataSearchPanelShotsTests
     public MetadataSearchPanelShotsTests(ITestOutputHelper o) => _o = o;
 
     // Owner 10-08: declutter Find online — v2 shots, plus no matches, every source down and the two menus.
-    private const string ShotsDir = @"D:\NoctisLyricsLab\metadata-search\shots-v2";
+    private static readonly string ShotsDir = Environment.GetEnvironmentVariable("NOCTIS_SHOTS_DIR") is { Length: > 0 } dir
+        ? dir : @"D:\NoctisLyricsLab\metadata-search\shots-v2";
 
     private static void EnsureAppStyles()
     {
@@ -132,6 +133,7 @@ public class MetadataSearchPanelShotsTests
                 Provider = "Apple Music", ProviderId = "2", Confidence = 0.88, MatchNotes = new[] { "Duration ±2 s" },
                 Title = "MONACO", Artist = "Bad Bunny", Album = "nadie sabe lo que va a pasar mañana", Year = 2023,
                 Genre = "Latin", TrackNumber = 2, ArtworkUrl = new Uri("https://example.test/b.jpg"), ArtworkSize = 3000,
+                IsCleanEdition = true,
             },
             new MetadataCandidate
             {

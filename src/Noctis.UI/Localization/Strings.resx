@@ -1829,6 +1829,14 @@ Saving replaces them with the lyrics on screen. A lyrics file Noctis didn't writ
   <data name="MetadataSearch.StatusTimedOut" xml:space="preserve"><value>timed out</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.StatusOff" xml:space="preserve"><value>off</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.StatusOffline" xml:space="preserve"><value>offline</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StillSearching" xml:space="preserve"><value>Still searching {0}</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StatusSearching" xml:space="preserve"><value>searching</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.ProviderBusy" xml:space="preserve"><value>{0} busy</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StatusBusy" xml:space="preserve"><value>busy</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.ProviderError" xml:space="preserve"><value>{0} error</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StatusError" xml:space="preserve"><value>error</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.EmptyMatchBody" xml:space="preserve"><value>Only results with this title and artist are listed. Edit the fields to search again.</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.EmptyAlbumMatchBody" xml:space="preserve"><value>Only this album by this artist is listed. Edit the fields to search again.</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.TracksNotInLibrary" xml:space="preserve"><value>+{0} not in your library</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.DownloadingCover" xml:space="preserve"><value>Downloading…</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.CoverFailed" xml:space="preserve"><value>Download failed</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

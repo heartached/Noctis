@@ -4872,6 +4872,14 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="MetadataSearch.StatusTimedOut" xml:space="preserve"><value>逾時</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.StatusOff" xml:space="preserve"><value>已關閉</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.StatusOffline" xml:space="preserve"><value>離線</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StillSearching" xml:space="preserve"><value>仍在搜尋 {0}</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StatusSearching" xml:space="preserve"><value>搜尋中</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.ProviderBusy" xml:space="preserve"><value>{0} 忙碌</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StatusBusy" xml:space="preserve"><value>忙碌</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.ProviderError" xml:space="preserve"><value>{0} 發生錯誤</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StatusError" xml:space="preserve"><value>錯誤</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.EmptyMatchBody" xml:space="preserve"><value>僅顯示與此標題和藝人相符的結果。編輯欄位後重新搜尋。</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.EmptyAlbumMatchBody" xml:space="preserve"><value>僅顯示此藝人的這張專輯。編輯欄位後重新搜尋。</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.TracksNotInLibrary" xml:space="preserve"><value>+{0} 首不在資料庫中</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.DownloadingCover" xml:space="preserve"><value>正在下載…</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.CoverFailed" xml:space="preserve"><value>下載失敗</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

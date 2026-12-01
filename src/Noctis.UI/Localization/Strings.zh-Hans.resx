@@ -4872,6 +4872,14 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="MetadataSearch.StatusTimedOut" xml:space="preserve"><value>超时</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.StatusOff" xml:space="preserve"><value>已关闭</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.StatusOffline" xml:space="preserve"><value>离线</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StillSearching" xml:space="preserve"><value>仍在搜索 {0}</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StatusSearching" xml:space="preserve"><value>搜索中</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.ProviderBusy" xml:space="preserve"><value>{0} 繁忙</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StatusBusy" xml:space="preserve"><value>繁忙</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.ProviderError" xml:space="preserve"><value>{0} 出错</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StatusError" xml:space="preserve"><value>出错</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.EmptyMatchBody" xml:space="preserve"><value>仅显示与此标题和艺人相符的结果。编辑字段后重新搜索。</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.EmptyAlbumMatchBody" xml:space="preserve"><value>仅显示此艺人的这张专辑。编辑字段后重新搜索。</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.TracksNotInLibrary" xml:space="preserve"><value>+{0} 首不在资料库中</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.DownloadingCover" xml:space="preserve"><value>正在下载…</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.CoverFailed" xml:space="preserve"><value>下载失败</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

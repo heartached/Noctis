@@ -406,6 +406,9 @@
                 <TextBlock Text="{Binding ProviderProblemText}" FontSize="11.5" Foreground="#F2C27A"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </StackPanel>
+            <!-- Results show as each source answers; a slower one says it is still at it. -->
+            <TextBlock Text="{Binding StillSearchingText}" FontSize="11.5" Opacity="0.55" Margin="16,0,0,0"
+                       TextTrimming="CharacterEllipsis" IsVisible="{Binding IsStillSearching}" />
         </StackPanel>
 
         <!-- ── Results | before → after ── -->
@@ -421,9 +424,10 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="ms:CandidateItem">
-                            <Grid ColumnDefinitions="48,12,*,8,Auto" RowDefinitions="Auto,Auto"
+                            <Grid ColumnDefinitions="48,12,*,8,Auto" RowDefinitions="Auto,Auto,Auto"
                                   Background="Transparent" ToolTip.Tip="{Binding Tip}">
-                                <Border Grid.Column="0" Grid.RowSpan="2" Width="48" Height="48" CornerRadius="10"
+                                <Border Grid.Column="0" Grid.RowSpan="3" Width="48" Height="48" CornerRadius="10"
+                                        VerticalAlignment="Center"
                                         ClipToBounds="True" Classes="pill-well">
                                     <Panel>
                                         <PathIcon Data="{StaticResource AlbumsIcon}" Width="18" Height="18" Opacity="0.3"
@@ -432,11 +436,16 @@
                                                IsVisible="{Binding HasThumbnail}" />
                                     </Panel>
                                 </Border>
+                                <!-- Owner 11-30: title, artist, then album (and its edition) on a line
+                                     of its own; artist · album on one line cut the album to "Good ...". -->
                                 <TextBlock Grid.Column="2" Grid.Row="0" Text="{Binding Title}" FontSize="13"
                                            FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                           VerticalAlignment="Bottom" Margin="0,0,0,2" />
-                                <TextBlock Grid.Column="2" Grid.Row="1" Text="{Binding Subtitle}" FontSize="11.5"
+                                           VerticalAlignment="Bottom" Margin="0,0,0,1" />
+                                <TextBlock Grid.Column="2" Grid.Row="1" Text="{Binding ArtistText}" FontSize="11.5"
                                            Opacity="0.6" TextTrimming="CharacterEllipsis" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="2" Grid.ColumnSpan="3" Grid.Row="2" Text="{Binding DetailText}" FontSize="11.5"
+                                           Opacity="0.45" TextTrimming="CharacterEllipsis" VerticalAlignment="Top"
+                                           IsVisible="{Binding HasDetail}" />
                                 <Border Grid.Column="4" Grid.Row="0" Classes="ms-conf"
                                         Classes.strong="{Binding IsStrong}" Classes.weak="{Binding IsWeak}"
                                         HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,2">

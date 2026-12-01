@@ -85,6 +85,9 @@ public partial class MetadataViewModel
             TrackCount = int.TryParse(TrackCount, out var tc) && tc > 0 ? tc : null,
             DiscCount = int.TryParse(DiscCount, out var dc) && dc > 0 ? dc : null,
             Isrc = album ? string.Empty : Isrc.Trim(),
+            // The release's own barcode (owner 11-30: the file's UPC names "Difficult - Single",
+            // which no text search offered). A "Mixed" album value is not one code.
+            Barcode = _mixedFields.Contains(nameof(Barcode)) ? string.Empty : (Barcode ?? string.Empty).Trim(),
             Year = int.TryParse(Year, out var y) && y > 0 ? y : null,
             AlbumScope = album,
             AlbumTracks = SearchAlbumTracks,
