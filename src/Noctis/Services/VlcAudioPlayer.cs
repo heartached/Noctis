@@ -5537,6 +5537,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     internal static int Mp4AlacFrameLength(Stream s)
     {
         const int maxMoov = 64 << 20;
+        // The moov without its cover (GitHub #270: the whole moov was read, cover included, at
+        // every ALAC track start: 29.8 MB of large objects over 20 song changes). The 'alac'
+        // sample entry lives in the track, never in a cover, so the same box is found. A moov
+        // Mp4Moov cannot walk falls back to the whole-box read below.
+        var compact = Mp4Moov.Read(s, maxMoov);
+        if (compact != null) return AlacFrameLengthIn(compact.Box);
         long pos = 0;
         var len = s.Length;
         var hdr = new byte[16];
@@ -5555,17 +5561,23 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 var moov = new byte[size];
                 s.Position = pos;
                 if (s.ReadAtLeast(moov, moov.Length, throwOnEndOfStream: false) < moov.Length) return 0;
-                for (var i = 0; i + 16 <= moov.Length; i++)
-                    if (moov[i + 4] == (byte)'a' && moov[i + 5] == (byte)'l' && moov[i + 6] == (byte)'a' && moov[i + 7] == (byte)'c' &&
-                        System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(moov.AsSpan(i)) == 36)
-                    {
-                        var frames = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(moov.AsSpan(i + 12));
-                        return frames is >= 16 and <= 65536 ? (int)frames : 0;
-                    }
-                return 0;
+                return AlacFrameLengthIn(moov);
             }
             pos += size;
         }
+        return 0;
+    }
+
+    /// <summary>The frameLength of the first 36-byte 'alac' box in <paramref name="moov"/>, else 0.</summary>
+    private static int AlacFrameLengthIn(ReadOnlySpan<byte> moov)
+    {
+        for (var i = 0; i + 16 <= moov.Length; i++)
+            if (moov[i + 4] == (byte)'a' && moov[i + 5] == (byte)'l' && moov[i + 6] == (byte)'a' && moov[i + 7] == (byte)'c' &&
+                System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(moov[i..]) == 36)
+            {
+                var frames = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(moov[(i + 12)..]);
+                return frames is >= 16 and <= 65536 ? (int)frames : 0;
+            }
         return 0;
     }
 
