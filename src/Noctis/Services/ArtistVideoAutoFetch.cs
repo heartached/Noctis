@@ -108,17 +108,34 @@ public sealed class ArtistVideoAutoFetcher
     public bool WouldFetch(Guid artistId)
         => !HasCachedVideo(artistId) && !Cache.IsBlocked(artistId) && !_misses.CheckedRecently(artistId, 0);
 
-    /// <summary>The artist's cached video (marked used), or null. No network.</summary>
-    public string? CachedPath(Guid artistId)
+    /// <summary>
+    /// The artist's cached video (marked used), or null. No network. The file of
+    /// <paramref name="quality"/> first; without one, the nearest other quality's (so a changed
+    /// setting keeps showing the video while the page fetches the new one in the background).
+    /// </summary>
+    public string? CachedPath(Guid artistId, string? quality = null)
     {
         if (Cache.IsBlocked(artistId)) return null;
         var appleId = KnownAppleId(artistId);
         if (appleId <= 0) return null;
-        var path = Cache.ArtistVideoPathFor(appleId);
-        TrySwapIn(path); // a smaller one fetched while the old one played
-        if (!File.Exists(path)) return null;
-        Cache.TouchFile(path);
-        return path;
+        foreach (var q in SlotOrder(quality))
+        {
+            var path = Cache.ArtistVideoPathFor(appleId, q);
+            TrySwapIn(path); // a smaller one fetched while the old one played
+            if (!File.Exists(path)) continue;
+            Cache.TouchFile(path);
+            return path;
+        }
+        return null;
+    }
+
+    /// <summary>The qualities whose files stand in for <paramref name="quality"/>: itself, then the
+    /// nearest, the lighter one on a tie.</summary>
+    internal static IEnumerable<string> SlotOrder(string? quality)
+    {
+        var all = ArtistVideoQualities.All;
+        var wanted = all.ToList().IndexOf(ArtistVideoQualities.Normalize(quality));
+        return all.Select((q, i) => (q, i)).OrderBy(x => Math.Abs(x.i - wanted)).ThenBy(x => x.i).Select(x => x.q);
     }
 
     /// <summary>The artist has a video in the cache right now: the same answer as
@@ -129,8 +146,8 @@ public sealed class ArtistVideoAutoFetcher
         if (Cache.IsBlocked(artistId)) return false;
         var appleId = KnownAppleId(artistId);
         if (appleId <= 0) return false;
-        var path = Cache.ArtistVideoPathFor(appleId);
-        return File.Exists(path) || File.Exists(NextPathFor(path));
+        return ArtistVideoQualities.All.Select(q => Cache.ArtistVideoPathFor(appleId, q))
+            .Any(path => File.Exists(path) || File.Exists(NextPathFor(path)));
     }
 
     /// <summary>Puts a waiting smaller replacement in place of <paramref name="path"/>, unless the
@@ -173,8 +190,10 @@ public sealed class ArtistVideoAutoFetcher
         try
         {
             if (Cache.IsBlocked(artistId) || ReplaceTried(appleId, quality)) return false;
-            var path = Cache.ArtistVideoPathFor(appleId);
-            if (!File.Exists(path)) return false;
+            // The quality's own file; when it is the one playing (an old one of that name), the
+            // new one waits beside it and is swapped in at the next start.
+            var path = Cache.ArtistVideoPathFor(appleId, quality);
+            if (!HasCachedVideo(artistId)) return false;
 
             ArtistVideoLookup found;
             try
@@ -201,7 +220,8 @@ public sealed class ArtistVideoAutoFetcher
             if (!await _download(variant, part, ct).ConfigureAwait(false)) return false;
             if (Cache.IsBlocked(artistId)) return false; // removed on the page meanwhile
 
-            File.Move(part, NextPathFor(path), overwrite: true);
+            if (File.Exists(path)) File.Move(part, NextPathFor(path), overwrite: true);
+            else Cache.CommitFile(path, part);
             part = null;
             RecordReplaceTried(appleId, quality, replaced: true);
             DebugLogger.Info(DebugLogger.Category.Playback, "ArtistVideo.Replace",
@@ -289,7 +309,7 @@ public sealed class ArtistVideoAutoFetcher
     public async Task<string?> FetchAsync(Guid artistId, string artistName, long capBytes, CancellationToken ct,
         IReadOnlyList<string>? libraryAlbums = null, string? quality = null)
     {
-        if (CachedPath(artistId) is { } cached) return cached;
+        if (CachedPath(artistId, quality) is { } cached) return cached;
         if (Cache.IsBlocked(artistId) || _misses.CheckedRecently(artistId, 0)) return null;
 
         await _one.WaitAsync(ct).ConfigureAwait(false);
@@ -297,7 +317,7 @@ public sealed class ArtistVideoAutoFetcher
         try
         {
             // Another visit may have fetched (or removed) it while this one waited.
-            if (CachedPath(artistId) is { } now) return now;
+            if (CachedPath(artistId, quality) is { } now) return now;
             if (Cache.IsBlocked(artistId) || _misses.CheckedRecently(artistId, 0)) return null;
 
             ArtistVideoLookup found;
@@ -326,7 +346,7 @@ public sealed class ArtistVideoAutoFetcher
             }
 
             Directory.CreateDirectory(Cache.Folder);
-            var path = Cache.ArtistVideoPathFor(found.ArtistId);
+            var path = Cache.ArtistVideoPathFor(found.ArtistId, quality);
             part = path + ".part";
             await _gate.WaitTurnAsync(ct).ConfigureAwait(false);
             if (!await _download(found.Variant, part, ct).ConfigureAwait(false)) return null;
@@ -345,26 +365,28 @@ public sealed class ArtistVideoAutoFetcher
     }
 
     /// <summary>
-    /// The page's Remove Artist Video: never fetched again for this artist, and the cached
-    /// file deleted (retried briefly: the hero may still be letting go of it).
+    /// The page's Remove Artist Video: never fetched again for this artist, and its cached
+    /// files (every quality) deleted (retried briefly: the hero may still be letting go of it).
     /// </summary>
     public async Task RemoveAsync(Guid artistId)
     {
         Cache.Block(artistId);
         var appleId = KnownAppleId(artistId);
         if (appleId <= 0) return;
-        var path = Cache.ArtistVideoPathFor(appleId);
-        try { File.Delete(NextPathFor(path)); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        for (var attempt = 0; attempt < 20 && File.Exists(path); attempt++)
+        foreach (var path in ArtistVideoQualities.All.Select(q => Cache.ArtistVideoPathFor(appleId, q)))
         {
-            try
+            try { File.Delete(NextPathFor(path)); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            for (var attempt = 0; attempt < 20 && File.Exists(path); attempt++)
             {
-                File.Delete(path);
-                return;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                await Task.Delay(100).ConfigureAwait(false);
+                try
+                {
+                    File.Delete(path);
+                    break;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    await Task.Delay(100).ConfigureAwait(false);
+                }
             }
         }
     }

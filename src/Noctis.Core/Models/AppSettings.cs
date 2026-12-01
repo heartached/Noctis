@@ -533,10 +533,10 @@ public class AppSettings : IJsonOnDeserializing
     public bool ArtistVideos { get; set; }
 
     /// <summary>Settings › Artwork › Artist Video Quality: the stream artist videos are saved and
-    /// shown at, one of <see cref="ArtistVideoQualities.All"/>. Shared with the album loops'
-    /// quality across computers (the cache is in the shared data folder: per computer, two
-    /// computers would replace each other's files on every visit). A settings.json without the
-    /// key reads as <see cref="ArtistVideoQualities.Standard"/>, what the app did before.</summary>
+    /// shown at, one of <see cref="ArtistVideoQualities.All"/>. Per computer (its processor and
+    /// memory pay for it, PersistenceService.ComputerOnlySettings): a computer without its own
+    /// value starts at <see cref="ArtistVideoQualities.Standard"/>, what the app did before. Each
+    /// quality has its own cache file, so two computers sharing a data folder keep theirs.</summary>
     public string ArtistVideoQuality { get; set; } = ArtistVideoQualities.Default;
 
     /// <summary>The cap of that cache in MB; one of <see cref="AnimatedArtworkCacheSizeChoices"/>.</summary>

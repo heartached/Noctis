@@ -38,6 +38,18 @@ public sealed class AnimatedArtworkCache
     /// the same folder, so the same cap, eviction and Clear cover it.</summary>
     public string ArtistVideoPathFor(long appleArtistId) => Path.Combine(Folder, $"artist_{appleArtistId}.mp4");
 
+    /// <summary>The artist's video at an Artist Video Quality: Standard keeps the name above (the
+    /// files saved before the setting), 1080p and 2160p get their own ("artist_ID.2160p.mp4"), so
+    /// two computers on different qualities sharing one data folder each keep theirs instead of
+    /// replacing each other's on every visit.</summary>
+    public string ArtistVideoPathFor(long appleArtistId, string? quality)
+    {
+        var q = ArtistVideoQualities.Normalize(quality);
+        return q == ArtistVideoQualities.Standard
+            ? ArtistVideoPathFor(appleArtistId)
+            : Path.Combine(Folder, $"artist_{appleArtistId}.{q}.mp4");
+    }
+
     /// <summary>Marks the album's cached loop as just used, so eviction takes it last.</summary>
     public void Touch(Guid albumId) => TouchFile(PathFor(albumId));
 

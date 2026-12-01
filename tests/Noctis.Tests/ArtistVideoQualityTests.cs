@@ -196,27 +196,59 @@ public class ArtistVideoQualityTests : IDisposable
     }
 
     [Fact]
-    public async Task AnotherQuality_ReplacesTheCachedVideo_AndSwitchingBackAsksAgain()
+    public async Task AnotherQuality_GetsItsOwnFile_TheOldOneStandsInMeanwhile_AndSwitchingBackReusesIt()
     {
         var fetcher = Fetcher();
-        var path = (await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None))!;
-        Assert.Equal(1024 / 64, new FileInfo(path).Length); // Standard
+        var std = (await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None))!;
+        Assert.Equal(1024 / 64, new FileInfo(std).Length); // Standard
 
+        // 2160p: until its file is there, the Standard one stands in; then it is its own file.
+        Assert.Equal(std, fetcher.CachedPath(Chase, ArtistVideoQualities.P2160));
         Assert.True(await Replace(fetcher, 1024, ArtistVideoQualities.P2160));
-        Assert.Equal(3840 / 64, new FileInfo(path).Length);
+        var uhd = fetcher.CachedPath(Chase, ArtistVideoQualities.P2160)!;
+        Assert.Equal(fetcher.Cache.ArtistVideoPathFor(AppleId, ArtistVideoQualities.P2160), uhd);
+        Assert.Equal(3840 / 64, new FileInfo(uhd).Length);
+        Assert.True(File.Exists(std));
         Assert.False(await Replace(fetcher, 3840, ArtistVideoQualities.P2160)); // what it saves: nothing to do
 
-        Assert.True(await Replace(fetcher, 3840, ArtistVideoQualities.P1080));
-        Assert.Equal(1920 / 64, new FileInfo(path).Length);
-        // Back to 2160p: asked again (the earlier 2160p answer was about the file since replaced).
-        Assert.True(await Replace(fetcher, 1920, ArtistVideoQualities.P2160));
-        Assert.Equal(3840 / 64, new FileInfo(path).Length);
-        Assert.True(await Replace(fetcher, 3840, ArtistVideoQualities.Standard));
-        Assert.Equal(1024 / 64, new FileInfo(path).Length);
+        // 1080p: the nearest stands in (on a tie the lighter: Standard, not 2160p), then its own.
+        Assert.Equal(std, fetcher.CachedPath(Chase, ArtistVideoQualities.P1080));
+        Assert.True(await Replace(fetcher, 1024, ArtistVideoQualities.P1080));
+        Assert.Equal(1920 / 64, new FileInfo(fetcher.CachedPath(Chase, ArtistVideoQualities.P1080)!).Length);
 
-        Assert.Equal(5, _downloads); // one each, never twice
+        // Back to 2160p and to Standard: their files are still cached, nothing is downloaded.
+        Assert.Equal(uhd, fetcher.CachedPath(Chase, ArtistVideoQualities.P2160));
+        Assert.Equal(std, fetcher.CachedPath(Chase, ArtistVideoQualities.Standard));
+        Assert.Equal(3, _downloads);
         Assert.Empty(Directory.GetFiles(fetcher.Cache.Folder, "*.part"));
         Assert.Empty(Directory.GetFiles(fetcher.Cache.Folder, "*.next.mp4"));
+        // Settings › Cache Size counts all of them; Remove Artist Video takes them all.
+        Assert.Equal((1024 + 1920 + 3840) / 64, fetcher.Cache.SizeBytes());
+        await fetcher.RemoveAsync(Chase);
+        Assert.Equal(0, fetcher.Cache.SizeBytes());
+    }
+
+    [Fact]
+    public async Task TwoComputersOnDifferentQualities_SharingTheDataFolder_DoNotDownloadInALoop()
+    {
+        var desktop = Fetcher();
+        var laptop = Fetcher(); // the same data folder, another computer
+        for (var visit = 0; visit < 4; visit++)
+        {
+            var big = await desktop.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None, quality: ArtistVideoQualities.P2160);
+            var bigWidth = (int)new FileInfo(big!).Length * 64;
+            await desktop.ReplaceForQualityAsync(Chase, "Chase Atlantic", bigWidth, bigWidth * 9 / 16,
+                ArtistVideoQualities.P2160, long.MaxValue, CancellationToken.None);
+            var small = await laptop.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None, quality: ArtistVideoQualities.Standard);
+            var smallWidth = (int)new FileInfo(small!).Length * 64;
+            await laptop.ReplaceForQualityAsync(Chase, "Chase Atlantic", smallWidth, smallWidth * 9 / 16,
+                ArtistVideoQualities.Standard, long.MaxValue, CancellationToken.None);
+        }
+        // The desktop's first visit saves its 2160p file; the laptop's first visit shows that one
+        // in its place once and saves its own Standard file. Nothing after that, either side.
+        Assert.Equal(2, _downloads);
+        Assert.Equal(3840 / 64, new FileInfo(desktop.CachedPath(Chase, ArtistVideoQualities.P2160)!).Length);
+        Assert.Equal(1024 / 64, new FileInfo(laptop.CachedPath(Chase, ArtistVideoQualities.Standard)!).Length);
     }
 
     [Fact]
@@ -234,7 +266,7 @@ public class ArtistVideoQualityTests : IDisposable
     }
 
     [Fact]
-    public async Task OfflineOrAFailedDownload_KeepsTheCachedVideo_AndAsksAgainNextTime()
+    public async Task OfflineOrAFailedDownload_KeepsShowingTheCachedVideo_AndAsksAgainNextTime()
     {
         var fail = true;
         var fetcher = Fetcher(_ => Task.FromResult(!fail));
@@ -247,33 +279,30 @@ public class ArtistVideoQualityTests : IDisposable
         _answer = answer;
         fail = true;
         Assert.False(await Replace(fetcher, 1024, ArtistVideoQualities.P1080));
-        Assert.Equal(1024 / 64, new FileInfo(path).Length);
-        Assert.Equal(path, fetcher.CachedPath(Chase));
+        Assert.Equal(path, fetcher.CachedPath(Chase, ArtistVideoQualities.P1080)); // still showing the old one
+        Assert.Empty(Directory.GetFiles(fetcher.Cache.Folder, "*.part"));
 
         fail = false;
         Assert.True(await Replace(fetcher, 1024, ArtistVideoQualities.P1080));
-        Assert.Equal(1920 / 64, new FileInfo(path).Length);
+        Assert.Equal(1920 / 64, new FileInfo(fetcher.CachedPath(Chase, ArtistVideoQualities.P1080)!).Length);
     }
 
     [Fact]
-    public async Task WhileTheOldOneIsPlaying_ItKeepsPlaying_TheNewOneCountsInTheCache_AndTakesOverNextVisit()
+    public async Task AnOldOversizedStandardFile_IsStillReplacedBesideThePlayingOne()
     {
         var fetcher = Fetcher();
+        _answer = _ => Found(1920); // saved before the hero-size picker
         var path = (await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None))!;
-        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)) // the hero holding it
+        _answer = _ => Found(1024);
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)) // held without delete sharing
         {
-            Assert.True(await Replace(fetcher, 1024, ArtistVideoQualities.P2160));
-            Assert.Equal(1024 / 64, new FileInfo(path).Length);
-            Assert.True(fetcher.HasCachedVideo(Chase));
-            // Settings › Cache Size counts the waiting file too.
-            Assert.Equal(1024 / 64 + 3840 / 64, fetcher.Cache.SizeBytes());
+            Assert.True(await Replace(fetcher, 1920, ArtistVideoQualities.Standard));
+            Assert.Equal(1920 / 64, new FileInfo(path).Length);
+            Assert.True(File.Exists(ArtistVideoAutoFetcher.NextPathFor(path)));
+            Assert.Equal((1920 + 1024) / 64, fetcher.Cache.SizeBytes()); // the waiting file counts
         }
         Assert.Equal(path, fetcher.CachedPath(Chase));
-        Assert.Equal(3840 / 64, new FileInfo(path).Length);
-        Assert.Equal(1, _downloads - 1);
-        // Clear Cache takes it all.
-        fetcher.Cache.Clear();
-        Assert.Equal(0, fetcher.Cache.SizeBytes());
+        Assert.Equal(1024 / 64, new FileInfo(path).Length);
     }
 
     [Fact]
@@ -343,7 +372,8 @@ public class ArtistVideoQualityTests : IDisposable
 
         Assert.Equal(path, page.ArtistVideoPath); // still playing the old one
         Assert.Equal(2, _downloads);
-        Assert.Equal(3840 / 64, new FileInfo(fetcher.CachedPath(Chase)!).Length); // next visit's
+        Assert.Equal(3840 / 64, new FileInfo(fetcher.CachedPath(Chase, ArtistVideoQualities.P2160)!).Length); // next visit's
+        Assert.True(File.Exists(path));
     }
 
     // ── Eviction (11-30: LibVLC lets the playing clip be deleted, so being open was no guard) ──
@@ -387,8 +417,8 @@ public class ArtistVideoQualityTests : IDisposable
         vm.SelectedArtistVideoQualityOption = null; // a ComboBox rebuilding its items
         await vm.SaveAsync();
         Assert.Equal("2160p", (await _persistence.LoadSettingsAsync()).ArtistVideoQuality);
-        // Shared across computers like the album loops' quality (the cache folder is shared too).
-        Assert.DoesNotContain(nameof(AppSettings.ArtistVideoQuality), PersistenceService.ComputerLocalSettings);
+        // Per computer (its processor and memory pay for it): SharedDataFolderTests.
+        Assert.Contains(nameof(AppSettings.ArtistVideoQuality), PersistenceService.ComputerLocalSettings);
 
         var reloaded = new SettingsViewModel(_persistence, new FakeLibraryService(), new FakeHistoryLog());
         await reloaded.LoadAsync();
