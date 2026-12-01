@@ -1,0 +1,82 @@
+using System;
+using System.Linq;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Noctis.ViewModels;
+
+namespace Noctis.Views;
+
+/// <summary>
+/// Settings memory (12-01): every page a visit or the warm-up built stays in the tree for the
+/// rest of the session, about 90 MB managed once all thirteen were built (style instances,
+/// templates, composition visuals), and taking the pages out of the tree frees only half of it:
+/// a control keeps its template and composition visuals while it lives. So a while after the
+/// sheet closes the window lets this view go and builds the next one ahead, as at start-up (the
+/// shell, the other pages waiting for their first visit): the sheet then opens as on the first
+/// open of a session, on the same page (the selected page lives in the view model).
+/// Not while the sheet shows, not while a search is typed, not while Settings has work running
+/// (a download, an install, a scan, an import), a plugin's page or view is open, or a window of
+/// its own is open, and not when no page beyond the one showing was ever built.
+/// </summary>
+public partial class SettingsView
+{
+    /// <summary>How long the sheet stays closed before this view is replaced.</summary>
+    internal static TimeSpan ReleaseAfterClosed = TimeSpan.FromMinutes(3);
+
+    private DispatcherTimer? _releaseTimer;
+
+    /// <summary>Raised (UI thread) when this view should be let go; the window does it
+    /// (<see cref="MainWindow.ReleaseSettingsView"/>).</summary>
+    public event EventHandler? ReleaseRequested;
+
+    /// <summary>MainWindow: the Settings sheet closed.</summary>
+    public void OnSheetClosed()
+    {
+        _releaseTimer ??= CreateReleaseTimer();
+        _releaseTimer.Stop();
+        _releaseTimer.Interval = ReleaseAfterClosed;
+        _releaseTimer.Start();
+    }
+
+    private DispatcherTimer CreateReleaseTimer()
+    {
+        var timer = new DispatcherTimer(DispatcherPriority.Background);
+        timer.Tick += (_, _) =>
+        {
+            var outcome = CanRelease();
+            // Busy or shown: ask again a period later.
+            if (outcome == ReleaseOutcome.Wait) return;
+            timer.Stop();
+            if (outcome == ReleaseOutcome.Release) ReleaseRequested?.Invoke(this, EventArgs.Empty);
+        };
+        return timer;
+    }
+
+    /// <summary>No release pending (the sheet opened, or the window let this view go: a running
+    /// timer would hold the view until it fires).</summary>
+    internal void StopReleaseTimer() => _releaseTimer?.Stop();
+
+    internal enum ReleaseOutcome { Release, Nothing, Wait }
+
+    /// <summary>Whether this view may be replaced now (see the class remarks).</summary>
+    internal ReleaseOutcome CanRelease()
+    {
+        if (IsEffectivelyVisible) return ReleaseOutcome.Wait;
+        if (!string.IsNullOrWhiteSpace(SettingsSearchBox.Text)) return ReleaseOutcome.Wait;
+        if (DataContext is SettingsViewModel vm)
+        {
+            if (HasWorkRunning(vm)) return ReleaseOutcome.Wait;
+            if (vm.IsPluginDetailOpen || vm.IsPluginViewOpen) return ReleaseOutcome.Wait;
+        }
+        if (TopLevel.GetTopLevel(this) is Window { OwnedWindows.Count: > 0 }) return ReleaseOutcome.Wait;
+        // Only the shell and the page showing were ever built: a new view would hold the same.
+        var built = TabPanels.Length - _deferredTabPages.Count;
+        return built > 1 || _partialPages.Count > 0 ? ReleaseOutcome.Release : ReleaseOutcome.Nothing;
+    }
+
+    /// <summary>Work started from Settings whose progress its pages show.</summary>
+    internal static bool HasWorkRunning(SettingsViewModel vm) =>
+        vm.IsDownloadingUpdate || vm.IsCheckingForUpdate || vm.IsDevDownloading || vm.IsInstallingMusicVideoTool
+        || vm.IsMediaServerBusy || vm.IsComputerLinkBusy || vm.IsScanning || vm.IsTidalBusy
+        || vm.IsPlayCountImportRunning || vm.OfficialPlugins.Any(p => p.IsBusy);
+}

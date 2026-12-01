@@ -103,7 +103,11 @@ public partial class SettingsView
     /// MainWindow: the Settings sheet is opening. (Closing needs no call: the next slice finds
     /// the view hidden and the warm-up stops until the next open.)
     /// </summary>
-    public void OnSheetOpened() => StartWarmUp();
+    public void OnSheetOpened()
+    {
+        StopReleaseTimer();
+        StartWarmUp();
+    }
 
     /// <summary>Holds the next slice back for <paramref name="quiet"/> from now.</summary>
     private void NoteWarmUpActivity(TimeSpan quiet)

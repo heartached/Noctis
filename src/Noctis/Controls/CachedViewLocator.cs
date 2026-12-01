@@ -42,6 +42,10 @@ public class CachedViewLocator : IDataTemplate
         return new TextBlock { Text = $"No view for {vmType.Name}" };
     }
 
+    /// <summary>The cached view for <paramref name="vmType"/> is let go: the next
+    /// <see cref="Build"/> makes a new one (the Settings sheet's view, released after it closed).</summary>
+    internal void Forget(Type vmType) => _cache.Remove(vmType);
+
     public bool Match(object? data)
     {
         if (data == null) return false;
