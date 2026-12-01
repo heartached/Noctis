@@ -202,7 +202,7 @@ public class ResetEverythingTests : IDisposable
             ["checksums.txt"] = "release asset name", ["plugins.dat"] = "libvlc's folder in the app",
             ["noctis_wasapi.log"] = "Desktop", ["noctis_vlc_diag.log"] = "Desktop", ["noctis_memtrace.log"] = "Desktop",
             // The measurement hook's command and answer files, in the folder NOCTIS_DRIVE names.
-            ["cmd.txt"] = "NOCTIS_DRIVE folder", ["ack.txt"] = "NOCTIS_DRIVE folder",
+            ["cmd.txt"] = "NOCTIS_DRIVE folder", ["ack.txt"] = "NOCTIS_DRIVE folder", ["visuals.txt"] = "NOCTIS_DRIVE folder",
         };
         var cleared = new HashSet<string>(SettingsViewModel.ResetClearedFiles, StringComparer.Ordinal);
         bool MatchesPattern(string name) => SettingsViewModel.ResetClearedPatterns.Any(p =>
