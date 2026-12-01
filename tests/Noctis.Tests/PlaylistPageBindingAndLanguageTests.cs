@@ -52,4 +52,31 @@ public class PlaylistPageBindingAndLanguageTests
         }
         finally { win.Close(); }
     }
+
+    [AvaloniaFact]
+    public async Task AddedDate_FollowsALanguageSwitch_WithThePageOpen()
+    {
+        var (win, _, list, _) = await PlaylistScrollLayoutCycleTests.Mount(PlaylistScrollLayoutCycleTests.AlbumRunTracks(5));
+        try
+        {
+            TextBlock Added() => list.ContainerFromIndex(0)!.GetVisualDescendants().OfType<TextBlock>()
+                .First(t => Grid.GetColumn(t) == 4 && t.Parent is Grid);
+            var added = new DateTime(2025, 1, 1).ToLocalTime(); // the song's library date, as the column shows it
+            var en = System.Globalization.CultureInfo.GetCultureInfo("en");
+            var english = added.ToString(en.DateTimeFormat.YearMonthPattern.Replace("MMMM", "MMM"), en);
+            Assert.Equal(english, Added().Text);
+
+            Loc.Instance.SetCulture("de");
+            Pump();
+
+            var de = Loc.Instance.Culture;
+            Assert.Equal(added.ToString(de.DateTimeFormat.YearMonthPattern.Replace("MMMM", "MMM"), de), Added().Text);
+            Assert.NotEqual(english, Added().Text);
+        }
+        finally
+        {
+            Loc.Instance.SetCulture("en");
+            win.Close();
+        }
+    }
 }

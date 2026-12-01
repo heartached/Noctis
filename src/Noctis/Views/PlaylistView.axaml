@@ -989,6 +989,8 @@
                                                 <Binding Path="Id" />
                                                 <Binding Path="DateAdded" />
                                                 <Binding Path="$parent[UserControl].((vm:PlaylistViewModel)DataContext).TrackAddedAt" />
+                                                <!-- Not read: re-runs the date in the new language on a switch. -->
+                                                <Binding Source="{x:Static loc:Loc.Instance}" Path="[Playlist.Added]" />
                                             </MultiBinding>
                                         </TextBlock.Text>
                                     </TextBlock>
