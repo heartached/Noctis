@@ -488,6 +488,7 @@
                                    ZIndex="-1"
                                    IsVisible="False"
                                    ArtworkPath="{Binding Player.CurrentArtPath}"
+                                   IsPlaying="{Binding Player.IsPlaying}"
                                    WarpIntensity="{Binding Player.LyricsKawarpWarp}"
                                    BlurPasses="{Binding Player.LyricsKawarpBlur}"/>
 
