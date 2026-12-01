@@ -222,6 +222,112 @@ public class MusicVideoChromeTests
         finally { win.Close(); }
     }
 
+    /// <summary>12-01 b: a mouse click on Audio or Video leaves that segment focused, and the
+    /// focus held the switch on screen for good (no fade on rest, none on leaving the page), so
+    /// after the first switch to Video it never hid again. Only keyboard focus holds it.</summary>
+    [AvaloniaTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ClickedSegment_DoesNotHoldTheSwitch_OnceThePointerRests(int segment)
+    {
+        var (win, view, player) = Mount();
+        try
+        {
+            var now = 0L;
+            view.ChromeNowMs = () => now;
+            Stream(player);
+            var button = view.FindControl<Border>("MusicVideoSwitch")!.GetVisualDescendants().OfType<Button>().ElementAt(segment);
+            var centre = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), win)!.Value;
+            win.MouseMove(centre);
+            win.MouseDown(centre, MouseButton.Left);
+            win.MouseUp(centre, MouseButton.Left);
+            Pump();
+            Assert.Equal(segment == 1, player.IsWatchingMusicVideo);
+            Assert.True(view.FindControl<Grid>("MusicVideoChrome")!.IsKeyboardFocusWithin); // the click focused it
+
+            // The pointer goes to the middle of the page and rests there.
+            win.MouseMove(new Point(700, 500));
+            Pump();
+            now += 3_100;
+            view.FireChromeTimerForTests();
+            Assert.False(view.IsMusicVideoChromeShown);
+
+            // And leaving the page hides it at once, as without the click.
+            win.MouseMove(new Point(700, 500));
+            Pump();
+            Assert.True(view.IsMusicVideoChromeShown);
+            view.PointerLeftForTests();
+            Assert.False(view.IsMusicVideoChromeShown);
+        }
+        finally { win.Close(); }
+    }
+
+    /// <summary>12-01 b: with Noctis inactive (another app in front, the lyrics full screen on a
+    /// second monitor) each song with a video brought the switch back for 3 s over the lyrics.
+    /// It appears hidden then, and the first pointer movement over the page shows it.</summary>
+    [AvaloniaFact]
+    public void NextSongsVideo_InAnInactiveWindow_StaysHidden_UntilThePointerMoves()
+    {
+        var (win, view, player) = Mount();
+        try
+        {
+            var now = 0L;
+            var active = true;
+            view.ChromeNowMs = () => now;
+            view.ChromeWindowIsActive = () => active;
+            Stream(player);
+            Assert.True(view.IsMusicVideoChromeShown);
+
+            active = false;  // another window takes the focus
+            view.DeactivateWindowForTests();
+            Assert.False(view.IsMusicVideoChromeShown);
+
+            // Next song: no video, then one.
+            player.IsStreamingMusicVideo = false;
+            player.CurrentMusicVideoPath = null;
+            Pump();
+            Stream(player);
+            Assert.False(view.IsMusicVideoChromeShown);
+            Assert.False(view.IsChromeTimerRunning);
+
+            win.MouseMove(new Point(700, 400));
+            Pump();
+            Assert.True(view.IsMusicVideoChromeShown);
+        }
+        finally { win.Close(); }
+    }
+
+    /// <summary>12-01 b: in the narrow layout (a page under 900 px: a small window, or 200 %
+    /// Interface Size on a 1080p screen) the header row sits at the page's top and the switch
+    /// with its round buttons was drawn over the song's title. The header now starts below the
+    /// switch while the song has a video, and goes back up without one.</summary>
+    [AvaloniaTheory]
+    [InlineData(700)]
+    [InlineData(860)]
+    public void NarrowLayout_TheHeaderStartsBelowTheSwitch(double width)
+    {
+        var (win, view, player) = Mount(width);
+        try
+        {
+            var title = view.FindControl<Control>("TitleMarquee")!;
+            var cover = view.FindControl<Border>("AlbumArtBorder")!;
+            var before = cover.TranslatePoint(default, view)!.Value.Y;
+            Stream(player);
+            var pill = view.FindControl<Border>("MusicVideoSwitch")!;
+            var pillBottom = pill.TranslatePoint(new Point(0, pill.Bounds.Height), view)!.Value.Y;
+            Assert.True(pillBottom > 0);
+            Assert.True(title.TranslatePoint(default, view)!.Value.Y >= pillBottom,
+                $"title top {title.TranslatePoint(default, view)} above the switch's bottom {pillBottom}");
+            Assert.True(cover.TranslatePoint(default, view)!.Value.Y >= pillBottom);
+
+            player.IsStreamingMusicVideo = false;
+            player.CurrentMusicVideoPath = null;
+            Pump();
+            Assert.Equal(before, cover.TranslatePoint(default, view)!.Value.Y, 0.5);
+        }
+        finally { win.Close(); }
+    }
+
     private static Button? Hit(LyricsView view, Point at) =>
         (view.InputHitTest(at) as Visual)?.FindAncestorOfType<Button>(includeSelf: true);
 

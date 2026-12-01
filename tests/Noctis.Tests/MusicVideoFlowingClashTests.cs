@@ -169,6 +169,31 @@ public class MusicVideoFlowingClashTests
         finally { win.Close(); }
     }
 
+    /// <summary>12-01 b: Kawarp (and a plugin layer) paint opaquely (KawarpBackground clears to
+    /// black) and sat above the video layers in the page's stack, so a video fading in under a
+    /// still-running Kawarp could not be seen until Kawarp was parked at the end of the fade, and
+    /// then cut in. Every flowing layer now sits below every video layer.</summary>
+    [AvaloniaFact]
+    public void FlowingLayers_DrawBelowEveryVideoLayer()
+    {
+        var (win, view, _) = Mount(FlowingStyles.Kawarp);
+        try
+        {
+            var grid = Find<Grid>(view, "MainLayoutGrid");
+            int Order(string name)
+            {
+                var c = Find<Control>(view, name);
+                Assert.Same(grid, c.Parent);
+                // Same ZIndex: document order decides which draws on top.
+                return c.ZIndex * 10_000 + grid.Children.IndexOf(c);
+            }
+            foreach (var flowing in new[] { "KawarpLayer", "PluginLayerHost", "LyricsBlurBackdrop" })
+            foreach (var video in new[] { "LyricsMediaBackdrop", "MusicVideoBackdropLayer" })
+                Assert.True(Order(flowing) < Order(video), $"{flowing} draws over {video}");
+        }
+        finally { win.Close(); }
+    }
+
     [AvaloniaFact]
     public async Task ClipInTheCoverSlot_ParksTheFlowingBackground_WhileItShows()
     {

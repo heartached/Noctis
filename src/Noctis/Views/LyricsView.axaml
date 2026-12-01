@@ -450,6 +450,32 @@
             <Rectangle Fill="#99000000"/>
         </Grid>
 
+        <!-- Kawarp (GitHub #58): built-in liquid warp of the cover, one of the Flowing Lyrics
+             Background styles. Code-behind (UpdateFlowAnimationState) shows/activates it in
+             place of the Drift layers; parked (no frame loop) otherwise. It and the plugin layer
+             paint opaquely, so they come before the video layers below (12-01 b): a video fades
+             in over them, then they park. -->
+        <controls:KawarpBackground x:Name="KawarpLayer"
+                                   Grid.ColumnSpan="2"
+                                   Grid.RowSpan="2"
+                                   ZIndex="-1"
+                                   IsVisible="False"
+                                   ArtworkPath="{Binding Player.CurrentArtPath}"
+                                   IsPlaying="{Binding Player.IsPlaying}"
+                                   WarpIntensity="{Binding Player.LyricsKawarpWarp}"
+                                   BlurPasses="{Binding Player.LyricsKawarpBlur}"/>
+
+        <!-- Plugin visual layer: the IVisualLayerProvider picked by Settings → Appearance →
+             Flowing Lyrics Background → Style, filled by code-behind (RebuildPluginLayers) only
+             while the toggle is on, the background is Artwork and no video covers the page; behind the lyrics,
+             above the backdrop. Empty (and its RAF loops stopped) otherwise. -->
+        <Panel x:Name="PluginLayerHost"
+               Grid.ColumnSpan="2"
+               Grid.RowSpan="2"
+               ZIndex="-1"
+               ClipToBounds="True"
+               IsHitTestVisible="False"/>
+
         <!-- Optional looping video/GIF background (Settings → Appearance → Lyrics
              Background Video). Sits over the artwork backdrop (same ZIndex, later in
              document order) so the blurred cover stays visible until the first decoded
@@ -496,30 +522,6 @@
                                     IsActive="{Binding Player.ShowsMusicVideoBackdrop}" />
             <Rectangle Fill="#8C000000"/>
         </Grid>
-
-        <!-- Kawarp (GitHub #58): built-in liquid warp of the cover, one of the Flowing Lyrics
-             Background styles. Code-behind (UpdateFlowAnimationState) shows/activates it in
-             place of the Drift layers; parked (no frame loop) otherwise. -->
-        <controls:KawarpBackground x:Name="KawarpLayer"
-                                   Grid.ColumnSpan="2"
-                                   Grid.RowSpan="2"
-                                   ZIndex="-1"
-                                   IsVisible="False"
-                                   ArtworkPath="{Binding Player.CurrentArtPath}"
-                                   IsPlaying="{Binding Player.IsPlaying}"
-                                   WarpIntensity="{Binding Player.LyricsKawarpWarp}"
-                                   BlurPasses="{Binding Player.LyricsKawarpBlur}"/>
-
-        <!-- Plugin visual layer: the IVisualLayerProvider picked by Settings → Appearance →
-             Flowing Lyrics Background → Style, filled by code-behind (RebuildPluginLayers) only
-             while the toggle is on, the background is Artwork and no video covers the page; behind the lyrics,
-             above the backdrop. Empty (and its RAF loops stopped) otherwise. -->
-        <Panel x:Name="PluginLayerHost"
-               Grid.ColumnSpan="2"
-               Grid.RowSpan="2"
-               ZIndex="-1"
-               ClipToBounds="True"
-               IsHitTestVisible="False"/>
 
         <!-- Live audio visualizer (Settings → Appearance → Audio Visualizer): the spectrum
              of what is being heard, drawn along the bottom of the page over every background
