@@ -4872,6 +4872,14 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="MetadataSearch.StatusTimedOut" xml:space="preserve"><value>タイムアウト</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.StatusOff" xml:space="preserve"><value>オフ</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.StatusOffline" xml:space="preserve"><value>オフライン</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StillSearching" xml:space="preserve"><value>{0} を検索中</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StatusSearching" xml:space="preserve"><value>検索中</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.ProviderBusy" xml:space="preserve"><value>{0}: 混雑中</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StatusBusy" xml:space="preserve"><value>混雑中</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.ProviderError" xml:space="preserve"><value>{0}: エラー</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.StatusError" xml:space="preserve"><value>エラー</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.EmptyMatchBody" xml:space="preserve"><value>このタイトルとアーティストの結果だけを表示しています。項目を編集して再検索してください。</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.EmptyAlbumMatchBody" xml:space="preserve"><value>このアーティストのこのアルバムだけを表示しています。項目を編集して再検索してください。</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.TracksNotInLibrary" xml:space="preserve"><value>+{0}曲はライブラリにありません</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.DownloadingCover" xml:space="preserve"><value>ダウンロードしています…</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.CoverFailed" xml:space="preserve"><value>ダウンロードに失敗しました</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

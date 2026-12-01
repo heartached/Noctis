@@ -47,7 +47,11 @@ public sealed partial class ProviderChip : ObservableObject
 
 /// <summary>One provider's outcome of the last search: "Deezer 5", "Apple Music offline".
 /// <c>Short</c> is what the Sources menu shows beside the name ("5", "offline").</summary>
-public sealed record ProviderStatusItem(string Provider, string Text, string Short, bool IsOk, bool IsProblem);
+public sealed record ProviderStatusItem(string Provider, string Text, string Short, bool IsOk, bool IsProblem)
+{
+    /// <summary>Still searching (a partial result).</summary>
+    public bool IsPending { get; init; }
+}
 
 /// <summary>A result card in the left list.</summary>
 public sealed partial class CandidateItem : ObservableObject, IDisposable
@@ -65,6 +69,15 @@ public sealed partial class CandidateItem : ObservableObject, IDisposable
                 : string.Empty)
             : candidate.Album;
         Subtitle = string.Join(" · ", new[] { artist, second }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        // Owner 11-30: the album was cut to "Good ..." behind the artist, so two editions read
+        // the same. The album (album scope: the track count) gets a line of its own, and the
+        // edition a source names (MusicBrainz: "explicit", "Walmart exclusive"; Apple's clean
+        // edition) a short place that a long album name can't push out of sight.
+        var edition = candidate.Edition.Trim() is { Length: > 0 } e ? char.ToUpperInvariant(e[0]) + e[1..] : string.Empty;
+        var clean = candidate.IsCleanEdition ? Localization.Loc.T("MetadataSearch.Clean") : string.Empty;
+        var marks = new[] { edition, clean }.Where(s => s.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        ArtistText = string.Join(" · ", (albumScope ? new[] { artist } : new[] { artist }.Concat(marks)).Where(s => !string.IsNullOrWhiteSpace(s)));
+        DetailText = string.Join(" · ", (albumScope ? new[] { second }.Concat(marks) : new[] { second }).Where(s => !string.IsNullOrWhiteSpace(s)));
         var year = candidate.Year ?? MetadataSearchPanelViewModel.YearOf(candidate.ReleaseDate);
         YearText = year is > 0 ? year.Value.ToString() : string.Empty;
         Provider = candidate.Provider;
@@ -82,13 +95,18 @@ public sealed partial class CandidateItem : ObservableObject, IDisposable
         NotesText = string.Join(" · ", candidate.MatchNotes);
         // Owner 10-08: declutter Find online — the card shows title, artist · album, the
         // score and the year; where it came from and why it ranked there wait in the tooltip.
-        Tip = string.Join("\n", new[] { Subtitle, $"{ConfidenceLabel} {ConfidenceText} · {Provider}", NotesText }
+        Tip = string.Join("\n", new[] { Title, ArtistText, DetailText, $"{ConfidenceLabel} {ConfidenceText} · {Provider}", NotesText }
             .Where(s => !string.IsNullOrWhiteSpace(s)));
     }
 
     public MetadataCandidate Candidate { get; }
     public string Title { get; }
     public string Subtitle { get; }
+    /// <summary>Second line: the artist (track scope: and the edition marks).</summary>
+    public string ArtistText { get; }
+    /// <summary>Third line: the album (album scope: the track count and the edition marks).</summary>
+    public string DetailText { get; }
+    public bool HasDetail => DetailText.Length > 0;
     public string YearText { get; }
     public bool HasYear => YearText.Length > 0;
     public string Provider { get; }
@@ -108,9 +126,11 @@ public sealed partial class CandidateItem : ObservableObject, IDisposable
     private Bitmap? _thumbnail;
 
     public bool HasThumbnail => Thumbnail != null;
+    public bool IsDisposed { get; private set; }
 
     public void Dispose()
     {
+        IsDisposed = true;
         var t = Thumbnail;
         Thumbnail = null;
         t?.Dispose();

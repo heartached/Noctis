@@ -126,6 +126,7 @@ public static class CandidateMerger
             ArtworkThumbUrl = art?.ArtworkThumbUrl ?? group.Select(m => m.ArtworkThumbUrl).FirstOrDefault(u => u is not null),
             ArtworkSize = art?.ArtworkSize,
             Edition = Text(group, CatalogOrder, m => m.Edition),
+            IsCleanEdition = group.Any(m => m.IsCleanEdition),
             Tracks = Ordered(group, PresentationOrder).Select(m => m.Tracks).FirstOrDefault(t => t.Count > 0)
                      ?? Array.Empty<CandidateTrack>(),
         };

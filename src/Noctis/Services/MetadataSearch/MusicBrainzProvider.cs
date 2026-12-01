@@ -22,7 +22,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
     private readonly ProviderHttp _http;
 
     public MusicBrainzProvider(HttpClient http, LruCache<string, string>? cache = null, RequestPacer? pacer = null)
-        => _http = new ProviderHttp(http, pacer ?? RequestPacer.MusicBrainz, cache);
+        => _http = new ProviderHttp(http, pacer ?? RequestPacer.MusicBrainz, cache, retries: ProviderHttp.MusicBrainzRetries);
 
     public string Name => ProviderNames.MusicBrainz;
     // Up to four paced requests (≈ 4.4 s) plus network; the slowest provider by design.
@@ -46,6 +46,20 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                 found.Add(c);
                 if (releaseId.Length > 0) releaseIds[c.ProviderId] = releaseId;
             }
+        }
+
+        // The file's barcode names its release: its track with this title or number is exact,
+        // and the release lookup already carries everything but the songwriters.
+        if (q.Barcode.Length > 0 && await TryBarcodeTrackAsync(q, ct).ConfigureAwait(false) is { } onRelease)
+        {
+            try
+            {
+                var rec = await _http.GetStringAsync($"{Ws}/recording/{onRelease.ProviderId}?fmt=json&inc=artist-credits+isrcs+genres+work-rels+work-level-rels+artist-rels", ct).ConfigureAwait(false);
+                if (rec is not null) onRelease = ApplyRecordingDetails(onRelease, rec);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception) { /* details are a bonus */ }
+            return new[] { onRelease };
         }
 
         if (q.Isrc.Length > 0)
@@ -93,6 +107,57 @@ public sealed class MusicBrainzProvider : IMetadataProvider
         return c;
     }
 
+    /// <summary>The query's track on the release with its barcode (searched as UPC-A and as
+    /// EAN-13), or null when MusicBrainz has no such release or it fails.</summary>
+    private async Task<MetadataCandidate?> TryBarcodeTrackAsync(MetadataQuery q, CancellationToken ct)
+    {
+        var codes = DeezerProvider.BarcodeVariants(q.Barcode).ToList();
+        if (codes.Count == 0) return null;
+        try
+        {
+            var query = string.Join(" OR ", codes.Select(c => "barcode:" + c));
+            var hits = ParseReleaseSearch(await _http.GetStringAsync($"{Ws}/release?query={Uri.EscapeDataString(query)}&fmt=json&limit=5", ct).ConfigureAwait(false));
+            var release = hits.FirstOrDefault(h => MatchText.SameBarcode(h.Barcode, q.Barcode));
+            if (release is null) return null;
+            var json = await _http.GetStringAsync($"{Ws}/release/{release.ProviderId}?fmt=json&inc=labels+recordings+artist-credits+isrcs+release-groups+genres", ct).ConfigureAwait(false);
+            return json is null ? null : ParseReleaseTrack(json, q);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception) { return null; }
+    }
+
+    /// <summary>The query's recording on a <c>/release/{id}?inc=recordings…</c> lookup (by title,
+    /// else by disc and position, else the only track), with the release's fields.</summary>
+    internal static MetadataCandidate? ParseReleaseTrack(string releaseJson, MetadataQuery q)
+    {
+        using var doc = JsonDocument.Parse(releaseJson);
+        var all = Json.Arr(doc.RootElement, "media")
+            .SelectMany(m => Json.Arr(m, "tracks").Select(t => (Disc: Json.Int(m, "position") ?? 1, Track: t)))
+            .ToList();
+        var pick = all.FirstOrDefault(x => Relevance.TitleMatches(q.Title, Json.Str(x.Track, "title")));
+        if (pick.Track.ValueKind != JsonValueKind.Object && q.TrackNumber is > 0)
+            pick = all.FirstOrDefault(x => x.Disc == (q.DiscNumber ?? 1) && ParseTrackNumber(x.Track) == q.TrackNumber);
+        if (pick.Track.ValueKind != JsonValueKind.Object && all.Count == 1) pick = all[0];
+        if (pick.Track.ValueKind != JsonValueKind.Object) return null;
+
+        var recording = Json.Obj(pick.Track, "recording");
+        var id = Json.Str(recording, "id");
+        if (id.Length == 0) return null;
+        var credit = Credit(pick.Track);
+        var isrcs = Json.Arr(recording, "isrcs").Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString() ?? "").ToList();
+        var c = new MetadataCandidate
+        {
+            Provider = ProviderNames.MusicBrainz,
+            ProviderId = id,
+            WebUrl = Json.Url("https://musicbrainz.org/recording/" + id),
+            Title = Json.Str(pick.Track, "title"),
+            Artist = credit.Length > 0 ? credit : Credit(recording),
+            Isrc = isrcs.FirstOrDefault(i => MatchText.SameIsrc(i, q.Isrc)) ?? isrcs.FirstOrDefault() ?? string.Empty,
+            Duration = Json.Millis(Json.Long(pick.Track, "length")) ?? Json.Millis(Json.Long(recording, "length")),
+        };
+        return ApplyRelease(c, releaseJson);
+    }
+
     internal static string BuildRecordingQuery(string title, string artist, string album)
     {
         var clauses = new List<string>();
@@ -114,6 +179,23 @@ public sealed class MusicBrainzProvider : IMetadataProvider
     {
         if (q.Album.Length == 0) return Array.Empty<MetadataCandidate>();
         var artist = Track.GetPrimaryArtist(q.AlbumArtist.Length > 0 ? q.AlbumArtist : q.Artist);
+        // The album's barcode names the release: look it up alone, no text search.
+        if (q.Barcode.Length > 0 && DeezerProvider.BarcodeVariants(q.Barcode).ToList() is { Count: > 0 } codes)
+        {
+            try
+            {
+                var query = string.Join(" OR ", codes.Select(c => "barcode:" + c));
+                var byCode = ParseReleaseSearch(await _http.GetStringAsync($"{Ws}/release?query={Uri.EscapeDataString(query)}&fmt=json&limit=5", ct).ConfigureAwait(false))
+                    .FirstOrDefault(h => MatchText.SameBarcode(h.Barcode, q.Barcode));
+                if (byCode is not null)
+                {
+                    var json = await _http.GetStringAsync($"{Ws}/release/{byCode.ProviderId}?fmt=json&inc=labels+recordings+artist-credits+isrcs+release-groups+genres", ct).ConfigureAwait(false);
+                    return new[] { json is null ? byCode : ParseRelease(json) ?? byCode };
+                }
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception) { /* the text search below */ }
+        }
         var hits = ParseReleaseSearch(await _http.GetStringAsync(ReleaseSearchUrl(q.Album.Trim(), artist), ct).ConfigureAwait(false));
         var normalized = AlbumTitleNormalizer.Normalize(q.Album);
         if (hits.Count == 0 && !string.Equals(normalized, q.Album.Trim(), StringComparison.OrdinalIgnoreCase))

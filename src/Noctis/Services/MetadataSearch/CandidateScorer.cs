@@ -14,7 +14,8 @@ namespace Noctis.Services.MetadataSearch;
 /// (×0.95 when its duration matches within 2 s),
 /// ×0.5 when the base titles barely agree (&lt; 0.5), and an ISRC match lifts it to
 /// 0.96 + 0.04×score (decisive: the same master recording). A various-artists compilation
-/// placement costs ×0.95 unless the query is one. Last, ×0.84 when the candidate sits on a
+/// placement costs ×0.95 unless the query is one. The same song on the release with the
+/// file's own barcode is lifted like an ISRC match. Last, ×0.84 when the candidate sits on a
 /// different edition than the user's copy (an ISRC names the recording, not the release).
 ///
 /// Album scope — album title 0.30 · album artist 0.25 · track count 0.15 · local tracks
@@ -114,14 +115,37 @@ public static class CandidateScorer
             notes.Insert(0, "ISRC match");
         }
 
+        // The file's own barcode names this very release (owner 11-30: the "Difficult - Single"
+        // the file carries the UPC of was not offered at all); the same song on it, not a
+        // version of it, is exact.
+        var onRelease = IsOnFilesRelease(q, c, titleSim, diff.Count);
+        if (onRelease)
+        {
+            score = IsrcFloor + (1 - IsrcFloor) * score;
+            notes.Insert(0, "Barcode match");
+        }
+
         // Right recording, wrong edition: its album, counts, date, label, barcode and cover
         // belong to another release than the user's (owner 10-08: deluxe track count 17→15 from
         // a "Strong 100% · ISRC match"). Applied after the ISRC lift so it never reads Strong,
         // and the same recording on the user's edition outranks it.
-        if (edition == EditionMatch.Verdict.Different) score *= EditionMismatchFactor;
+        if (edition == EditionMatch.Verdict.Different && !onRelease) score *= EditionMismatchFactor;
 
         return c with { Confidence = Math.Clamp(score, 0, 1), MatchNotes = notes };
     }
+
+    /// <summary>Track scope: the candidate sits on the release with the file's barcode and is
+    /// the searched song itself (same base title, no other version).</summary>
+    public static bool IsOnFilesRelease(MetadataQuery q, MetadataCandidate c)
+    {
+        var qt = MatchText.AnalyzeTitle(q.Title);
+        var ct = MatchText.AnalyzeTitle(c.Title);
+        var diff = qt.Markers.Except(ct.Markers).Concat(ct.Markers.Except(qt.Markers)).Count();
+        return IsOnFilesRelease(q, c, qt.Base.Length == 0 ? 1.0 : MatchText.Ratio(qt.Base, ct.Base), diff);
+    }
+
+    private static bool IsOnFilesRelease(MetadataQuery q, MetadataCandidate c, double titleSim, int markerDiff)
+        => q.Barcode.Length > 0 && MatchText.SameBarcode(q.Barcode, c.Barcode) && titleSim >= 0.9 && markerDiff == 0;
 
     public static MetadataCandidate ScoreAlbum(MetadataQuery q, MetadataCandidate c)
     {
@@ -190,6 +214,11 @@ public static class CandidateScorer
         }
 
         var score = weights > 0 ? sum / weights : 0;
+        if (q.Barcode.Length > 0 && MatchText.SameBarcode(q.Barcode, c.Barcode))
+        {
+            score = IsrcFloor + (1 - IsrcFloor) * score;
+            notes.Insert(0, "Barcode match");
+        }
         return c with { Confidence = Math.Clamp(score, 0, 1), MatchNotes = notes, Tracks = tracks };
     }
 

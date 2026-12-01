@@ -186,7 +186,7 @@ public class MetadataSearchPanelTests
                 {
                     new ProviderStatus("Deezer", ProviderOutcome.Ok, 2),
                     new ProviderStatus("MusicBrainz", ProviderOutcome.TimedOut, 1),
-                    new ProviderStatus("Apple Music", ProviderOutcome.Failed, 0, "offline"),
+                    new ProviderStatus("Apple Music", ProviderOutcome.Offline, 0, "offline"),
                 },
             },
         };
@@ -231,7 +231,7 @@ public class MetadataSearchPanelTests
             {
                 Providers = new[]
                 {
-                    new ProviderStatus("Deezer", ProviderOutcome.Failed, 0, "offline"),
+                    new ProviderStatus("Deezer", ProviderOutcome.Offline, 0, "offline"),
                     new ProviderStatus("MusicBrainz", ProviderOutcome.TimedOut, 0),
                     new ProviderStatus("Apple Music", ProviderOutcome.Disabled, 0),
                 },
@@ -247,7 +247,7 @@ public class MetadataSearchPanelTests
         {
             Providers = new[]
             {
-                new ProviderStatus("Deezer", ProviderOutcome.Failed, 0, "offline"),
+                new ProviderStatus("Deezer", ProviderOutcome.Offline, 0, "offline"),
                 new ProviderStatus("MusicBrainz", ProviderOutcome.NoResults, 0),
             },
         };
@@ -372,7 +372,7 @@ public class MetadataSearchPanelTests
                 {
                     new ProviderStatus("Deezer", ProviderOutcome.Ok, 2),
                     new ProviderStatus("MusicBrainz", ProviderOutcome.NoResults, 0),
-                    new ProviderStatus("Apple Music", ProviderOutcome.Failed, 0, "offline"),
+                    new ProviderStatus("Apple Music", ProviderOutcome.Offline, 0, "offline"),
                 },
             },
         };
@@ -793,6 +793,183 @@ public class MetadataSearchPanelTests
         Providers = new[] { new ProviderStatus(c.Provider, ProviderOutcome.Ok, 1) },
     };
 
+    // ── Owner 11-30: results as each source answers, status words, what the query carries ──
+
+    private static async Task WaitFor(Func<bool> done)
+    {
+        for (var i = 0; i < 300 && !done(); i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            await Task.Delay(5);
+        }
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public async Task PartialResults_ShowWhileASourceIsStillSearching_AndTheUsersPickStays()
+    {
+        var search = new FakeSearch { Gate = true };
+        var vm = await SingleVm(search);
+        var panel = vm.SearchPanel;
+        panel.Open();
+        Assert.True(panel.IsSearching);
+
+        // Deezer and Apple Music answered; MusicBrainz is still out.
+        var deezer = Cand("Deezer", 0.9);
+        var apple = Cand("Apple Music", 0.8) with { Album = "nadie sabe lo que va a pasar mañana (Deluxe)" };
+        search.Progress!.Report(new MetadataSearchResult
+        {
+            Candidates = new[] { deezer, apple },
+            Providers = new[]
+            {
+                new ProviderStatus("Deezer", ProviderOutcome.Ok, 1),
+                new ProviderStatus("MusicBrainz", ProviderOutcome.Pending, 0),
+                new ProviderStatus("Apple Music", ProviderOutcome.Ok, 1),
+            },
+        });
+        await WaitFor(() => panel.HasResults);
+        Assert.True(panel.HasResults);
+        Assert.True(panel.IsStillSearching);
+        Assert.Equal("Still searching MusicBrainz", panel.StillSearchingText);
+        Assert.Equal(2, panel.Candidates.Count);
+        Assert.Same(panel.Candidates[0], panel.SelectedCandidate);
+
+        // The user picks the second row and unticks one of its changes.
+        var picked = panel.Candidates[1];
+        panel.SelectedCandidate = picked;
+        var row = panel.Rows.First(r => r.CanToggle && r.IsChecked);
+        row.IsChecked = false;
+
+        // MusicBrainz lands with a better row: it is listed first, the user's pick stays as it was.
+        search.Release(0, new MetadataSearchResult
+        {
+            Candidates = new[] { Cand("MusicBrainz", 0.95), deezer, apple },
+            Providers = new[]
+            {
+                new ProviderStatus("Deezer", ProviderOutcome.Ok, 1),
+                new ProviderStatus("MusicBrainz", ProviderOutcome.Ok, 1),
+                new ProviderStatus("Apple Music", ProviderOutcome.Ok, 1),
+            },
+        });
+        await WaitFor(() => panel.Candidates.Count == 3);
+        Assert.Equal(3, panel.Candidates.Count);
+        Assert.Equal("MusicBrainz", panel.Candidates[0].Provider);
+        Assert.False(panel.IsStillSearching);
+        Assert.Same(picked, panel.SelectedCandidate);
+        Assert.Contains(row, panel.Rows);
+        Assert.False(row.IsChecked);
+    }
+
+    [AvaloniaFact]
+    public async Task ClosedWhileASourceWasStillOut_ReopeningSearchesAgain()
+    {
+        var search = new FakeSearch { Gate = true };
+        var vm = await SingleVm(search);
+        var panel = vm.SearchPanel;
+        panel.Open();
+        search.Progress!.Report(new MetadataSearchResult
+        {
+            Candidates = new[] { Cand("Deezer", 0.9) },
+            Providers = new[] { new ProviderStatus("Deezer", ProviderOutcome.Ok, 1), new ProviderStatus("MusicBrainz", ProviderOutcome.Pending, 0) },
+        });
+        await WaitFor(() => panel.HasResults);
+        Assert.True(panel.IsStillSearching);
+
+        panel.Close();
+        Assert.True(search.Tokens[0].IsCancellationRequested);
+        panel.Open();
+        // The partial list is not left standing with "still searching" that never ends.
+        Assert.Equal(2, search.Queries.Count);
+    }
+
+    [AvaloniaFact]
+    public async Task ProviderStatus_SaysBusy_Offline_OrError_NotOfflineForEverything()
+    {
+        // Owner 11-30: "MusicBrainz offline" while MusicBrainz was up and refusing for load.
+        var search = new FakeSearch
+        {
+            Result = new MetadataSearchResult
+            {
+                Candidates = new[] { Cand("Deezer", 0.9) },
+                Providers = new[]
+                {
+                    new ProviderStatus("Deezer", ProviderOutcome.Ok, 1),
+                    new ProviderStatus("MusicBrainz", ProviderOutcome.Busy, 0, "Busy"),
+                    new ProviderStatus("Apple Music", ProviderOutcome.Offline, 0, "Offline or unreachable"),
+                    new ProviderStatus("Discogs", ProviderOutcome.Failed, 0, "HTTP 500"),
+                },
+            },
+        };
+        var vm = await SingleVm(search);
+        vm.SearchPanel.Open();
+
+        Assert.Equal("MusicBrainz busy · Apple Music offline · Discogs error", vm.SearchPanel.ProviderProblemText);
+    }
+
+    [AvaloniaFact]
+    public async Task EverySourceBusyOrOffline_ReadsAsFailed()
+    {
+        var search = new FakeSearch
+        {
+            Result = new MetadataSearchResult
+            {
+                Providers = new[]
+                {
+                    new ProviderStatus("Deezer", ProviderOutcome.Offline, 0),
+                    new ProviderStatus("MusicBrainz", ProviderOutcome.Busy, 0),
+                },
+            },
+        };
+        var vm = await SingleVm(search);
+        vm.SearchPanel.Open();
+        Assert.True(vm.SearchPanel.IsFailed);
+    }
+
+    [AvaloniaFact]
+    public async Task Query_CarriesTheFilesIds_OnlyWhileItSearchesForTheFile()
+    {
+        var search = new FakeSearch { Result = One(Cand("Deezer", 0.9)) };
+        var vm = await SingleVm(search);
+        vm.Isrc = "QM6MZ2370002";
+        vm.Barcode = "00602448633637";
+        var panel = vm.SearchPanel;
+        panel.Open();
+        Assert.Equal("QM6MZ2370002", search.Queries[^1].Isrc);
+        Assert.Equal("00602448633637", search.Queries[^1].Barcode);
+
+        // Searching for another song: the file's ids would pull its own release back in.
+        panel.QueryTitle = "FINA";
+        await panel.SearchAsync();
+        Assert.Equal(string.Empty, search.Queries[^1].Isrc);
+        Assert.Equal(string.Empty, search.Queries[^1].Barcode);
+
+        // A cleared artist searches by title alone: the album artist doesn't stand in unseen.
+        panel.QueryTitle = "monaco";
+        panel.QueryArtist = "";
+        await panel.SearchAsync();
+        Assert.Equal(string.Empty, search.Queries[^1].Artist);
+        Assert.Equal(string.Empty, search.Queries[^1].AlbumArtist);
+        Assert.Equal("monaco", search.Queries[^1].Title);
+    }
+
+    [Fact]
+    public void ResultRow_GivesTheAlbumItsOwnLine_AndMarksTheCleanEdition()
+    {
+        // Owner 11-30: "Difficult · Gracie Abrams · Good ..." twice, the album cut short and
+        // the clean and explicit editions alike.
+        var c = new MetadataCandidate
+        {
+            Provider = "Apple Music", ProviderId = "1", Title = "Difficult", Artist = "Gracie Abrams",
+            Album = "Good Riddance (Deluxe)", Year = 2023, IsCleanEdition = true,
+        };
+        var row = new CandidateItem(c, albumScope: false);
+        Assert.Equal("Gracie Abrams · Clean", row.ArtistText);
+        Assert.Equal("Good Riddance (Deluxe)", row.DetailText);
+        Assert.Equal("Gracie Abrams", new CandidateItem(c with { IsCleanEdition = false }, false).ArtistText);
+        Assert.Contains("Good Riddance (Deluxe)", row.Tip);
+        Assert.Contains("Gracie Abrams · Clean", row.Tip);
+    }
+
     // ── Fakes ──
 
     internal sealed class FakeSearch : IMetadataSearchService
@@ -806,6 +983,15 @@ public class MetadataSearchPanelTests
         /// <summary>When set, each search waits until <see cref="Release"/> (or cancellation).</summary>
         public bool Gate { get; set; }
         private readonly List<TaskCompletionSource<MetadataSearchResult>> _pending = new();
+
+        /// <summary>The partial-results sink of the last search.</summary>
+        public IProgress<MetadataSearchResult>? Progress { get; private set; }
+
+        public Task<MetadataSearchResult> SearchAsync(MetadataQuery query, IProgress<MetadataSearchResult>? progress, CancellationToken ct = default)
+        {
+            Progress = progress;
+            return SearchAsync(query, ct);
+        }
 
         public Task<MetadataSearchResult> SearchAsync(MetadataQuery query, CancellationToken ct = default)
         {

@@ -21,18 +21,29 @@ public sealed class ProviderHttp
 
     private static readonly TimeSpan MaxRetryAfter = TimeSpan.FromSeconds(3);
 
+    /// <summary>
+    /// Retries MusicBrainz needs after a 503. Its servers shed load per request, not per
+    /// client: measured 11-30 at one request every ~2 s, 16 of 40 searches came back 503
+    /// ("X-RateLimit-Zone: search" or "global", Retry-After: 1) in runs of up to three in a
+    /// row (~6 s), each run followed by a normal 200. One retry turned about one search in
+    /// five into "MusicBrainz offline"; four ride out every run measured.
+    /// </summary>
+    public const int MusicBrainzRetries = 4;
+
     private readonly HttpClient _http;
     private readonly RequestPacer _pacer;
     private readonly LruCache<string, string>? _cache;
     private readonly Action<HttpRequestMessage>? _configure;
+    private readonly int _retries;
 
     public ProviderHttp(HttpClient http, RequestPacer pacer, LruCache<string, string>? cache = null,
-        Action<HttpRequestMessage>? configure = null)
+        Action<HttpRequestMessage>? configure = null, int retries = 1)
     {
         _http = http;
         _pacer = pacer;
         _cache = cache;
         _configure = configure;
+        _retries = Math.Max(0, retries);
     }
 
     /// <summary>GETs <paramref name="url"/> as text. Null on 404; throws
@@ -43,7 +54,9 @@ public sealed class ProviderHttp
 
         for (var attempt = 0; ; attempt++)
         {
-            await _pacer.WaitAsync(ct).ConfigureAwait(false);
+            // Queueing for the service's rate is not the provider being slow.
+            using (ProviderBudget.Current?.Pause())
+                await _pacer.WaitAsync(ct).ConfigureAwait(false);
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
             // Per-request headers win over the shared client's defaults ("Noctis/1.0").
             req.Headers.UserAgent.ParseAdd(UserAgent);
@@ -54,10 +67,12 @@ public sealed class ProviderHttp
             if (resp.StatusCode == HttpStatusCode.NotFound) return null;
 
             if ((resp.StatusCode == HttpStatusCode.ServiceUnavailable || resp.StatusCode == HttpStatusCode.TooManyRequests)
-                && attempt == 0)
+                && attempt < _retries)
             {
-                // MusicBrainz answers 503 and Apple 429/403 when they want us to back off.
+                // MusicBrainz answers 503 and Apple 429/403 when they want us to back off. A
+                // little longer each time, so a run of refusals is waited out, not hammered.
                 var delay = resp.Headers.RetryAfter?.Delta ?? TimeSpan.FromMilliseconds(1500);
+                delay += TimeSpan.FromMilliseconds(500 * attempt);
                 await Task.Delay(delay > MaxRetryAfter ? MaxRetryAfter : delay, ct).ConfigureAwait(false);
                 continue;
             }
