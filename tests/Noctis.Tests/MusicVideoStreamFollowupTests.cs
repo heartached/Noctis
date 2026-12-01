@@ -236,6 +236,33 @@ public class MusicVideoStreamFollowupTests : IDisposable
         Assert.Null(vm.CurrentMusicVideoPath);
     }
 
+    /// <summary>
+    /// Review 12-01 b: the loopback relay could not be used (its listener would not start). The
+    /// streaming flag was already set when the relay threw, so the page had "Wrong video?" and
+    /// "Save this video" for a video that never got an address, and the lookup's task faulted.
+    /// The decoder now opens the stream's own address, as before the relay existed.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task ARelayThatCannotStart_FallsBackToTheStreamsOwnAddress()
+    {
+        var source = new FakeSource();
+        var store = new MusicVideoChoiceStore(Path.Combine(_dir, "music_video_choices.json"));
+        var service = new MusicVideoStreamService(source, store)
+        {
+            Clock = () => Now,
+            Relay = _ => throw new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.AccessDenied),
+        };
+        var vm = Player(service, new List<TimeSpan>());
+        var track = Song("Never Gonna Give You Up");
+        service.SetUserVideo(track, new YouTubeVideoInfo("dQw4w9WgXcQ", "Official Video", "Rick Astley", 213));
+        vm.CurrentTrack = track;
+        await vm.MusicVideoStreamTask;
+
+        Assert.True(vm.IsStreamingMusicVideo);
+        Assert.StartsWith("https://rr1---sn-x.googlevideo.com/videoplayback", vm.CurrentMusicVideoPath);
+        Assert.True(vm.ShowsMusicVideoBackdrop);
+    }
+
     [AvaloniaFact]
     public async Task AReportFromAStreamAlreadyReplaced_IsIgnored()
     {

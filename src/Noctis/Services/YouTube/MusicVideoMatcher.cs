@@ -23,8 +23,9 @@ public static partial class MusicVideoMatcher
     public const double Threshold = 0.6;
 
     /// <summary>Bumped when the scoring changes enough that remembered automatic matches should be
-    /// searched again (2: 12-01, the official upload over exact-length re-uploads).</summary>
-    public const int Version = 2;
+    /// searched again (2: 12-01, the official upload over exact-length re-uploads; 3: 12-01 b,
+    /// also when the search gave no channel data).</summary>
+    public const int Version = 3;
 
     /// <summary>Words that make a result a different kind of video than the song's music video.</summary>
     private static readonly string[] Decoys =
@@ -101,7 +102,10 @@ public static partial class MusicVideoMatcher
             var diff = Math.Abs(secs - trackSeconds);
             var longerOfficial = official && secs > trackSeconds && secs - trackSeconds <= OfficialExtraSeconds;
             // Far off is the gate: that video is something else (a film, a medley, another song).
-            score += diff <= 15 ? 0.1 : diff <= 45 ? 0.05 : longerOfficial ? 0.05 : diff <= 90 ? -0.15 : -1.0;
+            // An official video's intro or outro says nothing against it (review 12-01 b: a flat
+            // search without channel data left only the length, and an exact-length re-upload
+            // titled "Official Music video" beat the official Take On Me on it).
+            score += diff <= 15 || longerOfficial ? 0.1 : diff <= 45 ? 0.05 : diff <= 90 ? -0.15 : -1.0;
         }
         return score;
     }
