@@ -637,6 +637,17 @@ public partial class SettingsViewModel : ViewModelBase
 
     private AppSettings _settings;
 
+    /// <summary>Bumped to bring Settings › Lyrics › Lyrics background into view (Discord 11-29).</summary>
+    [ObservableProperty] private int _lyricsBackgroundScrollRequest;
+
+    /// <summary>The lyrics page's island ⋯ ▸ Lyrics background settings, and Lyrics Studio's
+    /// backdrops button: the Lyrics tab, scrolled to its Lyrics background section.</summary>
+    public void RequestLyricsBackgroundSection()
+    {
+        SelectSettingsTab(TabLyrics);
+        LyricsBackgroundScrollRequest++;
+    }
+
     public void RequestMediaFoldersSection()
     {
         // The media-folders card lives on the Library tab; switch there so the

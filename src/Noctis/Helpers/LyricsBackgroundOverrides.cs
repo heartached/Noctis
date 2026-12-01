@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.Input;
@@ -60,6 +61,21 @@ public static class LyricsBackgroundOverrides
         if (settings?.GetLyricsBackgroundOverridePath(key) is not { } clip) return false;
         return settings.GetLyricsBackgroundSyncMode(key)
                ?? LyricsVideoSync.PlaysInStepByLength(LyricsVideoSync.ReadLength(clip), track.Duration);
+    }
+
+    /// <summary>Settings › Lyrics › Lyrics background › Background video › Modify: the default
+    /// clip and the songs and albums with their own, owned by <paramref name="owner"/>.</summary>
+    public static async Task OpenPickerAsync(Window owner)
+    {
+        if (Settings is not { } settings || App.Services?.GetService<Services.ILibraryService>() is not { } library) return;
+        var ytDlp = App.Services.GetService<Services.YouTube.YtDlpTool>();
+        var ffmpeg = App.Services.GetService<Services.IAudioConverterService>();
+        var dialog = new Views.LyricsBackgroundPickerDialog
+        {
+            DataContext = new LyricsBackgroundPickerViewModel(settings, library, ytDlp, () => ffmpeg?.GetFfmpegPath()),
+        };
+        DialogHelper.SizeToOwner(dialog, owner);
+        await dialog.ShowDialog(owner);
     }
 
     /// <summary>The picker filter shared with the Settings "Choose" button.</summary>

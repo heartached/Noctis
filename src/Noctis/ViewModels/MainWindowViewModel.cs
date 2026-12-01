@@ -46,6 +46,14 @@ public partial class MainWindowViewModel : ViewModelBase
     /// undimmed for its first frames. Cleared by the MainWindow open handler.</summary>
     public bool SkipNextSettingsOpenAnimation { get; set; }
 
+    /// <summary>Settings at Lyrics › Lyrics background (the lyrics page's island ⋯, Lyrics Studio).</summary>
+    public void OpenLyricsBackgroundSettings()
+    {
+        Settings.SelectedSettingsTab = SettingsViewModel.TabLyrics;
+        OpenSettings();
+        Dispatcher.UIThread.Post(Settings.RequestLyricsBackgroundSection);
+    }
+
     /// <summary>Opens the Settings modal popup. Replaces page-based navigation to Settings.</summary>
     [RelayCommand]
     private void OpenSettings()
@@ -503,6 +511,8 @@ public partial class MainWindowViewModel : ViewModelBase
             Settings.SelectedSettingsTab = SettingsViewModel.TabPlayer;
             OpenSettings();
         };
+        // Discord 11-29: every lyrics background option in one place, one step from the page.
+        Player.LyricsBackgroundSettingsRequested += (_, _) => OpenLyricsBackgroundSettings();
         Player.SetPlayHistory(playHistory);
         if (App.Services?.GetService<Services.Waveform.WaveformService>() is { } waveforms)
             Player.SetWaveformService(waveforms);

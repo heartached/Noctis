@@ -47,29 +47,10 @@ public partial class LyricsStudioView : UserControl
         }
     }
 
-    /// <summary>Opens the Lyrics Background Video picker (the same dialog Settings used to host).</summary>
-    private async void OnModifyLyricsBackgroundClick(object? sender, RoutedEventArgs e)
+    /// <summary>Settings › Lyrics › Lyrics background: the background video and the music video
+    /// switches that this page used to fold out live there now (Discord 11-29).</summary>
+    private void OnLyricsBackgroundSettingsClick(object? sender, RoutedEventArgs e)
     {
-        // async void: an escaped exception would crash the app.
-        try
-        {
-            if (TopLevel.GetTopLevel(this) is not Window owner) return;
-            if (owner.DataContext is not MainWindowViewModel main) return;
-            var library = App.Services?.GetService<ILibraryService>();
-            if (library == null) return;
-
-            var ytDlp = App.Services?.GetService<Services.YouTube.YtDlpTool>();
-            var ffmpeg = App.Services?.GetService<IAudioConverterService>();
-            var dialog = new LyricsBackgroundPickerDialog
-            {
-                DataContext = new LyricsBackgroundPickerViewModel(main.Settings, library, ytDlp, () => ffmpeg?.GetFfmpegPath())
-            };
-            DialogHelper.SizeToOwner(dialog, owner);
-            await dialog.ShowDialog(owner);
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[LyricsStudioView] Lyrics background picker failed: {ex.Message}");
-        }
+        if (TopLevel.GetTopLevel(this)?.DataContext is MainWindowViewModel main) main.OpenLyricsBackgroundSettings();
     }
 }

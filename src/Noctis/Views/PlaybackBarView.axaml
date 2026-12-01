@@ -1740,6 +1740,16 @@
                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePalette}"/>
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <!-- Discord 11-29: every background option (colour, flowing style, video,
+                                     music videos) is in Settings › Lyrics › Lyrics background; one step there. -->
+                                <MenuItem x:Name="LyricsBackgroundSettingsMenuItem"
+                                          Header="{loc:T PlaybackBar.LyricsBackgroundSettings}"
+                                          Command="{Binding OpenLyricsBackgroundSettingsCommand}"
+                                          IsVisible="{Binding IsLyricsPageActive}">
+                                    <MenuItem.Icon>
+                                        <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEqualizer}"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="{loc:T PlaybackBar.MusicVideo}"
                                           Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.ToggleMusicVideosCommand}"
                                           ToolTip.Tip="{loc:T Settings.MusicVideosHint}"
