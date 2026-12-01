@@ -2054,10 +2054,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>라이브러리 개요</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MusicLibrary" xml:space="preserve">
-    <value>내 음악 라이브러리</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Songs" xml:space="preserve">
     <value>노래</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2078,20 +2074,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>오디오 품질</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.Lossless" xml:space="preserve">
-    <value>무손실</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiResLossless" xml:space="preserve">
-    <value>고해상도 무손실</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Lossy" xml:space="preserve">
     <value>손실 압축</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.Playlists2" xml:space="preserve">
-    <value>재생목록</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LISTENING" xml:space="preserve">
@@ -6000,36 +5984,12 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>재생 기록</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
-  <data name="Statistics.Tracks" xml:space="preserve">
-    <value>트랙</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.Albums" xml:space="preserve">
-    <value>앨범</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.Artists" xml:space="preserve">
-    <value>아티스트</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.TotalDuration" xml:space="preserve">
-    <value>전체 재생 시간</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
   <data name="Statistics.TotalPlays" xml:space="preserve">
     <value>총 재생 횟수</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
   <data name="Statistics.ListeningTime" xml:space="preserve">
     <value>감상 시간</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.AvgTrackLength" xml:space="preserve">
-    <value>평균 트랙 길이</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.LikedTracks" xml:space="preserve">
-    <value>좋아하는 트랙</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
   <data name="Statistics.CurrentStreak" xml:space="preserve">
@@ -9682,4 +9642,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Album.Kind.Live" xml:space="preserve"><value>라이브 앨범</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
   <data name="Album.Kind.Remix" xml:space="preserve"><value>리믹스 앨범</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
   <data name="Album.Kind.Soundtrack" xml:space="preserve"><value>사운드트랙</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Stats.LosslessShare" xml:space="preserve"><value>무손실 {0}</value><comment>Statistics, Library block: share of lossless songs, {0} is a percentage like 98.7%</comment></data>
+  <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0}일 {1}시간 {2}분</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0}시간 {1}분</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.Minutes" xml:space="preserve"><value>{0}분</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
 </root>

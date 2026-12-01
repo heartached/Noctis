@@ -779,16 +779,12 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.ResetAll" xml:space="preserve"><value>Сбросить все</value><comment>Content in SettingsView.axaml</comment></data>
   <data name="Settings.ResetDefaultTip" xml:space="preserve"><value>Вернуть значение по умолчанию</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.LIBRARYOVERVIEW" xml:space="preserve"><value>ОБЗОР МЕДИАТЕКИ</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.MusicLibrary" xml:space="preserve"><value>Ваша медиатека</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Songs" xml:space="preserve"><value>Песни</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Artists" xml:space="preserve"><value>Исполнители</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Albums" xml:space="preserve"><value>Альбомы</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TotalDuration" xml:space="preserve"><value>Общая длительность</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.AudioQuality" xml:space="preserve"><value>Качество звука</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.Lossless" xml:space="preserve"><value>Без потерь</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.HiResLossless" xml:space="preserve"><value>Hi-Res без потерь</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Lossy" xml:space="preserve"><value>С потерями</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.Playlists2" xml:space="preserve"><value>плейл.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LISTENING" xml:space="preserve"><value>ПРОСЛУШИВАНИЕ</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TotalPlays" xml:space="preserve"><value>Всего прослушиваний</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TimeListened" xml:space="preserve"><value>Время прослушивания</value><comment>Text in SettingsView.axaml</comment></data>
@@ -2268,14 +2264,8 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Statistics.NoctisWrap" xml:space="preserve"><value>Noctis Wrap</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.Overview" xml:space="preserve"><value>Обзор</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.PlayHistory" xml:space="preserve"><value>История прослушиваний</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.Tracks" xml:space="preserve"><value>Треки</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.Albums" xml:space="preserve"><value>Альбомы</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.Artists" xml:space="preserve"><value>Исполнители</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.TotalDuration" xml:space="preserve"><value>Общая длительность</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.TotalPlays" xml:space="preserve"><value>Всего прослушиваний</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.ListeningTime" xml:space="preserve"><value>Время прослушивания</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.AvgTrackLength" xml:space="preserve"><value>Средняя длина трека</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.LikedTracks" xml:space="preserve"><value>Любимые треки</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.CurrentStreak" xml:space="preserve"><value>Текущая серия</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.PlaysWeek" xml:space="preserve"><value>Прослушиваний за неделю</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.TopArtists" xml:space="preserve"><value>Топ исполнителей</value><comment>Text in StatisticsView.axaml</comment></data>
@@ -4681,4 +4671,8 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Album.Kind.Live" xml:space="preserve"><value>Концертный альбом</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
   <data name="Album.Kind.Remix" xml:space="preserve"><value>Альбом ремиксов</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
   <data name="Album.Kind.Soundtrack" xml:space="preserve"><value>Саундтрек</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Stats.LosslessShare" xml:space="preserve"><value>{0} без потерь</value><comment>Statistics, Library block: share of lossless songs, {0} is a percentage like 98.7%</comment></data>
+  <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0} д {1} ч {2} мин</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} ч {1} мин</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.Minutes" xml:space="preserve"><value>{0} мин</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
 </root>

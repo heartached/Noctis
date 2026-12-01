@@ -117,17 +117,84 @@ public class StatisticsViewTests
     }
 
     /// <summary>Owner 10-09: Top Artists / Albums / Songs (and Play History rows) are read-only:
-    /// no click to open, no hover zoom or square. They used to be Buttons.</summary>
+    /// no click to open, no hover zoom or square. They used to be Buttons. Since 11-30 the top
+    /// lists' rows live in StatsTopList (shared with the Settings tab).</summary>
     [Fact]
     public void StatsItems_AreNotClickable()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Noctis.sln"))) dir = dir.Parent;
-        var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "src", "Noctis", "Views", "StatisticsView.axaml"));
-        Assert.DoesNotContain("<Button Classes=\"stats-item\"", xaml);
-        Assert.Contains("<Border Classes=\"stats-item\"", xaml);
-        Assert.DoesNotContain("OpenArtistCommand", xaml);
-        Assert.DoesNotContain("OpenAlbumCommand", xaml);
+        foreach (var file in new[] { "StatisticsView.axaml", "StatsTopList.axaml" })
+        {
+            var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "src", "Noctis", "Views", file));
+            Assert.DoesNotContain("<Button Classes=\"stats-item\"", xaml);
+            Assert.Contains("<Border Classes=\"stats-item\"", xaml);
+            Assert.DoesNotContain("OpenArtistCommand", xaml);
+            Assert.DoesNotContain("OpenAlbumCommand", xaml);
+        }
+    }
+
+    /// <summary>11-30 (lead review): Top Artists showed 6 rows beside 8 albums and 8 songs, so
+    /// its card ended two rows short. All three now hold 8 and end together when wide, and
+    /// stack one per row when narrow.</summary>
+    [AvaloniaFact]
+    public void TopLists_EndTogether_AndStackWhenNarrow()
+    {
+        EnsureAppStyles();
+        var (library, events) = SampleData(600, 4000);
+        var vm = new StatisticsViewModel(library, new StatisticsNumbersTests.History(events)) { Period = ListeningPeriod.AllTime };
+        foreach (var (width, columns) in new[] { (1600, 3), (900, 1) })
+        {
+            var view = new StatisticsView { DataContext = vm };
+            var window = new Window { Width = width, Height = 3000, Content = view };
+            window.Show();
+            StatisticsNumbersTests.Refresh(vm);
+            Pump();
+            Assert.Equal(8, vm.TopArtists.Count);
+            var grid = view.FindControl<Avalonia.Controls.Primitives.UniformGrid>("TopListsGrid")!;
+            Assert.Equal(columns, grid.Columns);
+            var cards = grid.Children.OfType<Border>().ToList();
+            Assert.Equal(3, cards.Count);
+            if (columns == 3)
+            {
+                var bottoms = cards.Select(c => Math.Round(c.TranslatePoint(new Point(0, c.Bounds.Height), view)!.Value.Y, 1)).Distinct().ToList();
+                Assert.True(bottoms.Count == 1, $"cards end at {string.Join(", ", bottoms)}");
+            }
+            else
+            {
+                var tops = cards.Select(c => c.TranslatePoint(new Point(0, 0), view)!.Value.Y).ToList();
+                Assert.True(tops[0] < tops[1] && tops[1] < tops[2], "stacked one under the other");
+            }
+            window.Close();
+        }
+    }
+
+    /// <summary>11-30: a Last.fm row the library has still opens its page from the shared
+    /// list (its taps reach the page's handler), and a library row stays read-only.</summary>
+    [AvaloniaFact]
+    public void TopListRows_OnlyLinkedRowsOpen()
+    {
+        EnsureAppStyles();
+        var vm = new StatisticsViewModel(new FakeLibraryService(), new StatisticsNumbersTests.History(Array.Empty<PlayHistoryEvent>()));
+        string? opened = null;
+        vm.ArtistOpened += (_, name) => opened = name;
+        var view = new StatisticsView { DataContext = vm };
+        var window = new Window { Width = 1400, Height = 900, Content = view };
+        window.Show();
+        vm.HasPlayHistory = true;
+        vm.TopArtists.Add(new StatsArtistTile { Rank = 1, Name = "Library row", Plays = 4 });
+        vm.TopArtists.Add(new StatsArtistTile { Rank = 2, Name = "Linked row", Plays = 3, IsLinked = true });
+        Pump();
+
+        Border Row(string name) => view.GetVisualDescendants().OfType<Border>()
+            .First(b => b.Classes.Contains("stats-item") && b.DataContext is StatsArtistTile t && t.Name == name);
+        void Tap(Border row) => row.RaiseEvent(new Avalonia.Input.TappedEventArgs(Avalonia.Input.InputElement.TappedEvent, null!) { Source = row });
+
+        Tap(Row("Library row"));
+        Assert.Null(opened);
+        Tap(Row("Linked row"));
+        Assert.Equal("Linked row", opened);
+        window.Close();
     }
 
     /// <summary>Owner 10-09: the Top Artists placeholder person sat ~4 px left of its circle.

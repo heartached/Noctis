@@ -2054,10 +2054,6 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>资料库概览</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MusicLibrary" xml:space="preserve">
-    <value>你的音乐资料库</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Songs" xml:space="preserve">
     <value>歌曲</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2078,20 +2074,8 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>音质</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.Lossless" xml:space="preserve">
-    <value>无损</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiResLossless" xml:space="preserve">
-    <value>高解析度无损</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Lossy" xml:space="preserve">
     <value>有损</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.Playlists2" xml:space="preserve">
-    <value>个播放列表</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LISTENING" xml:space="preserve">
@@ -6000,36 +5984,12 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>播放历史</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
-  <data name="Statistics.Tracks" xml:space="preserve">
-    <value>曲目</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.Albums" xml:space="preserve">
-    <value>专辑</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.Artists" xml:space="preserve">
-    <value>艺人</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.TotalDuration" xml:space="preserve">
-    <value>总时长</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
   <data name="Statistics.TotalPlays" xml:space="preserve">
     <value>总播放次数</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
   <data name="Statistics.ListeningTime" xml:space="preserve">
     <value>收听时长</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.AvgTrackLength" xml:space="preserve">
-    <value>平均曲目时长</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.LikedTracks" xml:space="preserve">
-    <value>喜欢的曲目</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
   <data name="Statistics.CurrentStreak" xml:space="preserve">
@@ -9682,4 +9642,8 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Album.Kind.Live" xml:space="preserve"><value>现场专辑</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
   <data name="Album.Kind.Remix" xml:space="preserve"><value>混音专辑</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
   <data name="Album.Kind.Soundtrack" xml:space="preserve"><value>原声带</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Stats.LosslessShare" xml:space="preserve"><value>无损 {0}</value><comment>Statistics, Library block: share of lossless songs, {0} is a percentage like 98.7%</comment></data>
+  <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0} 天 {1} 小时 {2} 分钟</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} 小时 {1} 分钟</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.Minutes" xml:space="preserve"><value>{0} 分钟</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
 </root>

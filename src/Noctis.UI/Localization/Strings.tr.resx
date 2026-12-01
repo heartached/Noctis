@@ -772,16 +772,12 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.ResetAll" xml:space="preserve"><value>Tümünü sıfırla</value><comment>Content in SettingsView.axaml</comment></data>
   <data name="Settings.ResetDefaultTip" xml:space="preserve"><value>Varsayılana sıfırla</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.LIBRARYOVERVIEW" xml:space="preserve"><value>KİTAPLIK ÖZETİ</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.MusicLibrary" xml:space="preserve"><value>Müzik Kitaplığın</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Songs" xml:space="preserve"><value>Şarkı</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Artists" xml:space="preserve"><value>Sanatçı</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Albums" xml:space="preserve"><value>Albüm</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TotalDuration" xml:space="preserve"><value>Toplam Süre</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.AudioQuality" xml:space="preserve"><value>Ses Kalitesi</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.Lossless" xml:space="preserve"><value>Kayıpsız</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.HiResLossless" xml:space="preserve"><value>Yüksek Çözünürlüklü Kayıpsız</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Lossy" xml:space="preserve"><value>Kayıplı</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.Playlists2" xml:space="preserve"><value>çalma listesi</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LISTENING" xml:space="preserve"><value>DİNLEME</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TotalPlays" xml:space="preserve"><value>Toplam Çalma</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TimeListened" xml:space="preserve"><value>Dinleme Süresi</value><comment>Text in SettingsView.axaml</comment></data>
@@ -2259,14 +2255,8 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="Statistics.NoctisWrap" xml:space="preserve"><value>Noctis Wrap</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.Overview" xml:space="preserve"><value>Genel Bakış</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.PlayHistory" xml:space="preserve"><value>Çalma Geçmişi</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.Tracks" xml:space="preserve"><value>Parça</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.Albums" xml:space="preserve"><value>Albüm</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.Artists" xml:space="preserve"><value>Sanatçı</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.TotalDuration" xml:space="preserve"><value>Toplam Süre</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.TotalPlays" xml:space="preserve"><value>Toplam Çalma</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.ListeningTime" xml:space="preserve"><value>Dinleme Süresi</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.AvgTrackLength" xml:space="preserve"><value>Ort. Parça Süresi</value><comment>Text in StatisticsView.axaml</comment></data>
-  <data name="Statistics.LikedTracks" xml:space="preserve"><value>Beğenilen Parçalar</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.CurrentStreak" xml:space="preserve"><value>Güncel Seri</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.PlaysWeek" xml:space="preserve"><value>Bu Haftaki Çalmalar</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.TopArtists" xml:space="preserve"><value>En Çok Dinlenen Sanatçılar</value><comment>Text in StatisticsView.axaml</comment></data>
@@ -4734,4 +4724,8 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Album.Kind.Live" xml:space="preserve"><value>Canlı Albüm</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
   <data name="Album.Kind.Remix" xml:space="preserve"><value>Remiks Albümü</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
   <data name="Album.Kind.Soundtrack" xml:space="preserve"><value>Film Müziği</value><comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment></data>
+  <data name="Stats.LosslessShare" xml:space="preserve"><value>{0} kayıpsız</value><comment>Statistics, Library block: share of lossless songs, {0} is a percentage like 98.7%</comment></data>
+  <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0} g {1} sa {2} dk</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} sa {1} dk</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.Minutes" xml:space="preserve"><value>{0} dk</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
 </root>

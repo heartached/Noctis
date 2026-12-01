@@ -182,7 +182,7 @@ public class StatisticsNumbersTests
 
         Assert.Equal(16, wrap.TotalPlays); // 6 + last of the burst + 4 + 1 + 3 + 1
         Assert.Equal(wrap.TotalPlays.ToString("N0"), vm.PlaysText);
-        Assert.Equal(StatisticsViewModel.FormatListening(TimeSpan.FromMinutes(wrap.TotalMinutes)), vm.ListeningTimeText);
+        Assert.Equal(StatisticsViewModel.FormatDuration(TimeSpan.FromMinutes(wrap.TotalMinutes)), vm.ListeningTimeText);
         Assert.Equal(wrap.UniqueArtists.ToString("N0"), vm.UniqueArtistsText);
         Assert.Equal($"{wrap.UniqueTracks} different songs", vm.UniqueTracksText);
         Assert.Equal(wrap.TopArtists.Select(a => (a.Name, a.PlaysLabel)), vm.TopArtists.Take(wrap.TopArtists.Count).Select(a => (a.Name, a.PlaysText)));
