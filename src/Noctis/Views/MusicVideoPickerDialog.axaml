@@ -195,12 +195,16 @@
                 Padding="28,14"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
-                <Button Grid.Column="0" x:Name="NoVideoButton" Classes="pill-secondary"
-                        Content="{loc:T MusicVideo.NoVideo}"
-                        Command="{Binding NoVideoCommand}" />
-                <!-- 12-01 (Duckyvictus): keep the song's video as a file, played in step offline. -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="10,0,0,0">
+            <!-- The song's actions wrap onto another line when they do not fit (12-01: with a video
+                 chosen and saved, "Don't use a video for this song", "Remove saved video" and
+                 "Back to automatic" in one row pushed "Back to automatic" over the card's edge and
+                 Close out of it). Close keeps its own column. -->
+            <Grid ColumnDefinitions="*,Auto">
+                <WrapPanel Grid.Column="0" x:Name="FooterActions" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+                    <Button x:Name="NoVideoButton" Classes="pill-secondary"
+                            Content="{loc:T MusicVideo.NoVideo}"
+                            Command="{Binding NoVideoCommand}" />
+                    <!-- 12-01 (Duckyvictus): keep the song's video as a file, played in step offline. -->
                     <Button x:Name="SaveVideoButton" Classes="pill-secondary"
                             Content="{loc:T MusicVideo.SaveVideo}"
                             ToolTip.Tip="{loc:T MusicVideo.SaveVideoTip}"
@@ -212,17 +216,16 @@
                             Content="{loc:T MusicVideo.RemoveSaved}"
                             Command="{Binding RemoveSavedVideoCommand}"
                             IsVisible="{Binding IsVideoSaved}" />
-                </StackPanel>
-                <Button Grid.Column="3" x:Name="AutomaticButton" Classes="pill-secondary"
-                        Content="{loc:T MusicVideo.BackToAutomatic}"
-                        ToolTip.Tip="{loc:T MusicVideo.BackToAutomaticTip}"
-                        Command="{Binding BackToAutomaticCommand}"
-                        IsVisible="{Binding HasUserChoice}"
-                        Margin="0,0,10,0" />
-                <Button Grid.Column="4" Classes="pill-primary"
+                    <Button x:Name="AutomaticButton" Classes="pill-secondary"
+                            Content="{loc:T MusicVideo.BackToAutomatic}"
+                            ToolTip.Tip="{loc:T MusicVideo.BackToAutomaticTip}"
+                            Command="{Binding BackToAutomaticCommand}"
+                            IsVisible="{Binding HasUserChoice}" />
+                </WrapPanel>
+                <Button Grid.Column="1" x:Name="CloseButton" Classes="pill-primary"
                         Content="{loc:T MusicVideo.Close}"
                         Command="{Binding CloseCommand}"
-                        MinWidth="96" />
+                        MinWidth="96" Margin="12,0,0,0" VerticalAlignment="Bottom" />
             </Grid>
         </Border>
     </Grid>

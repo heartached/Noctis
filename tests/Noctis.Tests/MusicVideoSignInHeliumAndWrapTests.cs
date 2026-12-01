@@ -166,4 +166,58 @@ public class MusicVideoSignInHeliumAndWrapTests : IDisposable
         }
         finally { win.Close(); }
     }
+
+    // ── The dialog's footer keeps every button, and Close, inside the card ──
+
+    /// <summary>12-01, live: with a video chosen and saved, "Don't use a video for this song",
+    /// "Remove saved video" and "Back to automatic" stood in one row: "Back to automatic" was cut
+    /// by the card's edge and Close was outside it (the dialog closed with Escape only).</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Dialog_Footer_EveryButtonStaysInsideTheCard(bool saved)
+    {
+        var store = new MusicVideoChoiceStore(Path.Combine(_dir, "choices.json"));
+        var service = new MusicVideoStreamService(new NoSource(), store);
+        var track = new Track
+        {
+            Id = Guid.NewGuid(),
+            Title = "Never Gonna Give You Up",
+            Artist = "Rick Astley",
+            Duration = TimeSpan.FromSeconds(213),
+            FilePath = Path.Combine(_dir, "Never Gonna Give You Up.flac"),
+        };
+        var kept = Path.Combine(_dir, "kept.mp4");
+        File.WriteAllBytes(kept, new byte[16]);
+        var saver = new MusicVideoSaver(service, store,
+            (id, height, progress, ct) => Task.FromResult(kept),
+            (t, file) => Task.FromResult<string?>(kept),
+            (t, file) => { });
+        service.SetUserVideo(track, new YouTubeVideoInfo("dQw4w9WgXcQ", "Rick Astley - Never Gonna Give You Up (Official Video)", "Rick Astley", 213));
+        if (saved) saver.SaveAsync(track, 1080, null, CancellationToken.None).GetAwaiter().GetResult();
+        var vm = new MusicVideoPickerViewModel(track, service, saver: saver);
+        Assert.True(vm.HasUserChoice);
+        Assert.Equal(saved, vm.IsVideoSaved);
+        Assert.Equal(!saved, vm.CanSaveVideo);
+
+        var win = new MusicVideoPickerDialog { DataContext = vm };
+        win.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var card = win.FindControl<Grid>("CardContent")!;
+            foreach (var name in new[] { "NoVideoButton", saved ? "RemoveSavedButton" : "SaveVideoButton", "AutomaticButton", "CloseButton" })
+            {
+                var button = win.FindControl<Button>(name)!;
+                Assert.True(button.IsEffectivelyVisible, name);
+                var at = button.TranslatePoint(new Point(0, 0), card);
+                Assert.NotNull(at);
+                Assert.True(at!.Value.X >= 0 && at.Value.X + button.Bounds.Width <= card.Bounds.Width + 0.5,
+                    $"{name}: x {at.Value.X:0.#} + {button.Bounds.Width:0.#} is outside the card ({card.Bounds.Width:0.#} wide)");
+                Assert.True(at.Value.Y >= 0 && at.Value.Y + button.Bounds.Height <= card.Bounds.Height + 0.5,
+                    $"{name}: y {at.Value.Y:0.#} + {button.Bounds.Height:0.#} is outside the card ({card.Bounds.Height:0.#} tall)");
+            }
+        }
+        finally { win.Close(); }
+    }
 }
