@@ -629,6 +629,8 @@ public static class ArtworkCache
         if (Volatile.Read(ref entry.Refs) > 0) return; // Release will reschedule
         if (Interlocked.CompareExchange(ref entry.State, 2, 1) != 1) return; // still cached, or already disposed
         EntryByBitmap.TryRemove(entry.Bitmap, out _);
+        try { Disposing?.Invoke(entry.Bitmap); }
+        catch { /* a listener's failure must not keep the bitmap alive */ }
         try { entry.Bitmap.Dispose(); }
         catch { /* a bitmap the platform already tore down */ }
         if (!entry.Pressured) return;
@@ -636,6 +638,13 @@ public static class ArtworkCache
         try { GC.RemoveMemoryPressure(entry.Bytes); }
         catch { /* mismatched pressure is non-fatal */ }
     }
+
+    /// <summary>
+    /// Raised (on any thread) right before a cached bitmap is disposed: what was made from it
+    /// (the lyrics page's blurred copy, PreBlurredArtworkConverter) can be freed with it instead
+    /// of waiting for the finalizer.
+    /// </summary>
+    public static event Action<Bitmap>? Disposing;
 
     /// <summary>Test seam: raised by <see cref="ClearForTests"/> before it disposes the bitmaps.</summary>
     internal static event Action? ClearingForTests;
