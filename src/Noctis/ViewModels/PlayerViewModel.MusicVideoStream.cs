@@ -242,11 +242,20 @@ public partial class PlayerViewModel
     private void ShowStream(MusicVideoStream stream)
     {
         _stream = stream;
+        // What the decoder opens: the loopback relay's address, or the stream's own when the
+        // relay cannot be used (review 12-01 b: it threw here with the flag below already set).
+        string source;
+        try { source = _musicVideoStreams?.Relay?.Invoke(stream.Url) ?? stream.Url; }
+        catch (Exception ex)
+        {
+            DebugLogger.Warn(DebugLogger.Category.Playback, "MusicVideo.RelayFailed", ex.Message);
+            source = stream.Url;
+        }
         // Flag first, then the address: a stream plays behind the lyrics, and with the address
         // first the placement read "cover slot" for an instant (12-01 trace: the cover slot's
         // decoder opened the stream, probed it over the network and was shut down again).
         IsStreamingMusicVideo = true;
-        _streamSource = _musicVideoStreams?.Relay?.Invoke(stream.Url) ?? stream.Url;
+        _streamSource = source;
         CurrentMusicVideoPath = _streamSource;
         DebugLogger.Info(DebugLogger.Category.Playback, "MusicVideo.Stream",
             $"{stream.VideoId} user={stream.IsUserChoice} expires={stream.ExpiresUtc:HH:mm}Z {YtDlpParsing.DescribeStream(stream.Url)}");
