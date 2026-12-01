@@ -212,12 +212,15 @@ public class MusicVideoStreamTests : IDisposable
         public Exception? SearchError { get; set; }
         public Exception? ResolveError { get; set; }
         public TaskCompletionSource? SearchGate { get; set; }
+        /// <summary>Set once a search is under way (a test waits for it before moving on).</summary>
+        public TaskCompletionSource SearchStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int UrlCounter;
         public long ExpireUnix { get; set; } = 1_795_679_982;
 
         public async Task<IReadOnlyList<YouTubeVideoInfo>> SearchAsync(string query, int count, CancellationToken ct)
         {
-            Searches.Add(query);
+            lock (Searches) Searches.Add(query);
+            SearchStarted.TrySetResult();
             if (SearchGate is { } gate) await gate.Task.WaitAsync(ct);
             ct.ThrowIfCancellationRequested();
             if (SearchError is { } e) throw e;
@@ -506,6 +509,9 @@ public class MusicVideoStreamTests : IDisposable
         var vm = Player(service);
         vm.CurrentTrack = Rick();
         var first = vm.MusicVideoStreamTask;
+        // The first song's search is under way (it runs on the thread pool: a track change
+        // before it began cancelled it before it searched, and the count came out 1).
+        await source.SearchStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         var next = new Track { Id = Guid.NewGuid(), Title = "Other Song", Artist = "Nobody", Duration = TimeSpan.FromSeconds(100), FilePath = @"C:\Music\x.flac" };
         source.SearchOutput = string.Empty; // the next song finds nothing
