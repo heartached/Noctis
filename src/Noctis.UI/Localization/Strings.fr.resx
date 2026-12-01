@@ -4654,4 +4654,7 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Supprimer la vidéo de l'artiste</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Chargement de la vidéo…</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="Stats.LosslessShare" xml:space="preserve"><value>{0} sans perte</value><comment>Statistics, Library block: share of lossless songs, {0} is a percentage like 98.7%</comment></data>
+  <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0} j {1} h {2} min</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} h {1} min</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.Minutes" xml:space="preserve"><value>{0} min</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
 </root>

@@ -9655,4 +9655,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>إزالة فيديو الفنان</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>جارٍ تحميل الفيديو…</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="Stats.LosslessShare" xml:space="preserve"><value>{0} دون فقدان</value><comment>Statistics, Library block: share of lossless songs, {0} is a percentage like 98.7%</comment></data>
+  <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0} ي {1} س {2} د</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} س {1} د</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.Minutes" xml:space="preserve"><value>{0} د</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
 </root>

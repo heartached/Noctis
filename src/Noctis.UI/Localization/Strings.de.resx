@@ -4645,4 +4645,7 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Künstlervideo entfernen</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Video wird geladen…</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="Stats.LosslessShare" xml:space="preserve"><value>{0} verlustfrei</value><comment>Statistics, Library block: share of lossless songs, {0} is a percentage like 98.7%</comment></data>
+  <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0} T. {1} Std. {2} Min.</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} Std. {1} Min.</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
+  <data name="Duration.Minutes" xml:space="preserve"><value>{0} Min.</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
 </root>

@@ -309,6 +309,8 @@ public class StatisticsRevampShotsTests
         S($"{set}-page-huge-narrow", () => PageShot(dir, $"{set}-page-huge-narrow", huge, dark, 700, 2400));
         S($"{set}-settings-huge-german", () => SettingsShot(dir, $"{set}-settings-huge-german", huge, dark with { Culture = "de" }));
         S($"{set}-page-huge-german", () => PageShot(dir, $"{set}-page-huge-german", huge, dark with { Culture = "de" }));
+        S($"{set}-settings-huge-russian", () => SettingsShot(dir, $"{set}-settings-huge-russian", huge, dark with { Culture = "ru" }));
+        S($"{set}-page-huge-russian", () => PageShot(dir, $"{set}-page-huge-russian", huge, dark with { Culture = "ru" }));
         S($"{set}-settings-german-narrow", () => SettingsShot(dir, $"{set}-settings-german-narrow", huge, dark with { Culture = "de" }, 900));
         var persian = OwnerLike(persian: true);
         S($"{set}-settings-rtl", () => SettingsShot(dir, $"{set}-settings-rtl", persian, dark with { Culture = "ar", Rtl = true }));

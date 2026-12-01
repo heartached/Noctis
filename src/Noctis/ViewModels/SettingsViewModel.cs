@@ -8512,10 +8512,11 @@ public partial class SettingsViewModel : ViewModelBase
             TotalAlbums: albums.Count,
             TotalFileSize: FormatLibrarySize(totalBytes),
             // The Statistics page's formatters, so both show a figure the same way: this tab said
-            // "3.4K" and "6d 8h 50m" where the page (All Time) said "3,412" and "152h 50m" (11-30).
+            // "3.4K" where the page said "3,412", and the page "152h 50m" where the tab said
+            // "6d 8h 50m"; now one count format and one duration format (DurationText, 11-30).
             TotalListeningTime: library.DurationText,
             TotalPlays: StatisticsViewModel.Count(report.Plays),
-            TimeListened: StatisticsViewModel.FormatListening(TimeSpan.FromTicks(report.ListenedTicks)),
+            TimeListened: StatisticsViewModel.FormatDuration(TimeSpan.FromTicks(report.ListenedTicks)),
             // The library's average, like the Statistics page's tile of the same name. It was
             // the average logged play, where a play of a song no longer in the library counts
             // as 3.5 min (ListeningStatsCalculator), so the two tiles disagreed.

@@ -395,7 +395,7 @@ public partial class StatisticsViewModel : ViewModelBase
             r.DeltaCaption = r.PeriodCaption;
         }
 
-        r.ListeningTimeText = FormatListening(TimeSpan.FromTicks(report.ListenedTicks));
+        r.ListeningTimeText = FormatDuration(TimeSpan.FromTicks(report.ListenedTicks));
         r.ListeningDetailText = Loc.T("Stats.ListenedDetail", Count(report.CompletedPlays), Count(report.SkippedPlays));
         r.StreakText = DaysLabel(report.CurrentStreakDays);
         r.LongestStreakText = Loc.T("Stats.LongestStreak", DaysLabel(report.LongestStreakDays));
@@ -728,25 +728,10 @@ public partial class StatisticsViewModel : ViewModelBase
     internal static string FormatClock(TimeSpan span) =>
         span.TotalHours >= 1 ? span.ToString(@"h\:mm\:ss") : span.ToString(@"m\:ss");
 
-    /// <summary>Library size: days for a big library ("11d 0h 7m").</summary>
-    internal static string FormatDuration(TimeSpan duration)
-    {
-        if (duration.TotalDays >= 1)
-            return $"{(int)duration.TotalDays}d {duration.Hours}h {duration.Minutes}m";
-        if (duration.TotalHours >= 1)
-            return $"{(int)duration.TotalHours}h {duration.Minutes}m";
-        return $"{(int)duration.TotalMinutes} min";
-    }
-
-    /// <summary>Listening time in hours ("348h 10m"): one unit reads faster than "14d 12h 10m".
-    /// Rounded to the minute like the Wrap's minutes, so both show the same total.</summary>
-    internal static string FormatListening(TimeSpan time)
-    {
-        var minutes = (long)Math.Round(time.TotalMinutes);
-        if (minutes >= 60)
-            return $"{(minutes / 60).ToString("N0", CultureInfo.CurrentCulture)}h {minutes % 60}m";
-        return $"{minutes} min";
-    }
+    /// <summary>Every duration on this page and the Settings tab, library length and time listened
+    /// alike ("14d 12h 10m", "3h 5m", "42 min", in the UI language). Listening time used its own
+    /// hours-only format ("348h 10m") beside the library's days, so one screen read two ways.</summary>
+    internal static string FormatDuration(TimeSpan duration) => DurationText.Short(duration);
 
     private static string ShortDate(DateTime local) =>
         local.ToString("MMM d, yyyy", CultureInfo.CurrentCulture);

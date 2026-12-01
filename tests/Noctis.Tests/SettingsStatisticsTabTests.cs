@@ -61,8 +61,9 @@ public class SettingsStatisticsTabTests : IDisposable
         Assert.Equal("1:15:00", vm.AvgTrackLength);
     }
 
-    // HEAD: Expected "1,500", Actual "1.5K", and "3d 3h 0m" where the page says "75h 0m": the
-    // tab had its own formatters for the same two all-time figures (11-30).
+    // HEAD: Expected "1,500", Actual "1.5K", and the time listened read "3d 3h 0m" on the tab but
+    // "75h 0m" on the page: two formatters for the same all-time figures (11-30). Both now use
+    // the one duration format (days from a day up, as the tab had; lead review 11-30).
     [AvaloniaFact]
     public async Task PlaysAndTimeListened_ReadLikeTheStatisticsPage()
     {
@@ -81,6 +82,7 @@ public class SettingsStatisticsTabTests : IDisposable
         Assert.Equal("1,500", vm.TotalPlays);
         Assert.Equal(page.PlaysText, vm.TotalPlays);
         Assert.Equal(page.ListeningTimeText, vm.TimeListened);
+        Assert.Equal("3d 3h 0m", vm.TimeListened);
     }
 
     // Live dev app 11-30: the tab read "7265 Songs" and "1335 Albums" (ints bound as is) where
