@@ -5537,6 +5537,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     internal static int Mp4AlacFrameLength(Stream s)
     {
         const int maxMoov = 64 << 20;
+        // The moov without its cover (GitHub #270: the whole moov was read, cover included, at
+        // every ALAC track start: 29.8 MB of large objects over 20 song changes). The 'alac'
+        // sample entry lives in the track, never in a cover, so the same box is found. A moov
+        // Mp4Moov cannot walk falls back to the whole-box read below.
+        var compact = Mp4Moov.Read(s, maxMoov);
+        if (compact != null) return AlacFrameLengthIn(compact.Box);
         long pos = 0;
         var len = s.Length;
         var hdr = new byte[16];
@@ -5555,17 +5561,23 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 var moov = new byte[size];
                 s.Position = pos;
                 if (s.ReadAtLeast(moov, moov.Length, throwOnEndOfStream: false) < moov.Length) return 0;
-                for (var i = 0; i + 16 <= moov.Length; i++)
-                    if (moov[i + 4] == (byte)'a' && moov[i + 5] == (byte)'l' && moov[i + 6] == (byte)'a' && moov[i + 7] == (byte)'c' &&
-                        System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(moov.AsSpan(i)) == 36)
-                    {
-                        var frames = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(moov.AsSpan(i + 12));
-                        return frames is >= 16 and <= 65536 ? (int)frames : 0;
-                    }
-                return 0;
+                return AlacFrameLengthIn(moov);
             }
             pos += size;
         }
+        return 0;
+    }
+
+    /// <summary>The frameLength of the first 36-byte 'alac' box in <paramref name="moov"/>, else 0.</summary>
+    private static int AlacFrameLengthIn(ReadOnlySpan<byte> moov)
+    {
+        for (var i = 0; i + 16 <= moov.Length; i++)
+            if (moov[i + 4] == (byte)'a' && moov[i + 5] == (byte)'l' && moov[i + 6] == (byte)'a' && moov[i + 7] == (byte)'c' &&
+                System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(moov[i..]) == 36)
+            {
+                var frames = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(moov[(i + 12)..]);
+                return frames is >= 16 and <= 65536 ? (int)frames : 0;
+            }
         return 0;
     }
 
@@ -5603,6 +5615,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         _engineSeekBlockFrames[slot] = FlacSeekTrimEnabled ? FlacFixedBlockFrames(path) : 0;
         Interlocked.Exchange(ref _engineHeadCutBaseMs[slot], basePositionMs > 0 ? basePositionMs : -1);
         var rate = _engineNativeRate && sourceRate > 0 ? AmemRate.Fit(Math.Max(sourceRate, 8000)) : sink.SampleRate;
+        RetireFinishedSegments(); // first, so the segment below can take a ring they free
         var seg = new GaplessTrackSegment(
             rate, sink.Channels, slot, capacitySeconds: 20, Math.Max(0, basePositionMs));
         seg.Gain = EngineSegmentGain(slot, path);
@@ -5625,8 +5638,30 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             seg.DropLeadingSilence(rate * DecoderRecoveryFadeInMs / 1000);
         }
         Volatile.Write(ref _engineRgInput[slot], Tuple.Create(seg, path));
-        Volatile.Write(ref _engineSegments[slot], seg);
+        var replaced = Interlocked.Exchange(ref _engineSegments[slot], seg);
         sink.Provider.Enqueue(seg);
+        // The slot's previous input: its ring goes to the next segment once it can never sound
+        // again (ended or abandoned, nothing left to play). One still playing out (a gapless
+        // tail, a crossfade, the warm reopen's ring) keeps it and is looked at again next time.
+        if (replaced != null && !replaced.RetireIfFinished())
+        {
+            lock (_engineRetirePending)
+            {
+                if (_engineRetirePending.Count >= MaxRetirePending) _engineRetirePending.RemoveAt(0);
+                _engineRetirePending.Add(replaced);
+            }
+        }
+    }
+
+    /// <summary>Replaced segments that were still playing out when replaced (see EngineBeginSegment).</summary>
+    private readonly List<GaplessTrackSegment> _engineRetirePending = new();
+    private const int MaxRetirePending = 4;
+
+    /// <summary>Hands the rings of replaced segments that have since played out to the pool.</summary>
+    private void RetireFinishedSegments()
+    {
+        lock (_engineRetirePending)
+            _engineRetirePending.RemoveAll(s => s.RetireIfFinished());
     }
 
     /// <summary>

@@ -28,6 +28,13 @@ internal sealed class PlaybackFileWarmer : IDisposable
 
     private const int ChunkBytes = 1 << 20;
 
+    /// <summary>
+    /// Where every pass reads into (GitHub #270: a fresh 1 MB buffer per song was a large object
+    /// at every track start). The bytes are only read to pull the file into the cache and never
+    /// looked at, so passes may share it, even a cancelled one still finishing beside a new one.
+    /// </summary>
+    private static readonly byte[] Discard = new byte[ChunkBytes];
+
     private readonly object _gate = new();
     private CancellationTokenSource? _cts;
     private CancellationTokenSource? _skipDelay; // cancelled by StartNow: the pass reads at once
@@ -116,9 +123,8 @@ internal sealed class PlaybackFileWarmer : IDisposable
             await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
                 FileShare.ReadWrite | FileShare.Delete, bufferSize: 1,
                 FileOptions.SequentialScan | FileOptions.Asynchronous);
-            var buffer = new byte[ChunkBytes];
             int read;
-            while ((read = await stream.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+            while ((read = await stream.ReadAsync(Discard, ct).ConfigureAwait(false)) > 0)
                 Interlocked.Add(ref _bytesRead, read);
 
             DebugLogger.Info(DebugLogger.Category.Playback, "FileWarm.Done",

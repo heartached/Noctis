@@ -374,7 +374,7 @@ internal sealed class AnimatedCoverFeed
         // thread drops frames instead of queueing them.
         private void OnDisplay(IntPtr opaque, IntPtr picture)
         {
-            if (_framePending || IsDead) return;
+            if (_framePending || IsDead || _restingApplied) return;
             var now = Stopwatch.GetTimestamp();
             if (!AnimatedCoverPolicy.AcceptFrame(now, _lastFrameTimestamp, Stopwatch.Frequency)) return;
             _lastFrameTimestamp = now;
@@ -412,6 +412,10 @@ internal sealed class AnimatedCoverFeed
         private bool _wantedPaused;
         private float _appliedRate = 1f;
         private bool _appliedPaused;
+        // Set once the player is paused (resting): LibVLC goes on redrawing its paused picture
+        // through the display callback, and each of those was copied and drawn again although it
+        // is the frame already on screen.
+        private volatile bool _restingApplied;
 
         /// <summary>UI thread: the pace and pause wanted (UpdateRest). LibVLC calls block, so a
         /// worker applies whatever is wanted when it gets the player (the latest wins).</summary>
@@ -431,7 +435,14 @@ internal sealed class AnimatedCoverFeed
                         var wantRate = _wantedRate;
                         var wantPaused = _wantedPaused;
                         if (wantRate != _appliedRate) { player.SetRate(wantRate); _appliedRate = wantRate; }
-                        if (wantPaused != _appliedPaused) { player.SetPause(wantPaused); _appliedPaused = wantPaused; }
+                        if (wantPaused != _appliedPaused)
+                        {
+                            // Before the resume, so its first frames go through.
+                            if (!wantPaused) _restingApplied = false;
+                            player.SetPause(wantPaused);
+                            _appliedPaused = wantPaused;
+                            if (wantPaused) _restingApplied = true;
+                        }
                     }
                     catch
                     {

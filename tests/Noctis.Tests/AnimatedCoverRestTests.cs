@@ -33,6 +33,32 @@ public class AnimatedCoverRestTests
         Assert.False(AnimatedCoverPolicy.ShouldRest(new[] { true, false }));
     }
 
+    /// <summary>Resting, LibVLC goes on redrawing its paused picture through the display
+    /// callback: each of those used to be copied into a bitmap and drawn again, though it is the
+    /// frame already on screen. A resting session drops them; resumed, frames go through again.</summary>
+    [AvaloniaFact]
+    public void ARestingDecoder_DoesNotCopyItsPausedPictureAgain()
+    {
+        var feedType = typeof(AnimatedCoverImage).Assembly.GetType("Noctis.Controls.AnimatedCoverFeed")!;
+        var feed = Activator.CreateInstance(feedType, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+            null, ["cover.mp4"], null)!;
+        var sessionType = feedType.GetNestedType("Session", System.Reflection.BindingFlags.NonPublic)!;
+        var session = Activator.CreateInstance(sessionType, feed)!;
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var resting = sessionType.GetField("_restingApplied", flags)!;
+        var pending = sessionType.GetField("_framePending", flags)!;
+        var display = sessionType.GetMethod("OnDisplay", flags)!;
+
+        resting.SetValue(session, true);
+        display.Invoke(session, [IntPtr.Zero, IntPtr.Zero]);
+        Assert.False((bool)pending.GetValue(session)!);
+
+        resting.SetValue(session, false);
+        display.Invoke(session, [IntPtr.Zero, IntPtr.Zero]);
+        Assert.True((bool)pending.GetValue(session)!);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    }
+
     [AvaloniaFact]
     public void MediaArtwork_PassesThePauseToEveryCostume()
     {
