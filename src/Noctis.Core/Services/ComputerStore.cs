@@ -14,16 +14,113 @@ namespace Noctis.Services;
 /// </summary>
 internal class SecretProtector
 {
-    public static SecretProtector Current { get; } = new();
+    /// <summary>This process's protector: DPAPI on Windows, the OS key store on macOS and Linux.</summary>
+    public static SecretProtector Current { get; } = new(OsKeyStore.ForThisPlatform());
+
+    /// <summary>A sign-in encrypted with the key kept in the OS secret store (macOS, Linux).</summary>
+    public const string KeyringPrefix = "enc:keyring:";
+
+    /// <summary>The OS store's entry that holds this user's key (never a sign-in itself).</summary>
+    internal const string KeyName = "data-key";
+
+    private readonly IOsKeyStore? _keyStore;
+    private readonly object _keyGate = new();
+    private byte[]? _key;
+    private bool _keyUnavailable;
+
+    /// <summary>DPAPI on Windows; plain text, owner-only, elsewhere (as before the key store).</summary>
+    public SecretProtector() { }
+
+    /// <param name="keyStore">The OS secret store (Keychain, Secret Service); null = none.</param>
+    internal SecretProtector(IOsKeyStore? keyStore) => _keyStore = keyStore;
+
+    /// <summary>A value some protector made (not plain text this one can pass through).</summary>
+    internal static bool IsProtectedValue(string? value) =>
+        value is not null && (value.StartsWith("enc:dpapi:", StringComparison.Ordinal) || value.StartsWith(KeyringPrefix, StringComparison.Ordinal));
 
     private static readonly Lazy<string> s_computerId = new(ComputeComputerId);
 
     /// <summary>Stable id of this computer and user: a hash, so the file never names either.</summary>
     public virtual string ComputerId => s_computerId.Value;
 
-    public virtual string Protect(string value) => PersistenceService.ProtectSecret(value);
+    /// <summary>
+    /// The value as it may be written to the data folder. With an OS key store: encrypted
+    /// (AES-GCM) with the key kept there. When the store cannot be used (none installed, locked,
+    /// no session: headless Linux, SSH, Docker), the value stays plain as before (the data folder
+    /// is owner-only), so nothing ever stops working because of the store.
+    /// </summary>
+    public virtual string Protect(string value)
+    {
+        if (_keyStore is null) return PersistenceService.ProtectSecret(value);
+        if (string.IsNullOrEmpty(value) || IsProtectedValue(value)) return value;
+        if (Key(create: true) is not { } key) return value;
+        var plain = Encoding.UTF8.GetBytes(value);
+        var nonce = RandomNumberGenerator.GetBytes(AesGcm.NonceByteSizes.MaxSize);
+        var tag = new byte[AesGcm.TagByteSizes.MaxSize];
+        var cipher = new byte[plain.Length];
+        using (var aes = new AesGcm(key, tag.Length)) aes.Encrypt(nonce, plain, cipher, tag);
+        return KeyringPrefix + Convert.ToBase64String([.. nonce, .. tag, .. cipher]);
+    }
 
-    public virtual string Unprotect(string value) => PersistenceService.UnprotectSecret(value);
+    /// <summary>
+    /// The plain value, or "" when it cannot be read here (another computer's or user's copy, or
+    /// the key store cannot be read now). An unreadable copy is kept on disk by the callers (see
+    /// <see cref="PersistenceService"/>), so a store that answers again later still finds it.
+    /// </summary>
+    public virtual string Unprotect(string value)
+    {
+        if (value is null || !value.StartsWith(KeyringPrefix, StringComparison.Ordinal))
+            return PersistenceService.UnprotectSecret(value!);
+        if (Key(create: false) is not { } key) return string.Empty;
+        try
+        {
+            var bytes = Convert.FromBase64String(value[KeyringPrefix.Length..]);
+            var nonceSize = AesGcm.NonceByteSizes.MaxSize;
+            var tagSize = AesGcm.TagByteSizes.MaxSize;
+            if (bytes.Length < nonceSize + tagSize) return string.Empty;
+            var plain = new byte[bytes.Length - nonceSize - tagSize];
+            using var aes = new AesGcm(key, tagSize);
+            aes.Decrypt(bytes.AsSpan(0, nonceSize), bytes.AsSpan(nonceSize + tagSize), bytes.AsSpan(nonceSize, tagSize), plain);
+            return Encoding.UTF8.GetString(plain);
+        }
+        catch (Exception ex) when (ex is FormatException or CryptographicException)
+        {
+            return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// The user's key from the OS store, asked for once per process; with <paramref name="create"/>
+    /// a new random one is stored when there is none, and used only once it reads back. Null when
+    /// the store cannot be used, logged once (never with the key).
+    /// </summary>
+    private byte[]? Key(bool create)
+    {
+        lock (_keyGate)
+        {
+            if (_key is not null) return _key;
+            if (_keyUnavailable) return null;
+            var stored = _keyStore!.Read(KeyName);
+            if (stored is null && create)
+            {
+                var fresh = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+                if (_keyStore.Write(KeyName, fresh)) stored = _keyStore.Read(KeyName);
+            }
+            byte[]? key = null;
+            try { if (stored is not null) key = Convert.FromBase64String(stored.Trim()); }
+            catch (FormatException) { key = null; }
+            if (key is { Length: 32 }) return _key = key;
+            // Unprotect asks without create: a missing key there is "nothing to read yet", so only
+            // a failed create (or a damaged entry) gives up for the rest of this run.
+            if (create || stored is not null)
+            {
+                _keyUnavailable = true;
+                DebugLog.Write("Persistence", "The system key store (Keychain / Secret Service) cannot be used now; " +
+                                              "sign-ins stay in the owner-only data folder as before.");
+            }
+            return null;
+        }
+    }
 
     private static string ComputeComputerId()
     {
@@ -141,8 +238,10 @@ internal static class ComputerStore
             secrets.Remove(field);
             return string.Empty;
         }
+        // A plain copy (from before the key store, or written while it was unavailable) is
+        // protected again here, so it moves under the key at the next save.
         if (secrets[field] is JsonValue v && v.TryGetValue<string>(out var stored) && stored.Length > 0
-            && protector.Unprotect(stored) == plain)
+            && SecretProtector.IsProtectedValue(stored) && protector.Unprotect(stored) == plain)
             return stored;
         var protectedValue = protector.Protect(plain);
         secrets[field] = protectedValue;
