@@ -92,8 +92,8 @@ public sealed partial class ITunesArtworkService
     /// <summary>One row of a /search?entity=musicArtist answer.</summary>
     internal sealed record ArtistHit(string Name, long Id, string? LinkUrl);
 
-    /// <summary>The largest frame an artist video is saved at: 1080p, never 4K. The hero
-    /// decodes at <c>VideoBackdrop.MaxLongSide</c> (960 px) anyway.</summary>
+    /// <summary>The largest frame the Standard quality saves: 1080p, never 4K. Its hero decodes
+    /// at <c>VideoBackdrop.MaxLongSide</c> (960 px) anyway.</summary>
     internal const int ArtistVideoMaxWidth = 1920;
     internal const int ArtistVideoMaxHeight = 1080;
 
@@ -112,12 +112,12 @@ public sealed partial class ITunesArtworkService
     /// skips the search (an id resolved before). The artist page is read in the album loops'
     /// storefront order (home and US, then GB and DE); the wide 16:9 loop is preferred, the
     /// fullscreen one taken when it is missing, and the variant is picked by
-    /// <see cref="PickArtistVideoVariant"/>. Every request waits its turn at
+    /// <see cref="PickArtistVideoVariant"/> for <paramref name="quality"/>. Every request waits its turn at
     /// <paramref name="gate"/> when given. Cancellation propagates; nothing else throws.
     /// </summary>
     public async Task<ArtistVideoLookup> FindArtistVideoAsync(
         string artistName, long knownArtistId = 0, PoliteGate? gate = null, CancellationToken ct = default,
-        IReadOnlyList<string>? libraryAlbums = null)
+        IReadOnlyList<string>? libraryAlbums = null, string? quality = null)
     {
         var name = (artistName ?? string.Empty).Trim();
         if (name.Length == 0 && knownArtistId <= 0)
@@ -176,7 +176,7 @@ public sealed partial class ITunesArtworkService
 
                 if (gate != null) await gate.WaitTurnAsync(ct).ConfigureAwait(false);
                 var variants = await ParseHlsMasterAllVariantsAsync(page.WideVideoUrl!, ct).ConfigureAwait(false);
-                var pick = PickArtistVideoVariant(variants);
+                var pick = PickArtistVideoVariant(variants, quality);
                 if (pick == null)
                 {
                     DebugLog.Write(LogSource, $"artist video {artistId} ({sf}): {variants.Count} variant(s), none usable");
@@ -378,8 +378,21 @@ public sealed partial class ITunesArtworkService
     /// LibVLC software decode of a 24 fps H.264 clip into the 960x540 buffer measured ~30% of a
     /// core at 1920x1080 against ~8-11% at 960x540 (ArtistVideoPerfProbeTests).
     /// </summary>
-    internal static AnimatedArtworkVariant? PickArtistVideoVariant(IReadOnlyList<AnimatedArtworkVariant> variants)
+    /// <param name="quality">Settings › Artwork › Artist Video Quality
+    /// (<see cref="Noctis.Models.ArtistVideoQualities"/>): 1080p and 2160p take the stream of that
+    /// size (<see cref="PickArtistVideoTier"/>); a master without it falls back a step (2160p to
+    /// 1080p, 1080p to the hero-size stream described above).</param>
+    internal static AnimatedArtworkVariant? PickArtistVideoVariant(
+        IReadOnlyList<AnimatedArtworkVariant> variants, string? quality = null)
     {
+        var q = Noctis.Models.ArtistVideoQualities.Normalize(quality);
+        if (q == Noctis.Models.ArtistVideoQualities.P2160 &&
+            PickArtistVideoTier(variants, Noctis.Models.ArtistVideoQualities.WantedLongSide(q)) is { } uhd)
+            return uhd;
+        if (q != Noctis.Models.ArtistVideoQualities.Standard &&
+            PickArtistVideoTier(variants, Noctis.Models.ArtistVideoQualities.WantedLongSide(Noctis.Models.ArtistVideoQualities.P1080)) is { } fhd)
+            return fhd;
+
         var pool = variants
             .Where(v => v.IsHls && v.Width > 0 && v.Height > 0
                         && v.Width <= ArtistVideoMaxWidth && v.Height <= ArtistVideoMaxHeight
@@ -397,5 +410,25 @@ public sealed partial class ITunesArtworkService
             .OrderByDescending(v => (long)v.Width * v.Height)
             .ThenBy(v => v.Bandwidth)
             .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// The SDR stream whose long side is <paramref name="longSide"/> (within 10%), null when the
+    /// master has none. H.264 before H.265 (8-bit, lighter to decode in software: at 1080p ~200 MB
+    /// against ~370 MB of decoder memory, ArtistVideoPerfProbeTests.DecodeCost_PerQuality), and of
+    /// those the lightest of Apple's bitrates: 11-30 masters carry four 1080p and three 2160p
+    /// bitrates, the top ones about 3x the file of the lightest, which already plays clean behind
+    /// the hero's darkening.
+    /// </summary>
+    internal static AnimatedArtworkVariant? PickArtistVideoTier(IReadOnlyList<AnimatedArtworkVariant> variants, int longSide)
+    {
+        var tier = variants
+            .Where(v => v.IsHls && v.Width > 0 && v.Height > 0
+                        && Math.Abs(Math.Max(v.Width, v.Height) - longSide) <= longSide / 10
+                        && (v.VideoRange.Length == 0 || v.VideoRange.Equals("SDR", StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        var h264 = tier.Where(v => GetCodecFamily(v.Codec) == "h.264").ToList();
+        if (h264.Count > 0) tier = h264;
+        return tier.OrderBy(v => v.Bandwidth).FirstOrDefault();
     }
 }

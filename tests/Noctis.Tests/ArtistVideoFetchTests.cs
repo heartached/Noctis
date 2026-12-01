@@ -42,7 +42,7 @@ public class ArtistVideoFetchTests : IDisposable
 
     private ArtistVideoAutoFetcher Fetcher(PoliteGate? gate = null, SemaphoreSlim? one = null)
         => new(
-            (name, known, g, ct, _) => { _lookups++; return Task.FromResult(_answer(name, known)); },
+            (name, known, g, ct, _, _) => { _lookups++; return Task.FromResult(_answer(name, known)); },
             async (_, part, ct) => { _downloads++; await File.WriteAllBytesAsync(part, new byte[_bytes], ct); return true; },
             new AnimatedArtworkCache(_persistence, Path.Combine(_dir, ArtistVideoAutoFetcher.BlockListFile), () => _clock),
             Path.Combine(_dir, ArtistVideoAutoFetcher.MissLedgerFile),
@@ -294,7 +294,7 @@ public class ArtistVideoFetchTests : IDisposable
             var (page, _) = await OpenAsync(true, true);
             var gate = new TaskCompletionSource();
             var fetcher = new ArtistVideoAutoFetcher(
-                async (name, known, g, ct, _) => { await gate.Task; return _answer(name, known); },
+                async (name, known, g, ct, _, _) => { await gate.Task; return _answer(name, known); },
                 (v, part, ct) => { File.WriteAllBytes(part, new byte[100]); return Task.FromResult(true); },
                 new AnimatedArtworkCache(_persistence, Path.Combine(_persistence.DataDirectory, "no.json")),
                 null, null, new PoliteGate(TimeSpan.Zero), new SemaphoreSlim(1, 1));

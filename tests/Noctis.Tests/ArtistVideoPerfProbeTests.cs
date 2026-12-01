@@ -102,6 +102,163 @@ public class ArtistVideoPerfProbeTests
         Noctis.Services.DebugLogger.Clear();
     }
 
+    /// <summary>
+    /// Settings › Artwork › Artist Video Quality: every *.mp4 in NOCTIS_AV_QUALITY_CLIPS (Apple's
+    /// own variants, saved as the app saves them) through the real LibVLC path, with process CPU,
+    /// frames shown, late frames (a gap over 1.5 frame intervals), the private memory the player
+    /// adds while it plays and while it is held paused, and the thread count LibVLC's decoder
+    /// says it uses. NOCTIS_AV_QUALITY_RUNS="file|cap|threads[|hw];…" (threads 0 = LibVLC's own
+    /// count, hw = hardware decoding, information only); else every file at its quality's cap.
+    /// </summary>
+    [AvaloniaFact]
+    public void DecodeCost_PerQuality()
+    {
+        if (Environment.GetEnvironmentVariable("NOCTIS_AV_QUALITY_CLIPS") is not { Length: > 0 } dir) return;
+        var runs = Environment.GetEnvironmentVariable("NOCTIS_AV_QUALITY_RUNS") is { Length: > 0 } spec
+            ? spec.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(r => r.Split('|'))
+                .Select(p => (Path: System.IO.Path.Combine(dir, p[0]), Cap: int.Parse(p[1]), Threads: int.Parse(p[2]), Hw: p.Length > 3 && p[3] == "hw")).ToList()
+            : (from p in Directory.GetFiles(dir, "*.mp4").OrderBy(p => new FileInfo(p).Length)
+               select (Path: p, Cap: Math.Max(960, int.Parse(System.IO.Path.GetFileName(p).Split('x')[0])), Threads: 0, Hw: false)).ToList();
+        var proc = Process.GetCurrentProcess();
+        var vlcLines = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        EventHandler<LibVLCSharp.Shared.LogEventArgs> onLog = (_, e) =>
+        {
+            if (e.Module is "avcodec" or "d3d11va" or "dxva2" or "d3d11_filters" or "swscale" || e.Message.Contains("thread", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("hw", StringComparison.OrdinalIgnoreCase)
+                || e.Message.Contains("converter", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("hardware", StringComparison.OrdinalIgnoreCase)
+                || e.Message.Contains("d3d11", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("dxva", StringComparison.OrdinalIgnoreCase))
+                vlcLines.Enqueue($"{e.Module}: {e.Message}");
+        };
+        // LibVLC's first start in a process loads its plugins: not part of any clip's numbers.
+        var warm = new VideoBackdrop { LogName = "Probe" };
+        var warmWin = new Window { Width = 320, Height = 180, Content = warm };
+        warmWin.Show();
+        warm.Source = runs[0].Path;
+        Pump(5000);
+        warmWin.Close();
+        Pump(1000);
+        SharedLibVlc.Instance.Log += onLog;
+        try
+        {
+            foreach (var (path, cap, threads, hw) in runs)
+            {
+                vlcLines.Clear();
+                VideoBackdrop.HardwareDecodingForTests = hw;
+                var video = new VideoBackdrop { LogName = "Probe", MaxDecodeSide = cap, MaxFps = 30, DecoderThreads = threads };
+                var win = new Window { Width = 1280, Height = 400, Content = video };
+                win.Show();
+                Pump(500);
+                GC.Collect();
+                proc.Refresh();
+                var mem0 = proc.PrivateMemorySize64;
+                video.Source = path;
+                for (var i = 0; i < 40 && !video.HasFrame; i++) Pump(250);
+                Pump(2000);
+                proc.Refresh();
+                var cpu0 = proc.TotalProcessorTime;
+                var f0 = video.FramesPresented;
+                var last = f0;
+                var lastAt = Stopwatch.GetTimestamp();
+                double longest = 0;
+                var late = 0;
+                long peak = 0;
+                var sw = Stopwatch.StartNew();
+                var nextSample = 0L;
+                while (sw.ElapsedMilliseconds < 22000) // longer than one loop of every clip
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                    Thread.Sleep(2);
+                    var now = Stopwatch.GetTimestamp();
+                    if (video.FramesPresented != last)
+                    {
+                        var gap = Stopwatch.GetElapsedTime(lastAt, now).TotalMilliseconds;
+                        longest = Math.Max(longest, gap);
+                        if (gap > 1.5 * 1000 / 24.0) late++;
+                        last = video.FramesPresented;
+                        lastAt = now;
+                    }
+                    if (sw.ElapsedMilliseconds >= nextSample)
+                    {
+                        proc.Refresh();
+                        peak = Math.Max(peak, proc.PrivateMemorySize64);
+                        nextSample += 500;
+                    }
+                }
+                proc.Refresh();
+                var seconds = sw.Elapsed.TotalSeconds;
+                var cpu = (proc.TotalProcessorTime - cpu0).TotalMilliseconds / (seconds * 1000);
+                var frames = video.FramesPresented - f0;
+                // Held: the hero paused (scrolled away, window in the background, Settings over it).
+                video.IsPaused = true;
+                Pump(3000);
+                proc.Refresh();
+                var held = proc.PrivateMemorySize64;
+                var cpuHeld0 = proc.TotalProcessorTime;
+                Pump(3000);
+                proc.Refresh();
+                var cpuHeld = (proc.TotalProcessorTime - cpuHeld0).TotalMilliseconds / 3000;
+                _out.WriteLine($"{System.IO.Path.GetFileName(path)} cap {cap} threads {threads}{(hw ? " HW" : "")}: shown {frames / seconds:0.0} fps, " +
+                               $"late {late} of {frames}, longest gap {longest:0} ms, CPU {cpu * 100:0}%, private +{(peak - mem0) / 1048576.0:0} MB playing, " +
+                               $"+{(held - mem0) / 1048576.0:0} MB paused (CPU {cpuHeld * 100:0}%), slow-stopped {VideoBackdrop.IsKnownSlow(path)}");
+                foreach (var line in vlcLines.Distinct().Take(25)) _out.WriteLine("   vlc: " + line);
+                win.Close();
+                Pump(1500);
+                VideoBackdrop.ClearKnownSlowForTests();
+            }
+        }
+        finally
+        {
+            SharedLibVlc.Instance.Log -= onLog;
+            VideoBackdrop.HardwareDecodingForTests = false;
+        }
+    }
+
+    /// <summary>
+    /// The cache's eviction against a clip the hero is playing (real LibVLC, looping with
+    /// input-repeat): every 500 ms for longer than one loop, a copy of NOCTIS_AV_EVICT_CLIP is
+    /// trimmed out of a cache folder with a cap of 0, as a full cache would. Prints whether the
+    /// file could ever be deleted and whether frames kept coming.
+    /// </summary>
+    [AvaloniaFact]
+    public void Eviction_OfThePlayingClip()
+    {
+        if (Environment.GetEnvironmentVariable("NOCTIS_AV_EVICT_CLIP") is not { Length: > 0 } clip) return;
+        var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "NoctisTests", "evict-" + Guid.NewGuid().ToString("N"));
+        var persistence = new Noctis.Services.PersistenceService(dir);
+        var cache = new Noctis.Services.AnimatedArtworkCache(persistence, null);
+        Directory.CreateDirectory(cache.Folder);
+        var path = cache.ArtistVideoPathFor(42);
+        File.Copy(clip, path);
+        // LibVLC's first start in a process loads its plugins and showed no frame (DecodeCost_PerQuality).
+        var warm = new VideoBackdrop { LogName = "Probe" };
+        var warmWin = new Window { Width = 320, Height = 180, Content = warm };
+        warmWin.Show();
+        warm.Source = clip;
+        Pump(5000);
+        warmWin.Close();
+        Pump(1000);
+        var video = new VideoBackdrop { LogName = "Probe", MaxFps = 30 };
+        var win = new Window { Width = 640, Height = 360, Content = video };
+        win.Show();
+        video.Source = path;
+        for (var i = 0; i < 40 && !video.HasFrame; i++) Pump(250);
+        Assert.True(video.HasFrame, "the clip never showed a frame");
+        var deletedAt = -1.0;
+        var f0 = video.FramesPresented;
+        var sw = Stopwatch.StartNew();
+        while (sw.Elapsed.TotalSeconds < 26)
+        {
+            Pump(500);
+            if (deletedAt < 0 && cache.Trim(0) > 0) deletedAt = sw.Elapsed.TotalSeconds;
+        }
+        var fps = (video.FramesPresented - f0) / sw.Elapsed.TotalSeconds;
+        _out.WriteLine($"evicted while playing: {(deletedAt < 0 ? "never" : $"at {deletedAt:0.0} s")}; file exists {File.Exists(path)}; " +
+                       $"shown {fps:0.0} fps, has frame {video.HasFrame}");
+        win.Close();
+        Pump(500);
+        try { Directory.Delete(dir, true); } catch { }
+    }
+
     private static void EnsureAppStyles()
     {
         var app = Application.Current!;

@@ -218,6 +218,30 @@ public class SharedDataFolderTests : IDisposable
 
     // ── Part 3: settings that belong to the computer ──
 
+    /// <summary>
+    /// Settings › Artwork › Artist Video Quality costs processor and memory (2160p ~1 GB and a
+    /// core): each computer keeps its own, and one that has none yet starts at Standard instead of
+    /// the 2160p the desktop saved last. The album loops' quality stays shared.
+    /// </summary>
+    [Fact]
+    public async Task ArtistVideoQuality_IsPerComputer_AndANewComputerDoesNotInheritIt()
+    {
+        await OpenAsync(A, s => { s.ArtistVideoQuality = ArtistVideoQualities.P2160; s.AnimatedArtworkQuality = AnimatedArtworkQualities.P2160; });
+        Assert.Equal("2160p", JsonNode.Parse(File.ReadAllText(SettingsPath))!["artistVideoQuality"]!.GetValue<string>());
+
+        var firstOnB = await On(B).LoadSettingsAsync();
+        Assert.Equal(ArtistVideoQualities.Standard, firstOnB.ArtistVideoQuality);
+        Assert.Equal(AnimatedArtworkQualities.P2160, firstOnB.AnimatedArtworkQuality); // shared
+
+        await OpenAsync(B, s => s.ArtistVideoQuality = ArtistVideoQualities.P1080);
+        Assert.Equal(ArtistVideoQualities.P2160, (await On(A).LoadSettingsAsync()).ArtistVideoQuality);
+        Assert.Equal(ArtistVideoQualities.P1080, (await On(B).LoadSettingsAsync()).ArtistVideoQuality);
+        // Many switches between the two: each keeps its own.
+        for (var i = 0; i < 3; i++) { await OpenAsync(A); await OpenAsync(B); }
+        Assert.Equal(ArtistVideoQualities.P2160, (await On(A).LoadSettingsAsync()).ArtistVideoQuality);
+        Assert.Equal(ArtistVideoQualities.P1080, (await On(B).LoadSettingsAsync()).ArtistVideoQuality);
+    }
+
     [Fact]
     public async Task WindowPlaceOutputDeviceAndInterfaceSize_ArePerComputer()
     {

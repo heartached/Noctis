@@ -9665,6 +9665,9 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Lyrics.WrongVideoTip" xml:space="preserve"><value>اختر فيديو آخر أو الصق رابطًا أو أوقف الفيديو لهذه الأغنية</value><comment>Tooltip of Wrong video?</comment></data>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>فيديوهات الفنانين</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>يشغّل فيديو الفنان من Apple Music خلف صفحته عند توفره. يبحث عن كل فنان تفتحه.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>جودة فيديو الفنان</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>تبدو دقتا 1080p و2160p (4K) أوضح على الشاشات الكبيرة. تستهلك 2160p أثناء التشغيل نحو 1 غيغابايت من الذاكرة وأكثر من نواة معالج واحدة.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>قياسي</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>إزالة فيديو الفنان</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>جارٍ تحميل الفيديو…</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>اقرأ المزيد</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>

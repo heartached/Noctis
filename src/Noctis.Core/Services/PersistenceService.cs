@@ -696,11 +696,32 @@ public class PersistenceService : IPersistenceService
         nameof(AppSettings.LyricsStudioUseGpu),
         // The Convert dialog's last output folder: a folder on this computer's disks.
         nameof(AppSettings.ConverterOutputFolder),
+        // What this computer's processor and memory can afford for the artist page's video.
+        nameof(AppSettings.ArtistVideoQuality),
+    };
+
+    /// <summary>
+    /// Per-computer settings a computer without a value of its own does not take from
+    /// settings.json (what another computer saved last) but from a fresh install's: a 2160p
+    /// artist video costs ~1 GB and a CPU core, so a laptop opening a desktop's data folder for
+    /// the first time starts at Standard instead of inheriting it.
+    /// </summary>
+    internal static readonly string[] ComputerOnlySettings =
+    {
+        nameof(AppSettings.ArtistVideoQuality),
     };
 
     private static void ApplyComputerSettings(AppSettings settings, JsonObject? slot)
     {
-        if (slot?[ComputerStore.SettingsKey] is not JsonObject local) return;
+        var own = slot?[ComputerStore.SettingsKey] as JsonObject;
+        var defaults = new Lazy<AppSettings>(() => new AppSettings());
+        foreach (var name in ComputerOnlySettings)
+        {
+            if (own?.ContainsKey(JsonNamingPolicy.CamelCase.ConvertName(name)) == true) continue;
+            var prop = typeof(AppSettings).GetProperty(name)!;
+            prop.SetValue(settings, prop.GetValue(defaults.Value));
+        }
+        if (own is not JsonObject local) return;
         foreach (var name in ComputerLocalSettings)
         {
             if (!local.TryGetPropertyValue(JsonNamingPolicy.CamelCase.ConvertName(name), out var node)) continue;

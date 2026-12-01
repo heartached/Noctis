@@ -3456,9 +3456,9 @@ Zeilen und Timings werden verworfen und eine leere Songtextbox öffnet sich für
   <data name="Settings.AnimArtCacheSize" xml:space="preserve"><value>Cache-Größe</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.AnimArtCacheSizeDesc" xml:space="preserve"><value>Für animierte Cover und Künstlervideos. Ist er voll, werden die ältesten entfernt.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.AnimArtCacheUsedOf" xml:space="preserve"><value>{0} von {1} belegt</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.AnimArtQuality" xml:space="preserve"><value>Animated Artwork Quality</value><comment>Settings › Appearance › Artwork: quality fetched loops are downloaded at (GitHub #185)</comment></data>
-  <data name="Settings.AnimArtQualityDesc" xml:space="preserve"><value>For covers found automatically. 2160p looks sharper but each cover is about 3× the size, so the cache fills sooner. Albums without a 2160p cover get 1080p.</value><comment>Settings › Appearance › Artwork › Animated Artwork Quality hint</comment></data>
-  <data name="Settings.AnimArtQuality2160" xml:space="preserve"><value>2160p (Max)</value><comment>Animated Artwork Quality option</comment></data>
+  <data name="Settings.AnimArtQuality" xml:space="preserve"><value>Qualität des animierten Artworks</value><comment>Settings › Appearance › Artwork: quality fetched loops are downloaded at (GitHub #185)</comment></data>
+  <data name="Settings.AnimArtQualityDesc" xml:space="preserve"><value>2160p wirkt schärfer, braucht aber etwa 3-mal so viel Platz. Cover ohne 2160p nutzen 1080p.</value><comment>Settings › Appearance › Artwork › Animated Artwork Quality hint</comment></data>
+  <data name="Settings.AnimArtQuality2160" xml:space="preserve"><value>2160p (max.)</value><comment>Animated Artwork Quality option</comment></data>
   <data name="Metadata.CancelDownload" xml:space="preserve"><value>Cancel download</value><comment>Edit Info artwork chooser: the download bar's Cancel button (accessible name and tooltip)</comment></data>
   <data name="Settings.DataFolder" xml:space="preserve"><value>Datenordner</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderHint" xml:space="preserve"><value>Deine Bibliothek, Cover und Caches. Verschiebe sie auf ein anderes Laufwerk, um Platz zu sparen.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
@@ -4655,6 +4655,9 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="Lyrics.WrongVideoTip" xml:space="preserve"><value>Anderes Video wählen, Link einfügen oder das Video für diesen Song ausschalten</value><comment>Tooltip of Wrong video?</comment></data>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>Künstlervideos</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>Spielt das Apple-Music-Video eines Künstlers hinter seiner Seite ab, wenn es eines gibt. Sucht nach jedem Künstler, den du öffnest.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>Qualität der Künstlervideos</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>1080p und 2160p (4K) wirken auf großen Bildschirmen schärfer. 2160p braucht beim Abspielen etwa 1 GB Arbeitsspeicher und mehr als einen CPU-Kern.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>Standard</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Künstlervideo entfernen</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Video wird geladen…</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>Mehr lesen</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>

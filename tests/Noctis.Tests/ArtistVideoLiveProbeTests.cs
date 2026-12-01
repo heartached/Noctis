@@ -49,4 +49,29 @@ public class ArtistVideoLiveProbeTests
             _out.WriteLine("   log: " + line);
         Assert.NotNull(path);
     }
+
+    /// <summary>
+    /// NOCTIS_LIVE_ARTIST_VIDEO_CASES names a JSON file {"artist": ["album", …]} (the library's
+    /// album titles): each artist through the real lookup, without downloading, with the line
+    /// the lookup logged. Shows which artists that have a video on Apple Music get it here.
+    /// </summary>
+    [Fact]
+    public async Task LookupOnly_FromCasesFile()
+    {
+        if (Environment.GetEnvironmentVariable("NOCTIS_LIVE_ARTIST_VIDEO_CASES") is not { Length: > 0 } file) return;
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Noctis/1.0");
+        http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        var itunes = new ITunesArtworkService(http) { HomeStorefront = "us" };
+        var gate = new PoliteGate(TimeSpan.FromSeconds(1.5));
+        var cases = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string[]>>(File.ReadAllText(file))!;
+        foreach (var (artist, albums) in cases)
+        {
+            var before = new HashSet<string>(DebugLog.Snapshot().Split('\n'));
+            var found = await itunes.FindArtistVideoAsync(artist, gate: gate, libraryAlbums: albums, quality: ArtistVideoQualities.P2160);
+            _out.WriteLine($"{artist}: {found.Outcome} id={found.ArtistId} variant={found.Variant?.Width}x{found.Variant?.Height}");
+            foreach (var line in DebugLog.Snapshot().Split('\n').Where(l => l.Contains("artist video", StringComparison.Ordinal) && !before.Contains(l)))
+                _out.WriteLine("   log: " + line);
+        }
+    }
 }

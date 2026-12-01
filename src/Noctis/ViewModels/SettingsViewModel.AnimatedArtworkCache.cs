@@ -60,13 +60,51 @@ public partial class SettingsViewModel
         new AnimatedArtworkQualityOption(AnimatedArtworkQualities.P2160, Loc.T("Settings.AnimArtQuality2160")),
     };
 
-    /// <summary>A language switch: the quality picker and the "312 MB of 1 GB used" line are
+    /// <summary>A language switch: the quality pickers and the "312 MB of 1 GB used" line are
     /// built with Loc.T, so they kept the old language until the next restart / cache change.</summary>
     private void RelabelAnimatedArtworkStrings()
     {
         AnimatedArtworkQualityOptions = BuildAnimatedArtworkQualityOptions();
         OnPropertyChanged(nameof(SelectedAnimatedArtworkQualityOption));
+        ArtistVideoQualityOptions = BuildArtistVideoQualityOptions();
+        OnPropertyChanged(nameof(SelectedArtistVideoQualityOption));
         UpdateAnimatedArtworkCacheUsageText();
+    }
+
+    /// <summary>Settings › Artwork › Artist Video Quality: the stream artist videos are saved and
+    /// shown at, one of <see cref="ArtistVideoQualities.All"/>. A cached video of another quality
+    /// is replaced in the background the next time its page opens (the old one plays meanwhile).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SelectedArtistVideoQualityOption))]
+    private string _artistVideoQuality = ArtistVideoQualities.Default;
+
+    public IReadOnlyList<AnimatedArtworkQualityOption> ArtistVideoQualityOptions
+    {
+        get => _artistVideoQualityOptions;
+        private set => SetProperty(ref _artistVideoQualityOptions, value);
+    }
+    private IReadOnlyList<AnimatedArtworkQualityOption> _artistVideoQualityOptions = BuildArtistVideoQualityOptions();
+
+    private static IReadOnlyList<AnimatedArtworkQualityOption> BuildArtistVideoQualityOptions() => new[]
+    {
+        new AnimatedArtworkQualityOption(ArtistVideoQualities.Standard, Loc.T("Settings.ArtistVideoQualityStandard")),
+        new AnimatedArtworkQualityOption(ArtistVideoQualities.P1080, ArtistVideoQualities.P1080),
+        new AnimatedArtworkQualityOption(ArtistVideoQualities.P2160, Loc.T("Settings.AnimArtQuality2160")),
+    };
+
+    public AnimatedArtworkQualityOption? SelectedArtistVideoQualityOption
+    {
+        get => ArtistVideoQualityOptions.FirstOrDefault(o => o.Value == ArtistVideoQualities.Normalize(ArtistVideoQuality));
+        set
+        {
+            // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
+            if (value is null) return;
+            ArtistVideoQuality = value.Value;
+        }
+    }
+
+    partial void OnArtistVideoQualityChanged(string value)
+    {
+        if (_settingsLoaded) _ = SaveAsync();
     }
 
     public AnimatedArtworkQualityOption? SelectedAnimatedArtworkQualityOption
@@ -175,7 +213,10 @@ public partial class SettingsViewModel
         ArtistVideos = _settings.ArtistVideos;
         AnimatedArtworkCacheMb = AppSettings.SnapAnimatedArtworkCacheMb(_settings.AnimatedArtworkCacheMb);
         AnimatedArtworkQuality = AnimatedArtworkQualities.Normalize(_settings.AnimatedArtworkQuality);
-        _ = RefreshAnimatedArtworkCacheUsageAsync();
+        ArtistVideoQuality = ArtistVideoQualities.Normalize(_settings.ArtistVideoQuality);
+        // Start-up: downloads a crash or a killed app left half-done go first.
+        var files = AnimatedArtworkCacheFiles;
+        _ = RefreshAnimatedArtworkCacheUsageAsync(() => files.DeleteStaleParts());
     }
 
     private void SaveAnimatedArtworkCacheSettings()
@@ -184,5 +225,6 @@ public partial class SettingsViewModel
         _settings.ArtistVideos = ArtistVideos;
         _settings.AnimatedArtworkCacheMb = AppSettings.SnapAnimatedArtworkCacheMb(AnimatedArtworkCacheMb);
         _settings.AnimatedArtworkQuality = AnimatedArtworkQualities.Normalize(AnimatedArtworkQuality);
+        _settings.ArtistVideoQuality = ArtistVideoQualities.Normalize(ArtistVideoQuality);
     }
 }

@@ -162,6 +162,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.AnimatedArtworkCacheMb)] = _ => 2048,
         [nameof(AppSettings.PlaylistNewBadgeDays)] = _ => 14,
         [nameof(AppSettings.AnimatedArtworkQuality)] = _ => AnimatedArtworkQualities.P2160,
+        [nameof(AppSettings.ArtistVideoQuality)] = _ => ArtistVideoQualities.P2160,
         [nameof(AppSettings.AlbumPageTintStrength)] = _ => 50,
         [nameof(AppSettings.UpmixMode)] = _ => "Surround",
         [nameof(AppSettings.MusicVideoCookiesBrowser)] = _ => "edge",

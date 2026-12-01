@@ -532,6 +532,13 @@ public class AppSettings : IJsonOnDeserializing
     /// Apple about every artist page opened.</summary>
     public bool ArtistVideos { get; set; }
 
+    /// <summary>Settings › Artwork › Artist Video Quality: the stream artist videos are saved and
+    /// shown at, one of <see cref="ArtistVideoQualities.All"/>. Per computer (its processor and
+    /// memory pay for it, PersistenceService.ComputerOnlySettings): a computer without its own
+    /// value starts at <see cref="ArtistVideoQualities.Standard"/>, what the app did before. Each
+    /// quality has its own cache file, so two computers sharing a data folder keep theirs.</summary>
+    public string ArtistVideoQuality { get; set; } = ArtistVideoQualities.Default;
+
     /// <summary>The cap of that cache in MB; one of <see cref="AnimatedArtworkCacheSizeChoices"/>.</summary>
     public int AnimatedArtworkCacheMb { get; set; } = 1024;
 

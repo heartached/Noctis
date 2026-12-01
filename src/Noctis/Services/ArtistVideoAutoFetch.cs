@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Noctis.Models;
 
 namespace Noctis.Services;
 
@@ -15,10 +16,11 @@ namespace Noctis.Services;
 /// </summary>
 public sealed class ArtistVideoAutoFetcher
 {
-    /// <summary>The lookup: artist name, a known Apple id (0 = search), the shared gate, and the
-    /// artist's album titles in the library (they tell store artists of one name apart).</summary>
+    /// <summary>The lookup: artist name, a known Apple id (0 = search), the shared gate, the
+    /// artist's album titles in the library (they tell store artists of one name apart), and the
+    /// quality to pick the stream for (<see cref="ArtistVideoQualities"/>).</summary>
     internal delegate Task<ArtistVideoLookup> LookupFunc(string artistName, long knownArtistId, PoliteGate gate, CancellationToken ct,
-        IReadOnlyList<string>? libraryAlbums);
+        IReadOnlyList<string>? libraryAlbums, string quality);
 
     /// <summary>The miss ledger's generation: 1 since namesakes are told apart by the library's
     /// albums, so the "more than one artist of that name" misses recorded before are asked again.</summary>
@@ -36,7 +38,7 @@ public sealed class ArtistVideoAutoFetcher
     private readonly object _indexLock = new();
     private Dictionary<Guid, long>? _index;
     private readonly string? _shrinkPath;
-    private HashSet<long>? _shrinkTried;
+    private HashSet<string>? _shrinkTried;
 
     /// <summary>The cache files; its block list holds the artists not to fetch for.</summary>
     public AnimatedArtworkCache Cache { get; }
@@ -59,7 +61,7 @@ public sealed class ArtistVideoAutoFetcher
     /// <paramref name="albums"/> (the album pages' fetcher) when given.</summary>
     public static ArtistVideoAutoFetcher For(ITunesArtworkService itunes, IPersistenceService persistence, AnimatedArtworkAutoFetcher? albums)
         => new(
-            (name, id, gate, ct, albums) => itunes.FindArtistVideoAsync(name, id, gate, ct, albums),
+            (name, id, gate, ct, albums, quality) => itunes.FindArtistVideoAsync(name, id, gate, ct, albums, quality),
             (variant, part, ct) => itunes.DownloadHlsVariantAsMp4Async(variant, part, ct),
             new AnimatedArtworkCache(persistence, Path.Combine(persistence.DataDirectory, BlockListFile)),
             Path.Combine(persistence.DataDirectory, MissLedgerFile),
@@ -74,9 +76,23 @@ public sealed class ArtistVideoAutoFetcher
     internal const string IndexFile = "artist_video_index.json";
     internal const string ShrinkLedgerFile = "artist_video_shrink_tried.json";
 
-    /// <summary>A cached clip wider than this was saved before the picker took the hero-size
-    /// stream (1080p): it is fetched again at the size picked now (<see cref="ShrinkAsync"/>).</summary>
+    /// <summary>At the Standard quality, a cached clip wider than this was saved before the picker
+    /// took the hero-size stream (or at 1080p/2160p): it is fetched again at the size picked now
+    /// (<see cref="ReplaceForQualityAsync"/>).</summary>
     internal const int ShrinkAboveWidth = 1100;
+
+    /// <summary>
+    /// A cached clip of <paramref name="clipWidth"/>x<paramref name="clipHeight"/> is not what
+    /// <paramref name="quality"/> saves: at Standard one wider than <see cref="ShrinkAboveWidth"/>,
+    /// at 1080p or 2160p one whose long side is not that tier's (within 10%, as the picker).
+    /// </summary>
+    internal static bool NeedsReplacing(int clipWidth, int clipHeight, string? quality)
+    {
+        if (clipWidth <= 0 || clipHeight <= 0) return false;
+        var wanted = ArtistVideoQualities.WantedLongSide(quality);
+        var longSide = Math.Max(clipWidth, clipHeight);
+        return wanted == 0 ? clipWidth > ShrinkAboveWidth : Math.Abs(longSide - wanted) > wanted / 10;
+    }
 
     /// <summary>The smaller replacement waiting for the old file to be let go of.</summary>
     internal static string NextPathFor(string path) => Path.ChangeExtension(path, ".next.mp4");
@@ -92,17 +108,44 @@ public sealed class ArtistVideoAutoFetcher
     public bool WouldFetch(Guid artistId)
         => !HasCachedVideo(artistId) && !Cache.IsBlocked(artistId) && !_misses.CheckedRecently(artistId, 0);
 
-    /// <summary>The artist's cached video (marked used), or null. No network.</summary>
-    public string? CachedPath(Guid artistId)
+    /// <summary>
+    /// The artist's cached video (marked used), or null. No network. The file of
+    /// <paramref name="quality"/> first; without one, the nearest other quality's (so a changed
+    /// setting keeps showing the video while the page fetches the new one in the background).
+    /// </summary>
+    public string? CachedPath(Guid artistId, string? quality = null)
     {
         if (Cache.IsBlocked(artistId)) return null;
         var appleId = KnownAppleId(artistId);
         if (appleId <= 0) return null;
-        var path = Cache.ArtistVideoPathFor(appleId);
-        TrySwapIn(path); // a smaller one fetched while the old one played
-        if (!File.Exists(path)) return null;
-        Cache.TouchFile(path);
-        return path;
+        foreach (var q in SlotOrder(quality))
+        {
+            var path = Cache.ArtistVideoPathFor(appleId, q);
+            TrySwapIn(path); // a smaller one fetched while the old one played
+            if (!File.Exists(path)) continue;
+            Cache.TouchFile(path);
+            return path;
+        }
+        return null;
+    }
+
+    /// <summary>The Artist Video Quality a cached file was saved for, by its name
+    /// (<see cref="AnimatedArtworkCache.ArtistVideoPathFor(long, string?)"/>).</summary>
+    internal static string QualityOfPath(string? path)
+    {
+        var name = Path.GetFileName(path ?? string.Empty);
+        foreach (var q in new[] { ArtistVideoQualities.P2160, ArtistVideoQualities.P1080 })
+            if (name.EndsWith($".{q}.mp4", StringComparison.OrdinalIgnoreCase)) return q;
+        return ArtistVideoQualities.Standard;
+    }
+
+    /// <summary>The qualities whose files stand in for <paramref name="quality"/>: itself, then the
+    /// nearest, the lighter one on a tie.</summary>
+    internal static IEnumerable<string> SlotOrder(string? quality)
+    {
+        var all = ArtistVideoQualities.All;
+        var wanted = all.ToList().IndexOf(ArtistVideoQualities.Normalize(quality));
+        return all.Select((q, i) => (q, i)).OrderBy(x => Math.Abs(x.i - wanted)).ThenBy(x => x.i).Select(x => x.q);
     }
 
     /// <summary>The artist has a video in the cache right now: the same answer as
@@ -113,8 +156,8 @@ public sealed class ArtistVideoAutoFetcher
         if (Cache.IsBlocked(artistId)) return false;
         var appleId = KnownAppleId(artistId);
         if (appleId <= 0) return false;
-        var path = Cache.ArtistVideoPathFor(appleId);
-        return File.Exists(path) || File.Exists(NextPathFor(path));
+        return ArtistVideoQualities.All.Select(q => Cache.ArtistVideoPathFor(appleId, q))
+            .Any(path => File.Exists(path) || File.Exists(NextPathFor(path)));
     }
 
     /// <summary>Puts a waiting smaller replacement in place of <paramref name="path"/>, unless the
@@ -133,44 +176,52 @@ public sealed class ArtistVideoAutoFetcher
     }
 
     /// <summary>
-    /// The hero started a cached clip of <paramref name="clipWidth"/>x<paramref name="clipHeight"/>.
-    /// One saved before the picker took the hero-size stream (wider than <see cref="ShrinkAboveWidth"/>)
-    /// is looked up again and the variant picked now downloaded in the shared one-at-a-time turn;
-    /// it replaces the old file at once when it can, else at the next start (the old one keeps
-    /// playing meanwhile). Asked once per artist (remembered on disk), unless Apple did not answer
-    /// (offline: the old file stays, asked again next time). Never throws except for cancellation.
-    /// True when a smaller file was saved.
+    /// The hero started a cached clip of <paramref name="clipWidth"/>x<paramref name="clipHeight"/>
+    /// that is not what <paramref name="quality"/> saves (<see cref="NeedsReplacing"/>: one saved
+    /// before the picker took the hero-size stream, or at another Artist Video Quality). It is
+    /// looked up again and the variant picked now downloaded in the shared one-at-a-time turn; it
+    /// replaces the old file at once when it can, else at the next start (the old one keeps playing
+    /// meanwhile, so the page never goes blank for it). Asked once per artist and quality
+    /// (remembered on disk), unless Apple did not answer (offline: the old file stays, asked again
+    /// next time). At Standard only a smaller stream replaces the clip; at 1080p and 2160p any
+    /// other size does (an artist without 2160p gets its 1080p). Never throws except for
+    /// cancellation. True when a replacement was saved.
     /// </summary>
-    public async Task<bool> ShrinkAsync(Guid artistId, string artistName, int clipWidth, int clipHeight, long capBytes, CancellationToken ct)
+    public async Task<bool> ReplaceForQualityAsync(Guid artistId, string artistName, int clipWidth, int clipHeight,
+        string? quality, long capBytes, CancellationToken ct)
     {
-        if (clipWidth <= ShrinkAboveWidth) return false;
+        quality = ArtistVideoQualities.Normalize(quality);
+        if (!NeedsReplacing(clipWidth, clipHeight, quality)) return false;
         var appleId = KnownAppleId(artistId);
-        if (appleId <= 0 || Cache.IsBlocked(artistId) || ShrinkTried(appleId)) return false;
+        if (appleId <= 0 || Cache.IsBlocked(artistId) || ReplaceTried(appleId, quality)) return false;
 
         await _one.WaitAsync(ct).ConfigureAwait(false);
         string? part = null;
         try
         {
-            if (Cache.IsBlocked(artistId) || ShrinkTried(appleId)) return false;
-            var path = Cache.ArtistVideoPathFor(appleId);
-            if (!File.Exists(path)) return false;
+            if (Cache.IsBlocked(artistId) || ReplaceTried(appleId, quality)) return false;
+            // The quality's own file; when it is the one playing (an old one of that name), the
+            // new one waits beside it and is swapped in at the next start.
+            var path = Cache.ArtistVideoPathFor(appleId, quality);
+            if (!HasCachedVideo(artistId)) return false;
 
             ArtistVideoLookup found;
             try
             {
-                found = await _lookup(artistName, appleId, _gate, ct, null).ConfigureAwait(false);
+                found = await _lookup(artistName, appleId, _gate, ct, null, quality).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
-                DebugLog.Write(ITunesArtworkService.LogSource, $"artist video shrink: {artistName}: {ex.Message}");
+                DebugLog.Write(ITunesArtworkService.LogSource, $"artist video replace: {artistName}: {ex.Message}");
                 return false;
             }
             if (found.Outcome == ArtistVideoOutcome.Failed) return false; // offline: keep it, ask next time
-            if (found.Outcome != ArtistVideoOutcome.Found || found.Variant is not { } variant
-                || found.ArtistId != appleId || variant.Width >= clipWidth)
+            var standard = quality == ArtistVideoQualities.Standard;
+            if (found.Outcome != ArtistVideoOutcome.Found || found.Variant is not { } variant || found.ArtistId != appleId
+                || (standard ? variant.Width >= clipWidth : variant.Width == clipWidth && variant.Height == clipHeight))
             {
-                RecordShrinkTried(appleId); // nothing smaller: never asked again
+                RecordReplaceTried(appleId, quality, replaced: false); // nothing better: never asked again
                 return false;
             }
 
@@ -179,11 +230,12 @@ public sealed class ArtistVideoAutoFetcher
             if (!await _download(variant, part, ct).ConfigureAwait(false)) return false;
             if (Cache.IsBlocked(artistId)) return false; // removed on the page meanwhile
 
-            File.Move(part, NextPathFor(path), overwrite: true);
+            if (File.Exists(path)) File.Move(part, NextPathFor(path), overwrite: true);
+            else Cache.CommitFile(path, part);
             part = null;
-            RecordShrinkTried(appleId);
-            DebugLogger.Info(DebugLogger.Category.Playback, "ArtistVideo.Shrink",
-                $"artist_{appleId}: {clipWidth}x{clipHeight} -> {variant.Width}x{variant.Height}");
+            RecordReplaceTried(appleId, quality, replaced: true);
+            DebugLogger.Info(DebugLogger.Category.Playback, "ArtistVideo.Replace",
+                $"artist_{appleId}: {clipWidth}x{clipHeight} -> {variant.Width}x{variant.Height} ({quality})");
             TrySwapIn(path);
             Cache.Trim(capBytes);
             return true;
@@ -195,40 +247,62 @@ public sealed class ArtistVideoAutoFetcher
         }
     }
 
-    private bool ShrinkTried(long appleId)
+    private static string TriedKey(long appleId, string quality) => $"{appleId}:{quality}";
+
+    private bool ReplaceTried(long appleId, string quality)
     {
-        lock (_indexLock) return ShrinkSet().Contains(appleId);
+        lock (_indexLock) return TriedSet().Contains(TriedKey(appleId, quality));
     }
 
-    private void RecordShrinkTried(long appleId)
+    /// <summary>Remembers that <paramref name="quality"/> was asked for this artist. A saved
+    /// replacement forgets the other qualities' answers: they were about the file it replaced, so
+    /// switching back to one of them asks again.</summary>
+    private void RecordReplaceTried(long appleId, string quality, bool replaced)
     {
         lock (_indexLock)
         {
-            if (!ShrinkSet().Add(appleId) || _shrinkPath == null) return;
+            var set = TriedSet();
+            var key = TriedKey(appleId, quality);
+            var changed = set.Add(key);
+            if (replaced)
+                changed |= set.RemoveWhere(k => k != key && k.StartsWith(appleId + ":", StringComparison.Ordinal)) > 0;
+            if (!changed || _shrinkPath == null) return;
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(_shrinkPath)!);
-                File.WriteAllText(_shrinkPath, JsonSerializer.Serialize(_shrinkTried));
+                File.WriteAllText(_shrinkPath, JsonSerializer.Serialize(set));
             }
             catch (Exception ex)
             {
-                DebugLog.Write(ITunesArtworkService.LogSource, $"artist video: shrink list not saved: {ex.Message}");
+                DebugLog.Write(ITunesArtworkService.LogSource, $"artist video: replace list not saved: {ex.Message}");
             }
         }
     }
 
-    private HashSet<long> ShrinkSet()
+    /// <summary>The "asked already" list: "appleId:quality" entries. A file written before the
+    /// quality setting holds bare ids, the Standard shrink's answers: read as such.</summary>
+    private HashSet<string> TriedSet()
     {
         if (_shrinkTried != null) return _shrinkTried;
-        _shrinkTried = new HashSet<long>();
+        _shrinkTried = new HashSet<string>(StringComparer.Ordinal);
         try
         {
             if (_shrinkPath != null && File.Exists(_shrinkPath))
-                _shrinkTried = JsonSerializer.Deserialize<HashSet<long>>(File.ReadAllText(_shrinkPath)) ?? new();
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(_shrinkPath));
+                if (doc.RootElement.ValueKind == JsonValueKind.Array)
+                    foreach (var e in doc.RootElement.EnumerateArray())
+                    {
+                        if (e.ValueKind == JsonValueKind.Number && e.TryGetInt64(out var id))
+                            _shrinkTried.Add(TriedKey(id, ArtistVideoQualities.Standard));
+                        else if (e.ValueKind == JsonValueKind.String && e.GetString() is { Length: > 0 } k)
+                            _shrinkTried.Add(k);
+                    }
+            }
         }
         catch (Exception ex)
         {
-            DebugLog.Write(ITunesArtworkService.LogSource, $"artist video: shrink list unreadable: {ex.Message}");
+            DebugLog.Write(ITunesArtworkService.LogSource, $"artist video: replace list unreadable: {ex.Message}");
         }
         return _shrinkTried;
     }
@@ -239,10 +313,13 @@ public sealed class ArtistVideoAutoFetcher
     /// failed. Never throws except for cancellation.
     /// </summary>
     /// <param name="libraryAlbums">The artist's album titles in the library, for namesakes.</param>
+    /// <param name="quality">Settings › Artwork › Artist Video Quality: the stream a new download
+    /// takes (<see cref="ArtistVideoQualities"/>). A cached video of another quality is returned
+    /// as it is; the page replaces it in the background (<see cref="ReplaceForQualityAsync"/>).</param>
     public async Task<string?> FetchAsync(Guid artistId, string artistName, long capBytes, CancellationToken ct,
-        IReadOnlyList<string>? libraryAlbums = null)
+        IReadOnlyList<string>? libraryAlbums = null, string? quality = null)
     {
-        if (CachedPath(artistId) is { } cached) return cached;
+        if (CachedPath(artistId, quality) is { } cached) return cached;
         if (Cache.IsBlocked(artistId) || _misses.CheckedRecently(artistId, 0)) return null;
 
         await _one.WaitAsync(ct).ConfigureAwait(false);
@@ -250,13 +327,14 @@ public sealed class ArtistVideoAutoFetcher
         try
         {
             // Another visit may have fetched (or removed) it while this one waited.
-            if (CachedPath(artistId) is { } now) return now;
+            if (CachedPath(artistId, quality) is { } now) return now;
             if (Cache.IsBlocked(artistId) || _misses.CheckedRecently(artistId, 0)) return null;
 
             ArtistVideoLookup found;
             try
             {
-                found = await _lookup(artistName, KnownAppleId(artistId), _gate, ct, libraryAlbums).ConfigureAwait(false);
+                found = await _lookup(artistName, KnownAppleId(artistId), _gate, ct, libraryAlbums,
+                    ArtistVideoQualities.Normalize(quality)).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
@@ -278,7 +356,7 @@ public sealed class ArtistVideoAutoFetcher
             }
 
             Directory.CreateDirectory(Cache.Folder);
-            var path = Cache.ArtistVideoPathFor(found.ArtistId);
+            var path = Cache.ArtistVideoPathFor(found.ArtistId, quality);
             part = path + ".part";
             await _gate.WaitTurnAsync(ct).ConfigureAwait(false);
             if (!await _download(found.Variant, part, ct).ConfigureAwait(false)) return null;
@@ -297,26 +375,28 @@ public sealed class ArtistVideoAutoFetcher
     }
 
     /// <summary>
-    /// The page's Remove Artist Video: never fetched again for this artist, and the cached
-    /// file deleted (retried briefly: the hero may still be letting go of it).
+    /// The page's Remove Artist Video: never fetched again for this artist, and its cached
+    /// files (every quality) deleted (retried briefly: the hero may still be letting go of it).
     /// </summary>
     public async Task RemoveAsync(Guid artistId)
     {
         Cache.Block(artistId);
         var appleId = KnownAppleId(artistId);
         if (appleId <= 0) return;
-        var path = Cache.ArtistVideoPathFor(appleId);
-        try { File.Delete(NextPathFor(path)); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        for (var attempt = 0; attempt < 20 && File.Exists(path); attempt++)
+        foreach (var path in ArtistVideoQualities.All.Select(q => Cache.ArtistVideoPathFor(appleId, q)))
         {
-            try
+            try { File.Delete(NextPathFor(path)); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            for (var attempt = 0; attempt < 20 && File.Exists(path); attempt++)
             {
-                File.Delete(path);
-                return;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                await Task.Delay(100).ConfigureAwait(false);
+                try
+                {
+                    File.Delete(path);
+                    break;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    await Task.Delay(100).ConfigureAwait(false);
+                }
             }
         }
     }

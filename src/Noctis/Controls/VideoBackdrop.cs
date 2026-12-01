@@ -166,6 +166,28 @@ public sealed class VideoBackdrop : Control
     /// <summary>Most frames a second handed to the UI (0 = every frame the decoder shows).</summary>
     public int MaxFps { get; set; }
 
+    /// <summary>
+    /// Decoder threads for the next clip (0 = LibVLC's own count: its log says "allowing 6
+    /// thread(s)" for H.264 and "allowing 10" for H.265 on a 24-thread machine). With frame
+    /// threading each thread holds pictures of its own: a 2160p H.265 10-bit clip took ~1.43 GB
+    /// at the default against ~0.96 GB with 3 threads (ArtistVideoPerfProbeTests.DecodeCost_PerQuality).
+    /// Read when a clip starts. The artist page's hero sets it per Artist Video Quality.
+    /// </summary>
+    public int DecoderThreads { get; set; }
+
+    /// <summary>The media options a clip opens with (tests pin them).</summary>
+    internal static string[] MediaOptions(bool synced, bool remote, int decoderThreads)
+    {
+        var options = new List<string> { ":no-audio" };
+        if (!synced) options.Add(":input-repeat=65535");
+        else if (remote) options.Add(":network-caching=1500");
+        if (decoderThreads > 0) options.Add($":avcodec-threads={decoderThreads}");
+        return options.ToArray();
+    }
+
+    /// <summary>Tests (information only): decode in hardware, as the player normally never does.</summary>
+    internal static bool HardwareDecodingForTests;
+
     internal const double SlowFps = 10;
     internal const int SlowWindows = 3;
 
@@ -400,6 +422,7 @@ public sealed class VideoBackdrop : Control
         var synced = SyncPosition != null;
         var rate = Rate;
         var maxSide = MaxDecodeSide;
+        var threads = DecoderThreads;
         ThreadPool.QueueUserWorkItem(_ =>
         {
             Session session;
@@ -440,18 +463,15 @@ public sealed class VideoBackdrop : Control
                 // A synced music video plays once and follows the song; a backdrop loops.
                 // Its start position is applied once it is attached below.
                 var from = remote ? FromType.FromLocation : FromType.FromPath;
-                using var media = !synced
-                    ? new Media(SharedLibVlc.Instance, source, from, ":no-audio", ":input-repeat=65535")
-                    : remote
-                        ? new Media(SharedLibVlc.Instance, source, from, ":no-audio", ":network-caching=1500")
-                        : new Media(SharedLibVlc.Instance, source, from, ":no-audio");
+                using var media = new Media(SharedLibVlc.Instance, source, from, MediaOptions(synced, remote, threads));
                 session.Player.Play(media);
                 if (synced) session.SetRate(rate);
                 if (startPaused) session.SetPaused(true);
                 // A stream URL carries the user's IP: never into the log.
                 DebugLogger.Info(DebugLogger.Category.Playback, logName + ".Start",
                     (remote ? "src=<stream>" : $"src={Path.GetFileName(source)}")
-                    + $" clip={session.ClipSize} decode={session.Width}x{session.Height}{(startPaused ? " (paused)" : "")}");
+                    + $" clip={session.ClipSize} decode={session.Width}x{session.Height}"
+                    + (threads > 0 ? $" threads={threads}" : "") + (startPaused ? " (paused)" : ""));
             }
             catch
             {
@@ -587,7 +607,7 @@ public sealed class VideoBackdrop : Control
                     PixelFormat.Bgra8888, AlphaFormat.Opaque);
             _lockCb = OnLock;
             _displayCb = OnDisplay;
-            Player = new MediaPlayer(SharedLibVlc.Instance) { EnableHardwareDecoding = false, Mute = true };
+            Player = new MediaPlayer(SharedLibVlc.Instance) { EnableHardwareDecoding = HardwareDecodingForTests, Mute = true };
             Player.SetVideoFormat("RV32", (uint)width, (uint)height, (uint)_stride);
             Player.SetVideoCallbacks(_lockCb, null, _displayCb);
             if (remote)
