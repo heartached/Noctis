@@ -1579,7 +1579,8 @@
             <!-- Discord 11-25: a video streamed from YouTube can be the wrong one; this opens the
                  song's Music Video from YouTube dialog (other results, a link, no video). Discord
                  11-29 (Halil's mock-up): a small round button beside the switch, as tall as it,
-                 not a third segment wider than the other two. -->
+                 not a third segment wider than the other two. Also for the song's saved copy of
+                 its YouTube video (12-01 b): the dialog is where it can be removed. -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left" Margin="6,0,0,0">
             <Button x:Name="WrongMusicVideoButton"
                     Classes="mv-round"
@@ -1588,7 +1589,7 @@
                     Command="{Binding Player.PickMusicVideoCommand}"
                     ToolTip.Tip="{loc:T Lyrics.WrongVideoTip}"
                     AutomationProperties.Name="{loc:T Lyrics.WrongVideo}"
-                    IsVisible="{Binding Player.IsStreamingMusicVideo}">
+                    IsVisible="{Binding Player.ShowsWrongMusicVideo}">
                 <controls:LineIcon Data="{DynamicResource PageLineQuestion}"
                                    Width="18" Height="18"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
