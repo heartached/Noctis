@@ -406,7 +406,12 @@ public partial class LyricsView : UserControl
         var clearTop = 0.0;
         if (DataContext is LyricsViewModel { Player.HasMusicVideo: true })
         {
-            var pill = MusicVideoSwitch is { Bounds.Height: > 0 } p ? p.Bounds.Bottom : MusicVideoPillBottom;
+            // In page coordinates whatever panel holds it (the switch may sit in a row of its
+            // own with buttons beside it); its auto-hide fades it without moving it.
+            var pill = MusicVideoSwitch is { Bounds.Height: > 0 } p
+                       && p.TranslatePoint(new Point(0, p.Bounds.Height), this) is { } pillBottom
+                ? pillBottom.Y
+                : MusicVideoPillBottom;
             clearTop = Math.Max(0, (pill + MusicVideoPillGap - hostTop.Value.Y) / scale);
         }
         var visibleBottom = Math.Min(height, pageBottom.Value.Y);

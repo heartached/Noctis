@@ -119,7 +119,8 @@ public class LyricsEdgeMaskTests
             vm.Player.CurrentMusicVideoPath = Path.Combine(Path.GetTempPath(), "noctis-no-such-clip.mp4");
             Pump();
             var pill = view.FindControl<Border>("MusicVideoSwitch")!;
-            var pillBottom = pill.Bounds.Height > 0 ? pill.Bounds.Bottom : 48;
+            // In page coordinates, whatever panel holds the switch.
+            var pillBottom = pill.Bounds.Height > 0 ? pill.TranslatePoint(new Point(0, pill.Bounds.Height), view)!.Value.Y : 48;
             var mask = Assert.IsType<LinearGradientBrush>(host.OpacityMask);
             // The pill's bottom edge in the host's (zoomed) space.
             var y = view.TranslatePoint(new Point(0, pillBottom), host)!.Value.Y;
