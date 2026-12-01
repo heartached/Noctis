@@ -129,6 +129,11 @@ public sealed class StreamRangeProxy : IDisposable
                 await WriteHeadAsync(stream, 404, "Not Found", 0, null, null, appCt).ConfigureAwait(false);
                 return;
             }
+            if (FailForDiagnostics(token))
+            {
+                await WriteHeadAsync(stream, 403, "Forbidden", 0, null, null, appCt).ConfigureAwait(false);
+                return;
+            }
             var total = entry.Total;
             string? type = null;
             UpstreamRange? first = null;
@@ -190,6 +195,22 @@ public sealed class StreamRangeProxy : IDisposable
         {
             // The decoder closed the connection (a seek, the clip ended or was torn down), or
             // the upstream failed: the decoder sees the connection close and reports it.
+        }
+    }
+
+    // Diagnostic, off unless NOCTIS_MV_RELAY_FAIL_AFTER names seconds: the first stream registered
+    // answers 403 from that long after its registration on (an expired stream, to try recovery live).
+    private static readonly int s_failAfter = int.TryParse(Environment.GetEnvironmentVariable("NOCTIS_MV_RELAY_FAIL_AFTER"), out var sec) ? sec : 0;
+    private string? _firstToken;
+    private long _firstAt;
+
+    private bool FailForDiagnostics(string token)
+    {
+        if (s_failAfter <= 0) return false;
+        lock (_lock)
+        {
+            if (_firstToken == null) { _firstToken = token; _firstAt = Environment.TickCount64; }
+            return token == _firstToken && Environment.TickCount64 - _firstAt > s_failAfter * 1000L;
         }
     }
 

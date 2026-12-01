@@ -831,6 +831,13 @@ public sealed class VideoBackdrop : Control
         HasVideoStream = true;
         HasFrame = true;
         FramesPresented++;
+        if (MusicVideoTrace.IsOn && (FramesPresented == 1 || FramesPresented % 50 == 0))
+        {
+            // What the viewer gets of it: the opacity down the tree (a layer fading in sits at 0).
+            double opacity = 1;
+            for (Visual? v = this; v != null; v = v.GetVisualParent()) opacity *= v.Opacity;
+            MusicVideoTrace.Write($"{TraceName} shown #{FramesPresented} opacity={opacity:0.00} visible={IsEffectivelyVisible}");
+        }
         InvalidateVisual();
     }
 
