@@ -1548,9 +1548,11 @@
              or the window goes inactive, and stay while hovered or focused
              (LyricsView.MusicVideoChrome.cs). Three columns keep the switch centred whether or
              not the round button beside it shows. No background: the empty columns let clicks
-             through to the page. -->
+             through to the page. Shown from code once the song's music video has shown a
+             picture, not when its address is set (SyncMusicVideoPictured, 12-01 b). -->
         <Grid x:Name="MusicVideoChrome"
               Grid.ColumnSpan="2"
+              IsVisible="False"
               ZIndex="6"
               VerticalAlignment="Top"
               Margin="0,14,0,0"

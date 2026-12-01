@@ -118,6 +118,10 @@ public class LyricsEdgeMaskTests
             var host = view.FindControl<Border>("LyricsContentHost")!;
             vm.Player.CurrentMusicVideoPath = Path.Combine(Path.GetTempPath(), "noctis-no-such-clip.mp4");
             Pump();
+            // The switch (and its band) come with the video's first picture (12-01 b).
+            view.FindControl<Noctis.Controls.VideoBackdrop>("MusicVideo")!.PresentForTests(new Avalonia.Media.Imaging.WriteableBitmap(
+                new PixelSize(16, 9), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul));
+            Pump();
             var pill = view.FindControl<Border>("MusicVideoSwitch")!;
             // In page coordinates, whatever panel holds the switch.
             var pillBottom = pill.Bounds.Height > 0 ? pill.TranslatePoint(new Point(0, pill.Bounds.Height), view)!.Value.Y : 48;

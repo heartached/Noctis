@@ -207,6 +207,7 @@ public partial class LyricsView : UserControl
             // The state may have moved while this view was cached off screen: open on it.
             ApplyNoLyricsCentered(animate: false);
             ApplyIslandHidden();
+            SyncMusicVideoPictured();
             ApplyNarrowHeaderPadding();
             JumpToActiveLineWhenReady(vm.ScrollLineIndex);
 
@@ -391,7 +392,7 @@ public partial class LyricsView : UserControl
     private void ApplyNarrowHeaderPadding()
     {
         if (!_isNarrowMode) return;
-        var top = DataContext is LyricsViewModel { Player.HasMusicVideo: true }
+        var top = MusicVideoChromeOnPage
             ? MusicVideoPillBottom + MusicVideoPillGap
             : 20;
         LeftPanel.Padding = new Thickness(30, top, 30, 20);
@@ -428,7 +429,7 @@ public partial class LyricsView : UserControl
         if (scale <= 0) return;
 
         var clearTop = 0.0;
-        if (DataContext is LyricsViewModel { Player.HasMusicVideo: true })
+        if (MusicVideoChromeOnPage)
         {
             // In page coordinates whatever panel holds it (the switch may sit in a row of its
             // own with buttons beside it); its auto-hide fades it without moving it.
@@ -1125,8 +1126,8 @@ public partial class LyricsView : UserControl
 
     private void OnPlayerPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(PlayerViewModel.HasMusicVideo))
-            SyncMusicVideoChrome();
+        if (e.PropertyName is nameof(PlayerViewModel.HasMusicVideo) or nameof(PlayerViewModel.CurrentTrack))
+            SyncMusicVideoPictured();
         if (e.PropertyName is nameof(PlayerViewModel.LyricsFlowingLightEnabled)
                 or nameof(PlayerViewModel.LyricsFlowingStyle)
                 or nameof(PlayerViewModel.LyricsDriftMovement)
@@ -1146,11 +1147,7 @@ public partial class LyricsView : UserControl
             ApplyQueueInset(animate: true);
         else if (e.PropertyName == nameof(PlayerViewModel.QueuePanelWidth))
             ApplyQueueInset(animate: false);
-        else if (e.PropertyName == nameof(PlayerViewModel.HasMusicVideo))
-        {
-            ApplyNarrowHeaderPadding();
-            UpdateLyricsEdgeMask();
-        }
+
     }
 
     /// <summary>GitHub #184: the backdrop layers reach under the sidebar rail while the

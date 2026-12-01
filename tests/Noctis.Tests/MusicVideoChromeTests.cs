@@ -125,10 +125,22 @@ public class MusicVideoChromeTests
         }
     }
 
-    private static void Stream(PlayerViewModel player)
+    /// <summary>A stream behind the lyrics, with its first picture: the switch comes with the
+    /// picture, not the address (12-01 b, MusicVideoSwitchAfterPictureTests).</summary>
+    private static void Stream(LyricsView view, PlayerViewModel player)
     {
         player.CurrentMusicVideoPath = StreamUrl;
         player.IsStreamingMusicVideo = true;
+        Pump();
+        Picture(view, "MusicVideoBackdrop");
+    }
+
+    /// <summary>The music video layer <paramref name="layer"/> shows its first frame (no decoder here).</summary>
+    private static void Picture(LyricsView view, string layer)
+    {
+        view.FindControl<VideoBackdrop>(layer)!.PresentForTests(
+            new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(16, 9), new Vector(96, 96),
+                Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul));
         Pump();
     }
 
@@ -140,7 +152,7 @@ public class MusicVideoChromeTests
         {
             var now = 0L;
             view.ChromeNowMs = () => now;
-            Stream(player);
+            Stream(view, player);
             Assert.True(view.IsMusicVideoChromeShown);       // shows when it appears
             Assert.True(view.IsChromeTimerRunning);
 
@@ -174,7 +186,7 @@ public class MusicVideoChromeTests
         {
             var now = 0L;
             view.ChromeNowMs = () => now;
-            Stream(player);
+            Stream(view, player);
             now += 3_100;
             view.FireChromeTimerForTests();
             Assert.False(view.IsMusicVideoChromeShown);
@@ -203,7 +215,7 @@ public class MusicVideoChromeTests
         {
             var now = 0L;
             view.ChromeNowMs = () => now;
-            Stream(player);
+            Stream(view, player);
             var video = view.FindControl<Border>("MusicVideoSwitch")!.GetVisualDescendants().OfType<Button>().ElementAt(1);
             var centre = video.TranslatePoint(new Point(video.Bounds.Width / 2, video.Bounds.Height / 2), view)!.Value;
             Assert.Same(video, Hit(view, centre));
@@ -235,7 +247,7 @@ public class MusicVideoChromeTests
         {
             var now = 0L;
             view.ChromeNowMs = () => now;
-            Stream(player);
+            Stream(view, player);
             var button = view.FindControl<Border>("MusicVideoSwitch")!.GetVisualDescendants().OfType<Button>().ElementAt(segment);
             var centre = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), win)!.Value;
             win.MouseMove(centre);
@@ -275,7 +287,7 @@ public class MusicVideoChromeTests
             var active = true;
             view.ChromeNowMs = () => now;
             view.ChromeWindowIsActive = () => active;
-            Stream(player);
+            Stream(view, player);
             Assert.True(view.IsMusicVideoChromeShown);
 
             active = false;  // another window takes the focus
@@ -286,7 +298,7 @@ public class MusicVideoChromeTests
             player.IsStreamingMusicVideo = false;
             player.CurrentMusicVideoPath = null;
             Pump();
-            Stream(player);
+            Stream(view, player);
             Assert.False(view.IsMusicVideoChromeShown);
             Assert.False(view.IsChromeTimerRunning);
 
@@ -312,7 +324,7 @@ public class MusicVideoChromeTests
             var title = view.FindControl<Control>("TitleMarquee")!;
             var cover = view.FindControl<Border>("AlbumArtBorder")!;
             var before = cover.TranslatePoint(default, view)!.Value.Y;
-            Stream(player);
+            Stream(view, player);
             var pill = view.FindControl<Border>("MusicVideoSwitch")!;
             var pillBottom = pill.TranslatePoint(new Point(0, pill.Bounds.Height), view)!.Value.Y;
             Assert.True(pillBottom > 0);
@@ -340,7 +352,7 @@ public class MusicVideoChromeTests
             win.MouseMove(new Point(700, 400));
             Pump();
             Assert.False(view.IsChromeTimerRunning);
-            Stream(player);
+            Stream(view, player);
             Assert.True(view.IsChromeTimerRunning);
             player.IsStreamingMusicVideo = false;
             player.CurrentMusicVideoPath = null;
@@ -380,8 +392,9 @@ public class MusicVideoChromeTests
                 Pump();
                 player.CurrentMusicVideoPath = @"C:\Music\song.mp4";
                 Pump();
+                Picture(view, "MusicVideo");
                 win.CaptureRenderedFrame()!.Save(Path.Combine(dir, $"{language}-{scale * 100:0}-local.png"));
-                Stream(player);
+                Stream(view, player);
                 win.CaptureRenderedFrame()!.Save(Path.Combine(dir, $"{language}-{scale * 100:0}-stream.png"));
             }
             finally
@@ -419,13 +432,14 @@ public class MusicVideoChromeTests
             // A local clip: the switch alone.
             player.CurrentMusicVideoPath = @"C:\Music\song.mp4";
             Pump();
+            Picture(view, "MusicVideo");
             Assert.False(wrong.IsVisible);
             var alone = pill.TranslatePoint(default, view)!.Value;
             var size = pill.Bounds.Size;
             Assert.Equal(view.Bounds.Width / 2, alone.X + size.Width / 2, 0.5); // centred
 
             // A stream: the button appears; the switch stays exactly where it was.
-            Stream(player);
+            Stream(view, player);
             Assert.True(wrong.IsVisible);
             Assert.Equal(alone, pill.TranslatePoint(default, view)!.Value);
             Assert.Equal(size, pill.Bounds.Size);

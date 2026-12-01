@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Noctis.Controls;
 using Noctis.Helpers;
 using Noctis.ViewModels;
 
@@ -37,7 +38,50 @@ public partial class LyricsView
     /// <summary>The switch shows (tests).</summary>
     internal bool IsMusicVideoChromeShown => _chrome.IsShown;
 
-    private bool ChromeApplies => _pageAttached && DataContext is LyricsViewModel { Player.HasMusicVideo: true };
+    private bool ChromeApplies => _pageAttached && MusicVideoChromeOnPage;
+
+    // ── The switch follows the picture, not the address (Discord 11-29, Halil: "it seems to find
+    // one, then fails to load it properly and causes the lyrics page to kind of reload"). The
+    // switch, its round buttons, the lyrics' clear band under it and the narrow header's room
+    // came with the stream's address: a stream that never played (a 403, a hung upstream: 36 s
+    // with the switch up and no picture, measured 12-01 b) put them up and took them down again,
+    // once more per retry. Now they come with the first picture of the song's music video and stay
+    // for that song: through the Audio / Video hand-over (the next layer has no frame for a few
+    // ms), a seek, a pause, a stall, the page leaving and coming back, and a new address for the
+    // same song (expiry refresh, another quality). The video going (a failed load) or another song
+    // takes them away until that video shows a picture.
+
+    /// <summary>The song whose music video has shown a picture on this page (NoTrack without a
+    /// song), else null.</summary>
+    private object? _musicVideoPicturedFor;
+    private static readonly object NoTrack = new();
+
+    /// <summary>The switch and what makes room for it are on the page (tests read it too).</summary>
+    internal bool MusicVideoChromeOnPage =>
+        _musicVideoPicturedFor != null
+        && DataContext is LyricsViewModel { Player: { HasMusicVideo: true } player }
+        && ReferenceEquals(player.CurrentTrack ?? NoTrack, _musicVideoPicturedFor);
+
+    /// <summary>The music video's address or the song changed, a layer's picture came or went, or
+    /// the page came back: re-decides whether the switch is on the page.</summary>
+    private void SyncMusicVideoPictured()
+    {
+        if (DataContext is not LyricsViewModel { Player: var player }) return;
+        if (!player.HasMusicVideo || !ReferenceEquals(player.CurrentTrack ?? NoTrack, _musicVideoPicturedFor))
+            _musicVideoPicturedFor = null;
+        if (_musicVideoPicturedFor == null && player.HasMusicVideo
+            && (Pictured(MusicVideoBackdrop) || Pictured(MusicVideo) || Pictured(MusicVideoFullSize)))
+            _musicVideoPicturedFor = player.CurrentTrack ?? NoTrack;
+        var onPage = MusicVideoChromeOnPage;
+        if (MusicVideoChrome.IsVisible == onPage) return;
+        MusicVideoChrome.IsVisible = onPage;
+        ApplyNarrowHeaderPadding();
+        UpdateLyricsEdgeMask();
+        SyncMusicVideoChrome();
+
+        bool Pictured(VideoBackdrop layer) =>
+            layer.HasFrame && layer.IsActive && string.Equals(layer.Source, player.CurrentMusicVideoPath, StringComparison.Ordinal);
+    }
 
     private void HookMusicVideoChrome()
     {
