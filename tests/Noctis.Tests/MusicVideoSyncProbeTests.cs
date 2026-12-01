@@ -18,7 +18,8 @@ namespace Noctis.Tests;
 /// back like the user's seeks; every presented frame is read back, so the numbers are what was
 /// on screen: first frame, error against the song, late frames, frames that jumped, seeks.
 /// NOCTIS_MV_TC_RATE overrides the clock's update period (ms, default 250 like the player);
-/// NOCTIS_MV_TC_SIDE the decode cap (default 960).
+/// NOCTIS_MV_TC_SIDE the decode cap (default 960). A source "relay:&lt;url&gt;" goes through the
+/// app's loopback relay (StreamRangeProxy).
 /// </summary>
 public class MusicVideoSyncProbeTests
 {
@@ -67,6 +68,9 @@ public class MusicVideoSyncProbeTests
         {
             var label = entry.Split('=', 2)[0];
             var source = entry.Split('=', 2)[1];
+            // "relay:<url>": through the app's loopback relay (StreamRangeProxy).
+            if (source.StartsWith("relay:", StringComparison.Ordinal))
+                source = Noctis.Services.YouTube.StreamRangeProxy.Shared.Register(source[6..]);
             // Phases: start at 0 for 12 s, seek forward to 90 s, back to 40 s, then steady play.
             var phases = new (string Name, double JumpToMs, double Seconds)[]
             {
