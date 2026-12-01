@@ -6,10 +6,11 @@ namespace Noctis.Services.Server;
 /// <summary>
 /// Which of this computer's addresses belong to a VPN tunnel adapter (Tailscale, WireGuard and
 /// the like), for <see cref="ClientAddressPolicy.IsHomeClient"/>. Recognised by what each OS
-/// reports: an adapter of type Tunnel or Ppp, a name or description naming Tailscale, WireGuard
+/// reports: an adapter of type Tunnel, a name or description naming Tailscale, WireGuard
 /// or Wintun (Windows: "Tailscale" / "Tailscale Tunnel"), or a macOS "utun" or Linux
 /// "tailscale", "wg" or "tun" interface name. An ordinary Wi-Fi, Ethernet or cellular adapter
-/// is never one.
+/// is never one, and neither is a PPP adapter by its type alone: PPP (PPPoE on DSL, a mobile
+/// broadband dongle) is how a PC without a router of its own gets a carrier's 100.64 address.
 /// </summary>
 public static class VpnInterfaces
 {
@@ -22,7 +23,7 @@ public static class VpnInterfaces
     /// <summary>The adapter is a VPN tunnel by its type or its name.</summary>
     public static bool IsTunnel(Adapter adapter)
     {
-        if (adapter.Type is NetworkInterfaceType.Tunnel or NetworkInterfaceType.Ppp) return true;
+        if (adapter.Type == NetworkInterfaceType.Tunnel) return true;
         if (TunnelWords.Any(w => adapter.Name.Contains(w, StringComparison.OrdinalIgnoreCase)
                                  || adapter.Description.Contains(w, StringComparison.OrdinalIgnoreCase))) return true;
         return adapter.Type is not (NetworkInterfaceType.Ethernet or NetworkInterfaceType.Wireless80211
