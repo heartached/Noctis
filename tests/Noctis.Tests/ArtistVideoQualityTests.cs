@@ -413,7 +413,8 @@ public class ArtistVideoQualityTests : IDisposable
         Assert.Equal(new[] { ":no-audio", ":input-repeat=65535", ":avcodec-threads=3" }, VideoBackdrop.MediaOptions(false, false, 3));
         // 0 (every backdrop but the hero): the options they always had.
         Assert.Equal(new[] { ":no-audio", ":input-repeat=65535" }, VideoBackdrop.MediaOptions(false, false, 0));
-        Assert.Equal(new[] { ":no-audio", ":network-caching=1500" }, VideoBackdrop.MediaOptions(true, true, 0));
+        // A stream (12-01): libavformat reads it (LibVLC's MP4 reader seeked by reading its way there).
+        Assert.Equal(new[] { ":no-audio", ":network-caching=1500", ":demux=avformat" }, VideoBackdrop.MediaOptions(true, true, 0));
         Assert.Equal(new[] { ":no-audio" }, VideoBackdrop.MediaOptions(true, false, 0));
     }
 

@@ -176,14 +176,28 @@ public sealed class VideoBackdrop : Control
     public int DecoderThreads { get; set; }
 
     /// <summary>The media options a clip opens with (tests pin them).</summary>
-    internal static string[] MediaOptions(bool synced, bool remote, int decoderThreads)
+    internal static string[] MediaOptions(bool synced, bool remote, int decoderThreads, long startMs = 0, string? source = null)
     {
         var options = new List<string> { ":no-audio" };
         if (!synced) options.Add(":input-repeat=65535");
         else if (remote) options.Add(":network-caching=1500");
+        // A stream from YouTube is one fragmented MP4 (or WebM) file. LibVLC's own MP4 reader
+        // seeks in such a file over http by reading its way there: after a seek the picture
+        // stood still for seconds (1-2 frames a second for 8 s, measured on a frame-numbered
+        // clip served over http, MusicVideoSyncProbeTests); libavformat's reader uses the
+        // file's index and lands in about 50-100 ms. A playlist (HLS) keeps LibVLC's reader.
+        if (remote && !IsPlaylistSource(source)) options.Add(":demux=avformat");
+        // A synced clip opens where the song is instead of at 0 and a seek right after.
+        if (synced && startMs > 0) options.Add(":start-time=" + (startMs / 1000.0).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
         if (decoderThreads > 0) options.Add($":avcodec-threads={decoderThreads}");
         return options.ToArray();
     }
+
+    /// <summary>An HLS / DASH playlist rather than one media file.</summary>
+    internal static bool IsPlaylistSource(string? source) =>
+        source != null && (source.Contains(".m3u8", StringComparison.OrdinalIgnoreCase)
+                           || source.Contains("/manifest/", StringComparison.OrdinalIgnoreCase)
+                           || source.Contains(".mpd", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Tests (information only): decode in hardware, as the player normally never does.</summary>
     internal static bool HardwareDecodingForTests;
@@ -448,6 +462,7 @@ public sealed class VideoBackdrop : Control
         var threads = DecoderThreads;
         var traceName = TraceName;
         var queuedAt = Environment.TickCount64;
+        var startSync = SyncPosition;
         ThreadPool.QueueUserWorkItem(_ =>
         {
             Session session;
@@ -488,9 +503,17 @@ public sealed class VideoBackdrop : Control
             try
             {
                 // A synced music video plays once and follows the song; a backdrop loops.
-                // Its start position is applied once it is attached below.
                 var from = remote ? FromType.FromLocation : FromType.FromPath;
-                using var media = new Media(SharedLibVlc.Instance, source, from, MediaOptions(synced, remote, threads));
+                // Where the song is by the time the clip opens: its position when the start was
+                // queued, plus the time since (probe), plus a stream's opening lead.
+                long startMs = 0;
+                if (startSync is { } at && !startPaused)
+                    startMs = (long)(at.TotalMilliseconds + (Environment.TickCount64 - queuedAt) * rate) + (remote ? StreamSyncGate.InitialLeadMs : 0);
+                else if (startSync is { } held)
+                    startMs = (long)held.TotalMilliseconds;
+                if (session.LengthMs > 0 && startMs > session.LengthMs - 1000) startMs = 0; // past the clip's end: the sync decides
+                using var media = new Media(SharedLibVlc.Instance, source, from, MediaOptions(synced, remote, threads, startMs, source));
+                session.StartAt(startMs, playing: !startPaused);
                 session.Player.Play(media);
                 if (synced) session.SetRate(rate);
                 if (startPaused) session.SetPaused(true);
@@ -525,7 +548,10 @@ public sealed class VideoBackdrop : Control
                 if (SyncPosition is { } now)
                 {
                     if (Rate != rate) session.SetRate(Rate); // speed moved while starting up
-                    session.SyncTo((long)now.TotalMilliseconds, force: true);
+                    // The clip opened where the song was; a seek only when the song moved on
+                    // meanwhile (a track change: the position captured could be the old song's).
+                    var moved = startSync is not { } was || Math.Abs((now - was).TotalMilliseconds) > StreamSyncGate.JumpMs + (Environment.TickCount64 - queuedAt) * rate;
+                    session.SyncTo((long)now.TotalMilliseconds, force: moved);
                 }
             });
         });
@@ -593,6 +619,24 @@ public sealed class VideoBackdrop : Control
         private volatile bool _dead;
         private volatile bool _paused;
         private long _lengthMs;
+        public long LengthMs => Interlocked.Read(ref _lengthMs);
+
+        // Where the clip really is (LibVLC's clock is coarse), sampled per shown frame; and
+        // the speed the clip plays at now: the song's, or nudged to take in a small drift.
+        private readonly DecoderClock _clock = new();
+        private int _clockSampling;
+        private long _lastClockSample;
+        private double _appliedRate = 1;
+        private long _seekTarget = long.MinValue;
+
+        /// <summary>Called once before Play: the clip opens at <paramref name="ms"/>.</summary>
+        public void StartAt(long ms, bool playing)
+        {
+            var now = Environment.TickCount64;
+            _clock.Reset(ms, now);
+            _clock.SetPlaying(playing, now);
+            Interlocked.Exchange(ref _seekTarget, ms);
+        }
 
         public readonly int Width, Height;
         public string LogName { get; init; } = "Backdrop";
@@ -668,6 +712,7 @@ public sealed class VideoBackdrop : Control
                 Interlocked.Exchange(ref _slowReset, 1); // the slow check starts over
             }
             if (MusicVideoTrace.IsOn && wasPaused != paused) MusicVideoTrace.Write($"{TraceName} paused={paused}");
+            _clock.SetPlaying(!paused, Environment.TickCount64);
             ThreadPool.QueueUserWorkItem(_ => { try { Player.SetPause(paused); } catch { } });
         }
 
@@ -677,6 +722,16 @@ public sealed class VideoBackdrop : Control
             if (_dead || double.IsNaN(rate) || rate <= 0) return;
             var r = (float)Math.Clamp(rate, 0.25, 4.0);
             _rate = r;
+            ApplyRate(r); // the song's speed; a nudge in progress starts over from it
+        }
+
+        /// <summary>Plays the clip at <paramref name="rate"/> (the song's, or a nudge of it).</summary>
+        private void ApplyRate(double rate)
+        {
+            if (Math.Abs(rate - _appliedRate) < 0.004) return;
+            _appliedRate = rate;
+            _clock.SetRate(rate, Environment.TickCount64);
+            var r = (float)rate;
             ThreadPool.QueueUserWorkItem(_ => { try { Player.SetRate(r); } catch { } });
         }
 
@@ -688,7 +743,6 @@ public sealed class VideoBackdrop : Control
         private readonly StreamSyncGate? _gate;
         private readonly Timer? _capTimer;
         private volatile float _rate = 1f;
-        private int _landCheck;
         private int _failed;
 
         /// <summary>
@@ -715,22 +769,26 @@ public sealed class VideoBackdrop : Control
                 {
                     var length = Player.Length;
                     if (length > 0) _lengthMs = length; // 0 once ended — keep the last known
-                    var plan = PlanSync(Player.State == VLCState.Ended, Player.Time, targetMs, _lengthMs, SyncToleranceMs, force);
+                    var video = VideoTime();
+                    var plan = PlanSync(Player.State == VLCState.Ended, video, targetMs, _lengthMs, SyncToleranceMs, force);
                     if (plan != SyncAction.None) Interlocked.Increment(ref SyncSeeksForTests);
                     if (plan != SyncAction.None && MusicVideoTrace.IsOn)
-                        MusicVideoTrace.Write($"{TraceName} seek {plan} to={targetMs} video={Player.Time} force={force}");
+                        MusicVideoTrace.Write($"{TraceName} seek {plan} to={targetMs} video={video} vlc={Player.Time} force={force}");
                     switch (plan)
                     {
                         case SyncAction.Seek:
                             AllowPausedShow();
-                            Player.Time = targetMs;
+                            SeekTo(targetMs);
                             break;
                         case SyncAction.Restart:
                             AllowPausedShow();
                             Player.Stop();
                             Player.Play();
-                            Player.Time = targetMs;
+                            SeekTo(targetMs);
                             if (_paused) Player.SetPause(true);
+                            break;
+                        default:
+                            Nudge(targetMs - video);
                             break;
                     }
                 }
@@ -754,13 +812,18 @@ public sealed class VideoBackdrop : Control
                     {
                         var length = Player.Length;
                         if (length > 0) _lengthMs = length;
-                        var (action, to) = gate.Plan(target, jumped, Player.State == VLCState.Ended, Player.Time,
+                        var video = VideoTime();
+                        var (action, to) = gate.Plan(target, jumped, Player.State == VLCState.Ended, video,
                             _lengthMs, !_paused, _rate);
-                        if (action == SyncAction.None) continue;
+                        if (action == SyncAction.None)
+                        {
+                            Nudge(target - video);
+                            continue;
+                        }
                         gate.SeekIssued(to);
                         Interlocked.Increment(ref SyncSeeksForTests);
                         if (MusicVideoTrace.IsOn)
-                            MusicVideoTrace.Write($"{TraceName} seek {action} to={to} target={target} video={Player.Time} jumped={jumped} lead={gate.LeadMs}");
+                            MusicVideoTrace.Write($"{TraceName} seek {action} to={to} target={target} video={video} vlc={Player.Time} jumped={jumped} lead={gate.LeadMs}");
                         AllowPausedShow();
                         _capTimer?.Change(StreamSyncGate.SeekCapMs + 50, Timeout.Infinite);
                         if (action == SyncAction.Restart)
@@ -768,7 +831,7 @@ public sealed class VideoBackdrop : Control
                             Player.Stop();
                             Player.Play();
                         }
-                        Player.Time = to;
+                        SeekTo(to);
                         if (action == SyncAction.Restart && _paused) Player.SetPause(true);
                     }
                 }
@@ -778,25 +841,56 @@ public sealed class VideoBackdrop : Control
             });
         }
 
-        /// <summary>A frame showed while a seek is in flight: read the clock off VLC's thread
-        /// and let the gate decide whether the seek landed.</summary>
-        private void CheckLanding()
+        /// <summary>Where the clip is now: the sampled clock, or LibVLC's own before the first sample.</summary>
+        private long VideoTime()
         {
-            if (Interlocked.CompareExchange(ref _landCheck, 1, 0) != 0) return;
+            var est = _clock.Estimate(Environment.TickCount64);
+            return est >= 0 ? est : Player.Time;
+        }
+
+        /// <summary>Seeks the decoder (the sync's thread): the clock starts there, at the song's speed.</summary>
+        private void SeekTo(long ms)
+        {
+            Interlocked.Exchange(ref _seekTarget, ms);
+            _clock.Reset(ms, Environment.TickCount64);
+            Player.Time = ms;
+            ApplyRate(_rate);
+        }
+
+        /// <summary>A drift under the seek tolerance (song minus clip): taken in by the speed.</summary>
+        private void Nudge(long driftMs)
+        {
+            if (_paused) return;
+            var rate = DecoderClock.NudgeRate(driftMs, _rate, _appliedRate);
+            if (MusicVideoTrace.IsOn && Math.Abs(rate - _appliedRate) >= 0.004)
+                MusicVideoTrace.Write($"{TraceName} nudge drift={driftMs} rate={rate:0.000}");
+            ApplyRate(rate);
+        }
+
+        /// <summary>A frame showed: read LibVLC's clock off VLC's thread (at most every 30 ms) for
+        /// <see cref="DecoderClock"/>, and let the gate decide whether a seek landed: right after
+        /// a seek LibVLC reports the requested time, so only a reading that moved on counts.</summary>
+        private void SampleClock()
+        {
+            var now = Environment.TickCount64;
+            if (now - Interlocked.Read(ref _lastClockSample) < 30) return;
+            if (Interlocked.CompareExchange(ref _clockSampling, 1, 0) != 0) return;
+            Interlocked.Exchange(ref _lastClockSample, now);
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
                 {
                     if (_dead) return;
                     var time = Player.Time;
-                    var wasSeeking = _gate!.IsSeeking;
-                    var waiting = _gate.OnFrame(time);
-                    if (MusicVideoTrace.IsOn && wasSeeking && !_gate.IsSeeking)
-                        MusicVideoTrace.Write($"{TraceName} landed video={time} lead={_gate.LeadMs}");
+                    _clock.Observe(time, Environment.TickCount64);
+                    if (_gate is not { IsSeeking: true } gate || time == Interlocked.Read(ref _seekTarget)) return;
+                    var waiting = gate.OnFrame(time);
+                    if (MusicVideoTrace.IsOn && !gate.IsSeeking)
+                        MusicVideoTrace.Write($"{TraceName} landed video={time} lead={gate.LeadMs}");
                     if (waiting) KickRemoteSync();
                 }
                 catch { }
-                finally { Interlocked.Exchange(ref _landCheck, 0); }
+                finally { Interlocked.Exchange(ref _clockSampling, 0); }
             });
         }
 
@@ -841,12 +935,9 @@ public sealed class VideoBackdrop : Control
 
         private void OnDisplay(IntPtr opaque, IntPtr picture)
         {
-            if (_gate != null && !_dead)
-            {
-                _gate.NoteFrame();
-                if (_gate.IsSeeking) CheckLanding();
-            }
             if (_dead) return;
+            _gate?.NoteFrame();
+            SampleClock();
             // Paused, VLC keeps re-displaying the same picture (~12.5 a second, measured): each
             // one was copied twice and repainted the page (and, under the Settings sheet, made
             // its blur retake the whole app). Only the first picture and a seek's land on screen.
