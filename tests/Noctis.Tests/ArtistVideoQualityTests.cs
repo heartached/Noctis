@@ -398,6 +398,120 @@ public class ArtistVideoQualityTests : IDisposable
         Assert.False(File.Exists(path));
     }
 
+    // ── Decoder threads (lead 11-30: LibVLC's own count kept a 2160p clip at ~1.43 GB) ──
+
+    [Fact]
+    public void TheHeroDecoderThreads_ArePinnedPerQuality_AndTheOtherBackdropsKeepLibVlcsOwn()
+    {
+        Assert.Equal(2, ArtistDetailViewModel.DecoderThreadsFor(ArtistVideoQualities.Standard));
+        Assert.Equal(2, ArtistDetailViewModel.DecoderThreadsFor(ArtistVideoQualities.P1080));
+        Assert.Equal(3, ArtistDetailViewModel.DecoderThreadsFor(ArtistVideoQualities.P2160));
+        // A 2160p file standing in at Standard still gets a 2160p decoder.
+        Assert.Equal(3, ArtistDetailViewModel.DecoderThreadsFor(ArtistVideoQualities.Standard, @"C:\c\artist_1.2160p.mp4"));
+        Assert.Equal(2, ArtistDetailViewModel.DecoderThreadsFor(ArtistVideoQualities.P1080, @"C:\c\artist_1.mp4"));
+
+        Assert.Equal(new[] { ":no-audio", ":input-repeat=65535", ":avcodec-threads=3" }, VideoBackdrop.MediaOptions(false, false, 3));
+        // 0 (every backdrop but the hero): the options they always had.
+        Assert.Equal(new[] { ":no-audio", ":input-repeat=65535" }, VideoBackdrop.MediaOptions(false, false, 0));
+        Assert.Equal(new[] { ":no-audio", ":network-caching=1500" }, VideoBackdrop.MediaOptions(true, true, 0));
+        Assert.Equal(new[] { ":no-audio" }, VideoBackdrop.MediaOptions(true, false, 0));
+    }
+
+    // ── A held video is let go ──
+
+    private static void EnsureAppStyles()
+    {
+        var app = Avalonia.Application.Current!;
+        if (app.Resources.TryGetResource("HeartFillIcon", null, out _)) return;
+        app.Resources["InterSemiBold"] = Avalonia.Media.FontFamily.Default;
+        app.Resources.MergedDictionaries.Add(new Avalonia.Markup.Xaml.Styling.ResourceInclude(new Uri("avares://Noctis/"))
+        { Source = new Uri("avares://Noctis.UI/Assets/Icons.axaml") });
+        app.Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://Noctis/"))
+        { Source = new Uri("avares://Noctis.UI/Assets/Styles.axaml") });
+    }
+
+    private static async Task Settle(int ms)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < ms)
+        {
+            Dispatcher.UIThread.RunJobs();
+            Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            await Task.Delay(10);
+        }
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public async Task AHeldVideo_IsLetGoAfterTheDelay_UnderAStillOfItsLastFrame_AndPlaysAgainWhenShown()
+    {
+        var was = ArtistDetailViewModel.ArtistVideoParkDelay;
+        ArtistDetailViewModel.ArtistVideoParkDelay = TimeSpan.FromMilliseconds(100);
+        try
+        {
+            EnsureAppStyles();
+            var (page, _, _) = await OpenAsync(ArtistVideoQualities.P2160);
+            var view = new ArtistDetailView { DataContext = page };
+            var win = new Window { Width = 1280, Height = 500, Content = view };
+            win.Show();
+            Dispatcher.UIThread.RunJobs();
+            view.OnHeroWindowActiveChanged(true);
+            page.StartArtistVideo();
+            await page.ArtistVideoTask;
+            Dispatcher.UIThread.RunJobs();
+
+            var video = view.FindControl<VideoBackdrop>("HeroVideo")!;
+            var still = view.FindControl<Image>("HeroVideoStill")!;
+            Assert.True(video.IsActive);
+            Assert.Equal(3, video.DecoderThreads);
+            var frames = ArtistVideoPerfProbeTests.Frames(64, 36);
+            video.PresentForTests(frames[0]);
+            await Settle(400);
+
+            // A short hold (under the delay) keeps the player.
+            view.OnHeroWindowActiveChanged(false);
+            await Settle(30);
+            view.OnHeroWindowActiveChanged(true);
+            await Settle(250);
+            Assert.False(page.IsArtistVideoParked);
+            Assert.True(video.IsActive);
+
+            // Held longer: the player goes, a still of its last frame stays where it was.
+            view.OnHeroWindowActiveChanged(false);
+            await Settle(400);
+            Assert.True(page.IsArtistVideoParked);
+            Assert.False(video.IsActive);
+            Assert.NotNull(still.Source);
+            Assert.Equal(1, still.Opacity);
+            Assert.True(page.HasArtistVideo);
+
+            // Shown again: the clip starts anew; on its first frame the still fades out and goes.
+            view.OnHeroWindowActiveChanged(true);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(page.IsArtistVideoParked);
+            Assert.True(video.IsActive);
+            Assert.Equal(1, still.Opacity);
+            video.PresentForTests(frames[1]);
+            await Settle(700);
+            Assert.Equal(0, still.Opacity);
+            Assert.Null(still.Source);
+            Assert.Equal(1, video.Opacity);
+
+            // Parked, then the page is left: no still stays behind.
+            view.OnHeroWindowActiveChanged(false);
+            await Settle(400);
+            Assert.NotNull(still.Source);
+            page.StopArtistVideo();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(still.Source);
+            win.Close();
+        }
+        finally
+        {
+            ArtistDetailViewModel.ArtistVideoParkDelay = was;
+        }
+    }
+
     // ── Leftover downloads ──
 
     /// <summary>A download cut off by a crash or a killed app left its ".part" behind: never

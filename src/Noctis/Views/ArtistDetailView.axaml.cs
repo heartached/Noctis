@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -65,6 +66,14 @@ public partial class ArtistDetailView : UserControl
     /// fades out over the playing video, and back in without it (both ~250 ms transitions).</summary>
     internal void ApplyHeroVideoFrame(bool hasFrame)
     {
+        if (hasFrame && HeroVideoStill.Source != null)
+        {
+            // Back from a park: the clip starts anew under the still of its last frame, which
+            // fades out over it (the video itself is opaque at once, so nothing shows through).
+            SetInstantly(HeroVideo, 1);
+            HeroVideoStill.Opacity = 0;
+            DispatcherTimer.RunOnce(ReleaseHeroStillIfHidden, TimeSpan.FromMilliseconds(400));
+        }
         HeroVideo.Opacity = hasFrame ? 1 : 0;
         HeroStills.Opacity = hasFrame ? 0 : 1;
         // The portrait held back for this video stays so while it plays, and returns once it goes.
@@ -89,14 +98,66 @@ public partial class ArtistDetailView : UserControl
         var heroHeight = Math.Max(1, Hero.Bounds.Height);
         var heroOnScreen = PageScrollViewer.Offset.Y < heroHeight * (1 - HeroVisibleToPlay);
         var covered = _trackedVm?.IsCovered == true;
-        HeroVideo.IsPaused = !(_heroWindowActive && heroOnScreen && !covered);
+        var held = !(_heroWindowActive && heroOnScreen && !covered);
+        HeroVideo.IsPaused = held;
+        // Held long enough, the page lets the player (and its decoder's memory) go.
+        if (held != _heroHeldReported)
+        {
+            _heroHeldReported = held;
+            _trackedVm?.OnArtistVideoHeld(held);
+        }
+    }
+
+    private bool _heroHeldReported;
+
+    /// <summary>
+    /// Just before a held video's player goes (ArtistDetailViewModel.IsArtistVideoParked): its
+    /// last frame, as the hero shows it, becomes a still over the hero, so nothing on screen
+    /// changes; playing again fades it out over the restarted clip (<see cref="ApplyHeroVideoFrame"/>).
+    /// </summary>
+    internal void TakeHeroStill()
+    {
+        if (!HeroVideo.HasFrame || HeroVideo.Bounds.Width < 1 || HeroVideo.Bounds.Height < 1) return;
+        var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        var size = new PixelSize((int)Math.Ceiling(HeroVideo.Bounds.Width * scale), (int)Math.Ceiling(HeroVideo.Bounds.Height * scale));
+        var still = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
+        still.Render(HeroVideo);
+        ClearHeroStill();
+        HeroVideoStill.Source = still;
+        SetInstantly(HeroVideoStill, HeroVideo.Opacity);
+    }
+
+    private void ReleaseHeroStillIfHidden()
+    {
+        if (HeroVideoStill.Opacity == 0) ClearHeroStill();
+    }
+
+    private void ClearHeroStill()
+    {
+        var old = HeroVideoStill.Source as IDisposable;
+        HeroVideoStill.Source = null;
+        SetInstantly(HeroVideoStill, 0);
+        old?.Dispose();
+    }
+
+    /// <summary>Sets an opacity without its transition.</summary>
+    private static void SetInstantly(Visual visual, double opacity)
+    {
+        var transitions = visual.Transitions;
+        visual.Transitions = null;
+        visual.Opacity = opacity;
+        visual.Transitions = transitions;
     }
 
     private void OnTrackedVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ArtistDetailViewModel.IsCovered)) UpdateHeroVideoPause();
-        // Set before the video's path, which is when the hero reads it.
-        else if (e.PropertyName == nameof(ArtistDetailViewModel.ArtistVideoDecodeSide)) ApplyHeroDecodeSide();
+        // Set before the video's path, which is when the hero reads them.
+        else if (e.PropertyName is nameof(ArtistDetailViewModel.ArtistVideoDecodeSide) or nameof(ArtistDetailViewModel.ArtistVideoDecoderThreads))
+            ApplyHeroDecodeSide();
+        // Left the page (or the video was removed): no still of it stays behind.
+        else if (e.PropertyName == nameof(ArtistDetailViewModel.ArtistVideoPath) && _trackedVm?.HasArtistVideo != true)
+            ClearHeroStill();
     }
 
     /// <summary>
@@ -113,6 +174,7 @@ public partial class ArtistDetailView : UserControl
             ? TopLevel.GetTopLevel(this)?.Screens?.ScreenFromVisual(this)?.Bounds.Width ?? 0
             : 0;
         HeroVideo.MaxDecodeSide = ClampDecodeSide(side, screen);
+        HeroVideo.DecoderThreads = _trackedVm?.ArtistVideoDecoderThreads ?? 0;
     }
 
     internal static int ClampDecodeSide(int side, int screenWidth)
@@ -270,13 +332,16 @@ public partial class ArtistDetailView : UserControl
         {
             _trackedVm.TabChanged -= OnTabChanged;
             _trackedVm.PropertyChanged -= OnTrackedVmPropertyChanged;
+            _trackedVm.BeforeArtistVideoPark = null;
         }
         _trackedVm = vm;
         if (_trackedVm != null)
         {
             _trackedVm.TabChanged += OnTabChanged;
             _trackedVm.PropertyChanged += OnTrackedVmPropertyChanged;
+            _trackedVm.BeforeArtistVideoPark = TakeHeroStill;
         }
+        _heroHeldReported = false;
         if (vm != null) ApplyHeroDecodeSide();
         UpdateHeroVideoPause();
     }

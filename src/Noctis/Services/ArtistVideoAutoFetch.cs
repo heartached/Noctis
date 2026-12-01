@@ -129,6 +129,16 @@ public sealed class ArtistVideoAutoFetcher
         return null;
     }
 
+    /// <summary>The Artist Video Quality a cached file was saved for, by its name
+    /// (<see cref="AnimatedArtworkCache.ArtistVideoPathFor(long, string?)"/>).</summary>
+    internal static string QualityOfPath(string? path)
+    {
+        var name = Path.GetFileName(path ?? string.Empty);
+        foreach (var q in new[] { ArtistVideoQualities.P2160, ArtistVideoQualities.P1080 })
+            if (name.EndsWith($".{q}.mp4", StringComparison.OrdinalIgnoreCase)) return q;
+        return ArtistVideoQualities.Standard;
+    }
+
     /// <summary>The qualities whose files stand in for <paramref name="quality"/>: itself, then the
     /// nearest, the lighter one on a tie.</summary>
     internal static IEnumerable<string> SlotOrder(string? quality)

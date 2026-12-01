@@ -51,6 +51,30 @@ public partial class ArtistDetailViewModel
 
     private string ArtistVideoQuality => Models.ArtistVideoQualities.Normalize(_settings?.ArtistVideoQuality);
 
+    /// <summary>The hero's decoder threads for the video (VideoBackdrop.DecoderThreads), set with
+    /// <see cref="ArtistVideoDecodeSide"/> before the path.</summary>
+    [ObservableProperty]
+    private int _artistVideoDecoderThreads = DecoderThreadsFor(Models.ArtistVideoQualities.Standard);
+
+    /// <summary>
+    /// Decoder threads per quality, instead of LibVLC's own count (6 for H.264, 10 for H.265 on a
+    /// 24-thread machine; each thread holds pictures of its own). Measured with the real player
+    /// (ArtistVideoPerfProbeTests.DecodeCost_PerQuality, 11-30): 2160p H.265 10-bit took ~1.43 GB
+    /// at 10 threads against ~0.96 GB at 3, every frame on time at both; one thread fell behind
+    /// (21.5 fps) and would on a slower laptop core too. Standard and 1080p H.264 decode at well
+    /// under half a core on one thread; two leave room on a laptop.
+    /// </summary>
+    internal static int DecoderThreadsFor(string? quality) => Models.ArtistVideoQualities.Normalize(quality) switch
+    {
+        Models.ArtistVideoQualities.P2160 => 3,
+        _ => 2,
+    };
+
+    /// <summary>The threads for a file: those of the setting or of the file's own quality,
+    /// whichever is more (a 2160p file standing in at Standard still needs a 2160p decoder).</summary>
+    internal static int DecoderThreadsFor(string? quality, string path)
+        => Math.Max(DecoderThreadsFor(quality), DecoderThreadsFor(ArtistVideoAutoFetcher.QualityOfPath(path)));
+
     /// <summary>
     /// The artist's video is in the cache and about to play: the hero holds the sharp portrait
     /// back (only the blurred glow shows), so the page does not flash the portrait for the
@@ -181,6 +205,9 @@ public partial class ArtistDetailViewModel
         _artistVideoCts = null;
         _artistVideoOnScreen = false;
         _artistVideoClip = null;
+        _parkCts?.Cancel();
+        _parkCts = null;
+        IsArtistVideoParked = false;
         ArtistVideoPending = false;
         IsArtistVideoLoading = false;
         ArtistVideoPath = null;
@@ -202,6 +229,7 @@ public partial class ArtistDetailViewModel
                 return;
             }
             ArtistVideoDecodeSide = DecodeSideFor(quality);
+            ArtistVideoDecoderThreads = DecoderThreadsFor(quality, path);
             ArtistVideoPath = path;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -217,6 +245,51 @@ public partial class ArtistDetailViewModel
                 IsArtistVideoLoading = false;
             }
         }
+    }
+
+    // ── Parking a held video ──
+
+    /// <summary>
+    /// The hero's video has been held (scrolled away, window in the background, Settings over the
+    /// page) for <see cref="ArtistVideoParkDelay"/>: the player is let go, and with it its decoder.
+    /// A held 2160p player kept ~0.96 GB and ~20% of a core (LibVLC redraws a paused picture
+    /// through its converters), 1080p ~160 MB (ArtistVideoPerfProbeTests.DecodeCost_PerQuality).
+    /// The view shows a still of the last frame meanwhile; playing again starts the clip anew
+    /// under that still, which fades out on its first frame.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isArtistVideoParked;
+
+    internal static TimeSpan ArtistVideoParkDelay { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Set by the view: takes the still of the last frame, just before the player goes.</summary>
+    internal Action? BeforeArtistVideoPark { get; set; }
+
+    private CancellationTokenSource? _parkCts;
+
+    /// <summary>The view: the hero's video was held (true) or plays again (false).</summary>
+    internal void OnArtistVideoHeld(bool held)
+    {
+        _parkCts?.Cancel();
+        _parkCts = null;
+        if (!held)
+        {
+            IsArtistVideoParked = false;
+            return;
+        }
+        if (!HasArtistVideo || IsArtistVideoParked) return;
+        var cts = new CancellationTokenSource();
+        _parkCts = cts;
+        _ = ParkLaterAsync(cts.Token);
+    }
+
+    private async Task ParkLaterAsync(CancellationToken ct)
+    {
+        try { await Task.Delay(ArtistVideoParkDelay, ct); }
+        catch (OperationCanceledException) { return; }
+        if (ct.IsCancellationRequested || !HasArtistVideo) return;
+        BeforeArtistVideoPark?.Invoke();
+        IsArtistVideoParked = true;
     }
 
     /// <summary>The background replacement of a cached video of another quality, for tests.</summary>

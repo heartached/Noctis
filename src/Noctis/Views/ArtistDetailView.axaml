@@ -766,17 +766,36 @@
                                     StopWhenSlow="True"
                                     MaxFps="30"
                                     Source="{Binding ArtistVideoPath}"
-                                    IsActive="{Binding HasArtistVideo}"
                                     IsVisible="{Binding HasArtistVideo}"
                                     Stretch="UniformToFill"
                                     IsHitTestVisible="False"
                                     Opacity="0">
+                    <!-- Let go after 30 s held (scrolled away, Settings over it, window in the
+                         background): ArtistDetailViewModel.IsArtistVideoParked. -->
+                    <ctrl:VideoBackdrop.IsActive>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="HasArtistVideo" />
+                            <Binding Path="!IsArtistVideoParked" />
+                        </MultiBinding>
+                    </ctrl:VideoBackdrop.IsActive>
                     <ctrl:VideoBackdrop.Transitions>
                         <Transitions>
                             <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseOut" />
                         </Transitions>
                     </ctrl:VideoBackdrop.Transitions>
                 </ctrl:VideoBackdrop>
+                <!-- The last frame of a parked video (code-behind TakeHeroStill): stays over the
+                     hero while its player is let go, and fades out over the restarted clip. -->
+                <Image x:Name="HeroVideoStill"
+                       Stretch="Fill"
+                       IsHitTestVisible="False"
+                       Opacity="0">
+                    <Image.Transitions>
+                        <Transitions>
+                            <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseOut" />
+                        </Transitions>
+                    </Image.Transitions>
+                </Image>
                 <Rectangle Fill="#30000000" />
                 <!-- Left-side darkening: behind the name over the portrait, and over the video. -->
                 <Rectangle>
