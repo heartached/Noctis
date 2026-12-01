@@ -122,6 +122,24 @@ public class CachedImage : Image
         set => SetValue(ClearOnSourceChangeProperty, value);
     }
 
+    public static readonly StyledProperty<bool> ForgetReplacedProperty =
+        AvaloniaProperty.Register<CachedImage, bool>(nameof(ForgetReplaced));
+
+    /// <summary>
+    /// For the now-playing covers (the lyrics page, the mini player): a cover this image
+    /// stops showing while it stays on screen (the next song's, another size of the same one)
+    /// is taken out of the cache once nobody else shows it (<see cref="ArtworkCache.ReleaseAndForget"/>),
+    /// instead of staying resident as an ordinary cache entry. Each song change left one there,
+    /// and with the lyrics page open they filled the cache's whole byte budget (GitHub #270).
+    /// Leaving the visual tree releases as usual, so a page shown again finds its cover cached.
+    /// Not for lists or grids: their covers come back as they scroll.
+    /// </summary>
+    public bool ForgetReplaced
+    {
+        get => GetValue(ForgetReplacedProperty);
+        set => SetValue(ForgetReplacedProperty, value);
+    }
+
     private int _loadGeneration;
     private readonly object _generationLock = new();
     /// <summary>The cache bitmap currently acquired on behalf of this control.</summary>
@@ -386,7 +404,10 @@ public class CachedImage : Image
         var previous = _held;
         _held = bitmap;
         Source = bitmap;
-        if (previous is not null) ArtworkCache.Release(previous);
+        if (previous is null) return;
+        // _attached is already false while detaching: that release keeps the cover cached.
+        if (ForgetReplaced && _attached) ArtworkCache.ReleaseAndForget(previous);
+        else ArtworkCache.Release(previous);
     }
 
     // Tests only (ArtworkCache.ClearForTests): the bitmap shown is about to be disposed.
