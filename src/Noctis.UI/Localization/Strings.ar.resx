@@ -9646,4 +9646,5 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0} ي {1} س {2} د</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
   <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} س {1} د</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
   <data name="Duration.Minutes" xml:space="preserve"><value>{0} د</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
+  <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0} د {1:00} ث</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
 </root>

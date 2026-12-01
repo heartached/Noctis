@@ -13,6 +13,19 @@ public static class DurationText
 {
     public static string Short(TimeSpan span) => Short(span, Loc.T);
 
+    /// <summary>A playlist's or an artist's total length, never in days: "52h 10m" from an hour
+    /// up, "42 min" below, minutes cut rather than rounded (the headers' shape before 11-30, now
+    /// in the UI language).</summary>
+    public static string HoursMinutes(TimeSpan span) => HoursMinutes(span, Loc.T);
+
+    internal static string HoursMinutes(TimeSpan span, Func<string, object[], string> text)
+    {
+        if (span < TimeSpan.Zero) span = TimeSpan.Zero;
+        return span.TotalHours >= 1
+            ? text("Duration.HoursMinutes", new object[] { ((long)span.TotalHours).ToString("N0", CultureInfo.CurrentCulture), span.Minutes })
+            : text("Duration.Minutes", new object[] { (long)span.TotalMinutes });
+    }
+
     /// <summary><see cref="Short(TimeSpan)"/> with the string lookup given (tests read each
     /// language's strings without switching the app's language).</summary>
     internal static string Short(TimeSpan span, Func<string, object[], string> text)

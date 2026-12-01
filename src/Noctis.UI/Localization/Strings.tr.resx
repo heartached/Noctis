@@ -4728,4 +4728,5 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0} g {1} sa {2} dk</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
   <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} sa {1} dk</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
   <data name="Duration.Minutes" xml:space="preserve"><value>{0} dk</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
+  <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0} dk {1:00} sn</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
 </root>

@@ -390,15 +390,23 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         : DateTime.MinValue;
 
 
+    private TimeSpan? _totalLength; // null until the first load
+
+    /// <summary>The header's length again in the current language (a language switch while
+    /// the playlist is open; the view calls it).</summary>
+    public void RefreshLocalizedTexts()
+    {
+        if (_totalLength is { } length) TotalDuration = Localization.DurationText.HoursMinutes(length);
+    }
+
     /// <summary>Header count, length and size of the whole playlist (<paramref name="all"/>),
     /// whatever the search box narrows the rows to.</summary>
     private void UpdateHeaderStats(IReadOnlyList<Track> all)
     {
         TrackCount = all.Count;
-        var total = TimeSpan.FromTicks(all.Sum(t => t.Duration.Ticks));
-        TotalDuration = total.TotalHours >= 1
-            ? $"{(int)total.TotalHours}h {total.Minutes}m"
-            : $"{(int)total.TotalMinutes} min";
+        _totalLength = TimeSpan.FromTicks(all.Sum(t => t.Duration.Ticks));
+        // In the UI language ("1h 10m", "1 Std. 10 Min."); it was English in every language.
+        TotalDuration = Localization.DurationText.HoursMinutes(_totalLength.Value);
 
         // From the size the library already indexed: LoadTracks runs on every debounced search
         // keystroke, so no File.Exists / FileInfo per track here (NAS playlists blocked the UI).

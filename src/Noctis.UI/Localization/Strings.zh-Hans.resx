@@ -9646,4 +9646,5 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Duration.DaysHoursMinutes" xml:space="preserve"><value>{0} 天 {1} 小时 {2} 分钟</value><comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment></data>
   <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} 小时 {1} 分钟</value><comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment></data>
   <data name="Duration.Minutes" xml:space="preserve"><value>{0} 分钟</value><comment>Short length of time: {0} minutes (Statistics).</comment></data>
+  <data name="Duration.MinutesSeconds" xml:space="preserve"><value>{0} 分 {1:00} 秒</value><comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment></data>
 </root>

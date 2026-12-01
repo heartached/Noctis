@@ -102,22 +102,22 @@ public class ListeningHistoryHandoffTests : IDisposable
 
         Assert.Equal(3, week.Plays);
         Assert.Equal(TimeSpan.FromMinutes(3.5).Ticks, week.TotalTicks);
-        Assert.Equal("3 min this week", ListeningWeekCalculator.FormatSummary(week));
+        Assert.Equal("3 min this week", ListeningHistoryViewModel.FormatSummary(week));
     }
 
     [Fact]
     public void Week_Formats()
     {
-        Assert.Equal("6 h 12 min", ListeningWeekCalculator.FormatTotal(TimeSpan.FromMinutes(372).Ticks));
-        Assert.Equal("2 h", ListeningWeekCalculator.FormatTotal(TimeSpan.FromHours(2).Ticks));
-        Assert.Equal("12 min", ListeningWeekCalculator.FormatTotal(TimeSpan.FromMinutes(12).Ticks));
-        Assert.Equal("0 min", ListeningWeekCalculator.FormatTotal(0));
-        Assert.Equal("", ListeningWeekCalculator.FormatSummary(ListeningWeek.Empty(new DateTime(2026, 10, 28))));
+        Assert.Equal("6 h 12 min", ListeningHistoryViewModel.FormatTotal(TimeSpan.FromMinutes(372).Ticks));
+        Assert.Equal("2 h", ListeningHistoryViewModel.FormatTotal(TimeSpan.FromHours(2).Ticks));
+        Assert.Equal("12 min", ListeningHistoryViewModel.FormatTotal(TimeSpan.FromMinutes(12).Ticks));
+        Assert.Equal("0 min", ListeningHistoryViewModel.FormatTotal(0));
+        Assert.Equal("", ListeningHistoryViewModel.FormatSummary(ListeningWeek.Empty(new DateTime(2026, 10, 28))));
         var now = new DateTime(2026, 10, 28, 12, 0, 0, DateTimeKind.Utc);
-        Assert.Equal("Now", ListeningWeekCalculator.FormatAgo(now.AddSeconds(-20), now));
-        Assert.Equal("12 min", ListeningWeekCalculator.FormatAgo(now.AddMinutes(-12), now));
-        Assert.Equal("1 h", ListeningWeekCalculator.FormatAgo(now.AddMinutes(-90), now));
-        Assert.Equal("3 d", ListeningWeekCalculator.FormatAgo(now.AddDays(-3), now));
+        Assert.Equal("Now", ListeningHistoryViewModel.FormatAgo(now.AddSeconds(-20), now));
+        Assert.Equal("12 min", ListeningHistoryViewModel.FormatAgo(now.AddMinutes(-12), now));
+        Assert.Equal("1 h", ListeningHistoryViewModel.FormatAgo(now.AddMinutes(-90), now));
+        Assert.Equal("3 d", ListeningHistoryViewModel.FormatAgo(now.AddDays(-3), now));
     }
 
     [Fact]
