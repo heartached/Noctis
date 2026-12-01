@@ -65,14 +65,40 @@ public partial class PlayerViewModel
     /// <summary>Decoder threads for the quality (frame threading holds pictures per thread).</summary>
     public int MusicVideoDecoderThreads => MusicVideoQualities.DecoderThreads(MusicVideoQuality);
 
+    /// <summary>Settings › Music videos › Only play saved videos (12-01): no stream lookups at all;
+    /// a song plays its saved video (its own clip), or none.</summary>
+    [ObservableProperty] private bool _musicVideoOnlySaved;
+
+    partial void OnMusicVideoOnlySavedChanged(bool value) => ResolveMusicVideoStream();
+
+    /// <summary>The page's "Save this video": the dialog for the current song, saving at once (set by the app).</summary>
+    public static Func<Track, Task>? OpenMusicVideoSave { get; set; }
+
+    [RelayCommand]
+    private async Task SaveMusicVideo()
+    {
+        if (CurrentTrack is { IsRemoteStream: false } track && OpenMusicVideoSave is { } open)
+        {
+            try { await open(track); }
+            catch (Exception ex) { DebugLogger.Warn(DebugLogger.Category.UI, "MusicVideo.SaveFailed", ex.Message); }
+        }
+    }
+
     /// <summary>Settings: the video holds while Noctis is not the active window (off by default).</summary>
     [ObservableProperty] private bool _musicVideoPauseInBackground;
 
     partial void OnMusicVideoQualityChanged(string value)
     {
-        if (_musicVideoStreams is { } service) service.MaxHeight = MusicVideoQualities.MaxHeight(value);
-        // A stream on screen comes again at the new height; a local clip restarts at the new size.
-        if (IsStreamingMusicVideo) ResolveMusicVideoStream();
+        if (_musicVideoStreams is { } streams) streams.MaxHeight = MusicVideoQualities.MaxHeight(value);
+        // A stream on screen comes again at the new height and takes over from the one playing
+        // (the video layer keeps the old one until the new one's first frame: review 12-01, the
+        // page had no video for 3-10 s); a local clip restarts at the new size the same way.
+        if (IsStreamingMusicVideo && _stream is { } current && _musicVideoStreams is { } service && CurrentTrack is { } track)
+        {
+            var generation = _streamGeneration;
+            var ct = _streamCts?.Token ?? CancellationToken.None;
+            MusicVideoStreamTask = ReplaceStreamAsync(service, track, current, generation, ct);
+        }
     }
 
     /// <summary>Settings › Lyrics › Music videos › Find music videos automatically (off by default).</summary>
@@ -165,7 +191,8 @@ public partial class PlayerViewModel
 
         var track = CurrentTrack;
         var service = _musicVideoStreams;
-        if (track == null || track.IsRemoteStream || service == null || HasLocalMusicVideo) // mvui 12-01: also the song's own video in step
+        if (track == null || track.IsRemoteStream || service == null || HasLocalMusicVideo // mvui 12-01: also the song's own video in step
+            || MusicVideoOnlySaved) // 12-01: only saved videos, no lookups at all
         {
             MusicVideoStreamTask = Task.CompletedTask;
             return;
@@ -191,6 +218,25 @@ public partial class PlayerViewModel
         }
         if (stream == null || ct.IsCancellationRequested || generation != _streamGeneration) return;
         ShowStream(stream);
+    }
+
+    /// <summary>The same song's video at the current quality; the one playing stays meanwhile and
+    /// stays for good when the lookup fails.</summary>
+    private async Task ReplaceStreamAsync(MusicVideoStreamService service, Track track, MusicVideoStream current, int generation, CancellationToken ct)
+    {
+        MusicVideoStream? fresh;
+        try
+        {
+            fresh = await Task.Run(() => service.FindForTrackAsync(track, MusicVideoAutoFindEnabled && !HasOwnLyricsBackground(track), ct), ct);
+        }
+        catch (OperationCanceledException) { return; }
+        catch (Exception ex)
+        {
+            DebugLogger.Warn(DebugLogger.Category.State, "MusicVideo.ReplaceFailed", ex.Message);
+            return;
+        }
+        if (fresh == null || ct.IsCancellationRequested || generation != _streamGeneration || !ReferenceEquals(_stream, current)) return;
+        ShowStream(fresh);
     }
 
     private void ShowStream(MusicVideoStream stream)

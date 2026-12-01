@@ -338,7 +338,11 @@ public sealed class VideoBackdrop : Control
     /// player now: one of that priority would yield (or, without a player, would at once).</summary>
     internal static bool IsOutranked(int priority) => Registered.Any(b => b.Priority > priority);
 
-    private void ApplyHold() => _session?.SetPaused(IsHeld);
+    private void ApplyHold()
+    {
+        _session?.SetPaused(IsHeld);
+        _incoming?.SetPaused(IsHeld);
+    }
 
     /// <summary>The clip's own size, known once a player started on it (0x0 otherwise).</summary>
     public static readonly DirectProperty<VideoBackdrop, PixelSize> ClipPixelSizeProperty =
@@ -516,11 +520,26 @@ public sealed class VideoBackdrop : Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == SourceProperty || change.Property == IsActiveProperty)
+        if (change.Property == SourceProperty)
+            // A stream swapped for the same video's new address (a new quality, a refreshed URL)
+            // keeps playing until the new one shows its first frame (review 12-01: a quality
+            // change left the page without a video for 3-10 s).
+            Refresh(crossover: IsRemoteSource(change.GetOldValue<string?>()) && IsRemoteSource(change.GetNewValue<string?>()));
+        else if (change.Property == IsActiveProperty)
             Refresh();
-        // Settings › Music videos › Video quality: a clip playing now starts again at the new size.
-        else if ((change.Property == MaxDecodeSideProperty || change.Property == DecoderThreadsProperty) && _session != null && SyncPosition != null)
-            Refresh();
+        // Settings › Music videos › Video quality: a local clip playing now starts again at the
+        // new size, crossing over; a stream waits for its new address (it comes with the quality).
+        else if ((change.Property == MaxDecodeSideProperty || change.Property == DecoderThreadsProperty) && _session != null && SyncPosition != null
+                 && !IsRemoteSource(Source) && !_resizeQueued)
+        {
+            // The size and the thread count change together: one restart for both.
+            _resizeQueued = true;
+            Dispatcher.UIThread.Post(() =>
+            {
+                _resizeQueued = false;
+                if (_session != null && SyncPosition != null && !IsRemoteSource(Source)) Refresh(crossover: true);
+            });
+        }
         else if (change.Property == IsPausedProperty)
             ApplyHold();
         else if (change.Property == PauseInBackgroundProperty)
@@ -529,10 +548,17 @@ public sealed class VideoBackdrop : Control
         {
             // Out of view the clip holds and does not follow (it seeked every second before
             // 12-01); it lines up once it is back in view.
-            if (SyncPosition is { } pos && !IsOutOfView) _session?.SyncTo((long)pos.TotalMilliseconds);
+            if (SyncPosition is { } pos && !IsOutOfView)
+            {
+                _session?.SyncTo((long)pos.TotalMilliseconds);
+                _incoming?.SyncTo((long)pos.TotalMilliseconds);
+            }
         }
         else if (change.Property == RateProperty)
+        {
             _session?.SetRate(Rate);
+            _incoming?.SetRate(Rate);
+        }
         else if (change.Property == StretchProperty || change.Property == CornerRadiusProperty)
             InvalidateVisual();
     }
@@ -573,7 +599,7 @@ public sealed class VideoBackdrop : Control
     /// <summary>The trace's name for this instance (its x:Name, else <see cref="LogName"/>).</summary>
     private string TraceName => string.IsNullOrEmpty(Name) ? LogName : Name;
 
-    private void Refresh()
+    private void Refresh(bool crossover = false)
     {
         var source = Source;
         var remote = IsRemoteSource(source);
@@ -583,6 +609,16 @@ public sealed class VideoBackdrop : Control
         _parked = false;
         _parkTimer?.Dispose();
         _parkTimer = null;
+        // A crossover: the player on screen stays (and keeps following the song) while the new
+        // one starts; the new one takes its place with its first frame (PromoteIncoming).
+        if (crossover && CrossoverEnabled && active && SyncPosition != null && !IsOutOfView && _session is { LastShown: not null } && !SkipDecoderForTests)
+        {
+            _incoming?.ShutDown();
+            _incoming = null;
+            if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} crossover: the player on screen stays until the new one's first frame");
+            BeginStart(source!, remote, incoming: true);
+            return;
+        }
         // Back from a park: the still stays up until the new player's first frame.
         Teardown(keepStill: fromPark && active && _current != null);
         // A synced clip out of view (a track change while minimized or under Settings) does not
@@ -617,9 +653,9 @@ public sealed class VideoBackdrop : Control
         BeginStart(source, remote);
     }
 
-    private void BeginStart(string source, bool remote)
+    private void BeginStart(string source, bool remote, bool incoming = false)
     {
-        if (SyncPosition != null && TakeOffered(source, DecodeCap(), DecoderThreads) is { } handed)
+        if (!incoming && SyncPosition != null && TakeOffered(source, DecodeCap(), DecoderThreads) is { } handed)
         {
             if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} took the player over ({handed.Width}x{handed.Height})");
             handed.Rebind(this, _generation);
@@ -645,6 +681,7 @@ public sealed class VideoBackdrop : Control
         var traceName = TraceName;
         var queuedAt = Environment.TickCount64;
         var startSync = SyncPosition;
+        if (incoming) _incomingSource = source;
         ThreadPool.QueueUserWorkItem(_ =>
         {
             Session session;
@@ -713,15 +750,24 @@ public sealed class VideoBackdrop : Control
 
             Dispatcher.UIThread.Post(() =>
             {
-                if (generation != _generation)
+                if (generation != _generation || incoming && (_session == null || _incomingSource != source))
                 {
                     if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{traceName} started too late (gen {generation} != {_generation}): shut down");
                     session.ShutDown(); // restarted or torn down while starting up
                     return;
                 }
-                _session = session;
-                HasVideoStream = hasVideo;
-                ClipPixelSize = session.ClipPixels;
+                if (incoming)
+                {
+                    // Plays out of sight until its first frame (PromoteIncoming).
+                    _incoming?.ShutDown();
+                    _incoming = session;
+                }
+                else
+                {
+                    _session = session;
+                    HasVideoStream = hasVideo;
+                    ClipPixelSize = session.ClipPixels;
+                }
                 // Held (yielding, paused) since this start was queued: VLC takes the latest.
                 session.SetPaused(IsHeld);
                 // Line the clip up with the song as it is NOW. The source switches while the
@@ -748,6 +794,9 @@ public sealed class VideoBackdrop : Control
             Register(this, false);
         }
         _generation++;
+        _incoming?.ShutDown();
+        _incoming = null;
+        _incomingSource = null;
         var session = _session;
         _session = null;
         WriteableBitmap? keep = null;
@@ -778,6 +827,32 @@ public sealed class VideoBackdrop : Control
     // its first frame, measured 12-01). A synced player let go is now offered for the rest of the
     // switch; the placement that starts on the same clip at the same decode size takes it over,
     // frame and all. One not taken is shut down once the switch is over.
+
+    /// <summary>Tests: off measures the old hard switch in the same harness.</summary>
+    internal static bool CrossoverEnabled = true;
+
+    private bool _resizeQueued;
+    private Session? _incoming;
+    private string? _incomingSource;
+
+    /// <summary>The incoming player's first frame is ready: it takes the place of the one on screen.</summary>
+    private void PromoteIncoming(Session session)
+    {
+        var old = _session;
+        _session = session;
+        _incoming = null;
+        _incomingSource = null;
+        HasVideoStream = true;
+        ClipPixelSize = session.ClipPixels;
+        if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} crossover done: the new player is on screen");
+        // The old player's last frame stays painted until the new one's is (Present below).
+        old?.ShutDown(_current);
+        if (_current != null && old != null && !ReferenceEquals(_still, _current))
+        {
+            ReleaseStill();
+            _still = _current;
+        }
+    }
 
     private static Session? s_offered;
 
@@ -1239,7 +1314,9 @@ public sealed class VideoBackdrop : Control
             {
                 try
                 {
-                    if (_dead || _owner._session != this) return;
+                    if (_dead) return;
+                    if (ReferenceEquals(_owner._incoming, this)) _owner.PromoteIncoming(this);
+                    else if (_owner._session != this) return;
                     // The frame before this one has not been painted yet: keep it and drop
                     // this one, so the bitmaps already on screen stay untouched.
                     if (_owner._current != null && !_owner._currentDrawn) return;

@@ -50,6 +50,9 @@ public partial class MusicVideoPickerViewModel : ObservableObject
     private readonly Func<string, CancellationToken, Task<Bitmap?>>? _thumbnail;
     private readonly Func<string, IProgress<double>?, CancellationToken, Task>? _download;
     private readonly Func<IProgress<double>?, CancellationToken, Task>? _installTool;
+    private readonly MusicVideoSaver? _saver;
+    private readonly Func<int> _saveHeight;
+    private CancellationTokenSource? _saveCts;
     private readonly CancellationTokenSource _lifetime = new();
     private CancellationTokenSource? _linkCts;
     private CancellationTokenSource? _downloadCts;
@@ -64,8 +67,11 @@ public partial class MusicVideoPickerViewModel : ObservableObject
     public MusicVideoPickerViewModel(Track track, MusicVideoStreamService service,
         Func<string, CancellationToken, Task<Bitmap?>>? thumbnail = null,
         Func<string, IProgress<double>?, CancellationToken, Task>? download = null,
-        Func<IProgress<double>?, CancellationToken, Task>? installTool = null)
+        Func<IProgress<double>?, CancellationToken, Task>? installTool = null,
+        MusicVideoSaver? saver = null, Func<int>? saveHeight = null)
     {
+        _saver = saver;
+        _saveHeight = saveHeight ?? (() => YtDlpParsing.StreamMaxHeight);
         _track = track;
         _service = service;
         _thumbnail = thumbnail;
@@ -129,6 +135,79 @@ public partial class MusicVideoPickerViewModel : ObservableObject
 
     /// <summary>The last link lookup (tests await it).</summary>
     internal Task LinkLookup { get; private set; } = Task.CompletedTask;
+
+    // ── "Save this video" (12-01, Duckyvictus) ──
+
+    /// <summary>The song's YouTube video can be saved (it has one, not saved yet, no save running).</summary>
+    public bool CanSaveVideo => _saver?.CanSave(_track) == true && !IsSaving;
+
+    /// <summary>The song plays a saved copy of its video.</summary>
+    public bool IsVideoSaved => _saver?.SavedFileFor(_track) != null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSaveVideo))]
+    private bool _isSaving;
+
+    [ObservableProperty] private double _saveProgress;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSaveStatus))]
+    private string _saveStatus = string.Empty;
+
+    public bool HasSaveStatus => !string.IsNullOrEmpty(SaveStatus);
+
+    /// <summary>Downloads the song's video at the Video quality and keeps it as the song's own
+    /// clip, in step; the dialog stays open with the outcome.</summary>
+    [RelayCommand]
+    private async Task SaveVideo()
+    {
+        if (_saver is null || !CanSaveVideo) return;
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _saveCts = cts;
+        IsSaving = true;
+        SaveProgress = 0;
+        SaveStatus = Loc.T("MusicVideo.Saving");
+        try
+        {
+            await Task.Run(() => _saver.SaveAsync(_track, _saveHeight(),
+                new Progress<double>(p => Dispatcher.UIThread.Post(() => SaveProgress = p)), cts.Token), cts.Token);
+            SaveStatus = Loc.T("MusicVideo.Saved");
+        }
+        catch (OperationCanceledException)
+        {
+            SaveStatus = Loc.T("LyricsVideo.Cancelled");
+        }
+        catch (Exception ex)
+        {
+            _service.NoteFailure(ex);
+            SaveStatus = Explain(ex) ?? Loc.T("LyricsVideo.DownloadFailed", ex.Message);
+        }
+        finally
+        {
+            IsSaving = false;
+            if (ReferenceEquals(_saveCts, cts)) _saveCts = null;
+            cts.Dispose();
+            OnSavedChanged();
+        }
+    }
+
+    [RelayCommand]
+    private void CancelSave() => _saveCts?.Cancel();
+
+    /// <summary>"Remove saved video": the copy goes, the song streams its video again.</summary>
+    [RelayCommand]
+    private void RemoveSavedVideo()
+    {
+        _saver?.Remove(_track);
+        SaveStatus = string.Empty;
+        OnSavedChanged();
+    }
+
+    private void OnSavedChanged()
+    {
+        OnPropertyChanged(nameof(CanSaveVideo));
+        OnPropertyChanged(nameof(IsVideoSaved));
+    }
 
     private void RefreshCurrent()
     {
@@ -323,6 +402,7 @@ public partial class MusicVideoPickerViewModel : ObservableObject
     {
         _linkCts?.Cancel();
         _downloadCts?.Cancel();
+        _saveCts?.Cancel();
         _lifetime.Cancel();
     }
 

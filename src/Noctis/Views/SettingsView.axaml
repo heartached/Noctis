@@ -5260,6 +5260,30 @@
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
+            <!-- 12-01 (Duckyvictus): videos kept with "Save this video" (the Music Video from YouTube
+                 dialog, the page's save button); only those play while the switch is on. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:T Settings.MusicVideoOnlySaved}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.MusicVideoOnlySavedHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="SavedMusicVideosLine" Text="{Binding SavedMusicVideosText}"
+                                   FontSize="12" Opacity="0.75" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Button Classes="pill-action" Padding="14,7" CornerRadius="999" Cursor="Hand"
+                                Command="{Binding OpenSavedMusicVideosFolderCommand}"
+                                AutomationProperties.Name="{loc:T Settings.OpenFolder}">
+                            <TextBlock Text="{loc:T Settings.OpenFolder}" FontSize="12"/>
+                        </Button>
+                        <controls:LottieToggle x:Name="MusicVideoOnlySavedToggle"
+                                              AutomationProperties.Name="{loc:T Settings.MusicVideoOnlySaved}"
+                                              IsChecked="{Binding MusicVideoOnlySaved}"
+                                              VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
             <!-- 11-25: past YouTube's "confirm you're not a bot", yt-dlp may read the YouTube
                  sign-in (cookies) of a browser on this computer. Off by default. -->
             <Border Classes="setting-row">

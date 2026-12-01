@@ -81,6 +81,30 @@ public static partial class YtDlpParsing
         return args;
     }
 
+    /// <summary>
+    /// "Save this video" (Discord 11-29, Duckyvictus): the song's music video saved as a file, video
+    /// only, picked as the stream is (<see cref="StreamUrlArgs"/>: the tallest under the quality's
+    /// height, H.264 first at the same height, one file over https). With ffmpeg a WebM pick is
+    /// remuxed to MP4; without it the WebM stays (the player reads both).
+    /// </summary>
+    public static IReadOnlyList<string> MusicVideoSaveArgs(string url, string outputTemplate, string? ffmpegDir, int maxHeight, string? jsRuntime = null)
+    {
+        var h = maxHeight > 0 ? maxHeight : 4320;
+        var cap = $"[height<={h}]";
+        var args = new List<string>
+        {
+            "--no-playlist", "--no-warnings", "--newline", "--no-mtime", "--no-part",
+            "-f", $"bestvideo{cap}[protocol^=http]/bestvideo{cap}/best{cap}",
+            "-S", $"res:{h},+vcodec:avc,proto",
+            "-o", outputTemplate,
+        };
+        if (!string.IsNullOrWhiteSpace(ffmpegDir))
+            args.AddRange(new[] { "--ffmpeg-location", ffmpegDir, "--remux-video", "mp4" });
+        AddJsRuntime(args, jsRuntime);
+        args.Add(url);
+        return args;
+    }
+
     private static void AddJsRuntime(List<string> args, string? jsRuntime)
     {
         if (!string.IsNullOrWhiteSpace(jsRuntime)) args.AddRange(new[] { "--js-runtimes", jsRuntime });

@@ -4025,6 +4025,7 @@ public partial class SettingsViewModel : ViewModelBase
             MusicVideoQuality = MusicVideoQualities.Normalize(_settings.MusicVideoQuality);
             MusicVideoCookiesProfile = _settings.MusicVideoCookiesProfile ?? string.Empty;
             MusicVideoPauseInBackground = _settings.MusicVideoPauseInBackground;
+            MusicVideoOnlySaved = _settings.MusicVideoOnlySaved;
             LyricsFullScreenFocusEnabled = _settings.LyricsFullScreenFocusEnabled;
             LyricsFullScreenHideIsland = _settings.LyricsFullScreenHideIsland;
             LyricsMinLineOpacity = Math.Clamp(_settings.LyricsMinLineOpacity, 0, 60);
@@ -4688,6 +4689,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.MusicVideoQuality = MusicVideoQualities.Normalize(MusicVideoQuality);
         _settings.MusicVideoCookiesProfile = MusicVideoCookiesProfile.Trim();
         _settings.MusicVideoPauseInBackground = MusicVideoPauseInBackground;
+        _settings.MusicVideoOnlySaved = MusicVideoOnlySaved;
         _settings.LyricsFullScreenFocusEnabled = LyricsFullScreenFocusEnabled;
         _settings.LyricsFullScreenHideIsland = LyricsFullScreenHideIsland;
         _settings.LyricsMinLineOpacity = LyricsMinLineOpacity;
@@ -5118,6 +5120,7 @@ public partial class SettingsViewModel : ViewModelBase
         _player.MusicVideoAutoFindEnabled = MusicVideoAutoFind;
         _player.MusicVideoQuality = MusicVideoQualities.Normalize(MusicVideoQuality);
         _player.MusicVideoPauseInBackground = MusicVideoPauseInBackground;
+        _player.MusicVideoOnlySaved = MusicVideoOnlySaved;
         _player.LyricsFullScreenFocusEnabled = LyricsFullScreenFocusEnabled;
         _player.LyricsFullScreenHideIsland = LyricsFullScreenHideIsland;
         _player.LyricsMinLineOpacity = LyricsMinLineOpacity;
@@ -9426,6 +9429,7 @@ public partial class SettingsViewModel : ViewModelBase
             MusicVideoQuality = defaultSettings.MusicVideoQuality;
             MusicVideoCookiesProfile = defaultSettings.MusicVideoCookiesProfile;
             MusicVideoPauseInBackground = defaultSettings.MusicVideoPauseInBackground;
+            MusicVideoOnlySaved = defaultSettings.MusicVideoOnlySaved;
             LyricsFullScreenFocusEnabled = defaultSettings.LyricsFullScreenFocusEnabled;
             LyricsFullScreenHideIsland = defaultSettings.LyricsFullScreenHideIsland;
             LyricsMinLineOpacity = defaultSettings.LyricsMinLineOpacity;

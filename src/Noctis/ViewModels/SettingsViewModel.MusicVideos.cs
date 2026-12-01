@@ -167,6 +167,69 @@ public partial class SettingsViewModel
         _ = SaveAsync();
     }
 
+    /// <summary>Only play saved videos (12-01, off by default): no YouTube lookups at all.</summary>
+    [ObservableProperty] private bool _musicVideoOnlySaved;
+
+    partial void OnMusicVideoOnlySavedChanged(bool value)
+    {
+        if (!_settingsLoaded) return;
+        ApplyPlayerSettings();
+        _ = SaveAsync();
+    }
+
+    private MusicVideoSaver? _musicVideoSaver;
+
+    /// <summary>"3 saved videos · 412 MB" (the card's line), or "No saved videos".</summary>
+    [ObservableProperty] private string _savedMusicVideosText = string.Empty;
+
+    /// <summary>Follows the saved videos for the card's line (set once at start-up, and by tests).</summary>
+    public void AttachMusicVideoSaver(MusicVideoSaver? saver)
+    {
+        if (ReferenceEquals(_musicVideoSaver, saver)) return;
+        if (_musicVideoSaver != null) _musicVideoSaver.Changed -= OnSavedMusicVideosChanged;
+        _musicVideoSaver = saver;
+        if (saver != null) saver.Changed += OnSavedMusicVideosChanged;
+        RefreshSavedMusicVideos();
+    }
+
+    private void OnSavedMusicVideosChanged(object? sender, Guid trackId)
+    {
+        if (Dispatcher.UIThread.CheckAccess()) RefreshSavedMusicVideos();
+        else Dispatcher.UIThread.Post(RefreshSavedMusicVideos);
+    }
+
+    /// <summary>Counts the saved videos off the UI thread (a stat per file) and updates the line.</summary>
+    public void RefreshSavedMusicVideos()
+    {
+        if (_musicVideoSaver is not { } saver) { SavedMusicVideosText = string.Empty; return; }
+        _ = Task.Run(saver.Usage).ContinueWith(t =>
+        {
+            if (t.IsCompletedSuccessfully)
+                Dispatcher.UIThread.Post(() => SavedMusicVideosText = SavedVideosLine(t.Result.Count, t.Result.Bytes));
+        }, TaskScheduler.Default);
+    }
+
+    internal static string SavedVideosLine(int count, long bytes) => count == 0
+        ? Loc.T("Settings.MusicVideoSavedNone")
+        : Loc.T("Settings.MusicVideoSavedCount", count, FormatSavedBytes(bytes));
+
+    private static string FormatSavedBytes(long bytes) => bytes >= 1024L * 1024 * 1024
+        ? (bytes / (1024.0 * 1024 * 1024)).ToString("0.0 GB", System.Globalization.CultureInfo.CurrentCulture)
+        : (bytes / (1024.0 * 1024)).ToString("0 MB", System.Globalization.CultureInfo.CurrentCulture);
+
+    /// <summary>Opens the folder saved videos live in (the songs' own clips, under the data folder).</summary>
+    [RelayCommand]
+    private void OpenSavedMusicVideosFolder()
+    {
+        var dir = Path.Combine(Noctis.Helpers.AppPaths.DataRoot, "lyrics_background");
+        try
+        {
+            Directory.CreateDirectory(dir);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true });
+        }
+        catch (Exception ex) { DebugLogger.Warn(DebugLogger.Category.UI, "MusicVideo.OpenFolderFailed", ex.Message); }
+    }
+
     /// <summary>The "yt-dlp is needed" row under the toggle.</summary>
     public bool ShowMusicVideoToolInstall => MusicVideoAutoFind && (MusicVideoToolMissing || IsInstallingMusicVideoTool);
 

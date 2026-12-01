@@ -1564,6 +1564,10 @@ public class AppSettings : IJsonOnDeserializing
     /// while they work elsewhere. Minimized, covered or under Settings it always holds.</summary>
     public bool MusicVideoPauseInBackground { get; set; }
 
+    /// <summary>12-01 (Duckyvictus): only videos saved with "Save this video" play; no YouTube
+    /// lookups at all. Off by default.</summary>
+    public bool MusicVideoOnlySaved { get; set; }
+
     /// <summary>Opt-in fullscreen focus — dims everything but the active line and its
     /// closest neighbors while the lyrics page is fullscreen.</summary>
     public bool LyricsFullScreenFocusEnabled { get; set; }

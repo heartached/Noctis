@@ -330,6 +330,28 @@ public class MusicVideoStreamTests : IDisposable
     }
 
     [Fact]
+    public async Task AnAutomaticMatchFromAnOlderMatcher_IsSearchedOnceMore_AUsersChoiceNever()
+    {
+        var (service, store, source) = MakeService();
+        var track = Rick();
+        var user = Rick();
+        // Matches stored before 12-01 carry no matcher version (0).
+        store.Set(new MusicVideoChoice { TrackKey = MusicVideoChoiceStore.KeyFor(track.Id), Kind = MusicVideoChoiceKind.Video,
+            Source = MusicVideoChoiceSource.Auto, VideoId = "ZKspel3BEog", UpdatedUtc = Now });
+        store.Set(new MusicVideoChoice { TrackKey = MusicVideoChoiceStore.KeyFor(user.Id), Kind = MusicVideoChoiceKind.Video,
+            Source = MusicVideoChoiceSource.User, VideoId = "ZKspel3BEog", UpdatedUtc = Now });
+
+        Assert.Equal("dQw4w9WgXcQ", (await service.FindForTrackAsync(track, true, CancellationToken.None))?.VideoId);
+        Assert.Single(source.Searches);
+        Assert.Equal(MusicVideoMatcher.Version, store.Get(track.Id)!.MatcherVersion);
+        await service.FindForTrackAsync(track, true, CancellationToken.None);
+        Assert.Single(source.Searches); // once
+
+        Assert.Equal("ZKspel3BEog", (await service.FindForTrackAsync(user, true, CancellationToken.None))?.VideoId);
+        Assert.Single(source.Searches); // the user's choice is never searched over
+    }
+
+    [Fact]
     public async Task NoGoodMatch_IsRemembered_ForTwoWeeks()
     {
         var now = Now;
