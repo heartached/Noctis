@@ -25,7 +25,6 @@
         <Style Selector="TextBlock.stat-value">
             <Setter Property="FontSize" Value="26" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="FontFeatures" Value="+tnum" />
             <Setter Property="MaxLines" Value="1" />
         </Style>
         <!-- Nothing counted yet: a zero doesn't weigh as much as a real figure. -->
@@ -44,7 +43,6 @@
         <Style Selector="TextBlock.legend-count">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontFeatures" Value="+tnum" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="StackPanel.legend-item">

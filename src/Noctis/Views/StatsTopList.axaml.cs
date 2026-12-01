@@ -21,6 +21,8 @@ public partial class StatsTopList : UserControl
         AvaloniaProperty.Register<StatsTopList, string?>(nameof(EmptyText));
     public static readonly StyledProperty<IEnumerable?> ItemsProperty =
         AvaloniaProperty.Register<StatsTopList, IEnumerable?>(nameof(Items));
+    public static readonly StyledProperty<bool> IsLargeProperty =
+        AvaloniaProperty.Register<StatsTopList, bool>(nameof(IsLarge));
     public static readonly StyledProperty<Geometry?> PlaceholderProperty =
         AvaloniaProperty.Register<StatsTopList, Geometry?>(nameof(Placeholder));
 
@@ -33,6 +35,8 @@ public partial class StatsTopList : UserControl
     /// <summary>What an empty list says instead.</summary>
     public string? EmptyText { get => GetValue(EmptyTextProperty); set => SetValue(EmptyTextProperty, value); }
     public IEnumerable? Items { get => GetValue(ItemsProperty); set => SetValue(ItemsProperty, value); }
+    /// <summary>The title as a card's own heading (the Statistics page) instead of a small label.</summary>
+    public bool IsLarge { get => GetValue(IsLargeProperty); set => SetValue(IsLargeProperty, value); }
     /// <summary>Glyph under a missing cover (albums or songs); artists always use the person.</summary>
     public Geometry? Placeholder { get => GetValue(PlaceholderProperty); set => SetValue(PlaceholderProperty, value); }
 

@@ -85,7 +85,6 @@
         <Style Selector="TextBlock.tile-value">
             <Setter Property="FontSize" Value="26" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="FontFeatures" Value="+tnum" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             <Setter Property="MaxLines" Value="1" />
         </Style>
@@ -103,7 +102,6 @@
         <Style Selector="TextBlock.fact-value">
             <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontFeatures" Value="+tnum" />
             <Setter Property="MaxLines" Value="1" />
         </Style>
         <Style Selector="TextBlock.fact-value.zero">
@@ -250,10 +248,10 @@
         <Style Selector="Grid.three-col > Border.list">
             <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
-        <Style Selector="Grid.three-col > :is(Control).col2">
+        <Style Selector="Grid.three-col > Border.col2">
             <Setter Property="Grid.Column" Value="1" />
         </Style>
-        <Style Selector="Grid.three-col > :is(Control).col3">
+        <Style Selector="Grid.three-col > Border.col3">
             <Setter Property="Grid.Column" Value="2" />
         </Style>
         <Style Selector="Border.bar-fill.neutral">
@@ -283,17 +281,30 @@
                 <Setter Property="Margin" Value="0,0,0,16" />
             </Style>
         </ContainerQuery>
+        <!-- The Library card's two halves stack sooner than the rest: beside the formats, its
+             three-column figures ran into each other ("1d 4h 31m" against "3:33" at 880). -->
+        <ContainerQuery Name="StatsOverview" Query="max-width:1000">
+            <Style Selector="Grid.two-col.inner > StackPanel.col2">
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+            </Style>
+            <Style Selector="Grid.two-col.inner > views|StatsLibraryPanel.col1">
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+                <Setter Property="Margin" Value="0,0,0,16" />
+            </Style>
+        </ContainerQuery>
         <!-- Below this a list's titles get too short beside its neighbours: one list a row. -->
         <ContainerQuery Name="StatsOverview" Query="max-width:1100">
-            <Style Selector="Grid.three-col > :is(Control).col1">
+            <Style Selector="Grid.three-col > Border.col1">
                 <Setter Property="Grid.ColumnSpan" Value="3" />
             </Style>
-            <Style Selector="Grid.three-col > :is(Control).col2">
+            <Style Selector="Grid.three-col > Border.col2">
                 <Setter Property="Grid.Column" Value="0" />
                 <Setter Property="Grid.Row" Value="1" />
                 <Setter Property="Grid.ColumnSpan" Value="3" />
             </Style>
-            <Style Selector="Grid.three-col > :is(Control).col3">
+            <Style Selector="Grid.three-col > Border.col3">
                 <Setter Property="Grid.Column" Value="0" />
                 <Setter Property="Grid.Row" Value="2" />
                 <Setter Property="Grid.ColumnSpan" Value="3" />
@@ -444,17 +455,17 @@
                      and leave a half-empty card. -->
                 <Grid Classes="three-col" ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" IsVisible="{Binding HasPlayHistory}">
                     <Border Classes="stats-card list col1" Padding="14,18">
-                        <views:StatsTopList Classes="page" Title="{loc:T Statistics.TopArtists}" Caption="{Binding PeriodCaption}"
+                        <views:StatsTopList IsLarge="True" Title="{loc:T Statistics.TopArtists}" Caption="{Binding PeriodCaption}"
                                             ValueHeader="{loc:T Stats.PlaysLabel}" EmptyText="{loc:T Stats.NoPlaysInPeriod}"
                                             Items="{Binding TopArtists}" />
                     </Border>
                     <Border Classes="stats-card list col2" Padding="14,18">
-                        <views:StatsTopList Classes="page" Title="{loc:T Statistics.TopAlbums}" Caption="{Binding PeriodCaption}"
+                        <views:StatsTopList IsLarge="True" Title="{loc:T Statistics.TopAlbums}" Caption="{Binding PeriodCaption}"
                                             ValueHeader="{loc:T Stats.PlaysLabel}" EmptyText="{loc:T Stats.NoPlaysInPeriod}"
                                             Items="{Binding TopAlbums}" Placeholder="{StaticResource AlbumsIcon}" />
                     </Border>
                     <Border Classes="stats-card list col3" Padding="14,18">
-                        <views:StatsTopList Classes="page" Title="{loc:T Stats.TopSongs}" Caption="{Binding PeriodCaption}"
+                        <views:StatsTopList IsLarge="True" Title="{loc:T Stats.TopSongs}" Caption="{Binding PeriodCaption}"
                                             ValueHeader="{loc:T Stats.PlaysLabel}" EmptyText="{loc:T Stats.NoPlaysInPeriod}"
                                             Items="{Binding TopTracks}" Placeholder="{StaticResource SongsIcon}" />
                     </Border>
@@ -486,7 +497,7 @@
                                                         </Border.Width>
                                                     </Border>
                                                 </Border>
-                                                <TextBlock Grid.Column="2" Text="{Binding ValueText}" FontSize="12" FontFeatures="+tnum"
+                                                <TextBlock Grid.Column="2" Text="{Binding ValueText}" FontSize="12"
                                                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                                                            VerticalAlignment="Center" MinWidth="96" TextAlignment="Right" />
                                             </Grid>

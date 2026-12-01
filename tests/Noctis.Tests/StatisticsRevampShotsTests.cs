@@ -317,7 +317,7 @@ public class StatisticsRevampShotsTests
         S($"{set}-settings-scale125", () => SettingsShot(dir, $"{set}-settings-scale125", owner, dark with { Scale = 1.25 }));
         S($"{set}-settings-scale150-huge", () => SettingsShot(dir, $"{set}-settings-scale150-huge", huge, dark with { Scale = 1.5 }));
         S($"{set}-page-scale80", () => PageShot(dir, $"{set}-page-scale80", owner, dark with { Scale = 0.8 }));
-        S($"{set}-page-scale125", () => PageShot(dir, $"{set}-page-scale125", owner, dark with { Scale = 1.25 }, 1100));
+        S($"{set}-page-scale125", () => PageShot(dir, $"{set}-page-scale125", owner, dark with { Scale = 1.25 }, 1100, 2800));
         foreach (var theme in new[] { Noctis.App.ThemeInk, Noctis.App.ThemeMidnight, Noctis.App.ThemeSmoke, Noctis.App.ThemeDark })
         {
             S($"{set}-settings-theme-{theme.ToLowerInvariant()}", () => SettingsShot(dir, $"{set}-settings-theme-{theme.ToLowerInvariant()}", owner, new Look(theme)));

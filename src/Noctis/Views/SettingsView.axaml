@@ -9403,7 +9403,6 @@
                 <Style Selector="TextBlock.stats-value">
                     <Setter Property="FontSize" Value="26"/>
                     <Setter Property="FontWeight" Value="Bold"/>
-                    <Setter Property="FontFeatures" Value="+tnum"/>
                     <Setter Property="MaxLines" Value="1"/>
                 </Style>
                 <Style Selector="TextBlock.stats-value.accent">
