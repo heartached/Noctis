@@ -141,7 +141,9 @@ public class LyricsBackgroundRegroupTests : IDisposable
         finally { win.Close(); }
     }
 
-    [Fact]
+    // On the UI thread like the rest of the class: the constructor switches the language, and
+    // off that thread a Settings view left by an earlier test threw "a different thread owns it".
+    [AvaloniaFact]
     public void LyricsPage_IslandEntry_AsksForTheSettingsSection()
     {
         var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(),
