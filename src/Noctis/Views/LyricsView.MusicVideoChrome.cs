@@ -82,12 +82,24 @@ public partial class LyricsView
         ApplyChrome();
     }
 
+    /// <summary>Tests stand in for the window's activity (headless windows stay active).</summary>
+    internal Func<bool>? ChromeWindowIsActive { get; set; }
+
+    private bool HostWindowIsActive() => _hostWindow?.IsActive != false;
+
     /// <summary>The switch appeared (a song with a music video) or went: show it for a while, or
-    /// stop the timer.</summary>
+    /// stop the timer. In an inactive window it appears hidden (12-01 b: each song with a video
+    /// brought it back for 3 s over the lyrics while another app was in front); the first pointer
+    /// movement over the page shows it.</summary>
     private void SyncMusicVideoChrome()
     {
-        if (ChromeApplies) WakeChrome();
-        else StopChromeTimer();
+        if (!ChromeApplies) StopChromeTimer();
+        else if (ChromeWindowIsActive?.Invoke() ?? HostWindowIsActive()) WakeChrome();
+        else if (_chrome.IsShown)
+        {
+            _chrome.Deactivated();
+            ApplyChrome();
+        }
     }
 
     private void WakeChrome()

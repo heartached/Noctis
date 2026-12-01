@@ -262,6 +262,41 @@ public class MusicVideoChromeTests
         finally { win.Close(); }
     }
 
+    /// <summary>12-01 b: with Noctis inactive (another app in front, the lyrics full screen on a
+    /// second monitor) each song with a video brought the switch back for 3 s over the lyrics.
+    /// It appears hidden then, and the first pointer movement over the page shows it.</summary>
+    [AvaloniaFact]
+    public void NextSongsVideo_InAnInactiveWindow_StaysHidden_UntilThePointerMoves()
+    {
+        var (win, view, player) = Mount();
+        try
+        {
+            var now = 0L;
+            var active = true;
+            view.ChromeNowMs = () => now;
+            view.ChromeWindowIsActive = () => active;
+            Stream(player);
+            Assert.True(view.IsMusicVideoChromeShown);
+
+            active = false;  // another window takes the focus
+            view.DeactivateWindowForTests();
+            Assert.False(view.IsMusicVideoChromeShown);
+
+            // Next song: no video, then one.
+            player.IsStreamingMusicVideo = false;
+            player.CurrentMusicVideoPath = null;
+            Pump();
+            Stream(player);
+            Assert.False(view.IsMusicVideoChromeShown);
+            Assert.False(view.IsChromeTimerRunning);
+
+            win.MouseMove(new Point(700, 400));
+            Pump();
+            Assert.True(view.IsMusicVideoChromeShown);
+        }
+        finally { win.Close(); }
+    }
+
     private static Button? Hit(LyricsView view, Point at) =>
         (view.InputHitTest(at) as Visual)?.FindAncestorOfType<Button>(includeSelf: true);
 
