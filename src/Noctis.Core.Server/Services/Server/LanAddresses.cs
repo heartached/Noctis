@@ -40,20 +40,28 @@ public static class LanAddresses
 
     /// <summary>Pure part of <see cref="ForPairing"/>, for tests.</summary>
     internal static IReadOnlyList<string> Order(string? primary, IEnumerable<(IPAddress Address, bool HasGateway)> candidates)
+        => Order(primary, candidates, VpnInterfaces.IsTunnelAddress);
+
+    /// <param name="isTunnelAddress">Whether an address of this PC is on a VPN tunnel adapter: a
+    /// 100.64 address is offered only then, as the server answers that range only there
+    /// (<see cref="ClientAddressPolicy.IsHomeClient"/>).</param>
+    internal static IReadOnlyList<string> Order(string? primary, IEnumerable<(IPAddress Address, bool HasGateway)> candidates,
+        Func<IPAddress, bool> isTunnelAddress)
     {
         var result = new List<string>();
-        if (IPAddress.TryParse(primary, out var p) && Usable(p)) result.Add(p.ToString());
+        if (IPAddress.TryParse(primary, out var p) && Usable(p, isTunnelAddress)) result.Add(p.ToString());
         foreach (var (address, hasGateway) in candidates)
         {
             if (result.Count >= PairingPayload.MaxHosts) break;
-            if (!hasGateway || !Usable(address)) continue;
+            if (!hasGateway || !Usable(address, isTunnelAddress)) continue;
             var text = address.ToString();
             if (!result.Contains(text)) result.Add(text);
         }
         return result;
     }
 
-    private static bool Usable(IPAddress address) =>
+    private static bool Usable(IPAddress address, Func<IPAddress, bool> isTunnelAddress) =>
         address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(address)
-        && ClientAddressPolicy.IsPrivate(address);
+        && ClientAddressPolicy.IsPrivate(address)
+        && (!ClientAddressPolicy.IsSharedVpnRange(address) || isTunnelAddress(address));
 }

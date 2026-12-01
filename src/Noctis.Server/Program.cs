@@ -154,7 +154,12 @@ public static class Program
         if (cert is not null)
             Console.WriteLine($"  certificate fingerprint (pin this in the client): {ServerCertificate.Fingerprint(cert)}");
         else
-            Console.WriteLine("  plain HTTP: put a TLS reverse proxy in front for anything beyond your LAN.");
+        {
+            // Said plainly: passwords and device keys cross this port in clear text unless a TLS
+            // reverse proxy sits in front (the Docker default, so an existing proxy keeps working).
+            Console.WriteLine("  WARNING: this port is NOT encrypted (plain HTTP). Sign-in passwords and device keys cross it in clear text.");
+            Console.WriteLine("           Put a TLS reverse proxy in front of it, or turn on the built-in TLS: NOCTIS_TLS=1 (or leave out --no-tls).");
+        }
 
         using var shutdown = new CancellationTokenSource();
         // The scan loop has its own token, cancelled only after the running scan is

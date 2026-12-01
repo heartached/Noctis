@@ -618,8 +618,9 @@ public class PersistenceService : IPersistenceService
 
     // ── Secret protection (Windows DPAPI) ─────────────────────
     // Scrobbler credentials are encrypted per-user at rest so settings.json no
-    // longer holds them in plaintext. Windows-only: macOS/Linux keep plaintext
-    // (Keychain/libsecret integration is out of scope). Fails open on protect
+    // longer holds them in plaintext. ProtectSecret is Windows DPAPI; on macOS/Linux
+    // SecretProtector encrypts with a key kept in the Keychain / Secret Service, and
+    // keeps plain text (owner-only folder) when that store cannot be used. Fails open on protect
     // (plaintext beats losing the session) and fails closed on unprotect (a blob
     // from another machine/user just forces a re-authentication).
 
@@ -819,7 +820,7 @@ public class PersistenceService : IPersistenceService
                 if (result.Length == 0) result = raw;
                 continue;
             }
-            if (candidate.StartsWith(ProtectedPrefix, StringComparison.Ordinal))
+            if (SecretProtector.IsProtectedValue(candidate))
                 (unreadable ??= new()).Add(candidate);
         }
 
