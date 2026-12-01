@@ -123,12 +123,12 @@ public partial class PlayerViewModel
         _streamRefreshing = false;
         _streamFailures = 0;
         IsStreamingMusicVideo = false;
-        if (wasStreaming && _resolvedMusicVideoPath == null) CurrentMusicVideoPath = null;
+        if (wasStreaming && !HasLocalMusicVideo) CurrentMusicVideoPath = null; // mvui 12-01: a local clip may have taken over
         OnPropertyChanged(nameof(CanPickMusicVideo));
 
         var track = CurrentTrack;
         var service = _musicVideoStreams;
-        if (track == null || track.IsRemoteStream || service == null || _resolvedMusicVideoPath != null)
+        if (track == null || track.IsRemoteStream || service == null || HasLocalMusicVideo) // mvui 12-01: also the song's own video in step
         {
             MusicVideoStreamTask = Task.CompletedTask;
             return;

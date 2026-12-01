@@ -36,7 +36,7 @@ public class LyricsBackgroundOverrideTests
     }
 
     [AvaloniaFact]
-    public void Resolve_SongBeatsAlbumBeatsDefault_AndSkipsMissingFiles()
+    public async Task Resolve_SongBeatsAlbumBeatsDefault_AndSkipsMissingFiles()
     {
         var songClip = TempClip(); var albumClip = TempClip(); var defaultClip = TempClip();
         try
@@ -63,6 +63,9 @@ public class LyricsBackgroundOverrideTests
 
             // The bound path follows the current track.
             player.CurrentTrack = withOwn;
+            // 12-01: a song's own clip is held while its length is read (it is not a real
+            // container, so it loops once that is known).
+            await player.OwnLyricsVideoProbe;
             Assert.Equal(songClip, player.LyricsBackgroundMediaPath);
             player.CurrentTrack = albumOnly;
             Assert.Equal(albumClip, player.LyricsBackgroundMediaPath);

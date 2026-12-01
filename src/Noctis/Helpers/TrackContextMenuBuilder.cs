@@ -80,6 +80,10 @@ public sealed class TrackContextMenuBuilder
     public MenuItem LyricsBackgroundClear { get; private set; } = null!;
     /// <summary>Discord 11-25: paste a YouTube link (stream or download) or pick from a search.</summary>
     public MenuItem LyricsBackgroundYouTube { get; private set; } = null!;
+    /// <summary>Discord 11-29: the song's own clip plays in step with it, or loops (checked = in step).</summary>
+    public MenuItem LyricsBackgroundInStep { get; private set; } = null!;
+    /// <summary>The last off-thread length read behind the In step check (tests await it).</summary>
+    internal Task InStepCheckRead { get; private set; } = Task.CompletedTask;
     public MenuItem DontScrobble { get; private set; } = null!;
     public MenuItem ShowFolder { get; private set; } = null!;
     public MenuItem OpenWith { get; private set; } = null!;
@@ -279,6 +283,8 @@ public sealed class TrackContextMenuBuilder
         LyricsBackground.Items.Add(LyricsBackgroundChoose);
         LyricsBackgroundYouTube = new MenuItem { Header = Loc.T("Menu.MusicVideoFromYouTube"), Command = LyricsBackgroundOverrides.MusicVideoFromYouTubeCommand };
         LyricsBackground.Items.Add(LyricsBackgroundYouTube);
+        LyricsBackgroundInStep = new MenuItem { Header = Loc.T("LyricsVideo.InStep"), Command = LyricsBackgroundOverrides.ToggleInStepForTrackCommand };
+        LyricsBackground.Items.Add(LyricsBackgroundInStep);
         LyricsBackgroundClear = new MenuItem { Header = "Use default video", Command = LyricsBackgroundOverrides.ClearForTrackCommand };
         LyricsBackground.Items.Add(LyricsBackgroundClear);
         items.Add(LyricsBackground);
@@ -411,6 +417,15 @@ public sealed class TrackContextMenuBuilder
         LyricsBackground.Items.Add(LyricsBackgroundChoose);
         LyricsBackgroundYouTube = new MenuItem { Header = Loc.T("Menu.MusicVideoFromYouTube"), Command = LyricsBackgroundOverrides.MusicVideoFromYouTubeCommand };
         LyricsBackground.Items.Add(LyricsBackgroundYouTube);
+        // Same set and order as the island's Lyrics Background Video submenu (Discord 11-29).
+        LyricsBackgroundInStep = new MenuItem
+        {
+            Header = Loc.T("LyricsVideo.InStep"),
+            Command = LyricsBackgroundOverrides.ToggleInStepForTrackCommand,
+            Icon = new LineIcon { Data = MenuV2.FindGeometry(host, "MenuLineCheck"), Classes = { "mv2-icon", "mv2-check" } },
+        };
+        ToolTip.SetTip(LyricsBackgroundInStep, Loc.T("LyricsVideo.InStepTip"));
+        LyricsBackground.Items.Add(LyricsBackgroundInStep);
         LyricsBackgroundClear = new MenuItem { Header = Loc.T("AlbumDetail.UseDefaultVideo"), Command = LyricsBackgroundOverrides.ClearForTrackCommand };
         LyricsBackground.Items.Add(LyricsBackgroundClear);
         items.Add(LyricsBackground);
@@ -582,7 +597,20 @@ public sealed class TrackContextMenuBuilder
         LyricsBackgroundYouTube.CommandParameter = track;
         LyricsBackgroundYouTube.IsVisible = !track.IsRemoteStream;
         LyricsBackgroundClear.CommandParameter = track;
-        LyricsBackgroundClear.IsVisible = LyricsBackgroundOverrides.HasOverride(LyricsBackgroundOverrides.KeyForTrack(track));
+        var hasOwnVideo = LyricsBackgroundOverrides.HasOverride(LyricsBackgroundOverrides.KeyForTrack(track));
+        LyricsBackgroundClear.IsVisible = hasOwnVideo;
+        LyricsBackgroundInStep.CommandParameter = track;
+        LyricsBackgroundInStep.IsVisible = hasOwnVideo;
+        if (LyricsBackgroundInStep.Icon is Control inStepCheck)
+        {
+            inStepCheck.IsVisible = false;
+            // What is known now; an unknown clip length is read off the UI thread (12-01).
+            if (hasOwnVideo)
+                InStepCheckRead = LyricsBackgroundOverrides.ShowInStep(track, on =>
+                {
+                    if (ReferenceEquals(LyricsBackgroundInStep.CommandParameter, track)) inStepCheck.IsVisible = on;
+                });
+        }
 
         ScrobbleMenu.BindTrack(DontScrobble, track);
 

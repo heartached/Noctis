@@ -118,7 +118,7 @@ public class LyricsStudioPageShotsTests : IDisposable
 
         foreach (var width in new[] { 1920, 1300, 1050 })
         {
-            foreach (var scene in new[] { "review", "empty", "backdrops" })
+            foreach (var scene in new[] { "review", "empty" })
             {
                 var studio = Studio();
                 var page = new LyricsStudioPageViewModel(new FakeLibraryService(), () => true, _ => studio)
@@ -127,7 +127,6 @@ public class LyricsStudioPageShotsTests : IDisposable
                         Enumerable.Repeat(LyricsFormat.Elrc, 36).Concat(Enumerable.Repeat(LyricsFormat.Lrc, 238))
                             .Concat(Enumerable.Repeat(LyricsFormat.Plain, 2)).Concat(Enumerable.Repeat(LyricsFormat.None, 2)).ToList()),
                     Studio = studio,
-                    ShowBackdrops = scene == "backdrops",
                 };
                 AccentTestHarness.WithAccent("#E74856", ThemeVariant.Dark, () =>
                 {

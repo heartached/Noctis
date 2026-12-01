@@ -4544,77 +4544,6 @@
             <Border Classes="setting-card group-card">
             <StackPanel>
             <Border Classes="setting-row">
-                <!-- Spacing-free: each knob block carries its own 12px gap inside the fold, so a
-                     closing block doesn't snap the row by the panel's Spacing on its last frame. -->
-                <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                            <TextBlock Text="{loc:T Settings.FlowingLyricsBackground}" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.BlurredAlbumArtworkDrifts}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <ComboBox Grid.Column="1" MinWidth="200" VerticalAlignment="Center"
-                                  AutomationProperties.Name="{loc:T Settings.FlowingLyricsBackground}"
-                                  ItemsSource="{Binding FlowingOptions}"
-                                  SelectedItem="{Binding SelectedFlowingOption, Mode=TwoWay}"/>
-                    </Grid>
-                    <!-- Drift knobs (GitHub #111): only while a Drift style is chosen. 100% everywhere
-                         is the stock look; double-tap a slider to snap back to it. -->
-                    <controls:CollapsibleContent IsOpen="{Binding IsDriftStyle}" Lift="10" Motion="Glide">
-                    <StackPanel Spacing="8" Margin="0,12,0,0">
-                        <Grid ColumnDefinitions="110,*,Auto">
-                            <TextBlock Grid.Column="0" Text="{loc:T Settings.DriftMovement}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
-                            <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="300"
-                                    AutomationProperties.Name="{loc:T Settings.DriftMovement}"
-                                    SteppedValue="{Binding LyricsDriftMovement, Mode=TwoWay}" VerticalAlignment="Center"
-                                    DoubleTapped="OnDriftMovementSliderDoubleTapped"/>
-                            <TextBlock Grid.Column="2" Text="{Binding LyricsDriftMovement, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
-                                       VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="110,*,Auto">
-                            <TextBlock Grid.Column="0" Text="{loc:T Settings.DriftSaturation}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
-                            <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="200"
-                                    AutomationProperties.Name="{loc:T Settings.DriftSaturation}"
-                                    SteppedValue="{Binding LyricsDriftSaturation, Mode=TwoWay}" VerticalAlignment="Center"
-                                    DoubleTapped="OnDriftSaturationSliderDoubleTapped"/>
-                            <TextBlock Grid.Column="2" Text="{Binding LyricsDriftSaturation, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
-                                       VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="110,*,Auto">
-                            <TextBlock Grid.Column="0" Text="{loc:T Settings.DriftBlur}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
-                            <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="200"
-                                    AutomationProperties.Name="{loc:T Settings.DriftBlur}"
-                                    SteppedValue="{Binding LyricsDriftBlur, Mode=TwoWay}" VerticalAlignment="Center"
-                                    DoubleTapped="OnDriftBlurSliderDoubleTapped"/>
-                            <TextBlock Grid.Column="2" Text="{Binding LyricsDriftBlur, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
-                                       VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
-                        </Grid>
-                    </StackPanel>
-                    </controls:CollapsibleContent>
-                    <!-- Kawarp knobs (GitHub #58): only while a Kawarp style is chosen. -->
-                    <controls:CollapsibleContent IsOpen="{Binding IsKawarpStyle}" Lift="10" Motion="Glide">
-                    <StackPanel Spacing="8" Margin="0,12,0,0">
-                        <Grid ColumnDefinitions="110,*,Auto">
-                            <TextBlock Grid.Column="0" Text="{loc:T Settings.KawarpWarp}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
-                            <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="0.1" Minimum="0" Maximum="3"
-                                    AutomationProperties.Name="{loc:T Settings.KawarpWarp}"
-                                    SteppedValue="{Binding LyricsKawarpWarp, Mode=TwoWay}" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="2" Text="{Binding LyricsKawarpWarp, StringFormat='{}{0:0.0}'}" FontSize="12" Opacity="0.7"
-                                       VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="28" TextAlignment="Right"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="110,*,Auto">
-                            <TextBlock Grid.Column="0" Text="{loc:T Settings.KawarpBlur}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
-                            <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="1" Maximum="16"
-                                    AutomationProperties.Name="{loc:T Settings.KawarpBlur}"
-                                    SteppedValue="{Binding LyricsKawarpBlur, Mode=TwoWay}" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="2" Text="{Binding LyricsKawarpBlur}" FontSize="12" Opacity="0.7"
-                                       VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="28" TextAlignment="Right"/>
-                        </Grid>
-                    </StackPanel>
-                    </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-            <Border Classes="setting-row">
                 <StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2">
@@ -4840,20 +4769,6 @@
                     <controls:LottieToggle Grid.Column="1"
                                           AutomationProperties.Name="{loc:T Settings.LyricsAutoReturn}"
                                           IsChecked="{Binding LyricsAutoReturnToLine}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- GitHub #184: the page's background reaches under the sidebar rail (off by default). -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.LyricsBackgroundBehindSidebar}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsBackgroundBehindSidebarHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.LyricsBackgroundBehindSidebar}"
-                                          IsChecked="{Binding LyricsBackgroundBehindSidebar}"
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
@@ -5124,6 +5039,153 @@
             </StackPanel>
             </Border>
 
+            <!-- Discord 11-29 (Halil: "lyrics background settings are way too spread out"): everything
+                 behind the lyrics in one place, with Music videos right below. Before, the colour was only
+                 in the island's ⋯ menu, the background video and the music video switches only in Lyrics
+                 Studio's Backdrops fold, the flowing style and Behind the Sidebar in the Lyrics page card.
+                 The lyrics page's island ⋯ ▸ Lyrics background settings lands here
+                 (SettingsViewModel.RequestLyricsBackgroundSection). Setting keys are unchanged. -->
+            <TextBlock x:Name="LyricsBackgroundSectionTitle" Classes="section-title" Text="{loc:T Settings.Section.LyricsBackground}" Margin="0,16,0,8"/>
+            <Border x:Name="LyricsBackgroundCard" Classes="setting-card group-card">
+            <StackPanel>
+            <!-- Artwork / Solid / Gradient and the colours: the same pop-up as the island's Background Color. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:T PlaybackBar.BackgroundColor}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsBackgroundColorHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" x:Name="LyricsBackgroundColorButton"
+                            Classes="pill-action" Padding="14,7" CornerRadius="999" Cursor="Hand"
+                            VerticalAlignment="Center"
+                            Click="OnLyricsBackgroundColorClick"
+                            AutomationProperties.Name="{loc:T PlaybackBar.BackgroundColor}">
+                        <TextBlock Text="{loc:T Settings.Modify}" FontSize="12"/>
+                    </Button>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <!-- Spacing-free: each knob block carries its own 12px gap inside the fold, so a
+                     closing block doesn't snap the row by the panel's Spacing on its last frame. -->
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T Settings.FlowingLyricsBackground}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.BlurredAlbumArtworkDrifts}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" MinWidth="200" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:T Settings.FlowingLyricsBackground}"
+                                  ItemsSource="{Binding FlowingOptions}"
+                                  SelectedItem="{Binding SelectedFlowingOption, Mode=TwoWay}"/>
+                    </Grid>
+                    <!-- Drift knobs (GitHub #111): only while a Drift style is chosen. 100% everywhere
+                         is the stock look; double-tap a slider to snap back to it. -->
+                    <controls:CollapsibleContent IsOpen="{Binding IsDriftStyle}" Lift="10" Motion="Glide">
+                    <StackPanel Spacing="8" Margin="0,12,0,0">
+                        <Grid ColumnDefinitions="110,*,Auto">
+                            <TextBlock Grid.Column="0" Text="{loc:T Settings.DriftMovement}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
+                            <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="300"
+                                    AutomationProperties.Name="{loc:T Settings.DriftMovement}"
+                                    SteppedValue="{Binding LyricsDriftMovement, Mode=TwoWay}" VerticalAlignment="Center"
+                                    DoubleTapped="OnDriftMovementSliderDoubleTapped"/>
+                            <TextBlock Grid.Column="2" Text="{Binding LyricsDriftMovement, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="110,*,Auto">
+                            <TextBlock Grid.Column="0" Text="{loc:T Settings.DriftSaturation}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
+                            <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="200"
+                                    AutomationProperties.Name="{loc:T Settings.DriftSaturation}"
+                                    SteppedValue="{Binding LyricsDriftSaturation, Mode=TwoWay}" VerticalAlignment="Center"
+                                    DoubleTapped="OnDriftSaturationSliderDoubleTapped"/>
+                            <TextBlock Grid.Column="2" Text="{Binding LyricsDriftSaturation, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="110,*,Auto">
+                            <TextBlock Grid.Column="0" Text="{loc:T Settings.DriftBlur}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
+                            <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="200"
+                                    AutomationProperties.Name="{loc:T Settings.DriftBlur}"
+                                    SteppedValue="{Binding LyricsDriftBlur, Mode=TwoWay}" VerticalAlignment="Center"
+                                    DoubleTapped="OnDriftBlurSliderDoubleTapped"/>
+                            <TextBlock Grid.Column="2" Text="{Binding LyricsDriftBlur, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                        </Grid>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    <!-- Kawarp knobs (GitHub #58): only while a Kawarp style is chosen. -->
+                    <controls:CollapsibleContent IsOpen="{Binding IsKawarpStyle}" Lift="10" Motion="Glide">
+                    <StackPanel Spacing="8" Margin="0,12,0,0">
+                        <Grid ColumnDefinitions="110,*,Auto">
+                            <TextBlock Grid.Column="0" Text="{loc:T Settings.KawarpWarp}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
+                            <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="0.1" Minimum="0" Maximum="3"
+                                    AutomationProperties.Name="{loc:T Settings.KawarpWarp}"
+                                    SteppedValue="{Binding LyricsKawarpWarp, Mode=TwoWay}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="{Binding LyricsKawarpWarp, StringFormat='{}{0:0.0}'}" FontSize="12" Opacity="0.7"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="28" TextAlignment="Right"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="110,*,Auto">
+                            <TextBlock Grid.Column="0" Text="{loc:T Settings.KawarpBlur}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
+                            <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="1" Maximum="16"
+                                    AutomationProperties.Name="{loc:T Settings.KawarpBlur}"
+                                    SteppedValue="{Binding LyricsKawarpBlur, Mode=TwoWay}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="{Binding LyricsKawarpBlur}" FontSize="12" Opacity="0.7"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="28" TextAlignment="Right"/>
+                        </Grid>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                </StackPanel>
+            </Border>
+            <!-- The looping video behind the lyrics (default, and per song / album in the picker);
+                 moved here from Lyrics Studio's Backdrops fold. -->
+            <Border Classes="setting-row">
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T Settings.LyricsBackgroundVideo}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.LoopVideoGIFBehind}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding LyricsBackgroundMediaName}" FontSize="12" Opacity="0.7" Margin="0,4,0,0"
+                                       TextTrimming="CharacterEllipsis" IsVisible="{Binding HasLyricsBackgroundMedia}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="LyricsBackgroundVideoButton"
+                                Classes="pill-action" Padding="14,7" CornerRadius="999" Cursor="Hand"
+                                VerticalAlignment="Center"
+                                Click="OnLyricsBackgroundVideoClick"
+                                AutomationProperties.Name="{loc:T Settings.LyricsBackgroundVideo}">
+                            <TextBlock Text="{loc:T Settings.Modify}" FontSize="12"/>
+                        </Button>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T Settings.PauseVideoWithPlayback}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.PauseVideoWithPlaybackDesc}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.PauseVideoWithPlayback}"
+                                              IsChecked="{Binding LyricsBackgroundPausesWithPlayback}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <!-- GitHub #184: the page's background reaches under the sidebar rail (off by default). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsBackgroundBehindSidebar}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsBackgroundBehindSidebarHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsBackgroundBehindSidebar}"
+                                          IsChecked="{Binding LyricsBackgroundBehindSidebar}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            </StackPanel>
+            </Border>
+
             <!-- Discord #feedback 11-25: music videos streamed from YouTube behind the lyrics.
                  Off by default (it sends the song's artist and title to YouTube); needs yt-dlp,
                  which the row under the toggle installs. -->
@@ -5201,6 +5263,65 @@
                            FontSize="12" Opacity="0.75" TextWrapping="Wrap"/>
             </Border>
             </controls:CollapsibleContent>
+            </StackPanel>
+            </Border>
+            <!-- Music videos from disk (the clip named like the song, or a song's own lyrics background
+                 video playing in step): moved here from Lyrics Studio's Backdrops fold. Where the clip
+                 shows and how; the page's Audio / Video switch picks full size. -->
+            <Border x:Name="LocalMusicVideosCard" Classes="setting-card group-card" Margin="0,8,0,0">
+            <StackPanel>
+            <Border Classes="setting-row">
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T LyricsStudio.ShowMusicVideos}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.MusicVideosHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T LyricsStudio.ShowMusicVideos}"
+                                              IsChecked="{Binding MusicVideosEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <controls:CollapsibleContent IsOpen="{Binding MusicVideosEnabled}" Lift="10" Motion="Glide">
+                    <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T LyricsStudio.MusicVideoBehindLyrics}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.MusicVideoBehindLyricsHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T LyricsStudio.MusicVideoBehindLyrics}"
+                                              IsChecked="{Binding MusicVideoAsBackground}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T LyricsStudio.RoundedCorners}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.MusicVideoRoundedHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T LyricsStudio.RoundedCorners}"
+                                              IsChecked="{Binding MusicVideoRoundedCorners}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T LyricsStudio.MusicVideoAudio}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.MusicVideoAudioHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T LyricsStudio.MusicVideoAudio}"
+                                              IsChecked="{Binding MusicVideoUseVideoAudio}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                </StackPanel>
+            </Border>
             </StackPanel>
             </Border>
 

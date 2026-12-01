@@ -58,6 +58,8 @@ public sealed class LocalFileSystemSource : IFileSystemSource
                 var ext = Path.GetExtension(file);
                 if (!MetadataService.SupportedExtensions.Contains(ext)) continue;
                 if (MetadataService.IsOwnTempFile(file)) continue;
+                // A song's music video clip (Song.mp4 beside Song.flac) is not a song of its own.
+                if (MusicVideoClips.IsSongClip(file)) continue;
 
                 // A file deleted or renamed between the listing above and now (NoBuffering
                 // pulls files lazily, so that window can be seconds to minutes on a large
