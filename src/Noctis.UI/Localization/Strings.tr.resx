@@ -3115,6 +3115,7 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>Birkaç dakika içinde başlar.</value></data>
   <data name="Settings.LyricsAutoFindStatus.Running" xml:space="preserve"><value>Sözler aranıyor: {1:N0}/{0} şarkı</value></data>
   <data name="Settings.LyricsAutoFindStatus.Offline" xml:space="preserve"><value>İnternet bağlantısı bekleniyor ({1:N0}/{0} şarkı)</value></data>
+  <data name="Settings.LyricsAutoFindStatus.WaitingForScan" xml:space="preserve"><value>Kitaplık taramasının bitmesi bekleniyor ({1:N0}/{0} şarkı)</value></data>
   <data name="Settings.LyricsAutoFindStatus.UpToDate" xml:space="preserve"><value>Güncel. Yeni şarkılar günde bir kez kontrol edilir.</value></data>
   <data name="Settings.LyricsPreferredType.WordSynced" xml:space="preserve"><value>Kelime senkronlu (mevcut en iyisi)</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.LineSynced" xml:space="preserve"><value>Satır senkronlu</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>

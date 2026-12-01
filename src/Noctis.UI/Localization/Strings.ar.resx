@@ -7620,6 +7620,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>يبدأ خلال بضع دقائق.</value></data>
   <data name="Settings.LyricsAutoFindStatus.Running" xml:space="preserve"><value>جارٍ البحث عن الكلمات: {1:N0} من {0}</value></data>
   <data name="Settings.LyricsAutoFindStatus.Offline" xml:space="preserve"><value>بانتظار الاتصال بالإنترنت (تم {1:N0} من {0})</value></data>
+  <data name="Settings.LyricsAutoFindStatus.WaitingForScan" xml:space="preserve"><value>بانتظار انتهاء فحص المكتبة (تم {1:N0} من {0})</value></data>
   <data name="Settings.LyricsAutoFindStatus.UpToDate" xml:space="preserve"><value>محدّث. يبحث عن الأغاني الجديدة مرة كل يوم.</value></data>
   <data name="Settings.LyricsPreferredType.WordSynced" xml:space="preserve"><value>متزامنة كلمةً بكلمة (الأفضل المتاح)</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.LineSynced" xml:space="preserve"><value>متزامنة سطرًا بسطر</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>

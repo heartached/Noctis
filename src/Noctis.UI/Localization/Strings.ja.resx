@@ -7620,6 +7620,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>数分後に開始します。</value></data>
   <data name="Settings.LyricsAutoFindStatus.Running" xml:space="preserve"><value>歌詞を検索中: {0} 曲中 {1:N0} 曲</value></data>
   <data name="Settings.LyricsAutoFindStatus.Offline" xml:space="preserve"><value>インターネット接続を待っています ({0} 曲中 {1:N0} 曲)</value></data>
+  <data name="Settings.LyricsAutoFindStatus.WaitingForScan" xml:space="preserve"><value>ライブラリのスキャンが終わるのを待っています ({0} 曲中 {1:N0} 曲)</value></data>
   <data name="Settings.LyricsAutoFindStatus.UpToDate" xml:space="preserve"><value>最新の状態です。新しい曲は1日1回確認します。</value></data>
   <data name="Settings.LyricsPreferredType.WordSynced" xml:space="preserve"><value>単語同期 (利用可能な最良のもの)</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.LineSynced" xml:space="preserve"><value>行同期</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>

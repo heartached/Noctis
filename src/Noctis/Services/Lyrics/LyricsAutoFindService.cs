@@ -13,6 +13,8 @@ public enum LyricsAutoFindState
     Running,
     /// <summary>Songs wait for the computer to be back online.</summary>
     Offline,
+    /// <summary>Songs wait for a library scan to finish.</summary>
+    WaitingForScan,
     /// <summary>Nothing left to look up until the next daily sweep.</summary>
     UpToDate,
 }
@@ -58,6 +60,7 @@ public sealed class LyricsAutoFindService : IDisposable
     private int _passDone;
     private bool _sweepStarting;
     private bool _offline;
+    private bool _waitingForScan;
     // The batch in flight: whether it holds sweep songs, and its new songs (re-queued when the sweep is turned off).
     private bool _batchHasSweep;
     private List<Track>? _batchNew;
@@ -99,7 +102,8 @@ public sealed class LyricsAutoFindService : IDisposable
             {
                 var total = Math.Max(_passTotal, _passDone);
                 if (total > 0 && (_pending.Count > 0 || _running))
-                    return new(_offline ? LyricsAutoFindState.Offline : LyricsAutoFindState.Running, Math.Min(_passDone, total), total);
+                    return new(_offline ? LyricsAutoFindState.Offline : _waitingForScan ? LyricsAutoFindState.WaitingForScan : LyricsAutoFindState.Running,
+                        Math.Min(_passDone, total), total);
                 return new(_sweepStarting && LibraryEnabled ? LyricsAutoFindState.Starting : LyricsAutoFindState.UpToDate, 0, 0);
             }
         }
@@ -309,6 +313,7 @@ public sealed class LyricsAutoFindService : IDisposable
                 {
                     lock (_gate)
                     {
+                        _waitingForScan = true;
                         _timer ??= new Timer(_ => _ = TickAsync(), null, Timeout.Infinite, Timeout.Infinite);
                         _timer.Change(ScanRetry, Timeout.InfiniteTimeSpan);
                     }
@@ -317,6 +322,7 @@ public sealed class LyricsAutoFindService : IDisposable
                 lock (_gate)
                 {
                     _offline = false;
+                    _waitingForScan = false;
                     batch = _pending.Take(MaxPerRun).ToList();
                     _pending.RemoveRange(0, batch.Count);
                     _batchHasSweep = batch.Any(t => _sweepIds.Contains(t.Id));
@@ -368,6 +374,7 @@ public sealed class LyricsAutoFindService : IDisposable
         _passTotal = 0;
         _passDone = 0;
         _offline = false;
+        _waitingForScan = false;
     }
 
     private DoneCounter? _progress;

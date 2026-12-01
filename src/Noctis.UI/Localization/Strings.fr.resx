@@ -3089,6 +3089,7 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>Démarre dans quelques minutes.</value></data>
   <data name="Settings.LyricsAutoFindStatus.Running" xml:space="preserve"><value>Recherche des paroles : {1:N0} sur {0} titre|Recherche des paroles : {1:N0} sur {0} titres</value></data>
   <data name="Settings.LyricsAutoFindStatus.Offline" xml:space="preserve"><value>En attente d'une connexion Internet ({1:N0} sur {0} titre)|En attente d'une connexion Internet ({1:N0} sur {0} titres)</value></data>
+  <data name="Settings.LyricsAutoFindStatus.WaitingForScan" xml:space="preserve"><value>En attente de la fin de l'analyse de la bibliothèque ({1:N0} sur {0} titre)|En attente de la fin de l'analyse de la bibliothèque ({1:N0} sur {0} titres)</value></data>
   <data name="Settings.LyricsAutoFindStatus.UpToDate" xml:space="preserve"><value>À jour. Recherche les nouveaux titres une fois par jour.</value></data>
   <data name="Settings.LyricsPreferredType.WordSynced" xml:space="preserve"><value>Synchronisées au mot (meilleur choix)</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.LineSynced" xml:space="preserve"><value>Synchronisées à la ligne</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>

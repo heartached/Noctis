@@ -1081,6 +1081,7 @@ public partial class SettingsViewModel : ViewModelBase
         Services.Lyrics.LyricsAutoFindState.Starting => Loc.T("Settings.LyricsAutoFindStatus.Starting"),
         Services.Lyrics.LyricsAutoFindState.Running => Loc.Plural("Settings.LyricsAutoFindStatus.Running", status.Total, status.Done),
         Services.Lyrics.LyricsAutoFindState.Offline => Loc.Plural("Settings.LyricsAutoFindStatus.Offline", status.Total, status.Done),
+        Services.Lyrics.LyricsAutoFindState.WaitingForScan => Loc.Plural("Settings.LyricsAutoFindStatus.WaitingForScan", status.Total, status.Done),
         Services.Lyrics.LyricsAutoFindState.UpToDate => Loc.T("Settings.LyricsAutoFindStatus.UpToDate"),
         _ => string.Empty,
     };

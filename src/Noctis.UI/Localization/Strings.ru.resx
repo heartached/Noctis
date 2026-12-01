@@ -3097,6 +3097,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>Начнётся через несколько минут.</value></data>
   <data name="Settings.LyricsAutoFindStatus.Running" xml:space="preserve"><value>Поиск текстов: {1:N0} из {0} песни|Поиск текстов: {1:N0} из {0} песен|Поиск текстов: {1:N0} из {0} песен</value></data>
   <data name="Settings.LyricsAutoFindStatus.Offline" xml:space="preserve"><value>Ожидание подключения к интернету ({1:N0} из {0} песни)|Ожидание подключения к интернету ({1:N0} из {0} песен)|Ожидание подключения к интернету ({1:N0} из {0} песен)</value></data>
+  <data name="Settings.LyricsAutoFindStatus.WaitingForScan" xml:space="preserve"><value>Ожидание окончания сканирования медиатеки ({1:N0} из {0} песни)|Ожидание окончания сканирования медиатеки ({1:N0} из {0} песен)|Ожидание окончания сканирования медиатеки ({1:N0} из {0} песен)</value></data>
   <data name="Settings.LyricsAutoFindStatus.UpToDate" xml:space="preserve"><value>Всё актуально. Новые песни проверяются раз в день.</value></data>
   <data name="Settings.LyricsPreferredType.WordSynced" xml:space="preserve"><value>По словам (лучшее из доступного)</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.LineSynced" xml:space="preserve"><value>По строкам</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>

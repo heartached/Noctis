@@ -3089,6 +3089,7 @@ Zeilen und Timings werden verworfen und eine leere Songtextbox öffnet sich für
   <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>Startet in wenigen Minuten.</value></data>
   <data name="Settings.LyricsAutoFindStatus.Running" xml:space="preserve"><value>Songtexte werden gesucht: {1:N0} von {0} Song|Songtexte werden gesucht: {1:N0} von {0} Songs</value></data>
   <data name="Settings.LyricsAutoFindStatus.Offline" xml:space="preserve"><value>Wartet auf eine Internetverbindung ({1:N0} von {0} Song)|Wartet auf eine Internetverbindung ({1:N0} von {0} Songs)</value></data>
+  <data name="Settings.LyricsAutoFindStatus.WaitingForScan" xml:space="preserve"><value>Wartet auf das Ende des Mediathek-Scans ({1:N0} von {0} Song)|Wartet auf das Ende des Mediathek-Scans ({1:N0} von {0} Songs)</value></data>
   <data name="Settings.LyricsAutoFindStatus.UpToDate" xml:space="preserve"><value>Auf dem neuesten Stand. Sucht einmal am Tag nach neuen Songs.</value></data>
   <data name="Settings.LyricsPreferredType.WordSynced" xml:space="preserve"><value>Wortsynchron (beste Wahl)</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.LineSynced" xml:space="preserve"><value>Zeilensynchron</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>

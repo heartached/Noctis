@@ -7620,6 +7620,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>將在幾分鐘後開始。</value></data>
   <data name="Settings.LyricsAutoFindStatus.Running" xml:space="preserve"><value>正在尋找歌詞：{1:N0} / {0} 首歌曲</value></data>
   <data name="Settings.LyricsAutoFindStatus.Offline" xml:space="preserve"><value>正在等待網路連線（{1:N0} / {0} 首歌曲）</value></data>
+  <data name="Settings.LyricsAutoFindStatus.WaitingForScan" xml:space="preserve"><value>正在等待資料庫掃描完成（{1:N0} / {0} 首歌曲）</value></data>
   <data name="Settings.LyricsAutoFindStatus.UpToDate" xml:space="preserve"><value>已是最新。每天檢查一次新歌曲。</value></data>
   <data name="Settings.LyricsPreferredType.WordSynced" xml:space="preserve"><value>逐字同步（最佳）</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.LineSynced" xml:space="preserve"><value>逐行同步</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
