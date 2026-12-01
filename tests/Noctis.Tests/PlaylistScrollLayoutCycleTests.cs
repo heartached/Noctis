@@ -136,4 +136,28 @@ public class PlaylistScrollLayoutCycleTests
         Assert.Empty(cycles);
         win.Close();
     }
+
+    /// <summary>Removing songs near the top re-stamps the rows on screen (run starts move, so
+    /// headers show or hide on rows that are not recycled): that must not loop the layout either.</summary>
+    [AvaloniaFact]
+    public async Task RemovingSongs_RestampsWithoutLayoutCycles()
+    {
+        var (win, view, _, sv) = await Mount(AlbumRunTracks(300));
+        var vm = (PlaylistViewModel)view.DataContext!;
+        sv.Offset = new Vector(0, 600);
+        win.UpdateLayout();
+        Pump();
+        using var sink = new LayoutSink();
+        for (var i = 0; i < 12; i++)
+        {
+            var song = vm.Tracks[8 + i % 5];
+            await vm.RemoveTrackCommand.ExecuteAsync(song);
+            Pump(3);
+            win.UpdateLayout();
+        }
+        var cycles = sink.Messages.Where(m => m.Contains("Layout cycle", StringComparison.Ordinal)).ToList();
+        _output.WriteLine($"layout cycle warnings: {cycles.Count}");
+        Assert.Empty(cycles);
+        win.Close();
+    }
 }

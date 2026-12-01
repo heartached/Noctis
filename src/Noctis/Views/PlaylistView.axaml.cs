@@ -6,7 +6,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -224,13 +223,11 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
                    && !string.IsNullOrEmpty(album)
                    && string.IsNullOrWhiteSpace(vm.SearchText)
                    && AlbumHeadersEnabled;
-        // Tighter gap for the very first header; breathing room between runs.
-        var margin = index == 0 ? new Thickness(8, 4, 8, 6) : new Thickness(8, 18, 8, 6);
-        var heightChanges = header.IsVisible != show || (show && header.Margin != margin);
         header.IsVisible = show;
-        if (show) header.Margin = margin;
-        if (heightChanges) InvalidateRowMeasure(header);
         if (!show) return true;
+
+        // Tighter gap for the very first header; breathing room between runs.
+        header.Margin = index == 0 ? new Thickness(8, 4, 8, 6) : new Thickness(8, 18, 8, 6);
 
         var runLength = 1;
         while (index + runLength < vm.Tracks.Count
@@ -250,25 +247,6 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             countText.Text = "·  " + Localization.Loc.Plural("Count.Tracks", runLength).ToUpper(Localization.Loc.Instance.Culture);
 
         return true;
-    }
-
-    /// <summary>
-    /// The header's show/hide changes the row's height, but it only invalidates the header
-    /// itself: the row and its template root keep a valid measure, so the panel's Measure of
-    /// a row re-stamped on recycle returned its previous item's height. The panel recorded
-    /// that height, the header's own pass then changed it, and with rows of two heights the
-    /// panel's next measure placed a different first row, recycled them all and re-stamped
-    /// them stale again: Avalonia's layout loop ran its ten rounds over and over ("Layout cycle
-    /// detected", 8,416 warnings in one scroll of a 3,000-song album-ordered playlist, 12-01).
-    /// Invalidating the chain up to the row makes the panel measure the row at its real height.
-    /// </summary>
-    private static void InvalidateRowMeasure(Control header)
-    {
-        for (Visual? v = header.GetVisualParent(); v != null; v = v.GetVisualParent())
-        {
-            if (v is Layoutable layoutable) layoutable.InvalidateMeasure();
-            if (v is ListBoxItem) break;
-        }
     }
 
     // ── Inline title rename ──
