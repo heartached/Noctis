@@ -26,6 +26,8 @@ public sealed record MetadataQuery
     /// <summary>The edited track's disc total; same purpose as <see cref="TrackCount"/>.</summary>
     public int? DiscCount { get; init; }
     public string Isrc { get; init; } = string.Empty;
+    /// <summary>The file's UPC/EAN (release barcode tag): names the exact release.</summary>
+    public string Barcode { get; init; } = string.Empty;
     public int? Year { get; init; }
     /// <summary>True for the album editor: candidates are releases (with their track lists)
     /// rather than single recordings.</summary>
@@ -90,6 +92,10 @@ public sealed record MetadataCandidate
     /// (MusicBrainz disambiguation: "explicit", "clean", "Walmart exclusive; ultra clear vinyl").
     /// Display-only, never a tag value; the scorer puts it in <see cref="MatchNotes"/>.</summary>
     public string Edition { get; init; } = string.Empty;
+    /// <summary>The release is the store's clean (censored) edition of an explicit album
+    /// (Apple's "cleaned"). Display-only: tells it apart from the explicit edition, whose row
+    /// otherwise reads the same.</summary>
+    public bool IsCleanEdition { get; init; }
 
     /// <summary>Best (largest) cover the provider offers.</summary>
     public Uri? ArtworkUrl { get; init; }
@@ -110,7 +116,11 @@ public sealed record MetadataSearchResult
     public IReadOnlyList<ProviderStatus> Providers { get; init; } = Array.Empty<ProviderStatus>();
 }
 
-public enum ProviderOutcome { Ok, NoResults, Failed, TimedOut, Disabled }
+/// <summary>How one source answered. <c>Busy</c>: it refused for load or rate (HTTP 429/503,
+/// Deezer's quota) even after waiting; <c>Offline</c>: it could not be reached at all (no
+/// network, DNS, connection refused); <c>Failed</c>: any other error; <c>Pending</c>: still
+/// searching (only in a partial result).</summary>
+public enum ProviderOutcome { Ok, NoResults, Failed, TimedOut, Disabled, Busy, Offline, Pending }
 
 public sealed record ProviderStatus(string Provider, ProviderOutcome Outcome, int ResultCount, string? Message = null);
 
@@ -124,6 +134,14 @@ public interface IMetadataSearchService
     /// Never throws for network/provider failures (reported in <see cref="MetadataSearchResult.Providers"/>);
     /// throws only <see cref="OperationCanceledException"/> when cancelled.</summary>
     Task<MetadataSearchResult> SearchAsync(MetadataQuery query, CancellationToken ct = default);
+
+    /// <summary>As <see cref="SearchAsync(MetadataQuery, CancellationToken)"/>, and while other
+    /// sources are still searching, reports the results known so far each time one answers
+    /// (scored, merged, filtered and sorted like the final result; the sources still out are
+    /// <see cref="ProviderOutcome.Pending"/>), so a slow source never holds back the others.
+    /// The returned task carries the final result.</summary>
+    Task<MetadataSearchResult> SearchAsync(MetadataQuery query, IProgress<MetadataSearchResult>? progress, CancellationToken ct = default)
+        => SearchAsync(query, ct);
 
     /// <summary>Downloads the candidate's full-size artwork (falls back to the thumbnail).
     /// Null when unavailable. Never throws except on cancellation.</summary>
