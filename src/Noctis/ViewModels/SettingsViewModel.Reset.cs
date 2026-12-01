@@ -37,7 +37,8 @@ namespace Noctis.ViewModels;
 ///     (artist pages' video), *-backfill.progress,
 ///     mp3_decoder_fallback.txt, musixmatch_token (anonymous token, fetched again),
 ///     *.journal (the ledgers' new entries not yet folded in), artwork_none.json (albums found
-///     without art; looked at again), whats_new_cache.json (About's What's new notes, fetched again when it opens),
+///     without art; looked at again), bpm_key_settled.json (songs BPM/key analysis found nothing
+///     confident for; checked again), whats_new_cache.json (About's What's new notes, fetched again when it opens),
 ///     music_video_choices.json (each song's music video, or "no video", picked or found)
 ///   tidal-auth.json (signed out, as the other services' sign-ins live in settings.json)
 ///   computers.json (each computer's own sign-ins and window/device/size settings, GitHub #230;
@@ -86,6 +87,8 @@ public partial class SettingsViewModel
         "music_video_choices.json",
         // GitHub #283: albums the artwork heal found without art (LibraryService forgets its copy in ClearAsync).
         "artwork_none.json",
+        // GitHub #283: songs whose BPM/key analysis found nothing confident (the coordinator forgets its copy below).
+        "bpm_key_settled.json",
     };
 
     /// <summary>File patterns deleted in the data folder itself (not below it).</summary>
@@ -178,6 +181,7 @@ public partial class SettingsViewModel
         await StepSync("phone handoff", () => services?.GetService<PhoneHandoffInbox>()?.Clear());
         // A table in library.db, so emptied whether or not the analysis service ever started.
         await Step("audio analysis", () => (services?.GetService<IAudioAnalysisStore>() ?? new AudioAnalysisStore(_persistence)).ClearAsync());
+        await StepSync("audio analysis settled files", () => services?.GetService<AudioAnalysisCoordinator>()?.ForgetSettled());
         await Step("album descriptions", () => _lastFm?.ClearAlbumDescriptionsAsync() ?? Task.CompletedTask);
         await Step("Last.fm mixes", () => services?.GetService<LastFmTasteService>()?.ClearAsync() ?? Task.CompletedTask);
         await Step("Last.fm statistics", () => services?.GetService<LastFmStatsService>()?.ClearAsync() ?? Task.CompletedTask);

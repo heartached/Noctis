@@ -713,7 +713,9 @@ internal class Program
                 sp.GetRequiredService<IAudioAnalysisStore>(),
                 sp.GetRequiredService<ILibraryService>(),
                 () => App.Services?.GetService<MainWindowViewModel>()?.Settings.GetSettings()
-                      ?? new Noctis.Models.AppSettings()));
+                      ?? new Noctis.Models.AppSettings(),
+                // GitHub #283: songs whose analysis found nothing confident, kept across launches.
+                Path.Combine(sp.GetRequiredService<IPersistenceService>().DataDirectory, "bpm_key_settled.json")));
 
         // GitHub #148: measures and tags new files once their album has finished copying.
         // Inert until Settings → Audio → Output → ReplayGain → "Scan new files automatically" is on.
