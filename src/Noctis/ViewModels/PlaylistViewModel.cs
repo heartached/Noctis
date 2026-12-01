@@ -846,9 +846,26 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         UpdateEmptyStateFlags(_playlist.TrackIds.Count);
         // The rail describes the whole playlist too, not the search results.
         RebuildFeaturedArtists((_unfilteredTracks ?? Tracks).ToList());
+        RefreshSidebarRow();
 
         await _persistence.SavePlaylistsAsync(_sidebar.Playlists.ToList());
         CtrlSelectedTracks.Clear();
+    }
+
+    /// <summary>Header cover values read through the sidebar row (<see cref="Art1"/>…).</summary>
+    private static readonly string[] CollageProperties =
+    {
+        nameof(Art1), nameof(Art2), nameof(Art3), nameof(Art4), nameof(HasCollageArt), nameof(HasSingleArt),
+        nameof(ShowFallbackIcon), nameof(BackdropArtPath), nameof(CanViewCover),
+    };
+
+    /// <summary>A remove or reorder here: the sidebar row (count, length, collage of the first
+    /// albums) and this header's collage follow it (12-01: they kept the old ones).</summary>
+    private void RefreshSidebarRow()
+    {
+        _sidebar.RefreshPlaylistRow(_playlist.Id);
+        foreach (var property in CollageProperties)
+            OnPropertyChanged(property);
     }
 
     public async Task MoveTrack(int fromIndex, int toIndex)
@@ -869,6 +886,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         // Rebuild TrackIds to match new order
         ApplyDisplayedOrder(_playlist.TrackIds, Tracks);
         _playlist.ModifiedAt = DateTime.UtcNow;
+        RefreshSidebarRow();
 
         await _persistence.SavePlaylistsAsync(_sidebar.Playlists.ToList());
     }
@@ -900,6 +918,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
 
         ApplyDisplayedOrder(_playlist.TrackIds, Tracks);
         _playlist.ModifiedAt = DateTime.UtcNow;
+        RefreshSidebarRow();
 
         await _persistence.SavePlaylistsAsync(_sidebar.Playlists.ToList());
     }
