@@ -264,6 +264,46 @@ public class MetadataSearchBenchTests
     }
 
     /// <summary>
+    /// The bulk "Find Metadata" flow (MetadataFinderService: Deezer text search, MusicBrainz
+    /// when Deezer has no strong hit) on the first 10 songs: requests and time per track. Same
+    /// modes as the bench; it never calls the Find online engine, Apple or any barcode lookup.
+    /// </summary>
+    [Fact]
+    public async Task Bench_BulkFinder_RequestsAndTimePerTrack()
+    {
+        var live = Environment.GetEnvironmentVariable("NOCTIS_MSBENCH_LIVE") == "1";
+        var record = Environment.GetEnvironmentVariable("NOCTIS_MSBENCH_RECORD") == "1";
+        var handler = new FixtureHandler(SourceDir, Dir, live ? FixtureMode.Live : record ? FixtureMode.Record : FixtureMode.Replay);
+        var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
+        var finder = new Noctis.Services.MetadataFinderService(http, () => new AppSettings(), new Noctis.Services.DeezerMetadataService(http));
+        var only = Environment.GetEnvironmentVariable("NOCTIS_MSBENCH_ONLY")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        var report = new StringBuilder();
+        int total = 0;
+        var cases = Cases().Where(c => c.Artist.Length > 0 && (only is not { Length: > 0 } || only.Contains(c.Id))).Take(10).ToList();
+        foreach (var c in cases)
+        {
+            var track = new Track
+            {
+                Title = c.Title, Artist = c.Artist, Album = c.Album, AlbumArtist = c.AlbumArtist ?? c.Artist,
+                Duration = TimeSpan.FromSeconds(c.Dur ?? 0), TrackNumber = c.Tn ?? 0, Year = c.Year ?? 0,
+            };
+            handler.ResetCounters();
+            var sw = Stopwatch.StartNew();
+            var hits = await finder.IdentifyAsync(track, TestContext.Current.CancellationToken);
+            var (req, bytes) = handler.Counters;
+            total += req;
+            var top = hits.FirstOrDefault();
+            report.AppendLine($"{c.Id,-22} req {req}  {sw.ElapsedMilliseconds,5} ms  {bytes / 1024.0,6:0.0} KB  top: {top?.Title} · {top?.Artist} · {top?.Album} ({top?.Confidence:0.00}, {top?.Source})");
+        }
+        report.AppendLine($"requests per track: {(double)total / Math.Max(1, cases.Count):0.0}");
+        _out.WriteLine(report.ToString());
+        if (Environment.GetEnvironmentVariable("NOCTIS_MSBENCH_BULK_OUT") is { Length: > 0 } outFile)
+            File.WriteAllText(outFile, report.ToString(), new UTF8Encoding(false));
+        handler.SaveRecordings();
+        if (!live) Assert.True(handler.Missing.Count == 0, "No recording for: " + string.Join(" ", handler.Missing.Take(3)));
+    }
+
+    /// <summary>
     /// Re-judges the rows of a recorded bench output (NOCTIS_MSBENCH_ROWS = that file) with
     /// today's ground truth, and prints each row's relevance scores: how the thresholds were
     /// derived, and the "before" numbers of an engine that is no longer in the tree.
