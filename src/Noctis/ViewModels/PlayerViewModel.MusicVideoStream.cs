@@ -70,9 +70,16 @@ public partial class PlayerViewModel
 
     partial void OnMusicVideoQualityChanged(string value)
     {
-        if (_musicVideoStreams is { } service) service.MaxHeight = MusicVideoQualities.MaxHeight(value);
-        // A stream on screen comes again at the new height; a local clip restarts at the new size.
-        if (IsStreamingMusicVideo) ResolveMusicVideoStream();
+        if (_musicVideoStreams is { } streams) streams.MaxHeight = MusicVideoQualities.MaxHeight(value);
+        // A stream on screen comes again at the new height and takes over from the one playing
+        // (the video layer keeps the old one until the new one's first frame: review 12-01, the
+        // page had no video for 3-10 s); a local clip restarts at the new size the same way.
+        if (IsStreamingMusicVideo && _stream is { } current && _musicVideoStreams is { } service && CurrentTrack is { } track)
+        {
+            var generation = _streamGeneration;
+            var ct = _streamCts?.Token ?? CancellationToken.None;
+            MusicVideoStreamTask = ReplaceStreamAsync(service, track, current, generation, ct);
+        }
     }
 
     /// <summary>Settings › Lyrics › Music videos › Find music videos automatically (off by default).</summary>
@@ -191,6 +198,25 @@ public partial class PlayerViewModel
         }
         if (stream == null || ct.IsCancellationRequested || generation != _streamGeneration) return;
         ShowStream(stream);
+    }
+
+    /// <summary>The same song's video at the current quality; the one playing stays meanwhile and
+    /// stays for good when the lookup fails.</summary>
+    private async Task ReplaceStreamAsync(MusicVideoStreamService service, Track track, MusicVideoStream current, int generation, CancellationToken ct)
+    {
+        MusicVideoStream? fresh;
+        try
+        {
+            fresh = await Task.Run(() => service.FindForTrackAsync(track, MusicVideoAutoFindEnabled && !HasOwnLyricsBackground(track), ct), ct);
+        }
+        catch (OperationCanceledException) { return; }
+        catch (Exception ex)
+        {
+            DebugLogger.Warn(DebugLogger.Category.State, "MusicVideo.ReplaceFailed", ex.Message);
+            return;
+        }
+        if (fresh == null || ct.IsCancellationRequested || generation != _streamGeneration || !ReferenceEquals(_stream, current)) return;
+        ShowStream(fresh);
     }
 
     private void ShowStream(MusicVideoStream stream)

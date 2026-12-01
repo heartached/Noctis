@@ -178,4 +178,52 @@ public class MusicVideoSyncProbeTests
             Thread.Sleep(5);
         }
     }
+
+    /// <summary>
+    /// Review 12-01 (a quality change left the page without a video for 3-10 s): the same video
+    /// swapped for another address of it mid-song (NOCTIS_MV_TC_SWAP = "from|to", frame-numbered
+    /// clips): the longest time without a new frame around the swap and whether the picture stays
+    /// in step, with the crossover on and off (off = the old hard switch).
+    /// </summary>
+    [AvaloniaFact]
+    public void Swap_ToAnotherAddressOfTheSameVideo()
+    {
+        if (Environment.GetEnvironmentVariable("NOCTIS_MV_TC_SWAP") is not { Length: > 0 } spec) return;
+        var (from, to) = (spec.Split('|')[0], spec.Split('|')[1]);
+        foreach (var crossover in new[] { false, true, false, true })
+        {
+            VideoBackdrop.CrossoverEnabled = crossover;
+            var video = new VideoBackdrop { LogName = "Probe", SyncPosition = TimeSpan.Zero };
+            var win = new Window { Width = 960, Height = 540, Content = video };
+            win.Show();
+            var wall = Stopwatch.StartNew();
+            video.Source = from;
+            double lastFrame = -1, longest = 0, swapAt = -1, worstError = 0;
+            var lastPresented = video.FramesPresented;
+            var nextTick = 0.0;
+            while (wall.Elapsed.TotalMilliseconds < 20000)
+            {
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                var now = wall.Elapsed.TotalMilliseconds;
+                if (now >= nextTick) { video.SyncPosition = TimeSpan.FromMilliseconds(now); nextTick += 250; }
+                if (swapAt < 0 && now > 10000) { swapAt = now; video.Source = to; }
+                if (video.FramesPresented != lastPresented && video.CurrentFrameForTests is { } bmp)
+                {
+                    lastPresented = video.FramesPresented;
+                    if (swapAt > 0 && now > swapAt - 1000)
+                    {
+                        if (lastFrame > 0) longest = Math.Max(longest, now - lastFrame);
+                        worstError = Math.Max(worstError, Math.Abs(ReadFrameIndex(bmp) * FrameMs - now));
+                    }
+                    lastFrame = now;
+                }
+                Thread.Sleep(2);
+            }
+            _out.WriteLine($"crossover {(crossover ? "on " : "off")}: longest time without a new frame around the swap {longest:0} ms, worst |error| after it {worstError:0} ms");
+            win.Close();
+            Pump(1500);
+        }
+        VideoBackdrop.CrossoverEnabled = true;
+    }
 }

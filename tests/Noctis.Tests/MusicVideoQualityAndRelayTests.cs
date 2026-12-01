@@ -45,8 +45,10 @@ public class MusicVideoQualityAndRelayTests
         public Task<IReadOnlyList<YouTubeVideoInfo>> SearchAsync(string query, int count, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<YouTubeVideoInfo>>(Array.Empty<YouTubeVideoInfo>());
         public Task<YouTubeVideoInfo?> GetInfoAsync(string url, CancellationToken ct) => Task.FromResult<YouTubeVideoInfo?>(null);
+        public bool Fail { get; set; }
         public Task<string> ResolveStreamUrlAsync(string videoId, int maxHeight, CancellationToken ct)
         {
+            if (Fail) return Task.FromException<string>(new YtDlpRunException(1, "ERROR: unable to download", "unable to download"));
             Heights.Add(maxHeight);
             return Task.FromResult($"https://rr1---sn-x.googlevideo.com/videoplayback?expire=1795679982&id={videoId}&h={maxHeight}");
         }
@@ -312,5 +314,54 @@ public class MusicVideoQualityAndRelayTests
         var statusLine = await reader.ReadLineAsync();
         Assert.StartsWith("HTTP/1.1 " + status, statusLine);
         Assert.Empty(asked); // nothing was fetched upstream
+    }
+
+    // ── A quality change keeps the video on screen (review 12-01) ──
+
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public async Task AQualityChange_KeepsTheStreamUntilTheNewOne_AndKeepsItWhenTheLookupFails()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mvq2-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var source = new HeightSource();
+            var now = DateTimeOffset.FromUnixTimeSeconds(1_795_670_000).UtcDateTime;
+            var service = new MusicVideoStreamService(source, new MusicVideoChoiceStore(Path.Combine(dir, "c.json"))) { Clock = () => now };
+            var vm = new Noctis.ViewModels.PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService())
+            {
+                MusicVideosEnabled = true,
+                MusicVideoStreams = service,
+            };
+            vm.StreamClock = () => now;
+            var track = new Track { Id = Guid.NewGuid(), Title = "Song", Artist = "Artist", Duration = TimeSpan.FromSeconds(200), FilePath = @"C:\m\s.flac" };
+            service.SetUserVideo(track, new YouTubeVideoInfo("dQw4w9WgXcQ", "Official Video", "Artist", 200));
+            vm.CurrentTrack = track;
+            await vm.MusicVideoStreamTask;
+            var before = vm.CurrentMusicVideoPath;
+            Assert.Contains("h=1080", before);
+
+            var gaps = 0;
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(vm.CurrentMusicVideoPath) && vm.CurrentMusicVideoPath is null) gaps++;
+                if (e.PropertyName == nameof(vm.IsStreamingMusicVideo) && !vm.IsStreamingMusicVideo) gaps++;
+            };
+            vm.MusicVideoQuality = MusicVideoQualities.P2160;
+            Assert.Equal(before, vm.CurrentMusicVideoPath); // still the old one while the new one is looked up
+            await vm.MusicVideoStreamTask;
+            Assert.Contains("h=2160", vm.CurrentMusicVideoPath);
+            Assert.True(vm.IsStreamingMusicVideo);
+            Assert.Equal(0, gaps);
+
+            // The lookup fails (offline, bot check): the stream playing stays.
+            var playing = vm.CurrentMusicVideoPath;
+            source.Fail = true;
+            vm.MusicVideoQuality = MusicVideoQualities.P720;
+            await vm.MusicVideoStreamTask;
+            Assert.Equal(playing, vm.CurrentMusicVideoPath);
+            Assert.Equal(0, gaps);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
     }
 }
