@@ -42,6 +42,13 @@ public interface IPersistenceService
     Task SaveLibraryAsync(List<Track> tracks);
 
     /// <summary>
+    /// GitHub #283: writes the pending lyric edits of <paramref name="tracks"/> to the per-track lyrics
+    /// store, as <see cref="SaveLibraryAsync"/> does for every track, without rewriting library.json
+    /// (which holds no lyrics). False when this persistence keeps no such store: save the library instead.
+    /// </summary>
+    Task<bool> CommitLyricsAsync(IReadOnlyCollection<Track> tracks) => Task.FromResult(false);
+
+    /// <summary>
     /// True when library.json existed but could not be parsed on the last load attempt.
     /// The damaged file has been renamed aside (see <see cref="LastCorruptFilePath"/>) and
     /// <see cref="SaveLibraryAsync"/> refuses to write for the rest of the session, so an

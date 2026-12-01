@@ -56,8 +56,10 @@ public sealed record LyricsBulkFind(Track Track, LrcLibResult Result, string Sou
 /// <param name="ArtistOverrides">GitHub #232: the artist name to search under, by the songs' own artist
 /// (trimmed; the dictionary's comparer applies). Used for the lookup and its match check only, never
 /// written to the tags; a song with an override is asked again even when an earlier run checked it.</param>
+/// <param name="Background">GitHub #283: a run nobody waits for (Find lyrics for new songs / the whole library):
+/// its reads of the music folders run at Windows' background disk priority. Off for the Find Lyrics dialog.</param>
 public sealed record LyricsBulkOptions(bool Upgrade = false, bool Recheck = false, bool SyncedOnly = false, bool ReviewOnly = false,
-    bool RetryBusy = false, IReadOnlyDictionary<string, string>? ArtistOverrides = null)
+    bool RetryBusy = false, IReadOnlyDictionary<string, string>? ArtistOverrides = null, bool Background = false)
 {
     /// <summary>The artist <paramref name="track"/> is looked up under: its override, else its own.</summary>
     public string LookupArtist(Track track)
@@ -103,6 +105,10 @@ public interface ILyricsBulkService
     /// </summary>
     IReadOnlyList<Track> WithoutRecentLookups(IReadOnlyList<Track> tracks) => tracks;
 
+    /// <summary>GitHub #283: folds the lookup ledger's journal of new entries into its file (end of a
+    /// whole-library pass, shutdown). Between those, runs only append what they recorded.</summary>
+    void CompactLedger() { }
+
     /// <summary>Removes app-written lyrics from the tracks.</summary>
     Task<int> RemoveAsync(IReadOnlyList<Track> tracks, IProgress<LyricsBulkProgress>? progress, CancellationToken ct);
 }
@@ -144,6 +150,35 @@ public sealed class LyricsBulkService : ILyricsBulkService
     /// <summary>GitHub #228: the waits before each later pass over the songs sources were busy for. Live
     /// 11-11: Musixmatch's 403 rate-limit block lasted between one and two minutes.</summary>
     internal TimeSpan[] BusyRetryWaits { get; init; } = { TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(120) };
+    /// <summary>GitHub #283: how often a run writes its progress to the ledger (and once at its end).</summary>
+    internal TimeSpan LedgerSaveInterval { get; init; } = TimeSpan.FromSeconds(30);
+
+    // GitHub #283: one ledger for every run of this service, read once. Each run (a batch of 200 songs
+    // of the background lookup) used to read the whole file, and write it back every 25 songs.
+    private BulkRunLedger? _ledger;
+    private readonly object _ledgerGate = new();
+
+    public void CompactLedger()
+    {
+        BulkRunLedger? ledger;
+        lock (_ledgerGate) ledger = _ledger;
+        ledger?.Compact();
+    }
+
+    /// <summary>The shared ledger once a run or sweep has used it (tests).</summary>
+    internal BulkRunLedger? CurrentLedger { get { lock (_ledgerGate) return _ledger; } }
+
+    private BulkRunLedger Ledger()
+    {
+        BulkRunLedger ledger;
+        lock (_ledgerGate)
+        {
+            if (_ledger is null) return _ledger = new BulkRunLedger(_ledgerPath, Clock);
+            ledger = _ledger;
+        }
+        ledger.Refresh();
+        return ledger;
+    }
 
     public LyricsBulkService(ILrcLibService lrcLib, LyricsWriter writer, ILibraryService library, Func<AppSettings> settings,
         Func<IReadOnlyList<LyricsBulkSource>>? sources = null, string? ledgerPath = null)
@@ -174,7 +209,7 @@ public sealed class LyricsBulkService : ILyricsBulkService
         };
         var sources = EnabledSources(settings);
         var gates = sources.ToDictionary(s => s.Name, s => new PoliteGate(s.MinInterval ?? SourceInterval, Clock, Delay));
-        var ledger = new BulkRunLedger(_ledgerPath, Clock);
+        var ledger = Ledger();
         var plainLeft = new System.Collections.Concurrent.ConcurrentBag<Track>();
         var finds = new System.Collections.Concurrent.ConcurrentBag<(int Index, LyricsBulkFind Find)>();
         var busyLeft = new System.Collections.Concurrent.ConcurrentBag<(int Index, Track Track)>();
@@ -182,7 +217,11 @@ public sealed class LyricsBulkService : ILyricsBulkService
 
         // What each song has now, sidecars included (a .elrc next to the file is word-synced even
         // when the store holds nothing) — read off the caller's thread, once for the whole list.
-        var formats = await Task.Run(() => DetectFormats(tracks, ct), ct).ConfigureAwait(false);
+        // GitHub #283: a background run reads at background disk priority, so playback and a scan go first.
+        // DetectFormats holds no lock while it reads (ExistingLyricsLoader.SidecarFormat, LyricsStore.Read).
+        var formats = await Task.Run(() => options.Background
+            ? BackgroundMode.Run(() => DetectFormats(tracks, ct))
+            : DetectFormats(tracks, ct), ct).ConfigureAwait(false);
 
         var gate = new SemaphoreSlim(2, 2);
         var work = tracks.Select(async (track, i) =>
@@ -202,6 +241,9 @@ public sealed class LyricsBulkService : ILyricsBulkService
                 {
                     Interlocked.Increment(ref skipped);
                     outcome = have >= LyricsSearchSelector.WordSyncedRank ? "already word-synced" : have >= 2 ? "already synced" : "already has lyrics";
+                    // GitHub #283: timed lyrics its library row does not show (a sidecar): the daily
+                    // library sweep queued such a song, and re-read its lyrics file, every day forever.
+                    if (have >= 2 && !options.ReviewOnly && RowRank(track) < 2) ledger.RecordHad(track.Id, have);
                 }
                 else if (!options.Recheck && !options.HasOverride(track) && ledger.CheckedRecently(track.Id, have))
                 {
@@ -218,7 +260,7 @@ public sealed class LyricsBulkService : ILyricsBulkService
                 }
                 var n = Interlocked.Increment(ref done);
                 progress?.Report(new LyricsBulkProgress(n, total, track.Title ?? string.Empty, outcome) { TrackId = track.Id });
-                if (n % 25 == 0) ledger.Save();
+                ledger.SaveIfDue(LedgerSaveInterval);
             }
             finally
             {
@@ -242,7 +284,12 @@ public sealed class LyricsBulkService : ILyricsBulkService
                 var keptRank = kept is null ? 0 : KeptRank(kept, found, preferred);
                 if (best is null || kept is null)
                 {
-                    if (have == 0 && !complete) return ("sources busy", true);
+                    if (have == 0 && !complete)
+                    {
+                        // GitHub #283: a background run asks no second time; it waits longer each day it fails.
+                        if (options.Background && !options.RetryBusy) ledger.RecordIncomplete(track.Id, have);
+                        return ("sources busy", true);
+                    }
                     if (have == 0) Interlocked.Increment(ref notFound); else Interlocked.Increment(ref skipped);
                     outcome = have == 0 ? "not found" : "nothing better";
                     if (have == 1) plainLeft.Add(track);
@@ -277,12 +324,16 @@ public sealed class LyricsBulkService : ILyricsBulkService
                 // Only a complete answer (no source busy or down) counts as looked up. A review
                 // run saved nothing: its songs are looked up again unless their finds get saved.
                 if (complete && !options.ReviewOnly) ledger.Record(track.Id, Math.Max(have, keptRank));
+                // GitHub #283: cut off by a busy or broken source. Not recorded, a background run asked
+                // about it again every day for as long as that source kept failing.
+                else if (!complete && options.Background && !options.ReviewOnly) ledger.RecordIncomplete(track.Id, Math.Max(have, keptRank));
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
                 Interlocked.Increment(ref failed);
                 outcome = "failed";
+                if (options.Background && !options.ReviewOnly) ledger.RecordIncomplete(track.Id, have);
                 DebugLogger.Warn(DebugLogger.Category.Lyrics, "Bulk.FetchFailed", $"{track.Title}: {ex.Message}");
             }
             return (outcome, false);
@@ -321,7 +372,7 @@ public sealed class LyricsBulkService : ILyricsBulkService
 
         ledger.Save();
         if (synced + plainOnly > 0)
-            await CommitAsync().ConfigureAwait(false);
+            await CommitAsync(tracks).ConfigureAwait(false);
         return new LyricsBulkSummary(synced, plainOnly, notFound, skipped, failed)
         {
             WordSynced = word,
@@ -341,7 +392,7 @@ public sealed class LyricsBulkService : ILyricsBulkService
         var settings = SafeSettings();
         var embed = settings.LyricsStudioEmbedTags;
         var preferred = LyricsSaveOptions.ParsePreferredType(settings.LyricsPreferredType);
-        var ledger = new BulkRunLedger(_ledgerPath, Clock);
+        var ledger = Ledger();
         var plainLeft = new List<Track>();
         await Task.Run(() =>
         {
@@ -377,7 +428,7 @@ public sealed class LyricsBulkService : ILyricsBulkService
         }, CancellationToken.None).ConfigureAwait(false);
         ledger.Save();
         if (synced + plainOnly > 0)
-            await CommitAsync().ConfigureAwait(false);
+            await CommitAsync(finds.Select(f => f.Track).ToList()).ConfigureAwait(false);
         return new LyricsBulkSummary(synced, plainOnly, 0, 0, failed)
         {
             WordSynced = word,
@@ -435,13 +486,41 @@ public sealed class LyricsBulkService : ILyricsBulkService
     /// <summary>The song's rank from its library row alone (no file read).</summary>
     private static int RowRank(Track track) => Rank(LyricsFormatDetector.Detect(track.Lyrics, track.SyncedLyrics));
 
+    /// <summary>
+    /// GitHub #283: <see cref="RowRank"/> for a whole-library pass: one listing of the lyrics store, then a
+    /// read only for the songs that have stored lyrics, outside the store's small cache (the songs the
+    /// lyrics page works with stay in it). The sweep used to probe the store two or three times per song.
+    /// </summary>
+    private static Func<Track, int> RowRanker(IReadOnlyList<Track> tracks)
+    {
+        IReadOnlySet<Guid>? stored = null;
+        foreach (var t in tracks)
+        {
+            if (t.AttachedLyricsStore is not { } store) continue;
+            stored = store.StoredIds();
+            break;
+        }
+        return t =>
+        {
+            var (plain, synced) = t.ReadLyricsForSearch(stored);
+            return Rank(LyricsFormatDetector.Detect(plain, synced));
+        };
+    }
+
     public IReadOnlyList<Track> WithoutRecentLookups(IReadOnlyList<Track> tracks)
     {
-        var ledger = new BulkRunLedger(_ledgerPath, Clock);
+        var ledger = Ledger();
         // A run ranks a song by its sidecar when it has a timed one (always rank 2 or 3), else by the
         // row: so min(row, 2) never exceeds the run's rank, and the ledger can only skip here what it
-        // would skip there (an entry counts when its rank is at most the song's).
-        return tracks.Where(t => !ledger.CheckedRecently(t.Id, Math.Min(RowRank(t), 2))).ToList();
+        // would skip there (an entry counts when its rank is at most the song's). GitHub #283: a row
+        // with timed lyrics (rank 2+, also timed text in the plain field) is skipped by a default run,
+        // and so is a song a run last found with timed lyrics of its own (a sidecar).
+        var rowRank = RowRanker(tracks);
+        return tracks.Where(t =>
+        {
+            var row = rowRank(t);
+            return row < 2 && !ledger.CheckedRecently(t.Id, row) && !ledger.HadTimedLyrics(t.Id);
+        }).ToList();
     }
 
     private static int Rank(LyricsFormat f) => f switch
@@ -566,13 +645,14 @@ public sealed class LyricsBulkService : ILyricsBulkService
                 progress?.Report(new LyricsBulkProgress(i + 1, tracks.Count, t.Title ?? string.Empty, had ? "removed" : "nothing to remove") { TrackId = t.Id });
             }
         }, CancellationToken.None).ConfigureAwait(false);
-        if (removed > 0) await CommitAsync().ConfigureAwait(false);
+        if (removed > 0) await CommitAsync(tracks).ConfigureAwait(false);
         return removed;
     }
 
-    private async Task CommitAsync()
+    private async Task CommitAsync(IReadOnlyCollection<Track> tracks)
     {
-        try { await _library.SaveAsync().ConfigureAwait(false); }
+        // GitHub #283: the lyrics only (their own store), not a rewrite of the whole library file.
+        try { await _library.SaveLyricsAsync(tracks).ConfigureAwait(false); }
         catch (Exception ex) { DebugLogger.Warn(DebugLogger.Category.Lyrics, "Bulk.SaveFailed", ex.Message); }
     }
 

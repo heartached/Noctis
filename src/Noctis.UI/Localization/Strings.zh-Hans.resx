@@ -7625,6 +7625,11 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve"><value>为你添加的歌曲查找歌词。已有同步歌词的歌曲会跳过。</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibrary" xml:space="preserve"><value>为整个资料库查找歌词</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibraryHint" xml:space="preserve"><value>为所有没有同步歌词的歌曲查找歌词。</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>将在几分钟后开始。</value></data>
+  <data name="Settings.LyricsAutoFindStatus.Running" xml:space="preserve"><value>正在查找歌词：{1:N0} / {0} 首歌曲</value></data>
+  <data name="Settings.LyricsAutoFindStatus.Offline" xml:space="preserve"><value>正在等待网络连接（{1:N0} / {0} 首歌曲）</value></data>
+  <data name="Settings.LyricsAutoFindStatus.WaitingForScan" xml:space="preserve"><value>正在等待资料库扫描完成（{1:N0} / {0} 首歌曲）</value></data>
+  <data name="Settings.LyricsAutoFindStatus.UpToDate" xml:space="preserve"><value>已是最新。每天检查一次新歌曲。</value></data>
   <data name="Settings.LyricsPreferredType.WordSynced" xml:space="preserve"><value>逐字同步（最佳）</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.LineSynced" xml:space="preserve"><value>逐行同步</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.Plain" xml:space="preserve"><value>纯文本</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>

@@ -3094,6 +3094,11 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve"><value>Trouve les paroles des titres que vous ajoutez. Les titres avec paroles synchronisées sont ignorés.</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibrary" xml:space="preserve"><value>Trouver les paroles de toute la bibliothèque</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibraryHint" xml:space="preserve"><value>Trouve les paroles de chaque titre sans paroles synchronisées.</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>Démarre dans quelques minutes.</value></data>
+  <data name="Settings.LyricsAutoFindStatus.Running" xml:space="preserve"><value>Recherche des paroles : {1:N0} sur {0} titre|Recherche des paroles : {1:N0} sur {0} titres</value></data>
+  <data name="Settings.LyricsAutoFindStatus.Offline" xml:space="preserve"><value>En attente d'une connexion Internet ({1:N0} sur {0} titre)|En attente d'une connexion Internet ({1:N0} sur {0} titres)</value></data>
+  <data name="Settings.LyricsAutoFindStatus.WaitingForScan" xml:space="preserve"><value>En attente de la fin de l'analyse de la bibliothèque ({1:N0} sur {0} titre)|En attente de la fin de l'analyse de la bibliothèque ({1:N0} sur {0} titres)</value></data>
+  <data name="Settings.LyricsAutoFindStatus.UpToDate" xml:space="preserve"><value>À jour. Recherche les nouveaux titres une fois par jour.</value></data>
   <data name="Settings.LyricsPreferredType.WordSynced" xml:space="preserve"><value>Synchronisées au mot (meilleur choix)</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.LineSynced" xml:space="preserve"><value>Synchronisées à la ligne</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsPreferredType.Plain" xml:space="preserve"><value>Texte simple</value><comment>Preferred lyrics type choice (SettingsViewModel)</comment></data>

@@ -32,6 +32,11 @@ public class LyricsLibrarySweepTests
         }
 
         public Task<int> RemoveAsync(IReadOnlyList<Track> tracks, IProgress<LyricsBulkProgress>? progress, CancellationToken ct) => Task.FromResult(0);
+
+        // As the real service: a song whose row has synced lyrics is left out (GitHub #283: the sweep no longer
+        // reads the lyrics itself).
+        public IReadOnlyList<Track> WithoutRecentLookups(IReadOnlyList<Track> tracks) =>
+            tracks.Where(t => string.IsNullOrWhiteSpace(t.SyncedLyrics)).ToList();
     }
 
     private bool _online = true;
@@ -81,8 +86,9 @@ public class LyricsLibrarySweepTests
 
         var run = Assert.Single(stub.Runs);
         Assert.Equal(new[] { none, plain }, run);
-        // Default options: the ledger keeps a song not found from being asked again for a month.
-        Assert.Equal(new LyricsBulkOptions(), stub.Options);
+        // Default options (the ledger keeps a song not found from being asked again for a month), in the
+        // background (GitHub #283: its folder reads at background disk priority).
+        Assert.Equal(new LyricsBulkOptions(Background: true), stub.Options);
     }
 
     [Fact]

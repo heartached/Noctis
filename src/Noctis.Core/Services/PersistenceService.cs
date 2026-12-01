@@ -450,6 +450,16 @@ public class PersistenceService : IPersistenceService
         await SaveJsonAsync(LibraryPath, tracks, CompactJsonOptions);
     }
 
+    public async Task<bool> CommitLyricsAsync(IReadOnlyCollection<Track> tracks)
+    {
+        await Task.Run(() =>
+        {
+            foreach (var track in tracks)
+                track.CommitLyricsToStore(_lyricsStore);
+        });
+        return true;
+    }
+
     // ── Playlists ─────────────────────────────────────────────
 
     /// <summary>playlists.json exists but could not be read this session (damaged, or a value a

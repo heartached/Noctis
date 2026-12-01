@@ -185,6 +185,13 @@ public interface ILibraryService
     Task SaveAsync();
 
     /// <summary>
+    /// GitHub #283: persists lyrics just assigned to <paramref name="tracks"/> (and nothing else changed).
+    /// Lyrics live in their own store, not in library.json, so this does not rewrite the whole library
+    /// file as <see cref="SaveAsync"/> does (a background lyrics lookup did that after every 200 songs).
+    /// </summary>
+    Task SaveLyricsAsync(IReadOnlyCollection<Track> tracks) => SaveAsync();
+
+    /// <summary>
     /// Persists a pure user-state change (rating, favorite, play count, snooze,
     /// saved position) for the given tracks as small journal rows in library.db
     /// instead of re-serializing the entire library.json. The journal overlays the

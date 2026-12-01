@@ -42,17 +42,77 @@ public sealed class AudioAnalysisCoordinator
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Size, DateTime Modified)> _settled =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly object _startLock = new();
+    // GitHub #283: _settled kept across launches (bpm_key_settled.json in the data folder). Held in memory
+    // only, every start-up's pass checked each such file on disk again (File.Exists, FileInfo and a cache
+    // lookup per song: 8.7 s of CPU and 200,000 file system calls for 50,000 songs) to learn nothing.
+    private readonly string? _settledPath;
+    private bool _settledLoaded;
+    private bool _settledChanged;
 
     public AudioAnalysisCoordinator(
         IAudioAnalysisService analysis,
         IAudioAnalysisStore store,
         ILibraryService library,
-        Func<AppSettings> settings)
+        Func<AppSettings> settings,
+        string? settledPath = null)
     {
         _analysis = analysis;
         _store = store;
         _library = library;
         _settings = settings;
+        _settledPath = settledPath;
+    }
+
+    private void LoadSettled()
+    {
+        if (_settledLoaded) return;
+        _settledLoaded = true;
+        try
+        {
+            if (_settledPath is null || !System.IO.File.Exists(_settledPath)) return;
+            using var stream = System.IO.File.OpenRead(_settledPath);
+            var stored = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, SettledStamp>>(stream);
+            if (stored is null) return;
+            foreach (var (path, stamp) in stored) _settled.TryAdd(path, (stamp.Size, stamp.Modified));
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Warn(DebugLogger.Category.Playback, "Backfill.SettledLoadFailed", ex.Message);
+        }
+    }
+
+    private void SaveSettled()
+    {
+        if (_settledPath is null || !_settledChanged) return;
+        try
+        {
+            var snapshot = _settled.ToDictionary(kv => kv.Key, kv => new SettledStamp(kv.Value.Size, kv.Value.Modified), StringComparer.OrdinalIgnoreCase);
+            var tmp = _settledPath + ".tmp";
+            using (var stream = System.IO.File.Create(tmp))
+                System.Text.Json.JsonSerializer.Serialize(stream, snapshot);
+            System.IO.File.Move(tmp, _settledPath, overwrite: true);
+            _settledChanged = false;
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Warn(DebugLogger.Category.Playback, "Backfill.SettledSaveFailed", ex.Message);
+        }
+    }
+
+    /// <summary>The library's size and write time of a file whose analysis left it unresolved.</summary>
+    private sealed record SettledStamp(long Size, DateTime Modified);
+
+    /// <summary>Settings ▸ Reset Everything: the unresolved files are forgotten (their file is deleted by the reset).</summary>
+    public void ForgetSettled()
+    {
+        _settled.Clear();
+        _settledChanged = false;
+    }
+
+    private void Settle(Track track)
+    {
+        _settled[track.FilePath] = (track.FileSize, track.LastModified);
+        _settledChanged = true;
     }
 
     public static bool NeedsAnalysis(Track t) =>
@@ -105,6 +165,7 @@ public sealed class AudioAnalysisCoordinator
 
     private async Task RunAsync(CancellationToken ct)
     {
+        LoadSettled();
         // Snapshot so library mutations during the pass don't break enumeration.
         // StartBackfill is wired to LibraryUpdated, which can mutate the live track
         // list mid-enumeration; guard against "Collection was modified" by retrying
@@ -159,7 +220,7 @@ public sealed class AudioAnalysisCoordinator
 
                     if (result.Failed)
                     {
-                        _settled[track.FilePath] = (track.FileSize, track.LastModified);
+                        Settle(track);
                         await Task.Delay(PerFileThrottleMs, ct);
                         continue;
                     }
@@ -204,7 +265,7 @@ public sealed class AudioAnalysisCoordinator
 
                 // Still missing a value: nothing more to learn from this file until it changes.
                 if (NeedsAnalysis(track))
-                    _settled[track.FilePath] = (track.FileSize, track.LastModified);
+                    Settle(track);
 
                 // Throttle: yield CPU between files so playback/UI stay responsive.
                 // Only after real work — applying it to cache hits cost 150ms per already
@@ -215,6 +276,9 @@ public sealed class AudioAnalysisCoordinator
             catch (OperationCanceledException) { break; }
             catch { /* per-file failure: continue */ }
         }
+
+        // GitHub #283: what this pass settled is remembered for the next launches.
+        SaveSettled();
 
         // The pass is over — hand back the ~21 MB of LOH decode buffers rather than
         // pinning them for the rest of the session.
