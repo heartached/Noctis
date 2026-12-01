@@ -56,6 +56,7 @@ public partial class LyricsView
     {
         if (e.Property != VideoBackdrop.HasFrameProperty || !_pageAttached) return;
         if (DataContext is LyricsViewModel vm) UpdateFlowAnimationState(vm);
+        if (!ReferenceEquals(sender, MediaBackdrop)) SyncMusicVideoPictured();
     }
 
     /// <summary>

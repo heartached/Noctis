@@ -506,6 +506,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Settings.SetPlayer(Player);
         Settings.AttachMusicVideoStreams(Player.MusicVideoStreams);
         Settings.AttachMusicVideoSaver(App.Services?.GetService<Noctis.Services.YouTube.MusicVideoSaver>());
+        Player.AttachMusicVideoSaver(App.Services?.GetService<Noctis.Services.YouTube.MusicVideoSaver>());
         Player.SetSettingsViewModel(Settings);
         // GitHub #186: the island's quick playlist pop-up with none set leads to their pickers.
         Player.QuickPlaylistSettingsRequested += (_, _) =>

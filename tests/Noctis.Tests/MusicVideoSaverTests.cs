@@ -45,6 +45,9 @@ public class MusicVideoSaverTests : IDisposable
         /// <summary>The songs' own clips (the app: Settings' lyrics background entries).</summary>
         public readonly Dictionary<Guid, string> OwnClip = new();
         public Func<CancellationToken, Task>? DownloadGate;
+        /// <summary>Runs after a song's own clip was kept or dropped (the app: Settings hands the
+        /// player its lyrics background entries at that moment).</summary>
+        public Action? OwnClipChanged;
     }
 
     private Harness Make()
@@ -72,6 +75,7 @@ public class MusicVideoSaverTests : IDisposable
                 var target = Path.Combine(keepDir, "track_" + track.Id.ToString("N") + ".mp4");
                 File.Copy(file, target, true);
                 h!.OwnClip[track.Id] = target;
+                h.OwnClipChanged?.Invoke();
                 return Task.FromResult<string?>(target);
             },
             (track, savedFile) =>
@@ -82,6 +86,7 @@ public class MusicVideoSaverTests : IDisposable
                 {
                     h.OwnClip.Remove(track.Id);
                     File.Delete(savedFile);
+                    h.OwnClipChanged?.Invoke();
                 }
             });
         h = new Harness { Service = service, Saver = saver, Source = source };
@@ -342,5 +347,74 @@ public class MusicVideoSaverTests : IDisposable
         await vm.MusicVideoStreamTask;
         Assert.True(vm.IsStreamingMusicVideo);
         Assert.Contains("id=yPYZpwSpKmA", vm.CurrentMusicVideoPath);
+    }
+
+    // ── "Wrong video?" for a saved copy (lead 12-01 b, live: the round button went away once the
+    // song's YouTube video was saved; the saved copy can still be the wrong video, and the dialog
+    // is the only place with "Remove saved video") ──
+
+    [AvaloniaFact]
+    public async Task WrongVideo_ShowsForTheSavedCopy_RightAfterTheSave_AndGoesWithIt()
+    {
+        var h = Make();
+        var vm = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService())
+        {
+            MusicVideosEnabled = true,
+            MusicVideoOnlySaved = true, // no stream comes back after the remove
+            MusicVideoStreams = h.Service,
+        };
+        vm.AttachMusicVideoSaver(h.Saver);
+        var song = Song();
+        // As the app: the kept copy is the song's own clip, in step; the player is handed it at once.
+        h.OwnClipChanged = () =>
+        {
+            var key = Noctis.Helpers.LyricsBackgroundOverrides.KeyForTrack(song);
+            vm.SetLyricsBackgroundSources("",
+                h.OwnClip.TryGetValue(song.Id, out var clip) ? new Dictionary<string, string> { [key] = clip } : new(),
+                new Dictionary<string, string> { [key] = Noctis.Helpers.LyricsVideoSync.InStepValue });
+        };
+        h.Service.SetUserVideo(song, new YouTubeVideoInfo("dQw4w9WgXcQ", "Official Video", "Artist", 200));
+        vm.CurrentTrack = song;
+        await vm.MusicVideoStreamTask;
+        Assert.False(vm.ShowsWrongMusicVideo);
+
+        await h.Saver.SaveAsync(song, 1080, null, CancellationToken.None);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var saved = h.Saver.SavedFileFor(song)!;
+        Assert.Equal(saved, vm.CurrentMusicVideoPath);
+        Assert.False(vm.IsStreamingMusicVideo);
+        Assert.True(vm.ShowsWrongMusicVideo);
+
+        h.Saver.Remove(song);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Null(vm.CurrentMusicVideoPath);
+        Assert.False(vm.ShowsWrongMusicVideo);
+    }
+
+    [AvaloniaFact]
+    public void WrongVideo_NotForAClipTheUserChoseThemselves()
+    {
+        var h = Make();
+        var vm = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService())
+        {
+            MusicVideosEnabled = true,
+            MusicVideoOnlySaved = true,
+            MusicVideoStreams = h.Service,
+        };
+        vm.AttachMusicVideoSaver(h.Saver);
+        var song = Song();
+        var clip = Path.Combine(_dir, "mine.mp4");
+        File.WriteAllBytes(clip, new byte[10]);
+        var key = Noctis.Helpers.LyricsBackgroundOverrides.KeyForTrack(song);
+        h.Service.SetUserVideo(song, new YouTubeVideoInfo("dQw4w9WgXcQ", "Official Video", "Artist", 200));
+        vm.SetLyricsBackgroundSources("", new Dictionary<string, string> { [key] = clip },
+            new Dictionary<string, string> { [key] = Noctis.Helpers.LyricsVideoSync.InStepValue });
+        vm.CurrentTrack = song;
+        Assert.Equal(clip, vm.CurrentMusicVideoPath);
+        Assert.False(vm.ShowsWrongMusicVideo);
+
+        // A stream: as before.
+        vm.IsStreamingMusicVideo = true;
+        Assert.True(vm.ShowsWrongMusicVideo);
     }
 }

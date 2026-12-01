@@ -94,6 +94,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     {
         OnPropertyChanged(nameof(HasMusicVideo));
         OnPropertyChanged(nameof(MusicVideoSyncPosition));
+        OnPropertyChanged(nameof(ShowsWrongMusicVideo));
         RaiseMusicVideoPlacement();
     }
 

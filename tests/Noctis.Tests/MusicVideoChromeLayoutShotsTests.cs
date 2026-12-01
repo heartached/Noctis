@@ -91,6 +91,11 @@ public class MusicVideoChromeLayoutShotsTests
                 PumpFor(100);
                 player.CurrentMusicVideoPath = StreamUrl;
                 player.IsStreamingMusicVideo = true;
+                PumpFor(50);
+                // The switch comes with the video's first picture (12-01 b).
+                view.FindControl<Noctis.Controls.VideoBackdrop>("MusicVideoBackdrop")!.PresentForTests(
+                    new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(16, 9), new Vector(96, 96),
+                        Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul));
                 if (full) player.IsWatchingMusicVideo = true;
                 if (lyrics)
                 {

@@ -108,6 +108,39 @@ public partial class PlayerViewModel
     /// and the page offers "Wrong video?").</summary>
     [ObservableProperty] private bool _isStreamingMusicVideo;
 
+    /// <summary>The page's round "Wrong video?" button shows: a YouTube stream plays, or the song's
+    /// saved copy of its YouTube video (lead 12-01 b: the copy can be the wrong video too, and the
+    /// dialog is where "Remove saved video" is). A clip the user chose themselves gets none.</summary>
+    public bool ShowsWrongMusicVideo => IsStreamingMusicVideo || IsSavedMusicVideoPlaying;
+
+    /// <summary>The video on screen is the song's saved copy of its YouTube video.</summary>
+    private bool IsSavedMusicVideoPlaying =>
+        CurrentTrack is { } track && CurrentMusicVideoPath is { Length: > 0 } path
+        && _musicVideoStreams?.GetChoice(track)?.SavedFile is { Length: > 0 } saved
+        && string.Equals(saved, path, StringComparison.OrdinalIgnoreCase);
+
+    private MusicVideoSaver? _musicVideoSaver;
+
+    /// <summary>Set once at start-up. A save switches the song to its copy before the choice
+    /// records it (MusicVideoSaver.SaveAsync keeps the file, then writes SavedFile), and the
+    /// choice store tells no one: the saver's Changed (raised after the write, on a save and a
+    /// remove) is when "is the saved copy playing" can change without the path changing.</summary>
+    public void AttachMusicVideoSaver(MusicVideoSaver? saver)
+    {
+        if (ReferenceEquals(_musicVideoSaver, saver)) return;
+        if (_musicVideoSaver != null) _musicVideoSaver.Changed -= OnSavedMusicVideoChanged;
+        _musicVideoSaver = saver;
+        if (saver != null) saver.Changed += OnSavedMusicVideoChanged;
+        OnPropertyChanged(nameof(ShowsWrongMusicVideo));
+    }
+
+    private void OnSavedMusicVideoChanged(object? sender, Guid trackId)
+    {
+        void Apply() => OnPropertyChanged(nameof(ShowsWrongMusicVideo));
+        if (Dispatcher.UIThread.CheckAccess()) Apply();
+        else Dispatcher.UIThread.Post(Apply);
+    }
+
     /// <summary>The song can be given a YouTube music video (a local song, the feature wired).</summary>
     public bool CanPickMusicVideo => _musicVideoStreams != null && CurrentTrack is { IsRemoteStream: false };
 
@@ -133,7 +166,11 @@ public partial class PlayerViewModel
 
     partial void OnMusicVideoAutoFindEnabledChanged(bool value) => ResolveMusicVideoStream();
 
-    partial void OnIsStreamingMusicVideoChanged(bool value) => RaiseMusicVideoPlacement();
+    partial void OnIsStreamingMusicVideoChanged(bool value)
+    {
+        RaiseMusicVideoPlacement();
+        OnPropertyChanged(nameof(ShowsWrongMusicVideo));
+    }
 
     /// <summary>The island ⋯ menu's / the page's "Wrong video?": the dialog for the current song.</summary>
     [RelayCommand]
@@ -150,7 +187,9 @@ public partial class PlayerViewModel
     {
         void Apply()
         {
-            if (CurrentTrack?.Id == trackId) ResolveMusicVideoStream();
+            if (CurrentTrack?.Id != trackId) return;
+            ResolveMusicVideoStream();
+            OnPropertyChanged(nameof(ShowsWrongMusicVideo));
         }
         if (Dispatcher.UIThread.CheckAccess()) Apply();
         else Dispatcher.UIThread.Post(Apply);
