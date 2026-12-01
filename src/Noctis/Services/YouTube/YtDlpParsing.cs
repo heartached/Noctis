@@ -246,16 +246,24 @@ public static partial class YtDlpParsing
 
     /// <summary>
     /// The direct URL of a video-only stream (the song's own file is the audio), capped at
-    /// <paramref name="maxHeight"/>: H.264 in MP4 first — the backdrop decodes in software, and
-    /// that is the cheapest — then any MP4, then anything, then a muxed file as a last resort.
+    /// <paramref name="maxHeight"/>. The tallest stream under the cap wins; at the same height
+    /// H.264 first (the decoder works in software, and it is the cheapest), then H.265, VP9,
+    /// AV1; a single file over https before a playlist; a muxed file as a last resort.
+    /// <para>
+    /// Before 12-01 the H.264 rule came first ("bestvideo[vcodec^=avc1]"), so a video whose
+    /// H.264 stops lower than its VP9 / AV1 played at the lower height; and above 1080p (H.264's
+    /// top on YouTube) only an H.264 pick was ever asked for.
+    /// </para>
     /// </summary>
     public static IReadOnlyList<string> StreamUrlArgs(string url, int maxHeight = StreamMaxHeight, string? jsRuntime = null)
     {
-        var cap = maxHeight > 0 ? $"[height<={maxHeight}]" : string.Empty;
+        var h = maxHeight > 0 ? maxHeight : 4320;
+        var cap = $"[height<={h}]";
         var args = new List<string>
         {
             "--no-warnings", "--no-playlist", "-g",
-            "-f", $"bestvideo{cap}[vcodec^=avc1]/bestvideo{cap}[ext=mp4]/bestvideo{cap}/best{cap}",
+            "-f", $"bestvideo{cap}[protocol^=http]/bestvideo{cap}/best{cap}",
+            "-S", $"res:{h},+vcodec:avc,proto",
         };
         AddJsRuntime(args, jsRuntime);
         args.Add(url);
@@ -300,6 +308,20 @@ public static partial class YtDlpParsing
             catch (JsonException) { }
         }
         return list;
+    }
+
+    /// <summary>"itag=137 video/mp4" for a googlevideo stream URL: which format was picked,
+    /// without the address (it carries the user's IP). Empty for anything else.</summary>
+    public static string DescribeStream(string? url)
+    {
+        if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri)) return string.Empty;
+        string? itag = null, mime = null;
+        foreach (var part in uri.Query.TrimStart('?').Split('&'))
+        {
+            if (part.StartsWith("itag=", StringComparison.Ordinal)) itag = part[5..];
+            else if (part.StartsWith("mime=", StringComparison.Ordinal)) mime = Uri.UnescapeDataString(part[5..]);
+        }
+        return itag is null ? string.Empty : $"itag={itag}" + (mime is null ? string.Empty : " " + mime);
     }
 
     /// <summary>The first http(s) line of a <c>-g</c> run, or null.</summary>
@@ -373,15 +395,34 @@ public static partial class YtDlpParsing
         return list;
     }
 
-    /// <summary>A browser yt-dlp knows (any case), lower-cased; null otherwise.</summary>
+    /// <summary>A browser yt-dlp knows (any case), lower-cased, with its profile folder when one is
+    /// given ("chromium:C:\...\User Data\Default", yt-dlp's BROWSER:PROFILE); null otherwise.</summary>
     public static string? NormalizeCookieBrowser(string? browser)
     {
-        var b = browser?.Trim().ToLowerInvariant();
-        return !string.IsNullOrEmpty(b) && CookieBrowsers(OSPlatform.OSX).Contains(b) ? b : null;
+        var (name, profile) = SplitCookieSpec(browser);
+        var b = name?.ToLowerInvariant();
+        if (string.IsNullOrEmpty(b) || !CookieBrowsers(OSPlatform.OSX).Contains(b)) return null;
+        return string.IsNullOrEmpty(profile) ? b : b + ":" + profile;
+    }
+
+    /// <summary>"browser" or "browser:profile folder" for yt-dlp (a blank folder is left out).</summary>
+    public static string CookieSpec(string browser, string? profileFolder)
+    {
+        var folder = profileFolder?.Trim().Trim('"');
+        return string.IsNullOrEmpty(folder) ? browser : browser + ":" + folder;
+    }
+
+    /// <summary>The browser name and the profile part of a cookie spec (split at the first ':').</summary>
+    private static (string? Name, string? Profile) SplitCookieSpec(string? spec)
+    {
+        var s = spec?.Trim();
+        if (string.IsNullOrEmpty(s)) return (null, null);
+        var colon = s.IndexOf(':');
+        return colon < 0 ? (s, null) : (s[..colon].Trim(), s[(colon + 1)..].Trim());
     }
 
     /// <summary>The browser's own name ("Firefox", "Chrome"…), as Settings and messages show it.</summary>
-    public static string CookieBrowserName(string? browser) => NormalizeCookieBrowser(browser) switch
+    public static string CookieBrowserName(string? browser) => SplitCookieSpec(NormalizeCookieBrowser(browser)).Name switch
     {
         "firefox" => "Firefox",
         "chrome" => "Chrome",
@@ -392,7 +433,7 @@ public static partial class YtDlpParsing
         "chromium" => "Chromium",
         "whale" => "Whale",
         "safari" => "Safari",
-        _ => browser?.Trim() ?? string.Empty,
+        _ => SplitCookieSpec(browser).Name ?? string.Empty,
     };
 
     /// <summary>
@@ -537,12 +578,19 @@ public static partial class YtDlpParsing
                 => Localization.Loc.T("YtDlp.BotCheckSignedIn", name),
             YtDlpFailureKind.BotCheck => Localization.Loc.T("YtDlp.BotCheck"),
             YtDlpFailureKind.CookiesNotFound => Localization.Loc.T("YtDlp.CookiesNotFound", name),
+            // A Chromium browser's sign-in that DPAPI cannot open (Chrome's app-bound encryption,
+            // yt-dlp issue 10927): closing the browser does not help, so the message says so.
+            YtDlpFailureKind.CookiesUnreadable when IsDecryptFailure(detail) => Localization.Loc.T("YtDlp.CookiesEncrypted", name),
             YtDlpFailureKind.CookiesUnreadable => Localization.Loc.T("YtDlp.CookiesUnreadable", name),
             YtDlpFailureKind.CookiesOther => Localization.Loc.T("YtDlp.CookiesFailed", name,
                 string.IsNullOrWhiteSpace(detail) ? "?" : detail),
             _ => string.Empty,
         };
     }
+
+    /// <summary>yt-dlp could not decrypt the cookies (as opposed to copying a locked database).</summary>
+    internal static bool IsDecryptFailure(string? line) =>
+        line != null && (line.Contains("DPAPI", StringComparison.OrdinalIgnoreCase) || line.Contains("decrypt", StringComparison.OrdinalIgnoreCase));
 
     // ── Progress ──────────────────────────────────────────────────────────────
 

@@ -15,7 +15,7 @@ namespace Noctis.Services;
 /// <c>nav &lt;key&gt;</c>, <c>album &lt;index&gt;</c>, <c>artist &lt;index&gt;</c>,
 /// <c>settings open|close</c>, <c>lyrics</c>, <c>play</c>, <c>pause</c>, <c>next</c>,
 /// <c>prev</c>, <c>mini</c> (toggle), <c>volume &lt;0-100&gt;</c>, <c>playlist &lt;file of paths&gt;</c>, <c>stop</c>,
-/// <c>set &lt;Settings property&gt; &lt;value&gt;</c>, <c>window min|restore</c>, <c>snap &lt;label&gt;</c> (memory
+/// <c>set &lt;Settings property&gt; &lt;value&gt;</c>, <c>player &lt;Player property&gt; &lt;value&gt;</c>, <c>window min|restore</c>, <c>snap &lt;label&gt;</c> (memory
 /// figures), <c>snapgc &lt;label&gt;</c> (the same after a full blocking collection: what is
 /// really retained), <c>native &lt;label&gt;</c> (private memory split into GC, native heaps and
 /// the rest, <see cref="NativeMemorySplit"/>), <c>styles &lt;name&gt;</c> (style instances by
@@ -168,6 +168,15 @@ internal sealed class MemoryProbeDriver
                 var value = Convert.ChangeType(kv[1], prop.PropertyType, CultureInfo.InvariantCulture);
                 prop.SetValue(_vm.Settings, value);
                 return Convert.ToString(prop.GetValue(_vm.Settings), CultureInfo.InvariantCulture) ?? "";
+            }
+            case "player":
+            {
+                // A player property by name (bool, number or text), e.g. "player IsWatchingMusicVideo True".
+                var kv = arg.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+                var prop = _vm.Player.GetType().GetProperty(kv[0])
+                    ?? throw new ArgumentException("no player property " + kv[0]);
+                prop.SetValue(_vm.Player, Convert.ChangeType(kv[1], prop.PropertyType, CultureInfo.InvariantCulture));
+                return Convert.ToString(prop.GetValue(_vm.Player), CultureInfo.InvariantCulture) ?? "";
             }
             case "pause":
                 if (_vm.Player.State == Models.PlaybackState.Playing) _vm.Player.PlayPauseCommand.Execute(null);

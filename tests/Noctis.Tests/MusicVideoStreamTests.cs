@@ -125,13 +125,18 @@ public class MusicVideoStreamTests : IDisposable
     }
 
     [Fact]
-    public void StreamUrlArgs_AskForVideoOnly_H264First_Capped()
+    public void StreamUrlArgs_AskForVideoOnly_TallestUnderTheCap_H264AtTheSameHeight()
     {
         var args = YtDlpParsing.StreamUrlArgs("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
         Assert.Contains("-g", args);
         Assert.Contains("--no-playlist", args);
         var format = args[args.ToList().IndexOf("-f") + 1];
-        Assert.StartsWith("bestvideo[height<=1080][vcodec^=avc1]/", format);
+        // 12-01: the tallest stream under the cap first, one file over https; H.264 first only
+        // among streams of the same height (it used to win over a taller VP9 / AV1).
+        Assert.StartsWith("bestvideo[height<=1080][protocol^=http]/", format);
+        Assert.Equal("res:1080,+vcodec:avc,proto", args[args.ToList().IndexOf("-S") + 1]);
+        var tall = YtDlpParsing.StreamUrlArgs("https://www.youtube.com/watch?v=dQw4w9WgXcQ", 2160);
+        Assert.StartsWith("bestvideo[height<=2160]", tall[tall.ToList().IndexOf("-f") + 1]);
         Assert.Equal("https://www.youtube.com/watch?v=dQw4w9WgXcQ", args[^1]);
 
         var search = YtDlpParsing.SearchArgs("Rick Astley Never Gonna Give You Up official music video", 8);
@@ -207,12 +212,15 @@ public class MusicVideoStreamTests : IDisposable
         public Exception? SearchError { get; set; }
         public Exception? ResolveError { get; set; }
         public TaskCompletionSource? SearchGate { get; set; }
+        /// <summary>Set once a search is under way (a test waits for it before moving on).</summary>
+        public TaskCompletionSource SearchStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int UrlCounter;
         public long ExpireUnix { get; set; } = 1_795_679_982;
 
         public async Task<IReadOnlyList<YouTubeVideoInfo>> SearchAsync(string query, int count, CancellationToken ct)
         {
-            Searches.Add(query);
+            lock (Searches) Searches.Add(query);
+            SearchStarted.TrySetResult();
             if (SearchGate is { } gate) await gate.Task.WaitAsync(ct);
             ct.ThrowIfCancellationRequested();
             if (SearchError is { } e) throw e;
@@ -501,6 +509,9 @@ public class MusicVideoStreamTests : IDisposable
         var vm = Player(service);
         vm.CurrentTrack = Rick();
         var first = vm.MusicVideoStreamTask;
+        // The first song's search is under way (it runs on the thread pool: a track change
+        // before it began cancelled it before it searched, and the count came out 1).
+        await source.SearchStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         var next = new Track { Id = Guid.NewGuid(), Title = "Other Song", Artist = "Nobody", Duration = TimeSpan.FromSeconds(100), FilePath = @"C:\Music\x.flac" };
         source.SearchOutput = string.Empty; // the next song finds nothing

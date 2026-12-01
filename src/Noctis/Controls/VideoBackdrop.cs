@@ -173,17 +173,51 @@ public sealed class VideoBackdrop : Control
     /// at the default against ~0.96 GB with 3 threads (ArtistVideoPerfProbeTests.DecodeCost_PerQuality).
     /// Read when a clip starts. The artist page's hero sets it per Artist Video Quality.
     /// </summary>
-    public int DecoderThreads { get; set; }
+    public int DecoderThreads
+    {
+        get => GetValue(DecoderThreadsProperty);
+        set => SetValue(DecoderThreadsProperty, value);
+    }
+
+    public static readonly StyledProperty<int> DecoderThreadsProperty =
+        AvaloniaProperty.Register<VideoBackdrop, int>(nameof(DecoderThreads));
+
+    /// <summary>The decode cap for the next clip: <see cref="MaxDecodeSide"/>, never wider than the
+    /// screen the control is on once it asks for more than <see cref="MaxLongSide"/> (pixels past the
+    /// screen's width are decoded only to be thrown away; same rule as the artist page's hero).</summary>
+    private int DecodeCap()
+    {
+        var side = MaxDecodeSide;
+        if (side <= MaxLongSide || !this.IsAttachedToVisualTree()) return side;
+        var screen = 0;
+        try { screen = TopLevel.GetTopLevel(this)?.Screens?.ScreenFromVisual(this)?.Bounds.Width ?? 0; }
+        catch { }
+        return Math.Max(MaxLongSide, screen > 0 ? Math.Min(side, screen) : side);
+    }
 
     /// <summary>The media options a clip opens with (tests pin them).</summary>
-    internal static string[] MediaOptions(bool synced, bool remote, int decoderThreads)
+    internal static string[] MediaOptions(bool synced, bool remote, int decoderThreads, long startMs = 0, string? source = null)
     {
         var options = new List<string> { ":no-audio" };
         if (!synced) options.Add(":input-repeat=65535");
         else if (remote) options.Add(":network-caching=1500");
+        // A stream from YouTube is one fragmented MP4 (or WebM) file. LibVLC's own MP4 reader
+        // seeks in such a file over http by reading its way there: after a seek the picture
+        // stood still for seconds (1-2 frames a second for 8 s, measured on a frame-numbered
+        // clip served over http, MusicVideoSyncProbeTests); libavformat's reader uses the
+        // file's index and lands in about 50-100 ms. A playlist (HLS) keeps LibVLC's reader.
+        if (remote && !IsPlaylistSource(source)) options.Add(":demux=avformat");
+        // A synced clip opens where the song is instead of at 0 and a seek right after.
+        if (synced && startMs > 0) options.Add(":start-time=" + (startMs / 1000.0).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
         if (decoderThreads > 0) options.Add($":avcodec-threads={decoderThreads}");
         return options.ToArray();
     }
+
+    /// <summary>An HLS / DASH playlist rather than one media file.</summary>
+    internal static bool IsPlaylistSource(string? source) =>
+        source != null && (source.Contains(".m3u8", StringComparison.OrdinalIgnoreCase)
+                           || source.Contains("/manifest/", StringComparison.OrdinalIgnoreCase)
+                           || source.Contains(".mpd", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Tests (information only): decode in hardware, as the player normally never does.</summary>
     internal static bool HardwareDecodingForTests;
@@ -212,6 +246,15 @@ public sealed class VideoBackdrop : Control
     /// <summary>Frames this instance put on screen (tests).</summary>
     internal int FramesPresented { get; private set; }
 
+    /// <summary>The frame on screen now (tests read its pixels).</summary>
+    internal WriteableBitmap? CurrentFrameForTests => _current;
+
+    /// <summary>The decoder's own clock now (tests; a native call).</summary>
+    internal long? DecoderTimeForTests => _session?.Player.Time;
+
+    /// <summary>Seeks (and restarts) issued to the decoder by the sync, app-wide (tests).</summary>
+    internal static int SyncSeeksForTests;
+
     private bool _countedActive;
 
     // ── One video at a time the user looks at (owner 11-26) ──
@@ -233,8 +276,40 @@ public sealed class VideoBackdrop : Control
     /// <summary>A backdrop of a higher <see cref="Priority"/> wants a player.</summary>
     internal bool IsYielding { get; private set; }
 
-    /// <summary>The player holds its frame: paused, minimized or yielding.</summary>
-    internal bool IsHeld => IsPaused || _hostWindow.IsMinimized || IsYielding;
+    /// <summary>The player holds its frame: paused, out of view or yielding.</summary>
+    internal bool IsHeld => IsPaused || IsOutOfView || IsYielding;
+
+    /// <summary>Music video (Settings › Music videos, 12-01, off by default): also hold while the
+    /// window is not the active one. Many keep Noctis on a second screen while they work elsewhere.</summary>
+    public static readonly StyledProperty<bool> PauseInBackgroundProperty =
+        AvaloniaProperty.Register<VideoBackdrop, bool>(nameof(PauseInBackground));
+    public bool PauseInBackground
+    {
+        get => GetValue(PauseInBackgroundProperty);
+        set => SetValue(PauseInBackgroundProperty, value);
+    }
+
+    private bool _covered, _windowHidden, _windowInactive, _wasOutOfView;
+
+    /// <summary>
+    /// Nobody can see the clip (12-01): the window is minimized or hidden (tray), the Settings
+    /// sheet's still copy covers it (<see cref="SheetCover"/>; the music video kept decoding under
+    /// it, 11-30), or, with <see cref="PauseInBackground"/>, another app is in front.
+    /// </summary>
+    internal bool IsOutOfView => _hostWindow.IsMinimized || _windowHidden || _covered || PauseInBackground && _windowInactive;
+
+    /// <summary>A synced clip out of view this long lets its player go (its decoder memory with
+    /// it); the last frame stays up as a still, and coming back starts it again at the song's
+    /// position. Before 12-01 a held music video also kept seeking after the song.</summary>
+    internal static TimeSpan ParkDelay { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>Let go while out of view (see <see cref="ParkDelay"/>); starts again on return.</summary>
+    internal bool IsParked => _parked;
+
+    private bool _parked;
+    private IDisposable? _parkTimer;
+    // The last frame of a parked player, painted until the next player's first frame.
+    private WriteableBitmap? _still;
 
     /// <summary>Backdrops that want a player and are not holding (tests).</summary>
     internal static int PlayingCount => Registered.Count(b => !b.IsHeld);
@@ -351,24 +426,110 @@ public sealed class VideoBackdrop : Control
     {
         ClipToBounds = true;
         // Created before the handlers below so it has found the window by the time they run.
-        _hostWindow = new HostWindowWatch(this, OnHostMinimizedChanged);
-        AttachedToVisualTree += (_, _) => Refresh();
-        DetachedFromVisualTree += (_, _) => Teardown();
+        _hostWindow = new HostWindowWatch(this, OnViewChanged);
+        AttachedToVisualTree += (_, _) =>
+        {
+            HookView(true);
+            Refresh();
+        };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            HookView(false);
+            _parked = false;
+            Teardown();
+        };
     }
 
-    // Park the decoder while the window can't be seen; resume where it left off.
-    private void OnHostMinimizedChanged() => ApplyHold();
+    private Window? _viewWindow;
+
+    /// <summary>Follows what decides <see cref="IsOutOfView"/> while attached.</summary>
+    private void HookView(bool on)
+    {
+        if (_viewWindow != null) _viewWindow.PropertyChanged -= OnWindowPropertyChanged;
+        SheetCover.Changed -= OnSheetCoverChanged;
+        _viewWindow = null;
+        if (on)
+        {
+            _viewWindow = _hostWindow.Window;
+            if (_viewWindow != null) _viewWindow.PropertyChanged += OnWindowPropertyChanged;
+            SheetCover.Changed += OnSheetCoverChanged;
+        }
+        _covered = on && SheetCover.IsCovered(this);
+        _windowHidden = on && _viewWindow is { IsVisible: false };
+        _windowInactive = on && _viewWindow is { IsActive: false };
+        _wasOutOfView = IsOutOfView;
+    }
+
+    private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == Visual.IsVisibleProperty) _windowHidden = _viewWindow is { IsVisible: false };
+        else if (e.Property == WindowBase.IsActiveProperty) _windowInactive = _viewWindow is { IsActive: false };
+        else return;
+        OnViewChanged();
+    }
+
+    /// <summary>Tests: the host window went into (false) or came back to (true) the front.</summary>
+    internal void SetWindowActiveForTests(bool active)
+    {
+        _windowInactive = !active;
+        OnViewChanged();
+    }
+
+    private void OnSheetCoverChanged(object? sender, EventArgs e)
+    {
+        _covered = SheetCover.IsCovered(this);
+        OnViewChanged();
+    }
+
+    /// <summary>The clip came into or went out of view: hold or play; a synced clip out of view
+    /// stops following the song and lets its player go after <see cref="ParkDelay"/>; back in view
+    /// it lines up with the song at once (or starts again, when it was let go).</summary>
+    private void OnViewChanged()
+    {
+        var outOfView = IsOutOfView;
+        ApplyHold();
+        if (outOfView == _wasOutOfView) return;
+        _wasOutOfView = outOfView;
+        if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} outOfView={outOfView} (min={_hostWindow.IsMinimized} hidden={_windowHidden} covered={_covered} inactive={_windowInactive}) parked={_parked}");
+        if (SyncPosition is null) return;
+        _parkTimer?.Dispose();
+        _parkTimer = null;
+        if (outOfView)
+        {
+            if (_session != null)
+                _parkTimer = DispatcherTimer.RunOnce(Park, ParkDelay);
+            return;
+        }
+        if (_parked) Refresh();
+        else if (SyncPosition is { } pos) _session?.SyncTo((long)pos.TotalMilliseconds, force: true);
+    }
+
+    private void Park()
+    {
+        _parkTimer = null;
+        if (!IsOutOfView || _session == null || SyncPosition is null) return;
+        if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} parked: player let go, still kept");
+        Teardown(keepStill: true);
+        _parked = true;
+    }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property == SourceProperty || change.Property == IsActiveProperty)
             Refresh();
+        // Settings › Music videos › Video quality: a clip playing now starts again at the new size.
+        else if ((change.Property == MaxDecodeSideProperty || change.Property == DecoderThreadsProperty) && _session != null && SyncPosition != null)
+            Refresh();
         else if (change.Property == IsPausedProperty)
             ApplyHold();
+        else if (change.Property == PauseInBackgroundProperty)
+            OnViewChanged();
         else if (change.Property == SyncPositionProperty)
         {
-            if (SyncPosition is { } pos) _session?.SyncTo((long)pos.TotalMilliseconds);
+            // Out of view the clip holds and does not follow (it seeked every second before
+            // 12-01); it lines up once it is back in view.
+            if (SyncPosition is { } pos && !IsOutOfView) _session?.SyncTo((long)pos.TotalMilliseconds);
         }
         else if (change.Property == RateProperty)
             _session?.SetRate(Rate);
@@ -409,19 +570,68 @@ public sealed class VideoBackdrop : Control
         !string.IsNullOrEmpty(source)
         && (source.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || source.StartsWith("http://", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The trace's name for this instance (its x:Name, else <see cref="LogName"/>).</summary>
+    private string TraceName => string.IsNullOrEmpty(Name) ? LogName : Name;
+
     private void Refresh()
     {
         var source = Source;
         var remote = IsRemoteSource(source);
         var active = IsActive && !string.IsNullOrEmpty(source) && (remote || File.Exists(source))
                      && this.IsAttachedToVisualTree() && !IsKnownSlow(source);
-        Teardown();
+        var fromPark = _parked;
+        _parked = false;
+        _parkTimer?.Dispose();
+        _parkTimer = null;
+        // Back from a park: the still stays up until the new player's first frame.
+        Teardown(keepStill: fromPark && active && _current != null);
+        // A synced clip out of view (a track change while minimized or under Settings) does not
+        // start until it can be seen.
+        if (active && SyncPosition != null && IsOutOfView)
+        {
+            if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} out of view: start deferred");
+            _parked = true;
+            return;
+        }
+        if (MusicVideoTrace.IsOn && (active || !string.IsNullOrEmpty(source)))
+            MusicVideoTrace.Write($"{TraceName} refresh active={active} src={MusicVideoTrace.Describe(source)} sync={SyncPosition != null}");
         if (!active || string.IsNullOrEmpty(source)) return;
 
         _countedActive = true;
         Interlocked.Increment(ref s_active);
         Register(this, true);
         if (SkipDecoderForTests) return;
+
+        // A music video starts once the placement switch it is part of is over: the placement
+        // going away may let its player go after this one asked (Video -> Audio raises "behind
+        // the lyrics" before "full size"), and that player is taken over instead of a new one.
+        if (SyncPosition != null)
+        {
+            var asked = _generation;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (asked == _generation && _session == null && _countedActive) BeginStart(source, remote);
+            });
+            return;
+        }
+        BeginStart(source, remote);
+    }
+
+    private void BeginStart(string source, bool remote)
+    {
+        if (SyncPosition != null && TakeOffered(source, DecodeCap(), DecoderThreads) is { } handed)
+        {
+            if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} took the player over ({handed.Width}x{handed.Height})");
+            handed.Rebind(this, _generation);
+            _session = handed;
+            HasVideoStream = true;
+            ClipPixelSize = handed.ClipPixels;
+            if (handed.LastShown is { } frame) Present(frame);
+            handed.SetPaused(IsHeld);
+            handed.SetRate(Rate);
+            if (SyncPosition is { } at) handed.SyncTo((long)at.TotalMilliseconds);
+            return;
+        }
 
         var generation = _generation;
         var logName = LogName;
@@ -430,8 +640,11 @@ public sealed class VideoBackdrop : Control
         var startPaused = IsHeld;
         var synced = SyncPosition != null;
         var rate = Rate;
-        var maxSide = MaxDecodeSide;
+        var maxSide = DecodeCap();
         var threads = DecoderThreads;
+        var traceName = TraceName;
+        var queuedAt = Environment.TickCount64;
+        var startSync = SyncPosition;
         ThreadPool.QueueUserWorkItem(_ =>
         {
             Session session;
@@ -454,9 +667,11 @@ public sealed class VideoBackdrop : Control
                     break;
                 }
                 var (bw, bh) = FitBuffer(vw, vh, maxSide);
+                if (MusicVideoTrace.IsOn)
+                    MusicVideoTrace.Write($"{traceName} probed in {Environment.TickCount64 - queuedAt} ms: video={hasVideo} {vw}x{vh} length={probe.Duration} ms gen={generation} current={_generation}");
                 session = new Session(this, bw, bh, probe.Duration, remote, source, generation)
                 {
-                    LogName = logName, ClipSize = $"{vw}x{vh}", ClipPixels = new PixelSize(vw, vh), StopWhenSlow = stopWhenSlow,
+                    LogName = logName, TraceName = traceName, StartedAt = queuedAt, ThreadCount = threads, ClipSize = $"{vw}x{vh}", ClipPixels = new PixelSize(vw, vh), StopWhenSlow = stopWhenSlow,
                     MinFrameTicks = maxFps > 0 ? Stopwatch.Frequency / maxFps : 0,
                 };
             }
@@ -470,9 +685,17 @@ public sealed class VideoBackdrop : Control
             try
             {
                 // A synced music video plays once and follows the song; a backdrop loops.
-                // Its start position is applied once it is attached below.
                 var from = remote ? FromType.FromLocation : FromType.FromPath;
-                using var media = new Media(SharedLibVlc.Instance, source, from, MediaOptions(synced, remote, threads));
+                // Where the song is by the time the clip opens: its position when the start was
+                // queued, plus the time since (probe), plus a stream's opening lead.
+                long startMs = 0;
+                if (startSync is { } at && !startPaused)
+                    startMs = (long)(at.TotalMilliseconds + (Environment.TickCount64 - queuedAt) * rate) + (remote ? StreamSyncGate.InitialLeadMs : 0);
+                else if (startSync is { } held)
+                    startMs = (long)held.TotalMilliseconds;
+                if (session.LengthMs > 0 && startMs > session.LengthMs - 1000) startMs = 0; // past the clip's end: the sync decides
+                using var media = new Media(SharedLibVlc.Instance, source, from, MediaOptions(synced, remote, threads, startMs, source));
+                session.StartAt(startMs, playing: !startPaused);
                 session.Player.Play(media);
                 if (synced) session.SetRate(rate);
                 if (startPaused) session.SetPaused(true);
@@ -492,6 +715,7 @@ public sealed class VideoBackdrop : Control
             {
                 if (generation != _generation)
                 {
+                    if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{traceName} started too late (gen {generation} != {_generation}): shut down");
                     session.ShutDown(); // restarted or torn down while starting up
                     return;
                 }
@@ -506,13 +730,16 @@ public sealed class VideoBackdrop : Control
                 if (SyncPosition is { } now)
                 {
                     if (Rate != rate) session.SetRate(Rate); // speed moved while starting up
-                    session.SyncTo((long)now.TotalMilliseconds, force: true);
+                    // The clip opened where the song was; a seek only when the song moved on
+                    // meanwhile (a track change: the position captured could be the old song's).
+                    var moved = startSync is not { } was || Math.Abs((now - was).TotalMilliseconds) > StreamSyncGate.JumpMs + (Environment.TickCount64 - queuedAt) * rate;
+                    session.SyncTo((long)now.TotalMilliseconds, force: moved);
                 }
             });
         });
     }
 
-    private void Teardown()
+    private void Teardown(bool keepStill = false)
     {
         if (_countedActive)
         {
@@ -523,22 +750,94 @@ public sealed class VideoBackdrop : Control
         _generation++;
         var session = _session;
         _session = null;
-        _current = null;
-        ClipPixelSize = default;
-        HasFrame = false;
-        session?.ShutDown();
+        WriteableBitmap? keep = null;
+        if (keepStill && _current != null)
+        {
+            // The frame on screen stays as a still (no longer the player's to dispose).
+            if (!ReferenceEquals(_still, _current)) ReleaseStill();
+            keep = _still = _current;
+        }
+        else
+        {
+            _current = null;
+            ReleaseStill();
+            ClipPixelSize = default;
+            HasFrame = false;
+        }
+        if (session != null && keep == null && SyncPosition != null && session.LastShown != null && !session.IsDead)
+            Offer(session);
+        else
+            session?.ShutDown(keep);
         InvalidateVisual();
+    }
+
+    // ── Handing a music video's player to another placement (12-01) ──
+    // "the video reloads when switching from Audio to Video" (Halil): the three placements on the
+    // lyrics page are three controls on the same clip, and a switch shut one player down and
+    // opened the clip again in the next (a new connection, probe and seek: 0.6 s and more before
+    // its first frame, measured 12-01). A synced player let go is now offered for the rest of the
+    // switch; the placement that starts on the same clip at the same decode size takes it over,
+    // frame and all. One not taken is shut down once the switch is over.
+
+    private static Session? s_offered;
+
+    private static void Offer(Session session)
+    {
+        s_offered?.ShutDown();
+        s_offered = session;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!ReferenceEquals(s_offered, session)) return;
+            s_offered = null;
+            session.ShutDown();
+        }, DispatcherPriority.Background);
+    }
+
+    /// <summary>The offered player when it plays <paramref name="source"/> at the size this
+    /// control would decode it at; null otherwise.</summary>
+    private static Session? TakeOffered(string source, int maxSide, int threads)
+    {
+        var s = s_offered;
+        if (s == null || s.IsDead || !string.Equals(s.Source, source, StringComparison.Ordinal) || s.ThreadCount != threads) return null;
+        var (w, h) = FitBuffer(s.ClipPixels.Width, s.ClipPixels.Height, maxSide);
+        if (w != s.Width || h != s.Height) return null;
+        s_offered = null;
+        return s;
+    }
+
+    /// <summary>Lets the still go (after the frame that replaced it, or with the clip).</summary>
+    private void ReleaseStill()
+    {
+        var still = _still;
+        _still = null;
+        if (still == null) return;
+        if (ReferenceEquals(_current, still)) _current = null;
+        // After the render that stopped drawing it.
+        Dispatcher.UIThread.Post(still.Dispose, DispatcherPriority.Background);
     }
 
     /// <summary>The decoded <paramref name="frame"/> goes on screen: the one UI-thread step of
     /// every frame. Only this control is invalidated (its own bounds repaint, nothing else).</summary>
     private void Present(WriteableBitmap frame)
     {
+        if (_still != null && !ReferenceEquals(frame, _still))
+        {
+            var still = _still;
+            _still = null;
+            Dispatcher.UIThread.Post(still.Dispose, DispatcherPriority.Background);
+        }
         _current = frame;
         _currentDrawn = false;
         HasVideoStream = true;
         HasFrame = true;
         FramesPresented++;
+        if (MusicVideoTrace.IsOn && (FramesPresented == 1 || FramesPresented % 50 == 0))
+        {
+            // What the viewer gets of it: the opacity down the tree (a layer fading in sits at 0).
+            double opacity = 1;
+            for (Visual? v = this; v != null; v = v.GetVisualParent()) opacity *= v.Opacity;
+            MusicVideoTrace.Write($"{TraceName} shown #{FramesPresented} opacity={opacity:0.00} visible={IsEffectivelyVisible}");
+        }
         InvalidateVisual();
     }
 
@@ -558,12 +857,17 @@ public sealed class VideoBackdrop : Control
 
     private sealed class Session
     {
-        private readonly VideoBackdrop _owner;
+        private volatile VideoBackdrop _owner;
         public readonly MediaPlayer Player;
         private readonly int _stride;
         private readonly int _bufferBytes;
-        private readonly IntPtr _buffer;
-        private readonly byte[] _scratch;
+        // VLC writes each picture straight into one of these two pinned arrays (the one not
+        // waiting for the UI), and the UI copies it into a bitmap: one copy per frame. Before
+        // 12-01 VLC wrote into one native buffer that was copied to a managed array on VLC's
+        // thread and again into the bitmap (an 8 MB copy more per 1080p frame).
+        private readonly byte[][] _frames = new byte[2][];
+        private readonly IntPtr[] _frameAddress = new IntPtr[2];
+        private int _waitingFrame = -1; // the array the UI has yet to copy, or -1
         // Frames rotate through these. A bitmap that is on screen is never written again
         // while the compositor can still draw it: the render thread repaints parts of the
         // page on its own (the animating lyrics), and a frame written in place showed up
@@ -574,9 +878,44 @@ public sealed class VideoBackdrop : Control
         private volatile bool _dead;
         private volatile bool _paused;
         private long _lengthMs;
+        public long LengthMs => Interlocked.Read(ref _lengthMs);
+
+        // Where the clip really is (LibVLC's clock is coarse), sampled per shown frame; and
+        // the speed the clip plays at now: the song's, or nudged to take in a small drift.
+        private readonly DecoderClock _clock = new();
+        private int _clockSampling;
+        private long _lastClockSample;
+        private double _appliedRate = 1;
+        private long _seekTarget = long.MinValue;
+
+        /// <summary>The frame this player put on screen last (UI thread), or null.</summary>
+        public WriteableBitmap? LastShown { get; private set; }
+
+        public string? Source => _source;
+        public int ThreadCount { get; init; }
+
+        /// <summary>Another placement takes this player over (UI thread): frames, failures and the
+        /// slow check go to <paramref name="owner"/> from now on.</summary>
+        public void Rebind(VideoBackdrop owner, int generation)
+        {
+            _ownerGeneration = generation;
+            _owner = owner;
+        }
+
+        /// <summary>Called once before Play: the clip opens at <paramref name="ms"/>.</summary>
+        public void StartAt(long ms, bool playing)
+        {
+            var now = Environment.TickCount64;
+            _clock.Reset(ms, now);
+            _clock.SetPlaying(playing, now);
+            Interlocked.Exchange(ref _seekTarget, ms);
+        }
 
         public readonly int Width, Height;
         public string LogName { get; init; } = "Backdrop";
+        public string TraceName { get; init; } = "Backdrop";
+        /// <summary>When the start was queued (Environment.TickCount64), for the trace's first-frame time.</summary>
+        public long StartedAt { get; init; }
         public string ClipSize { get; init; } = "?";
         public PixelSize ClipPixels { get; init; }
         public bool StopWhenSlow { get; init; }
@@ -609,8 +948,11 @@ public sealed class VideoBackdrop : Control
             _playSince = Stopwatch.GetTimestamp();
             _stride = width * 4;
             _bufferBytes = _stride * height;
-            _buffer = Marshal.AllocHGlobal(_bufferBytes);
-            _scratch = new byte[_bufferBytes];
+            for (var i = 0; i < _frames.Length; i++)
+            {
+                _frames[i] = GC.AllocateUninitializedArray<byte>(_bufferBytes, pinned: true);
+                _frameAddress[i] = Marshal.UnsafeAddrOfPinnedArrayElement(_frames[i], 0);
+            }
             for (var i = 0; i < _bitmaps.Length; i++)
                 _bitmaps[i] = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96),
                     PixelFormat.Bgra8888, AlphaFormat.Opaque);
@@ -645,6 +987,8 @@ public sealed class VideoBackdrop : Control
                 else Interlocked.Exchange(ref _playSince, now);
                 Interlocked.Exchange(ref _slowReset, 1); // the slow check starts over
             }
+            if (MusicVideoTrace.IsOn && wasPaused != paused) MusicVideoTrace.Write($"{TraceName} paused={paused}");
+            _clock.SetPlaying(!paused, Environment.TickCount64);
             ThreadPool.QueueUserWorkItem(_ => { try { Player.SetPause(paused); } catch { } });
         }
 
@@ -654,6 +998,16 @@ public sealed class VideoBackdrop : Control
             if (_dead || double.IsNaN(rate) || rate <= 0) return;
             var r = (float)Math.Clamp(rate, 0.25, 4.0);
             _rate = r;
+            ApplyRate(r); // the song's speed; a nudge in progress starts over from it
+        }
+
+        /// <summary>Plays the clip at <paramref name="rate"/> (the song's, or a nudge of it).</summary>
+        private void ApplyRate(double rate)
+        {
+            if (Math.Abs(rate - _appliedRate) < 0.004) return;
+            _appliedRate = rate;
+            _clock.SetRate(rate, Environment.TickCount64);
+            var r = (float)rate;
             ThreadPool.QueueUserWorkItem(_ => { try { Player.SetRate(r); } catch { } });
         }
 
@@ -661,11 +1015,10 @@ public sealed class VideoBackdrop : Control
         // A stream (11-25 follow-ups): seeks and failure checks go through the gate, see
         // StreamSyncGate. Null for a local clip, which keeps the plain path below.
         private readonly string? _source;
-        private readonly int _ownerGeneration;
+        private volatile int _ownerGeneration;
         private readonly StreamSyncGate? _gate;
         private readonly Timer? _capTimer;
         private volatile float _rate = 1f;
-        private int _landCheck;
         private int _failed;
 
         /// <summary>
@@ -692,18 +1045,26 @@ public sealed class VideoBackdrop : Control
                 {
                     var length = Player.Length;
                     if (length > 0) _lengthMs = length; // 0 once ended — keep the last known
-                    switch (PlanSync(Player.State == VLCState.Ended, Player.Time, targetMs, _lengthMs, SyncToleranceMs, force))
+                    var video = VideoTime();
+                    var plan = PlanSync(Player.State == VLCState.Ended, video, targetMs, _lengthMs, SyncToleranceMs, force);
+                    if (plan != SyncAction.None) Interlocked.Increment(ref SyncSeeksForTests);
+                    if (plan != SyncAction.None && MusicVideoTrace.IsOn)
+                        MusicVideoTrace.Write($"{TraceName} seek {plan} to={targetMs} video={video} vlc={Player.Time} force={force}");
+                    switch (plan)
                     {
                         case SyncAction.Seek:
                             AllowPausedShow();
-                            Player.Time = targetMs;
+                            SeekTo(targetMs);
                             break;
                         case SyncAction.Restart:
                             AllowPausedShow();
                             Player.Stop();
                             Player.Play();
-                            Player.Time = targetMs;
+                            SeekTo(targetMs);
                             if (_paused) Player.SetPause(true);
+                            break;
+                        default:
+                            Nudge(targetMs - video);
                             break;
                     }
                 }
@@ -727,10 +1088,18 @@ public sealed class VideoBackdrop : Control
                     {
                         var length = Player.Length;
                         if (length > 0) _lengthMs = length;
-                        var (action, to) = gate.Plan(target, jumped, Player.State == VLCState.Ended, Player.Time,
+                        var video = VideoTime();
+                        var (action, to) = gate.Plan(target, jumped, Player.State == VLCState.Ended, video,
                             _lengthMs, !_paused, _rate);
-                        if (action == SyncAction.None) continue;
+                        if (action == SyncAction.None)
+                        {
+                            Nudge(target - video);
+                            continue;
+                        }
                         gate.SeekIssued(to);
+                        Interlocked.Increment(ref SyncSeeksForTests);
+                        if (MusicVideoTrace.IsOn)
+                            MusicVideoTrace.Write($"{TraceName} seek {action} to={to} target={target} video={video} vlc={Player.Time} jumped={jumped} lead={gate.LeadMs}");
                         AllowPausedShow();
                         _capTimer?.Change(StreamSyncGate.SeekCapMs + 50, Timeout.Infinite);
                         if (action == SyncAction.Restart)
@@ -738,7 +1107,7 @@ public sealed class VideoBackdrop : Control
                             Player.Stop();
                             Player.Play();
                         }
-                        Player.Time = to;
+                        SeekTo(to);
                         if (action == SyncAction.Restart && _paused) Player.SetPause(true);
                     }
                 }
@@ -748,24 +1117,69 @@ public sealed class VideoBackdrop : Control
             });
         }
 
-        /// <summary>A frame showed while a seek is in flight: read the clock off VLC's thread
-        /// and let the gate decide whether the seek landed.</summary>
-        private void CheckLanding()
+        /// <summary>Where the clip is now: the sampled clock, or LibVLC's own before the first sample.</summary>
+        private long VideoTime()
         {
-            if (Interlocked.CompareExchange(ref _landCheck, 1, 0) != 0) return;
+            var est = _clock.Estimate(Environment.TickCount64);
+            return est >= 0 ? est : Player.Time;
+        }
+
+        /// <summary>Seeks the decoder (the sync's thread): the clock starts there, at the song's speed.</summary>
+        private void SeekTo(long ms)
+        {
+            Interlocked.Exchange(ref _seekTarget, ms);
+            _clock.Reset(ms, Environment.TickCount64);
+            Player.Time = ms;
+            ApplyRate(_rate);
+        }
+
+        /// <summary>A drift under the seek tolerance (song minus clip): taken in by the speed.</summary>
+        private void Nudge(long driftMs)
+        {
+            if (_paused) return;
+            var rate = DecoderClock.NudgeRate(driftMs, _rate, _appliedRate);
+            if (MusicVideoTrace.IsOn && Math.Abs(rate - _appliedRate) >= 0.004)
+                MusicVideoTrace.Write($"{TraceName} nudge drift={driftMs} rate={rate:0.000}");
+            ApplyRate(rate);
+        }
+
+        /// <summary>A frame showed: read LibVLC's clock off VLC's thread (at most every 30 ms) for
+        /// <see cref="DecoderClock"/>, and let the gate decide whether a seek landed: right after
+        /// a seek LibVLC reports the requested time, so only a reading that moved on counts.</summary>
+        private void SampleClock()
+        {
+            var now = Environment.TickCount64;
+            if (now - Interlocked.Read(ref _lastClockSample) < 30) return;
+            if (Interlocked.CompareExchange(ref _clockSampling, 1, 0) != 0) return;
+            Interlocked.Exchange(ref _lastClockSample, now);
             ThreadPool.QueueUserWorkItem(_ =>
             {
-                try { if (!_dead && _gate!.OnFrame(Player.Time)) KickRemoteSync(); }
+                try
+                {
+                    if (_dead) return;
+                    var time = Player.Time;
+                    _clock.Observe(time, Environment.TickCount64);
+                    if (_gate is not { IsSeeking: true } gate || time == Interlocked.Read(ref _seekTarget)) return;
+                    var waiting = gate.OnFrame(time);
+                    if (MusicVideoTrace.IsOn && !gate.IsSeeking)
+                        MusicVideoTrace.Write($"{TraceName} landed video={time} lead={gate.LeadMs}");
+                    if (waiting) KickRemoteSync();
+                }
                 catch { }
-                finally { Interlocked.Exchange(ref _landCheck, 0); }
+                finally { Interlocked.Exchange(ref _clockSampling, 0); }
             });
         }
+
+        private int _traceBufferStep = -1;
 
         private void OnPlayerError(object? sender, EventArgs e) => Fail("error");
 
         private void OnPlayerBuffering(object? sender, MediaPlayerBufferingEventArgs e)
         {
-            if (!_dead) _gate?.NoteBuffering(e.Cache);
+            if (_dead) return;
+            _gate?.NoteBuffering(e.Cache);
+            if (MusicVideoTrace.IsOn && (e.Cache >= 100 || (int)(e.Cache / 25) != Interlocked.Exchange(ref _traceBufferStep, (int)(e.Cache / 25))))
+                MusicVideoTrace.Write($"{TraceName} buffering {e.Cache:0}%");
         }
 
         private void OnPlayerEndReached(object? sender, EventArgs e)
@@ -780,6 +1194,7 @@ public sealed class VideoBackdrop : Control
             if (_dead || _gate == null || Interlocked.Exchange(ref _failed, 1) != 0) return;
             DebugLogger.Warn(DebugLogger.Category.Playback, "Backdrop.StreamFailed",
                 _gate.IsAwaitingFrame ? reason + " (no first frame)" : reason);
+            if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} FAILED {reason} awaitingFrame={_gate.IsAwaitingFrame} lastTarget={_gate.LastTargetMs}");
             Dispatcher.UIThread.Post(() =>
             {
                 if (_dead || _owner._generation != _ownerGeneration) return;
@@ -790,18 +1205,17 @@ public sealed class VideoBackdrop : Control
 
         private IntPtr OnLock(IntPtr opaque, IntPtr planes)
         {
-            Marshal.WriteIntPtr(planes, _buffer);
-            return _buffer;
+            // The array the UI is not copying from; its index is the picture's id in OnDisplay.
+            var index = Volatile.Read(ref _waitingFrame) == 0 ? 1 : 0;
+            Marshal.WriteIntPtr(planes, _frameAddress[index]);
+            return (IntPtr)index;
         }
 
         private void OnDisplay(IntPtr opaque, IntPtr picture)
         {
-            if (_gate != null && !_dead)
-            {
-                _gate.NoteFrame();
-                if (_gate.IsSeeking) CheckLanding();
-            }
             if (_dead) return;
+            _gate?.NoteFrame();
+            SampleClock();
             // Paused, VLC keeps re-displaying the same picture (~12.5 a second, measured): each
             // one was copied twice and repainted the page (and, under the Settings sheet, made
             // its blur retake the whole app). Only the first picture and a seek's land on screen.
@@ -818,9 +1232,9 @@ public sealed class VideoBackdrop : Control
             _lastHanded = now;
             _handedAny = true;
             _framePending = true;
-            // Taken here, on VLC's thread, while the picture is complete: VLC starts writing
-            // the next one into the same buffer as soon as this callback returns.
-            Marshal.Copy(_buffer, _scratch, 0, _bufferBytes);
+            // This picture's array waits for the UI; VLC's next picture goes into the other.
+            var frame = (int)picture is 0 or 1 ? (int)picture : 0;
+            Volatile.Write(ref _waitingFrame, frame);
             Dispatcher.UIThread.Post(() =>
             {
                 try
@@ -833,12 +1247,21 @@ public sealed class VideoBackdrop : Control
                     var bitmap = _bitmaps[_nextBitmap];
                     _nextBitmap = (_nextBitmap + 1) % _bitmaps.Length;
                     using (var fb = bitmap.Lock())
-                        Marshal.Copy(_scratch, 0, fb.Address, _bufferBytes);
+                        Marshal.Copy(_frames[frame], 0, fb.Address, _bufferBytes);
                     _owner.Present(bitmap); // first real frame reveals the clip
+                    LastShown = bitmap;
                     _presented++;
+                    if (MusicVideoTrace.IsOn)
+                        MusicVideoTrace.Write(_presented == 1
+                            ? $"{TraceName} FIRST frame {Environment.TickCount64 - StartedAt} ms after start"
+                            : $"{TraceName} F {_presented}");
                     _uiTicks += Stopwatch.GetTimestamp() - started;
                 }
-                finally { _framePending = false; }
+                finally
+                {
+                    Volatile.Write(ref _waitingFrame, -1);
+                    _framePending = false;
+                }
             }, DispatcherPriority.Render);
         }
 
@@ -864,11 +1287,14 @@ public sealed class VideoBackdrop : Control
                 : $"decode={Width}x{Height} never played";
         }
 
-        public void ShutDown()
+        public bool IsDead => _dead;
+
+        public void ShutDown(WriteableBitmap? keep = null)
         {
             if (_dead) return;
             _dead = true;
             DebugLogger.Info(DebugLogger.Category.Playback, LogName + ".Stop", Stats());
+            if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} stop {Stats()} decoded={Interlocked.Read(ref _decoded)}");
             try { _capTimer?.Dispose(); } catch { }
             ThreadPool.QueueUserWorkItem(_ =>
             {
@@ -883,9 +1309,12 @@ public sealed class VideoBackdrop : Control
                 try { Player.SetVideoCallbacks(null, null, null); } catch { }
 #pragma warning restore CS8625
                 try { Player.Dispose(); } catch { }
-                Marshal.FreeHGlobal(_buffer);
                 Interlocked.Decrement(ref s_liveSessions);
-                Dispatcher.UIThread.Post(() => { foreach (var b in _bitmaps) b.Dispose(); });
+                Dispatcher.UIThread.Post(() =>
+                {
+                    foreach (var b in _bitmaps)
+                        if (!ReferenceEquals(b, keep)) b.Dispose();
+                });
             });
         }
     }

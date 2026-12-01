@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Noctis.Localization;
+using Noctis.Models;
 using Noctis.Services;
 using Noctis.Services.YouTube;
 
@@ -62,8 +63,23 @@ public partial class SettingsViewModel
         return YtDlpParsing.CookieBrowserName(b != null && YtDlpParsing.CookieBrowsers().Contains(b) ? b : YtDlpParsing.DefaultCookieBrowser);
     }
 
-    /// <summary>What yt-dlp gets as <c>--cookies-from-browser</c> now: the picked browser while the setting is on, else null.</summary>
-    public string? MusicVideoCookiesFromBrowser => MusicVideoUseBrowserCookies ? MusicVideoCookieBrowserId : null;
+    /// <summary>What yt-dlp gets as <c>--cookies-from-browser</c> now: the picked browser (with
+    /// its profile folder, when one is given) while the setting is on, else null.</summary>
+    public string? MusicVideoCookiesFromBrowser => MusicVideoUseBrowserCookies
+        ? YtDlpParsing.CookieSpec(MusicVideoCookieBrowserId, MusicVideoCookiesProfile)
+        : null;
+
+    /// <summary>Optional profile folder for the sign-in (12-01: a Chromium browser yt-dlp does not
+    /// list, such as Helium, is read as "chromium" from its own profile folder).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MusicVideoCookiesFromBrowser))]
+    private string _musicVideoCookiesProfile = string.Empty;
+
+    partial void OnMusicVideoCookiesProfileChanged(string value)
+    {
+        if (MusicVideoUseBrowserCookies) OnMusicVideoSignInChanged();
+        else if (_settingsLoaded) _ = SaveAsync();
+    }
 
     /// <summary>The last music video lookup was refused (bot check) or could not read the sign-in; empty otherwise.</summary>
     [ObservableProperty]
@@ -107,6 +123,48 @@ public partial class SettingsViewModel
         _ = SaveAsync();
         _musicVideoStreams?.ClearProblem();
         _player?.RetryMusicVideoStream();
+    }
+
+    /// <summary>Video quality (12-01): the tallest YouTube stream and the size a music video is
+    /// decoded at, one of <see cref="MusicVideoQualities.All"/>. Per computer.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SelectedMusicVideoQualityOption))]
+    private string _musicVideoQuality = MusicVideoQualities.Default;
+
+    /// <summary>The picker's choices: "720p", "1080p", "1440p", "2160p (Max)".</summary>
+    public IReadOnlyList<AnimatedArtworkQualityOption> MusicVideoQualityOptions { get; } = new[]
+    {
+        new AnimatedArtworkQualityOption(MusicVideoQualities.P720, MusicVideoQualities.P720),
+        new AnimatedArtworkQualityOption(MusicVideoQualities.P1080, MusicVideoQualities.P1080),
+        new AnimatedArtworkQualityOption(MusicVideoQualities.P1440, MusicVideoQualities.P1440),
+        new AnimatedArtworkQualityOption(MusicVideoQualities.P2160, Loc.T("Settings.AnimArtQuality2160")),
+    };
+
+    public AnimatedArtworkQualityOption? SelectedMusicVideoQualityOption
+    {
+        get => MusicVideoQualityOptions.FirstOrDefault(o => o.Value == MusicVideoQualities.Normalize(MusicVideoQuality));
+        set
+        {
+            // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
+            if (value is null) return;
+            MusicVideoQuality = value.Value;
+        }
+    }
+
+    partial void OnMusicVideoQualityChanged(string value)
+    {
+        if (!_settingsLoaded) return;
+        ApplyPlayerSettings();
+        _ = SaveAsync();
+    }
+
+    /// <summary>Pause the video while Noctis is in the background (12-01, off by default).</summary>
+    [ObservableProperty] private bool _musicVideoPauseInBackground;
+
+    partial void OnMusicVideoPauseInBackgroundChanged(bool value)
+    {
+        if (!_settingsLoaded) return;
+        ApplyPlayerSettings();
+        _ = SaveAsync();
     }
 
     /// <summary>The "yt-dlp is needed" row under the toggle.</summary>

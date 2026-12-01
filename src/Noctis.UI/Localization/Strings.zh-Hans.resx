@@ -9592,8 +9592,15 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="YtDlp.CookiesFailed" xml:space="preserve"><value>无法使用 {0} 中的 YouTube 登录：{1}</value><comment>yt-dlp could not use the browser sign-in, in a wording Noctis does not know; {0} = browser name, {1} = yt-dlp's own error line</comment></data>
   <data name="MusicVideo.LastLookupFailed" xml:space="preserve"><value>上次查找音乐视频失败：{0}</value><comment>Settings ▸ Lyrics ▸ Music videos note: the last lookup failed for a reason Noctis has no message for; {0} = yt-dlp's own error line</comment></data>
   <data name="Settings.MusicVideoBrowserSignIn" xml:space="preserve"><value>使用我浏览器的 YouTube 登录</value><comment>Settings ▸ Lyrics ▸ Music videos toggle</comment></data>
-  <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>解决 YouTube 的“确认你不是机器人”验证。浏览器的 YouTube Cookie 只用于 YouTube。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>解决 YouTube 的“确认你不是机器人”检查。浏览器的 YouTube Cookie 只用于 YouTube。在 Windows 上 Firefox 最可靠：Chrome、Edge、Brave 等 Chromium 浏览器必须完全关闭，而且 Chrome 的登录信息常常完全无法读取。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>浏览器</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
+  <data name="Settings.MusicVideoQuality" xml:space="preserve"><value>视频画质</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment></data>
+  <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>YouTube 视频串流的最高画质，以及音乐视频绘制的清晰度。画质越高，在大屏幕上越清晰，但会占用更多处理器和内存。</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
+  <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>Noctis 在后台时暂停</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
+  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>其他应用在前台时视频暂停，回来后立即继续播放。窗口最小化或被遮住时始终暂停。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve"><value>配置文件夹</value><comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment></data>
+  <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>可选。对于列表中没有的 Chromium 内核浏览器（例如 Helium），请选择 Chromium 并填写其配置文件夹。</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
+  <data name="YtDlp.CookiesEncrypted" xml:space="preserve"><value>{0} 加密登录信息的方式让 Windows 上的 yt-dlp 无法读取，关闭浏览器也没用。请改选 Firefox。</value><comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment></data>
   <data name="MusicVideo.Title" xml:space="preserve"><value>来自 YouTube 的音乐视频</value><comment>Music Video from YouTube dialog title</comment></data>
   <data name="MusicVideo.PasteLink" xml:space="preserve"><value>粘贴 YouTube 链接</value><comment>Music video dialog: label of the link box</comment></data>
   <data name="MusicVideo.LinkWatermark" xml:space="preserve"><value>youtube.com/watch?v=… 或 youtu.be/…</value><comment>Music video dialog: link box placeholder</comment></data>

@@ -4022,6 +4022,9 @@ public partial class SettingsViewModel : ViewModelBase
             MusicVideoAutoFind = _settings.MusicVideoAutoFind;
             MusicVideoUseBrowserCookies = _settings.MusicVideoUseBrowserCookies;
             MusicVideoCookieBrowserName = CookieBrowserNameFor(_settings.MusicVideoCookiesBrowser);
+            MusicVideoQuality = MusicVideoQualities.Normalize(_settings.MusicVideoQuality);
+            MusicVideoCookiesProfile = _settings.MusicVideoCookiesProfile ?? string.Empty;
+            MusicVideoPauseInBackground = _settings.MusicVideoPauseInBackground;
             LyricsFullScreenFocusEnabled = _settings.LyricsFullScreenFocusEnabled;
             LyricsFullScreenHideIsland = _settings.LyricsFullScreenHideIsland;
             LyricsMinLineOpacity = Math.Clamp(_settings.LyricsMinLineOpacity, 0, 60);
@@ -4682,6 +4685,9 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.MusicVideoAutoFind = MusicVideoAutoFind;
         _settings.MusicVideoUseBrowserCookies = MusicVideoUseBrowserCookies;
         _settings.MusicVideoCookiesBrowser = MusicVideoCookieBrowserId;
+        _settings.MusicVideoQuality = MusicVideoQualities.Normalize(MusicVideoQuality);
+        _settings.MusicVideoCookiesProfile = MusicVideoCookiesProfile.Trim();
+        _settings.MusicVideoPauseInBackground = MusicVideoPauseInBackground;
         _settings.LyricsFullScreenFocusEnabled = LyricsFullScreenFocusEnabled;
         _settings.LyricsFullScreenHideIsland = LyricsFullScreenHideIsland;
         _settings.LyricsMinLineOpacity = LyricsMinLineOpacity;
@@ -5110,6 +5116,8 @@ public partial class SettingsViewModel : ViewModelBase
         _player.MusicVideoAudioEnabled = MusicVideoUseVideoAudio;
         _player.MusicVideoAsBackground = MusicVideoAsBackground;
         _player.MusicVideoAutoFindEnabled = MusicVideoAutoFind;
+        _player.MusicVideoQuality = MusicVideoQualities.Normalize(MusicVideoQuality);
+        _player.MusicVideoPauseInBackground = MusicVideoPauseInBackground;
         _player.LyricsFullScreenFocusEnabled = LyricsFullScreenFocusEnabled;
         _player.LyricsFullScreenHideIsland = LyricsFullScreenHideIsland;
         _player.LyricsMinLineOpacity = LyricsMinLineOpacity;
@@ -9415,6 +9423,9 @@ public partial class SettingsViewModel : ViewModelBase
             MusicVideoAutoFind = defaultSettings.MusicVideoAutoFind;
             MusicVideoUseBrowserCookies = defaultSettings.MusicVideoUseBrowserCookies;
             MusicVideoCookieBrowserName = CookieBrowserNameFor(defaultSettings.MusicVideoCookiesBrowser);
+            MusicVideoQuality = defaultSettings.MusicVideoQuality;
+            MusicVideoCookiesProfile = defaultSettings.MusicVideoCookiesProfile;
+            MusicVideoPauseInBackground = defaultSettings.MusicVideoPauseInBackground;
             LyricsFullScreenFocusEnabled = defaultSettings.LyricsFullScreenFocusEnabled;
             LyricsFullScreenHideIsland = defaultSettings.LyricsFullScreenHideIsland;
             LyricsMinLineOpacity = defaultSettings.LyricsMinLineOpacity;
