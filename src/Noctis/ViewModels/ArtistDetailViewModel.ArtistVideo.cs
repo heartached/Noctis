@@ -29,6 +29,16 @@ public partial class ArtistDetailViewModel
 
     public bool HasArtistVideo => !string.IsNullOrEmpty(ArtistVideoPath);
 
+    /// <summary>Keeps the playing video out of the cache's eviction and Clear (LibVLC does not
+    /// stop a delete of the file it plays).</summary>
+    private IDisposable? _artistVideoHold;
+
+    partial void OnArtistVideoPathChanged(string? value)
+    {
+        _artistVideoHold?.Dispose();
+        _artistVideoHold = string.IsNullOrEmpty(value) ? null : AnimatedArtworkCache.Hold(value);
+    }
+
     /// <summary>The hero's decode cap for the video (VideoBackdrop.MaxDecodeSide), from Settings ›
     /// Artwork › Artist Video Quality: 960 px at Standard, the stream's own size at 1080p and 2160p
     /// (decoded at 960 px they would look no sharper than Standard). Set before

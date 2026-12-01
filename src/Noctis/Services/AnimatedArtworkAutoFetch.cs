@@ -75,9 +75,39 @@ public sealed class AnimatedArtworkCache
     }
 
     /// <summary>
+    /// Cached files on screen right now (the artist page's video), by full path: eviction and
+    /// Clear leave them alone. Being held open is no guard: LibVLC opens a clip so that it can be
+    /// deleted while it plays (11-30 probe, ArtistVideoPerfProbeTests.Eviction_OfThePlayingClip:
+    /// a Trim(0) deleted the playing clip at once), so a full cache or Clear took the video the
+    /// page was showing and its next visit downloaded it again.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> InUse =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Marks <paramref name="path"/> as on screen until the returned handle is disposed.</summary>
+    internal static IDisposable Hold(string path)
+    {
+        var key = Path.GetFullPath(path);
+        InUse.AddOrUpdate(key, 1, (_, n) => n + 1);
+        return new Holder(key);
+    }
+
+    private sealed class Holder(string key) : IDisposable
+    {
+        private int _done;
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _done, 1) != 0) return;
+            if (InUse.AddOrUpdate(key, 0, (_, n) => n - 1) <= 0) InUse.TryRemove(key, out _);
+        }
+    }
+
+    internal static bool IsInUse(string path) => InUse.TryGetValue(Path.GetFullPath(path), out var n) && n > 0;
+
+    /// <summary>
     /// Deletes the least recently used loops until the cache fits in <paramref name="capBytes"/>.
-    /// A loop that is playing right now (held open) is skipped and the next one goes instead.
-    /// Returns how many were deleted.
+    /// A loop that is on screen right now (<see cref="Hold"/>) or held open is skipped and the
+    /// next one goes instead. Returns how many were deleted.
     /// </summary>
     public int Trim(long capBytes)
     {
@@ -91,6 +121,7 @@ public sealed class AnimatedArtworkCache
         foreach (var f in files)
         {
             if (total <= Math.Max(0, capBytes)) break;
+            if (IsInUse(f.FullName)) continue;
             // Length before Delete: a deleted FileInfo re-reads its state and throws.
             var length = f.Length;
             try

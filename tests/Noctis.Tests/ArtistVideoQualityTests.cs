@@ -346,6 +346,28 @@ public class ArtistVideoQualityTests : IDisposable
         Assert.Equal(3840 / 64, new FileInfo(fetcher.CachedPath(Chase)!).Length); // next visit's
     }
 
+    // ── Eviction (11-30: LibVLC lets the playing clip be deleted, so being open was no guard) ──
+
+    [AvaloniaFact]
+    public async Task ThePlayingVideo_IsNotEvicted_ByAFullCacheOrClear_UntilThePageLetsGo()
+    {
+        var (page, _, fetcher) = await OpenAsync(ArtistVideoQualities.Standard);
+        page.StartArtistVideo();
+        await page.ArtistVideoTask;
+        var path = page.ArtistVideoPath!;
+        var other = Path.Combine(fetcher.Cache.Folder, "artist_1.mp4");
+        File.WriteAllBytes(other, new byte[10]);
+
+        Assert.Equal(1, fetcher.Cache.Trim(0)); // the other file goes, the playing one stays
+        Assert.True(File.Exists(path));
+        fetcher.Cache.Clear();
+        Assert.True(File.Exists(path));
+
+        page.StopArtistVideo(); // left the page
+        fetcher.Cache.Clear();
+        Assert.False(File.Exists(path));
+    }
+
     // ── The setting ──
 
     [AvaloniaFact]

@@ -162,6 +162,52 @@ public class ArtistVideoPerfProbeTests
         }
     }
 
+    /// <summary>
+    /// The cache's eviction against a clip the hero is playing (real LibVLC, looping with
+    /// input-repeat): every 500 ms for longer than one loop, a copy of NOCTIS_AV_EVICT_CLIP is
+    /// trimmed out of a cache folder with a cap of 0, as a full cache would. Prints whether the
+    /// file could ever be deleted and whether frames kept coming.
+    /// </summary>
+    [AvaloniaFact]
+    public void Eviction_OfThePlayingClip()
+    {
+        if (Environment.GetEnvironmentVariable("NOCTIS_AV_EVICT_CLIP") is not { Length: > 0 } clip) return;
+        var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "NoctisTests", "evict-" + Guid.NewGuid().ToString("N"));
+        var persistence = new Noctis.Services.PersistenceService(dir);
+        var cache = new Noctis.Services.AnimatedArtworkCache(persistence, null);
+        Directory.CreateDirectory(cache.Folder);
+        var path = cache.ArtistVideoPathFor(42);
+        File.Copy(clip, path);
+        // LibVLC's first start in a process loads its plugins and showed no frame (DecodeCost_PerQuality).
+        var warm = new VideoBackdrop { LogName = "Probe" };
+        var warmWin = new Window { Width = 320, Height = 180, Content = warm };
+        warmWin.Show();
+        warm.Source = clip;
+        Pump(5000);
+        warmWin.Close();
+        Pump(1000);
+        var video = new VideoBackdrop { LogName = "Probe", MaxFps = 30 };
+        var win = new Window { Width = 640, Height = 360, Content = video };
+        win.Show();
+        video.Source = path;
+        for (var i = 0; i < 40 && !video.HasFrame; i++) Pump(250);
+        Assert.True(video.HasFrame, "the clip never showed a frame");
+        var deletedAt = -1.0;
+        var f0 = video.FramesPresented;
+        var sw = Stopwatch.StartNew();
+        while (sw.Elapsed.TotalSeconds < 26)
+        {
+            Pump(500);
+            if (deletedAt < 0 && cache.Trim(0) > 0) deletedAt = sw.Elapsed.TotalSeconds;
+        }
+        var fps = (video.FramesPresented - f0) / sw.Elapsed.TotalSeconds;
+        _out.WriteLine($"evicted while playing: {(deletedAt < 0 ? "never" : $"at {deletedAt:0.0} s")}; file exists {File.Exists(path)}; " +
+                       $"shown {fps:0.0} fps, has frame {video.HasFrame}");
+        win.Close();
+        Pump(500);
+        try { Directory.Delete(dir, true); } catch { }
+    }
+
     private static void EnsureAppStyles()
     {
         var app = Application.Current!;
