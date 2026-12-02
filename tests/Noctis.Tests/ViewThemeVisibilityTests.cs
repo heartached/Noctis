@@ -280,6 +280,9 @@ public class ViewThemeVisibilityTests
             new Case(Settings, "IsVisible=\"{Binding IsActive}\"/>", "BorderBrush", 3.0, SettingsCard),
             new Case(Settings, "IsVisible=\"{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).IsCustomAccentSelected}\"/>", "BorderBrush", 3.0, SettingsCard),
             new Case(Settings, "<Border Width=\"64\" Height=\"40\" CornerRadius=\"6\"@9", "BorderBrush", 1.3, themeTile),
+            new Case(Settings, "IsVisible=\"{Binding HasMatches}\"", "Background", 1.1, new[] { "SystemControlBackgroundListLowBrush" }),
+            new Case(Settings, "MaxHeight=\"190\" Margin=\"0,12,0,0\"", "Background", 1.1, SettingsCard),
+            new Case(Settings, "Padding=\"10,8\" Margin=\"0,8,0,0\"", "Background", 1.1, SettingsCard),
         });
 
         // The pill's own label, tick and spinner take the pill's foreground (accent label, or

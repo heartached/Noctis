@@ -2050,7 +2050,7 @@
                                                            VerticalAlignment="Center"/>
                                                 <!-- Search hit count while a query is active -->
                                                 <Border Grid.Column="2" CornerRadius="999" Padding="6,1" Margin="6,0,0,0"
-                                                        Background="#22FFFFFF" VerticalAlignment="Center"
+                                                        Background="{DynamicResource ChipHoverBackground}" VerticalAlignment="Center"
                                                         IsVisible="{Binding HasMatches}">
                                                     <TextBlock Text="{Binding MatchCount}" FontSize="10.5" FontWeight="SemiBold"/>
                                                 </Border>
@@ -7737,7 +7737,7 @@
                             </Button>
                         </StackPanel>
                     </Grid>
-                    <Border Background="#12FFFFFF" CornerRadius="14" Padding="14,10" MaxHeight="190" Margin="0,12,0,0">
+                    <Border Background="{DynamicResource MenuV2HoverBrush}" CornerRadius="14" Padding="14,10" MaxHeight="190" Margin="0,12,0,0">
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled">
                             <SelectableTextBlock Text="{Binding DevLogText}"
@@ -8598,7 +8598,7 @@
                                      Hide; the row above never re-flows. -->
                                 <controls:CollapsibleContent IsOpen="{Binding LocalApiTokenRevealed}"
                                                              Lift="10" Motion="Glide">
-                                    <Border Background="#14FFFFFF" CornerRadius="6"
+                                    <Border Background="{DynamicResource MenuV2HoverBrush}" CornerRadius="6"
                                             Padding="10,8" Margin="0,8,0,0">
                                         <SelectableTextBlock Text="{Binding LocalApiToken}" FontSize="12"
                                                              FontFamily="Consolas,Menlo,monospace"
