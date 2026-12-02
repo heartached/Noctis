@@ -454,7 +454,8 @@
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
         </Style>
         <Style Selector="StackPanel#AboutTabPanel Button.update-pill.up-to-date, StackPanel#AboutTabPanel Button.update-pill.checking">
-            <Setter Property="Background" Value="#26FFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
         </Style>
         <!-- No brush/scale transitions on this pill: its state flips twice per click
              (Update -> Checking -> Up to date) and each cross-fade read as a flicker. -->
@@ -2696,7 +2697,7 @@
                                 ToolTip.Tip="{loc:T Settings.CreateCustomThemeTip}">
                             <StackPanel Spacing="8" HorizontalAlignment="Center">
                                 <Border Width="64" Height="40" CornerRadius="6"
-                                        BorderBrush="#55FFFFFF" BorderThickness="1">
+                                        BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" BorderThickness="1">
                                     <TextBlock Text="+" FontSize="22" Opacity="0.7"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
@@ -2789,7 +2790,7 @@
                                                      dark border or anti-alias seam shows between the
                                                      colour and the white outline. -->
                                                 <Border Width="40" Height="40" CornerRadius="20"
-                                                        BorderBrush="White" BorderThickness="2"
+                                                        BorderBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" BorderThickness="2"
                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
                                                         IsVisible="{Binding IsActive}"/>
                                             </Panel>
@@ -2838,7 +2839,7 @@
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                             <Border Width="40" Height="40" CornerRadius="20"
-                                                    BorderBrush="White" BorderThickness="2"
+                                                    BorderBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" BorderThickness="2"
                                                     HorizontalAlignment="Center" VerticalAlignment="Center"
                                                     IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).IsCustomAccentSelected}"/>
                                         </Panel>
@@ -9871,19 +9872,19 @@
                                             </MultiBinding>
                                         </Panel.IsVisible>
                                         <Ellipse Classes="loading-spinner"
-                                                 Stroke="White"
+                                                 Stroke="{Binding $parent[Button].Foreground}"
                                                  IsVisible="{Binding IsCheckingForUpdate}"/>
-                                        <TextBlock Text="&#x2713;" FontSize="12" Foreground="White"
+                                        <TextBlock Text="&#x2713;" FontSize="12"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                                    IsVisible="{Binding IsUpToDate}"/>
                                     </Panel>
                                     <!-- "Checking..." in its own block so each label change eases in. -->
                                     <Panel VerticalAlignment="Center">
                                         <TextBlock Classes="update-fade" Text="{Binding CheckForUpdatesButtonText}"
-                                                   FontSize="12" Foreground="White"
+                                                   FontSize="12"
                                                    IsVisible="{Binding !IsCheckingForUpdate}"/>
                                         <TextBlock Classes="update-fade" Text="{Binding CheckForUpdatesButtonText}"
-                                                   FontSize="12" Foreground="White"
+                                                   FontSize="12"
                                                    IsVisible="{Binding IsCheckingForUpdate}"/>
                                     </Panel>
                                 </StackPanel>
@@ -9898,15 +9899,15 @@
                                 <Panel>
                                     <controls:SmoothProgressBar Value="{Binding DownloadFraction}"
                                                                 IsIndeterminate="{Binding IsDownloadStarting}"
-                                                                TrackBrush="#26FFFFFF"
+                                                                TrackBrush="{DynamicResource PillFieldBackgroundPointerOver}"
                                                                 FillBrush="{DynamicResource AccentColorBrush}"/>
                                     <Grid ColumnDefinitions="*,Auto" Margin="14,0" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding DownloadPillText}"
-                                                   FontSize="12" Foreground="White" VerticalAlignment="Center"/>
+                                                   FontSize="12" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="1" Text="{Binding DownloadPercentText}"
-                                                   FontSize="12" FontWeight="SemiBold" Foreground="White"
+                                                   FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
                                                    VerticalAlignment="Center"/>
-                                        <Ellipse Grid.Column="1" Classes="loading-spinner update-fade" Stroke="White"
+                                        <Ellipse Grid.Column="1" Classes="loading-spinner update-fade" Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
                                                  VerticalAlignment="Center"
                                                  IsVisible="{Binding IsDownloadVerifying}"/>
                                     </Grid>

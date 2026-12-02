@@ -248,4 +248,43 @@ public class ViewThemeVisibilityTests
                 new[] { "src/Noctis/Views/StatisticsView.axaml|Selector=\"Border.delta.up\"|Background" }),
         });
     }
+
+    /// <summary>The source of one element (from its anchor to <paramref name="end"/>).</summary>
+    private static string Block(string file, string anchor, string end)
+    {
+        var text = File.ReadAllText(Path.Combine(RepoRoot(), file));
+        var at = text.IndexOf(anchor, StringComparison.Ordinal);
+        Assert.True(at >= 0, $"{file}: anchor not found: {anchor}");
+        return text[at..text.IndexOf(end, at, StringComparison.Ordinal)];
+    }
+
+    /// <summary>Settings › About's update pill: its label, tick and spinner were fixed White on
+    /// the accent (black-on-accent accents such as Lemon got white text) and, once checked, on a
+    /// #26FFFFFF wash: "✓ Up to date" white on the white Light page (1.0:1). The download pill's
+    /// track and text were white on white too. The accent swatches' selection ring was white
+    /// (invisible on Light around a light accent) and the "+ Custom" theme tile's outline #55FFFFFF.</summary>
+    [AvaloniaFact]
+    public void SettingsPillsRingsAndTiles_AreVisibleOnEveryTheme()
+    {
+        const string upToDate = "Selector=\"StackPanel#AboutTabPanel Button.update-pill.up-to-date, StackPanel#AboutTabPanel Button.update-pill.checking\"";
+        string[] themeTile = { "SystemControlBackgroundListLowBrush", "SystemControlBackgroundListLowBrush" };
+        AssertReadable(new[]
+        {
+            new Case(Settings, upToDate, "Background", 1.1, SettingsCard),
+            new Case(Settings, upToDate, "Foreground", 4.5, new[] { Settings + "|" + upToDate + "|Background", "SystemControlBackgroundListLowBrush" }),
+            new Case(Settings, "Value=\"{Binding DownloadFraction}\"", "TrackBrush", 1.1, SettingsCard),
+            new Case(Settings, "Text=\"{Binding DownloadPillText}\"", "Foreground", 4.5,
+                new[] { Settings + "|Value=\"{Binding DownloadFraction}\"|TrackBrush", "SystemControlBackgroundListLowBrush" }),
+            new Case(Settings, "Text=\"{Binding DownloadPercentText}\"", "Foreground", 4.5,
+                new[] { Settings + "|Value=\"{Binding DownloadFraction}\"|TrackBrush", "SystemControlBackgroundListLowBrush" }),
+            new Case(Settings, "IsVisible=\"{Binding IsActive}\"/>", "BorderBrush", 3.0, SettingsCard),
+            new Case(Settings, "IsVisible=\"{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).IsCustomAccentSelected}\"/>", "BorderBrush", 3.0, SettingsCard),
+            new Case(Settings, "<Border Width=\"64\" Height=\"40\" CornerRadius=\"6\"@9", "BorderBrush", 1.3, themeTile),
+        });
+
+        // The pill's own label, tick and spinner take the pill's foreground (accent label, or
+        // the theme text once checked) instead of a fixed white.
+        var pill = Block(Settings, "Classes=\"pill update-pill\"", "</Button>");
+        Assert.DoesNotContain("\"White\"", pill);
+    }
 }
