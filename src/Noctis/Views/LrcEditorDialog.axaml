@@ -19,7 +19,7 @@
 
     <Window.Styles>
         <Style Selector="Button.lrc-pill">
-            <Setter Property="Background" Value="#22FFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="14,7"/>
@@ -28,10 +28,10 @@
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
         <Style Selector="Button.lrc-pill:pointerover">
-            <Setter Property="Background" Value="#33FFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}"/>
         </Style>
         <Style Selector="Button.lrc-nudge">
-            <Setter Property="Background" Value="#1AFFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="CornerRadius" Value="6"/>
             <Setter Property="Width" Value="26"/>
@@ -43,7 +43,7 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.lrc-nudge:pointerover">
-            <Setter Property="Background" Value="#33FFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}"/>
         </Style>
         <Style Selector="ListBox.lrc-lines ListBoxItem">
             <Setter Property="Padding" Value="8,4"/>

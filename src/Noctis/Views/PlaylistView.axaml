@@ -34,25 +34,25 @@
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
         <Style Selector="Button.featured-artist-tile:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#18FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
         </Style>
         <Style Selector="Button.featured-artist-tile:pressed">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
         <Style Selector="Button.featured-artist-tile:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#24FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
         <Style Selector="Button.neutral-desc-btn:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
         <Style Selector="Button.neutral-desc-btn:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#22FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
         </Style>
         <Style Selector="Button.neutral-desc-btn:pressed">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
         <Style Selector="Button.neutral-desc-btn:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#33FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}" />
         </Style>
         <!-- Glass pill buttons (Shuffle / options) — visible against the theme bg -->
         <Style Selector="Button.glass-pill">
@@ -275,7 +275,7 @@
         <!-- Suggested-song add button: subtle outline that lights up on hover -->
         <Style Selector="Button.suggest-add">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="#3DFFFFFF" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="999" />
         </Style>

@@ -368,4 +368,32 @@ public class ViewThemeVisibilityTests
             new Case("src/Noctis.UI/Assets/Styles.axaml", "Selector=\":is(Window).plain-track-links controls|HighlightTextBlock.accent-link, :is(Window).plain-track-links TextBlock.accent-link\"", "Foreground", 3.0, card),
         });
     }
+
+    /// <summary>Lyrics Studio, the LRC editor, the playlist page and two pop-ups drew their chips,
+    /// selected rows, skeletons and the add buttons' rings as white washes: 1.00:1 on Light.</summary>
+    [AvaloniaFact]
+    public void ChipsRowsAndRings_AreVisibleOnEveryTheme()
+    {
+        const string studio = "src/Noctis/Views/LyricsStudioPanel.axaml";
+        const string lrc = "src/Noctis/Views/LrcEditorDialog.axaml";
+        const string playlist = "src/Noctis/Views/PlaylistView.axaml";
+        string[] studioCard = { studio + "|<Border CornerRadius=\"14\" ClipToBounds=\"True\" Background=|Background" };
+        string[] lrcCard = { "SystemControlBackgroundChromeMediumBrush" };
+        AssertReadable(new[]
+        {
+            new Case(studio, "Selector=\"ListBox.queue ListBoxItem:selected /template/ ContentPresenter,", "Background", 1.1, studioCard),
+            new Case(studio, "Selector=\"Border.stage-step.active\"", "Background", 1.1, studioCard),
+            new Case(studio, "Selector=\"Border.review-line.selected\"", "Background", 1.1, studioCard),
+            new Case(studio, "Selector=\"Button.time-pill\"", "Background", 1.1, studioCard),
+            new Case(studio, "Selector=\"Button.word-chip\"", "Background", 1.1, studioCard),
+            new Case(studio, "Selector=\"Button.word-toggle\"", "Background", 1.1, studioCard),
+            new Case(studio, "Selector=\"Border.stage-step Ellipse.stage-dot\"", "Fill", 2.0, studioCard),
+            new Case(lrc, "Selector=\"Button.lrc-pill\"", "Background", 1.1, lrcCard),
+            new Case(lrc, "Selector=\"Button.lrc-nudge\"", "Background", 1.1, lrcCard),
+            new Case(playlist, "Selector=\"Button.suggest-add\"", "BorderBrush", 1.3, Array.Empty<string>()),
+            new Case(playlist, "Selector=\"Button.neutral-desc-btn:pointerover /template/ ContentPresenter\"", "Background", 1.1, Array.Empty<string>()),
+            new Case("src/Noctis/Views/PlaylistImportDialog.axaml", "Selector=\"Border.pi-skel\"", "Background", 1.1, DialogCard),
+            new Case("src/Noctis/Views/LyricsBackgroundPickerDialog.axaml", "Selector=\"Border.lbg-art\"", "Background", 1.1, DialogCard),
+        });
+    }
 }
