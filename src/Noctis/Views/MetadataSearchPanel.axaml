@@ -90,7 +90,7 @@
             <Setter Property="Background" Value="#33F2A33A" />
         </Style>
         <Style Selector="Border.ms-conf.weak TextBlock">
-            <Setter Property="Foreground" Value="#F2C27A" />
+            <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
         </Style>
 
         <!-- Comparison rows: changed values carry the accent, the rest sit back. -->
@@ -403,7 +403,7 @@
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,0,0,0"
                         IsVisible="{Binding ShowProviderProblem}">
                 <Ellipse Classes="ms-dot problem" />
-                <TextBlock Text="{Binding ProviderProblemText}" FontSize="11.5" Foreground="#F2C27A"
+                <TextBlock Text="{Binding ProviderProblemText}" FontSize="11.5" Foreground="{DynamicResource WarningTextBrush}"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <!-- Results show as each source answers; a slower one says it is still at it. -->

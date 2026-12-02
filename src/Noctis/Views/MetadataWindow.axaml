@@ -427,7 +427,7 @@
                     <!-- Save failures used to be swallowed: the dialog closed, the UI showed
                          the new tags, and the next rescan reverted them. Surface it instead. -->
                     <TextBlock Text="{Binding SaveErrorMessage}"
-                               Foreground="#E74856"
+                               Foreground="{DynamicResource ErrorTextBrush}"
                                FontSize="12"
                                MaxWidth="520"
                                TextWrapping="Wrap"
@@ -1872,7 +1872,7 @@
                                                 <TextBlock Grid.Column="1" Text="→" FontSize="11" Opacity="0.5" Margin="0,0,8,0" />
                                                 <TextBlock Grid.Column="2" Text="{Binding NewName}" FontSize="11" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Grid.Column="3" Text="{loc:T Metadata.Conflict}" FontSize="10"
-                                                           Foreground="#E74856" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource ErrorTextBrush}" FontWeight="SemiBold"
                                                            Margin="8,0,0,0"
                                                            IsVisible="{Binding Conflict}" />
                                             </Grid>

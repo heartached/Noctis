@@ -1,0 +1,251 @@
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Noctis.Models;
+using Xunit;
+
+namespace Noctis.Tests;
+
+/// <summary>
+/// 12-01c themes batch: colours that views and controls draw themselves (literals in their
+/// XAML, or the theme key they name) must stay readable on every theme, not only on the Gray
+/// theme they were tuned on. Each case reads the colour straight from the view's source (a
+/// style setter or an element attribute), resolves it the way the running app does under
+/// each built-in theme plus a light and a dark custom theme (a DynamicResource through the
+/// real App.SetTheme; a literal as is), lays it over the surface the element sits on and
+/// checks the contrast: text against 4.5:1 (3:1 for secondary / large text), a fill or a
+/// cue against 1.1:1 (visibly there at all; a white wash on the white Light page is 1.0).
+/// </summary>
+public class ViewThemeVisibilityTests
+{
+    private static Noctis.App? s_app;
+
+    private static readonly CustomThemeDefinition PaperLight = new()
+    {
+        Id = "paperlight", Name = "Paper Light", BaseMode = "Light",
+        MainBackgroundHex = "#F4EFE6", SidebarBackgroundHex = "#EAE3D6", AccentHex = "#136F8C",
+    };
+
+    private static readonly CustomThemeDefinition GoldDark = new()
+    {
+        Id = "golddark", Name = "Gold Dark", BaseMode = "Dark",
+        MainBackgroundHex = "#1A1410", SidebarBackgroundHex = "#231B15", AccentHex = "#F4D24B",
+    };
+
+    internal static readonly string[] Themes =
+    {
+        Noctis.App.ThemeGray, Noctis.App.ThemeDark, Noctis.App.ThemeMidnight, Noctis.App.ThemeLight,
+        Noctis.App.ThemeInk, Noctis.App.ThemeSmoke, "Custom:" + PaperLight.Id, "Custom:" + GoldDark.Id,
+    };
+
+    private static Noctis.App RealApp()
+    {
+        if (s_app == null)
+        {
+            var app = new Noctis.App();
+            app.Initialize();
+            app.CustomThemeResolver = id => id == PaperLight.Id ? PaperLight : id == GoldDark.Id ? GoldDark : null;
+            s_app = app;
+        }
+        return s_app;
+    }
+
+    /// <summary>The checkout the view sources are read from; NOCTIS_VIEWS_SRC_ROOT points the
+    /// cases at another tree (an export of an older commit, to show what they caught).</summary>
+    private static string RepoRoot([CallerFilePath] string here = "") =>
+        Environment.GetEnvironmentVariable("NOCTIS_VIEWS_SRC_ROOT") is { Length: > 0 } root
+            ? root
+            : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));
+
+    /// <summary>
+    /// The raw value a view's source gives <paramref name="property"/>: for an anchor
+    /// <c>Selector="…"</c> the Setter of that style; otherwise the attribute on the element
+    /// whose opening tag holds the anchor text (the anchor must occur once in the file, or
+    /// end in "@n" to take its n-th occurrence).
+    /// </summary>
+    internal static string ReadValue(string file, string anchor, string property)
+    {
+        var text = File.ReadAllText(Path.Combine(RepoRoot(), file));
+        var nth = 1;
+        var suffix = Regex.Match(anchor, @"@(\d)$");
+        if (suffix.Success)
+        {
+            nth = int.Parse(suffix.Groups[1].Value);
+            anchor = anchor[..^2];
+        }
+        var at = -1;
+        for (var i = 0; i < nth; i++)
+        {
+            at = text.IndexOf(anchor, at + 1, StringComparison.Ordinal);
+            Assert.True(at >= 0, $"{file}: anchor not found: {anchor} ({i + 1})");
+        }
+        if (!suffix.Success)
+            Assert.True(text.IndexOf(anchor, at + 1, StringComparison.Ordinal) < 0, $"{file}: anchor not unique: {anchor}");
+        if (anchor.StartsWith("Selector=", StringComparison.Ordinal))
+        {
+            var end = text.IndexOf("</Style>", at, StringComparison.Ordinal);
+            var body = text[at..end];
+            var m = Regex.Match(body, $"<Setter Property=\"{Regex.Escape(property)}\" Value=\"([^\"]*)\"");
+            Assert.True(m.Success, $"{file}: no {property} setter in {anchor}");
+            return m.Groups[1].Value;
+        }
+        var open = text.LastIndexOf('<', at);
+        var close = text.IndexOf('>', at);
+        var tag = text[open..close];
+        var a = Regex.Match(tag, $"\\s{Regex.Escape(property)}=\"([^\"]*)\"");
+        Assert.True(a.Success, $"{file}: no {property} on the element of {anchor}");
+        return a.Groups[1].Value;
+    }
+
+    private static Color Resolve(Noctis.App app, string value)
+    {
+        var res = Regex.Match(value, @"^\{DynamicResource (\w+)\}$");
+        if (res.Success)
+        {
+            Assert.True(app.TryGetResource(res.Groups[1].Value, app.ActualThemeVariant, out var v),
+                $"resource {res.Groups[1].Value} missing on {app.ActualThemeVariant}");
+            return v switch
+            {
+                ISolidColorBrush b => WithAlpha(b.Color, b.Opacity),
+                Color c => c,
+                _ => throw new InvalidOperationException($"{value} is {v?.GetType().Name}"),
+            };
+        }
+        Assert.DoesNotContain("{", value);
+        return Color.Parse(value);
+    }
+
+    private static Color WithAlpha(Color c, double opacity) =>
+        Color.FromArgb((byte)Math.Round(c.A * opacity), c.R, c.G, c.B);
+
+    internal static Color Over(Color top, Color bottom)
+    {
+        var a = top.A / 255.0;
+        byte Mix(byte t, byte b) => (byte)Math.Round(t * a + b * (1 - a));
+        return Color.FromRgb(Mix(top.R, bottom.R), Mix(top.G, bottom.G), Mix(top.B, bottom.B));
+    }
+
+    internal static double Contrast(Color x, Color y)
+    {
+        static double Lin(byte v)
+        {
+            var s = v / 255.0;
+            return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+        }
+        static double L(Color c) => 0.2126 * Lin(c.R) + 0.7152 * Lin(c.G) + 0.0722 * Lin(c.B);
+        var (hi, lo) = (Math.Max(L(x), L(y)), Math.Min(L(x), L(y)));
+        return (hi + 0.05) / (lo + 0.05);
+    }
+
+    /// <summary>One coloured element: where its colour comes from, what it sits on, the bar.</summary>
+    /// <param name="Surface">What lies under it, top first: theme keys, literals, or
+    /// "file|anchor|property" for another element's source value. The page (AppMainBackground
+    /// over black) is always added last.</param>
+    /// <param name="Opacity">The element's (or its parent's) Opacity, applied to the colour.</param>
+    public sealed record Case(string File, string Anchor, string Property, double Min, string[] Surface, double Opacity = 1)
+    {
+        public override string ToString() => $"{Path.GetFileName(File)} [{Anchor}] {Property}";
+    }
+
+    private static Color SurfaceColor(Noctis.App app, IEnumerable<string> layers)
+    {
+        var stack = layers.Concat(new[] { "{DynamicResource AppMainBackground}", "#000000" }).ToList();
+        var color = Resolve(app, stack[^1]);
+        for (var i = stack.Count - 2; i >= 0; i--)
+        {
+            var layer = stack[i];
+            var parts = layer.Split('|');
+            var value = parts.Length == 3 ? ReadValue(parts[0], parts[1], parts[2])
+                : layer.StartsWith('#') || layer.StartsWith('{') ? layer
+                : "{DynamicResource " + layer + "}";
+            color = Over(Resolve(app, value), color);
+        }
+        return color;
+    }
+
+    /// <summary>Every theme on which a case falls under its bar, with both colours and the ratio.</summary>
+    internal static List<string> Failures(IEnumerable<Case> cases)
+    {
+        var app = RealApp();
+        var failures = new List<string>();
+        var list = cases.ToList();
+        try
+        {
+            foreach (var theme in Themes)
+            {
+                app.SetAccent("#E74856");
+                app.SetTheme(theme);
+                foreach (var c in list)
+                {
+                    var bg = SurfaceColor(app, c.Surface);
+                    var fg = Over(WithAlpha(Resolve(app, ReadValue(c.File, c.Anchor, c.Property)), c.Opacity), bg);
+                    var ratio = Contrast(fg, bg);
+                    if (ratio < c.Min)
+                        failures.Add($"{theme}: {c} = {fg} on {bg}: {ratio:F2} < {c.Min}");
+                }
+            }
+        }
+        finally
+        {
+            app.SetTheme(Noctis.App.ThemeGray);
+        }
+        return failures;
+    }
+
+    private static void AssertReadable(IEnumerable<Case> cases)
+    {
+        var failures = Failures(cases);
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    private const string Settings = "src/Noctis/Views/SettingsView.axaml";
+    private static readonly string[] SettingsCard = { "SystemControlBackgroundListLowBrush" };
+    private static readonly string[] DialogCard = { "SystemControlBackgroundAltHighBrush" };
+
+    /// <summary>Error, warning and gain text: the dark themes' pastel tones were 1.6-2.8:1 on
+    /// Light (#FF6B6B on white 2.8, #F2C27A 1.6), and the brand red used for some errors is
+    /// 2.9:1 on Gray's settings card.</summary>
+    [AvaloniaFact]
+    public void StatusText_IsReadableOnEveryTheme()
+    {
+        AssertReadable(new[]
+        {
+            new Case(Settings, "Text=\"{Binding Listing.Error, FallbackValue={x:Null}}\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{Binding Installed.Error, FallbackValue={x:Null}}\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Selector=\"TextBlock.update-status-text.error\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Selector=\"TextBlock.server-status.error\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{Binding LaunchAtStartupError}\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "x:Name=\"MiniPlayerFrostUnavailableNote\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{Binding EqPresetSaveError}\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{Binding DataFolderStatus}\"@2", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{Binding WarningText}\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{Binding PreservedCrashBanner}\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{loc:T Settings.NoteRemovesAllArtwork}\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{loc:T Settings.AreYouSureAction}\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{Binding ServerUserError}\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{Binding NoctisServerError}\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{loc:T AccountSync.Remove}\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{loc:T PcSync.SignOut}\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "x:Name=\"ComputerLinkErrorText\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "x:Name=\"LastFmErrorText\"", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{Binding ListenBrainzError}\"", "Foreground", 4.5, SettingsCard),
+            new Case("src/Noctis/Views/SendToFolderDialog.axaml", "Selector=\"TextBlock.stf-error\"", "Foreground", 4.5, DialogCard),
+            new Case("src/Noctis/Views/AudioConverterDialog.axaml", "Selector=\"TextBlock.cv-error\"", "Foreground", 4.5, DialogCard),
+            new Case("src/Noctis/Views/BulkLyricsDialog.axaml", "Selector=\"TextBlock.status.failed\"", "Foreground", 4.5, DialogCard),
+            new Case("src/Noctis/Views/BulkDiscogsGenresDialog.axaml", "Selector=\"TextBlock.status.failed\"", "Foreground", 4.5, DialogCard),
+            new Case("src/Noctis/Views/LyricsStudioPanel.axaml", "Text=\"{Binding EditError}\"", "Foreground", 4.5, Array.Empty<string>()),
+            new Case("src/Noctis/Views/MetadataWindow.axaml", "Text=\"{Binding SaveErrorMessage}\"", "Foreground", 4.5, DialogCard),
+            new Case("src/Noctis/Views/MetadataWindow.axaml", "Text=\"{loc:T Metadata.Conflict}\"", "Foreground", 4.5,
+                new[] { "src/Noctis/Views/MetadataWindow.axaml|IsVisible=\"{Binding ApplyRename}\">|Background", "SystemControlBackgroundAltHighBrush" }),
+            new Case("src/Noctis/Controls/ShortcutKeyChip.axaml", "Text=\"{Binding ConflictMessage}\"", "Foreground", 4.5, SettingsCard),
+            new Case("src/Noctis/Controls/ShortcutKeyChip.axaml", "Selector=\"Border.chip.conflict TextBlock\"", "Foreground", 3.0,
+                new[] { "src/Noctis/Controls/ShortcutKeyChip.axaml|Selector=\"Border.chip.conflict\"|Background", "SystemControlBackgroundListLowBrush" }),
+            new Case("src/Noctis/Views/MetadataSearchPanel.axaml", "Text=\"{Binding ProviderProblemText}\"", "Foreground", 4.5, DialogCard),
+            new Case("src/Noctis/Views/MetadataSearchPanel.axaml", "Selector=\"Border.ms-conf.weak TextBlock\"", "Foreground", 4.5,
+                new[] { "src/Noctis/Views/MetadataSearchPanel.axaml|Selector=\"Border.ms-conf.weak\"|Background", "SystemControlBackgroundAltHighBrush" }),
+            new Case("src/Noctis/Views/StatisticsView.axaml", "Selector=\"Border.delta.up > TextBlock\"", "Foreground", 4.5,
+                new[] { "src/Noctis/Views/StatisticsView.axaml|Selector=\"Border.delta.up\"|Background" }),
+        });
+    }
+}

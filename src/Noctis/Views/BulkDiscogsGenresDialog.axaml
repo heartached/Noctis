@@ -20,7 +20,7 @@
             <Setter Property="CornerRadius" Value="14" />
         </Style>
         <Style Selector="TextBlock.status.failed">
-            <Setter Property="Foreground" Value="#FF8A80" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
         </Style>
         <!-- An album tick before Find (nothing proposed yet) is plainly off, not a faint 0.6
              that read as clickable (owner 11-26); the status line says to press Find. -->

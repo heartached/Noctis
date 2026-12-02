@@ -139,7 +139,7 @@
             <Setter Property="Background" Value="#2633C26B" />
         </Style>
         <Style Selector="Border.delta.up > TextBlock">
-            <Setter Property="Foreground" Value="#2FB463" />
+            <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
         </Style>
         <Style Selector="Border.delta.down">
             <Setter Property="Background" Value="#26E74856" />

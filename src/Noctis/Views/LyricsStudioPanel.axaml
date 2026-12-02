@@ -1214,7 +1214,7 @@
                                                      Shown as text until clicked or tabbed into, then a text box in place (11-26: rows build cheaper). -->
                                                 <controls:EditOnDemandText Grid.Column="2" Classes="line-text" Text="{Binding RowText}" VerticalAlignment="Center" TextWrapping="Wrap"
                                                                            EditorTheme="{StaticResource StudioLineEditTheme}" EditorClass="line-edit" EditorCreated="OnLineEditorCreated" />
-                                                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding EditError}" IsVisible="{Binding HasEditError}" FontSize="11" Foreground="#FF6B6B"
+                                                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding EditError}" IsVisible="{Binding HasEditError}" FontSize="11" Foreground="{DynamicResource ErrorTextBrush}"
                                                            TextWrapping="Wrap" Margin="6,4,0,0" />
                                                 <!-- Word strip: one chip per word, click = select + hear it. Folds open and shut like
                                                      the Settings sub-blocks; shut, it is not measured, so its chips are never built. -->

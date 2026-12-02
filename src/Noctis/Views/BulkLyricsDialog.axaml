@@ -20,7 +20,7 @@
             <Setter Property="CornerRadius" Value="14" />
         </Style>
         <Style Selector="TextBlock.status.failed">
-            <Setter Property="Foreground" Value="#FF8A80" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
         </Style>
         <Style Selector="CheckBox.bl-option">
             <Setter Property="FontSize" Value="12.5" />
