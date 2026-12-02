@@ -321,10 +321,9 @@
                     <!-- Sidebar highlight -->
                     <SolidColorBrush x:Key="SidebarSelectedBrush" Color="#545454" />
                     <SolidColorBrush x:Key="SidebarSelectedHoverBrush" Color="#D0D0D0" />
-                    <!-- Mid grey: the rail buttons sit on the light sidebar, the search capsule's
-                         buttons on the dark island fill; the dark theme's white wash vanished on
-                         the first (1.02:1, 12-01). -->
-                    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#33808080" />
+                    <!-- White wash, as on the dark themes: every consumer (rail buttons, sidebar
+                         rows, the search capsule) sits on the dark rail / island fill here too. -->
+                    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#20FFFFFF" />
 
                     <!-- Keys introduced with the Ink / Smoke themes (see the Dark
                          block). The Light theme keeps its current look, so the drawer and toggle

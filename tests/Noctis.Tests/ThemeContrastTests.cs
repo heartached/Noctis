@@ -220,14 +220,15 @@ public class ThemeContrastTests
         Check("island-pill tertiary text", R("IslandForegroundTertiary"), s.IslandPill, 3.0);
         // Lit stars (ratings, favourite artists, starred playlists): on the page and in the sidebar.
         Check("star on page", R("StarGoldBrush"), s.Page, 3.0);
-        Check("star in sidebar", R("StarGoldBrush"), s.Sidebar, 3.0);
+        // The sidebar rail paints IslandBackground (MainWindow's GlassPanel), dark on Light too.
+        Check("star in the sidebar rail", R("StarGoldBrush"), s.IslandPill, 3.0);
 
         // Control cues: a control whose only cue sits under ~1.3:1 is practically invisible.
         Check("text box outline (TextBox.crisp-input) on page", R("InputOutlineBrush"), s.Page, 1.3);
         Check("selected row (TrackListMultiSelectBrush, Genres / Artists lists) on page", R("TrackListMultiSelectBrush"), s.Page, 1.2);
         Check("selected row (TrackListMultiSelectBrush, queue chip) in the queue drawer", R("TrackListMultiSelectBrush"), s.Queue, 1.2);
-        Check("rail button hover (SidebarHoverBrush) on sidebar", R("SidebarHoverBrush"), s.Sidebar, 1.1);
-        Check("search capsule hover (SidebarHoverBrush) on the capsule", R("SidebarHoverBrush"), s.IslandPill, 1.1);
+        // Rail buttons, sidebar rows and the search capsule all sit on IslandBackground.
+        Check("rail / search capsule hover (SidebarHoverBrush) on the rail", R("SidebarHoverBrush"), s.IslandPill, 1.1);
         Check("toggle track off (LottieToggle) on a settings card", R("ToggleTrackOffBrush"), s.SettingsCard, 1.3);
         Check("toggle knob off on its track", R("ToggleKnobOffBrush"), Over(R("ToggleTrackOffBrush"), s.SettingsCard), 3.0);
 
