@@ -111,4 +111,114 @@ public class ThemeContrastTests
 
         Assert.True(failures.Count == 0, $"{theme}:\n  " + string.Join("\n  ", failures));
     }
+
+    // ── All six built-in themes, resolved the way the running app resolves them ──────────
+    // (base ThemeDictionary for the variant + the theme overlay + the accent overlay, through a
+    // real App's SetAccent / SetTheme), each pair on the surface its consumer really draws it on.
+
+    public static IEnumerable<object[]> BuiltInThemes() => new[]
+    {
+        Noctis.App.ThemeGray, Noctis.App.ThemeDark, Noctis.App.ThemeMidnight,
+        Noctis.App.ThemeLight, Noctis.App.ThemeInk, Noctis.App.ThemeSmoke,
+    }.Select(t => new object[] { t });
+
+    /// <summary>The default accent and the presets at both ends of the range (near-white Lemon,
+    /// Arctic, Silver; near-black Navy, Plum, Wine).</summary>
+    private static readonly string[] ExtremeAccents =
+        { "#E74856", "#FFE45C", "#8ED6F8", "#B8BCC4", "#1F2A7A", "#6E2C68", "#8E1B3A" };
+
+    /// <summary>Settings › Glass Opacity's default: the island's fill (IslandBackgroundColor at
+    /// this opacity, PlaybackBarView.axaml) over the page.</summary>
+    private const double DefaultIslandOpacity = 0.4;
+
+    private static Noctis.App? s_app;
+
+    private static Noctis.App RealApp()
+    {
+        if (s_app == null)
+        {
+            var app = new Noctis.App();
+            app.Initialize();
+            s_app = app;
+        }
+        return s_app;
+    }
+
+    /// <summary>A resolved colour with a brush's Opacity folded into its alpha.</summary>
+    private static Color Resolved(Noctis.App app, string key)
+    {
+        Assert.True(app.TryGetResource(key, app.ActualThemeVariant, out var v), $"missing {key}");
+        return v switch
+        {
+            Color c => c,
+            ISolidColorBrush b => Color.FromArgb((byte)Math.Round(b.Color.A * b.Opacity), b.Color.R, b.Color.G, b.Color.B),
+            IGradientBrush g => Average(g.GradientStops.Select(s => s.Color)),
+            _ => throw new Xunit.Sdk.XunitException($"{key} is a {v?.GetType().Name}, not a colour"),
+        };
+    }
+
+    private sealed record Surfaces(Color Page, Color Sidebar, Color Card, Color SettingsCard, Color PillCard,
+        Color MenuHover, Color Queue, Color IslandPill, Color Island);
+
+    private static Surfaces SurfacesOf(Noctis.App app)
+    {
+        Color R(string k) => Resolved(app, k);
+        var window = Over(R("AppWindowBackgroundBrush"), Colors.Black);
+        var page = Over(R("AppMainBackground"), window);
+        var sidebar = Over(R("AppSidebarBackground"), window);
+        var islandColor = R("IslandBackgroundColor");
+        return new Surfaces(
+            page,
+            sidebar,
+            Over(R("HomeCardBackground"), page),
+            // Settings cards / rows (SettingsView Border.setting-card, setting-row).
+            Over(R("SystemControlBackgroundListLowBrush"), page),
+            // Pop-up card (PillDialog.axaml PillDialogHost Background).
+            Over(R("SystemControlBackgroundAltHighBrush"), Colors.Black),
+            // Menus paint AppSidebarBackground (Styles.axaml ContextMenu / MenuFlyoutPresenter).
+            Over(R("MenuV2HoverBrush"), sidebar),
+            Over(R("QueueDrawerBackground"), page),
+            // Notice / drop pills, the search capsule, the volume pop-up.
+            Over(R("IslandBackground"), page),
+            Over(Color.FromArgb((byte)Math.Round(255 * DefaultIslandOpacity), islandColor.R, islandColor.G, islandColor.B), page));
+    }
+
+    /// <summary>Every accent preset on every built-in theme: the text on an accent fill (accent
+    /// buttons, the now-playing row, the toggle knob) and the accent text on the page clear 3:1,
+    /// the floor AccentPalette documents for them.</summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(BuiltInThemes))]
+    public void BuiltInTheme_EveryAccentPreset_KeepsAccentTextAndFillsReadable(string theme)
+    {
+        var app = RealApp();
+        var failures = new List<string>();
+        try
+        {
+            foreach (var preset in Noctis.App.AccentPresets)
+            {
+                app.SetAccent(preset.Hex);
+                app.SetTheme(theme);
+                Color R(string k) => Resolved(app, k);
+                var s = SurfacesOf(app);
+                void Check(string label, Color fg, Color bg, double floor)
+                {
+                    var r = Contrast(fg, bg);
+                    if (r < floor) failures.Add($"{preset.Name} {preset.Hex} {label}: {r:0.00} < {floor}");
+                }
+
+                Check("accent button text", R("AccentForegroundBrush"), Over(R("AccentButtonBackground"), s.Page), 3.0);
+                Check("toggle knob on its accent track", R("AccentForegroundBrush"), Over(R("AccentColorBrush"), s.SettingsCard), 3.0);
+                Check("checked toggle-button label", R("ToggleButtonForegroundChecked"), Over(R("AccentColorBrush"), s.Page), 3.0);
+                Check("now-playing row text", R("NowPlayingRowForegroundBrush"), Over(R("NowPlayingRowBrush"), s.Page), 3.0);
+                Check("accent text on page", R("AccentTextBrush"), s.Page, 3.0);
+                Check("accent text on a pop-up card", R("AccentTextBrush"), s.PillCard, 3.0);
+            }
+        }
+        finally
+        {
+            app.SetAccent(ExtremeAccents[0]);
+        }
+        Assert.True(failures.Count == 0, $"{theme}:\n  " + string.Join("\n  ", failures));
+    }
+
 }

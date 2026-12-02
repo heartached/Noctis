@@ -20,7 +20,12 @@ public static class AccentPalette
         var light1 = Mix(color, Colors.White, 0.15);
         var light2 = Mix(color, Colors.White, 0.30);
         var light3 = Mix(color, Colors.White, 0.45);
-        var accentForeground = GetReadableForeground(color);
+        // Text and glyphs on an accent fill: white while white clears 3:1 on it, else black.
+        // The luminance cut (GetReadableForeground, 0.6) left white on 15 presets under 3:1
+        // (Peach 1.70, Amber 1.73, Lime 1.76, Silver 1.90, Coral 2.73): the same 3:1 the
+        // now-playing row and the phone (MobileTheme.GuardAccent) hold.
+        var whiteReadsOnAccent = ContrastRatio(Colors.White, color) >= MinOnAccentContrast;
+        var accentForeground = whiteReadsOnAccent ? Colors.White : Colors.Black;
         // Row text / EQ bars / icons on the now-playing track box: white on dark themes,
         // black on light ones. Deliberately theme-driven rather than derived from the
         // accent's own luminance — flipping per-accent made the row read as mismatched
@@ -51,9 +56,10 @@ public static class AccentPalette
             : Color.FromArgb(0, 0, 0, 0);
         // Page-bg-aware accent for *text* / icon foregrounds drawn on the main surface.
         // Falls back to a darkened/lightened accent when the accent itself would blend
-        // into the current page background.
+        // into the current page background. On a light theme that is every accent white text
+        // can't sit on (under 3:1 against white): Peach as text on the white page read 1.70:1.
         var accentText = isLightTheme
-            ? (IsLight(color) ? Mix(color, Colors.Black, 0.55) : color)
+            ? (whiteReadsOnAccent ? color : Mix(color, Colors.Black, 0.55))
             : (IsLight(color) ? color : Mix(color, Colors.White, 0.55));
         // Exact accent for text, adjusted only when the raw accent lacks contrast
         // against the current page background. Thresholds approximate a 3:1
@@ -135,6 +141,9 @@ public static class AccentPalette
 
         return rd;
     }
+
+    /// <summary>WCAG's 3:1 for bold labels and glyphs on an accent fill.</summary>
+    public const double MinOnAccentContrast = 3.0;
 
     private static Color Mix(Color a, Color b, double t)
     {
