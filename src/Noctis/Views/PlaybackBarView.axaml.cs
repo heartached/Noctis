@@ -312,7 +312,11 @@ public partial class PlaybackBarView : UserControl
     /// </summary>
     internal void UpdateSurfaceContrast()
     {
-        var backdrop = BackdropColor;
+        // No tint under the island: the theme's own page is. On the Light theme that is white,
+        // and the 40 % #202020 fill over it a light grey under #F0F0F0 text (2.1:1, 12-01); a dark
+        // theme's page keeps its own colours (OverridesFor returns null there).
+        var backdrop = BackdropColor
+            ?? (this.TryFindResource("AppMainBackgroundColor", ActualThemeVariant, out var page) && page is Color pc ? (Color?)pc : null);
         Dictionary<string, IBrush>? island = null, volume = null;
         if (backdrop is { } under)
         {

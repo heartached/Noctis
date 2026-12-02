@@ -32,7 +32,9 @@
     <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#4E80D2" />
     <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#275AAC" />
     <SolidColorBrush x:Key="ToggleSwitchFillOnDragging" Color="#4E80D2" />
-    <SolidColorBrush x:Key="ToggleTrackOffBrush" Color="#B33A3E4B" />
+    <!-- A step lighter than the settings card it sits on, like Gray's and Ink's tracks: #B33A3E4B
+         was the card's own tone (1.00:1, 12-01). -->
+    <SolidColorBrush x:Key="ToggleTrackOffBrush" Color="#B355596A" />
     <SolidColorBrush x:Key="ToggleKnobOffBrush" Color="#F1F2F6" />
 
     <!-- App surfaces -->
@@ -156,7 +158,7 @@
     <SolidColorBrush x:Key="MenuV2SeparatorBrush" Color="#14FFFFFF" />
     <SolidColorBrush x:Key="MenuV2HoverBrush" Color="#14FFFFFF" />
     <SolidColorBrush x:Key="MenuV2IconBrush" Color="#A6FFFFFF" />
-    <SolidColorBrush x:Key="MenuV2SecondaryBrush" Color="#8CFFFFFF" />
+    <SolidColorBrush x:Key="MenuV2SecondaryBrush" Color="#94FFFFFF" />
     <SolidColorBrush x:Key="MenuV2TileBrush" Color="#0DFFFFFF" />
     <SolidColorBrush x:Key="MenuV2TileHoverBrush" Color="#1FFFFFFF" />
     <SolidColorBrush x:Key="MenuV2TilePressedBrush" Color="#29FFFFFF" />
