@@ -76,8 +76,9 @@ public class ThemeKeyCoverageTests
         if (!app.Styles.OfType<StyleInclude>().Any(s => s.Source?.ToString().EndsWith("Styles.axaml") == true))
             app.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Styles.axaml") });
 
-        // The icon dictionaries App.axaml merges next to Icons.axaml (pages, pop-ups, menus).
-        foreach (var name in new[] { "IconsPages", "IconsLine", "IconsMenuExtra" })
+        // The dictionaries App.axaml merges next to Icons.axaml: icons (pages, pop-ups, menus) and
+        // the status text colours (errors, warnings, search matches).
+        foreach (var name in new[] { "IconsPages", "IconsLine", "IconsMenuExtra", "StatusBrushes" })
             if (!app.Resources.MergedDictionaries.OfType<ResourceInclude>().Any(r => r.Source?.ToString().EndsWith(name + ".axaml") == true))
                 app.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Noctis/")) { Source = new Uri($"avares://Noctis.UI/Assets/{name}.axaml") });
 
