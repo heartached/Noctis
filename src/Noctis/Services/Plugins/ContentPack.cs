@@ -540,7 +540,12 @@ public static class PackThemeBuilder
         };
         var dict = ThemeDerivation.Derive(def);
         foreach (var (key, color) in theme.Colors)
+        {
+            // The derivation already took the sidebar colour (SidebarHex) and kept it, darkened
+            // or lightened only where menu and tooltip text would not read on it.
+            if (key == "AppSidebarBackground") continue;
             dict[key] = new SolidColorBrush(color);
+        }
         // The queue drawer's fill is laid on opaque: with Liquid Glass off nothing frosts under
         // it, so a translucent pack colour showed the page through it sharp; with glass on only
         // its RGB tints the frost (at Glass Opacity).

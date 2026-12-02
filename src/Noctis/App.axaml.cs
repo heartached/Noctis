@@ -719,6 +719,9 @@ public partial class App : Application
             // Out first: the window tint reads the theme's own surfaces.
             layer[AccentPart] = null;
             var rd = Helpers.AccentPalette.Build(color, isLight);
+            // A custom / pack theme's page is not the page the palette assumes.
+            if (_activeCustomOverlay != null)
+                Noctis.Services.ThemeDerivation.FitAccentToPage(rd, _activeCustomOverlay, isLight);
             if (TintWindowWithAccent)
                 Noctis.Services.AccentWindowTint.AddTo(rd, ThemeHost, variant, color, isLight);
 
