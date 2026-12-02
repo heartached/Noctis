@@ -221,4 +221,39 @@ public class ThemeContrastTests
         Assert.True(failures.Count == 0, $"{theme}:\n  " + string.Join("\n  ", failures));
     }
 
+    /// <summary>The island's seek / volume fill (IslandSliderFilled, the accent) on the island,
+    /// for the extreme presets on the dark themes: IslandContrast's own 3:1 for that fill (Navy
+    /// on Smoke's island pill was 1.00:1). A light theme's island is checked against its page at
+    /// runtime (IslandContrast).</summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(BuiltInThemes))]
+    public void BuiltInTheme_ExtremeAccents_KeepTheIslandSliderFillVisible(string theme)
+    {
+        var app = RealApp();
+        var failures = new List<string>();
+        try
+        {
+            foreach (var accent in ExtremeAccents)
+            {
+                app.SetAccent(accent);
+                app.SetTheme(theme);
+                if (app.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light) return;
+                var s = SurfacesOf(app);
+                var fill = Resolved(app, "IslandSliderFilled");
+                // Settings' sliders (SettingsView) paint the same fill on a settings card: there the
+                // bar is a control cue's, practically invisible under ~1.3:1.
+                foreach (var (name, surface, floor) in new[] { ("island", s.Island, 3.0), ("island pill", s.IslandPill, 3.0), ("settings card", s.SettingsCard, 1.3) })
+                {
+                    var r = Contrast(fill, surface);
+                    if (r < floor) failures.Add($"{accent} slider fill on {name}: {r:0.00} < {floor}");
+                }
+            }
+        }
+        finally
+        {
+            app.SetAccent(ExtremeAccents[0]);
+        }
+        Assert.True(failures.Count == 0, $"{theme}:\n  " + string.Join("\n  ", failures));
+    }
+
 }

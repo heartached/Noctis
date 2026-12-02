@@ -68,6 +68,10 @@ public static class AccentPalette
         var accentTextExact = isLightTheme
             ? (lum >= 0.28 ? Mix(color, Colors.Black, 0.45) : color)
             : (lum <= 0.15 ? Mix(color, Colors.White, 0.45) : color);
+        // The island's seek / volume fill on a dark theme: the page-safe accent. The raw one
+        // melted into the island (Navy on Smoke's pill 1.00:1, on Gray's island 1.25:1). A
+        // light theme's island is checked against its page at runtime (IslandContrast).
+        var islandAccent = isLightTheme ? color : accentTextExact;
 
         var rd = new ResourceDictionary
         {
@@ -107,7 +111,7 @@ public static class AccentPalette
             ["ToggleSwitchFillOnPointerOver"]      = new SolidColorBrush(light1),
             ["ToggleSwitchFillOnPressed"]          = new SolidColorBrush(dark1),
             ["ToggleSwitchFillOnDragging"]         = new SolidColorBrush(light1),
-            ["IslandIconAccent"]                   = new SolidColorBrush(color),
+            ["IslandIconAccent"]                   = new SolidColorBrush(islandAccent),
 
             // Fluent paints its accent-filled control states (checked ToggleButton,
             // CheckBox tick, RadioButton dot) with a hardcoded white foreground. The
@@ -126,7 +130,7 @@ public static class AccentPalette
             ["RadioButtonCheckGlyphFillPressed"]     = new SolidColorBrush(accentForeground),
             // Slider fill/thumb tracks the accent so every slider (seek, volume,
             // volume-adjust, pre-amp, island) is uniformly accent-coloured.
-            ["IslandSliderFilled"]                 = new SolidColorBrush(color),
+            ["IslandSliderFilled"]                 = new SolidColorBrush(islandAccent),
 
             // Accent-tinted hover/press for menu items so dropdowns match the active accent
             ["MenuFlyoutItemBackgroundPointerOver"]    = new SolidColorBrush(color, 0.22),
