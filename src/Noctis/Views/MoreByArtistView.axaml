@@ -51,7 +51,7 @@
                                         Height="{Binding $parent[UserControl].((vm:MoreByArtistViewModel)DataContext).TileArtworkSize}"
                                         CornerRadius="6"
                                         ClipToBounds="True"
-                                        Background="#1AFFFFFF">
+                                        Background="{DynamicResource ChipBackground}">
                                     <Panel>
                                         <TextBlock Text="{loc:T MoreByArtist.Text}"
                                                    FontSize="40"

@@ -128,7 +128,7 @@
                             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
                                 <!-- Timestamp pill: click plays from just before the line -->
                                 <Button Grid.Column="0"
-                                        Background="#1AFFFFFF"
+                                        Background="{DynamicResource ChipBackground}"
                                         BorderThickness="0"
                                         CornerRadius="6"
                                         Padding="8,2"

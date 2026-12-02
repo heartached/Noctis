@@ -10,7 +10,7 @@
 
         <!-- Header: disc name, artist / count / length, Play All + Refresh -->
         <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="10,2,10,12">
-            <Border Grid.Column="0" Width="120" Height="120" CornerRadius="60" Background="#1AFFFFFF">
+            <Border Grid.Column="0" Width="120" Height="120" CornerRadius="60" Background="{DynamicResource ChipBackground}">
                 <Panel>
                     <Border Width="34" Height="34" CornerRadius="17"
                             Background="{DynamicResource AppMainBackground}"

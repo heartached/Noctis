@@ -287,4 +287,31 @@ public class ViewThemeVisibilityTests
         var pill = Block(Settings, "Classes=\"pill update-pill\"", "</Button>");
         Assert.DoesNotContain("\"White\"", pill);
     }
+
+    /// <summary>Cover wells behind album / song artwork (#1AFFFFFF / #18FFFFFF): an album or
+    /// song without a cover was an invisible square on Light (1.0:1, only the faint note glyph
+    /// showed). ChipBackground is the same #1AFFFFFF on the dark themes and #14000000 on Light.</summary>
+    [AvaloniaFact]
+    public void CoverWells_AreVisibleOnEveryTheme()
+    {
+        var wells = new (string File, string Anchor)[]
+        {
+            ("src/Noctis/Views/LibraryAlbumsView.axaml", "Width=\"{Binding $parent[UserControl].((vm:LibraryAlbumsViewModel)DataContext).TileArtworkSize}\""),
+            ("src/Noctis/Views/AlbumDetailView.axaml", "CornerRadius=\"6\"\n                                            ClipToBounds=\"True\"\n                                            Background=@1"),
+            ("src/Noctis/Views/AlbumDetailView.axaml", "CornerRadius=\"6\"\n                                            ClipToBounds=\"True\"\n                                            Background=@2"),
+            ("src/Noctis/Views/ArtistDetailView.axaml", "CornerRadius=\"6\"\n                            ClipToBounds=\"True\"\n                            Background="),
+            ("src/Noctis/Views/ArtistDetailView.axaml", "<Border CornerRadius=\"8\" ClipToBounds=\"True\" Background="),
+            ("src/Noctis/Views/FavoritesView.axaml", "CornerRadius=\"6\"\n                                                    ClipToBounds=\"True\"\n                                                    Background="),
+            ("src/Noctis/Views/MoreByArtistView.axaml", "CornerRadius=\"6\"\n                                        ClipToBounds=\"True\"\n                                        Background="),
+            ("src/Noctis/Views/LibrarySongsView.axaml", "Margin=\"0,0,10,0\"\n                                    VerticalAlignment=\"Center\"\n                                    Background="),
+            ("src/Noctis/Views/PlaylistView.axaml", "VerticalAlignment=\"Center\"\n                                            Background="),
+            ("src/Noctis/Views/PlaylistView.axaml", "VerticalAlignment=\"Center\"\n                                                Background="),
+            ("src/Noctis/Views/ServerView.axaml", "<Border Width=\"164\" Height=\"164\" CornerRadius=\"6\" ClipToBounds=\"True\""),
+            ("src/Noctis/Views/ServerView.axaml", "<Border Grid.Column=\"0\" Width=\"140\" Height=\"140\" CornerRadius=\"8\" ClipToBounds=\"True\""),
+            ("src/Noctis/Views/ServerView.axaml", "<Border Width=\"126\" Height=\"126\" CornerRadius=\"6\" ClipToBounds=\"True\""),
+            ("src/Noctis/Views/AudioCdView.axaml", "<Border Grid.Column=\"0\" Width=\"120\" Height=\"120\" CornerRadius=\"60\""),
+            ("src/Noctis/Controls/ArtworkChooserCard.axaml", "IsVisible=\"{Binding Poster, Converter={x:Static ObjectConverters.IsNull}}\""),
+        };
+        AssertReadable(wells.Select(w => new Case(w.File, w.Anchor, "Background", 1.1, Array.Empty<string>())));
+    }
 }

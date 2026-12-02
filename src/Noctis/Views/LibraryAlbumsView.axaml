@@ -46,7 +46,7 @@
                             Height="{Binding $parent[UserControl].((vm:LibraryAlbumsViewModel)DataContext).TileArtworkSize}"
                             CornerRadius="6"
                             ClipToBounds="True"
-                            Background="#1AFFFFFF">
+                            Background="{DynamicResource ChipBackground}">
                         <Panel>
                             <!-- Placeholder -->
                             <TextBlock Text="{loc:T LibraryAlbums.Text}"
