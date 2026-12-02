@@ -180,6 +180,25 @@ public class ThemeEditorBaseModeTests
         Assert.Equal(Color.Parse("#203040"), ColorOf(vm.PreviewMenu));
     }
 
+    // A content pack flags its own mode; one that flags Dark on a white page (or the reverse)
+    // got the derived keys for the page but Fluent's other variant: white text on white.
+    [AvaloniaTheory]
+    [InlineData(false, "#FFFFFF", true)]
+    [InlineData(true, "#101010", false)]
+    [InlineData(true, "#FAF1E4", true)]
+    public void PackTheme_TakesItsVariantFromThePage(bool flaggedLight, string main, bool light)
+    {
+        var app = new Noctis.App();
+        app.Initialize();
+        var pack = new Noctis.Services.Plugins.PackTheme("variantpack", "Variant Pack", "t", "t", flaggedLight, "#E74856",
+            new System.Collections.Generic.Dictionary<string, Color> { ["AppMainBackground"] = Color.Parse(main) });
+        app.PackThemeResolver = key => key == pack.Key ? pack : null;
+
+        app.SetTheme(Noctis.App.PackThemePrefix + pack.Key);
+
+        Assert.Equal(light ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark, app.RequestedThemeVariant);
+    }
+
     private static void EnsureAppStyles()
     {
         var app = Application.Current!;

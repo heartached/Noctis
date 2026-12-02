@@ -538,7 +538,12 @@ public partial class App : Application
             if (theme != null)
             {
                 var resources = Noctis.Services.Plugins.PackThemeBuilder.Build(theme);
-                var variant = theme.IsLight ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
+                // The variant is the page's, as for a custom theme (the derivation's sentinel): a
+                // pack that flags Dark on a white page got Fluent's white text on it.
+                var packLight = resources.TryGetValue("__BaseVariant", out var pv) && pv is string packVariant
+                    ? packVariant == "Light"
+                    : theme.IsLight;
+                var variant = packLight ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
                 var rd = new Avalonia.Controls.ResourceDictionary();
                 foreach (var (key, value) in resources)
                 {
