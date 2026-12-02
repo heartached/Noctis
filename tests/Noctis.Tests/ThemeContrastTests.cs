@@ -183,6 +183,65 @@ public class ThemeContrastTests
             Over(Color.FromArgb((byte)Math.Round(255 * DefaultIslandOpacity), islandColor.R, islandColor.G, islandColor.B), page));
     }
 
+    [AvaloniaTheory]
+    [MemberData(nameof(BuiltInThemes))]
+    public void BuiltInTheme_TextAndControlCues_ReadOnTheSurfacesTheyAreDrawnOn(string theme)
+    {
+        var app = RealApp();
+        app.SetAccent(ExtremeAccents[0]);
+        app.SetTheme(theme);
+        Color R(string k) => Resolved(app, k);
+        var s = SurfacesOf(app);
+        var failures = new List<string>();
+        void Check(string label, Color fg, Color bg, double floor)
+        {
+            var r = Contrast(fg, bg);
+            if (r < floor) failures.Add($"{label}: {r:0.00} < {floor}");
+        }
+
+        foreach (var (name, surface) in new[]
+                 {
+                     ("page", s.Page), ("sidebar", s.Sidebar), ("card", s.Card),
+                     ("settings card", s.SettingsCard), ("pop-up card", s.PillCard),
+                 })
+        {
+            Check($"primary text on {name}", R("SystemControlForegroundBaseHighBrush"), surface, 4.5);
+            Check($"secondary text on {name}", R("SystemControlForegroundBaseMediumBrush"), surface, 4.5);
+        }
+        Check("menu item text", R("MenuFlyoutItemForeground"), s.Sidebar, 4.5);
+        Check("menu item text on a hovered row", R("MenuFlyoutItemForeground"), s.MenuHover, 4.5);
+        // Shortcut text (MenuItem PART_InputGestureText) and the menu tiles' labels.
+        Check("menu shortcut text", R("MenuV2SecondaryBrush"), s.Sidebar, 4.5);
+        Check("menu shortcut text on a hovered row", R("MenuV2SecondaryBrush"), s.MenuHover, 4.5);
+        Check("menu icon", R("MenuV2IconBrush"), s.MenuHover, 3.0);
+        Check("queue drawer text", R("QueueDrawerForeground"), s.Queue, 4.5);
+        Check("island-pill text", R("IslandForeground"), s.IslandPill, 4.5);
+        Check("island-pill secondary text", R("IslandForegroundSecondary"), s.IslandPill, 4.5);
+        Check("island-pill tertiary text", R("IslandForegroundTertiary"), s.IslandPill, 3.0);
+        // Lit stars (ratings, favourite artists, starred playlists): on the page and in the sidebar.
+        Check("star on page", R("StarGoldBrush"), s.Page, 3.0);
+        Check("star in sidebar", R("StarGoldBrush"), s.Sidebar, 3.0);
+
+        // Control cues: a control whose only cue sits under ~1.3:1 is practically invisible.
+        Check("text box outline (TextBox.crisp-input) on page", R("InputOutlineBrush"), s.Page, 1.3);
+        Check("selected row (TrackListMultiSelectBrush, Genres / Artists lists) on page", R("TrackListMultiSelectBrush"), s.Page, 1.2);
+        Check("selected row (TrackListMultiSelectBrush, queue chip) in the queue drawer", R("TrackListMultiSelectBrush"), s.Queue, 1.2);
+        Check("rail button hover (SidebarHoverBrush) on sidebar", R("SidebarHoverBrush"), s.Sidebar, 1.1);
+        Check("search capsule hover (SidebarHoverBrush) on the capsule", R("SidebarHoverBrush"), s.IslandPill, 1.1);
+        Check("toggle track off (LottieToggle) on a settings card", R("ToggleTrackOffBrush"), s.SettingsCard, 1.3);
+        Check("toggle knob off on its track", R("ToggleKnobOffBrush"), Over(R("ToggleTrackOffBrush"), s.SettingsCard), 3.0);
+
+        // The island's own fill on a dark theme: its text reads as the theme set it (a light theme's
+        // pill is checked against the page under it at runtime, PlaybackBarView.UpdateSurfaceContrast).
+        if (app.ActualThemeVariant != Avalonia.Styling.ThemeVariant.Light)
+        {
+            Check("island text", R("IslandForeground"), s.Island, 4.5);
+            Check("island secondary text", R("IslandForegroundSecondary"), s.Island, 4.5);
+        }
+
+        Assert.True(failures.Count == 0, $"{theme}:\n  " + string.Join("\n  ", failures));
+    }
+
     /// <summary>Every accent preset on every built-in theme: the text on an accent fill (accent
     /// buttons, the now-playing row, the toggle knob) and the accent text on the page clear 3:1,
     /// the floor AccentPalette documents for them.</summary>

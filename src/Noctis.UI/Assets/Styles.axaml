@@ -206,7 +206,8 @@
                     <SolidColorBrush x:Key="AccentTextBrush" Color="{StaticResource SystemAccentColor}" />
                     <SolidColorBrush x:Key="AccentTextExactBrush" Color="{StaticResource SystemAccentColor}" />
                     <SolidColorBrush x:Key="NowPlayingRowBrush" Color="{StaticResource SystemAccentColor}" />
-                    <SolidColorBrush x:Key="StarGoldBrush" Color="#E0A200" />
+                    <!-- #E0A200 read 2.25:1 on the white page, 1.97:1 in the sidebar (12-01). -->
+                    <SolidColorBrush x:Key="StarGoldBrush" Color="#B38100" />
                     <!-- Light theme: black row text. App.SetAccent overrides with the same rule. -->
                     <SolidColorBrush x:Key="NowPlayingRowForegroundBrush" Color="Black" />
 
@@ -227,7 +228,7 @@
                     <SolidColorBrush x:Key="MenuV2SeparatorBrush" Color="#12000000" />
                     <SolidColorBrush x:Key="MenuV2HoverBrush" Color="#0F000000" />
                     <SolidColorBrush x:Key="MenuV2IconBrush" Color="#99000000" />
-                    <SolidColorBrush x:Key="MenuV2SecondaryBrush" Color="#8C000000" />
+                    <SolidColorBrush x:Key="MenuV2SecondaryBrush" Color="#91000000" />
                     <SolidColorBrush x:Key="MenuV2TileBrush" Color="#0A000000" />
                     <SolidColorBrush x:Key="MenuV2TileHoverBrush" Color="#17000000" />
                     <SolidColorBrush x:Key="MenuV2TilePressedBrush" Color="#21000000" />
@@ -320,11 +321,14 @@
                     <!-- Sidebar highlight -->
                     <SolidColorBrush x:Key="SidebarSelectedBrush" Color="#545454" />
                     <SolidColorBrush x:Key="SidebarSelectedHoverBrush" Color="#D0D0D0" />
-                    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#20FFFFFF" />
+                    <!-- Mid grey: the rail buttons sit on the light sidebar, the search capsule's
+                         buttons on the dark island fill; the dark theme's white wash vanished on
+                         the first (1.02:1, 12-01). -->
+                    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#33808080" />
 
                     <!-- Keys introduced with the Ink / Smoke themes (see the Dark
-                         block). The Light theme keeps its current look, so the drawer, toggle
-                         and multi-select values stay the dark-tuned literals they were. -->
+                         block). The Light theme keeps its current look, so the drawer and toggle
+                         values stay the dark-tuned literals they were. -->
                     <SolidColorBrush x:Key="AppWindowBackgroundBrush" Color="#FFFFFF" />
                     <Color x:Key="IslandBackgroundColor">#202020</Color>
                     <SolidColorBrush x:Key="IslandOutlineBrush" Color="#40FFFFFF" />
@@ -336,8 +340,11 @@
                          showed the page through it sharp (10-17). Glass on tints with the RGB only. -->
                     <SolidColorBrush x:Key="QueueDrawerBackground" Color="#1C1C1C" />
                     <SolidColorBrush x:Key="QueueDrawerForeground" Color="White" />
-                    <SolidColorBrush x:Key="InputOutlineBrush" Color="White" />
-                    <SolidColorBrush x:Key="TrackListMultiSelectBrush" Color="#3FFFFFFF" />
+                    <!-- The text box outline and the selected-row wash follow the white page (the
+                         dark theme's white ones read 1.00:1 on it, 12-01). The wash is a mid grey
+                         because the dark queue drawer above uses it too (Clear Played hover). -->
+                    <SolidColorBrush x:Key="InputOutlineBrush" Color="Black" />
+                    <SolidColorBrush x:Key="TrackListMultiSelectBrush" Color="#4D808080" />
                     <!-- GitHub #209: the one Ctrl-selection look (album tiles, track rows, queue):
                          an accent-tinted plate with an accent outline. App.SetAccent re-derives both. -->
                     <SolidColorBrush x:Key="SelectionFillBrush" Color="{StaticResource SystemAccentColor}" Opacity="0.2" />
