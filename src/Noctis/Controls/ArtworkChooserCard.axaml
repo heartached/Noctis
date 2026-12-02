@@ -26,7 +26,7 @@
                          rounded edge bled grey through the cover's edge pixels. -->
                     <Border CornerRadius="10" ClipToBounds="True">
                         <Panel>
-                            <Border Background="#1AFFFFFF"
+                            <Border Background="{DynamicResource ChipBackground}"
                                     IsVisible="{Binding Poster, Converter={x:Static ObjectConverters.IsNull}}"/>
                             <Image Source="{Binding Poster}"
                                    Stretch="UniformToFill"

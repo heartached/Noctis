@@ -509,7 +509,7 @@
                             Height="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TileArtworkSize}"
                             CornerRadius="6"
                             ClipToBounds="True"
-                            Background="#1AFFFFFF">
+                            Background="{DynamicResource ChipBackground}">
                         <Panel>
                             <TextBlock Text="{loc:T ArtistDetail.Text}"
                                        FontSize="40"
@@ -1281,7 +1281,7 @@
                                     CommandParameter="{Binding LatestRelease}"
                                     AutomationProperties.Name="{Binding LatestRelease.Name, FallbackValue=''}"
                                     ToolTip.Tip="{loc:T ArtistDetail.OpenAlbumTip}">
-                                <Border CornerRadius="8" ClipToBounds="True" Background="#1AFFFFFF">
+                                <Border CornerRadius="8" ClipToBounds="True" Background="{DynamicResource ChipBackground}">
                                     <Panel>
                                         <TextBlock Text="{loc:T ArtistDetail.Text}" FontSize="40" Opacity="0.15"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"

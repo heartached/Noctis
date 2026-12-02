@@ -96,7 +96,7 @@
                                             </ContextMenu>
                                         </Button.ContextMenu>
                                         <StackPanel Spacing="6">
-                                            <Border Width="164" Height="164" CornerRadius="6" ClipToBounds="True" Background="#1AFFFFFF">
+                                            <Border Width="164" Height="164" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource ChipBackground}">
                                                 <Panel>
                                                     <TextBlock Text="{loc:T Server.Text}" FontSize="40" Opacity="0.15"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -150,7 +150,7 @@
                         Padding="12,6" CornerRadius="999" Cursor="Hand"
                         HorizontalAlignment="Left"/>
                 <Grid ColumnDefinitions="Auto,*">
-                    <Border Grid.Column="0" Width="140" Height="140" CornerRadius="8" ClipToBounds="True" Background="#1AFFFFFF">
+                    <Border Grid.Column="0" Width="140" Height="140" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource ChipBackground}">
                         <Panel>
                             <TextBlock Text="{loc:T Server.Text}" FontSize="36" Opacity="0.15"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -258,7 +258,7 @@
                                     Command="{Binding $parent[UserControl].((vm:ServerViewModel)DataContext).OpenServerAlbumCommand}"
                                     CommandParameter="{Binding}">
                                 <StackPanel Spacing="6">
-                                    <Border Width="126" Height="126" CornerRadius="6" ClipToBounds="True" Background="#1AFFFFFF">
+                                    <Border Width="126" Height="126" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource ChipBackground}">
                                         <Panel>
                                             <TextBlock Text="{loc:T Server.Text}" FontSize="32" Opacity="0.15"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"

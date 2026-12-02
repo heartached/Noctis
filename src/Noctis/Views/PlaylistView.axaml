@@ -34,25 +34,25 @@
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
         <Style Selector="Button.featured-artist-tile:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#18FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
         </Style>
         <Style Selector="Button.featured-artist-tile:pressed">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
         <Style Selector="Button.featured-artist-tile:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#24FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
         <Style Selector="Button.neutral-desc-btn:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
         <Style Selector="Button.neutral-desc-btn:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#22FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
         </Style>
         <Style Selector="Button.neutral-desc-btn:pressed">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
         <Style Selector="Button.neutral-desc-btn:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#33FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}" />
         </Style>
         <!-- Glass pill buttons (Shuffle / options) — visible against the theme bg -->
         <Style Selector="Button.glass-pill">
@@ -275,7 +275,7 @@
         <!-- Suggested-song add button: subtle outline that lights up on hover -->
         <Style Selector="Button.suggest-add">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="#3DFFFFFF" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="999" />
         </Style>
@@ -830,7 +830,7 @@
                                             CornerRadius="5"
                                             ClipToBounds="True"
                                             VerticalAlignment="Center"
-                                            Background="#18FFFFFF">
+                                            Background="{DynamicResource ChipBackground}">
                                         <Panel>
                                             <PathIcon Data="{StaticResource SongsIcon}"
                                                       Width="14" Height="14"
@@ -1065,7 +1065,7 @@
                             Margin="6,0,6,0"
                             Padding="6,4"
                             CornerRadius="10"
-                            Background="#E62A2A2A"
+                            Background="{DynamicResource MenuFlyoutPresenterBackground}"
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Top"
                             BoxShadow="0 10 28 0 #80000000"
@@ -1083,7 +1083,7 @@
                                     ClipToBounds="True"
                                     VerticalAlignment="Center"
                                     Margin="0,0,10,0"
-                                    Background="#18FFFFFF">
+                                    Background="{DynamicResource ChipBackground}">
                                 <controls:CachedImage SourcePath="{Binding AlbumArtworkPath}"
                                                       Stretch="UniformToFill" />
                             </Border>
@@ -1091,7 +1091,7 @@
                                 <TextBlock Text="{Binding TitleDisplay}"
                                            FontSize="13"
                                            FontWeight="SemiBold"
-                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                           Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
                                            TextTrimming="CharacterEllipsis"
                                            MaxLines="1" />
                                 <TextBlock Text="{Binding ArtistDisplay}"
@@ -1118,7 +1118,7 @@
                                 </Border>
                                 <TextBlock Text="{Binding DurationFormatted}"
                                            FontSize="12"
-                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                           Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
                                            Opacity="0.6"
                                            VerticalAlignment="Center" />
                             </StackPanel>
@@ -1382,7 +1382,7 @@
                                                 CornerRadius="5"
                                                 ClipToBounds="True"
                                                 VerticalAlignment="Center"
-                                                Background="#18FFFFFF">
+                                                Background="{DynamicResource ChipBackground}">
                                             <Panel>
                                                 <PathIcon Data="{StaticResource SongsIcon}"
                                                           Width="14" Height="14"

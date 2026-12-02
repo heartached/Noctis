@@ -97,7 +97,7 @@
         <!-- Loading skeleton, as Find online's: a slow breath, keyed on [IsVisible=True] so a
              hidden skeleton's INFINITE clock doesn't keep ticking. -->
         <Style Selector="Border.pi-skel">
-            <Setter Property="Background" Value="#17FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2BorderBrush}" />
         </Style>
         <Style Selector="StackPanel.pi-skeleton[IsVisible=True]">
             <Style.Animations>

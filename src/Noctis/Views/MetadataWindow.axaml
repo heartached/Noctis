@@ -134,11 +134,11 @@
         </Style>
 
         <Style Selector="TabItem:pointerover /template/ Border#SidebarRow">
-            <Setter Property="Background" Value="#14FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2HoverBrush}" />
         </Style>
 
         <Style Selector="TabItem:selected /template/ Border#SidebarRow">
-            <Setter Property="Background" Value="#1FFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
         </Style>
 
         <Style Selector="TabItem:selected /template/ Border#SelectionIndicator">
@@ -151,7 +151,7 @@
 
         <!-- Per-line nudge / clear buttons in the Synced Lyrics inline editor -->
         <Style Selector="Button.synced-nudge">
-            <Setter Property="Background" Value="#1AFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Width" Value="21" />
@@ -164,7 +164,7 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.synced-nudge:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#33FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}" />
         </Style>
         <Style Selector="Button.synced-nudge:disabled">
             <Setter Property="Opacity" Value="0.35" />
@@ -180,10 +180,10 @@
             <Setter Property="Margin" Value="0,1" />
         </Style>
         <Style Selector="Border.synced-row:pointerover">
-            <Setter Property="Background" Value="#14FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2HoverBrush}" />
         </Style>
         <Style Selector="Border.synced-row:focus-within">
-            <Setter Property="Background" Value="#1FFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
         </Style>
 
         <Style Selector="Border.synced-accent">
@@ -427,7 +427,7 @@
                     <!-- Save failures used to be swallowed: the dialog closed, the UI showed
                          the new tags, and the next rescan reverted them. Surface it instead. -->
                     <TextBlock Text="{Binding SaveErrorMessage}"
-                               Foreground="#E74856"
+                               Foreground="{DynamicResource ErrorTextBrush}"
                                FontSize="12"
                                MaxWidth="520"
                                TextWrapping="Wrap"
@@ -956,7 +956,7 @@
                                    FontWeight="Bold"
                                    VerticalAlignment="Center" />
                         <Border Grid.Column="1"
-                                Background="#12FFFFFF"
+                                Background="{DynamicResource MenuV2HoverBrush}"
                                 CornerRadius="999"
                                 Padding="10,3"
                                 Margin="10,0,0,0"
@@ -1315,7 +1315,7 @@
                                    VerticalAlignment="Center"
                                    Margin="2,0,0,0" />
                         <Border Grid.Column="1"
-                                Background="#12FFFFFF"
+                                Background="{DynamicResource MenuV2HoverBrush}"
                                 CornerRadius="999"
                                 Padding="10,3"
                                 Margin="10,0,0,0"
@@ -1327,7 +1327,7 @@
                                        Opacity="0.75" />
                         </Border>
                         <Border Grid.Column="2"
-                                Background="#12FFFFFF"
+                                Background="{DynamicResource MenuV2HoverBrush}"
                                 CornerRadius="999"
                                 Padding="10,3"
                                 Margin="8,0,0,0"
@@ -1464,7 +1464,7 @@
                                             <DataTemplate x:DataType="vm:SyncedLyricEditorLine">
                                                 <Grid ColumnDefinitions="Auto,*" Margin="0,2">
                                                     <Border Grid.Column="0"
-                                                            Background="#14FFFFFF"
+                                                            Background="{DynamicResource MenuV2HoverBrush}"
                                                             CornerRadius="6"
                                                             MinWidth="78"
                                                             Padding="8,3"
@@ -1524,7 +1524,7 @@
                                    VerticalAlignment="Center"
                                    Margin="2,0,0,0" />
                         <Border Grid.Column="1"
-                                Background="#12FFFFFF"
+                                Background="{DynamicResource MenuV2HoverBrush}"
                                 CornerRadius="999"
                                 Padding="10,3"
                                 Margin="10,0,0,0"
@@ -1536,7 +1536,7 @@
                                        Opacity="0.75" />
                         </Border>
                         <Border Grid.Column="2"
-                                Background="#12FFFFFF"
+                                Background="{DynamicResource MenuV2HoverBrush}"
                                 CornerRadius="999"
                                 Padding="10,3"
                                 Margin="8,0,0,0"
@@ -1860,7 +1860,7 @@
                                  AutomationProperties.Name="{loc:T Metadata.RenameFilesByPattern}"
                                  Text="{Binding RenamePattern}"
                                  IsEnabled="{Binding ApplyRename}" />
-                        <Border Background="#10FFFFFF" CornerRadius="8" Padding="10"
+                        <Border Background="{DynamicResource MenuV2HoverBrush}" CornerRadius="8" Padding="10"
                                 IsVisible="{Binding ApplyRename}">
                             <StackPanel Spacing="2">
                                 <TextBlock Text="{loc:T Metadata.PreviewFirst8Tracks}" FontSize="11" Opacity="0.6" Margin="0,0,0,4" />
@@ -1872,7 +1872,7 @@
                                                 <TextBlock Grid.Column="1" Text="→" FontSize="11" Opacity="0.5" Margin="0,0,8,0" />
                                                 <TextBlock Grid.Column="2" Text="{Binding NewName}" FontSize="11" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Grid.Column="3" Text="{loc:T Metadata.Conflict}" FontSize="10"
-                                                           Foreground="#E74856" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource ErrorTextBrush}" FontWeight="SemiBold"
                                                            Margin="8,0,0,0"
                                                            IsVisible="{Binding Conflict}" />
                                             </Grid>

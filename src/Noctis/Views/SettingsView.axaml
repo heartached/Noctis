@@ -217,7 +217,7 @@
                             <TextBlock x:Name="PluginPageDescription" Text="{Binding Description}" FontSize="13" Opacity="0.78"
                                        TextWrapping="Wrap" LineHeight="19" MaxWidth="560" HorizontalAlignment="Left" Margin="0,6,0,0"
                                        IsVisible="{Binding HasDescription}"/>
-                            <TextBlock Text="{Binding Listing.Error, FallbackValue={x:Null}}" FontSize="12" Foreground="#FF6B6B" TextWrapping="Wrap"
+                            <TextBlock Text="{Binding Listing.Error, FallbackValue={x:Null}}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"
                                        Margin="0,6,0,0" IsVisible="{Binding Listing.HasError, FallbackValue=False}"/>
                             <ProgressBar Value="{Binding Listing.Progress, FallbackValue=0}" Minimum="0" Maximum="1" Height="3" CornerRadius="2"
                                          MaxWidth="260" HorizontalAlignment="Left" Width="260" Margin="0,8,0,0"
@@ -293,7 +293,7 @@
                                    IsVisible="{Binding Installed.IsLegacy, FallbackValue=False}"/>
                         <TextBlock Text="{loc:T Plugins.ContentNote}" FontSize="11.5" Opacity="0.55" TextWrapping="Wrap"
                                    IsVisible="{Binding Installed.IsContentPack, FallbackValue=False}"/>
-                        <TextBlock Text="{Binding Installed.Error, FallbackValue={x:Null}}" FontSize="12" Foreground="#FF6B6B" TextWrapping="Wrap"
+                        <TextBlock Text="{Binding Installed.Error, FallbackValue={x:Null}}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"
                                    IsVisible="{Binding Installed.HasError, FallbackValue=False}"/>
                         <TextBlock Text="{Binding Installed.Warnings, FallbackValue={x:Null}}" FontSize="11.5" Opacity="0.45" TextWrapping="Wrap"
                                    IsVisible="{Binding Installed.HasWarnings, FallbackValue=False}"/>
@@ -454,7 +454,8 @@
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
         </Style>
         <Style Selector="StackPanel#AboutTabPanel Button.update-pill.up-to-date, StackPanel#AboutTabPanel Button.update-pill.checking">
-            <Setter Property="Background" Value="#26FFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
         </Style>
         <!-- No brush/scale transitions on this pill: its state flips twice per click
              (Update -> Checking -> Up to date) and each cross-fade read as a flicker. -->
@@ -486,7 +487,7 @@
             <Setter Property="Opacity" Value="0.7"/>
         </Style>
         <Style Selector="TextBlock.update-status-text.error">
-            <Setter Property="Foreground" Value="#FF6B78"/>
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}"/>
             <Setter Property="Opacity" Value="1"/>
         </Style>
 
@@ -535,8 +536,8 @@
             <Setter Property="Opacity" Value="0.6"/>
         </Style>
         <Style Selector="TextBlock.server-status.error">
-            <Setter Property="Foreground" Value="#E5534B"/>
-            <Setter Property="Opacity" Value="0.9"/>
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}"/>
+            <Setter Property="Opacity" Value="1"/>
         </Style>
         <!-- Server type picker: the visible box (fill + focus ring) is drawn by a plain wrapper
              Border (server-pill-shell) carrying exactly the metadata-info-field recipe, and the
@@ -2049,7 +2050,7 @@
                                                            VerticalAlignment="Center"/>
                                                 <!-- Search hit count while a query is active -->
                                                 <Border Grid.Column="2" CornerRadius="999" Padding="6,1" Margin="6,0,0,0"
-                                                        Background="#22FFFFFF" VerticalAlignment="Center"
+                                                        Background="{DynamicResource ChipHoverBackground}" VerticalAlignment="Center"
                                                         IsVisible="{Binding HasMatches}">
                                                     <TextBlock Text="{Binding MatchCount}" FontSize="10.5" FontWeight="SemiBold"/>
                                                 </Border>
@@ -2158,7 +2159,7 @@
                          with nothing registered. -->
                     <controls:CollapsibleContent IsOpen="{Binding LaunchAtStartupError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
                     <TextBlock Margin="0,12,0,0" Text="{Binding LaunchAtStartupError}"
-                               FontSize="12" Foreground="#E74856" TextWrapping="Wrap"/>
+                               FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"/>
                     </controls:CollapsibleContent>
                     </StackPanel>
                     <!-- Dependent on launch-at-startup: only meaningful for login launches. -->
@@ -2696,7 +2697,7 @@
                                 ToolTip.Tip="{loc:T Settings.CreateCustomThemeTip}">
                             <StackPanel Spacing="8" HorizontalAlignment="Center">
                                 <Border Width="64" Height="40" CornerRadius="6"
-                                        BorderBrush="#55FFFFFF" BorderThickness="1">
+                                        BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" BorderThickness="1">
                                     <TextBlock Text="+" FontSize="22" Opacity="0.7"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
@@ -2789,7 +2790,7 @@
                                                      dark border or anti-alias seam shows between the
                                                      colour and the white outline. -->
                                                 <Border Width="40" Height="40" CornerRadius="20"
-                                                        BorderBrush="White" BorderThickness="2"
+                                                        BorderBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" BorderThickness="2"
                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
                                                         IsVisible="{Binding IsActive}"/>
                                             </Panel>
@@ -2838,7 +2839,7 @@
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                             <Border Width="40" Height="40" CornerRadius="20"
-                                                    BorderBrush="White" BorderThickness="2"
+                                                    BorderBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" BorderThickness="2"
                                                     HorizontalAlignment="Center" VerticalAlignment="Center"
                                                     IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).IsCustomAccentSelected}"/>
                                         </Panel>
@@ -4090,7 +4091,7 @@
                         <controls:CollapsibleContent IsOpen="{Binding MiniPlayerFrostUnavailable}" Lift="10" Motion="Glide">
                         <TextBlock x:Name="MiniPlayerFrostUnavailableNote"
                                    Text="{loc:T Settings.MiniPlayerFrostNeedsTransparency}"
-                                   FontSize="12" Foreground="#FFB454" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                   FontSize="12" Foreground="{DynamicResource WarningTextBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                         </controls:CollapsibleContent>
                         </StackPanel>
                     </StackPanel>
@@ -6135,7 +6136,7 @@
                                         <TextBlock Text="{Binding EqPresetSaveError}"
                                                    IsVisible="{Binding EqPresetSaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                                    Margin="14,0,0,0"
-                                                   FontSize="11" Foreground="#FF6B6B" TextWrapping="Wrap"/>
+                                                   FontSize="11" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Flyout>
                             </Button.Flyout>
@@ -7442,7 +7443,7 @@
                     </StackPanel>
                     <controls:CollapsibleContent IsOpen="{Binding IsDataFolderErrorVisible}" Lift="10" Motion="Glide">
                     <TextBlock Margin="0,10,0,0" Text="{Binding DataFolderStatus}"
-                               FontSize="12" Foreground="#E74856" TextWrapping="Wrap"/>
+                               FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"/>
                     </controls:CollapsibleContent>
                     </StackPanel>
 
@@ -7613,8 +7614,7 @@
                                                        Text="{Binding WarningText}"
                                                        ToolTip.Tip="{Binding WarningText}"
                                                        FontSize="11"
-                                                       Foreground="#F1C40F"
-                                                       Opacity="0.9"
+                                                       Foreground="{DynamicResource WarningTextBrush}"
                                                        TextTrimming="CharacterEllipsis"
                                                        VerticalAlignment="Center"
                                                        HorizontalAlignment="Left"
@@ -7709,7 +7709,7 @@
                     <controls:CollapsibleContent IsOpen="{Binding PreservedCrashBanner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
                     <TextBlock Text="{Binding PreservedCrashBanner}"
                                FontSize="12" FontWeight="SemiBold"
-                               Foreground="#E5A34D"
+                               Foreground="{DynamicResource WarningTextBrush}"
                                TextWrapping="Wrap"
                                Margin="0,0,0,12"/>
                     </controls:CollapsibleContent>
@@ -7737,7 +7737,7 @@
                             </Button>
                         </StackPanel>
                     </Grid>
-                    <Border Background="#12FFFFFF" CornerRadius="14" Padding="14,10" MaxHeight="190" Margin="0,12,0,0">
+                    <Border Background="{DynamicResource MenuV2HoverBrush}" CornerRadius="14" Padding="14,10" MaxHeight="190" Margin="0,12,0,0">
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled">
                             <SelectableTextBlock Text="{Binding DevLogText}"
@@ -7767,7 +7767,7 @@
                         <TextBlock Text="{loc:T Settings.DeleteCachedArtworkWill}"
                                     FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                         <TextBlock Text="{loc:T Settings.NoteRemovesAllArtwork}"
-                                   FontSize="12" Foreground="#E74856" TextWrapping="Wrap"/>
+                                   FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"/>
                     </StackPanel>
                     <Button Grid.Column="1"
                             AutomationProperties.Name="{loc:T Settings.ClearCache}"
@@ -7807,7 +7807,7 @@
                     <controls:CollapsibleContent IsOpen="{Binding IsResetConfirmVisible}" Lift="10" Motion="Glide">
                     <StackPanel Margin="0,12,0,0" Spacing="8">
                         <TextBlock Text="{loc:T Settings.AreYouSureAction}"
-                                   FontSize="13" Foreground="#E74856"/>
+                                   FontSize="13" Foreground="{DynamicResource ErrorTextBrush}"/>
                         <TextBlock Text="{Binding ResetConfirmDetail}"
                                    FontSize="12" Opacity="0.75" TextWrapping="Wrap"/>
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -7974,7 +7974,7 @@
                             </Button>
                             <Button x:Name="AccountRemoveButton" Classes="pill-action account-action account-remove" Command="{Binding DeleteServerUserCommand}" CommandParameter="{Binding PrimaryAccount}"
                                     ToolTip.Tip="{loc:T AccountSync.DeleteAccountTip}">
-                                <PathIcon Data="{StaticResource TrashIcon}" Foreground="#FF6B6B"/>
+                                <PathIcon Data="{StaticResource TrashIcon}" Foreground="{DynamicResource ErrorTextBrush}"/>
                             </Button>
                         </WrapPanel>
 
@@ -8017,7 +8017,7 @@
                          jump (it read as the page shaking), and a fixed empty slot left a band
                          under the buttons. -->
                     <controls:CollapsibleContent IsOpen="{Binding ServerUserError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                        <TextBlock Text="{Binding ServerUserError}" FontSize="12" Foreground="#FF6B6B" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                        <TextBlock Text="{Binding ServerUserError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
                     </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
@@ -8046,7 +8046,7 @@
                     <TextBlock Text="{loc:T Phone.NeedsAccount}" FontSize="12" Opacity="0.6" TextWrapping="Wrap" Margin="0,8,0,0"/>
                     </controls:CollapsibleContent>
                     <controls:CollapsibleContent IsOpen="{Binding NoctisServerStartFailed}" Lift="10" Motion="Glide">
-                    <TextBlock Text="{Binding NoctisServerError}" FontSize="12" Foreground="#FF6B6B" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <TextBlock Text="{Binding NoctisServerError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                     </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
@@ -8202,7 +8202,7 @@
                                                 ToolTip.Tip="{loc:T Phone.SignOutTip}"
                                                 Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveSignedInDeviceCommand}"
                                                 CommandParameter="{Binding}">
-                                            <TextBlock Text="{loc:T AccountSync.Remove}" FontSize="11" Foreground="#FF6B6B"/>
+                                            <TextBlock Text="{loc:T AccountSync.Remove}" FontSize="11" Foreground="{DynamicResource ErrorTextBrush}"/>
                                         </Button>
                                         <!-- Signed out already: only takes it off the list (the ledger keeps what it synced). -->
                                         <Button Grid.Column="3" Classes="pill-action" Cursor="Hand" IsVisible="{Binding !IsSignedIn}"
@@ -8422,14 +8422,14 @@
                             <Button x:Name="ComputerLinkSignOutButton" Classes="pill-action account-action"
                                     AutomationProperties.Name="{loc:T PcSync.SignOut}" Command="{Binding SignOutComputerLinkCommand}"
                                     IsEnabled="{Binding !IsComputerLinkBusy}">
-                                <TextBlock Text="{loc:T PcSync.SignOut}" Foreground="#FF6B6B"/>
+                                <TextBlock Text="{loc:T PcSync.SignOut}" Foreground="{DynamicResource ErrorTextBrush}"/>
                             </Button>
                         </StackPanel>
                     </Grid>
                     </controls:CollapsibleContent>
 
                     <controls:CollapsibleContent IsOpen="{Binding ComputerLinkError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                        <TextBlock x:Name="ComputerLinkErrorText" Text="{Binding ComputerLinkError}" FontSize="12" Foreground="#FF6B6B" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                        <TextBlock x:Name="ComputerLinkErrorText" Text="{Binding ComputerLinkError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
                     </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
@@ -8598,7 +8598,7 @@
                                      Hide; the row above never re-flows. -->
                                 <controls:CollapsibleContent IsOpen="{Binding LocalApiTokenRevealed}"
                                                              Lift="10" Motion="Glide">
-                                    <Border Background="#14FFFFFF" CornerRadius="6"
+                                    <Border Background="{DynamicResource MenuV2HoverBrush}" CornerRadius="6"
                                             Padding="10,8" Margin="0,8,0,0">
                                         <SelectableTextBlock Text="{Binding LocalApiToken}" FontSize="12"
                                                              FontFamily="Consolas,Menlo,monospace"
@@ -8732,7 +8732,7 @@
                             <!-- Connect could not start a sign-in (no sign-in page, no browser), red as ListenBrainz's. -->
                             <controls:CollapsibleContent IsOpen="{Binding LastFmError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
                             <TextBlock x:Name="LastFmErrorText" Text="{Binding LastFmError}"
-                                       Foreground="#E74856" FontSize="11" TextWrapping="Wrap" MaxWidth="560"
+                                       Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" MaxWidth="560"
                                        HorizontalAlignment="Left" Margin="0,4,0,0"/>
                             </controls:CollapsibleContent>
                             </StackPanel>
@@ -8948,7 +8948,7 @@
                                 <!-- Inline validation error (e.g. "Token required"), semantically red. -->
                                 <controls:CollapsibleContent IsOpen="{Binding ListenBrainzError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
                                 <TextBlock Text="{Binding ListenBrainzError}"
-                                           Foreground="#E74856"
+                                           Foreground="{DynamicResource ErrorTextBrush}"
                                            FontSize="11"
                                            Margin="0,4,0,0"/>
                                 </controls:CollapsibleContent>
@@ -9872,19 +9872,19 @@
                                             </MultiBinding>
                                         </Panel.IsVisible>
                                         <Ellipse Classes="loading-spinner"
-                                                 Stroke="White"
+                                                 Stroke="{Binding $parent[Button].Foreground}"
                                                  IsVisible="{Binding IsCheckingForUpdate}"/>
-                                        <TextBlock Text="&#x2713;" FontSize="12" Foreground="White"
+                                        <TextBlock Text="&#x2713;" FontSize="12"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                                    IsVisible="{Binding IsUpToDate}"/>
                                     </Panel>
                                     <!-- "Checking..." in its own block so each label change eases in. -->
                                     <Panel VerticalAlignment="Center">
                                         <TextBlock Classes="update-fade" Text="{Binding CheckForUpdatesButtonText}"
-                                                   FontSize="12" Foreground="White"
+                                                   FontSize="12"
                                                    IsVisible="{Binding !IsCheckingForUpdate}"/>
                                         <TextBlock Classes="update-fade" Text="{Binding CheckForUpdatesButtonText}"
-                                                   FontSize="12" Foreground="White"
+                                                   FontSize="12"
                                                    IsVisible="{Binding IsCheckingForUpdate}"/>
                                     </Panel>
                                 </StackPanel>
@@ -9899,15 +9899,15 @@
                                 <Panel>
                                     <controls:SmoothProgressBar Value="{Binding DownloadFraction}"
                                                                 IsIndeterminate="{Binding IsDownloadStarting}"
-                                                                TrackBrush="#26FFFFFF"
+                                                                TrackBrush="{DynamicResource PillFieldBackgroundPointerOver}"
                                                                 FillBrush="{DynamicResource AccentColorBrush}"/>
                                     <Grid ColumnDefinitions="*,Auto" Margin="14,0" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding DownloadPillText}"
-                                                   FontSize="12" Foreground="White" VerticalAlignment="Center"/>
+                                                   FontSize="12" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="1" Text="{Binding DownloadPercentText}"
-                                                   FontSize="12" FontWeight="SemiBold" Foreground="White"
+                                                   FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
                                                    VerticalAlignment="Center"/>
-                                        <Ellipse Grid.Column="1" Classes="loading-spinner update-fade" Stroke="White"
+                                        <Ellipse Grid.Column="1" Classes="loading-spinner update-fade" Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
                                                  VerticalAlignment="Center"
                                                  IsVisible="{Binding IsDownloadVerifying}"/>
                                     </Grid>

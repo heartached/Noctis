@@ -26,7 +26,7 @@
         </Style>
         <Style Selector="TextBlock.cv-error">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="#FF8A80" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
             <Setter Property="Margin" Value="4,0,0,0" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>

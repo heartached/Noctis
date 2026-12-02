@@ -1225,7 +1225,7 @@
                                     <Border Width="220" Height="220"
                                             CornerRadius="6"
                                             ClipToBounds="True"
-                                            Background="#1AFFFFFF">
+                                            Background="{DynamicResource ChipBackground}">
                                         <Panel>
                                             <TextBlock Text="{loc:T AlbumDetail.Text}"
                                                        FontSize="40"
@@ -1390,7 +1390,7 @@
                                     <Border Width="220" Height="220"
                                             CornerRadius="6"
                                             ClipToBounds="True"
-                                            Background="#1AFFFFFF">
+                                            Background="{DynamicResource ChipBackground}">
                                         <Panel>
                                             <TextBlock Text="{loc:T AlbumDetail.Text}"
                                                        FontSize="40"
