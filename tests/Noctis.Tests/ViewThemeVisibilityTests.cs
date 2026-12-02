@@ -334,4 +334,22 @@ public class ViewThemeVisibilityTests
             new Case(f, "Text=\"{Binding LocalNumber}\"", "Foreground", 3.0, DialogCard, 0.75),
         });
     }
+
+    /// <summary>Edit Info: the picked tab's row (#1FFFFFFF), the synced-lyrics row being edited
+    /// and the nudge buttons, the count chips and the rename preview box were white washes,
+    /// gone on the Light card.</summary>
+    [AvaloniaFact]
+    public void EditInfo_IsVisibleOnEveryTheme()
+    {
+        const string f = "src/Noctis/Views/MetadataWindow.axaml";
+        AssertReadable(new[]
+        {
+            new Case(f, "Selector=\"TabItem:selected /template/ Border#SidebarRow\"", "Background", 1.1, DialogCard),
+            new Case(f, "Selector=\"Border.synced-row:focus-within\"", "Background", 1.1, DialogCard),
+            new Case(f, "Selector=\"Button.synced-nudge\"", "Background", 1.1, DialogCard),
+            new Case(f, "IsVisible=\"{Binding ArtworkDimensions, Converter={x:Static StringConverters.IsNotNullOrEmpty}}\">", "Background", 1.1, DialogCard),
+            new Case(f, "IsVisible=\"{Binding HasSyncedLines}\">@1", "Background", 1.1, DialogCard),
+            new Case(f, "IsVisible=\"{Binding ApplyRename}\">", "Background", 1.1, DialogCard),
+        });
+    }
 }
