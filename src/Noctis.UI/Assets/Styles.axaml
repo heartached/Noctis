@@ -397,6 +397,13 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
+    <!-- Search matches in titles and names (the songs / albums / artists filter): the
+         control's own #FFE066 was 1.30:1 on the white Light page; this key keeps it on the
+         dark themes and uses a deep amber on light ones (Assets/StatusBrushes.axaml). -->
+    <Style Selector="controls|HighlightTextBlock">
+        <Setter Property="HighlightForeground" Value="{DynamicResource SearchMatchTextBrush}" />
+    </Style>
+
     <!-- Same rule for the highlighting variant. Avalonia type selectors match the
          EXACT type, so the TextBlock rule above never reached HighlightTextBlock even
          though it derives from TextBlock — the playlist title silently kept

@@ -399,4 +399,17 @@ public class ViewThemeVisibilityTests
             new Case("src/Noctis/Views/LyricsBackgroundPickerDialog.axaml", "Selector=\"Border.lbg-art\"", "Background", 1.1, DialogCard),
         });
     }
+
+    /// <summary>Search matches in song / album / artist names were the control's own #FFE066:
+    /// 1.30:1 on the white Light page, 1.14:1 on a cream custom page.</summary>
+    [AvaloniaFact]
+    public void SearchMatchText_IsReadableOnEveryTheme()
+    {
+        const string styles = "src/Noctis.UI/Assets/Styles.axaml";
+        AssertReadable(new[]
+        {
+            new Case(styles, "Selector=\"controls|HighlightTextBlock\"", "HighlightForeground", 4.5, Array.Empty<string>()),
+            new Case(styles, "Selector=\"controls|HighlightTextBlock\"", "HighlightForeground", 4.5, new[] { "TrackListHoverBrush" }),
+        });
+    }
 }
