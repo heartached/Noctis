@@ -314,4 +314,24 @@ public class ViewThemeVisibilityTests
         };
         AssertReadable(wells.Select(w => new Case(w.File, w.Anchor, "Background", 1.1, Array.Empty<string>())));
     }
+
+    /// <summary>Find Online (the metadata search panel, on the pop-up card): the Fields / Tracks
+    /// switch marked the chosen half with #26FFFFFF only, the loading skeleton was #17FFFFFF,
+    /// the picked result #1CFFFFFF and the local track number #80FFFFFF text: all white on the
+    /// white Light card.</summary>
+    [AvaloniaFact]
+    public void FindOnlinePanel_IsVisibleOnEveryTheme()
+    {
+        const string f = "src/Noctis/Views/MetadataSearchPanel.axaml";
+        AssertReadable(new[]
+        {
+            new Case(f, "Selector=\"Button.ms-seg.on /template/ ContentPresenter#PART_ContentPresenter\"", "Background", 1.1, DialogCard),
+            new Case(f, "Selector=\"Border.ms-skel\"", "Background", 1.1, DialogCard),
+            new Case(f, "Selector=\"ListBox.ms-results ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter\"", "Background", 1.1, DialogCard),
+            new Case(f, "Selector=\"Border.ms-conf\"", "Background", 1.1, DialogCard),
+            new Case(f, "Selector=\"Border.ms-art\"", "Background", 1.1, DialogCard),
+            new Case(f, "Selector=\"Ellipse.ms-dot\"", "Fill", 2.0, DialogCard),
+            new Case(f, "Text=\"{Binding LocalNumber}\"", "Foreground", 3.0, DialogCard, 0.75),
+        });
+    }
 }
