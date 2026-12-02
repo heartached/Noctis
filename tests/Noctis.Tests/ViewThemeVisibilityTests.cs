@@ -352,4 +352,20 @@ public class ViewThemeVisibilityTests
             new Case(f, "IsVisible=\"{Binding ApplyRename}\">", "Background", 1.1, DialogCard),
         });
     }
+
+    /// <summary>The playlist's drag card was a fixed #E62A2A2A grey with the title in
+    /// AccentForegroundBrush (black for light accents: 1.3:1 on the grey) and the artist in the
+    /// theme's accent / secondary text (#99000000 on Light: 1.2:1). It follows the theme now.</summary>
+    [AvaloniaFact]
+    public void PlaylistDragCard_IsReadableOnEveryTheme()
+    {
+        const string f = "src/Noctis/Views/PlaylistView.axaml";
+        string[] card = { f + "|x:Name=\"PlaylistDragPreview\"|Background" };
+        AssertReadable(new[]
+        {
+            new Case(f, "Text=\"{Binding TitleDisplay}\"@2", "Foreground", 4.5, card),
+            new Case(f, "Text=\"{Binding DurationFormatted}\"\n                                           FontSize=\"12\"", "Foreground", 3.0, card, 0.6),
+            new Case("src/Noctis.UI/Assets/Styles.axaml", "Selector=\":is(Window).plain-track-links controls|HighlightTextBlock.accent-link, :is(Window).plain-track-links TextBlock.accent-link\"", "Foreground", 3.0, card),
+        });
+    }
 }

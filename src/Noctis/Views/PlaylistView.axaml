@@ -1065,7 +1065,7 @@
                             Margin="6,0,6,0"
                             Padding="6,4"
                             CornerRadius="10"
-                            Background="#E62A2A2A"
+                            Background="{DynamicResource MenuFlyoutPresenterBackground}"
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Top"
                             BoxShadow="0 10 28 0 #80000000"
@@ -1091,7 +1091,7 @@
                                 <TextBlock Text="{Binding TitleDisplay}"
                                            FontSize="13"
                                            FontWeight="SemiBold"
-                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                           Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
                                            TextTrimming="CharacterEllipsis"
                                            MaxLines="1" />
                                 <TextBlock Text="{Binding ArtistDisplay}"
@@ -1118,7 +1118,7 @@
                                 </Border>
                                 <TextBlock Text="{Binding DurationFormatted}"
                                            FontSize="12"
-                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                           Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
                                            Opacity="0.6"
                                            VerticalAlignment="Center" />
                             </StackPanel>
