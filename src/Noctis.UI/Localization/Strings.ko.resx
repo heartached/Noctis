@@ -6215,9 +6215,29 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>기본 배경</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve">
-    <value>사이드바 선택 항목</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
+  <data name="ThemeEditor.MenusAndCards" xml:space="preserve">
+    <value>메뉴 및 카드</value>
+    <comment>Text in ThemeEditorDialog.axaml (second colour)</comment>
+  </data>
+  <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve">
+    <value>페이지, 사이드바 및 플레이어</value>
+    <comment>Hint under Main background</comment>
+  </data>
+  <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve">
+    <value>메뉴, 카드 및 측면 패널</value>
+    <comment>Hint under Menus and cards</comment>
+  </data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve">
+    <value>버튼, 슬라이더 및 선택한 페이지</value>
+    <comment>Hint under Accent</comment>
+  </data>
+  <data name="ThemeEditor.NewTitle" xml:space="preserve">
+    <value>새 사용자 지정 테마</value>
+    <comment>Dialog title, new theme</comment>
+  </data>
+  <data name="ThemeEditor.EditTitle" xml:space="preserve">
+    <value>사용자 지정 테마 수정</value>
+    <comment>Dialog title, existing theme</comment>
   </data>
   <data name="ThemeEditor.Accent" xml:space="preserve">
     <value>강조</value>

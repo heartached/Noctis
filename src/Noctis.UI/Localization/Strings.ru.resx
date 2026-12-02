@@ -2377,7 +2377,12 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="ThemeEditor.Light" xml:space="preserve"><value>Светлый</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Colors" xml:space="preserve"><value>Цвета</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.MainBackground" xml:space="preserve"><value>Основной фон</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve"><value>Выделение на боковой панели</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
+  <data name="ThemeEditor.MenusAndCards" xml:space="preserve"><value>Меню и карточки</value><comment>Text in ThemeEditorDialog.axaml (second colour)</comment></data>
+  <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>Страницы, боковая панель и плеер</value><comment>Hint under Main background</comment></data>
+  <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>Меню, карточки и боковые панели</value><comment>Hint under Menus and cards</comment></data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Кнопки, ползунки и выбранная страница</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>Новая своя тема</value><comment>Dialog title, new theme</comment></data>
+  <data name="ThemeEditor.EditTitle" xml:space="preserve"><value>Изменить свою тему</value><comment>Dialog title, existing theme</comment></data>
   <data name="ThemeEditor.Accent" xml:space="preserve"><value>Акцент</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Home" xml:space="preserve"><value>Главная</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Library" xml:space="preserve"><value>Медиатека</value><comment>Text in ThemeEditorDialog.axaml</comment></data>

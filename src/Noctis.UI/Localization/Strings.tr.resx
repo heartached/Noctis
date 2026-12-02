@@ -2368,7 +2368,12 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="ThemeEditor.Light" xml:space="preserve"><value>Açık</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Colors" xml:space="preserve"><value>Renkler</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.MainBackground" xml:space="preserve"><value>Ana arka plan</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve"><value>Kenar çubuğu seçimi</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
+  <data name="ThemeEditor.MenusAndCards" xml:space="preserve"><value>Menüler ve kartlar</value><comment>Text in ThemeEditorDialog.axaml (second colour)</comment></data>
+  <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>Sayfalar, kenar çubuğu ve oynatıcı</value><comment>Hint under Main background</comment></data>
+  <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>Menüler, kartlar ve yan paneller</value><comment>Hint under Menus and cards</comment></data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Düğmeler, kaydırıcılar ve seçili sayfa</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>Yeni özel tema</value><comment>Dialog title, new theme</comment></data>
+  <data name="ThemeEditor.EditTitle" xml:space="preserve"><value>Özel temayı düzenle</value><comment>Dialog title, existing theme</comment></data>
   <data name="ThemeEditor.Accent" xml:space="preserve"><value>Vurgu</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Home" xml:space="preserve"><value>Ana Sayfa</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Library" xml:space="preserve"><value>Kitaplık</value><comment>Text in ThemeEditorDialog.axaml</comment></data>

@@ -6215,9 +6215,29 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>主背景</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve">
-    <value>侧边栏选中项</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
+  <data name="ThemeEditor.MenusAndCards" xml:space="preserve">
+    <value>菜单和卡片</value>
+    <comment>Text in ThemeEditorDialog.axaml (second colour)</comment>
+  </data>
+  <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve">
+    <value>页面、侧边栏和播放器</value>
+    <comment>Hint under Main background</comment>
+  </data>
+  <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve">
+    <value>菜单、卡片和侧边面板</value>
+    <comment>Hint under Menus and cards</comment>
+  </data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve">
+    <value>按钮、滑块和选中的页面</value>
+    <comment>Hint under Accent</comment>
+  </data>
+  <data name="ThemeEditor.NewTitle" xml:space="preserve">
+    <value>新建自定义主题</value>
+    <comment>Dialog title, new theme</comment>
+  </data>
+  <data name="ThemeEditor.EditTitle" xml:space="preserve">
+    <value>编辑自定义主题</value>
+    <comment>Dialog title, existing theme</comment>
   </data>
   <data name="ThemeEditor.Accent" xml:space="preserve">
     <value>强调色</value>

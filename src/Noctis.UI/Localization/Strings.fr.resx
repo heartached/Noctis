@@ -2370,7 +2370,12 @@ Années : year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar s
   <data name="ThemeEditor.Light" xml:space="preserve"><value>Clair</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Colors" xml:space="preserve"><value>Couleurs</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.MainBackground" xml:space="preserve"><value>Arrière-plan principal</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve"><value>Sélection de la barre latérale</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
+  <data name="ThemeEditor.MenusAndCards" xml:space="preserve"><value>Menus et cartes</value><comment>Text in ThemeEditorDialog.axaml (second colour)</comment></data>
+  <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>Pages, barre latérale et lecteur</value><comment>Hint under Main background</comment></data>
+  <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>Menus, cartes et panneaux latéraux</value><comment>Hint under Menus and cards</comment></data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Boutons, curseurs et page sélectionnée</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>Nouveau thème personnalisé</value><comment>Dialog title, new theme</comment></data>
+  <data name="ThemeEditor.EditTitle" xml:space="preserve"><value>Modifier le thème personnalisé</value><comment>Dialog title, existing theme</comment></data>
   <data name="ThemeEditor.Accent" xml:space="preserve"><value>Accentuation</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Home" xml:space="preserve"><value>Accueil</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Library" xml:space="preserve"><value>Bibliothèque</value><comment>Text in ThemeEditorDialog.axaml</comment></data>

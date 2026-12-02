@@ -2377,7 +2377,12 @@ Years: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="ThemeEditor.Light" xml:space="preserve"><value>Light</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Colors" xml:space="preserve"><value>Colors</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.MainBackground" xml:space="preserve"><value>Main background</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve"><value>Sidebar selection</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
+  <data name="ThemeEditor.MenusAndCards" xml:space="preserve"><value>Menus and cards</value><comment>Text in ThemeEditorDialog.axaml (second colour)</comment></data>
+  <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>Pages, sidebar and player</value><comment>Hint under Main background</comment></data>
+  <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>Menus, cards and side panels</value><comment>Hint under Menus and cards</comment></data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Buttons, sliders and the selected page</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>New Custom Theme</value><comment>Dialog title, new theme</comment></data>
+  <data name="ThemeEditor.EditTitle" xml:space="preserve"><value>Edit Custom Theme</value><comment>Dialog title, existing theme</comment></data>
   <data name="ThemeEditor.Accent" xml:space="preserve"><value>Accent</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Home" xml:space="preserve"><value>Home</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Library" xml:space="preserve"><value>Library</value><comment>Text in ThemeEditorDialog.axaml</comment></data>

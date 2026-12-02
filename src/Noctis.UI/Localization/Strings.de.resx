@@ -2370,7 +2370,12 @@ Jahre: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="ThemeEditor.Light" xml:space="preserve"><value>Hell</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Colors" xml:space="preserve"><value>Farben</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.MainBackground" xml:space="preserve"><value>Haupthintergrund</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve"><value>Seitenleisten-Auswahl</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
+  <data name="ThemeEditor.MenusAndCards" xml:space="preserve"><value>Menüs und Karten</value><comment>Text in ThemeEditorDialog.axaml (second colour)</comment></data>
+  <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>Seiten, Seitenleiste und Player</value><comment>Hint under Main background</comment></data>
+  <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>Menüs, Karten und Seitenbereiche</value><comment>Hint under Menus and cards</comment></data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Schaltflächen, Regler und die ausgewählte Seite</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>Neues eigenes Theme</value><comment>Dialog title, new theme</comment></data>
+  <data name="ThemeEditor.EditTitle" xml:space="preserve"><value>Eigenes Theme bearbeiten</value><comment>Dialog title, existing theme</comment></data>
   <data name="ThemeEditor.Accent" xml:space="preserve"><value>Akzent</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Home" xml:space="preserve"><value>Start</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Library" xml:space="preserve"><value>Bibliothek</value><comment>Text in ThemeEditorDialog.axaml</comment></data>

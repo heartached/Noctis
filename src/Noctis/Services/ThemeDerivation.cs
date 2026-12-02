@@ -64,6 +64,15 @@ public static class ThemeDerivation
 
     internal static Color WithAlpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
 
+    /// <summary>The page and second colour a custom theme starts from, per base mode (the
+    /// theme editor's Dark / Light pills, and the fall-back for a hex that does not parse).</summary>
+    public const string DarkMainDefault = "#121212", DarkSidebarDefault = "#1C1C1C";
+    public const string LightMainDefault = "#F5F5F5", LightSidebarDefault = "#EAEAEA";
+
+    /// <summary>True when a surface of this colour takes light text: white contrasts with it
+    /// at least as well as black (the pole <see cref="PickReadableText"/> starts from).</summary>
+    public static bool IsDarkSurface(Color bg) => ContrastRatio(bg, Colors.White) >= ContrastRatio(bg, Colors.Black);
+
     /// <summary>
     /// Expands a CustomThemeDefinition into the full ResourceDictionary the app expects.
     /// Caller merges this onto Application.Resources; App.SetAccent runs after to overlay
@@ -71,9 +80,13 @@ public static class ThemeDerivation
     /// </summary>
     public static IDictionary<string, object> Derive(Noctis.Models.CustomThemeDefinition def)
     {
-        var isDark = !string.Equals(def.BaseMode, "Light", StringComparison.OrdinalIgnoreCase);
-        var main = ParseHex(def.MainBackgroundHex, isDark ? Color.Parse("#121212") : Color.Parse("#F5F5F5"));
-        var sidebar = ParseHex(def.SidebarBackgroundHex, isDark ? Color.Parse("#1C1C1C") : Color.Parse("#EAEAEA"));
+        var storedDark = !string.Equals(def.BaseMode, "Light", StringComparison.OrdinalIgnoreCase);
+        var main = ParseHex(def.MainBackgroundHex, Color.Parse(storedDark ? DarkMainDefault : LightMainDefault));
+        // The base variant belongs to the page, not to the stored BaseMode: Fluent's own text
+        // follows the variant, so a Light base on a dark page is black text on black. The
+        // editor's Light pill saved exactly that until 12-01 (it left the dark colours in place).
+        var isDark = IsDarkSurface(main);
+        var sidebar = ParseHex(def.SidebarBackgroundHex, Color.Parse(isDark ? DarkSidebarDefault : LightSidebarDefault));
         var accent = ParseHex(def.AccentHex, Color.Parse("#E74856"));
 
         // Foregrounds clamped against the main background.

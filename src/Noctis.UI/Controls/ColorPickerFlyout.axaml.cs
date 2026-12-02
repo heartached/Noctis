@@ -83,6 +83,17 @@ public partial class ColorPickerFlyout : UserControl
         UpdateVisuals();
     }
 
+    /// <summary>True while the picker pop-up is open.</summary>
+    public bool IsOpen => SwatchButton.Flyout is Flyout { IsOpen: true };
+
+    /// <summary>Opens the picker under its swatch, as a click on the swatch does (a row that
+    /// hosts the picker opens it from anywhere on the row).</summary>
+    public void Open()
+    {
+        if (SwatchButton.Flyout is Flyout { IsOpen: false } flyout)
+            flyout.ShowAt(SwatchButton);
+    }
+
     private static Transitions BuildMotion() => new()
     {
         new DoubleTransition { Property = OpacityProperty, Duration = MotionDuration, Easing = new CubicEaseOut() },

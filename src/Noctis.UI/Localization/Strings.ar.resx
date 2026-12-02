@@ -6215,9 +6215,29 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>الخلفية الرئيسية</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve">
-    <value>تحديد الشريط الجانبي</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
+  <data name="ThemeEditor.MenusAndCards" xml:space="preserve">
+    <value>القوائم والبطاقات</value>
+    <comment>Text in ThemeEditorDialog.axaml (second colour)</comment>
+  </data>
+  <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve">
+    <value>الصفحات والشريط الجانبي والمشغّل</value>
+    <comment>Hint under Main background</comment>
+  </data>
+  <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve">
+    <value>القوائم والبطاقات واللوحات الجانبية</value>
+    <comment>Hint under Menus and cards</comment>
+  </data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve">
+    <value>الأزرار وأشرطة التمرير والصفحة المحددة</value>
+    <comment>Hint under Accent</comment>
+  </data>
+  <data name="ThemeEditor.NewTitle" xml:space="preserve">
+    <value>سمة مخصصة جديدة</value>
+    <comment>Dialog title, new theme</comment>
+  </data>
+  <data name="ThemeEditor.EditTitle" xml:space="preserve">
+    <value>تعديل السمة المخصصة</value>
+    <comment>Dialog title, existing theme</comment>
   </data>
   <data name="ThemeEditor.Accent" xml:space="preserve">
     <value>لون التمييز</value>

@@ -6215,9 +6215,29 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>メイン背景</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve">
-    <value>サイドバーの選択項目</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
+  <data name="ThemeEditor.MenusAndCards" xml:space="preserve">
+    <value>メニューとカード</value>
+    <comment>Text in ThemeEditorDialog.axaml (second colour)</comment>
+  </data>
+  <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve">
+    <value>ページ、サイドバー、プレーヤー</value>
+    <comment>Hint under Main background</comment>
+  </data>
+  <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve">
+    <value>メニュー、カード、サイドパネル</value>
+    <comment>Hint under Menus and cards</comment>
+  </data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve">
+    <value>ボタン、スライダー、選択中のページ</value>
+    <comment>Hint under Accent</comment>
+  </data>
+  <data name="ThemeEditor.NewTitle" xml:space="preserve">
+    <value>新しいカスタムテーマ</value>
+    <comment>Dialog title, new theme</comment>
+  </data>
+  <data name="ThemeEditor.EditTitle" xml:space="preserve">
+    <value>カスタムテーマを編集</value>
+    <comment>Dialog title, existing theme</comment>
   </data>
   <data name="ThemeEditor.Accent" xml:space="preserve">
     <value>アクセント</value>
