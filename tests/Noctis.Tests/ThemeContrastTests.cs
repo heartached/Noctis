@@ -315,4 +315,20 @@ public class ThemeContrastTests
         Assert.True(failures.Count == 0, $"{theme}:\n  " + string.Join("\n  ", failures));
     }
 
+    /// <summary>Midnight leaves ~50 base keys to the values tuned for Gray (#252525). The opaque
+    /// surfaces among them were neutral greys on a navy theme: the island fill (#202020), the
+    /// queue drawer (#1C1C1C) and the artwork placeholder (#2E2E2E). They follow the navy
+    /// palette now (blue channel clearly above red, like every Midnight surface).</summary>
+    [AvaloniaFact]
+    public void Midnight_OpaqueSurfacesItInherits_FollowItsNavyPalette()
+    {
+        var app = RealApp();
+        app.SetAccent(ExtremeAccents[0]);
+        app.SetTheme(Noctis.App.ThemeMidnight);
+        foreach (var key in new[] { "IslandBackgroundColor", "QueueDrawerBackground", "ArtworkPlaceholderBackground" })
+        {
+            var c = Resolved(app, key);
+            Assert.True(c.B - c.R >= 0x10, $"{key} {c} is not navy");
+        }
+    }
 }
