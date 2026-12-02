@@ -75,13 +75,13 @@ public class IslandLightTintContrastTests
         }
     }
 
-    private static Rig Build()
+    private static Rig Build(ThemeVariant? variant = null)
     {
         EnsureAppStyles();
         var vm = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(),
             new TestPersistenceService(), new FakeAnimatedCoverService());
         var bar = new PlaybackBarView { DataContext = vm };
-        var window = new Window { Width = 900, Height = 300, Content = bar, RequestedThemeVariant = ThemeVariant.Dark };
+        var window = new Window { Width = 900, Height = 300, Content = bar, RequestedThemeVariant = variant ?? ThemeVariant.Dark };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return new Rig(window, bar, vm);
@@ -148,6 +148,22 @@ public class IslandLightTintContrastTests
             AppGlass.Clear();
             Dispatcher.UIThread.RunJobs();
         }
+    }
+
+    /// <summary>The Light theme's own page (no album tint, no window tint: BackdropColor null).
+    /// The fill is IslandBackgroundColor #202020 at Glass Opacity 40 % over white, a light grey
+    /// (#A6A6A6), and the theme's island text is #F0F0F0: 2.1:1 before the theme page counted
+    /// as the backdrop (12-01).</summary>
+    [AvaloniaFact]
+    public void LightThemePage_NoBackdrop_TitleAndIconsGoDark()
+    {
+        var rig = Build(ThemeVariant.Light);
+        rig.Backdrop(null);
+        var page = rig.Window.TryFindResource("AppMainBackgroundColor", ThemeVariant.Light, out var v) && v is Color c ? c : Colors.White;
+        Assert.Equal(Colors.White, page);
+        var surface = IslandContrast.SurfaceOf(rig.Glass, page);
+        Assert.True(rig.Bar.IsOnLightSurface, $"surface {surface}");
+        AssertReadable(rig, surface, "Light theme page");
     }
 
     /// <summary>The lead's measured pill colour round the title, whatever opacity made it.</summary>
