@@ -5504,7 +5504,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <comment>Small line under the Add to library drop zone</comment>
   </data>
   <data name="Main.DropZonePlaylist" xml:space="preserve">
-    <value>新規プレイリスト</value>
+    <value>プレイリスト</value>
     <comment>Drop zone in DropOverlay.axaml: a new playlist named after the dropped files' folder (shown below it)</comment>
   </data>
   <data name="Main.DropPlaylistFallbackName" xml:space="preserve">
@@ -8333,7 +8333,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <comment>Beside the plays change chip</comment>
   </data>
   <data name="Stats.DeltaNew" xml:space="preserve">
-    <value>新規</value>
+    <value>作成</value>
     <comment>Plays change chip when the comparison period had no plays</comment>
   </data>
   <data name="Stats.DeltaSame" xml:space="preserve">
@@ -8688,7 +8688,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <comment>Play count on a Wrap row, singular</comment>
   </data>
   <data name="Wrap.PlaysCount" xml:space="preserve">
-    <value>{0}回再生</value>
+    <value>{0}回</value>
     <comment>Play count on a Wrap row; {0} = count</comment>
   </data>
   <data name="Wrap.NewCount" xml:space="preserve">
