@@ -70,14 +70,17 @@ public sealed class ArtistVideoAutoFetcher
     private readonly PictureLookupFunc? _pictureLookup;
     private readonly ImageDownloadFunc? _imageDownload;
     private readonly Func<DateTime> _now;
+    private readonly string? _noMatchPath;
+    private Dictionary<Guid, DateTime>? _noMatch;
 
     internal ArtistVideoAutoFetcher(
         LookupFunc lookup, DownloadFunc download, AnimatedArtworkCache cache, string? missLedgerPath, string? indexPath,
         PoliteGate gate, SemaphoreSlim one, Func<DateTime>? clock = null, string? shrinkLedgerPath = null,
         string? pictureListPath = null, PageLookupFunc? pageLookup = null, LogoDownloadFunc? logoDownload = null,
         string? pageIndexPath = null, ArtistIdLookupFunc? idLookup = null, PictureLookupFunc? pictureLookup = null,
-        ImageDownloadFunc? imageDownload = null)
+        ImageDownloadFunc? imageDownload = null, string? noMatchPath = null)
     {
+        _noMatchPath = noMatchPath;
         _idLookup = idLookup;
         _pictureLookup = pictureLookup;
         _imageDownload = imageDownload;
@@ -118,7 +121,8 @@ public sealed class ArtistVideoAutoFetcher
                 return (outcome, id);
             },
             pictureLookup: (id, gate, ct) => itunes.FindArtistPictureAsync(id, gate, ct),
-            imageDownload: (url, part, ct) => itunes.DownloadArtistImageAsync(url, part, ct));
+            imageDownload: (url, part, ct) => itunes.DownloadArtistImageAsync(url, part, ct),
+            noMatchPath: Path.Combine(persistence.DataDirectory, NoMatchFile));
 
     // Data folder files (Settings › Reset Everything deletes them).
     internal const string BlockListFile = "artist_video_no_autofetch.json";
@@ -129,6 +133,10 @@ public sealed class ArtistVideoAutoFetcher
     /// <summary>What each Apple artist page's header held (logo, picture, wide image) and when it
     /// was read. Replaced artist_video_logo.json (logo only; a never released build of 12-05).</summary>
     internal const string PageIndexFile = "artist_page_index.json";
+
+    /// <summary>Library artists Apple has no certain match for (no artist of exactly that name, or
+    /// namesakes the library's albums do not tell apart), and when that was found.</summary>
+    internal const string NoMatchFile = "artist_no_match.json";
 
     /// <summary>At the Standard quality, a cached clip wider than this was saved before the picker
     /// took the hero-size stream (or at 1080p/2160p): it is fetched again at the size picked now
@@ -398,6 +406,8 @@ public sealed class ArtistVideoAutoFetcher
             }
 
             if (found.ArtistId > 0) Remember(artistId, found.ArtistId);
+            // The picture and header lookups share it (the video keeps its own 14-day miss rule).
+            else if (found.Outcome == ArtistVideoOutcome.NoArtist) RecordNoMatch(artistId);
             // The page was read: its logo, picture and wide image (or that it has none) are known
             // without asking again.
             if (found.ArtistId > 0 && found.Outcome is ArtistVideoOutcome.Found or ArtistVideoOutcome.NoVideo)
@@ -525,6 +535,67 @@ public sealed class ArtistVideoAutoFetcher
         return appleId > 0 && TryKnownPage(appleId, out var entry) ? entry.Header : null;
     }
 
+    // ── No certain match, remembered (the video, picture and header lookups share it) ──
+
+    /// <summary>How long "no certain match" stands: the store search is not made again for the
+    /// artist (page visits, picture sweeps, the video) until then, or until Find Picture Online.</summary>
+    internal static readonly TimeSpan NoMatchLifetime = TimeSpan.FromDays(30);
+
+    /// <summary>Apple had no certain match for the artist within <see cref="NoMatchLifetime"/>.</summary>
+    public bool IsUnmatched(Guid artistId)
+    {
+        lock (_indexLock)
+            return NoMatchSet().TryGetValue(artistId, out var at) && _now() - at < NoMatchLifetime;
+    }
+
+    /// <summary>Find Picture Online: the artist is matched again on the next lookup.</summary>
+    public void ForgetNoMatch(Guid artistId)
+    {
+        lock (_indexLock)
+            if (NoMatchSet().Remove(artistId)) SaveNoMatch();
+    }
+
+    private void RecordNoMatch(Guid artistId)
+    {
+        lock (_indexLock)
+        {
+            NoMatchSet()[artistId] = _now();
+            SaveNoMatch();
+        }
+    }
+
+    private void SaveNoMatch()
+    {
+        if (_noMatchPath == null || _noMatch == null) return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_noMatchPath)!);
+            var tmp = _noMatchPath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(_noMatch));
+            File.Move(tmp, _noMatchPath, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write(ITunesArtworkService.LogSource, $"artist match: no-match list not saved: {ex.Message}");
+        }
+    }
+
+    private Dictionary<Guid, DateTime> NoMatchSet()
+    {
+        if (_noMatch != null) return _noMatch;
+        _noMatch = new Dictionary<Guid, DateTime>();
+        try
+        {
+            if (_noMatchPath != null && File.Exists(_noMatchPath))
+                _noMatch = JsonSerializer.Deserialize<Dictionary<Guid, DateTime>>(File.ReadAllText(_noMatchPath)) ?? new();
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write(ITunesArtworkService.LogSource, $"artist match: no-match list unreadable: {ex.Message}");
+        }
+        return _noMatch;
+    }
+
     /// <summary>The artist was matched to an Apple artist before (by the video, picture or header lookup).</summary>
     public bool IsMatched(Guid artistId) => KnownAppleId(artistId) > 0;
 
@@ -538,17 +609,20 @@ public sealed class ArtistVideoAutoFetcher
         IReadOnlyList<string>? libraryAlbums, CancellationToken ct)
     {
         if (KnownAppleId(artistId) is > 0 and var known) return (ArtistVideoOutcome.Found, known);
+        if (IsUnmatched(artistId)) return (ArtistVideoOutcome.NoArtist, 0);
         if (_idLookup == null) return (ArtistVideoOutcome.Failed, 0);
         await _one.WaitAsync(ct).ConfigureAwait(false);
         try
         {
             if (KnownAppleId(artistId) is > 0 and var now) return (ArtistVideoOutcome.Found, now);
+            if (IsUnmatched(artistId)) return (ArtistVideoOutcome.NoArtist, 0);
             var (outcome, id) = await _idLookup(name, _gate, ct, libraryAlbums).ConfigureAwait(false);
             if (outcome == ArtistVideoOutcome.Found && id > 0)
             {
                 Remember(artistId, id);
                 return (outcome, id);
             }
+            if (outcome != ArtistVideoOutcome.Failed) RecordNoMatch(artistId);
             return (outcome == ArtistVideoOutcome.Found ? ArtistVideoOutcome.NoArtist : outcome, 0);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }

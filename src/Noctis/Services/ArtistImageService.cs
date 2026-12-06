@@ -511,6 +511,8 @@ public class ArtistImageService
         TryDelete(GetRemovedMarkerPath(artist.Id));
         TryDelete(GetCustomMarkerPath(artist.Id));
         ForgetApplePicture(artist.Id);
+        // An uncertain match is asked about again: the user asked for a fresh look.
+        AppleProvider()?.ForgetNoMatch(artist.Id);
 
         // Apple Music's picture first (a matched artist only), then Deezer's.
         try
