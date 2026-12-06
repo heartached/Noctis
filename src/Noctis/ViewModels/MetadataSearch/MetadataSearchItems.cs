@@ -15,7 +15,7 @@ public enum MetadataSearchField
 {
     Title, Artist, Album, AlbumArtist, Year, ReleaseDate, Genre,
     TrackNumber, TrackCount, DiscNumber, DiscCount, Composer,
-    Label, Copyright, Isrc, Barcode, Explicit, Bpm,
+    Label, Copyright, Isrc, Barcode, CatalogNumber, Explicit, Bpm,
 }
 
 /// <summary>What the editor holds for one search field. <c>Raw</c> is compared with the

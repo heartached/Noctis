@@ -446,7 +446,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         => a.Provider == b.Provider && a.ProviderId == b.ProviderId && Math.Abs(a.Confidence - b.Confidence) < 1e-9
            && a.Title == b.Title && a.Artist == b.Artist && a.Album == b.Album && a.Year == b.Year
            && a.ReleaseDate == b.ReleaseDate && a.TrackNumber == b.TrackNumber && a.TrackCount == b.TrackCount
-           && a.Isrc == b.Isrc && a.Barcode == b.Barcode && a.Label == b.Label && a.Composer == b.Composer
+           && a.Isrc == b.Isrc && a.Barcode == b.Barcode && a.CatalogNumber == b.CatalogNumber && a.Label == b.Label && a.Composer == b.Composer
            && a.Genre == b.Genre && a.Copyright == b.Copyright && a.ArtworkUrl == b.ArtworkUrl && a.Tracks.Count == b.Tracks.Count
            && a.Explicit == b.Explicit;
 
@@ -1119,6 +1119,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         MetadataSearchField.Copyright => c.Copyright,
         MetadataSearchField.Isrc => c.Isrc,
         MetadataSearchField.Barcode => c.Barcode,
+        MetadataSearchField.CatalogNumber => c.CatalogNumber,
         MetadataSearchField.Explicit => c.Explicit is { } e ? (e ? "1" : "0") : null,
         MetadataSearchField.Bpm => Positive(c.Bpm),
         _ => null,

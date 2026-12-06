@@ -4902,6 +4902,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="MetadataSearch.F.Copyright" xml:space="preserve"><value>版权</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.F.Isrc" xml:space="preserve"><value>ISRC</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.F.Barcode" xml:space="preserve"><value>条形码 / UPC</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.F.CatalogNumber" xml:space="preserve"><value>目录编号</value><comment>Field row in Find Metadata (MetadataSearchPanel.axaml): the release's catalog number</comment></data>
   <data name="MetadataSearch.F.Explicit" xml:space="preserve"><value>儿童不宜</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.F.Bpm" xml:space="preserve"><value>BPM</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <!-- MiniPlayerWindow.axaml (auto-migrated) -->

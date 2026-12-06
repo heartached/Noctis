@@ -952,6 +952,56 @@ public class MetadataSearchPanelTests
         Assert.Equal("monaco", search.Queries[^1].Title);
     }
 
+    /// <summary>Owner 12-05: the catalog number joins the field list. It fills an empty box
+    /// (ticked), waits for a tick to replace one (it names one edition, like the barcode), and
+    /// the album editor shows it as saved per track.</summary>
+    [AvaloniaFact]
+    public async Task CatalogNumber_IsAFieldRow_LikeTheBarcode()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            // A real file: the extended tags (where the catalog number lives) must have loaded.
+            var tags = new MetadataService();
+            async Task<MetadataViewModel> Open(FakeSearch s)
+            {
+                var track = tags.ReadTrackMetadata(ReplayGainWriteTests.CreateFlac(dir))!;
+                var lib = new FakeLibraryService();
+                lib.TrackList.Add(track);
+                var vm = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(), metadataSearch: s);
+                await vm.InitializeAsync();
+                return vm;
+            }
+            var result = One(Cand("MusicBrainz", 0.95) with { CatalogNumber = "XLCD450" });
+            var vm = await Open(new FakeSearch { Result = result });
+            var panel = vm.SearchPanel;
+            panel.Open();
+            var row = panel.Rows.Single(r => r.Field == MetadataSearchField.CatalogNumber);
+            Assert.Equal("Catalog number", row.Label);
+            Assert.Equal("XLCD450", row.New);
+            Assert.False(row.IsBlocked);
+            Assert.True(row.IsChecked); // fills an empty box
+            panel.SelectNoneCommand.Execute(null);
+            row.IsChecked = true;
+            panel.ApplyCommand.Execute(null);
+            Assert.Equal("XLCD450", vm.CatalogNumber);
+
+            var again = await Open(new FakeSearch { Result = result });
+            again.CatalogNumber = "WIGCD 1";
+            again.SearchPanel.Open();
+            var replace = again.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.CatalogNumber);
+            Assert.Equal("WIGCD 1", replace.Current);
+            Assert.False(replace.IsChecked);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+
+        var (album, _) = await AlbumVm(new FakeSearch { Result = One(Cand("MusicBrainz", 0.95) with { CatalogNumber = "XLCD450" }) });
+        album.SearchPanel.Open();
+        Assert.Equal(Noctis.Localization.Loc.T("MetadataSearch.BlockedAlbum"),
+            album.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.CatalogNumber).BlockedReason);
+    }
+
     /// <summary>Owner 12-05: does an applied explicit flag reach the file? It lands in the
     /// advisory picker ("Explicit"), and Save writes ITUNESADVISORY 1 and marks the library row
     /// explicit, as a hand edit does. On a real FLAC copy.</summary>

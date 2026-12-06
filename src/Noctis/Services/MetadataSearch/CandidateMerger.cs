@@ -22,7 +22,7 @@ namespace Noctis.Services.MetadataSearch;
 ///     Apple Music → Deezer → MusicBrainz (store-clean text, one curated genre);
 ///   release date/year: MusicBrainz (release-group original date) → Apple → Deezer (Deezer's
 ///     album date can be a re-delivery date);
-///   label, barcode: MusicBrainz → Deezer (Apple exposes neither);
+///   label, barcode: MusicBrainz → Deezer (Apple exposes neither); catalog number: MusicBrainz;
 ///   ISRC: Deezer → MusicBrainz (Deezer's is per-release; MB lists several per recording);
 ///   composer: MusicBrainz; copyright: Apple; BPM: Deezer;
 ///   artwork: Apple (3000 px) → Cover Art Archive original → Deezer (1000 px), thumb with it;
@@ -165,6 +165,7 @@ public static class CandidateMerger
             Isrc = Text(group, IsrcOrder, m => m.Isrc),
             Isrcs = group.SelectMany(m => m.Isrcs).Distinct().ToList(),
             Barcode = Text(group, CatalogOrder, m => m.Barcode),
+            CatalogNumber = Text(group, CatalogOrder, m => m.CatalogNumber),
             Explicit = Value(group, PresentationOrder, m => m.Explicit),
             Bpm = Value(group, IsrcOrder, m => m.Bpm),
             Duration = Value(group, PresentationOrder, m => m.Duration),

@@ -4902,6 +4902,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="MetadataSearch.F.Copyright" xml:space="preserve"><value>著作権</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.F.Isrc" xml:space="preserve"><value>ISRC</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.F.Barcode" xml:space="preserve"><value>バーコード / UPC</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.F.CatalogNumber" xml:space="preserve"><value>カタログ番号</value><comment>Field row in Find Metadata (MetadataSearchPanel.axaml): the release's catalog number</comment></data>
   <data name="MetadataSearch.F.Explicit" xml:space="preserve"><value>エクスプリシット</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.F.Bpm" xml:space="preserve"><value>BPM</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <!-- MiniPlayerWindow.axaml (auto-migrated) -->

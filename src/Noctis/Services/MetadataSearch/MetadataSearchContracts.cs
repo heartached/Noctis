@@ -92,6 +92,8 @@ public sealed record MetadataCandidate
     /// none.</summary>
     public IReadOnlyList<string> Isrcs { get; init; } = Array.Empty<string>();
     public string Barcode { get; init; } = string.Empty;
+    /// <summary>The label's catalog number of the release (MusicBrainz only).</summary>
+    public string CatalogNumber { get; init; } = string.Empty;
     public bool? Explicit { get; init; }
     public int? Bpm { get; init; }
     public TimeSpan? Duration { get; init; }

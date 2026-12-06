@@ -115,12 +115,13 @@ public partial class MetadataViewModel
             case MetadataSearchField.Title or MetadataSearchField.TrackNumber or MetadataSearchField.DiscNumber when album:
                 return SearchFieldState.NotApplicable;
             case MetadataSearchField.ReleaseDate or MetadataSearchField.Label or MetadataSearchField.Copyright
-                or MetadataSearchField.Isrc or MetadataSearchField.Barcode or MetadataSearchField.Bpm when album:
+                or MetadataSearchField.Isrc or MetadataSearchField.Barcode or MetadataSearchField.CatalogNumber
+                or MetadataSearchField.Bpm when album:
                 return SearchFieldState.Blocked(Localization.Loc.T("MetadataSearch.BlockedAlbum"));
             // The extended tags (label, ISRC, barcode, release date) are written back only
             // when they were read: an unreadable file keeps them out of Save entirely.
             case MetadataSearchField.ReleaseDate or MetadataSearchField.Label or MetadataSearchField.Isrc
-                or MetadataSearchField.Barcode when _originalAdvancedFields == null:
+                or MetadataSearchField.Barcode or MetadataSearchField.CatalogNumber when _originalAdvancedFields == null:
                 return SearchFieldState.Blocked(Localization.Loc.T("MetadataSearch.BlockedUnreadable"));
             case MetadataSearchField.Explicit:
             {
@@ -162,6 +163,7 @@ public partial class MetadataViewModel
         MetadataSearchField.Copyright => nameof(Copyright),
         MetadataSearchField.Isrc => nameof(Isrc),
         MetadataSearchField.Barcode => nameof(Barcode),
+        MetadataSearchField.CatalogNumber => nameof(CatalogNumber),
         MetadataSearchField.Explicit => IsAlbumScopeForSearch ? nameof(IsExplicit) : nameof(SelectedAdvisory),
         MetadataSearchField.Bpm => nameof(Bpm),
         _ => null,

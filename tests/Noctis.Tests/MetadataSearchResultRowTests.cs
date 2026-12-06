@@ -166,6 +166,25 @@ public class MetadataSearchResultRowTests
         Assert.Equal("Kendrick Lamar", merged.ArtistText);
     }
 
+    /// <summary>Owner 12-05, "more details in Find Metadata": the one Advanced Details box a
+    /// source fills that the tab did not offer is the catalog number (MusicBrainz label-info;
+    /// 16 of 31 recorded release lookups carry one; Apple and Deezer have none).</summary>
+    [Fact]
+    public void MusicBrainzRelease_CarriesItsCatalogNumber()
+    {
+        const string xx = "https://musicbrainz.org/ws/2/release/8dfe0083-30f6-4929-9400-b566f3c03b9a?fmt=json&inc=labels+recordings+artist-credits+isrcs+release-groups+genres";
+        var release = MusicBrainzProvider.ParseRelease(Recorded(xx))!;
+        Assert.Equal("XLCD450", release.CatalogNumber);
+        // A track placed on that release takes it too, and a merged row keeps MusicBrainz's.
+        var onRelease = MusicBrainzProvider.ApplyRelease(new MetadataCandidate { Provider = ProviderNames.MusicBrainz, Title = "Intro" }, Recorded(xx));
+        Assert.Equal("XLCD450", onRelease.CatalogNumber);
+        var merged = CandidateMerger.Merge(new[] { onRelease, new MetadataCandidate { Provider = ProviderNames.Deezer, Title = "Intro" } });
+        Assert.Equal("XLCD450", merged.CatalogNumber);
+        // MusicBrainz's "[none]" is no number.
+        Assert.Equal(string.Empty, MusicBrainzProvider.ParseRelease(
+            """{"id":"x","title":"t","label-info":[{"catalog-number":"[none]","label":{"name":"L"}}]}""")!.CatalogNumber);
+    }
+
     [Fact]
     public async Task OwnersCase_EveryListedRow_HasACoverToLoad()
     {

@@ -417,6 +417,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
             Genre = c.Genre.Length > 0 ? c.Genre : full.Genre,
             Label = full.Label,
             Barcode = full.Barcode,
+            CatalogNumber = full.CatalogNumber,
             TrackNumber = trackNo,
             DiscNumber = discNo,
             TrackCount = trackCount,
@@ -515,6 +516,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                 Year = year,
                 Barcode = Json.Str(r, "barcode"),
                 Label = FirstLabel(r),
+                CatalogNumber = FirstCatalogNumber(r),
                 TrackCount = Json.Int(r, "track-count") is > 0 and var tc ? tc : null,
                 // Number of media = discs. (The search's "disc-count" is the number of disc IDs.)
                 DiscCount = media.Count > 0 ? media.Count : null,
@@ -590,6 +592,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
             Year = year,
             Genre = genre.Length > 0 ? genre : TopGenre(r),
             Label = FirstLabel(r),
+            CatalogNumber = FirstCatalogNumber(r),
             Barcode = Json.Str(r, "barcode"),
             TrackCount = tracks.Count > 0 ? tracks.Count : null,
             DiscCount = media.Count > 0 ? media.Count : null,
@@ -631,6 +634,13 @@ public sealed class MusicBrainzProvider : IMetadataProvider
         if (pick.ValueKind != JsonValueKind.Object) pick = labels.FirstOrDefault();
         return pick.ValueKind == JsonValueKind.Object ? Json.Str(pick, "name") : string.Empty;
     }
+
+    /// <summary>The release's catalog number (label-info "catalog-number"; owner 12-05, the
+    /// Advanced Details box no source filled). MusicBrainz is the only source with one, mostly
+    /// on physical editions; "[none]" is its word for a release that has none.</summary>
+    private static string FirstCatalogNumber(JsonElement release)
+        => Json.Arr(release, "label-info").Select(li => Json.Str(li, "catalog-number").Trim())
+            .FirstOrDefault(n => n.Length > 0 && !n.Equals("[none]", StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
 
     // MusicBrainz genres are lower-case folksonomy tags with vote counts; take the most-voted.
     private static string TopGenre(JsonElement el)
