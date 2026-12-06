@@ -808,6 +808,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>クラシックはサイズに合わせて変わります。ピルとスリーブは固定デザインです。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.MiniPlayerWindow" xml:space="preserve"><value>ミニプレイヤーのウィンドウ</value><comment>Settings ▸ Mini Player row title: where the mini player sits among other windows (GitHub #272)</comment></data>
+  <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>他のウィンドウとの重なり方。</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve">
     <value>サイズ変更できるガラスのカード。アイコン、バー、カード、大アイコン、歌詞の形態</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -4942,6 +4944,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>歌詞を隠す</value>
     <comment>Mini player "…" menu item while lyrics are open</comment>
   </data>
+  <data name="MiniPlayer.LyricsBelow" xml:space="preserve"><value>歌詞を下に表示</value><comment>Mini player "…" menu item: show the synced lyrics in a tall panel below the controls (GitHub #272)</comment></data>
+  <data name="MiniPlayer.LyricsBeside" xml:space="preserve"><value>歌詞を横に表示</value><comment>Mini player "…" menu item while lyrics are below: back to lyrics beside the controls</comment></data>
   <data name="MiniPlayer.PinOnTop" xml:space="preserve">
     <value>最前面に固定</value>
     <comment>Mini player pin (tooltip + "…" menu item)</comment>
@@ -4950,6 +4954,12 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>固定を解除</value>
     <comment>Mini player pin, while pinned (tooltip + "…" menu item)</comment>
   </data>
+  <data name="MiniPlayer.LayerOnTop" xml:space="preserve"><value>最前面</value><comment>Mini player "…" menu, window layer segment: always above other windows</comment></data>
+  <data name="MiniPlayer.LayerNormal" xml:space="preserve"><value>通常</value><comment>Mini player "…" menu, window layer segment: an ordinary window other apps can cover</comment></data>
+  <data name="MiniPlayer.LayerDesktop" xml:space="preserve"><value>デスクトップ</value><comment>Mini player "…" menu, window layer segment: stays on the desktop behind app windows</comment></data>
+  <data name="MiniPlayer.LayerOnTopTip" xml:space="preserve"><value>すべてのウィンドウの上に表示</value><comment>Tooltip of the mini player "…" menu window layer segment "On top"</comment></data>
+  <data name="MiniPlayer.LayerNormalTip" xml:space="preserve"><value>他のアプリで隠れます</value><comment>Tooltip of the window layer segment "Normal"</comment></data>
+  <data name="MiniPlayer.LayerDesktopTip" xml:space="preserve"><value>アプリの後ろ、デスクトップ上に置かれます</value><comment>Tooltip of the window layer segment "Desktop" (shown only where the platform can do it)</comment></data>
   <data name="MiniPlayer.FavoritesTip" xml:space="preserve">
     <value>お気に入り</value>
     <comment>ToolTip.Tip in MiniPlayerWindow.axaml</comment>

@@ -72,13 +72,20 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         if (StyleForm is { } styled)
             Form = styled;
 
-        _isPinned = CanPin && Settings.MiniPlayerPinned;
+        // Where the platform cannot do the stored layer, always on top (MiniPlayerLayers).
+        _layer = MiniPlayerLayers.Effective(Settings.MiniPlayerLayerMode);
+        // The stored pin stays as it was under another layer: back on top, it applies again.
+        _isPinned = MiniPlayerPin.IsSupported && Settings.MiniPlayerPinned;
 
         // Full Artwork is a mode the user chose, so it comes back with the size it was left at
         // (that size alone would read as the lyrics split or a card).
         _isFullArtworkMode = Settings.MiniPlayerFullArtwork;
         if (IsFullArtworkActive)
             Form = MiniPlayerForm.LargeIcon;
+        // Lyrics below comes back the same way (a fixed design opens as itself).
+        _isLyricsBelowMode = Settings.MiniPlayerLyricsBelow && !IsStyleLocked && !IsFullArtworkMode;
+        if (_isLyricsBelowMode)
+            Form = MiniPlayerForm.Lyrics;
 
         // Code-built labels re-read on a language switch, as the {loc:T} ones do.
         Noctis.Localization.Loc.Instance.CultureChanged += OnCultureChanged;
@@ -114,6 +121,7 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     private void OnCultureChanged(object? sender, EventArgs e)
     {
         OnPropertyChanged(nameof(LyricsMenuLabel));
+        OnPropertyChanged(nameof(LyricsShapeMenuLabel));
         OnPropertyChanged(nameof(PinMenuLabel));
     }
 
@@ -138,17 +146,22 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         _volumeHide = null;
         FormResizeRequested = null;
         FullArtworkResizeRequested = null;
+        LyricsBelowResizeRequested = null;
     }
 
     // ── Pin (Windows): survive Show desktop / Minimize all, stay above games ──
 
-    /// <summary>The pin exists only where it does something (see <see cref="MiniPlayerPin"/>).</summary>
-    public bool CanPin => MiniPlayerPin.IsSupported;
+    /// <summary>The pin exists only where it does something (see <see cref="MiniPlayerPin"/>),
+    /// and only always on top: it is what keeps the window on top.</summary>
+    public bool CanPin => MiniPlayerPin.IsSupported && Layer == MiniPlayerLayer.OnTop;
+
+    /// <summary>Pinned and on top: what the window applies.</summary>
+    public bool IsPinActive => IsPinned && CanPin;
 
     /// <summary>Pinned: the window drops its minimize box and re-asserts always-on-top on
     /// every foreground change (the window applies it). Persisted like the placement.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PinMenuLabel))]
+    [NotifyPropertyChangedFor(nameof(PinMenuLabel), nameof(IsPinActive))]
     private bool _isPinned;
 
     partial void OnIsPinnedChanged(bool value) => Settings.SetMiniPlayerPinned(value);
@@ -160,6 +173,33 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     private void TogglePin()
     {
         if (CanPin) IsPinned = !IsPinned;
+    }
+
+    // ── Window layer (GitHub #272): always on top, a normal window, or on the desktop ──
+
+    /// <summary>Where the window sits among the others; the window applies it
+    /// (<see cref="MiniPlayerLayers"/>). Persisted like the pin.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPin), nameof(IsPinActive), nameof(IsLayerOnTop),
+        nameof(IsLayerNormal), nameof(IsLayerDesktop))]
+    private MiniPlayerLayer _layer;
+
+    partial void OnLayerChanged(MiniPlayerLayer value) => Settings.SetMiniPlayerLayer(value);
+
+    public bool IsLayerOnTop => Layer == MiniPlayerLayer.OnTop;
+    public bool IsLayerNormal => Layer == MiniPlayerLayer.Normal;
+    public bool IsLayerDesktop => Layer == MiniPlayerLayer.Desktop;
+
+    /// <summary>The Desktop choice is offered only where it works (not on macOS).</summary>
+    public bool CanUseDesktopLayer => MiniPlayerLayers.IsSupported(MiniPlayerLayer.Desktop);
+
+    /// <summary>"…" menu ▸ the layer segment.</summary>
+    [RelayCommand]
+    private void SetLayer(string name)
+    {
+        var layer = MiniPlayerLayerSettings.Parse(name);
+        if (!MiniPlayerLayers.IsSupported(layer)) return;
+        Layer = layer;
     }
 
     // ── Fixed designs (Settings ▸ Mini Player Design) ──
@@ -241,7 +281,7 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     [NotifyPropertyChangedFor(nameof(IsIconForm), nameof(IsBarForm), nameof(IsCardForm),
         nameof(IsLargeIconForm), nameof(IsLyricsForm), nameof(IsPillForm), nameof(IsSleeveForm),
         nameof(IsDesignForm), nameof(SupportsDrawer), nameof(ShowVolumeMenuItem), nameof(LyricsMenuLabel),
-        nameof(ShowFullArtworkMenuItem))]
+        nameof(ShowFullArtworkMenuItem), nameof(IsLyricsBelow), nameof(LyricsShapeMenuLabel))]
     private MiniPlayerForm _form = MiniPlayerForm.Bar;
 
     public bool IsIconForm => Form == MiniPlayerForm.Icon;
@@ -259,6 +299,8 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     partial void OnFormChanged(MiniPlayerForm value)
     {
         if (!ShowVolumeMenuItem) IsVolumeShown = false;
+        // Lyrics below lives only in the lyrics form (a design or Full Artwork took over).
+        if (value != MiniPlayerForm.Lyrics && IsLyricsBelowMode) IsLyricsBelowMode = false;
     }
 
     /// <summary>Bottom-sheet layers exist on every form with a "…" menu (not the tiny icon).
@@ -314,6 +356,12 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         // A fixed design keeps its form whatever the window does; Lyrics opened from a
         // design is handed back explicitly by ToggleLyricsForm.
         if (IsStyleLocked) return;
+        // Lyrics below keeps its form at any size too (the window's limits keep it usable).
+        if (IsLyricsBelowMode)
+        {
+            Form = MiniPlayerForm.Lyrics;
+            return;
+        }
         // Full Artwork keeps its form at any size: growing the window was what turned the
         // cover into the lyrics split (Discord 12-04, Mantis), and a tiling window manager
         // sizes the window itself.
@@ -405,6 +453,67 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         if (IsStyleLocked) Form = MiniPlayerForm.Lyrics;
     }
 
+    // ── Lyrics below (GitHub #272) ──
+    // The lyrics split with its columns stacked: the controls on top, the synced lyrics in a tall
+    // panel below (the same lyric list, scroller and empty state as the split; the window only
+    // rearranges LyricsFormRoot). A mode like Full Artwork: resizing never picks another form,
+    // the window has its own size limits and its own remembered size, and it comes back after
+    // a restart. "…" ▸ Lyrics below / Lyrics beside switches shape; Hide Lyrics leaves it.
+
+    /// <summary>Lyrics below is on (persisted per computer with its size). Held through the glide
+    /// out of it, so the window never passes through the forms in between.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLyricsBelow), nameof(LyricsShapeMenuLabel))]
+    private bool _isLyricsBelowMode;
+
+    partial void OnIsLyricsBelowModeChanged(bool value) => Settings.SetMiniPlayerLyricsBelow(value);
+
+    /// <summary>The lyrics form is showing in its stacked layout.</summary>
+    public bool IsLyricsBelow => IsLyricsBelowMode && IsLyricsForm;
+
+    /// <summary>The second lyrics row of the "…" menu names the other shape.</summary>
+    public string LyricsShapeMenuLabel => Noctis.Localization.Loc.T(IsLyricsBelow ? "MiniPlayer.LyricsBeside" : "MiniPlayer.LyricsBelow");
+
+    /// <summary>Size Lyrics below opens at the first time: the bar's width with the lyrics about
+    /// four of its heights below it (the issue's reference picture). Any size from there is the user's.</summary>
+    public static (double Width, double Height) LyricsBelowSize => (420, 740);
+
+    /// <summary>Least size in Lyrics below: the controls row keeps shuffle / repeat, and a few
+    /// lyric lines fit under the header.</summary>
+    public const double LyricsBelowMinWidth = 260, LyricsBelowMinHeight = 380;
+
+    /// <summary>Raised to glide into Lyrics below (true, the window captures the size being left)
+    /// or from it to the lyrics split (false; the window ends the mode when it lands).</summary>
+    public event Action<bool>? LyricsBelowResizeRequested;
+
+    [RelayCommand]
+    private void ToggleLyricsShape()
+    {
+        if (IsLyricsBelow)
+        {
+            if (LyricsBelowResizeRequested is { } beside) beside(false);
+            else EndLyricsBelow();
+            return;
+        }
+
+        // From the split the way back stays what the split was opened from.
+        if (!IsLyricsForm)
+        {
+            _formBeforeLyrics = Form;
+            _fullArtworkBeforeLyrics = IsFullArtworkActive;
+        }
+        // Resize first, while Form still names the form being left.
+        LyricsBelowResizeRequested?.Invoke(true);
+        // On before Full Artwork goes off: the window's limits follow the mode that is on.
+        IsLyricsBelowMode = true;
+        if (IsFullArtworkActive) IsFullArtworkMode = false;
+        Form = MiniPlayerForm.Lyrics;
+        if (!SupportsDrawer && Drawer != MiniDrawer.None) Drawer = MiniDrawer.None;
+    }
+
+    /// <summary>Turns Lyrics below off (the window settles the form where its glide landed).</summary>
+    public void EndLyricsBelow() => IsLyricsBelowMode = false;
+
     // ── Full Artwork ──
     // A mode, not a size: the "…" item turns it on and off. While on, the window shows the
     // whole cover at any size (the controls come up on hover), its size limits open up, and
@@ -455,6 +564,8 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         // the size it hands back).
         FullArtworkResizeRequested?.Invoke(true);
         IsFullArtworkMode = true;
+        // Full Artwork takes the place of the lyrics (Form below ends Lyrics below too).
+        IsLyricsBelowMode = false;
         Form = MiniPlayerForm.LargeIcon;
         if (!SupportsDrawer && Drawer != MiniDrawer.None) Drawer = MiniDrawer.None;
     }
@@ -493,7 +604,7 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
             _lastWidth = width;
             _lastHeight = height;
         }
-        if (IsStyleLocked || IsFullArtworkMode) return;
+        if (IsStyleLocked || IsFullArtworkMode || IsLyricsBelowMode) return;
         var next = ComputeForm(_lastWidth, _lastHeight, form, FormHysteresisPx, FormHysteresisRatio);
         if (next == Form) return;
         Form = next;

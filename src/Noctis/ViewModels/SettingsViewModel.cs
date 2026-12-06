@@ -1565,6 +1565,8 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedLyricsSaveTargetOption));
         RelabelPlaylistNewBadgeDays();
         RebuildArtworkClickOptions();
+        MiniPlayerLayerOptions = BuildMiniPlayerLayerOptions();
+        OnPropertyChanged(nameof(SelectedMiniPlayerLayerOption));
         LyricsPreferredTypeOptions = BuildLyricsPreferredTypeOptions();
         OnPropertyChanged(nameof(SelectedLyricsPreferredTypeOption));
         DiscordStatusDisplayOptions = BuildDiscordStatusDisplayOptions();
@@ -4352,6 +4354,9 @@ public partial class SettingsViewModel : ViewModelBase
             // properties each and guess when the last one landed.
             ViewStateLoaded?.Invoke(this, EventArgs.Empty);
 
+            // Read straight from _settings (no observable property carries it).
+            OnPropertyChanged(nameof(SelectedMiniPlayerLayerOption));
+
             _settingsLoaded = true;
             SettingsLoaded?.Invoke(this, EventArgs.Empty);
         }
@@ -4479,8 +4484,11 @@ public partial class SettingsViewModel : ViewModelBase
         nameof(AppSettings.MiniPlayerY),
         // Also written straight onto _settings by the mini player (SetMiniPlayerPinned).
         nameof(AppSettings.MiniPlayerPinned),
+        nameof(AppSettings.MiniPlayerLayer),
         nameof(AppSettings.MiniPlayerFullArtwork),
         nameof(AppSettings.MiniPlayerFullArtworkWidth), nameof(AppSettings.MiniPlayerFullArtworkHeight),
+        nameof(AppSettings.MiniPlayerLyricsBelow),
+        nameof(AppSettings.MiniPlayerLyricsBelowWidth), nameof(AppSettings.MiniPlayerLyricsBelowHeight),
         // Written straight onto _settings by the plugin host (enable/disable, approvals,
         // plugin settings, the community-plugins switch). Pulling them back from disk
         // before the save undid every plugin toggle.
@@ -4996,6 +5004,52 @@ public partial class SettingsViewModel : ViewModelBase
         QueueSettingsSave();
     }
 
+    /// <summary>Where the mini player sits among other windows (GitHub #272), persisted like the
+    /// pin. Written by the mini player's "…" menu and by Settings ▸ Mini Player.</summary>
+    public MiniPlayerLayer MiniPlayerLayerMode => MiniPlayerLayerSettings.Parse(_settings.MiniPlayerLayer);
+
+    public void SetMiniPlayerLayer(MiniPlayerLayer layer)
+    {
+        if (MiniPlayerLayerMode == layer && _settings.MiniPlayerLayer == layer.ToString()) return;
+        _settings.MiniPlayerLayer = layer.ToString();
+        OnPropertyChanged(nameof(SelectedMiniPlayerLayerOption));
+        QueueSettingsSave();
+    }
+
+    /// <summary>Settings ▸ Mini Player ▸ Window: the layers this platform can do (no Desktop on
+    /// macOS, see MiniPlayerLayers), labelled like the mini player's own menu.</summary>
+    public IReadOnlyList<LyricsChoiceOption> MiniPlayerLayerOptions
+    {
+        get => _miniPlayerLayerOptions;
+        private set => SetProperty(ref _miniPlayerLayerOptions, value);
+    }
+    private IReadOnlyList<LyricsChoiceOption> _miniPlayerLayerOptions = BuildMiniPlayerLayerOptions();
+
+    private static IReadOnlyList<LyricsChoiceOption> BuildMiniPlayerLayerOptions() =>
+        Enum.GetValues<MiniPlayerLayer>()
+            .Where(Noctis.Helpers.MiniPlayerLayers.IsSupported)
+            .Select(l => new LyricsChoiceOption(l.ToString(), Loc.T($"MiniPlayer.Layer{l}")))
+            .ToList();
+
+    public LyricsChoiceOption? SelectedMiniPlayerLayerOption
+    {
+        get
+        {
+            var current = Noctis.Helpers.MiniPlayerLayers.Effective(MiniPlayerLayerMode).ToString();
+            return MiniPlayerLayerOptions.FirstOrDefault(o => o.Value == current);
+        }
+        set
+        {
+            // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
+            if (value is null) return;
+            var layer = MiniPlayerLayerSettings.Parse(value.Value);
+            // Echoing the shown option back is no pick (a stored Desktop shown as On top on a
+            // platform without it stays stored).
+            if (layer == Noctis.Helpers.MiniPlayerLayers.Effective(MiniPlayerLayerMode)) return;
+            SetMiniPlayerLayer(layer);
+        }
+    }
+
     /// <summary>The mini player's Full Artwork mode, persisted with its size (the window owns
     /// it, like the pin).</summary>
     public bool MiniPlayerFullArtwork => _settings.MiniPlayerFullArtwork;
@@ -5020,6 +5074,33 @@ public partial class SettingsViewModel : ViewModelBase
         if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0) return;
         _settings.MiniPlayerFullArtworkWidth = width;
         _settings.MiniPlayerFullArtworkHeight = height;
+        SetMiniPlayerPosition(x, y);
+    }
+
+    /// <summary>The mini player's Lyrics below mode, persisted with its own size (the window owns
+    /// it, like Full Artwork).</summary>
+    public bool MiniPlayerLyricsBelow => _settings.MiniPlayerLyricsBelow;
+
+    public void SetMiniPlayerLyricsBelow(bool on)
+    {
+        if (_settings.MiniPlayerLyricsBelow == on) return;
+        _settings.MiniPlayerLyricsBelow = on;
+        QueueSettingsSave();
+    }
+
+    /// <summary>Lyrics below's own size (the classic size stays what it was entered from).</summary>
+    public (double Width, double Height)? StoredMiniPlayerLyricsBelowSize
+        => _settings.MiniPlayerLyricsBelowWidth is { } w && _settings.MiniPlayerLyricsBelowHeight is { } h
+           && double.IsFinite(w) && double.IsFinite(h) && w > 0 && h > 0
+            ? (w, h)
+            : null;
+
+    /// <summary>Lyrics below's size and the position (the classic size is left alone).</summary>
+    public void SetMiniPlayerLyricsBelowPlacement(double width, double height, double x, double y)
+    {
+        if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0) return;
+        _settings.MiniPlayerLyricsBelowWidth = width;
+        _settings.MiniPlayerLyricsBelowHeight = height;
         SetMiniPlayerPosition(x, y);
     }
 
@@ -9279,8 +9360,11 @@ public partial class SettingsViewModel : ViewModelBase
         nameof(AppSettings.WindowX), nameof(AppSettings.WindowY), nameof(AppSettings.MainWindowState),
         nameof(AppSettings.MiniPlayerWidth), nameof(AppSettings.MiniPlayerHeight),
         nameof(AppSettings.MiniPlayerX), nameof(AppSettings.MiniPlayerY), nameof(AppSettings.MiniPlayerPinned),
+        nameof(AppSettings.MiniPlayerLayer),
         nameof(AppSettings.MiniPlayerFullArtwork),
         nameof(AppSettings.MiniPlayerFullArtworkWidth), nameof(AppSettings.MiniPlayerFullArtworkHeight),
+        nameof(AppSettings.MiniPlayerLyricsBelow),
+        nameof(AppSettings.MiniPlayerLyricsBelowWidth), nameof(AppSettings.MiniPlayerLyricsBelowHeight),
         nameof(AppSettings.Volume),
     };
 

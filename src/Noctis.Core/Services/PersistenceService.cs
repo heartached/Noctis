@@ -688,6 +688,10 @@ public class PersistenceService : IPersistenceService
         nameof(AppSettings.MiniPlayerFullArtwork),
         nameof(AppSettings.MiniPlayerFullArtworkWidth),
         nameof(AppSettings.MiniPlayerFullArtworkHeight),
+        // So does Lyrics below, with its own size.
+        nameof(AppSettings.MiniPlayerLyricsBelow),
+        nameof(AppSettings.MiniPlayerLyricsBelowWidth),
+        nameof(AppSettings.MiniPlayerLyricsBelowHeight),
         nameof(AppSettings.AudioOutputDeviceId),
         // Both follow the output device: exclusive mode opens it directly, and multichannel
         // output needs that computer's speakers.

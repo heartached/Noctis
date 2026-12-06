@@ -4064,6 +4064,27 @@
                     </Grid>
                 </StackPanel>
             </Border>
+            <!-- GitHub #272: on top, a normal window, or on the desktop behind every app; the same
+                 choice as the mini player's "…" menu (Desktop only where the platform can do it). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:T Settings.MiniPlayerWindow}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.MiniPlayerWindowHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              x:Name="MiniPlayerLayerCombo"
+                              AutomationProperties.Name="{loc:T Settings.MiniPlayerWindow}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding MiniPlayerLayerOptions}"
+                              SelectedItem="{Binding SelectedMiniPlayerLayerOption}"
+                              MinWidth="200"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
             <Border Classes="setting-row">
                 <StackPanel Spacing="12">
                     <StackPanel Spacing="2">

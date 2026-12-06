@@ -312,6 +312,8 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.Collage" xml:space="preserve"><value>Kolaj</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerDesign" xml:space="preserve"><value>Mini Oynatıcı Tasarımı</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.HowMiniPlayerLooks" xml:space="preserve"><value>Klasik, boyutunu izler. Kapsül ve Kılıf sabit tasarımlardır.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MiniPlayerWindow" xml:space="preserve"><value>Mini Oynatıcı Penceresi</value><comment>Settings ▸ Mini Player row title: where the mini player sits among other windows (GitHub #272)</comment></data>
+  <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>Diğer pencerelerinizin arasında nerede durduğu.</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve"><value>Boyutlandırılabilir cam kart: simge, çubuk, kart, büyük simge ve söz biçimleri</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Classic" xml:space="preserve"><value>Klasik</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>Başlık ve kontrollerin olduğu açık renkli bir kartın üzerine taşan yuvarlak kapak</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -1887,6 +1889,8 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
     <value>Şarkı Sözlerini Gizle</value>
     <comment>Mini player "…" menu item while lyrics are open</comment>
   </data>
+  <data name="MiniPlayer.LyricsBelow" xml:space="preserve"><value>Şarkı sözleri altta</value><comment>Mini player "…" menu item: show the synced lyrics in a tall panel below the controls (GitHub #272)</comment></data>
+  <data name="MiniPlayer.LyricsBeside" xml:space="preserve"><value>Şarkı sözleri yanda</value><comment>Mini player "…" menu item while lyrics are below: back to lyrics beside the controls</comment></data>
   <data name="MiniPlayer.PinOnTop" xml:space="preserve">
     <value>Üstte sabitle</value>
     <comment>Mini player pin (tooltip + "…" menu item)</comment>
@@ -1895,6 +1899,12 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
     <value>Sabitlemeyi kaldır</value>
     <comment>Mini player pin, while pinned (tooltip + "…" menu item)</comment>
   </data>
+  <data name="MiniPlayer.LayerOnTop" xml:space="preserve"><value>Üstte</value><comment>Mini player "…" menu, window layer segment: always above other windows</comment></data>
+  <data name="MiniPlayer.LayerNormal" xml:space="preserve"><value>Normal</value><comment>Mini player "…" menu, window layer segment: an ordinary window other apps can cover</comment></data>
+  <data name="MiniPlayer.LayerDesktop" xml:space="preserve"><value>Masaüstü</value><comment>Mini player "…" menu, window layer segment: stays on the desktop behind app windows</comment></data>
+  <data name="MiniPlayer.LayerOnTopTip" xml:space="preserve"><value>Tüm pencerelerin üzerinde kalır</value><comment>Tooltip of the mini player "…" menu window layer segment "On top"</comment></data>
+  <data name="MiniPlayer.LayerNormalTip" xml:space="preserve"><value>Diğer uygulamalar onu örtebilir</value><comment>Tooltip of the window layer segment "Normal"</comment></data>
+  <data name="MiniPlayer.LayerDesktopTip" xml:space="preserve"><value>Uygulamalarınızın arkasında, masaüstünde kalır</value><comment>Tooltip of the window layer segment "Desktop" (shown only where the platform can do it)</comment></data>
   <data name="MiniPlayer.FavoritesTip" xml:space="preserve"><value>Favoriler</value><comment>ToolTip.Tip in MiniPlayerWindow.axaml</comment></data>
   <data name="MiniPlayer.MoreTip" xml:space="preserve"><value>Daha fazla</value><comment>ToolTip.Tip in MiniPlayerWindow.axaml</comment></data>
   <data name="MiniPlayer.Equalizer" xml:space="preserve"><value>Ekolayzer</value><comment>Mini player "…" menu: EQ on/off item (GitHub #94)</comment></data>

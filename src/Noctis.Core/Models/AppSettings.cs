@@ -396,6 +396,13 @@ public class AppSettings : IJsonOnDeserializing
     public double? MiniPlayerFullArtworkWidth { get; set; }
     public double? MiniPlayerFullArtworkHeight { get; set; }
 
+    /// <summary>The mini player's lyrics below the controls ("…" menu ▸ Lyrics below, GitHub #272): a
+    /// tall panel the user sizes freely. Per computer, like Full Artwork: while it is on,
+    /// MiniPlayerWidth / Height keep the size it was entered from and its own size is kept below.</summary>
+    public bool MiniPlayerLyricsBelow { get; set; } = false;
+    public double? MiniPlayerLyricsBelowWidth { get; set; }
+    public double? MiniPlayerLyricsBelowHeight { get; set; }
+
     // ── Playback settings ──
 
     /// <summary>Whether crossfade between tracks is enabled.</summary>
@@ -988,6 +995,11 @@ public class AppSettings : IJsonOnDeserializing
     /// and re-asserts always-on-top when another window (e.g. a borderless game) takes the
     /// foreground. Written by the mini player itself, like its placement. Off by default.</summary>
     public bool MiniPlayerPinned { get; set; } = false;
+
+    /// <summary>Where the mini player sits among other windows (GitHub #272): OnTop (default,
+    /// what the pin builds on), Normal, or Desktop (behind every app window). Stored by name;
+    /// written by the mini player itself, like the pin.</summary>
+    public string MiniPlayerLayer { get; set; } = MiniPlayerLayerSettings.DefaultSetting;
 
     /// <summary>User-chosen width of the floating playback bar island, set by dragging its
     /// edges (double-click a grip resets). 536 is the full layout (626 with the old long
