@@ -328,7 +328,7 @@ public class StatisticsRevampShotsTests
     }
 
     /// <summary>GitHub #281: the Lossy songs list (the Songs list narrowed, Format and Bitrate
-    /// shown, lowest bitrate first), dark and light.</summary>
+    /// shown, lowest bitrate first), dark and light, and one format's list.</summary>
     [AvaloniaFact]
     public void FormatListShots()
     {
@@ -348,12 +348,17 @@ public class StatisticsRevampShotsTests
         }
         lossy = seed.Library.TrackList.Where(t => !t.IsLossless).ToList();
         for (var i = 0; i < lossy.Count; i++) lossy[i].Bitrate = rates[i % rates.Length];
-        foreach (var (theme, tag) in new[] { (Noctis.App.ThemeGray, "dark"), (Noctis.App.ThemeLight, "light") })
+        foreach (var (theme, tag, scope) in new[]
+                 {
+                     (Noctis.App.ThemeGray, "lossy-dark", FormatSongsScope.Lossy),
+                     (Noctis.App.ThemeLight, "lossy-light", FormatSongsScope.Lossy),
+                     (Noctis.App.ThemeGray, "mp3-dark", FormatSongsScope.ForFormat("MP3")),
+                 })
         {
             var persistence = new TestPersistenceService();
             var player = new PlayerViewModel(new FakeAudioPlayer(), seed.Library, persistence, new FakeAnimatedCoverService());
-            var vm = new FormatSongsViewModel(FormatSongsScope.Lossy, seed.Library, player, new SidebarViewModel(persistence, seed.Library), persistence);
-            Capture(dir, $"format-list-lossy-{tag}", new Look(theme), 1400, 700,
+            var vm = new FormatSongsViewModel(scope, seed.Library, player, new SidebarViewModel(persistence, seed.Library), persistence);
+            Capture(dir, $"format-list-{tag}", new Look(theme), 1400, 700,
                 () => new LibrarySongsView { DataContext = vm }, null,
                 _ => { vm.IsActive = true; Pump(600); });
         }
