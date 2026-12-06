@@ -780,6 +780,20 @@ public partial class MainWindowViewModel : ViewModelBase
             else if (e.PropertyName == nameof(LibraryPlaylistsViewModel.SortMode))
                 TopBar.PlaylistSortMode = _playlistsVm.SortMode;
         };
+        // GitHub #285: the playlists' order (Playlists page, Add to Playlist, sidebar) is the
+        // sidebar's, saved like the Folders sort below and adopted once settings load.
+        var adoptingPlaylistsSort = false;
+        Sidebar.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SidebarViewModel.PlaylistsSortMode) && !adoptingPlaylistsSort)
+                Settings.PlaylistsSortMode = Sidebar.PlaylistsSortMode;
+        };
+        Settings.ViewStateLoaded += (_, _) =>
+        {
+            adoptingPlaylistsSort = true;
+            try { Sidebar.PlaylistsSortMode = Settings.PlaylistsSortMode; }
+            finally { adoptingPlaylistsSort = false; }
+        };
 
         _foldersVm = new LibraryFoldersViewModel(library, Player, persistence, Sidebar);
         _genresVm = new GenresViewModel(library, Player);

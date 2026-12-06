@@ -5,6 +5,7 @@
         xmlns:m="using:Noctis.Models"
         xmlns:conv="using:Noctis.Converters"
         xmlns:ctrl="using:Noctis.Controls"
+        xmlns:helpers="using:Noctis.Helpers"
         x:Class="Noctis.Views.AddToPlaylistDialog"
         x:DataType="vm:AddToPlaylistDialogViewModel"
         Title="{loc:T AddToPlaylist.AddPlaylist}"
@@ -17,6 +18,7 @@
 
     <Window.Resources>
         <conv:HexColorToBrushConverter x:Key="HexColorConverter" />
+        <conv:StringEqualsConverter x:Key="StringEquals" />
     </Window.Resources>
 
     <Window.Styles>
@@ -32,6 +34,41 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Opacity" Value="0.5" />
             <Setter Property="Margin" Value="16,0,0,0" />
+        </Style>
+
+        <!-- GitHub #285: the Sort button beside "Your Playlists", the Playlists page's round
+             corner Sort button (MainWindow's Button.corner-icon) at the list's scale: chip fill,
+             the icon takes the accent while an order other than Default is on. -->
+        <Style Selector="Button.atp-sort">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.atp-sort > PathIcon">
+            <Setter Property="Width" Value="13" />
+            <Setter Property="Height" Value="13" />
+            <Setter Property="Opacity" Value="0.85" />
+        </Style>
+        <Style Selector="Button.atp-sort:pointerover > PathIcon">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.atp-sort:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+        </Style>
+        <Style Selector="Button.atp-sort:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+        </Style>
+        <Style Selector="Button.atp-sort.active > PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}" />
+            <Setter Property="Opacity" Value="1" />
         </Style>
 
         <!-- A playlist row: a rounded filled tile in the fields' tone, no outline, no hover zoom
@@ -170,7 +207,40 @@
                 </Button>
 
                 <StackPanel Spacing="8" IsVisible="{Binding HasPlaylists}">
-                    <TextBlock Classes="atp-label" Text="{loc:T AddToPlaylist.Playlists}" />
+                    <!-- "Your Playlists" and the Sort menu (GitHub #285): the Playlists page's
+                         choices and ticks; a pick re-orders the list in place and becomes the
+                         order of the Playlists page and the sidebar too. -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="atp-label" Text="{loc:T AddToPlaylist.Playlists}" VerticalAlignment="Center" />
+                        <Button x:Name="SortButton" Grid.Column="1" Classes="atp-sort"
+                                Classes.active="{Binding IsSortActive}"
+                                AutomationProperties.Name="{loc:T Main.SortPlaylistsTip}">
+                            <ToolTip.Tip>
+                                <TextBlock><Run Text="{loc:T Main.Sort}"/><Run Text=" "/><Run Text="{Binding SortLabel}"/></TextBlock>
+                            </ToolTip.Tip>
+                            <PathIcon Data="{StaticResource SortIcon}" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight"
+                                            helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                    <MenuItem Header="{loc:T Main.Default}" Command="{Binding SetSortCommand}" CommandParameter="default">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding SortMode, Converter={StaticResource StringEquals}, ConverterParameter=default}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.Name}" Command="{Binding SetSortCommand}" CommandParameter="name">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding SortMode, Converter={StaticResource StringEquals}, ConverterParameter=name}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.RecentlyCreated}" Command="{Binding SetSortCommand}" CommandParameter="created">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding SortMode, Converter={StaticResource StringEquals}, ConverterParameter=created}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.RecentlyModified}" Command="{Binding SetSortCommand}" CommandParameter="modified">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding SortMode, Converter={StaticResource StringEquals}, ConverterParameter=modified}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.TrackCount}" Command="{Binding SetSortCommand}" CommandParameter="tracks">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding SortMode, Converter={StaticResource StringEquals}, ConverterParameter=tracks}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
                     <ScrollViewer x:Name="PlaylistScroller" MaxHeight="300" VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="PlaylistList" ItemsSource="{Binding Rows}">
                             <ItemsControl.ItemsPanel>

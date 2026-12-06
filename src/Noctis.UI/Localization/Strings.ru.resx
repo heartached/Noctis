@@ -2217,6 +2217,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Sidebar.RightClickNewPlaylistTip" xml:space="preserve"><value>Правый щелчок — новый плейлист</value><comment>ToolTip.Tip in SidebarView.axaml</comment></data>
   <data name="Sidebar.NewPlaylist" xml:space="preserve"><value>Новый плейлист…</value><comment>Header in SidebarView.axaml</comment></data>
   <data name="Sidebar.NewSmartPlaylist" xml:space="preserve"><value>Новый умный плейлист…</value><comment>Header in SidebarView.axaml</comment></data>
+  <data name="Sidebar.SortPlaylists" xml:space="preserve"><value>Сортировка плейлистов</value><comment>Sidebar: PLAYLISTS header / empty playlist area menu, submenu with the Playlists page sort choices (GitHub #285)</comment></data>
 
   <!-- SongsViewOptionsDialog.axaml (auto-migrated) -->
   <data name="SongsViewOptions.ViewOptions" xml:space="preserve"><value>Параметры вида</value><comment>Title in SongsViewOptionsDialog.axaml</comment></data>

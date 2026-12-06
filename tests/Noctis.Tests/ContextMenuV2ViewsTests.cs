@@ -744,14 +744,21 @@ public class ContextMenuV2ViewsTests
             AssertSeparatorsClean(menu.Items);
             menu.Close();
 
-            // The PLAYLISTS header: New Playlist / New Smart Playlist / New Folder.
-            var header = view.GetVisualDescendants().OfType<TextBlock>().First(t => t.ContextMenu is { Items.Count: 3 });
+            // The PLAYLISTS header: New Playlist / New Smart Playlist / New Folder, then Sort
+            // Playlists (GitHub #285), a submenu of the Playlists page's sort choices.
+            var header = view.GetVisualDescendants().OfType<TextBlock>().First(t => t.Name == "PlaylistsHeader");
             Assert.Contains(MenuV2.MenuClass, header.ContextMenu!.Classes);
             header.ContextMenu.Open(header);
             Pump();
             Assert.Equal(new ICommand[] { vm.CreatePlaylistCommand, vm.CreateSmartPlaylistFromSidebarCommand, vm.NewFolderCommand },
-                header.ContextMenu.Items.OfType<MenuItem>().Select(i => i.Command!).ToArray());
+                header.ContextMenu.Items.OfType<MenuItem>().Where(i => i.Command != null).Select(i => i.Command!).ToArray());
             Assert.All(header.ContextMenu.Items.OfType<MenuItem>(), i => Assert.NotNull(MenuV2.IconPath(i.Icon)?.Data));
+            var sort = header.ContextMenu.Items.OfType<MenuItem>().Last();
+            Assert.Equal(Loc.T("Sidebar.SortPlaylists"), sort.Header);
+            Assert.Equal(new object?[] { "default", "name", "created", "modified", "tracks" },
+                sort.Items.OfType<MenuItem>().Select(i => i.CommandParameter).ToArray());
+            Assert.All(sort.Items.OfType<MenuItem>(), i => Assert.Same(vm.SetPlaylistsSortCommand, i.Command));
+            AssertSeparatorsClean(header.ContextMenu.Items);
             Assert.Same(MenuV2.FindGeometry(view, "MenuLineSmartPlaylist"), MenuV2.IconPath(header.ContextMenu.Items.OfType<MenuItem>().ElementAt(1).Icon)!.Data);
             header.ContextMenu.Close();
         }

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Noctis.Helpers;
 using Noctis.Localization;
 using Noctis.Models;
 
@@ -37,10 +38,33 @@ public partial class AddToPlaylistDialogViewModel : ViewModelBase
 
     public ObservableCollection<PlaylistNavItem> Playlists { get; }
 
-    /// <summary>The list's rows: each playlist with how many of the songs going in it holds already.</summary>
-    public IReadOnlyList<AddToPlaylistRow> Rows { get; }
+    /// <summary>The list's rows: each playlist with how many of the songs going in it holds
+    /// already, in <see cref="SortMode"/>'s order. A re-sort moves the same row objects, so a
+    /// ticked row stays ticked.</summary>
+    public ObservableCollection<AddToPlaylistRow> Rows { get; }
 
     private readonly Dictionary<PlaylistNavItem, AddToPlaylistRow> _rowOf = new();
+
+    /// <summary>The rows in the user's own order (the "default" sort).</summary>
+    private readonly List<AddToPlaylistRow> _ownOrder;
+    private readonly Func<PlaylistNavItem, Playlist?> _playlistOf;
+
+    /// <summary>GitHub #285 (drewski-00h): the order of the list, the Sort menu's tick
+    /// (PlaylistOrder: the Playlists page's choices). Shared with the Playlists page and the
+    /// sidebar through <see cref="SortModeChanged"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortLabel))]
+    [NotifyPropertyChangedFor(nameof(IsSortActive))]
+    private string _sortMode = PlaylistOrder.Default;
+
+    /// <summary>The Sort button's tip: the order on now ("Name").</summary>
+    public string SortLabel => PlaylistOrder.Label(SortMode);
+
+    /// <summary>Away from the user's own order: the Sort icon takes the accent, as the page's.</summary>
+    public bool IsSortActive => SortMode != PlaylistOrder.Default;
+
+    /// <summary>The user picked another order in the Sort menu (the caller saves it).</summary>
+    public event EventHandler<string>? SortModeChanged;
 
     public bool HasPlaylists => Playlists.Count > 0;
 
@@ -67,8 +91,11 @@ public partial class AddToPlaylistDialogViewModel : ViewModelBase
 
     /// <param name="trackIds">The songs going in (null: unknown, no row is marked).</param>
     /// <param name="playlistTrackIds">A playlist's current track ids by playlist id.</param>
+    /// <param name="sortMode">The order to show (PlaylistOrder); null = the given order.</param>
+    /// <param name="playlistOf">A row's playlist, for the date orders.</param>
     public AddToPlaylistDialogViewModel(ObservableCollection<PlaylistNavItem> playlists, int trackCount,
-        IEnumerable<Guid>? trackIds = null, Func<Guid, IEnumerable<Guid>?>? playlistTrackIds = null)
+        IEnumerable<Guid>? trackIds = null, Func<Guid, IEnumerable<Guid>?>? playlistTrackIds = null,
+        string? sortMode = null, Func<PlaylistNavItem, Playlist?>? playlistOf = null)
     {
         // Smart playlists are filled by their rules, so they can't take added tracks.
         Playlists = new ObservableCollection<PlaylistNavItem>(playlists.Where(p => !p.IsSmartPlaylist));
@@ -88,7 +115,33 @@ public partial class AddToPlaylistDialogViewModel : ViewModelBase
             rows.Add(row);
             _rowOf[p] = row;
         }
-        Rows = rows;
+        _ownOrder = rows;
+        _playlistOf = playlistOf ?? (_ => null);
+        _sortMode = PlaylistOrder.Normalize(sortMode);
+        Rows = new ObservableCollection<AddToPlaylistRow>(SortedRows());
+    }
+
+    private List<AddToPlaylistRow> SortedRows()
+        => PlaylistOrder.Sort(_ownOrder, SortMode, r => r.Playlist.Label,
+            r => _playlistOf(r.Playlist)?.CreatedAt ?? DateTime.MinValue,
+            r => _playlistOf(r.Playlist)?.ModifiedAt ?? DateTime.MinValue,
+            r => r.Playlist.TrackCount);
+
+    /// <summary>A pick in the Sort menu: the list re-orders in place (the same rows move, so
+    /// ticks, covers and the dialog stay) and the choice goes back to the caller.</summary>
+    [RelayCommand]
+    private void SetSort(string? mode)
+    {
+        var next = PlaylistOrder.Normalize(mode);
+        if (next == SortMode) return;
+        SortMode = next;
+        var desired = SortedRows();
+        for (var i = 0; i < desired.Count; i++)
+        {
+            var at = Rows.IndexOf(desired[i]);
+            if (at != i) Rows.Move(at, i);
+        }
+        SortModeChanged?.Invoke(this, next);
     }
 
     /// <summary>Fires once with the playlists the songs go in (list order): the ticked rows

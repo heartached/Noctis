@@ -55,6 +55,30 @@ public partial class SidebarViewModel : ViewModelBase
     /// has not held a playlist yet stays, so it can still be filled. Mirrored by MainWindowViewModel.</summary>
     public bool RemoveEmptyFolders { get; set; }
 
+    /// <summary>GitHub #285: the playlists' order (PlaylistOrder: "default" = the user's own
+    /// order). The sidebar sorts inside its groups (pinned, the folders and loose playlists, each
+    /// folder's playlists); the Playlists page and the Add to Playlist dialog follow it, and the
+    /// dialog's Sort menu and the PLAYLISTS header's Sort Playlists set it. Mirrored to
+    /// Settings by MainWindowViewModel.</summary>
+    [ObservableProperty] private string _playlistsSortMode = PlaylistOrder.Default;
+
+    partial void OnPlaylistsSortModeChanged(string value)
+    {
+        var mode = PlaylistOrder.Normalize(value);
+        if (mode != value) { PlaylistsSortMode = mode; return; }
+        RebuildSidebarRows();
+    }
+
+    [RelayCommand]
+    private void SetPlaylistsSort(string? mode) => PlaylistsSortMode = PlaylistOrder.Normalize(mode);
+
+    /// <summary>A sorted sidebar takes a new place for a playlist whose name, songs or dates
+    /// just changed; the user's own order never moves by itself.</summary>
+    private void ResortIfSorted()
+    {
+        if (PlaylistsSortMode != PlaylistOrder.Default) RebuildSidebarRows();
+    }
+
     /// <summary>Asks for a line of text (title, initial text, hint, confirm label); null = cancelled.
     /// The text prompt pop-up; tests answer it.</summary>
     internal Func<string, string?, string?, string?, Task<string?>> PromptText { get; set; } = Views.TextPromptDialog.ShowAsync;
@@ -331,7 +355,10 @@ public partial class SidebarViewModel : ViewModelBase
     /// </summary>
     public void RebuildSidebarRows()
     {
-        var desired = BuildRows(PlaylistItems, _collapsedFolders, FolderOrders(), SidebarOrders(), _savedFolders);
+        var customKeys = new List<string>();
+        var desired = BuildRows(PlaylistItems, _collapsedFolders, FolderOrders(), SidebarOrders(), _savedFolders,
+            PlaylistsSortMode, PlaylistOrder.Lookup(Playlists), customKeys);
+        _customTopLevelKeys = customKeys;
 
         // Folder headers are synthesized fresh by BuildRows; swap in the live
         // instances (matched by key) so their ListBox containers survive.
@@ -378,17 +405,30 @@ public partial class SidebarViewModel : ViewModelBase
     /// SidebarOrders); the rest follow them in the old layout, folders then loose playlists.
     /// <paramref name="emptyFolders"/> are folders shown even with no playlist in them (New
     /// Folder…); one that has playlists is just that folder.
+    /// <paramref name="sortMode"/> (GitHub #285, PlaylistOrder) sorts inside each group: the
+    /// pinned playlists, the folders and loose playlists (a folder by its name, its newest
+    /// playlist's dates or all its songs), and each folder's playlists; "default" or null keeps
+    /// the order above. <paramref name="playlistOf"/> gives a row's playlist for the dates.
+    /// <paramref name="customTopLevelKeys"/>, when given, receives the folders and loose
+    /// playlists in the user's own order (the drags place entries in that order, not the sorted one).
     /// </summary>
     public static List<PlaylistNavItem> BuildRows(
         IEnumerable<PlaylistNavItem> items, ISet<string> collapsedFolders,
         IReadOnlyDictionary<string, int>? folderOrder = null,
         IReadOnlyDictionary<string, int>? sidebarOrder = null,
-        IEnumerable<string>? emptyFolders = null)
+        IEnumerable<string>? emptyFolders = null,
+        string? sortMode = null,
+        Func<PlaylistNavItem, Playlist?>? playlistOf = null,
+        List<string>? customTopLevelKeys = null)
     {
         var rows = new List<PlaylistNavItem>();
         var all = items.ToList();
+        var sorted = PlaylistOrder.Normalize(sortMode) != PlaylistOrder.Default;
+        playlistOf ??= _ => null;
+        List<PlaylistNavItem> Sorted(IEnumerable<PlaylistNavItem> group)
+            => sorted ? PlaylistOrder.Sort(group, sortMode, playlistOf) : group.ToList();
 
-        foreach (var item in all.Where(i => i.IsPinned))
+        foreach (var item in Sorted(all.Where(i => i.IsPinned)))
         {
             item.IsInFolder = false;
             item.GroupPosition = SidebarGroupPosition.None;
@@ -424,6 +464,19 @@ public partial class SidebarViewModel : ViewModelBase
                 .Select(i => (i.Key, Folder: (string?)null, Items: new List<PlaylistNavItem> { i })))
             .OrderBy(e => FolderRank(sidebarOrder, e.Key))
             .ToList();
+        customTopLevelKeys?.AddRange(entries.Select(e => e.Key));
+
+        if (sorted)
+        {
+            DateTime Newest(List<PlaylistNavItem> members, Func<Playlist, DateTime> date)
+                => members.Select(playlistOf).OfType<Playlist>().Select(date).DefaultIfEmpty(DateTime.MinValue).Max();
+            entries = PlaylistOrder.Sort(entries, sortMode,
+                e => e.Folder ?? e.Items[0].Label,
+                e => Newest(e.Items, p => p.CreatedAt),
+                e => Newest(e.Items, p => p.ModifiedAt),
+                e => e.Items.Sum(i => i.TrackCount));
+            entries = entries.Select(e => e.Folder == null ? e : (e.Key, e.Folder, Sorted(e.Items))).ToList();
+        }
 
         foreach (var (key, folder, members) in entries)
         {
@@ -612,11 +665,11 @@ public partial class SidebarViewModel : ViewModelBase
     }
 
     /// <summary>Keys of the top-level sidebar entries (folders and loose playlists, not the
-    /// pinned ones) in the order they are shown.</summary>
-    private List<string> TopLevelKeys()
-        => SidebarRows.Where(r => r.IsFolder || (!r.IsPinned && !r.IsInFolder && r.PlaylistId != null))
-            .Select(r => r.Key)
-            .ToList();
+    /// pinned ones) in the user's own order, as the last rebuild laid them out: the order shown
+    /// unless a sort (GitHub #285) is on, which must not be saved over the user's order.</summary>
+    private List<string> TopLevelKeys() => _customTopLevelKeys.ToList();
+
+    private List<string> _customTopLevelKeys = new();
 
     /// <summary>
     /// Saves <paramref name="keys"/> as the top-level order: every entry's position goes to
@@ -720,6 +773,7 @@ public partial class SidebarViewModel : ViewModelBase
             var playlist = Playlists.FirstOrDefault(p => p.Id == id);
             if (playlist != null) ApplyRebuilt(navItem, BuildPlaylistNavItem(playlist));
         }
+        ResortIfSorted();
     }
 
     /// <summary>The playlist page removed or reordered songs: the playlist's row (the sidebar's and
@@ -729,6 +783,7 @@ public partial class SidebarViewModel : ViewModelBase
         var playlist = Playlists.FirstOrDefault(p => p.Id == playlistId);
         var navItem = PlaylistItems.FirstOrDefault(n => n.PlaylistId == playlistId);
         if (playlist != null && navItem != null) ApplyRebuilt(navItem, BuildPlaylistNavItem(playlist));
+        ResortIfSorted();
     }
 
     private static void ApplyRebuilt(PlaylistNavItem navItem, PlaylistNavItem rebuilt)
@@ -1205,6 +1260,7 @@ public partial class SidebarViewModel : ViewModelBase
 
         var navItem = PlaylistItems.FirstOrDefault(n => n.PlaylistId == playlistId);
         if (navItem != null) navItem.Label = newName;
+        ResortIfSorted();
 
         await _persistence.SavePlaylistsAsync(Playlists.ToList());
     }
@@ -1257,6 +1313,7 @@ public partial class SidebarViewModel : ViewModelBase
         }
 
         if (touched.Count == 0) return touched;
+        ResortIfSorted();
         await _persistence.SavePlaylistsAsync(Playlists.ToList());
         foreach (var playlist in touched)
             PlaylistTracksChanged?.Invoke(this, playlist.Id);
@@ -1368,8 +1425,12 @@ public partial class SidebarViewModel : ViewModelBase
     {
         var trackIdsOf = new Dictionary<Guid, List<Guid>>();
         foreach (var p in Playlists) trackIdsOf.TryAdd(p.Id, p.TrackIds);
-        return new AddToPlaylistDialogViewModel(PlaylistItems, tracks.Count,
-            tracks.Select(t => t.Id), id => trackIdsOf.GetValueOrDefault(id));
+        // GitHub #285: in the playlists' order, and its Sort menu sets that order everywhere.
+        var vm = new AddToPlaylistDialogViewModel(PlaylistItems, tracks.Count,
+            tracks.Select(t => t.Id), id => trackIdsOf.GetValueOrDefault(id),
+            PlaylistsSortMode, PlaylistOrder.Lookup(Playlists));
+        vm.SortModeChanged += (_, mode) => PlaylistsSortMode = mode;
+        return vm;
     }
 
     /// <summary>
@@ -1528,6 +1589,7 @@ public partial class SidebarViewModel : ViewModelBase
         CopyCoverIn(playlist, file);
         playlist.ModifiedAt = DateTime.UtcNow;
         RefreshNavItem(playlist);
+        ResortIfSorted();
         await _persistence.SavePlaylistsAsync(Playlists.ToList());
         PlaylistEdited?.Invoke(this, playlist.Id);
     }
