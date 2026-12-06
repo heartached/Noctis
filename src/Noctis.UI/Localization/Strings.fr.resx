@@ -3296,6 +3296,7 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Shortcuts.Action.VolumeDown" xml:space="preserve"><value>Baisser le volume</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.ToggleFavorite" xml:space="preserve"><value>Ajouter la piste en cours aux favoris</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.ToggleFullscreen" xml:space="preserve"><value>Plein écran</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
+  <data name="Main.ExitFullScreen" xml:space="preserve"><value>Quitter le plein écran</value><comment>Window button shown in full screen, next to Close (GitHub #289, MainWindow.axaml)</comment></data>
   <data name="Shortcuts.Action.SearchLibrary" xml:space="preserve"><value>Rechercher dans la bibliothèque</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.CommandPalette" xml:space="preserve"><value>Palette de commandes</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.NewPlaylist" xml:space="preserve"><value>Nouvelle playlist</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
@@ -4619,6 +4620,7 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Playlist.ChangeCover" xml:space="preserve"><value>Changer la pochette…</value><comment>Playlist page hero cover menu: pick a picture as the playlist's cover</comment></data>
   <data name="Playlist.CoverMenu" xml:space="preserve"><value>Pochette de la playlist</value><comment>Screen-reader name of the playlist page's hero cover (a click opens its menu)</comment></data>
   <data name="Settings.StartMinimizedTrayMac" xml:space="preserve"><value>Démarrer masqué dans la barre des menus</value><comment>macOS wording of Settings.StartMinimizedTray (Loc.Platform)</comment></data>
+  <data name="Settings.OpenInFullScreen" xml:space="preserve"><value>Ouvrir en plein écran</value><comment>Settings › General, start-up and window (GitHub #289)</comment></data>
   <data name="Settings.MinimizeTrayMac" xml:space="preserve"><value>Réduire dans la barre des menus</value><comment>macOS wording of Settings.MinimizeTray (Loc.Platform)</comment></data>
   <data name="Settings.CloseTrayMac" xml:space="preserve"><value>Fermer vers la barre des menus</value><comment>macOS wording of Settings.CloseTray (Loc.Platform)</comment></data>
   <data name="Settings.TrashButtonHintMac" xml:space="preserve"><value>Ajoute un bouton qui envoie le titre en cours dans le dossier Corbeille ci-dessous, ou dans la Corbeille de macOS.</value><comment>macOS wording of Settings.TrashButtonHint (Loc.Platform)</comment></data>

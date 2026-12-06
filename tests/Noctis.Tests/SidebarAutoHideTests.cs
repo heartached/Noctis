@@ -71,7 +71,7 @@ public class SidebarAutoHideTests
 
         public void Dispose()
         {
-            Window.Close();
+            if (Window.PlatformImpl != null) Window.Close(); // a test may have closed it
             ArtistAboutSheetTests.Pump();
             App.Services = Previous!;
             Provider.Dispose();
@@ -103,7 +103,8 @@ public class SidebarAutoHideTests
         window.Show();
         // The edge strip's visibility is set where the shell wires the sidebar, at the end of
         // start-up; the sidebar commands need the library loaded.
-        ArtistAboutSheetTests.PumpUntil(() => shell.Edge.IsVisible || !vm.Settings.SidebarAutoHide, budgetMs: 15000);
+        ArtistAboutSheetTests.PumpUntil(() => vm.CurrentView != null
+            && (shell.Edge.IsVisible || !vm.Settings.SidebarAutoHide), budgetMs: 15000);
         ArtistAboutSheetTests.PumpFor(200);
         return shell;
     }

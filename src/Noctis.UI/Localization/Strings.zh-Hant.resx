@@ -8230,6 +8230,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>切換全螢幕</value>
     <comment>Settings › Shortcuts (GitHub #131)</comment>
   </data>
+  <data name="Main.ExitFullScreen" xml:space="preserve"><value>結束全螢幕</value><comment>Window button shown in full screen, next to Close (GitHub #289, MainWindow.axaml)</comment></data>
   <data name="Shortcuts.Action.SearchLibrary" xml:space="preserve">
     <value>搜尋資料庫</value>
     <comment>Settings › Shortcuts (GitHub #131)</comment>
@@ -9641,6 +9642,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Playlist.ChangeCover" xml:space="preserve"><value>更改封面…</value><comment>Playlist page hero cover menu: pick a picture as the playlist's cover</comment></data>
   <data name="Playlist.CoverMenu" xml:space="preserve"><value>播放清單封面</value><comment>Screen-reader name of the playlist page's hero cover (a click opens its menu)</comment></data>
   <data name="Settings.StartMinimizedTrayMac" xml:space="preserve"><value>啟動時隱藏到選單列</value><comment>macOS wording of Settings.StartMinimizedTray (Loc.Platform)</comment></data>
+  <data name="Settings.OpenInFullScreen" xml:space="preserve"><value>以全螢幕模式開啟</value><comment>Settings › General, start-up and window (GitHub #289)</comment></data>
   <data name="Settings.MinimizeTrayMac" xml:space="preserve"><value>最小化到選單列</value><comment>macOS wording of Settings.MinimizeTray (Loc.Platform)</comment></data>
   <data name="Settings.CloseTrayMac" xml:space="preserve"><value>關閉時縮到選單列</value><comment>macOS wording of Settings.CloseTray (Loc.Platform)</comment></data>
   <data name="Settings.TrashButtonHintMac" xml:space="preserve"><value>加入一個按鈕，將正在播放的歌曲移到下方的回收資料夾，或 macOS 垃圾桶。</value><comment>macOS wording of Settings.TrashButtonHint (Loc.Platform)</comment></data>

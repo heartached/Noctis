@@ -8230,6 +8230,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>تبديل ملء الشاشة</value>
     <comment>Settings › Shortcuts (GitHub #131)</comment>
   </data>
+  <data name="Main.ExitFullScreen" xml:space="preserve"><value>الخروج من وضع ملء الشاشة</value><comment>Window button shown in full screen, next to Close (GitHub #289, MainWindow.axaml)</comment></data>
   <data name="Shortcuts.Action.SearchLibrary" xml:space="preserve">
     <value>البحث في المكتبة</value>
     <comment>Settings › Shortcuts (GitHub #131)</comment>
@@ -9644,6 +9645,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Playlist.ChangeCover" xml:space="preserve"><value>تغيير الغلاف…</value><comment>Playlist page hero cover menu: pick a picture as the playlist's cover</comment></data>
   <data name="Playlist.CoverMenu" xml:space="preserve"><value>غلاف قائمة التشغيل</value><comment>Screen-reader name of the playlist page's hero cover (a click opens its menu)</comment></data>
   <data name="Settings.StartMinimizedTrayMac" xml:space="preserve"><value>البدء مخفيًا في شريط القوائم</value><comment>macOS wording of Settings.StartMinimizedTray (Loc.Platform)</comment></data>
+  <data name="Settings.OpenInFullScreen" xml:space="preserve"><value>الفتح في وضع ملء الشاشة</value><comment>Settings › General, start-up and window (GitHub #289)</comment></data>
   <data name="Settings.MinimizeTrayMac" xml:space="preserve"><value>التصغير إلى شريط القوائم</value><comment>macOS wording of Settings.MinimizeTray (Loc.Platform)</comment></data>
   <data name="Settings.CloseTrayMac" xml:space="preserve"><value>الإغلاق إلى شريط القوائم</value><comment>macOS wording of Settings.CloseTray (Loc.Platform)</comment></data>
   <data name="Settings.TrashButtonHintMac" xml:space="preserve"><value>يضيف زرًا يرسل الأغنية قيد التشغيل إلى مجلد المهملات أدناه، أو إلى سلة مهملات macOS.</value><comment>macOS wording of Settings.TrashButtonHint (Loc.Platform)</comment></data>

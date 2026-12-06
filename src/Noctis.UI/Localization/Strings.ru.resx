@@ -125,6 +125,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.OpenNoctisWhenComputer" xml:space="preserve"><value>Запускать Noctis при включении компьютера</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.StartMinimizedTray" xml:space="preserve"><value>Запускать свёрнутым в трей</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.StartMinimizedTrayMac" xml:space="preserve"><value>Запускать скрытым в строке меню</value><comment>macOS wording of Settings.StartMinimizedTray (Loc.Platform)</comment></data>
+  <data name="Settings.OpenInFullScreen" xml:space="preserve"><value>Открывать во весь экран</value><comment>Settings › General, start-up and window (GitHub #289)</comment></data>
   <data name="Settings.MinimizeTray" xml:space="preserve"><value>Сворачивать в трей</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MinimizeTrayMac" xml:space="preserve"><value>Сворачивать в строку меню</value><comment>macOS wording of Settings.MinimizeTray (Loc.Platform)</comment></data>
   <data name="Settings.CloseTray" xml:space="preserve"><value>Закрывать в трей</value><comment>Text in SettingsView.axaml</comment></data>
@@ -3304,6 +3305,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Shortcuts.Action.VolumeDown" xml:space="preserve"><value>Тише</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.ToggleFavorite" xml:space="preserve"><value>Добавить текущий трек в избранное</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.ToggleFullscreen" xml:space="preserve"><value>Полноэкранный режим</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
+  <data name="Main.ExitFullScreen" xml:space="preserve"><value>Выйти из полноэкранного режима</value><comment>Window button shown in full screen, next to Close (GitHub #289, MainWindow.axaml)</comment></data>
   <data name="Shortcuts.Action.SearchLibrary" xml:space="preserve"><value>Поиск в медиатеке</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.CommandPalette" xml:space="preserve"><value>Палитра команд</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.NewPlaylist" xml:space="preserve"><value>Новый плейлист</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>

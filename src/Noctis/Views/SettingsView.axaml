@@ -2170,6 +2170,14 @@
                                               IsChecked="{Binding StartMinimizedToTray}"
                                               VerticalAlignment="Center"/>
                     </Grid>
+                    <!-- GitHub #289: full screen at every start (the state F11 gives). -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{loc:T Settings.OpenInFullScreen}" FontSize="13" VerticalAlignment="Center"/>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.OpenInFullScreen}"
+                                              IsChecked="{Binding OpenInFullScreen}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Grid.Column="0" Text="{loc:T Settings.MinimizeTray, MacVariant=True}" FontSize="13" VerticalAlignment="Center"/>
                         <controls:LottieToggle Grid.Column="1"

@@ -1532,10 +1532,29 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         // Every WindowState change also re-evaluates the fullscreen-lyrics sidebar
         // rule here — F11, Escape and WM-initiated transitions all funnel through
         // this one observer.
+        // GitHub #289: the window's own buttons while it is full screen (Windows and Linux; macOS
+        // full screen keeps its title bar at the top edge).
+        if (!OperatingSystem.IsMacOS()
+            && this.FindControl<Border>("FullScreenRevealEdge") is { } fullScreenEdge
+            && this.FindControl<Border>("FullScreenCaption") is { } fullScreenBar)
+            _fullScreenCaption = new FullScreenCaption(fullScreenEdge, fullScreenBar,
+                () => WindowState == WindowState.FullScreen);
+
         PropertyChanged += (_, e) =>
         {
+            if (e.Property == IsVisibleProperty)
+                _fullScreenCaption?.Sync(announce: IsVisible);
             if (e.Property != WindowStateProperty)
                 return;
+            _fullScreenCaption?.Sync(announce: IsVisible && e.OldValue is not WindowState.FullScreen);
+            // "Open in full screen" with a start minimized to the tray: full screen when first
+            // shown (GitHub #289), from the tray, the taskbar or a second launch alike.
+            if (_fullScreenWhenShown && e.OldValue is WindowState.Minimized && WindowState == WindowState.Normal)
+            {
+                _fullScreenWhenShown = false;
+                WindowState = WindowState.FullScreen;
+                return;
+            }
             UpdateImmersiveLyricsState();
             if (OperatingSystem.IsMacOS() && e.OldValue is WindowState.FullScreen)
                 ResyncMacSurfaceAfterFullScreen();
@@ -1596,7 +1615,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             return;
 
         var state = PersistenceService.ReadStringSettingAtLaunch(dataDirectory, nameof(AppSettings.MainWindowState));
-        ApplyWindowPlacement(width, height, x, y, state);
+        ApplyWindowPlacement(width, height, x, y, state,
+            PersistenceService.ReadBoolSettingAtLaunch(dataDirectory, nameof(AppSettings.OpenInFullScreen)));
         _placementRestoredAtLaunch = true;
     }
 
@@ -1604,10 +1624,15 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     {
         if (_placementRestoredAtLaunch) return;
         ApplyWindowPlacement(settings.WindowWidth, settings.WindowHeight,
-            settings.WindowX, settings.WindowY, settings.MainWindowState);
+            settings.WindowX, settings.WindowY, settings.MainWindowState, settings.OpenInFullScreen);
     }
 
-    private void ApplyWindowPlacement(double width, double height, double x, double y, string? state)
+    /// <summary>"Open in full screen" with the window started minimized to the tray: it goes
+    /// full screen when it is first shown.</summary>
+    private bool _fullScreenWhenShown;
+
+    private void ApplyWindowPlacement(double width, double height, double x, double y, string? state,
+        bool openFullScreen = false)
     {
         var sizeIsValid = double.IsFinite(width) && double.IsFinite(height)
             && width >= MinWidth && height >= MinHeight;
@@ -1655,6 +1680,17 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             WindowState = savedState is WindowState.Minimized or WindowState.FullScreen
                 ? WindowState.Normal
                 : savedState;
+        }
+
+        // GitHub #289 "Open in full screen": the state F11 gives, on the screen placed above.
+        // The saved state stays what leaving it returns to, and what closing it saves.
+        if (openFullScreen)
+        {
+            _preFullScreenState = Enum.TryParse<WindowState>(state, out var restoreTo) && restoreTo == WindowState.Maximized
+                ? WindowState.Maximized
+                : WindowState.Normal;
+            if (App.StartMinimizedAtLogin) _fullScreenWhenShown = true;
+            else WindowState = WindowState.FullScreen;
         }
     }
 
@@ -2956,6 +2992,17 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     /// <summary>State to restore when leaving fullscreen, so a Maximized window comes
     /// back Maximized instead of Normal.</summary>
     private WindowState _preFullScreenState = WindowState.Normal;
+
+    /// <summary>GitHub #289: the full-screen window's own buttons (FullScreenCaption).</summary>
+    private FullScreenCaption? _fullScreenCaption;
+
+    private void OnExitFullScreenClick(object? sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.FullScreen) ToggleFullScreen();
+    }
+
+    /// <summary>The same close as the title bar's button: close to tray when that is on.</summary>
+    private void OnFullScreenCloseClick(object? sender, RoutedEventArgs e) => Close();
 
     private void ToggleFullScreen()
     {
