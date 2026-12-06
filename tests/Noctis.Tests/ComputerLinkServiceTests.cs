@@ -546,6 +546,48 @@ public class ComputerLinkServiceTests : IAsyncLifetime
         Assert.Equal(Ids(_a.History), Ids(_b.History));
     }
 
+    /// <summary>
+    /// Agent "stats" adds PlaylistId / PlaylistName to a play (plain JSON members). Not in this
+    /// branch, so they are hand-added here as the JSON members they are: the name travels as it is,
+    /// and the id becomes the other computer's playlist of that name (playlists paired by name).
+    /// </summary>
+    [Fact]
+    public async Task APlaysPlaylist_TravelsInTheOtherComputersId()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var onA = new Playlist { Name = "Mix", TrackIds = { _a.Song("One").Id }, ModifiedAt = DateTime.UtcNow };
+        var onB = new Playlist { Name = "Mix", TrackIds = { _b.Song("One").Id }, ModifiedAt = DateTime.UtcNow };
+        await _a.SavePlaylistAsync(onA);
+        await _b.SavePlaylistAsync(onB);
+        var link = await LinkedAsync();
+        await link.SyncNowAsync(ct); // pairs the two "Mix" playlists by name
+        Assert.Equal(onB.Id.ToString("N"), link.Account!.PlaylistLinks[onA.Id.ToString("N")]);
+
+        static void FromPlaylist(PlayHistoryService h, Playlist p) => h.Events[^1].ExtensionData = new()
+        {
+            ["PlaylistId"] = System.Text.Json.JsonSerializer.SerializeToElement(p.Id),
+            ["PlaylistName"] = System.Text.Json.JsonSerializer.SerializeToElement(p.Name),
+        };
+        await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-2));
+        FromPlaylist(_a.History, onA);
+        await _b.PlayAsync("One", DateTime.UtcNow.AddMinutes(-1));
+        FromPlaylist(_b.History, onB);
+
+        await link.SyncNowAsync(ct);
+
+        foreach (var (pc, mine) in new[] { (_a, onA), (_b, onB) })
+        {
+            Assert.Equal(2, pc.History.Events.Count);
+            Assert.All(pc.History.Events, e =>
+            {
+                Assert.Equal(mine.Id, e.ExtensionData!["PlaylistId"].GetGuid());
+                Assert.Equal("Mix", e.ExtensionData["PlaylistName"].GetString());
+            });
+        }
+    }
+
     [Fact]
     public async Task APlayOfASongOnlyOneComputerHas_StillTravels_WithItsTitle()
     {

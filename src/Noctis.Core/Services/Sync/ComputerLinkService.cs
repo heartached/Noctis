@@ -510,6 +510,13 @@ internal sealed class ComputerLinkService
         var remap = toLocal.Where(kv => kv.Key != kv.Value && _library.GetTrackById(kv.Key) is null)
             .ToDictionary(kv => kv.Key, kv => kv.Value);
         if (remap.Count > 0) history.RemapTrackIds(remap);
+        // A play's playlist (Statistics' top playlists) in the other computer's id: the pairs of
+        // playlists both computers had under one name, from the last sync (a pair made by this
+        // sync's playlist step translates from the next one on).
+        var listToLocal = new Dictionary<Guid, Guid>();
+        foreach (var (r, l) in account.PlaylistLinks)
+            if (NoctisRemoteIds.TryParseSyncId(r, out var rid) && NoctisRemoteIds.TryParseSyncId(l, out var lid)) listToLocal[rid] = lid;
+        var listToRemote = listToLocal.GroupBy(kv => kv.Value).ToDictionary(g => g.Key, g => g.First().Key);
         int received = 0, sent = 0, after = 0;
         for (var round = 0; round < 1000; round++)
         {
@@ -526,7 +533,7 @@ internal sealed class ComputerLinkService
             }
             if (page.Days.Count == 0) break;
             var days = new HashSet<int>(page.Days);
-            var theirs = page.Plays.Select(p => { p.TrackId = toLocal.TryGetValue(p.TrackId, out var l) ? l : p.TrackId; return p; }).ToList();
+            var theirs = page.Plays.Select(p => PlaySync.Translated(p, toLocal.TryGetValue(p.TrackId, out var l) ? l : p.TrackId, listToLocal, null)).ToList();
             var merged = await _applier.MergePlaysAsync(theirs, page.Removed, page.Devices, own).ConfigureAwait(false);
             received += merged.Changes;
             // The lowered counts into the ledger now, before the state merge below (PlaySync, counts).
@@ -539,7 +546,7 @@ internal sealed class ComputerLinkService
             var plays = history.Events
                 .Where(e => e.Id is { } id && days.Contains(PlaySync.DayKey(e.PlayedAtUtc)) && !removedThere.Contains(id)
                     && (!known.TryGetValue(id, out var k) || (e.Skipped && !k.Skipped) || (e.ListenedMs ?? -1) > (k.ListenedMs ?? -1)))
-                .Select(e => PlaySync.Outgoing(e, toRemote.TryGetValue(e.TrackId, out var r) ? r : e.TrackId, own))
+                .Select(e => PlaySync.Outgoing(e, toRemote.TryGetValue(e.TrackId, out var r) ? r : e.TrackId, own, listToRemote))
                 .ToList();
             var removed = history.RemovedPlays.Where(r => days.Contains(PlaySync.DayKey(r.PlayedAtUtc)) && !removedThere.Contains(r.Id)).ToList();
             var devices = PlaySync.DevicesOf(plays, history.DeviceNames, own, ownName);

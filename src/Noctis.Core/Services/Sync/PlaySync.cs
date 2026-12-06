@@ -181,12 +181,30 @@ public static class PlaySync
 
     /// <summary>A copy of the play as it travels: its song in the receiver's id, and this computer's
     /// own play under <paramref name="ownDevice"/>. A JSON copy, so members this build does not know
-    /// (a newer build's) travel too.</summary>
-    public static PlayHistoryEvent Outgoing(PlayHistoryEvent e, Guid trackId, string ownDevice)
+    /// (a newer build's) travel too; see <see cref="Translated"/> for the playlist.</summary>
+    public static PlayHistoryEvent Outgoing(PlayHistoryEvent e, Guid trackId, string ownDevice,
+        IReadOnlyDictionary<Guid, Guid>? playlists = null) => Translated(e, trackId, playlists, ownDevice);
+
+    /// <summary>The JSON member that names the playlist a play was started from (Statistics' top
+    /// playlists). Read as JSON, so it is translated whether this build has the member or not.</summary>
+    public const string PlaylistIdMember = "PlaylistId";
+
+    /// <summary>
+    /// A JSON copy of the play with its song <paramref name="trackId"/> and its playlist (the
+    /// <see cref="PlaylistIdMember"/> member) translated through <paramref name="playlists"/>: a
+    /// playlist both computers had under one name has a different id on each
+    /// (<c>ComputerLinkAccount.PlaylistLinks</c>); one that travelled keeps its id and needs no entry.
+    /// Every other member, the playlist's name included, travels as it is.
+    /// </summary>
+    public static PlayHistoryEvent Translated(PlayHistoryEvent e, Guid trackId, IReadOnlyDictionary<Guid, Guid>? playlists, string? ownDevice)
     {
-        var copy = JsonSerializer.Deserialize<PlayHistoryEvent>(JsonSerializer.SerializeToUtf8Bytes(e))!;
+        var node = JsonSerializer.SerializeToNode(e)!.AsObject();
+        if (playlists is { Count: > 0 } && node[PlaylistIdMember] is JsonValue v && v.TryGetValue<string>(out var raw)
+            && Guid.TryParse(raw, out var playlist) && playlists.TryGetValue(playlist, out var to))
+            node[PlaylistIdMember] = JsonValue.Create(to);
+        var copy = node.Deserialize<PlayHistoryEvent>()!;
         copy.TrackId = trackId;
-        copy.Device ??= ownDevice;
+        if (ownDevice is not null) copy.Device ??= ownDevice;
         return copy;
     }
 
