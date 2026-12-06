@@ -13,6 +13,9 @@ public class AnimatedCoverService : IAnimatedCoverService
         _persistence = persistence;
     }
 
+    /// <summary>Tests: opens the source of <see cref="ImportAsync"/> (a stream that fails midway).</summary>
+    internal Func<string, Stream>? OpenSource { get; init; }
+
     public string? Resolve(Track track)
     {
         if (string.IsNullOrWhiteSpace(track.FilePath))
@@ -94,47 +97,60 @@ public class AnimatedCoverService : IAnimatedCoverService
 
         var ext = NormalizeExtension(Path.GetExtension(sourcePath));
         var trackId = scope == AnimatedCoverScope.Track ? (Guid?)track.Id : null;
-
-        foreach (var other in SupportedExtensions)
-        {
-            var p = _persistence.GetAnimatedCoverPath(track.AlbumId, trackId, other);
-            if (File.Exists(p)) try { File.Delete(p); } catch { }
-        }
-        // A song's pick that became the album's: the song's older own loop goes, or Resolve
-        // (song first) kept showing the one it replaced.
-        if (fromSong && trackId is null)
-            await DeleteWithRetryAsync(SongLoopsOf(track)).ConfigureAwait(false);
-        // A saved album cover replaces a fetched one: the cached copy would only take up room.
-        if (trackId is null)
-        {
-            var cached = _persistence.GetCachedAnimatedCoverPath(track.AlbumId);
-            if (File.Exists(cached)) try { File.Delete(cached); } catch { }
-        }
-
         var dst = _persistence.GetAnimatedCoverPath(track.AlbumId, trackId, ext);
+        // Written beside the loop and moved over it once complete: a copy that failed partway
+        // left a cut-off file under the loop's own name, which Resolve then played (the
+        // previous loop already deleted). Not an .mp4/.webm, so nothing plays it half-written.
+        var part = dst + ".part";
         // Open both handles for true async I/O (FileOptions.Asynchronous). File.OpenRead /
         // File.Create return synchronous handles, so CopyToAsync would block the calling
         // (UI) thread for the whole copy — a multi-MB animated cover froze the window for
         // 10s+. Overlapped I/O lets the copy run without holding the thread.
         // Retry on sharing violations: replacing the cover that is currently playing
         // races the asynchronous release of the old file's LibVLC session.
-        for (var attempt = 0; ; attempt++)
+        try
         {
-            try
+            for (var attempt = 0; ; attempt++)
             {
-                await using (var src = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan))
-                await using (var dstStream = new FileStream(dst, FileMode.Create, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous))
-                    await src.CopyToAsync(dstStream);
-                // The album's new loop: the songs' copies of the same bytes are not needed any more.
-                if (trackId is null)
-                    await Task.Run(() => DeleteSongCopiesOf(track.AlbumId, dst)).ConfigureAwait(false);
-                return dst;
-            }
-            catch (IOException) when (attempt < 5)
-            {
-                await Task.Delay(300);
+                try
+                {
+                    await using (var src = OpenSource?.Invoke(sourcePath) ?? new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan))
+                    await using (var dstStream = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous))
+                        await src.CopyToAsync(dstStream);
+                    File.Move(part, dst, overwrite: true);
+                    break;
+                }
+                catch (IOException) when (attempt < 5)
+                {
+                    await Task.Delay(300);
+                }
             }
         }
+        catch
+        {
+            try { if (File.Exists(part)) File.Delete(part); } catch { /* best effort */ }
+            throw;
+        }
+
+        // The new loop is in place: what it replaces goes.
+        foreach (var other in SupportedExtensions)
+        {
+            var p = _persistence.GetAnimatedCoverPath(track.AlbumId, trackId, other);
+            if (!string.Equals(p, dst, StringComparison.OrdinalIgnoreCase) && File.Exists(p)) try { File.Delete(p); } catch { }
+        }
+        // A song's pick that became the album's: the song's older own loop goes, or Resolve
+        // (song first) kept showing the one it replaced.
+        if (fromSong && trackId is null)
+            await DeleteWithRetryAsync(SongLoopsOf(track)).ConfigureAwait(false);
+        if (trackId is null)
+        {
+            // A saved album cover replaces a fetched one: the cached copy would only take up room.
+            var cached = _persistence.GetCachedAnimatedCoverPath(track.AlbumId);
+            if (File.Exists(cached)) try { File.Delete(cached); } catch { }
+            // The album's new loop: the songs' copies of the same bytes are not needed any more.
+            await Task.Run(() => DeleteSongCopiesOf(track.AlbumId, dst)).ConfigureAwait(false);
+        }
+        return dst;
     }
 
     public async Task RemoveAsync(Track track, AnimatedCoverScope scope)
@@ -310,6 +326,10 @@ public class AnimatedCoverService : IAnimatedCoverService
         try
         {
             if (!Directory.Exists(LoopFolder)) return (0, 0);
+            // A save a crash or a killed app cut short (ImportAsync's ".part"); a running one is fresh.
+            foreach (var stale in Directory.EnumerateFiles(LoopFolder, "*.part"))
+                try { if (File.GetLastWriteTimeUtc(stale) < DateTime.UtcNow - AnimatedArtworkCache.StalePartAge) File.Delete(stale); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             var songLoops = new Dictionary<Guid, List<string>>();
             foreach (var path in Directory.EnumerateFiles(LoopFolder))
             {
