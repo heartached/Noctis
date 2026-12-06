@@ -29,7 +29,7 @@ public class PlaylistSelectionBarLanguageTests
             var vm = (Noctis.ViewModels.PlaylistViewModel)view.DataContext!;
             vm.SelectedCount = 3;
             Dispatcher.UIThread.RunJobs();
-            var bar = view.FindControl<Border>("SelectionBar")!;
+            var bar = view.FindControl<Control>("SelectionBar")!; // the shared TrackSelectionBar (12-05)
             var text = bar.GetVisualDescendants().OfType<TextBlock>().First().Text;
             Assert.Equal("3 ausgewählt", text);
         }

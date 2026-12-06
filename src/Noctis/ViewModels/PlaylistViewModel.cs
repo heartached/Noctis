@@ -12,7 +12,7 @@ namespace Noctis.ViewModels;
 /// <summary>
 /// ViewModel for displaying and managing a single playlist.
 /// </summary>
-public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
+public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable, ITrackSelectionActions
 {
     private readonly PlayerViewModel _player;
     private readonly ILibraryService _library;
@@ -209,18 +209,15 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     public ObservableCollection<Track> SuggestedTracks { get; } = new();
     public bool HasSuggestions => IsManualPlaylist && SuggestedTracks.Count > 0;
 
-    /// <summary>Number of Ctrl-selected rows; drives the floating selection action bar.</summary>
-    [ObservableProperty] private int _selectedCount;
-    public bool HasSelection => SelectedCount > 0;
-    partial void OnSelectedCountChanged(int value)
-    {
-        OnPropertyChanged(nameof(HasSelection));
-        OnPropertyChanged(nameof(SelectedCountText));
-    }
+    /// <summary>The floating selection bar's count and mode (TrackSelectionBar); the view writes it.</summary>
+    public TrackSelectionState Selection { get; } = new();
 
-    /// <summary>The selection bar's "3 selected", in the UI language (the Add Songs footer's
-    /// words; the bar read English in every language, 12-01).</summary>
-    public string SelectedCountText => Noctis.Localization.Loc.T("AddSongs.SelectedCount", SelectedCount);
+    /// <summary>Number of selected rows (<see cref="Selection"/>).</summary>
+    public int SelectedCount
+    {
+        get => Selection.Count;
+        set => Selection.Count = value;
+    }
 
     /// <summary>Inline title rename state (click the title to edit).</summary>
     [ObservableProperty] private bool _isRenamingName;
@@ -254,6 +251,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         _navItem = _sidebar.PlaylistItems.FirstOrDefault(n => n.PlaylistId == playlist.Id);
         _name = playlist.Name;
         _isSmartPlaylist = playlist.IsSmartPlaylist;
+        Selection.CanRemove = !playlist.IsSmartPlaylist;
         _playlistDescription = playlist.Description ?? string.Empty;
 
         // Restore the persisted sort before the first load; the backing field is set
@@ -299,6 +297,8 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
             return;
         }
         _playlist = fresh;
+        // The undo history describes the object this page held; the new one may differ.
+        ClearEditHistory();
         _navItem = _sidebar.PlaylistItems.FirstOrDefault(n => n.PlaylistId == fresh.Id);
         foreach (var property in ReloadedArtProperties)
             OnPropertyChanged(property);
@@ -424,7 +424,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     {
         if (_totalLength is { } length) TotalDuration = Localization.DurationText.HoursMinutes(length);
         OnPropertyChanged(nameof(TrackCountText));
-        OnPropertyChanged(nameof(SelectedCountText));
+        Selection.Relabel();
         OnPropertyChanged(nameof(CreatedDateDisplay));
         OnPropertyChanged(nameof(ModifiedDateDisplay));
         OnPropertyChanged(nameof(CreatedDateValue));
@@ -851,19 +851,27 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         => PlaylistExporter.ExportAsync(_playlist.Name, PlaylistExporter.TracksOf(_playlist, _library));
 
     [RelayCommand]
-    private async Task RemoveTrack(Track track)
+    private Task RemoveTrack(Track track) => RemoveTracksAsync(SelectionOr(track));
+
+    /// <summary>
+    /// Takes <paramref name="tracks"/> out of this playlist (the files and the library keep
+    /// them): the row menu's Remove, the selection bar and the Delete key. Undoable (Ctrl+Z).
+    /// </summary>
+    public async Task RemoveTracksAsync(IReadOnlyList<Track> tracks)
     {
         // Smart playlist contents come from its rules, not TrackIds: the row would just
         // come back on the next reload.
-        if (IsSmartPlaylist) return;
-        var tracks = SelectionOr(track);
+        if (IsSmartPlaylist || tracks.Count == 0) return;
+        var before = _playlist.TrackIds.ToList();
+        var removedAddedAt = new Dictionary<Guid, DateTime>();
         foreach (var t in tracks)
         {
             var displayIdx = Tracks.IndexOf(t);
             if (displayIdx >= 0)
                 Tracks.RemoveAt(displayIdx);
             _playlist.TrackIds.Remove(t.Id);
-            if (!_playlist.TrackIds.Contains(t.Id)) _playlist.TrackAddedAt.Remove(t.Id);
+            if (!_playlist.TrackIds.Contains(t.Id) && _playlist.TrackAddedAt.Remove(t.Id, out var added))
+                removedAddedAt[t.Id] = added;
         }
         // The whole-playlist list a search-play continues with must lose them too.
         if (_unfilteredTracks != null)
@@ -878,10 +886,103 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         // The rail describes the whole playlist too, not the search results.
         RebuildFeaturedArtists((_unfilteredTracks ?? Tracks).ToList());
         RefreshSidebarRow();
+        if (RecordEdit(before, removedAddedAt))
+            _player.ShowToast(Localization.Loc.T("Playlist.RemovedToast"), RemovedDetail(tracks.Count));
 
         await _persistence.SavePlaylistsAsync(_sidebar.Playlists.ToList());
         CtrlSelectedTracks.Clear();
     }
+
+    /// <summary>"3 songs · Ctrl+Z to undo" (⌘Z on macOS).</summary>
+    private static string RemovedDetail(int count)
+    {
+        var songs = count == 1 ? Localization.Loc.T("QueueToast.OneSong") : Localization.Loc.T("QueueToast.SongCount", count);
+        var keys = PlatformHelper.IsMacOS ? "⌘Z" : "Ctrl+Z";
+        return songs + " · " + Localization.Loc.T("Playlist.UndoHint", keys);
+    }
+
+    // ── Undo / redo (Discord, Luwi 12-04: "undo/redo (Ctrl + Z & Ctrl + Y) Actions like
+    // deleting a Song from the Playlist as well as moving a Song's position") ──
+    //
+    // Each remove or move keeps the playlist's song order before and after. Undo puts the
+    // "before" order back (redo the "after"), so every song returns to its exact place, but
+    // only while the playlist still reads the order the step left: a sync from the phone or
+    // another computer, or songs added from elsewhere, changed it in between, and then the
+    // history is dropped instead of restoring into a list it no longer describes (no song
+    // comes back twice, none goes to the wrong playlist).
+
+    private sealed record PlaylistEdit(Playlist Playlist, List<Guid> Before, List<Guid> After,
+        Dictionary<Guid, DateTime> RemovedAddedAt);
+
+    /// <summary>How many steps back Ctrl+Z can go.</summary>
+    internal const int UndoDepth = 30;
+
+    private readonly List<PlaylistEdit> _undo = new();
+    private readonly List<PlaylistEdit> _redo = new();
+
+    public bool CanUndo => _undo.Count > 0;
+    public bool CanRedo => _redo.Count > 0;
+
+    /// <summary>Keeps one step; false when the edit changed nothing.</summary>
+    private bool RecordEdit(List<Guid> before, Dictionary<Guid, DateTime>? removedAddedAt = null)
+    {
+        var after = _playlist.TrackIds.ToList();
+        if (before.SequenceEqual(after)) return false;
+        _undo.Add(new PlaylistEdit(_playlist, before, after, removedAddedAt ?? new Dictionary<Guid, DateTime>()));
+        if (_undo.Count > UndoDepth) _undo.RemoveAt(0);
+        _redo.Clear();
+        return true;
+    }
+
+    private void ClearEditHistory()
+    {
+        _undo.Clear();
+        _redo.Clear();
+    }
+
+    /// <summary>Ctrl+Z: puts the last remove or move back. False when there was nothing to undo
+    /// (or the playlist changed since, which drops the history).</summary>
+    public Task<bool> UndoAsync() => StepAsync(_undo, _redo, undo: true);
+
+    /// <summary>Ctrl+Y / Ctrl+Shift+Z: does the last undone step again.</summary>
+    public Task<bool> RedoAsync() => StepAsync(_redo, _undo, undo: false);
+
+    private async Task<bool> StepAsync(List<PlaylistEdit> from, List<PlaylistEdit> to, bool undo)
+    {
+        if (from.Count == 0 || IsSmartPlaylist) return false;
+        var edit = from[^1];
+        if (!ReferenceEquals(edit.Playlist, _playlist)
+            || !_playlist.TrackIds.SequenceEqual(undo ? edit.After : edit.Before))
+        {
+            ClearEditHistory();
+            return false;
+        }
+        from.RemoveAt(from.Count - 1);
+        to.Add(edit);
+
+        _playlist.TrackIds.Clear();
+        _playlist.TrackIds.AddRange(undo ? edit.Before : edit.After);
+        foreach (var (id, added) in edit.RemovedAddedAt)
+        {
+            if (undo) _playlist.TrackAddedAt[id] = added;
+            else if (!_playlist.TrackIds.Contains(id)) _playlist.TrackAddedAt.Remove(id);
+        }
+        _playlist.ModifiedAt = DateTime.UtcNow;
+        LoadTracks();
+        RefreshSidebarRow();
+        await _persistence.SavePlaylistsAsync(_sidebar.Playlists.ToList());
+        return true;
+    }
+
+    // ── The selection bar (ITrackSelectionActions) ──
+
+    public Task AddSelectionToPlaylistAsync(IReadOnlyList<Track> tracks) => TrackSelectionActions.AddToPlaylistAsync(_sidebar, tracks);
+
+    public void PlaySelectionNext(IReadOnlyList<Track> tracks) => TrackSelectionActions.PlayNext(_player, tracks);
+
+    public Task AddSelectionToFavoritesAsync(IReadOnlyList<Track> tracks) => TrackSelectionActions.AddToFavoritesAsync(_library, tracks);
+
+    public Task RemoveSelectionAsync(IReadOnlyList<Track> tracks) => RemoveTracksAsync(tracks);
 
     /// <summary>Header cover values read through the sidebar row (<see cref="Art1"/>…).</summary>
     private static readonly string[] CollageProperties =
@@ -914,10 +1015,12 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         if (toIndex < 0 || toIndex >= Tracks.Count) return;
         if (fromIndex == toIndex) return;
 
+        var before = _playlist.TrackIds.ToList();
         Tracks.Move(fromIndex, toIndex);
 
         // Rebuild TrackIds to match new order
         ApplyDisplayedOrder(_playlist.TrackIds, Tracks);
+        RecordEdit(before);
         _playlist.ModifiedAt = DateTime.UtcNow;
         RefreshSidebarRow();
 
@@ -938,6 +1041,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
 
         var target = ReorderBlock(Tracks.ToList(), moved, insertIndex);
         if (target.SequenceEqual(Tracks)) return;
+        var before = _playlist.TrackIds.ToList();
 
         // Walk the target order and pull each row up into place: at most one Move per
         // selected row, so the virtualized list keeps its realized rows (a ReplaceAll
@@ -950,6 +1054,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         }
 
         ApplyDisplayedOrder(_playlist.TrackIds, Tracks);
+        RecordEdit(before);
         _playlist.ModifiedAt = DateTime.UtcNow;
         RefreshSidebarRow();
 
@@ -999,11 +1104,25 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         return rest;
     }
 
+    /// <summary>Play Next on a row of the selection queues the whole selection, in list order,
+    /// as the menu's other bulk entries do (12-05: a click selects a row now, so a row's menu
+    /// is opened on a selection far more often); any other row queues just that row.</summary>
     [RelayCommand]
-    private void PlayNext(Track track) => _player.AddNext(track);
+    private void PlayNext(Track track)
+    {
+        var tracks = SelectionOr(track);
+        if (tracks.Count > 1) _player.AddNextRange(tracks);
+        else _player.AddNext(track);
+    }
 
+    /// <summary>Add to Queue: the selection the row is part of, else the row (as Play Next).</summary>
     [RelayCommand]
-    private void AddToQueue(Track track) => _player.AddToQueue(track);
+    private void AddToQueue(Track track)
+    {
+        var tracks = SelectionOr(track);
+        if (tracks.Count > 1) _player.AddRangeToQueue(tracks);
+        else _player.AddToQueue(track);
+    }
 
     [RelayCommand]
     private void StartRadio(Track track) => _player.StartRadioCommand.Execute(track);
@@ -1023,16 +1142,6 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         var tracks = Tracks.ToList();
         if (tracks.Count == 0) return;
         _player.WithSource(PlaySource.ForPlaylist(_playlist)).PlayShuffled(tracks);
-    }
-
-    /// <summary>Opens the add-to-playlist picker for the current multi-selection
-    /// (floating selection bar).</summary>
-    public async Task OpenAddSelectedToPlaylistAsync()
-    {
-        var tracks = CtrlSelectedTracks.ToList();
-        if (tracks.Count == 0) return;
-        CtrlSelectedTracks.Clear();
-        await _sidebar.OpenAddToPlaylistAsync(tracks);
     }
 
     [RelayCommand]
