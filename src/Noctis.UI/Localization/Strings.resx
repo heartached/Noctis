@@ -2341,6 +2341,17 @@ Years: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Stats.SourceLibrary" xml:space="preserve"><value>This Library</value><comment>Statistics source pill: plays counted in Noctis</comment></data>
   <data name="Stats.SourceLastFm" xml:space="preserve"><value>Last.fm</value><comment>Statistics source pill: the connected Last.fm account</comment></data>
   <data name="Stats.SourceTip" xml:space="preserve"><value>Where the listening figures come from. Last.fm counts every player and device that scrobbles to your account; This Library counts plays made in Noctis.</value><comment>Statistics source (GitHub #222)</comment></data>
+  <data name="Stats.DeviceAll" xml:space="preserve"><value>All devices</value><comment>Statistics device pill: plays of every device (Discord 12-02)</comment></data>
+  <data name="Stats.DeviceThisComputer" xml:space="preserve"><value>This computer</value><comment>Statistics device pill: plays logged on this computer</comment></data>
+  <data name="Stats.DeviceOther" xml:space="preserve"><value>Other device</value><comment>Statistics device pill: a device whose name is not known</comment></data>
+  <data name="Stats.DeviceTip" xml:space="preserve"><value>Count the plays of every device (this computer, the computers it syncs with, your phone) or of one device alone.</value><comment>Statistics device pill tooltip</comment></data>
+  <data name="Stats.ClearHistory" xml:space="preserve"><value>Clear history</value><comment>Play History: button and confirm button that remove every play in the list</comment></data>
+  <data name="Stats.ClearHistoryTip" xml:space="preserve"><value>Remove every play in the list below from the history.</value><comment>Play History: Clear history tooltip</comment></data>
+  <data name="Stats.ClearTitle" xml:space="preserve"><value>Clear play history?</value><comment>Play History: Clear history confirmation title</comment></data>
+  <data name="Stats.ClearMessage" xml:space="preserve"><value>Every play in this list is removed from the play history, the statistics and Wrap, here and on the computers this one syncs with.</value><comment>Play History: Clear history confirmation</comment></data>
+  <data name="Stats.ClearNote" xml:space="preserve"><value>Each song's play count goes down by the plays removed.</value><comment>Play History: Clear history confirmation, quiet note</comment></data>
+  <data name="Stats.RemovePlay" xml:space="preserve"><value>Remove from history</value><comment>Play History row button (tooltip and screen reader name)</comment></data>
+  <data name="Stats.RemoveDay" xml:space="preserve"><value>Remove this day's plays</value><comment>Play History day heading button (tooltip and screen reader name)</comment></data>
   <data name="Stats.LastFm.Loading" xml:space="preserve"><value>Loading your Last.fm charts…</value><comment>Statistics source (GitHub #222)</comment></data>
   <data name="Stats.LastFm.Updating" xml:space="preserve"><value>Updating from Last.fm…</value><comment>Statistics source (GitHub #222)</comment></data>
   <data name="Stats.LastFm.Unreachable" xml:space="preserve"><value>Couldn't reach Last.fm. Check your connection and try again.</value><comment>Statistics source (GitHub #222)</comment></data>
@@ -3191,7 +3202,7 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Phone.Description" xml:space="preserve"><value>Stream and download this library on your phone.</value><comment>Phone app card subtitle</comment></data>
   <data name="Settings.Section.OtherComputers" xml:space="preserve"><value>Other computers</value><comment>Settings section label, Account &amp; Devices tab</comment></data>
   <data name="PcSync.Title" xml:space="preserve"><value>Sync with another computer</value><comment>Sync with another computer card title</comment></data>
-  <data name="PcSync.Description" xml:space="preserve"><value>Keeps favorites, ratings, play counts and playlists the same on both computers. Music files stay separate.</value><comment>Sync with another computer card subtitle</comment></data>
+  <data name="PcSync.Description" xml:space="preserve"><value>Keeps favorites, ratings, play counts, play history and playlists the same on both computers. Music files stay separate.</value><comment>Sync with another computer card subtitle</comment></data>
   <data name="PcSync.Help" xml:space="preserve"><value>On the other computer, turn on “{0}” and “{1}”, then enter the address shown under {2} › {3} and your account here.</value><comment>Sync with another computer, where to start on the other computer; {0} = the phone card title, {1} = the phone sync switch title, {2} = Connect a phone, {3} = Enter manually (filled from those strings)</comment></data>
   <data name="PcSync.Address" xml:space="preserve"><value>Address shown on the other computer</value><comment>Address box watermark</comment></data>
   <data name="PcSync.User" xml:space="preserve"><value>Email or username</value><comment>Email or username box watermark</comment></data>
@@ -3205,11 +3216,15 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="PcSync.Syncing" xml:space="preserve"><value>Syncing…</value><comment>While a sync runs</comment></data>
   <data name="PcSync.SyncNow" xml:space="preserve"><value>Sync now</value><comment>Button</comment></data>
   <data name="PcSync.SignOut" xml:space="preserve"><value>Sign out</value><comment>Button: stop syncing with the other computer</comment></data>
-  <data name="PcSync.ErrorUnreachable" xml:space="preserve"><value>The other computer didn't answer. Is Noctis open there, with “{0}” on, on the same network?</value><comment>Error; {0} = the phone card title (filled from that string)</comment></data>
+  <data name="PcSync.ErrorUnreachable" xml:space="preserve"><value>The other computer didn't answer. On that computer: is Noctis open? Is “{0}” turned on? Are both computers on the same network?</value><comment>Error; {0} = the phone card title (filled from that string)</comment></data>
+  <data name="PcSync.ErrorAddress" xml:space="preserve"><value>That address doesn't lead to Noctis on the other computer. Enter the address shown there under {0} › {1}.</value><comment>Error: the address does not lead to Noctis (mistyped, unknown name, another web page); {0} = Connect a phone, {1} = Enter manually (filled from those strings)</comment></data>
+  <data name="PcSync.ErrorCertificate" xml:space="preserve"><value>The other computer's security code changed. Sign out here, then sign in again and compare the new code.</value><comment>Error: the other computer's certificate (its security code) changed</comment></data>
   <data name="PcSync.ErrorSyncOff" xml:space="preserve"><value>Sync is off on the other computer. Turn on “{0}” there.</value><comment>Error; {0} = the phone sync switch title (filled from that string)</comment></data>
   <data name="PcSync.ErrorSignIn" xml:space="preserve"><value>The email or password isn't right.</value><comment>Error</comment></data>
   <data name="PcSync.ErrorOther" xml:space="preserve"><value>Couldn't sync: {0}</value><comment>Error; {0} = error message</comment></data>
   <data name="PcSync.SignedOutThere" xml:space="preserve"><value>The other computer signed this one out. Sign in again to keep syncing.</value><comment>The other computer removed this one</comment></data>
+  <data name="PcSync.AccountTitle" xml:space="preserve"><value>Signed in as {0}</value><comment>Account card on a computer signed in to another computer; {0} = the account's name there</comment></data>
+  <data name="PcSync.AccountHelp" xml:space="preserve"><value>Your account is on {0}, and this computer syncs with it. Change the account there.</value><comment>Account card on a computer signed in to another computer; {0} = the other computer's name</comment></data>
   <data name="Phone.NeedsAccount" xml:space="preserve"><value>Create your account above first.</value><comment>Phone app card, shown when there is no account</comment></data>
   <data name="Phone.CodeHint" xml:space="preserve"><value>Your phone shows this code too. Only sign in if they match.</value><comment>Under the certificate security code in the pairing panel</comment></data>
   <data name="Phone.Synced" xml:space="preserve"><value>Synced {0}</value><comment>Phone list row status; {0} = 'just now', '5 min ago', '3 h ago' or 'on 9 Oct, 14:05'</comment></data>

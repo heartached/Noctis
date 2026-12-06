@@ -2341,6 +2341,17 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Stats.SourceLibrary" xml:space="preserve"><value>Эта медиатека</value><comment>Statistics source pill: plays counted in Noctis</comment></data>
   <data name="Stats.SourceLastFm" xml:space="preserve"><value>Last.fm</value><comment>Statistics source pill: the connected Last.fm account</comment></data>
   <data name="Stats.SourceTip" xml:space="preserve"><value>Откуда берутся цифры прослушиваний. Last.fm учитывает все плееры и устройства, которые скробблят в ваш аккаунт; «Эта медиатека» учитывает прослушивания в Noctis.</value><comment>Statistics source (GitHub #222)</comment></data>
+  <data name="Stats.DeviceAll" xml:space="preserve"><value>Все устройства</value><comment>Statistics device pill: plays of every device (Discord 12-02)</comment></data>
+  <data name="Stats.DeviceThisComputer" xml:space="preserve"><value>Этот компьютер</value><comment>Statistics device pill: plays logged on this computer</comment></data>
+  <data name="Stats.DeviceOther" xml:space="preserve"><value>Другое устройство</value><comment>Statistics device pill: a device whose name is not known</comment></data>
+  <data name="Stats.DeviceTip" xml:space="preserve"><value>Учитывать прослушивания всех устройств (этого компьютера, синхронизируемых с ним компьютеров, телефона) или только одного.</value><comment>Statistics device pill tooltip</comment></data>
+  <data name="Stats.ClearHistory" xml:space="preserve"><value>Очистить историю</value><comment>Play History: button and confirm button that remove every play in the list</comment></data>
+  <data name="Stats.ClearHistoryTip" xml:space="preserve"><value>Удалить из истории все прослушивания из списка ниже.</value><comment>Play History: Clear history tooltip</comment></data>
+  <data name="Stats.ClearTitle" xml:space="preserve"><value>Очистить историю прослушиваний?</value><comment>Play History: Clear history confirmation title</comment></data>
+  <data name="Stats.ClearMessage" xml:space="preserve"><value>Все прослушивания из этого списка будут удалены из истории прослушиваний, статистики и Wrap на этом компьютере и на компьютерах, с которыми он синхронизируется.</value><comment>Play History: Clear history confirmation</comment></data>
+  <data name="Stats.ClearNote" xml:space="preserve"><value>Число прослушиваний каждой песни уменьшится на число удалённых.</value><comment>Play History: Clear history confirmation, quiet note</comment></data>
+  <data name="Stats.RemovePlay" xml:space="preserve"><value>Удалить из истории</value><comment>Play History row button (tooltip and screen reader name)</comment></data>
+  <data name="Stats.RemoveDay" xml:space="preserve"><value>Удалить прослушивания за этот день</value><comment>Play History day heading button (tooltip and screen reader name)</comment></data>
   <data name="Stats.LastFm.Loading" xml:space="preserve"><value>Загрузка ваших чартов Last.fm…</value><comment>Statistics source (GitHub #222)</comment></data>
   <data name="Stats.LastFm.Updating" xml:space="preserve"><value>Обновление с Last.fm…</value><comment>Statistics source (GitHub #222)</comment></data>
   <data name="Stats.LastFm.Unreachable" xml:space="preserve"><value>Не удалось подключиться к Last.fm. Проверьте соединение и попробуйте снова.</value><comment>Statistics source (GitHub #222)</comment></data>
@@ -3191,7 +3202,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Phone.Description" xml:space="preserve"><value>Слушайте и скачивайте эту медиатеку на телефоне.</value><comment>Phone app card subtitle</comment></data>
   <data name="Settings.Section.OtherComputers" xml:space="preserve"><value>Другие компьютеры</value><comment>Settings section label, Account &amp; Devices tab</comment></data>
   <data name="PcSync.Title" xml:space="preserve"><value>Синхронизация с другим компьютером</value><comment>Sync with another computer card title</comment></data>
-  <data name="PcSync.Description" xml:space="preserve"><value>Избранное, оценки, число прослушиваний и плейлисты одинаковы на обоих компьютерах. Музыкальные файлы у каждого свои.</value><comment>Sync with another computer card subtitle</comment></data>
+  <data name="PcSync.Description" xml:space="preserve"><value>Избранное, оценки, число прослушиваний, история прослушиваний и плейлисты одинаковы на обоих компьютерах. Музыкальные файлы у каждого свои.</value><comment>Sync with another computer card subtitle</comment></data>
   <data name="PcSync.Help" xml:space="preserve"><value>На другом компьютере включите «{0}» и «{1}», затем введите здесь адрес из {2} › {3} и вашу учётную запись.</value><comment>Sync with another computer, where to start on the other computer; {0} = the phone card title, {1} = the phone sync switch title, {2} = Connect a phone, {3} = Enter manually (filled from those strings)</comment></data>
   <data name="PcSync.Address" xml:space="preserve"><value>Адрес с другого компьютера</value><comment>Address box watermark</comment></data>
   <data name="PcSync.User" xml:space="preserve"><value>Эл. почта или имя пользователя</value><comment>Email or username box watermark</comment></data>
@@ -3205,11 +3216,15 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="PcSync.Syncing" xml:space="preserve"><value>Синхронизация…</value><comment>While a sync runs</comment></data>
   <data name="PcSync.SyncNow" xml:space="preserve"><value>Синхронизировать</value><comment>Button</comment></data>
   <data name="PcSync.SignOut" xml:space="preserve"><value>Выйти</value><comment>Button: stop syncing with the other computer</comment></data>
-  <data name="PcSync.ErrorUnreachable" xml:space="preserve"><value>Другой компьютер не отвечает. Открыт ли там Noctis с включённым «{0}» и в той же сети?</value><comment>Error; {0} = the phone card title (filled from that string)</comment></data>
+  <data name="PcSync.ErrorUnreachable" xml:space="preserve"><value>Другой компьютер не отвечает. Проверьте на нём: открыт ли Noctis? Включено ли «{0}»? Подключены ли оба компьютера к одной сети?</value><comment>Error; {0} = the phone card title (filled from that string)</comment></data>
+  <data name="PcSync.ErrorAddress" xml:space="preserve"><value>По этому адресу нет Noctis другого компьютера. Введите адрес, указанный там в разделе {0} › {1}.</value><comment>Error: the address does not lead to Noctis (mistyped, unknown name, another web page); {0} = Connect a phone, {1} = Enter manually (filled from those strings)</comment></data>
+  <data name="PcSync.ErrorCertificate" xml:space="preserve"><value>Код безопасности другого компьютера изменился. Выйдите здесь, затем войдите снова и сверьте новый код.</value><comment>Error: the other computer's certificate (its security code) changed</comment></data>
   <data name="PcSync.ErrorSyncOff" xml:space="preserve"><value>Синхронизация выключена на другом компьютере. Включите там «{0}».</value><comment>Error; {0} = the phone sync switch title (filled from that string)</comment></data>
   <data name="PcSync.ErrorSignIn" xml:space="preserve"><value>Неверная эл. почта или пароль.</value><comment>Error</comment></data>
   <data name="PcSync.ErrorOther" xml:space="preserve"><value>Не удалось синхронизировать: {0}</value><comment>Error; {0} = error message</comment></data>
   <data name="PcSync.SignedOutThere" xml:space="preserve"><value>Другой компьютер отключил этот. Войдите снова, чтобы продолжить синхронизацию.</value><comment>The other computer removed this one</comment></data>
+  <data name="PcSync.AccountTitle" xml:space="preserve"><value>Вход выполнен как {0}</value><comment>Account card on a computer signed in to another computer; {0} = the account's name there</comment></data>
+  <data name="PcSync.AccountHelp" xml:space="preserve"><value>Ваш аккаунт находится на {0}, и этот компьютер синхронизируется с ним. Изменить аккаунт можно там.</value><comment>Account card on a computer signed in to another computer; {0} = the other computer's name</comment></data>
   <data name="Phone.NeedsAccount" xml:space="preserve"><value>Сначала создайте аккаунт выше.</value><comment>Phone app card, shown when there is no account</comment></data>
   <data name="Phone.CodeHint" xml:space="preserve"><value>Телефон покажет такой же код. Входите, только если коды совпадают.</value><comment>Under the certificate security code in the pairing panel</comment></data>
   <data name="Phone.Synced" xml:space="preserve"><value>Синхронизирован {0}</value><comment>Phone list row status; {0} = 'just now', '5 min ago', '3 h ago' or 'on 9 Oct, 14:05'</comment></data>

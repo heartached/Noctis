@@ -6139,6 +6139,17 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Stats.SourceLibrary" xml:space="preserve"><value>هذه المكتبة</value><comment>Statistics source pill: plays counted in Noctis</comment></data>
   <data name="Stats.SourceLastFm" xml:space="preserve"><value>Last.fm</value><comment>Statistics source pill: the connected Last.fm account</comment></data>
   <data name="Stats.SourceTip" xml:space="preserve"><value>مصدر أرقام الاستماع. يحتسب Last.fm كل مشغّل وجهاز يسجّل الاستماع في حسابك؛ وتحتسب «هذه المكتبة» التشغيلات التي تمت في Noctis.</value><comment>Statistics source (GitHub #222)</comment></data>
+  <data name="Stats.DeviceAll" xml:space="preserve"><value>كل الأجهزة</value><comment>Statistics device pill: plays of every device (Discord 12-02)</comment></data>
+  <data name="Stats.DeviceThisComputer" xml:space="preserve"><value>هذا الكمبيوتر</value><comment>Statistics device pill: plays logged on this computer</comment></data>
+  <data name="Stats.DeviceOther" xml:space="preserve"><value>جهاز آخر</value><comment>Statistics device pill: a device whose name is not known</comment></data>
+  <data name="Stats.DeviceTip" xml:space="preserve"><value>احسب تشغيلات كل الأجهزة (هذا الكمبيوتر والحواسيب التي يزامن معها وهاتفك) أو تشغيلات جهاز واحد فقط.</value><comment>Statistics device pill tooltip</comment></data>
+  <data name="Stats.ClearHistory" xml:space="preserve"><value>مسح السجل</value><comment>Play History: button and confirm button that remove every play in the list</comment></data>
+  <data name="Stats.ClearHistoryTip" xml:space="preserve"><value>إزالة كل التشغيلات في القائمة أدناه من السجل.</value><comment>Play History: Clear history tooltip</comment></data>
+  <data name="Stats.ClearTitle" xml:space="preserve"><value>مسح سجل التشغيل؟</value><comment>Play History: Clear history confirmation title</comment></data>
+  <data name="Stats.ClearMessage" xml:space="preserve"><value>ستُزال كل التشغيلات في هذه القائمة من سجل التشغيل والإحصاءات وWrap، هنا وعلى الحواسيب التي يزامن معها هذا الكمبيوتر.</value><comment>Play History: Clear history confirmation</comment></data>
+  <data name="Stats.ClearNote" xml:space="preserve"><value>ينخفض عدد مرات تشغيل كل أغنية بقدر التشغيلات المُزالة.</value><comment>Play History: Clear history confirmation, quiet note</comment></data>
+  <data name="Stats.RemovePlay" xml:space="preserve"><value>إزالة من السجل</value><comment>Play History row button (tooltip and screen reader name)</comment></data>
+  <data name="Stats.RemoveDay" xml:space="preserve"><value>إزالة تشغيلات هذا اليوم</value><comment>Play History day heading button (tooltip and screen reader name)</comment></data>
   <data name="Stats.LastFm.Loading" xml:space="preserve"><value>جارٍ تحميل إحصاءاتك من Last.fm…</value><comment>Statistics source (GitHub #222)</comment></data>
   <data name="Stats.LastFm.Updating" xml:space="preserve"><value>جارٍ التحديث من Last.fm…</value><comment>Statistics source (GitHub #222)</comment></data>
   <data name="Stats.LastFm.Unreachable" xml:space="preserve"><value>تعذّر الوصول إلى Last.fm. تحقق من اتصالك وحاول مرة أخرى.</value><comment>Statistics source (GitHub #222)</comment></data>
@@ -7946,7 +7957,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   </data>
   <data name="Settings.Section.OtherComputers" xml:space="preserve"><value>أجهزة كمبيوتر أخرى</value><comment>Settings section label, Account &amp; Devices tab</comment></data>
   <data name="PcSync.Title" xml:space="preserve"><value>المزامنة مع كمبيوتر آخر</value><comment>Sync with another computer card title</comment></data>
-  <data name="PcSync.Description" xml:space="preserve"><value>يُبقي المفضلة والتقييمات وعدد مرات التشغيل وقوائم التشغيل متطابقة على الجهازين. تبقى ملفات الموسيقى منفصلة.</value><comment>Sync with another computer card subtitle</comment></data>
+  <data name="PcSync.Description" xml:space="preserve"><value>يُبقي المفضلة والتقييمات وعدد مرات التشغيل وسجل التشغيل وقوائم التشغيل متطابقة على الجهازين. تبقى ملفات الموسيقى منفصلة.</value><comment>Sync with another computer card subtitle</comment></data>
   <data name="PcSync.Help" xml:space="preserve"><value>على الكمبيوتر الآخر، شغّل «{0}» و«{1}»، ثم أدخل هنا العنوان الظاهر في {2} › {3} وحسابك.</value><comment>Sync with another computer, where to start on the other computer; {0} = the phone card title, {1} = the phone sync switch title, {2} = Connect a phone, {3} = Enter manually (filled from those strings)</comment></data>
   <data name="PcSync.Address" xml:space="preserve"><value>العنوان الظاهر على الكمبيوتر الآخر</value><comment>Address box watermark</comment></data>
   <data name="PcSync.User" xml:space="preserve"><value>البريد الإلكتروني أو اسم المستخدم</value><comment>Email or username box watermark</comment></data>
@@ -7960,11 +7971,15 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="PcSync.Syncing" xml:space="preserve"><value>جارٍ المزامنة…</value><comment>While a sync runs</comment></data>
   <data name="PcSync.SyncNow" xml:space="preserve"><value>مزامنة الآن</value><comment>Button</comment></data>
   <data name="PcSync.SignOut" xml:space="preserve"><value>تسجيل الخروج</value><comment>Button: stop syncing with the other computer</comment></data>
-  <data name="PcSync.ErrorUnreachable" xml:space="preserve"><value>لم يستجب الكمبيوتر الآخر. هل Noctis مفتوح هناك مع تشغيل «{0}»، وعلى الشبكة نفسها؟</value><comment>Error; {0} = the phone card title (filled from that string)</comment></data>
+  <data name="PcSync.ErrorUnreachable" xml:space="preserve"><value>لم يستجب الكمبيوتر الآخر. على ذلك الكمبيوتر: هل Noctis مفتوح؟ هل «{0}» قيد التشغيل؟ هل الكمبيوتران على الشبكة نفسها؟</value><comment>Error; {0} = the phone card title (filled from that string)</comment></data>
+  <data name="PcSync.ErrorAddress" xml:space="preserve"><value>هذا العنوان لا يوصل إلى Noctis على الكمبيوتر الآخر. أدخل العنوان المعروض هناك ضمن {0} › {1}.</value><comment>Error: the address does not lead to Noctis (mistyped, unknown name, another web page); {0} = Connect a phone, {1} = Enter manually (filled from those strings)</comment></data>
+  <data name="PcSync.ErrorCertificate" xml:space="preserve"><value>تغيّر رمز الأمان للكمبيوتر الآخر. سجّل الخروج هنا، ثم سجّل الدخول مجددًا وقارن الرمز الجديد.</value><comment>Error: the other computer's certificate (its security code) changed</comment></data>
   <data name="PcSync.ErrorSyncOff" xml:space="preserve"><value>المزامنة متوقفة على الكمبيوتر الآخر. شغّل «{0}» هناك.</value><comment>Error; {0} = the phone sync switch title (filled from that string)</comment></data>
   <data name="PcSync.ErrorSignIn" xml:space="preserve"><value>البريد الإلكتروني أو كلمة المرور غير صحيحة.</value><comment>Error</comment></data>
   <data name="PcSync.ErrorOther" xml:space="preserve"><value>تعذّرت المزامنة: {0}</value><comment>Error; {0} = error message</comment></data>
   <data name="PcSync.SignedOutThere" xml:space="preserve"><value>سجّل الكمبيوتر الآخر خروج هذا الكمبيوتر. سجّل الدخول مجددًا لمتابعة المزامنة.</value><comment>The other computer removed this one</comment></data>
+  <data name="PcSync.AccountTitle" xml:space="preserve"><value>تم تسجيل الدخول باسم {0}</value><comment>Account card on a computer signed in to another computer; {0} = the account's name there</comment></data>
+  <data name="PcSync.AccountHelp" xml:space="preserve"><value>حسابك موجود على {0}، وهذا الكمبيوتر يزامن معه. غيّر الحساب من هناك.</value><comment>Account card on a computer signed in to another computer; {0} = the other computer's name</comment></data>
   <data name="Phone.NeedsAccount" xml:space="preserve">
     <value>أنشئ حسابك في الأعلى أولًا.</value>
     <comment>Phone app card, shown when there is no account</comment>

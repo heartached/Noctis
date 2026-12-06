@@ -222,18 +222,21 @@ public partial class StatisticsViewModel : ViewModelBase
         var albums = _library.Albums.ToArray();
         var artists = _library.Artists.ToArray();
         var events = _playHistory.Events; // already an immutable published snapshot
+        // The device pill (StatisticsViewModel.Devices.cs): every figure below counts its plays.
+        var devices = new DeviceScan(events, _device, OwnIds(), _playHistory.DeviceNames);
         var period = Period;
         var images = _artistImages ?? App.Services?.GetService<ArtistImageService>();
         // The Library block counts playlists like the Settings tab does (playlists.json).
         var playlists = _settings?.RefreshPlaylistCountAsync() ?? Task.CompletedTask;
 
-        var stats = await Task.Run(() => Compute(tracks, albums, artists, events, period, DateTime.Now, images))
+        var stats = await Task.Run(() => Compute(tracks, albums, artists, devices.Run(), period, DateTime.Now, images))
             .ConfigureAwait(false);
         await playlists.ConfigureAwait(false);
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             if (generation != _refreshGeneration) return;
+            ApplyDevices(devices);
             ApplyLibrary(stats);
             if (lastFm == null) ApplyListening(stats);
         });
@@ -608,6 +611,7 @@ public partial class StatisticsViewModel : ViewModelBase
             {
                 Text = DayLabel(day, today, culture),
                 CountText = PlaysLabel(end - i),
+                PlayIds = PlayIdsOf(report, i, end),
             });
             for (; i < end; i++)
             {
@@ -620,6 +624,7 @@ public partial class StatisticsViewModel : ViewModelBase
                     TimeText = play.PlayedLocal.ToString("t", culture),
                     Skipped = play.Event.Skipped,
                     ArtworkPath = NonEmpty(play.Track?.AlbumArtworkPath),
+                    PlayId = play.Event.Id,
                 });
             }
         }
@@ -844,6 +849,8 @@ public sealed class StatsDayHeader
 {
     public string Text { get; init; } = string.Empty;
     public string CountText { get; init; } = string.Empty;
+    /// <summary>The day's plays shown (Remove this day's plays).</summary>
+    public IReadOnlyList<Guid> PlayIds { get; init; } = Array.Empty<Guid>();
 }
 
 /// <summary>One logged play in the Play History feed.</summary>
@@ -857,6 +864,8 @@ public sealed class StatsPlayRow
     public bool Skipped { get; init; }
     public string? ArtworkPath { get; init; }
     public bool HasArtwork => !string.IsNullOrEmpty(ArtworkPath);
+    /// <summary>The logged play (Remove from history).</summary>
+    public Guid? PlayId { get; init; }
 }
 
 /// <summary>The feed's empty state (no plays in the period, or none logged yet).</summary>

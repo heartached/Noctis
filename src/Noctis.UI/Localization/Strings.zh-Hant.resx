@@ -6139,6 +6139,17 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Stats.SourceLibrary" xml:space="preserve"><value>本資料庫</value><comment>Statistics source pill: plays counted in Noctis</comment></data>
   <data name="Stats.SourceLastFm" xml:space="preserve"><value>Last.fm</value><comment>Statistics source pill: the connected Last.fm account</comment></data>
   <data name="Stats.SourceTip" xml:space="preserve"><value>聆聽資料的來源。Last.fm 統計所有向你的帳號記錄播放的播放器和裝置；「本資料庫」統計在 Noctis 中的播放。</value><comment>Statistics source (GitHub #222)</comment></data>
+  <data name="Stats.DeviceAll" xml:space="preserve"><value>所有裝置</value><comment>Statistics device pill: plays of every device (Discord 12-02)</comment></data>
+  <data name="Stats.DeviceThisComputer" xml:space="preserve"><value>這台電腦</value><comment>Statistics device pill: plays logged on this computer</comment></data>
+  <data name="Stats.DeviceOther" xml:space="preserve"><value>其他裝置</value><comment>Statistics device pill: a device whose name is not known</comment></data>
+  <data name="Stats.DeviceTip" xml:space="preserve"><value>統計所有裝置（這台電腦、與它同步的電腦、你的手機）的播放，或只統計一台裝置的播放。</value><comment>Statistics device pill tooltip</comment></data>
+  <data name="Stats.ClearHistory" xml:space="preserve"><value>清除歷史</value><comment>Play History: button and confirm button that remove every play in the list</comment></data>
+  <data name="Stats.ClearHistoryTip" xml:space="preserve"><value>從歷史中移除下方清單中的所有播放。</value><comment>Play History: Clear history tooltip</comment></data>
+  <data name="Stats.ClearTitle" xml:space="preserve"><value>清除播放歷史？</value><comment>Play History: Clear history confirmation title</comment></data>
+  <data name="Stats.ClearMessage" xml:space="preserve"><value>此清單中的所有播放都會從播放歷史、統計和 Wrap 中移除，這台電腦和與它同步的電腦上都會移除。</value><comment>Play History: Clear history confirmation</comment></data>
+  <data name="Stats.ClearNote" xml:space="preserve"><value>每首歌的播放次數會減去被移除的播放。</value><comment>Play History: Clear history confirmation, quiet note</comment></data>
+  <data name="Stats.RemovePlay" xml:space="preserve"><value>從歷史中移除</value><comment>Play History row button (tooltip and screen reader name)</comment></data>
+  <data name="Stats.RemoveDay" xml:space="preserve"><value>移除這一天的播放</value><comment>Play History day heading button (tooltip and screen reader name)</comment></data>
   <data name="Stats.LastFm.Loading" xml:space="preserve"><value>正在載入你的 Last.fm 排行…</value><comment>Statistics source (GitHub #222)</comment></data>
   <data name="Stats.LastFm.Updating" xml:space="preserve"><value>正在從 Last.fm 更新…</value><comment>Statistics source (GitHub #222)</comment></data>
   <data name="Stats.LastFm.Unreachable" xml:space="preserve"><value>無法連線至 Last.fm。請檢查網路連線後再試一次。</value><comment>Statistics source (GitHub #222)</comment></data>
@@ -7946,7 +7957,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   </data>
   <data name="Settings.Section.OtherComputers" xml:space="preserve"><value>其他電腦</value><comment>Settings section label, Account &amp; Devices tab</comment></data>
   <data name="PcSync.Title" xml:space="preserve"><value>與另一台電腦同步</value><comment>Sync with another computer card title</comment></data>
-  <data name="PcSync.Description" xml:space="preserve"><value>讓收藏、評分、播放次數和播放清單在兩台電腦上保持一致。音樂檔案各自保留。</value><comment>Sync with another computer card subtitle</comment></data>
+  <data name="PcSync.Description" xml:space="preserve"><value>讓收藏、評分、播放次數、播放歷史和播放清單在兩台電腦上保持一致。音樂檔案各自保留。</value><comment>Sync with another computer card subtitle</comment></data>
   <data name="PcSync.Help" xml:space="preserve"><value>在另一台電腦上開啟「{0}」和「{1}」，然後在此輸入 {2} › {3} 中顯示的位址和你的帳號。</value><comment>Sync with another computer, where to start on the other computer; {0} = the phone card title, {1} = the phone sync switch title, {2} = Connect a phone, {3} = Enter manually (filled from those strings)</comment></data>
   <data name="PcSync.Address" xml:space="preserve"><value>另一台電腦上顯示的位址</value><comment>Address box watermark</comment></data>
   <data name="PcSync.User" xml:space="preserve"><value>電子郵件或使用者名稱</value><comment>Email or username box watermark</comment></data>
@@ -7960,11 +7971,15 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="PcSync.Syncing" xml:space="preserve"><value>正在同步…</value><comment>While a sync runs</comment></data>
   <data name="PcSync.SyncNow" xml:space="preserve"><value>立即同步</value><comment>Button</comment></data>
   <data name="PcSync.SignOut" xml:space="preserve"><value>登出</value><comment>Button: stop syncing with the other computer</comment></data>
-  <data name="PcSync.ErrorUnreachable" xml:space="preserve"><value>另一台電腦沒有回應。那台電腦上是否已開啟 Noctis、開啟了「{0}」，並且在同一網路中？</value><comment>Error; {0} = the phone card title (filled from that string)</comment></data>
+  <data name="PcSync.ErrorUnreachable" xml:space="preserve"><value>另一台電腦沒有回應。請在那台電腦上檢查：Noctis 是否已開啟？「{0}」是否已開啟？兩台電腦是否在同一網路中？</value><comment>Error; {0} = the phone card title (filled from that string)</comment></data>
+  <data name="PcSync.ErrorAddress" xml:space="preserve"><value>這個位址無法連到另一台電腦上的 Noctis。請輸入那台電腦上 {0} › {1} 中顯示的位址。</value><comment>Error: the address does not lead to Noctis (mistyped, unknown name, another web page); {0} = Connect a phone, {1} = Enter manually (filled from those strings)</comment></data>
+  <data name="PcSync.ErrorCertificate" xml:space="preserve"><value>另一台電腦的安全碼已變更。請在這裡登出，然後重新登入並核對新的安全碼。</value><comment>Error: the other computer's certificate (its security code) changed</comment></data>
   <data name="PcSync.ErrorSyncOff" xml:space="preserve"><value>另一台電腦上的同步已關閉。請在那台電腦上開啟「{0}」。</value><comment>Error; {0} = the phone sync switch title (filled from that string)</comment></data>
   <data name="PcSync.ErrorSignIn" xml:space="preserve"><value>電子郵件或密碼不正確。</value><comment>Error</comment></data>
   <data name="PcSync.ErrorOther" xml:space="preserve"><value>無法同步：{0}</value><comment>Error; {0} = error message</comment></data>
   <data name="PcSync.SignedOutThere" xml:space="preserve"><value>另一台電腦已將此電腦登出。請重新登入以繼續同步。</value><comment>The other computer removed this one</comment></data>
+  <data name="PcSync.AccountTitle" xml:space="preserve"><value>已以 {0} 登入</value><comment>Account card on a computer signed in to another computer; {0} = the account's name there</comment></data>
+  <data name="PcSync.AccountHelp" xml:space="preserve"><value>你的帳號在 {0} 上，這台電腦與它同步。請在那台電腦上變更帳號。</value><comment>Account card on a computer signed in to another computer; {0} = the other computer's name</comment></data>
   <data name="Phone.NeedsAccount" xml:space="preserve">
     <value>請先在上方建立帳號。</value>
     <comment>Phone app card, shown when there is no account</comment>

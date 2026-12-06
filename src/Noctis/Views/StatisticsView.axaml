@@ -211,6 +211,31 @@
             <Setter Property="Opacity" Value="1" />
         </Style>
 
+        <!-- Play History: remove one play / a day (a quiet x that shows on the row's hover or
+             keyboard focus) and Clear history. -->
+        <Style Selector="Button.stats-remove">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Grid.stats-removable:pointerover Button.stats-remove, Button.stats-remove:focus-visible">
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="Button.stats-remove:pointerover">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.stats-remove:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
+        </Style>
+
         <Style Selector="Border.bar-fill.neutral">
             <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
         </Style>
@@ -264,7 +289,7 @@
                 </Border>
             </StackPanel>
 
-            <WrapPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left">
+            <WrapPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" LineSpacing="8">
                 <Border Classes="seg-well" Margin="0,0,10,0">
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <RadioButton Classes="stats-seg" Content="{loc:T Stats.Period7Days}"
@@ -291,6 +316,27 @@
                                      IsChecked="{Binding IsLastFmSourceSelected}" />
                     </StackPanel>
                 </Border>
+                <!-- Device (Discord 12-02): All devices, This computer, each linked computer and
+                     phone; only when plays come from more than one, and not for Last.fm. -->
+                <Panel IsVisible="{Binding !IsLastFmSource}">
+                    <Border x:Name="DeviceWell" Classes="seg-well" Margin="0,0,10,0" IsVisible="{Binding HasDeviceChoice}"
+                            ToolTip.Tip="{loc:T Stats.DeviceTip}">
+                        <ItemsControl ItemsSource="{Binding DeviceOptions}">
+                            <ItemsControl.ItemsPanel>
+                                <!-- Wraps inside the well when the page is narrow (a large Interface Size). -->
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" ItemSpacing="2" LineSpacing="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StatsDeviceOption">
+                                    <RadioButton Classes="stats-seg" GroupName="StatsDevice" Content="{Binding Name}"
+                                                 IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </Panel>
             </WrapPanel>
             <TextBlock Grid.Row="1" Grid.Column="1" Classes="section-caption"
                        Text="{Binding LogCoverageText}" Margin="12,0,0,0" HorizontalAlignment="Right" />
@@ -585,17 +631,28 @@
                         </Grid>
 
                         <!-- Recent Plays heading; the rows follow as feed items. -->
-                        <Grid ColumnDefinitions="*,Auto" Margin="13,22,13,0">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="13,22,13,0">
                             <TextBlock Classes="section-title" Text="{loc:T Statistics.RecentPlays}" />
                             <TextBlock Grid.Column="1" Classes="section-caption" Text="{Binding Owner.PeriodCaption}" />
+                            <Button x:Name="ClearHistoryButton" Grid.Column="2" Classes="stats-wrap" Height="32"
+                                    Command="{Binding Owner.ClearHistoryCommand}" IsVisible="{Binding Owner.HasPeriodPlays}"
+                                    ToolTip.Tip="{loc:T Stats.ClearHistoryTip}" AutomationProperties.Name="{loc:T Stats.ClearHistory}">
+                                <TextBlock Text="{loc:T Stats.ClearHistory}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </Button>
                         </Grid>
                     </StackPanel>
                 </DataTemplate>
 
                 <DataTemplate DataType="{x:Type vm:StatsDayHeader}">
-                    <Grid ColumnDefinitions="*,Auto" Margin="13,16,13,4">
-                        <TextBlock Text="{Binding Text}" FontSize="13" FontWeight="Bold" Opacity="0.85" />
-                        <TextBlock Grid.Column="1" Text="{Binding CountText}" FontSize="12" Opacity="0.5" />
+                    <Grid Classes="stats-removable" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="13,10,13,0" Background="Transparent">
+                        <TextBlock Text="{Binding Text}" FontSize="13" FontWeight="Bold" Opacity="0.85" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding CountText}" FontSize="12" Opacity="0.5" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Classes="stats-remove"
+                                Command="{Binding $parent[ItemsControl].((vm:StatisticsViewModel)DataContext).RemoveDayCommand}"
+                                CommandParameter="{Binding}"
+                                ToolTip.Tip="{loc:T Stats.RemoveDay}" AutomationProperties.Name="{loc:T Stats.RemoveDay}">
+                            <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="14" Height="14" StrokeThickness="2" />
+                        </Button>
                     </Grid>
                 </DataTemplate>
 
@@ -604,7 +661,7 @@
                          title stranded at one edge and the time at the other. The Skipped chip and
                          the time sit inside the album side: as columns of their own, their per-row
                          Auto widths shifted the album start left on skipped rows. -->
-                    <Grid ColumnDefinitions="36,4*,3*" ColumnSpacing="12" Height="48" Margin="13,0">
+                    <Grid Classes="stats-removable" ColumnDefinitions="36,4*,3*,Auto" ColumnSpacing="12" Height="48" Margin="13,0" Background="Transparent">
                         <Border Classes="thumb" Width="36" Height="36" CornerRadius="6">
                             <Panel>
                                 <Viewbox Classes="ph" Width="14" Height="14"><Path Classes="ph" Data="{StaticResource SongsIcon}" /></Viewbox>
@@ -629,6 +686,12 @@
                             <TextBlock Grid.Column="2" Text="{Binding TimeText}" FontSize="12" Opacity="0.5"
                                        VerticalAlignment="Center" MinWidth="64" TextAlignment="Right" />
                         </Grid>
+                        <Button Grid.Column="3" Classes="stats-remove"
+                                Command="{Binding $parent[ItemsControl].((vm:StatisticsViewModel)DataContext).RemovePlayCommand}"
+                                CommandParameter="{Binding}"
+                                ToolTip.Tip="{loc:T Stats.RemovePlay}" AutomationProperties.Name="{loc:T Stats.RemovePlay}">
+                            <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="14" Height="14" StrokeThickness="2" />
+                        </Button>
                     </Grid>
                 </DataTemplate>
 
