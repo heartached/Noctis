@@ -301,4 +301,70 @@ public class SongVersions288Tests
     [InlineData("アカペラ", "アカペラストリート")]
     public void AlbumTitles_ThatAreNotEditions_StayApart(string a, string b)
         => Assert.NotEqual(AlbumTitle.NormalizeForEdition(a), AlbumTitle.NormalizeForEdition(b));
+
+    // ── A kana marker inside a longer katakana word is not the marker (lead review 12-06) ──
+
+    [Theory]
+    [InlineData("曲名 ～ドライブ～", "live")]                // drive
+    [InlineData("曲名 (アライブ)", "live")]                  // alive
+    [InlineData("曲名 (クライブ)", "live")]                  // Clive
+    [InlineData("曲名 (ライブラリー)", "live")]              // library
+    [InlineData("曲名 (ライブラリ ver.)", "live")]
+    [InlineData("一番歌 (メガドライブ ver.)", "live")]       // 湘南乃風&中田ヤスタカ: a Mega Drive version
+    [InlineData("曲名 (インストール ver.)", "instrumental")] // install
+    [InlineData("曲名 (インストアライブ)", "instrumental")]  // an in-store live recording
+    [InlineData("曲名 (カラオケボックス)", "karaoke")]
+    [InlineData("曲名 (リミックスタート)", "remix")]         // CY8ER's song title
+    public void AKanaMarkerInsideALongerWord_IsNotThatMarker(string title, string marker)
+        => Assert.DoesNotContain(marker, MatchText.AnalyzeTitle(title).Markers);
+
+    [Theory]
+    [InlineData("曲名", "曲名 ～ドライブ～")]
+    [InlineData("曲名", "曲名 (アライブ)")]
+    [InlineData("曲名", "曲名 (ライブラリー)")]
+    [InlineData("曲名", "曲名 (インストール)")]
+    [InlineData("曲名", "曲名 (シングルマザー)")]
+    [InlineData("曲名", "曲名 (シングルベッド)")]
+    [InlineData("曲名", "曲名 (オリジナルラブ)")]     // a band name
+    [InlineData("曲名", "曲名 (カラオケボックス)")]
+    [InlineData("曲名", "曲名 (バージョンアップ)")]   // "upgrade", not a version
+    public void ASubtitleWithAKanaMarkerInsideAWord_IsNotStripped(string plain, string subtitled)
+    {
+        var x = T(plain, "Artist");
+        var y = T(subtitled, "Artist");
+        Assert.False(SongVersions.AreVersions(x, y));
+        Assert.Empty(SongVersions.VersionLabel(subtitled));
+    }
+
+    [Theory]
+    [InlineData("曲名 (インストアライブ)", "live")]
+    [InlineData("旅をしませんか (スタジオライブ)", "live")]                     // 空気公団
+    [InlineData("石狩挽歌 (スタジオライブバージョン)", "live")]                 // 神野美伽
+    [InlineData("曲名 (ライブバージョン)", "live")]
+    [InlineData("時が来た(ライヴ・ヴァージョン)", "live")]                      // 石丸 幹二
+    [InlineData("雨の海岸線 (アカペラバージョン)", "acapella")]                 // もも
+    [InlineData("のだ (アカペラver.)", "acapella")]                             // 成人男性三人組
+    [InlineData("津軽平野 (オリジナルカラオケ)", "karaoke")]                    // 吉幾三
+    [InlineData("上海ハニー(アルバムリミックス)", "remix")]                     // ORANGE RANGE
+    [InlineData("ゴミ箱から、ブルース ~ピアノインストver.~", "instrumental")]   // 佐藤洋介
+    [InlineData("唇よ、熱く君を語れ オリジナルカバーインストVer.", "instrumental")] // NIYARI計画
+    [InlineData("愛してやまない音楽を(アカペラ ver.) (2013.04.05 ライブハウスツアー''FUN!FUN!FUN!''/恵比寿LIQUIDROOM)(Live)", "live")] // andymori
+    public void GluedKnownWords_KeepTheirMarker(string title, string marker)
+    {
+        Assert.Contains(marker, MatchText.AnalyzeTitle(title).Markers);
+        AssertVersions(title[..title.IndexOfAny(new[] { ' ', '(', '～', '~' })].TrimEnd('、'), title, "Artist");
+    }
+
+    [Theory]
+    [InlineData("明日への手紙 (ドラマバージョン)", "ドラマ")]  // 手嶌葵: "Version" ends the word, so any word before it names the version
+    [InlineData("一番歌 (メガドライブ ver.)", "メガドライブ")]
+    public void AVersionWord_AfterAnUnknownWord_StillMakesAVersion(string title, string marker)
+        => Assert.Contains(marker, MatchText.AnalyzeTitle(title).Markers);
+
+    [Theory]
+    [InlineData("Album", "Album (インストール)")]
+    [InlineData("Album", "Album ～ドライブ～")]
+    [InlineData("Album", "Album (ライブラリー)")]
+    public void AlbumSubtitles_WithAKanaMarkerInsideAWord_AreNotEditions(string a, string b)
+        => Assert.NotEqual(AlbumTitle.NormalizeForEdition(a), AlbumTitle.NormalizeForEdition(b));
 }

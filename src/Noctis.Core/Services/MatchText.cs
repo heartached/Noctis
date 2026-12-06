@@ -35,17 +35,37 @@ public static partial class MatchText
     };
 
     // Japanese and Chinese releases name versions in their own words, often glued to the next one
-    // ("アカペラver.", "オリジナルカラオケ", "(和聲伴奏版)"), so these are found anywhere in a suffix
-    // segment and read as the English word (GitHub #288). Longer forms first.
+    // ("アカペラver.", "オリジナルカラオケ", "(和聲伴奏版)"); these read as the English word (GitHub #288).
+    // Not katakana, so found anywhere in a suffix segment.
     private static readonly (string Form, string Word)[] ScriptMarkers =
     {
-        ("ア・カペラ", "acapella"), ("アカペラ", "acapella"),
-        ("インストゥルメンタル", "instrumental"), ("インスト", "instrumental"),
-        ("カラオケ", "karaoke"), ("リミックス", "remix"), ("ライブ", "live"), ("ライヴ", "live"),
+        ("ア・カペラ", "acapella"),
         // "晩餐歌 (弾き語りver) - Bansanka (Acoustic ver)" (tuki.): the artist's own translation.
-        ("アコースティック", "acoustic"), ("弾き語り", "acoustic"),
-        ("バージョン", "ver"), ("ヴァージョン", "ver"), ("オリジナル", "original"), ("シングル", "single"),
+        ("弾き語り", "acoustic"),
     };
+
+    // Katakana writes words without spaces, so a marker can sit inside an unrelated word: ライブ in
+    // ドライブ (drive), アライブ (alive), ライブラリー (library); インスト in インストール (install).
+    // A run of katakana counts only when ALL of it is made of these forms, so "アカペラバージョン",
+    // "オリジナルカラオケ", "スタジオライブ" read as versions and "ドライブ" or "シングルベッド" don't.
+    private static readonly (string Form, string Word)[] KatakanaMarkers =
+    {
+        ("アカペラ", "acapella"), ("インストゥルメンタル", "instrumental"), ("インスト", "instrumental"),
+        ("カラオケ", "karaoke"), ("リミックス", "remix"), ("ライブ", "live"), ("ライヴ", "live"),
+        ("アコースティック", "acoustic"), ("オリジナル", "original"), ("シングル", "single"),
+        // Words seen glued to a marker on real releases; they stay as they are: "(アルバムリミックス)"
+        // (ORANGE RANGE), "(スタジオライブ)" (空気公団), "~ピアノインストver.~" / "~カリンバインストver.~"
+        // / "~フォークインストver.~" (佐藤洋介), "(ギター&ウクレレアコースティックライブVer)",
+        // "オリジナルカバーインストVer." (NIYARI計画), "(2013.04.05 ライブハウスツアー...)" (andymori)
+        // and "インストアライブ" (an in-store live).
+        ("アルバム", "アルバム"), ("スタジオ", "スタジオ"), ("ピアノ", "ピアノ"), ("カリンバ", "カリンバ"),
+        ("フォーク", "フォーク"), ("ギター", "ギター"), ("ウクレレ", "ウクレレ"), ("カバー", "カバー"),
+        ("ハウス", "ハウス"), ("ツアー", "ツアー"), ("インストア", "インストア"),
+    };
+
+    // "Version" ends a katakana word whatever comes before it: "(ドラマバージョン)" is a drama version,
+    // "(メガドライブ ver.)" a Mega Drive one. Inside a word ("バージョンアップ", upgrade) it is not.
+    private static readonly string[] KatakanaVersionWords = { "バージョン", "ヴァージョン" };
 
     // Filler that never identifies a version on its own.
     private static readonly HashSet<string> FillerWords = new(StringComparer.Ordinal)
@@ -219,9 +239,52 @@ public static partial class MatchText
         s = ACappellaSpellings().Replace(s, " acapella ");
         s = InstrumentalSpellings().Replace(s, " instrumental ");
         s = Accompaniment().Replace(s, " instrumental ");
-        foreach (var (form, word) in ScriptMarkers)
-            s = s.Replace(form, " " + word + " ", StringComparison.Ordinal);
+        s = ReadVersionWords(s);
         return ScriptBreak().Replace(s, " ");
+    }
+
+    /// <summary>The Japanese / Chinese version words in <paramref name="text"/> as their English word
+    /// ("アカペラver." → " acapella ver."), katakana only where a whole katakana word is made of known
+    /// forms (see <see cref="KatakanaMarkers"/>). Shared with the album edition rules.</summary>
+    internal static string ReadVersionWords(string text)
+    {
+        foreach (var (form, word) in ScriptMarkers)
+            text = text.Replace(form, " " + word + " ", StringComparison.Ordinal);
+        return KatakanaRun().Replace(text, m => ReadKatakanaRun(m.Value));
+    }
+
+    // Katakana letters and the long-vowel mark; "・" separates words.
+    [GeneratedRegex(@"[ァ-ヺー-ヿ]+", RegexOptions.CultureInvariant)]
+    private static partial Regex KatakanaRun();
+
+    private static string ReadKatakanaRun(string run)
+    {
+        var tail = string.Empty;
+        foreach (var head in KatakanaVersionWords)
+        {
+            if (!run.EndsWith(head, StringComparison.Ordinal)) continue;
+            run = run[..^head.Length];
+            tail = " ver ";
+            break;
+        }
+        if (run.Length == 0) return tail;
+        var words = new List<string>();
+        return SplitKnownKatakana(run, 0, words) ? " " + string.Join(" ", words) + " " + tail : run + tail;
+    }
+
+    // True when run[start..] is entirely known forms (trying every split: "インストアライブ" is
+    // インストア + ライブ, not インスト + アライブ); their words are added to <paramref name="words"/>.
+    private static bool SplitKnownKatakana(string run, int start, List<string> words)
+    {
+        if (start == run.Length) return true;
+        foreach (var (form, word) in KatakanaMarkers)
+        {
+            if (!run.AsSpan(start).StartsWith(form, StringComparison.Ordinal)) continue;
+            words.Add(word);
+            if (SplitKnownKatakana(run, start + form.Length, words)) return true;
+            words.RemoveAt(words.Count - 1);
+        }
+        return false;
     }
 
     // True when a suffix segment describes a version/edition rather than being part of the title.
