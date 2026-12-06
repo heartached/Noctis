@@ -4942,17 +4942,11 @@ public class LibraryService : ILibraryService
             // The album artist is part of the album's key: carry its cached cover (and the
             // animated ones) over, as the metadata editor does when an edit re-keys an album.
             // Copied, not moved — tracks of the album that kept the old key still use it.
+            // The loop copies no song can show any more go (GitHub #287), as after a regroup.
             // Runs even when cancelled: the re-keyed tracks are no longer candidates.
-            foreach (var (trackId, from, to) in movedTracks)
-            {
-                if (to == Track.UnknownAlbumBucketId) continue;
-                CopyIfMissing(_persistence.GetArtworkPath(from), _persistence.GetArtworkPath(to));
-                foreach (var ext in new[] { ".mp4", ".webm" })
-                {
-                    CopyIfMissing(_persistence.GetAnimatedCoverPath(from, null, ext), _persistence.GetAnimatedCoverPath(to, null, ext));
-                    CopyIfMissing(_persistence.GetAnimatedCoverPath(from, trackId, ext), _persistence.GetAnimatedCoverPath(to, trackId, ext));
-                }
-            }
+            if (movedTracks.Count > 0)
+                CarryAlbumKeyedFiles(_persistence,
+                    movedTracks.Select(m => new AlbumGrouping.Move(m.TrackId, m.From, m.To)).ToList(), snapshot);
 
             // Superseded by shutdown: skip persistence like the merge-featured pass; the
             // exit flush saves the JSON, and the join stays unrecorded so the next start
@@ -4983,19 +4977,6 @@ public class LibraryService : ILibraryService
         finally
         {
             _artistJoinGate.Release();
-        }
-
-        static void CopyIfMissing(string from, string to)
-        {
-            try
-            {
-                if (File.Exists(from) && !File.Exists(to))
-                    File.Copy(from, to);
-            }
-            catch
-            {
-                // Non-fatal: the missing-artwork heal re-extracts the cover.
-            }
         }
     }
 
