@@ -69,6 +69,21 @@ public partial class StatisticsViewModel
 
         private string? Normal(string? device) => device is null || _own.Contains(device) ? null : device;
 
+        /// <summary>
+        /// Names each Play History row's device (lead review 12-05: "see the play history of each
+        /// device") when the log holds plays of more than one device and All devices is picked; a
+        /// single-computer log, or one device chosen, keeps the rows as they were. After <see cref="Run"/>.
+        /// </summary>
+        public StatisticsResult Label(StatisticsResult result)
+        {
+            if (SelectedKey is not null || Others.Count + (HasOwn ? 1 : 0) < 2) return result;
+            var here = Loc.T("Stats.DeviceThisComputer");
+            var other = Loc.T("Stats.DeviceOther");
+            foreach (var row in result.HistoryRows.OfType<StatsPlayRow>())
+                row.DeviceText = Normal(row.Device) is not { } id ? here : Names.TryGetValue(id, out var name) ? name : other;
+            return result;
+        }
+
         /// <summary>The events the page counts: all of them, or the chosen device's.</summary>
         public IReadOnlyList<PlayHistoryEvent> Run()
         {

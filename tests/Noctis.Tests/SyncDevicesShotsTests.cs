@@ -148,7 +148,8 @@ public class SyncDevicesShotsTests
             library.TrackList.Add(t);
             for (var k = 0; k < 3; k++) log.RecordPlay(t, noon.AddHours(-(i++ * 2)).AddDays(-k), device);
         }
-        log.NameDevices(new Dictionary<string, string> { ["desktop-b"] = "Studio PC", ["phone-1"] = "Galaxy S23" });
+        // A long name: the row's device label trims with an ellipsis.
+        log.NameDevices(new Dictionary<string, string> { ["desktop-b"] = "Studio PC", ["phone-1"] = "Galaxy S23 Ultra in the living room" });
         var vm = new StatisticsViewModel(library, log) { OwnDeviceIds = () => Array.Empty<string>(), Period = ListeningPeriod.AllTime };
         Capture(dir, name, theme, scale, 1300, 1500, () => new StatisticsView { DataContext = vm }, null, view =>
         {

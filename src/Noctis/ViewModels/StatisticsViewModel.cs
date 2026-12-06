@@ -229,7 +229,7 @@ public partial class StatisticsViewModel : ViewModelBase
         // The Library block counts playlists like the Settings tab does (playlists.json).
         var playlists = _settings?.RefreshPlaylistCountAsync() ?? Task.CompletedTask;
 
-        var stats = await Task.Run(() => Compute(tracks, albums, artists, devices.Run(), period, DateTime.Now, images))
+        var stats = await Task.Run(() => devices.Label(Compute(tracks, albums, artists, devices.Run(), period, DateTime.Now, images)))
             .ConfigureAwait(false);
         await playlists.ConfigureAwait(false);
 
@@ -625,6 +625,7 @@ public partial class StatisticsViewModel : ViewModelBase
                     Skipped = play.Event.Skipped,
                     ArtworkPath = NonEmpty(play.Track?.AlbumArtworkPath),
                     PlayId = play.Event.Id,
+                    Device = play.Event.Device,
                 });
             }
         }
@@ -866,6 +867,12 @@ public sealed class StatsPlayRow
     public bool HasArtwork => !string.IsNullOrEmpty(ArtworkPath);
     /// <summary>The logged play (Remove from history).</summary>
     public Guid? PlayId { get; init; }
+    /// <summary>The device that logged the play (null: this computer).</summary>
+    public string? Device { get; init; }
+    /// <summary>Its name on the row ("Galaxy S23"), only while plays come from more than one
+    /// device and All devices is picked (StatisticsViewModel.Devices); empty otherwise.</summary>
+    public string DeviceText { get; set; } = string.Empty;
+    public bool HasDeviceText => DeviceText.Length > 0;
 }
 
 /// <summary>The feed's empty state (no plays in the period, or none logged yet).</summary>

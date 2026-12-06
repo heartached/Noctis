@@ -80,6 +80,11 @@ public class StatisticsDevicesAndRemoveTests : IDisposable
         Assert.True(vm.DeviceOptions[0].IsSelected);
         Assert.Equal("10", vm.PlaysText);
         Assert.Equal(10, vm.RecentPlayCount);
+        // Each row says which device logged it (lead review 12-05).
+        var rows = vm.HistoryFeed.OfType<StatsPlayRow>().ToList();
+        Assert.All(rows.Where(r => r.Title == "Pocket"), r => Assert.Equal("Galaxy", r.DeviceText));
+        Assert.All(rows.Where(r => r.Title == "Theirs"), r => Assert.Equal("PC B", r.DeviceText));
+        Assert.All(rows.Where(r => r.Title == "Mine"), r => Assert.Equal("This computer", r.DeviceText)); // own id too
 
         // The phone alone: its plays in every figure and in the play history.
         var phone = vm.DeviceOptions.Single(o => o.Name == "Galaxy");
@@ -89,6 +94,7 @@ public class StatisticsDevicesAndRemoveTests : IDisposable
         Assert.Equal(4, vm.RecentPlayCount);
         Assert.Equal(new[] { "Phone Artist" }, vm.TopArtists.Select(a => a.Name));
         Assert.All(vm.HistoryFeed.OfType<StatsPlayRow>(), r => Assert.Equal("Pocket", r.Title));
+        Assert.All(vm.HistoryFeed.OfType<StatsPlayRow>(), r => Assert.False(r.HasDeviceText)); // one device chosen: no label
         Assert.True(vm.DeviceOptions.Single(o => o.Name == "Galaxy").IsSelected);
 
         // This computer: its own plays, and those another computer sent back under its id.
@@ -109,6 +115,7 @@ public class StatisticsDevicesAndRemoveTests : IDisposable
         var vm = new StatisticsViewModel(_library, _log) { OwnDeviceIds = () => Array.Empty<string>() };
         Run(vm.RefreshAsync());
         Assert.False(vm.HasDeviceChoice);
+        Assert.False(Assert.Single(vm.HistoryFeed.OfType<StatsPlayRow>()).HasDeviceText); // today's rows, unchanged
     }
 
     [AvaloniaFact]

@@ -675,15 +675,20 @@
                             <TextBlock Text="{Binding Artist}" FontSize="11.5" Opacity="0.55"
                                        TextTrimming="CharacterEllipsis" MaxLines="1" />
                         </StackPanel>
-                        <Grid Grid.Column="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                        <Grid Grid.Column="2" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
                             <TextBlock Text="{Binding Album}" FontSize="12" Opacity="0.5"
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                            <Border Grid.Column="1" CornerRadius="999" Padding="8,2" VerticalAlignment="Center"
+                            <!-- The device that logged the play, as a column of its own (one width on
+                                 every row), only while plays come from more than one device. -->
+                            <TextBlock x:Name="PlayDeviceText" Grid.Column="1" Text="{Binding DeviceText}" IsVisible="{Binding HasDeviceText}"
+                                       ToolTip.Tip="{Binding DeviceText}" Width="120" FontSize="12" Opacity="0.5"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                            <Border Grid.Column="2" CornerRadius="999" Padding="8,2" VerticalAlignment="Center"
                                     Background="{DynamicResource PillFieldBackgroundPointerOver}"
                                     IsVisible="{Binding Skipped}">
                                 <TextBlock Text="{loc:T Statistics.Skipped}" FontSize="10.5" Opacity="0.75" />
                             </Border>
-                            <TextBlock Grid.Column="2" Text="{Binding TimeText}" FontSize="12" Opacity="0.5"
+                            <TextBlock Grid.Column="3" Text="{Binding TimeText}" FontSize="12" Opacity="0.5"
                                        VerticalAlignment="Center" MinWidth="64" TextAlignment="Right" />
                         </Grid>
                         <Button Grid.Column="3" Classes="stats-remove"
