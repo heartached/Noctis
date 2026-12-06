@@ -71,6 +71,9 @@ internal sealed class AnimatedCoverFeed
     /// <summary>Whether a feed (decoding or lingering) exists for <paramref name="source"/>.</summary>
     internal static bool HasFeed(string source) => s_feeds.ContainsKey(source);
 
+    /// <summary>UI thread: the files every feed (decoding or lingering) plays right now.</summary>
+    internal static IReadOnlyList<string> Sources() => s_feeds.Keys.ToList();
+
     /// <summary>
     /// Joins (or creates) the feed for <paramref name="source"/>. The consumer is handed
     /// the latest frame at once — the running loop's, or on a fresh start the last frame

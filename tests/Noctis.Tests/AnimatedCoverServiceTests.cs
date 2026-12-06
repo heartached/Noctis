@@ -126,7 +126,12 @@ public class AnimatedCoverServiceTests : IDisposable
     [Fact]
     public async Task ImportAsync_Track_WritesTrackScopedCacheFile()
     {
+        // A song's own loop is one that differs from its album's (GitHub #287: with no album
+        // loop, or the same one, the song shares the album's file instead).
         var t = NewTrack(out var folder);
+        var albumSrc = Path.Combine(folder, "album.mp4");
+        File.WriteAllBytes(albumSrc, new byte[] { 1, 1, 1 });
+        await _svc.ImportAsync(t, albumSrc, AnimatedCoverScope.Album);
         var src = Path.Combine(folder, "src.mp4");
         File.WriteAllBytes(src, new byte[] { 9, 9, 9 });
 
@@ -170,8 +175,10 @@ public class AnimatedCoverServiceTests : IDisposable
         // cover keeps showing (a track-scoped dialog couldn't remove an album cover).
         var t = NewTrack(out var folder);
         var src = Path.Combine(folder, "src.mp4"); File.WriteAllBytes(src, new byte[] { 1 });
-        var trackDst = await _svc.ImportAsync(t, src, AnimatedCoverScope.Track);
+        var other = Path.Combine(folder, "other.mp4"); File.WriteAllBytes(other, new byte[] { 2 });
         var albumDst = await _svc.ImportAsync(t, src, AnimatedCoverScope.Album);
+        var trackDst = await _svc.ImportAsync(t, other, AnimatedCoverScope.Track);
+        Assert.NotEqual(albumDst, trackDst);
 
         await _svc.RemoveAsync(t, AnimatedCoverScope.Track);
 

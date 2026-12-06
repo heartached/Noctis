@@ -217,6 +217,27 @@ public class MobileAnimatedCoverTests : IDisposable
     }
 
     [Fact]
+    public async Task TheSongsOfOneAlbum_ShareOneSavedLoop_DownloadedOnce_GitHub287()
+    {
+        // GitHub #287: the phone asks the computer per album (al-<id>), not per song, and keeps
+        // one file per album, so every song of the album plays the one copy.
+        var computer = new FakeComputer();
+        var album = Guid.NewGuid();
+        computer.Loops[album] = new byte[] { 4, 5, 6 };
+        var cache = Cache();
+        var source = Source(computer, () => true, cache);
+
+        var paths = new List<string?>();
+        for (var i = 0; i < 4; i++)
+            paths.Add(await source.ResolveAsync(ComputerSong(album), AnimatedCoversSetting.WifiOnly, CancellationToken.None));
+
+        Assert.Single(paths.Distinct());
+        Assert.Equal(cache.PathFor(album), paths[0]);
+        Assert.Single(computer.Asked);
+        Assert.Single(Directory.GetFiles(cache.Folder, "*.mp4"));
+    }
+
+    [Fact]
     public async Task Always_DownloadsOnMobileData_ANoneIsRemembered_AnUnreachableComputerIsTheStillCover()
     {
         var computer = new FakeComputer();

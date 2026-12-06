@@ -2926,7 +2926,8 @@ public partial class MetadataViewModel : ViewModelBase
         }
 
         // Animated cover handling — scope follows how the dialog was opened:
-        // album right-click → whole album; individual track right-click → that track only.
+        // album right-click → whole album; individual track right-click → the album's loop too,
+        // unless it differs from the album's own (ImportAsync, GitHub #287).
         var animScope = _albumScoped ? AnimatedCoverScope.Album : AnimatedCoverScope.Track;
         if (_newAnimatedCoverSource != null)
         {
@@ -2960,11 +2961,34 @@ public partial class MetadataViewModel : ViewModelBase
                     try
                     {
                         if (moveLoop) File.Move(oldP, newP, true);
-                        else File.Copy(oldP, newP, true);
+                        // One song joining an album never replaces that album's own loop.
+                        else if (!File.Exists(newP)) File.Copy(oldP, newP);
                     }
                     catch { }
                 }
             });
+
+            // A song's own loop follows it (GitHub #287): it stayed under the album it left, where
+            // nothing shows it. Saved the way a song's pick is: the new album's loop when that has
+            // none, nothing when it is that loop already, the song's own when it differs.
+            var reKeyed = (_albumScoped && _albumTracks != null ? _albumTracks : new List<Track> { _track })
+                .Where(t => t.AlbumId == _track.AlbumId).ToList();
+            var ownLoops = reKeyed
+                .SelectMany(t => new[] { ".mp4", ".webm" }.Select(ext => (Track: t, Path: _persistence.GetAnimatedCoverPath(oldAlbumId, t.Id, ext))))
+                .Where(x => File.Exists(x.Path)).ToList();
+            if (ownLoops.Count > 0)
+            {
+                AnimatedCoverChanging?.Invoke(this, EventArgs.Empty);
+                foreach (var (t, path) in ownLoops)
+                {
+                    try
+                    {
+                        await _animatedCovers.ImportAsync(t, path, AnimatedCoverScope.Track);
+                        File.Delete(path);
+                    }
+                    catch { /* kept where it was: nothing lost */ }
+                }
+            }
         }
 
         // Rename files by pattern (multi-select only). Done after tag writes so the

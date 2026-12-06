@@ -2848,7 +2848,7 @@ public class LibraryService : ILibraryService
                 albumMoves.AddRange(grouped);
             }
             if (albumMoves.Count > 0)
-                CarryAlbumKeyedFiles(persistence, albumMoves);
+                CarryAlbumKeyedFiles(persistence, albumMoves, allTracks);
 
             // Build track lookup dictionary
             var ti = new Dictionary<Guid, Track>(tracks.Count);
@@ -3529,7 +3529,8 @@ public class LibraryService : ILibraryService
         if (grouped == 0)
             return new AlbumGroupResult(albumId, 0, Array.Empty<string>());
 
-        await Task.Run(() => CarryAlbumKeyedFiles(_persistence, moves), CancellationToken.None);
+        var all = _tracks;
+        await Task.Run(() => CarryAlbumKeyedFiles(_persistence, moves, all), CancellationToken.None);
         foreach (var t in targets) t.NotifyMetadataUpdated();
         await RebuildIndexesAsync();
         await SaveAsync();
@@ -3584,7 +3585,8 @@ public class LibraryService : ILibraryService
         }, CancellationToken.None);
 
         // Cached covers and pins go back the way ReAlbumAsync carried them forward.
-        await Task.Run(() => CarryAlbumKeyedFiles(_persistence, moves), CancellationToken.None);
+        var all = _tracks;
+        await Task.Run(() => CarryAlbumKeyedFiles(_persistence, moves, all), CancellationToken.None);
         foreach (var t in targets) t.NotifyMetadataUpdated();
         await RebuildIndexesAsync();
         await SaveAsync();
@@ -3668,7 +3670,7 @@ public class LibraryService : ILibraryService
     /// has none yet: the first song in album order (the cover's usual source) wins, and a song
     /// of the old key left elsewhere keeps its cover.
     /// </summary>
-    internal static void CarryAlbumKeyedFiles(IPersistenceService persistence, IReadOnlyList<AlbumGrouping.Move> moves)
+    internal static void CarryAlbumKeyedFiles(IPersistenceService persistence, IReadOnlyList<AlbumGrouping.Move> moves, IReadOnlyList<Track>? tracks = null)
     {
         static void CopyIfMissing(string from, string to)
         {
@@ -3696,6 +3698,29 @@ public class LibraryService : ILibraryService
             }
             foreach (var ext in AnimatedCoverExtensions)
                 CopyIfMissing(persistence.GetAnimatedCoverPath(move.From, move.TrackId, ext), persistence.GetAnimatedCoverPath(move.To, move.TrackId, ext));
+        }
+
+        // GitHub #287: a carried loop that no song can show any more goes, when the new key holds
+        // the same bytes. A song's own loop shows only for that song, which left the old key; an
+        // album key's loops only while a song still has the key (known when tracks are given).
+        // A loop that differs from the new key's stays.
+        static void DropCarried(string from, string to)
+        {
+            if (!AnimatedCoverLocator.SameBytes(from, to)) return;
+            try { File.Delete(from); }
+            catch { /* lingers, as before */ }
+        }
+
+        foreach (var move in moves.Where(m => m.To != Track.UnknownAlbumBucketId))
+            foreach (var ext in AnimatedCoverExtensions)
+                DropCarried(persistence.GetAnimatedCoverPath(move.From, move.TrackId, ext), persistence.GetAnimatedCoverPath(move.To, move.TrackId, ext));
+        if (tracks is null) return;
+        var live = tracks.Select(t => t.AlbumId).ToHashSet();
+        foreach (var (from, to) in pairs.Where(p => !live.Contains(p.Item1)))
+        {
+            DropCarried(persistence.GetCachedAnimatedCoverPath(from), persistence.GetCachedAnimatedCoverPath(to));
+            foreach (var ext in AnimatedCoverExtensions)
+                DropCarried(persistence.GetAnimatedCoverPath(from, null, ext), persistence.GetAnimatedCoverPath(to, null, ext));
         }
     }
 
@@ -4917,17 +4942,11 @@ public class LibraryService : ILibraryService
             // The album artist is part of the album's key: carry its cached cover (and the
             // animated ones) over, as the metadata editor does when an edit re-keys an album.
             // Copied, not moved — tracks of the album that kept the old key still use it.
+            // The loop copies no song can show any more go (GitHub #287), as after a regroup.
             // Runs even when cancelled: the re-keyed tracks are no longer candidates.
-            foreach (var (trackId, from, to) in movedTracks)
-            {
-                if (to == Track.UnknownAlbumBucketId) continue;
-                CopyIfMissing(_persistence.GetArtworkPath(from), _persistence.GetArtworkPath(to));
-                foreach (var ext in new[] { ".mp4", ".webm" })
-                {
-                    CopyIfMissing(_persistence.GetAnimatedCoverPath(from, null, ext), _persistence.GetAnimatedCoverPath(to, null, ext));
-                    CopyIfMissing(_persistence.GetAnimatedCoverPath(from, trackId, ext), _persistence.GetAnimatedCoverPath(to, trackId, ext));
-                }
-            }
+            if (movedTracks.Count > 0)
+                CarryAlbumKeyedFiles(_persistence,
+                    movedTracks.Select(m => new AlbumGrouping.Move(m.TrackId, m.From, m.To)).ToList(), snapshot);
 
             // Superseded by shutdown: skip persistence like the merge-featured pass; the
             // exit flush saves the JSON, and the join stays unrecorded so the next start
@@ -4958,19 +4977,6 @@ public class LibraryService : ILibraryService
         finally
         {
             _artistJoinGate.Release();
-        }
-
-        static void CopyIfMissing(string from, string to)
-        {
-            try
-            {
-                if (File.Exists(from) && !File.Exists(to))
-                    File.Copy(from, to);
-            }
-            catch
-            {
-                // Non-fatal: the missing-artwork heal re-extracts the cover.
-            }
         }
     }
 
