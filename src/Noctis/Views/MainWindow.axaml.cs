@@ -1194,7 +1194,16 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                             ApplySidebarWidth(vm);
                     };
                     vm.Settings.PropertyChanged += _sidebarAutoHideHandler;
+                    // Discord (Mapletic 12-05) "Sidebar gap": a window state restored during
+                    // start-up (a window closed maximized) runs UpdateImmersiveLyricsState from
+                    // the WindowState observer, after the settings load and before the handler
+                    // above listens. The flag was then already set here, nothing laid the hidden
+                    // sidebar out, and the edge strip later tucked the visible rail away while
+                    // the page kept the rail's margin. Lay it out now (same catch-up as #252).
+                    var hiddenBeforeWiring = vm.IsSidebarHidden;
                     UpdateImmersiveLyricsState();
+                    if (hiddenBeforeWiring && vm.IsSidebarHidden)
+                        _mainVmPropertyChangedHandler(vm, new System.ComponentModel.PropertyChangedEventArgs(nameof(MainWindowViewModel.IsSidebarHidden)));
                     // The settings load may have finished before this subscription existed,
                     // so apply the current value once now (idempotent).
                     _sidebarAlwaysExpandedHandler(vm.Settings, vm.Settings.SidebarAlwaysExpanded);
