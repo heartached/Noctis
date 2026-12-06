@@ -1784,8 +1784,8 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
   <data name="Metadata.DateModified" xml:space="preserve"><value>date de modification</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.DateAdded" xml:space="preserve"><value>date d'ajout</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.FolderName" xml:space="preserve"><value>nom du dossier</value><comment>Text in MetadataWindow.axaml</comment></data>
-  <data name="MetadataSearch.FindOnline" xml:space="preserve"><value>Chercher en ligne</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
-  <data name="MetadataSearch.FindOnlineTip" xml:space="preserve"><value>Comparer avec des sources en ligne</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadata" xml:space="preserve"><value>Rechercher les métadonnées</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadataTip" xml:space="preserve"><value>Comparer avec des sources en ligne</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve"><value>Titre</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryArtist" xml:space="preserve"><value>Artiste</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryAlbum" xml:space="preserve"><value>Album</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
@@ -1868,6 +1868,7 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
   <data name="MetadataSearch.F.Copyright" xml:space="preserve"><value>Copyright</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.F.Isrc" xml:space="preserve"><value>ISRC</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.F.Barcode" xml:space="preserve"><value>Code-barres / UPC</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.F.CatalogNumber" xml:space="preserve"><value>Numéro de catalogue</value><comment>Field row in Find Metadata (MetadataSearchPanel.axaml): the release's catalog number</comment></data>
   <data name="MetadataSearch.F.Explicit" xml:space="preserve"><value>Explicite</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.F.Bpm" xml:space="preserve"><value>BPM</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
 

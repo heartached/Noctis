@@ -1798,7 +1798,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TagSourcesSearchMetadata" xml:space="preserve">
-    <value>搜尋詮釋資料時使用的標籤來源，依優先順序排列。</value>
+    <value>「尋找詮釋資料」使用的標籤來源，依優先順序排列。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Deezer" xml:space="preserve">
@@ -4822,8 +4822,8 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>資料夾名稱</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="MetadataSearch.FindOnline" xml:space="preserve"><value>線上尋找</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
-  <data name="MetadataSearch.FindOnlineTip" xml:space="preserve"><value>與線上來源比較</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadata" xml:space="preserve"><value>尋找詮釋資料</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadataTip" xml:space="preserve"><value>與線上來源比較</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve"><value>標題</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryArtist" xml:space="preserve"><value>藝人</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryAlbum" xml:space="preserve"><value>專輯</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
@@ -4906,6 +4906,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="MetadataSearch.F.Copyright" xml:space="preserve"><value>版權</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.F.Isrc" xml:space="preserve"><value>ISRC</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.F.Barcode" xml:space="preserve"><value>條碼 / UPC</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.F.CatalogNumber" xml:space="preserve"><value>目錄編號</value><comment>Field row in Find Metadata (MetadataSearchPanel.axaml): the release's catalog number</comment></data>
   <data name="MetadataSearch.F.Explicit" xml:space="preserve"><value>兒童不宜</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.F.Bpm" xml:space="preserve"><value>BPM</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <!-- MiniPlayerWindow.axaml (auto-migrated) -->

@@ -15,7 +15,7 @@ public enum MetadataSearchField
 {
     Title, Artist, Album, AlbumArtist, Year, ReleaseDate, Genre,
     TrackNumber, TrackCount, DiscNumber, DiscCount, Composer,
-    Label, Copyright, Isrc, Barcode, Explicit, Bpm,
+    Label, Copyright, Isrc, Barcode, CatalogNumber, Explicit, Bpm,
 }
 
 /// <summary>What the editor holds for one search field. <c>Raw</c> is compared with the
@@ -73,7 +73,12 @@ public sealed partial class CandidateItem : ObservableObject, IDisposable
         // the same. The album (album scope: the track count) gets a line of its own, and the
         // edition a source names (MusicBrainz: "explicit", "Walmart exclusive"; Apple's clean
         // edition) a short place that a long album name can't push out of sight.
-        var edition = candidate.Edition.Trim() is { Length: > 0 } e ? char.ToUpperInvariant(e[0]) + e[1..] : string.Empty;
+        // Owner 12-05: the explicit "E" the header shows, on the rows the source marks explicit
+        // (the merged row's Explicit: the value its Explicit field would apply). MusicBrainz's
+        // "explicit" edition word says the same, so it gives way to the badge.
+        IsExplicit = candidate.Explicit == true;
+        var edition = candidate.Edition.Trim() is { Length: > 0 } e && !(IsExplicit && e.Equals("explicit", StringComparison.OrdinalIgnoreCase))
+            ? char.ToUpperInvariant(e[0]) + e[1..] : string.Empty;
         var clean = candidate.IsCleanEdition ? Localization.Loc.T("MetadataSearch.Clean") : string.Empty;
         var marks = new[] { edition, clean }.Where(s => s.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         ArtistText = string.Join(" · ", (albumScope ? new[] { artist } : new[] { artist }.Concat(marks)).Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -93,7 +98,7 @@ public sealed partial class CandidateItem : ObservableObject, IDisposable
             _ => "MetadataSearch.Weak",
         });
         NotesText = string.Join(" · ", candidate.MatchNotes);
-        // Owner 10-08: declutter Find online — the card shows title, artist · album, the
+        // Owner 10-08: declutter Find Metadata — the card shows title, artist · album, the
         // score and the year; where it came from and why it ranked there wait in the tooltip.
         Tip = string.Join("\n", new[] { Title, ArtistText, DetailText, $"{ConfidenceLabel} {ConfidenceText} · {Provider}", NotesText }
             .Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -101,6 +106,8 @@ public sealed partial class CandidateItem : ObservableObject, IDisposable
 
     public MetadataCandidate Candidate { get; }
     public string Title { get; }
+    /// <summary>The source marks it explicit: the row's title carries the "E" badge.</summary>
+    public bool IsExplicit { get; }
     public string Subtitle { get; }
     /// <summary>Second line: the artist (track scope: and the edition marks).</summary>
     public string ArtistText { get; }
@@ -192,7 +199,7 @@ public sealed partial class TrackMatchRow : ObservableObject
             if (match.Duration is { } md && local.Duration > TimeSpan.Zero)
             {
                 var delta = (int)Math.Round((md - local.Duration).TotalSeconds);
-                // Owner 10-08: declutter Find online — a matching length is the norm, so only
+                // Owner 10-08: declutter Find Metadata — a matching length is the norm, so only
                 // a difference gets a chip.
                 DeltaText = delta == 0 ? string.Empty : (delta > 0 ? $"+{delta} s" : $"−{-delta} s");
                 // Past a few seconds it is likely another version (radio edit, remaster, live).

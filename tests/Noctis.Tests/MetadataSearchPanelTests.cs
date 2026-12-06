@@ -15,7 +15,7 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Owner 10-08: Search metadata revamp — the editor's Find online panel against a fake
+/// Owner 10-08: Search metadata revamp — the editor's Find Metadata panel against a fake
 /// search service: query prefill, ranked results with per-provider status, the before/after
 /// rows (changed, unchanged, blocked, only-fill-empty), apply into the edit fields without
 /// saving, undo, the cover download/stage, album track mapping, cancellation, the
@@ -771,7 +771,7 @@ public class MetadataSearchPanelTests
     }
 
     [AvaloniaFact]
-    public async Task MultiSelect_HasNoFindOnline()
+    public async Task MultiSelect_HasNoFindMetadata()
     {
         var id = Guid.NewGuid();
         var tracks = new List<Track> { T("a", 1, id), T("b", 2, Guid.NewGuid()) };
@@ -950,6 +950,117 @@ public class MetadataSearchPanelTests
         Assert.Equal(string.Empty, search.Queries[^1].Artist);
         Assert.Equal(string.Empty, search.Queries[^1].AlbumArtist);
         Assert.Equal("monaco", search.Queries[^1].Title);
+    }
+
+    /// <summary>Owner 12-05: the catalog number joins the field list. It fills an empty box
+    /// (ticked), waits for a tick to replace one (it names one edition, like the barcode), and
+    /// the album editor shows it as saved per track.</summary>
+    [AvaloniaFact]
+    public async Task CatalogNumber_IsAFieldRow_LikeTheBarcode()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            // A real file: the extended tags (where the catalog number lives) must have loaded.
+            var tags = new MetadataService();
+            async Task<MetadataViewModel> Open(FakeSearch s)
+            {
+                var track = tags.ReadTrackMetadata(ReplayGainWriteTests.CreateFlac(dir))!;
+                var lib = new FakeLibraryService();
+                lib.TrackList.Add(track);
+                var vm = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(), metadataSearch: s);
+                await vm.InitializeAsync();
+                return vm;
+            }
+            var result = One(Cand("MusicBrainz", 0.95) with { CatalogNumber = "XLCD450" });
+            var vm = await Open(new FakeSearch { Result = result });
+            var panel = vm.SearchPanel;
+            panel.Open();
+            var row = panel.Rows.Single(r => r.Field == MetadataSearchField.CatalogNumber);
+            Assert.Equal("Catalog number", row.Label);
+            Assert.Equal("XLCD450", row.New);
+            Assert.False(row.IsBlocked);
+            Assert.True(row.IsChecked); // fills an empty box
+            panel.SelectNoneCommand.Execute(null);
+            row.IsChecked = true;
+            panel.ApplyCommand.Execute(null);
+            Assert.Equal("XLCD450", vm.CatalogNumber);
+
+            var again = await Open(new FakeSearch { Result = result });
+            again.CatalogNumber = "WIGCD 1";
+            again.SearchPanel.Open();
+            var replace = again.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.CatalogNumber);
+            Assert.Equal("WIGCD 1", replace.Current);
+            Assert.False(replace.IsChecked);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+
+        var (album, _) = await AlbumVm(new FakeSearch { Result = One(Cand("MusicBrainz", 0.95) with { CatalogNumber = "XLCD450" }) });
+        album.SearchPanel.Open();
+        Assert.Equal(Noctis.Localization.Loc.T("MetadataSearch.BlockedAlbum"),
+            album.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.CatalogNumber).BlockedReason);
+    }
+
+    /// <summary>Owner 12-05: does an applied explicit flag reach the file? It lands in the
+    /// advisory picker ("Explicit"), and Save writes ITUNESADVISORY 1 and marks the library row
+    /// explicit, as a hand edit does. On a real FLAC copy.</summary>
+    [AvaloniaFact]
+    public async Task ApplyingAnExplicitResult_MarksTheFileExplicit_OnSave()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = ReplayGainWriteTests.CreateFlac(dir);
+            var tags = new MetadataService();
+            var track = tags.ReadTrackMetadata(path)!;
+            Assert.False(track.IsExplicit);
+            var lib = new FakeLibraryService();
+            lib.TrackList.Add(track);
+            var search = new FakeSearch { Result = One(Cand("Deezer", 0.95, track.Title)) };
+            var vm = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(), metadataSearch: search);
+            await vm.InitializeAsync();
+            var panel = vm.SearchPanel;
+            panel.Open();
+            panel.SelectNoneCommand.Execute(null);
+            var row = panel.Rows.Single(r => r.Field == MetadataSearchField.Explicit);
+            Assert.Equal("Explicit", row.New);
+            row.IsChecked = true;
+            panel.ApplyCommand.Execute(null);
+            Assert.Equal("Explicit", vm.SelectedAdvisory);
+
+            await vm.SaveCommand.ExecuteAsync(null);
+            Assert.Equal(string.Empty, vm.SaveErrorMessage);
+            Assert.Equal(1, AdvancedTagIO.ReadAll(path).ItunesAdvisory);
+            Assert.True(track.IsExplicit);
+            Assert.True(tags.ReadTrackMetadata(path)!.IsExplicit);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    /// <summary>Owner 12-05: the file's advisory goes with the search (it breaks the tie between
+    /// the explicit and the clean edition), as the ISRC does: only while it is for the file.</summary>
+    [AvaloniaFact]
+    public async Task Query_CarriesTheFilesAdvisory_OnlyWhileItSearchesForTheFile()
+    {
+        var search = new FakeSearch { Result = One(Cand("Deezer", 0.9)) };
+        var vm = await SingleVm(search);
+        var panel = vm.SearchPanel;
+        vm.SelectedAdvisory = "Explicit";
+        panel.Open();
+        Assert.True(search.Queries[^1].Explicit);
+        vm.SelectedAdvisory = "Clean";
+        await panel.SearchAsync();
+        Assert.False(search.Queries[^1].Explicit);
+        vm.SelectedAdvisory = "None";
+        await panel.SearchAsync();
+        Assert.Null(search.Queries[^1].Explicit);
+
+        vm.SelectedAdvisory = "Explicit";
+        panel.QueryTitle = "FINA";
+        await panel.SearchAsync();
+        Assert.Null(search.Queries[^1].Explicit);
     }
 
     [Fact]

@@ -22,10 +22,11 @@ namespace Noctis.Services.MetadataSearch;
 ///     Apple Music → Deezer → MusicBrainz (store-clean text, one curated genre);
 ///   release date/year: MusicBrainz (release-group original date) → Apple → Deezer (Deezer's
 ///     album date can be a re-delivery date);
-///   label, barcode: MusicBrainz → Deezer (Apple exposes neither);
+///   label, barcode: MusicBrainz → Deezer (Apple exposes neither); catalog number: MusicBrainz;
 ///   ISRC: Deezer → MusicBrainz (Deezer's is per-release; MB lists several per recording);
 ///   composer: MusicBrainz; copyright: Apple; BPM: Deezer;
 ///   artwork: Apple (3000 px) → Cover Art Archive original → Deezer (1000 px), thumb with it;
+///     a Cover Art Archive release-group front (a stand-in) only when no source has its own;
 ///   track list: Apple → Deezer → MusicBrainz (first non-empty);
 ///   edition text: MusicBrainz (the only source naming explicit/clean/vinyl editions).
 /// </summary>
@@ -136,7 +137,10 @@ public static class CandidateMerger
         // Id and web link come from the first-named provider, so "Apple Music + Deezer" opens
         // (and de-duplicates) as the Apple Music entry.
         var lead = Ordered(group, PresentationOrder).First();
-        var art = Ordered(group, ArtworkOrder).FirstOrDefault(m => m.ArtworkUrl is not null);
+        // A MusicBrainz release group's front is a stand-in (any edition's cover, or none):
+        // a source's own cover of this release comes first.
+        var art = Ordered(group, ArtworkOrder).OrderBy(m => MusicBrainzProvider.IsReleaseGroupCover(m.ArtworkUrl))
+            .FirstOrDefault(m => m.ArtworkUrl is not null);
         return new MetadataCandidate
         {
             Provider = string.Join(" + ", Ordered(group, PresentationOrder).Select(m => m.Provider)),
@@ -161,6 +165,7 @@ public static class CandidateMerger
             Isrc = Text(group, IsrcOrder, m => m.Isrc),
             Isrcs = group.SelectMany(m => m.Isrcs).Distinct().ToList(),
             Barcode = Text(group, CatalogOrder, m => m.Barcode),
+            CatalogNumber = Text(group, CatalogOrder, m => m.CatalogNumber),
             Explicit = Value(group, PresentationOrder, m => m.Explicit),
             Bpm = Value(group, IsrcOrder, m => m.Bpm),
             Duration = Value(group, PresentationOrder, m => m.Duration),

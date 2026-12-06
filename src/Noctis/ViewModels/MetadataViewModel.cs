@@ -1049,7 +1049,7 @@ public partial class MetadataViewModel : ViewModelBase
                 perSection[(int)section]++;
         }
         if (_resetPlayCountPending) perSection[(int)MetadataSection.Details]++;
-        // Per-track values staged by a Find online apply (album editor): one change per track.
+        // Per-track values staged by a Find Metadata apply (album editor): one change per track.
         perSection[(int)MetadataSection.Details] += _stagedTrackChanges.Count;
         if (CustomTagsSignature() != _customTagsBaseline) perSection[(int)MetadataSection.Advanced]++;
         if (_newArtworkData != null || _artworkRemoved) perSection[(int)MetadataSection.Artwork]++;
@@ -1151,7 +1151,7 @@ public partial class MetadataViewModel : ViewModelBase
         t.Version);
 
     // ── Search metadata ── lives in MetadataViewModel.Search.cs (owner 10-08: Search
-    // metadata revamp): the Find online panel, its field mapping, apply and undo.
+    // metadata revamp): the Find Metadata panel, its field mapping, apply and undo.
 
     // Opens the Spotify-style share card for the current lyrics (plain, else synced
     // with timestamps stripped). Reuses the existing LyricShareDialog.
@@ -1622,7 +1622,7 @@ public partial class MetadataViewModel : ViewModelBase
 
         FileName = info.FileName;
         FileFormat = info.FileFormat;
-        Codec = FormatCodecForFileTab(info.Codec);
+        Codec = info.CodecName;
         LosslessOrLossy = info.IsLossless ? "Lossless" : "Lossy";
         Bitrate = info.BitrateFormatted;
         SampleRate = info.SampleRateFormatted;
@@ -1657,19 +1657,6 @@ public partial class MetadataViewModel : ViewModelBase
     private bool GenreEdited(Track track)
         => _loadedTagSignatures.TryGetValue(track, out var loaded)
            && !string.Equals(Track.NormalizeGenre(loaded.Genre), Track.NormalizeGenre(track.Genre), StringComparison.Ordinal);
-
-    private static string FormatCodecForFileTab(string codec)
-    {
-        if (string.IsNullOrWhiteSpace(codec))
-            return string.Empty;
-
-        var normalized = codec.Trim();
-        var lower = normalized.ToLowerInvariant();
-
-        return lower.Contains("alac") || lower.Contains("apple lossless")
-            ? "ALAC"
-            : normalized;
-    }
 
     [RelayCommand]
     private async Task AddArtwork(Avalonia.Visual visual)

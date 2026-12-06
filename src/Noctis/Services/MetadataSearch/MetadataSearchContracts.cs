@@ -29,6 +29,9 @@ public sealed record MetadataQuery
     /// <summary>The file's UPC/EAN (release barcode tag): names the exact release.</summary>
     public string Barcode { get; init; } = string.Empty;
     public int? Year { get; init; }
+    /// <summary>The file's advisory: true explicit, false clean, null not marked. Breaks a tie
+    /// between the explicit and the clean edition of the song (both score 100 %).</summary>
+    public bool? Explicit { get; init; }
     /// <summary>True for the album editor: candidates are releases (with their track lists)
     /// rather than single recordings.</summary>
     public bool AlbumScope { get; init; }
@@ -89,6 +92,8 @@ public sealed record MetadataCandidate
     /// none.</summary>
     public IReadOnlyList<string> Isrcs { get; init; } = Array.Empty<string>();
     public string Barcode { get; init; } = string.Empty;
+    /// <summary>The label's catalog number of the release (MusicBrainz only).</summary>
+    public string CatalogNumber { get; init; } = string.Empty;
     public bool? Explicit { get; init; }
     public int? Bpm { get; init; }
     public TimeSpan? Duration { get; init; }

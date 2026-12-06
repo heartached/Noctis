@@ -12,7 +12,7 @@ namespace Noctis.ViewModels.MetadataSearch;
 public enum MetadataSearchState { Idle, Unavailable, WaitingForLoad, Searching, Results, Empty, Failed }
 
 /// <summary>
-/// The metadata editor's "Find online" panel (owner 10-08: Search metadata revamp — "it is not
+/// The metadata editor's "Find Metadata" panel (owner 10-08: Search metadata revamp — "it is not
 /// good … I want the user to be able to see the changes before and after"). The old button ran
 /// one silent best guess and listed "old → new" strings. This panel lets the user edit the
 /// query, pick sources, choose between ranked candidates, compare every field and the cover
@@ -113,7 +113,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         _ => "MetadataSearch.IdleTitle",
     });
 
-    // Owner 10-08: declutter Find online — the states say what happened in a few words;
+    // Owner 10-08: declutter Find Metadata — the states say what happened in a few words;
     // only "no matches" (what to try) and a failure (what went down) get a second line.
     // Owner 11-30: only results with the searched title and artist are listed, so "no matches"
     // says that and points at the fields, not at looser results.
@@ -446,8 +446,9 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         => a.Provider == b.Provider && a.ProviderId == b.ProviderId && Math.Abs(a.Confidence - b.Confidence) < 1e-9
            && a.Title == b.Title && a.Artist == b.Artist && a.Album == b.Album && a.Year == b.Year
            && a.ReleaseDate == b.ReleaseDate && a.TrackNumber == b.TrackNumber && a.TrackCount == b.TrackCount
-           && a.Isrc == b.Isrc && a.Barcode == b.Barcode && a.Label == b.Label && a.Composer == b.Composer
-           && a.Genre == b.Genre && a.Copyright == b.Copyright && a.ArtworkUrl == b.ArtworkUrl && a.Tracks.Count == b.Tracks.Count;
+           && a.Isrc == b.Isrc && a.Barcode == b.Barcode && a.CatalogNumber == b.CatalogNumber && a.Label == b.Label && a.Composer == b.Composer
+           && a.Genre == b.Genre && a.Copyright == b.Copyright && a.ArtworkUrl == b.ArtworkUrl && a.Tracks.Count == b.Tracks.Count
+           && a.Explicit == b.Explicit;
 
     /// <summary>Puts the list in the new order with moves and inserts, so a row that stays is
     /// never removed (a list control drops the selection of a removed item).</summary>
@@ -493,6 +494,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
             AlbumArtist = AlbumScope ? QueryAlbumArtist.Trim() : artist.Length == 0 ? string.Empty : seed.AlbumArtist,
             Isrc = asFiled ? seed.Isrc : string.Empty,
             Barcode = asFiled ? seed.Barcode : string.Empty,
+            Explicit = asFiled ? seed.Explicit : null,
             Providers = all ? Array.Empty<string>() : Providers.Where(p => p.IsSelected).Select(p => p.Name).ToArray(),
         };
     }
@@ -787,7 +789,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
 
     /// <summary>
     /// Whether replacing a value the file already has starts ticked (owner 10-08: declutter
-    /// Find online, "fix both": a single-track match pre-ticked Track count 17 → 15 from the
+    /// Find Metadata, "fix both": a single-track match pre-ticked Track count 17 → 15 from the
     /// standard edition of a deluxe album, and Composer swapped full legal names for
     /// MusicBrainz credit names). Only facts about the recording itself — the same on every
     /// release it appears on — overwrite by default. Everything that depends on WHICH release
@@ -876,7 +878,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
     private void RebuildVisibleRows()
     {
         VisibleRows.Clear();
-        // Owner 10-08: declutter Find online — by default only what can change shows; rows
+        // Owner 10-08: declutter Find Metadata — by default only what can change shows; rows
         // that already match or can't be saved here wait behind "Show all fields".
         foreach (var r in Rows)
             if (r.CanToggle || ShowUnchanged) VisibleRows.Add(r);
@@ -1117,6 +1119,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         MetadataSearchField.Copyright => c.Copyright,
         MetadataSearchField.Isrc => c.Isrc,
         MetadataSearchField.Barcode => c.Barcode,
+        MetadataSearchField.CatalogNumber => c.CatalogNumber,
         MetadataSearchField.Explicit => c.Explicit is { } e ? (e ? "1" : "0") : null,
         MetadataSearchField.Bpm => Positive(c.Bpm),
         _ => null,

@@ -447,5 +447,35 @@
   "note": "title-only search",
   "titleOnly": true,
   "expectTitleOnly": "Yesterday"
+ },
+ {
+  "id": "everything-i-wanted",
+  "title": "everything i wanted",
+  "artist": "Billie Eilish",
+  "album": "everything i wanted",
+  "expect": [
+   "everything i wanted - Single",
+   "everything i wanted"
+  ],
+  "note": "owner 12-05: a MusicBrainz row (the music video release) listed without a cover",
+  "dur": 245,
+  "tn": 1,
+  "tc": 1,
+  "year": 2019
+ },
+ {
+  "id": "whisper-my-name",
+  "title": "Whisper My Name",
+  "artist": "Drake",
+  "album": "ICEMAN",
+  "expect": [
+   "ICEMAN"
+  ],
+  "note": "owner 12-05: clean and explicit editions side by side; the file is the explicit one (its ISRC)",
+  "dur": 223,
+  "tn": 3,
+  "tc": 18,
+  "year": 2026,
+  "isrc": "USUG12602489"
  }
 ]

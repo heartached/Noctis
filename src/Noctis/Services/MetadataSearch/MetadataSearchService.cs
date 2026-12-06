@@ -104,10 +104,13 @@ public sealed class MetadataSearchService : IMetadataSearchService
         // Ties (several sources saturate at 1.0) go to the result that scored best on its own
         // (the agreement bonus lifts a near match into a tie: owner's "Nevermind" put the 30th
         // Anniversary Super Deluxe over the plain album), then to the result more sources agree
-        // on, then to the one with more fields filled in.
+        // on, then to the one with more fields filled in. Before all those, the file's own
+        // edition (owner 12-05: the clean and the explicit "Whisper My Name" both scored 100 %,
+        // and the clean one, on more sources, came first for a file with the explicit ISRC).
         var candidates = CandidateMerger.Group(scored, query.AlbumScope)
             .Select(g => (Candidate: Finish(query, g), Own: g.Max(m => m.Confidence), Sources: g.Count))
             .OrderByDescending(x => x.Candidate.Confidence)
+            .ThenByDescending(x => FilesEdition(query, x.Candidate))
             .ThenByDescending(x => x.Own)
             .ThenByDescending(x => x.Sources)
             .ThenByDescending(x => Completeness(x.Candidate))
@@ -155,6 +158,17 @@ public sealed class MetadataSearchService : IMetadataSearchService
         // "Levitating (feat. DaBaby)" run within 2 s; MusicBrainz credits DaBaby on the latter).
         if (!Relevance.CreditedArtists(a.Artist, a.Title).SetEquals(Relevance.CreditedArtists(b.Artist, b.Title))) return false;
         return MatchText.AnalyzeTitle(a.Title).Markers.SetEquals(MatchText.AnalyzeTitle(b.Title).Markers);
+    }
+
+    /// <summary>How surely a row is the file's own edition, for ties: 2 its ISRC (the one it
+    /// would apply) is the file's, 1 its explicit flag is the file's advisory, 0 neither (or
+    /// nothing known). Not any listed ISRC: MusicBrainz lists both editions' ISRCs on one
+    /// "Whisper My Name" recording, which then merged into the clean row.</summary>
+    private static int FilesEdition(MetadataQuery q, MetadataCandidate c)
+    {
+        if (MatchText.NormalizeCode(q.Isrc).Length > 0 && MatchText.SameIsrc(c.Isrc, q.Isrc))
+            return 2;
+        return q.Explicit is { } e && c.Explicit == e ? 1 : 0;
     }
 
     private static int Completeness(MetadataCandidate c)
