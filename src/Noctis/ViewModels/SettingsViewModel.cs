@@ -4487,6 +4487,8 @@ public partial class SettingsViewModel : ViewModelBase
         nameof(AppSettings.MiniPlayerLayer),
         nameof(AppSettings.MiniPlayerFullArtwork),
         nameof(AppSettings.MiniPlayerFullArtworkWidth), nameof(AppSettings.MiniPlayerFullArtworkHeight),
+        nameof(AppSettings.MiniPlayerLyricsBelow),
+        nameof(AppSettings.MiniPlayerLyricsBelowWidth), nameof(AppSettings.MiniPlayerLyricsBelowHeight),
         // Written straight onto _settings by the plugin host (enable/disable, approvals,
         // plugin settings, the community-plugins switch). Pulling them back from disk
         // before the save undid every plugin toggle.
@@ -5072,6 +5074,33 @@ public partial class SettingsViewModel : ViewModelBase
         if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0) return;
         _settings.MiniPlayerFullArtworkWidth = width;
         _settings.MiniPlayerFullArtworkHeight = height;
+        SetMiniPlayerPosition(x, y);
+    }
+
+    /// <summary>The mini player's Lyrics below mode, persisted with its own size (the window owns
+    /// it, like Full Artwork).</summary>
+    public bool MiniPlayerLyricsBelow => _settings.MiniPlayerLyricsBelow;
+
+    public void SetMiniPlayerLyricsBelow(bool on)
+    {
+        if (_settings.MiniPlayerLyricsBelow == on) return;
+        _settings.MiniPlayerLyricsBelow = on;
+        QueueSettingsSave();
+    }
+
+    /// <summary>Lyrics below's own size (the classic size stays what it was entered from).</summary>
+    public (double Width, double Height)? StoredMiniPlayerLyricsBelowSize
+        => _settings.MiniPlayerLyricsBelowWidth is { } w && _settings.MiniPlayerLyricsBelowHeight is { } h
+           && double.IsFinite(w) && double.IsFinite(h) && w > 0 && h > 0
+            ? (w, h)
+            : null;
+
+    /// <summary>Lyrics below's size and the position (the classic size is left alone).</summary>
+    public void SetMiniPlayerLyricsBelowPlacement(double width, double height, double x, double y)
+    {
+        if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0) return;
+        _settings.MiniPlayerLyricsBelowWidth = width;
+        _settings.MiniPlayerLyricsBelowHeight = height;
         SetMiniPlayerPosition(x, y);
     }
 
@@ -9334,6 +9363,8 @@ public partial class SettingsViewModel : ViewModelBase
         nameof(AppSettings.MiniPlayerLayer),
         nameof(AppSettings.MiniPlayerFullArtwork),
         nameof(AppSettings.MiniPlayerFullArtworkWidth), nameof(AppSettings.MiniPlayerFullArtworkHeight),
+        nameof(AppSettings.MiniPlayerLyricsBelow),
+        nameof(AppSettings.MiniPlayerLyricsBelowWidth), nameof(AppSettings.MiniPlayerLyricsBelowHeight),
         nameof(AppSettings.Volume),
     };
 

@@ -1370,57 +1370,75 @@
                      120 DIP of bright, un-scrimmed colour under the lyrics. The rounded
                      left corners still come from RootPanel's clip (clips intersect). -->
                 <Panel Grid.Column="0" x:Name="LyricsArtColumn" ClipToBounds="True">
-                    <!-- L1: the artwork, full-bleed — same construction as the Large-icon
-                         form. The sharp cover runs the whole column and the frost band
-                         fades in OVER it near the controls. (It used to be a square
-                         pinned to the top with a full-strength, differently-scaled blur
-                         filling the rest of the column — on short windows the square ran
-                         out mid-column and parked a hard-edged blur smudge above the
-                         transport buttons.) -->
-                    <Panel x:Name="LyricsArtClip">
-                        <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True" ForgetReplaced="True"
-                                              DecodeWidth="512"
-                                              Stretch="UniformToFill"
-                                              RenderOptions.BitmapInterpolationMode="HighQuality"
-                                              IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                        <controls:AnimatedCoverImage x:Name="LyricsAnimatedArt"
-                                                     Source="{Binding Player.CurrentAnimatedCoverPath}" IsPaused="{Binding !Player.IsPlaying}"
-                                                     IsActive="{Binding Settings.EnableAnimatedCovers}"/>
-                        <TextBlock Classes="mini-art-placeholder" FontSize="42"/>
-                    </Panel>
+                    <!-- The cover layers (L1 to the scrim). Hidden in Lyrics below (GitHub #272): its
+                         header is the bar's layout over the lyrics backdrop instead. -->
+                    <Panel x:Name="LyricsArtLayers">
+                        <!-- L1: the artwork, full-bleed — same construction as the Large-icon
+                             form. The sharp cover runs the whole column and the frost band
+                             fades in OVER it near the controls. (It used to be a square
+                             pinned to the top with a full-strength, differently-scaled blur
+                             filling the rest of the column — on short windows the square ran
+                             out mid-column and parked a hard-edged blur smudge above the
+                             transport buttons.) -->
+                        <Panel x:Name="LyricsArtClip">
+                            <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True" ForgetReplaced="True"
+                                                  DecodeWidth="512"
+                                                  Stretch="UniformToFill"
+                                                  RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                  IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            <controls:AnimatedCoverImage x:Name="LyricsAnimatedArt"
+                                                         Source="{Binding Player.CurrentAnimatedCoverPath}" IsPaused="{Binding !Player.IsPlaying}"
+                                                         IsActive="{Binding Settings.EnableAnimatedCovers}"/>
+                            <TextBlock Classes="mini-art-placeholder" FontSize="42"/>
+                        </Panel>
 
-                    <!-- L2: the frosted band — a blurred copy of the same crop, revealed by
-                         MiniFrostMask so the frost fades in down the card. Exactly the
-                         Large-icon recipe: see the notes there for the mask-on-wrapper
-                         rule, the asymmetric bleed margin and the measured radius. -->
-                    <Panel x:Name="LyricsFrostBand" IsHitTestVisible="False"
-                           OpacityMask="{StaticResource MiniFrostMask}"
-                           IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
-                                              DecodeWidth="512"
-                                              Stretch="UniformToFill"
-                                              Margin="-120,0,-120,-60"
-                                              RenderOptions.BitmapInterpolationMode="HighQuality">
-                            <controls:CachedImage.Effect>
-                                <BlurEffect Radius="90"/>
-                            </controls:CachedImage.Effect>
-                        </controls:CachedImage>
-                    </Panel>
+                        <!-- L2: the frosted band — a blurred copy of the same crop, revealed by
+                             MiniFrostMask so the frost fades in down the card. Exactly the
+                             Large-icon recipe: see the notes there for the mask-on-wrapper
+                             rule, the asymmetric bleed margin and the measured radius. -->
+                        <Panel x:Name="LyricsFrostBand" IsHitTestVisible="False"
+                               OpacityMask="{StaticResource MiniFrostMask}"
+                               IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
+                                                  DecodeWidth="512"
+                                                  Stretch="UniformToFill"
+                                                  Margin="-120,0,-120,-60"
+                                                  RenderOptions.BitmapInterpolationMode="HighQuality">
+                                <controls:CachedImage.Effect>
+                                    <BlurEffect Radius="90"/>
+                                </controls:CachedImage.Effect>
+                            </controls:CachedImage>
+                        </Panel>
 
-                    <Border x:Name="LyricsFrostScrim" IsHitTestVisible="False" Background="{StaticResource MiniFrostScrim}"/>
+                        <Border x:Name="LyricsFrostScrim" IsHitTestVisible="False" Background="{StaticResource MiniFrostScrim}"/>
+                    </Panel>
 
                     <Grid x:Name="LyricsArtControls" VerticalAlignment="Bottom" Margin="12,0,12,10"
                           RowDefinitions="Auto,Auto,Auto,Auto">
 
-                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,4,0,0">
-                        <StackPanel Grid.Column="0" x:Name="LyricsInfoHost" Spacing="1" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="2,4,0,0">
+                        <!-- Lyrics below only (GitHub #272): the bar's cover thumb, its header being the
+                             bar's layout (the full-bleed cover above is hidden there). -->
+                        <Border Grid.Column="0" x:Name="LyricsBelowThumb" IsVisible="False"
+                                Width="60" Height="60" CornerRadius="13" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <Panel>
+                                <Panel.Clip>
+                                    <RectangleGeometry Rect="0,0,60,60" RadiusX="13" RadiusY="13"/>
+                                </Panel.Clip>
+                                <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
+                                                      DecodeWidth="256" Width="60" Height="60"
+                                                      Stretch="UniformToFill"/>
+                                <TextBlock Classes="mini-art-placeholder" FontSize="24"/>
+                            </Panel>
+                        </Border>
+                        <StackPanel Grid.Column="1" x:Name="LyricsInfoHost" Spacing="1" VerticalAlignment="Center" Margin="0,0,6,0">
                             <controls:MarqueeTextBlock Classes="mini-title"/>
                             <TextBlock Classes="mini-no-track"/>
                             <Grid Classes="mini-artist-row" ColumnDefinitions="*,Auto">
                                 <Border><controls:MarqueeTextBlock Classes="mini-artist"/></Border>
                             </Grid>
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Button x:Name="LyricsHeartButton" Classes="mini-transport glass-circle mini-heart"/>
                             <Button x:Name="LyricsMoreButton" Classes="mini-transport glass-circle mini-more" Click="OnMoreMenuClick"/>
                         </StackPanel>
@@ -1461,7 +1479,7 @@
                      the desktop was unreadable. ClipToBounds: the pre-blur's 1.18 outward
                      scale otherwise spills across the seam into the art column. The
                      rounded right corners still come from RootPanel's clip. -->
-                <Panel Grid.Column="1" ClipToBounds="True" IsHitTestVisible="False"
+                <Panel Grid.Column="1" x:Name="LyricsBackdrop" ClipToBounds="True" IsHitTestVisible="False"
                        Background="{Binding Lyrics.FullBackgroundBrush}">
                     <Panel IsVisible="{Binding Lyrics.IsColorModeArtwork}">
                         <!-- Pulse host: FlowingArtworkAnimator breathes this whole stack about its
@@ -1517,7 +1535,7 @@
                      page's LyricsContentHost): without it the ScrollContentPresenter's
                      hard clip guillotined lines mid-glyph at the top instead of letting
                      them fade out as they flow up. -->
-                <Panel Grid.Column="1" Margin="14,12,10,10">
+                <Panel Grid.Column="1" x:Name="LyricsPane" Margin="14,12,10,10">
                     <Panel.OpacityMask>
                         <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
                             <GradientStop Offset="0" Color="#00000000"/>
@@ -2391,6 +2409,16 @@
                             <StackPanel Orientation="Horizontal" Spacing="11">
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLyrics}"/>
                                 <TextBlock Text="{Binding LyricsMenuLabel}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <!-- The lyrics' other shape (GitHub #272): below the controls in a tall
+                             panel, or back beside them. Hide Lyrics above leaves either. -->
+                        <Button x:Name="LyricsShapeMenuItem" Classes="mini-menu-item" Command="{Binding ToggleLyricsShapeCommand}"
+                                AutomationProperties.Name="{Binding LyricsShapeMenuLabel}"
+                                Click="OnMenuItemClick">
+                            <StackPanel Orientation="Horizontal" Spacing="11">
+                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLyrics}"/>
+                                <TextBlock Text="{Binding LyricsShapeMenuLabel}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                         <!-- Full Artwork: a mode turned on and off here (accent while on). The whole

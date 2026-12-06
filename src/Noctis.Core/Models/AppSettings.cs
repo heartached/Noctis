@@ -396,6 +396,13 @@ public class AppSettings : IJsonOnDeserializing
     public double? MiniPlayerFullArtworkWidth { get; set; }
     public double? MiniPlayerFullArtworkHeight { get; set; }
 
+    /// <summary>The mini player's lyrics below the controls ("…" menu ▸ Lyrics below, GitHub #272): a
+    /// tall panel the user sizes freely. Per computer, like Full Artwork: while it is on,
+    /// MiniPlayerWidth / Height keep the size it was entered from and its own size is kept below.</summary>
+    public bool MiniPlayerLyricsBelow { get; set; } = false;
+    public double? MiniPlayerLyricsBelowWidth { get; set; }
+    public double? MiniPlayerLyricsBelowHeight { get; set; }
+
     // ── Playback settings ──
 
     /// <summary>Whether crossfade between tracks is enabled.</summary>

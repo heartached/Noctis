@@ -383,6 +383,19 @@ public partial class MiniPlayerWindow : Window
                     Position = MiniPlayerPlacement.Clamp(Position,
                         MiniPlayerPlacement.ToPixels(w, h, screen.Scaling), screen.WorkingArea);
             }
+            // Lyrics below opens at its own size, the same way.
+            else if (Vm is { IsLyricsBelow: true } below)
+            {
+                var stored = below.Settings.StoredMiniPlayerLyricsBelowSize ?? MiniPlayerViewModel.LyricsBelowSize;
+                var (w, h) = FitToScreen(
+                    Math.Max(stored.Width, MiniPlayerViewModel.LyricsBelowMinWidth),
+                    Math.Max(stored.Height, MiniPlayerViewModel.LyricsBelowMinHeight));
+                Width = w;
+                Height = h;
+                if (Screens.ScreenFromWindow(this) is { } screen)
+                    Position = MiniPlayerPlacement.Clamp(Position,
+                        MiniPlayerPlacement.ToPixels(w, h, screen.Scaling), screen.WorkingArea);
+            }
             // Full Artwork opens at its own size, the same way: the stored classic size (which
             // MainWindow restored) is what it was entered from.
             else if (Vm is { IsFullArtworkActive: true } full)
@@ -431,6 +444,14 @@ public partial class MiniPlayerWindow : Window
     private void CapturePlacement()
     {
         if (!_placementTrackable) return;
+        // Lyrics below keeps its own size (a design under it too): the classic one stays what
+        // it was entered from.
+        if (Vm is { IsLyricsBelow: true } below)
+        {
+            below.Settings.SetMiniPlayerLyricsBelowPlacement(
+                ClientSize.Width, ClientSize.Height - _drawerHeight, Position.X, Position.Y + _drawerShiftY);
+            return;
+        }
         // Persist the COLLAPSED geometry: back out the drawer's height and any upward shift
         // it needed to stay on screen, so reopening restores the player, not the expansion.
         // Under a fixed design only the position is written: the stored size is the
@@ -469,6 +490,7 @@ public partial class MiniPlayerWindow : Window
             _hookedVm.Player.Seeked -= OnPlayerSeeked;
             _hookedVm.FormResizeRequested -= OnFormResizeRequested;
             _hookedVm.FullArtworkResizeRequested -= OnFullArtworkResizeRequested;
+            _hookedVm.LyricsBelowResizeRequested -= OnLyricsBelowResizeRequested;
             _hookedVm.Settings.PropertyChanged -= OnSettingsPropertyChanged;
         }
 
@@ -485,10 +507,12 @@ public partial class MiniPlayerWindow : Window
         _hookedVm.Player.Seeked += OnPlayerSeeked;
         _hookedVm.FormResizeRequested += OnFormResizeRequested;
         _hookedVm.FullArtworkResizeRequested += OnFullArtworkResizeRequested;
+        _hookedVm.LyricsBelowResizeRequested += OnLyricsBelowResizeRequested;
         _hookedVm.Settings.PropertyChanged += OnSettingsPropertyChanged;
         // Before MainWindow restores the stored size: Full Artwork's size is past the
         // classic limits, and the restore clamps to them.
         SyncFullArtwork();
+        ApplyLyricsLayout();
         UpdateDesignSegment();
         ApplyTransparencyHint();
         ApplyLayer();
@@ -576,6 +600,13 @@ public partial class MiniPlayerWindow : Window
             case nameof(MiniPlayerViewModel.Layer):
                 ApplyLayer();
                 UpdateLayerSegment();
+                break;
+            case nameof(MiniPlayerViewModel.IsLyricsBelow):
+                ApplyLyricsLayout();
+                break;
+            case nameof(MiniPlayerViewModel.IsLyricsBelowMode):
+                if (CurrentLimits() != SizeLimits.Classic) ApplySizeLimits(CurrentLimits());
+                else ApplyPendingClassicCap(force: true);
                 break;
             case nameof(MiniPlayerViewModel.IsFullArtworkActive):
                 SyncFullArtwork();
@@ -749,6 +780,35 @@ public partial class MiniPlayerWindow : Window
         // "pill shrinks" bug. Snap the drawer shut before any form jump.
         SnapDrawerClosed();
 
+        // Out of Lyrics below (Hide Lyrics, a design): the classic limits before the glide (its
+        // floor would stop a bar), the mode held until it lands so the glide never shows the
+        // forms in between (a tall narrow window reads as the tall card).
+        if (Vm is { IsLyricsBelowMode: true } belowVm && form != MiniPlayerForm.Lyrics)
+        {
+            ApplySizeLimits(SizeLimits.Classic);
+            if (form is not (MiniPlayerForm.Pill or MiniPlayerForm.Sleeve) && !belowVm.IsStyleLocked)
+            {
+                // What the lyrics were opened from: this session's capture, else the stored
+                // classic size (kept when Lyrics below was entered), else the form's own size.
+                var (bForm, bw0, bh0) = _preLyricsSize is { } savedBelow && savedBelow.Form == form
+                    ? savedBelow
+                    : StoredClassicSize() ?? (form, MiniPlayerViewModel.CanonicalSize(form).Width,
+                        MiniPlayerViewModel.CanonicalSize(form).Height);
+                _preLyricsSize = null;
+                var (bw, bh) = FitToScreen(
+                    Math.Clamp(bw0, _classicMinSize.Width, _classicMaxSize.Width),
+                    Math.Clamp(bh0, _classicMinSize.Height, _classicMaxSize.Height));
+                MiniPlayerForm? settle = bw == bw0 && bh == bh0 ? bForm : null;
+                AnimateSizeToThen(bw, bh, () =>
+                {
+                    if (Vm is not { } landedVm) return;
+                    landedVm.EndLyricsBelow();
+                    SettleForm(settle ?? MiniPlayerViewModel.ComputeForm(bw, bh), bw, bh);
+                });
+                return;
+            }
+        }
+
         if (form is MiniPlayerForm.Pill or MiniPlayerForm.Sleeve)
         {
             // Leaving a classic form for a design: remember where the card was. The VM
@@ -809,6 +869,96 @@ public partial class MiniPlayerWindow : Window
         AnimateSizeTo(w, h);
     }
 
+    // ── Lyrics below (GitHub #272) ──
+    // The lyrics form's two columns stacked, as in the issue's picture: the bar on top (the art
+    // column's controls with the bar's cover thumb, its full-bleed cover layers hidden) and the
+    // lyrics backdrop / list / Follow pill in the row under it, the backdrop running under the
+    // header too so the window reads as one card. The same controls, so the lyric lines, the
+    // scroller, the empty state and every form rule carry over.
+
+    /// <summary>The header's insets in Lyrics below: the bar form's.</summary>
+    private static readonly Thickness LyricsBelowHeaderMargin = new(14, 12, 14, 10);
+    /// <summary>The split's controls inset (XAML), put back when Lyrics below ends.</summary>
+    private Thickness? _lyricsSplitControlsMargin;
+
+    private void ApplyLyricsLayout()
+    {
+        var below = Vm?.IsLyricsBelow == true;
+        if (below == _lyricsLayoutBelow) return;
+        _lyricsLayoutBelow = below;
+        _lyricsSplitControlsMargin ??= LyricsArtControls.Margin;
+        if (below)
+        {
+            LyricsFormRoot.ColumnDefinitions = new ColumnDefinitions("*");
+            LyricsFormRoot.RowDefinitions = new RowDefinitions("Auto,*");
+        }
+        else
+        {
+            // The split's XAML columns (the art column's bounds live on the column, see XAML).
+            LyricsFormRoot.RowDefinitions = new RowDefinitions();
+            LyricsFormRoot.ColumnDefinitions = new ColumnDefinitions
+            {
+                new ColumnDefinition(5, GridUnitType.Star) { MinWidth = 190, MaxWidth = 320 },
+                new ColumnDefinition(7, GridUnitType.Star),
+            };
+        }
+        foreach (var part in new Control[] { LyricsBackdrop, LyricsPane, LyricsFollowButton })
+        {
+            Grid.SetColumn(part, below ? 0 : 1);
+            Grid.SetRow(part, below ? 1 : 0);
+        }
+        // The backdrop also runs under the header; the header paints over it.
+        Grid.SetRow(LyricsBackdrop, 0);
+        Grid.SetRowSpan(LyricsBackdrop, below ? 2 : 1);
+        LyricsArtColumn.ZIndex = below ? 1 : 0;
+        LyricsArtLayers.IsVisible = !below;
+        LyricsBelowThumb.IsVisible = below;
+        LyricsArtControls.Margin = below ? LyricsBelowHeaderMargin : _lyricsSplitControlsMargin.Value;
+        LyricsFormRoot.Classes.Set("lyrics-below", below);
+    }
+
+    private bool _lyricsLayoutBelow;
+
+    private void OnLyricsBelowResizeRequested(bool enter)
+    {
+        var collapsedHeight = Height - _drawerHeight;
+        SnapDrawerClosed();
+
+        if (!enter)
+        {
+            // To the split: its canonical size, the mode held until the glide lands.
+            ApplySizeLimits(SizeLimits.Classic);
+            var (lw, lh) = MiniPlayerViewModel.CanonicalSize(MiniPlayerForm.Lyrics);
+            AnimateSizeToThen(lw, lh, () =>
+            {
+                if (Vm is not { } vm) return;
+                vm.EndLyricsBelow();
+                SettleForm(MiniPlayerForm.Lyrics, lw, lh);
+            });
+            return;
+        }
+
+        if (Vm is { Form: not MiniPlayerForm.Lyrics } from &&
+            double.IsFinite(Width) && double.IsFinite(collapsedHeight))
+        {
+            // From Full Artwork: what it was entered from stays its own (as for the split).
+            if (from.IsFullArtworkActive)
+                _preFullArtworkSize ??= StoredClassicSize();
+            _preLyricsSize = (from.Form, Width, collapsedHeight);
+            // Kept as the stored classic size, which the mode no longer writes (CapturePlacement):
+            // Hide Lyrics after a reopen or a restart goes back there too. A design's and Full
+            // Artwork's sizes are their own.
+            if (!from.IsFullArtworkActive && !from.IsStyleLocked)
+                from.Settings.SetMiniPlayerClassicSize(Width, collapsedHeight);
+        }
+        ApplySizeLimits(SizeLimits.LyricsBelow);
+        var target = Vm?.Settings.StoredMiniPlayerLyricsBelowSize ?? MiniPlayerViewModel.LyricsBelowSize;
+        var (tw, th) = FitToScreen(
+            Math.Max(target.Width, MiniPlayerViewModel.LyricsBelowMinWidth),
+            Math.Max(target.Height, MiniPlayerViewModel.LyricsBelowMinHeight));
+        AnimateSizeTo(tw, th);
+    }
+
     // ── Full Artwork ──
     // The whole cover at any size (Discord 12-04, Mantis). The VM keeps the form; the window
     // opens its size limits, shows the cover Uniform instead of filling the card with it, and
@@ -827,7 +977,7 @@ public partial class MiniPlayerWindow : Window
     private void SyncFullArtwork()
     {
         var on = Vm?.IsFullArtworkActive == true;
-        ApplySizeLimits(on);
+        ApplySizeLimits(CurrentLimits());
         LargeIconFormRoot.Classes.Set("full-art", on);
         // Whole cover (non-square ones letterboxed over LargeFullArtFill) vs the tall card's fill.
         LargeArtImage.Stretch = on ? Stretch.Uniform : Stretch.UniformToFill;
@@ -835,30 +985,55 @@ public partial class MiniPlayerWindow : Window
         SyncFullArtworkChromeHold();
     }
 
+    /// <summary>The window's size limits: the XAML ones, Full Artwork's, or Lyrics below's.</summary>
+    private enum SizeLimits { Classic, FullArtwork, LyricsBelow }
+
+    private SizeLimits CurrentLimits() =>
+        Vm?.IsFullArtworkActive == true ? SizeLimits.FullArtwork
+        : Vm?.IsLyricsBelowMode == true ? SizeLimits.LyricsBelow
+        : SizeLimits.Classic;
+
     /// <summary>Full Artwork: no upper limit (the screen and the window manager are the limit),
-    /// and a floor the controls fit in. Every other form keeps the XAML limits.</summary>
-    private void ApplySizeLimits(bool fullArtwork)
+    /// and a floor the controls fit in. Lyrics below: no upper limit either (a tall panel down
+    /// the screen), a floor that keeps the header and a few lines. Every other
+    /// form keeps the XAML limits.</summary>
+    private void ApplySizeLimits(SizeLimits limits)
     {
-        MinWidth = fullArtwork ? MiniPlayerViewModel.FullArtworkMinSize : _classicMinSize.Width;
-        MinHeight = fullArtwork ? MiniPlayerViewModel.FullArtworkMinSize : _classicMinSize.Height;
-        // Leaving Full Artwork larger than the classic cap: every way out glides the window
-        // to a classic size (the card it came from, the lyrics split, a design), and capping
-        // first snapped it to 960x840 before that glide started (and a design captured that
-        // clamped size as the one to come back to). The cap lands with the glide instead.
-        var oversized = !fullArtwork && (Width > _classicMaxSize.Width || Height > _classicMaxSize.Height);
+        switch (limits)
+        {
+            case SizeLimits.FullArtwork:
+                MinWidth = MiniPlayerViewModel.FullArtworkMinSize;
+                MinHeight = MiniPlayerViewModel.FullArtworkMinSize;
+                break;
+            case SizeLimits.LyricsBelow:
+                MinWidth = MiniPlayerViewModel.LyricsBelowMinWidth;
+                MinHeight = MiniPlayerViewModel.LyricsBelowMinHeight;
+                break;
+            default:
+                MinWidth = _classicMinSize.Width;
+                MinHeight = _classicMinSize.Height;
+                break;
+        }
+        // Leaving Full Artwork (or Lyrics below) larger than the classic cap: every way out
+        // glides the window to a classic size (the card it came from, the lyrics split, a
+        // design), and capping first snapped it to 960x840 before that glide started (and a
+        // design captured that clamped size as the one to come back to). The cap lands with
+        // the glide instead.
+        var oversized = limits == SizeLimits.Classic
+                        && (Width > _classicMaxSize.Width || Height > _classicMaxSize.Height);
         _classicCapPending = oversized;
         if (oversized) return;
-        MaxWidth = fullArtwork ? double.PositiveInfinity : _classicMaxSize.Width;
-        MaxHeight = fullArtwork ? double.PositiveInfinity : _classicMaxSize.Height;
+        MaxWidth = limits == SizeLimits.Classic ? _classicMaxSize.Width : double.PositiveInfinity;
+        MaxHeight = limits == SizeLimits.Classic ? _classicMaxSize.Height : double.PositiveInfinity;
     }
 
     /// <summary>Classic limits waiting for the glide out of Full Artwork to land.</summary>
     private bool _classicCapPending;
 
-    private void ApplyPendingClassicCap()
+    private void ApplyPendingClassicCap(bool force = false)
     {
-        if (!_classicCapPending || Vm?.IsFullArtworkActive == true) return;
-        ApplySizeLimits(false);
+        if ((!_classicCapPending && !force) || CurrentLimits() != SizeLimits.Classic) return;
+        ApplySizeLimits(SizeLimits.Classic);
     }
 
     /// <summary>The animated cover fills its box (UniformToFill inside the control): in Full
@@ -898,6 +1073,13 @@ public partial class MiniPlayerWindow : Window
                 target = (full.Width, full.Height);
                 _preLyricsSize = null;
             }
+            else if (Vm is { IsLyricsBelow: true })
+            {
+                // Full Artwork takes the place of Lyrics below: turning it off goes back to what
+                // the lyrics were opened from (a tall panel would read as the tall card).
+                _preFullArtworkSize = _preLyricsSize ?? StoredClassicSize();
+                _preLyricsSize = null;
+            }
             else if (Vm is { } vm && double.IsFinite(Width) && double.IsFinite(collapsedHeight))
             {
                 // What turning it off goes back to (the lyrics split included).
@@ -908,7 +1090,7 @@ public partial class MiniPlayerWindow : Window
             if (_preFullArtworkSize is { } before)
                 Vm?.Settings.SetMiniPlayerClassicSize(before.Width, before.Height);
             // Open the limits before the glide: the VM turns the mode on after this returns.
-            ApplySizeLimits(true);
+            ApplySizeLimits(SizeLimits.FullArtwork);
             var (tw, th) = FitToScreen(target.Width, target.Height);
             AnimateSizeTo(tw, th);
             return;
@@ -1733,6 +1915,7 @@ public partial class MiniPlayerWindow : Window
             _hookedVm.Player.PropertyChanged -= OnPlayerPropertyChanged;
             _hookedVm.Player.Seeked -= OnPlayerSeeked;
             _hookedVm.FormResizeRequested -= OnFormResizeRequested;
+            _hookedVm.LyricsBelowResizeRequested -= OnLyricsBelowResizeRequested;
             // The settings VM outlives this window; a later toggle must not reach it.
             _hookedVm.Settings.PropertyChanged -= OnSettingsPropertyChanged;
             _hookedVm = null;
