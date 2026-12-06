@@ -226,7 +226,9 @@ public class ViewThemeVisibilityTests
             new Case(Settings, "Text=\"{Binding ServerUserError}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding NoctisServerError}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{loc:T AccountSync.Remove}\"", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "Text=\"{loc:T PcSync.SignOut}\"", "Foreground", 4.5, SettingsCard),
+            // Sign out twice: the account card of a computer signed in to another one, and Other computers.
+            new Case(Settings, "Text=\"{loc:T PcSync.SignOut}\"@1", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{loc:T PcSync.SignOut}\"@2", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "x:Name=\"ComputerLinkErrorText\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "x:Name=\"LastFmErrorText\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding ListenBrainzError}\"", "Foreground", 4.5, SettingsCard),

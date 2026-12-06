@@ -60,12 +60,37 @@ public partial class SettingsViewModel
 
     public bool IsComputerLinkFormVisible => !IsComputerLinked && !IsComputerLinkConfirming;
 
+    /// <summary>The account card: "Create your account" only while this computer has no account of
+    /// its own and no link either. Signed in to another computer, the card shows that account
+    /// instead (Discord 12-02: it offered to create one while this computer synced with the other's).</summary>
+    public bool IsCreateAccountVisible => !HasPrimaryAccount && !IsComputerLinked;
+
+    /// <summary>The account card shows the other computer's account this one is signed in to.</summary>
+    public bool IsLinkedAccountVisible => !HasPrimaryAccount && IsComputerLinked;
+
+    /// <summary>"Signed in as alice" (the account on the other computer).</summary>
+    [ObservableProperty] private string _computerLinkAccountTitle = string.Empty;
+
+    /// <summary>"Your account is on Studio PC. …" (the other computer's name).</summary>
+    [ObservableProperty] private string _computerLinkAccountHelp = string.Empty;
+
+    /// <summary>Raised by the account list's refresh too (SettingsViewModel.Features).</summary>
+    private void RaiseLinkedAccountProperties()
+    {
+        OnPropertyChanged(nameof(IsCreateAccountVisible));
+        OnPropertyChanged(nameof(IsLinkedAccountVisible));
+    }
+
     /// <summary>Where to start on the other computer, naming its switches and buttons exactly as
     /// this language shows them (filled from their own strings).</summary>
     public string ComputerLinkHelp => Localization.Loc.T("PcSync.Help",
         Localization.Loc.T("Phone.Title"), Localization.Loc.T("Sync.Title"),
         Localization.Loc.T("AccountSync.PairDevice"), Localization.Loc.T("Pair.ModeManual"));
-    partial void OnIsComputerLinkedChanged(bool value) => OnPropertyChanged(nameof(IsComputerLinkFormVisible));
+    partial void OnIsComputerLinkedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsComputerLinkFormVisible));
+        RaiseLinkedAccountProperties();
+    }
     partial void OnIsComputerLinkConfirmingChanged(bool value) => OnPropertyChanged(nameof(IsComputerLinkFormVisible));
 
     /// <summary>At settings load: the link's state, and its automatic sync when signed in.</summary>
@@ -84,9 +109,13 @@ public partial class SettingsViewModel
         if (link is null || account is null)
         {
             ComputerLinkStatus = string.Empty;
+            ComputerLinkAccountTitle = string.Empty;
+            ComputerLinkAccountHelp = string.Empty;
             return;
         }
         var name = string.IsNullOrWhiteSpace(account.ServerName) ? account.ServerUrl : account.ServerName;
+        ComputerLinkAccountTitle = Localization.Loc.T("PcSync.AccountTitle", account.UserName);
+        ComputerLinkAccountHelp = Localization.Loc.T("PcSync.AccountHelp", name);
         var when = link.IsSyncing ? Localization.Loc.T("PcSync.Syncing")
             // The last sync had nothing to pair (no songs here yet): say why instead of "Not synced yet".
             : link.LastSyncFoundNoSongs ? Localization.Loc.T("PcSync.NoSongs")
@@ -184,8 +213,14 @@ public partial class SettingsViewModel
 
     internal static string ComputerLinkErrorText(Exception ex) => ex switch
     {
-        NoctisServerException { Kind: NoctisErrorKind.Unreachable or NoctisErrorKind.UnknownHost or NoctisErrorKind.NotNoctis }
+        NoctisServerException { Kind: NoctisErrorKind.Unreachable }
             => Localization.Loc.T("PcSync.ErrorUnreachable", Localization.Loc.T("Phone.Title")),
+        // A name that does not resolve, something else at the address, or no address at all: the
+        // address is wrong ("didn't answer" sent people to check a computer that was fine), and the
+        // client's own English text ("the desktop's Settings") fell through to ErrorOther.
+        NoctisServerException { Kind: NoctisErrorKind.UnknownHost or NoctisErrorKind.NotNoctis or NoctisErrorKind.InvalidAddress }
+            => Localization.Loc.T("PcSync.ErrorAddress", Localization.Loc.T("AccountSync.PairDevice"), Localization.Loc.T("Pair.ModeManual")),
+        NoctisServerException { Kind: NoctisErrorKind.CertificateChanged } => Localization.Loc.T("PcSync.ErrorCertificate"),
         NoctisServerException { Kind: NoctisErrorKind.SyncDisabled } => Localization.Loc.T("PcSync.ErrorSyncOff", Localization.Loc.T("Sync.Title")),
         NoctisServerException { Kind: NoctisErrorKind.BadCredentials } => Localization.Loc.T("PcSync.ErrorSignIn"),
         NoctisServerException { Kind: NoctisErrorKind.SignedOut } => Localization.Loc.T("PcSync.SignedOutThere"),

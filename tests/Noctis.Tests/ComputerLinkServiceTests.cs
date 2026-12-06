@@ -1041,6 +1041,57 @@ public class ComputerLinkServiceTests : IAsyncLifetime
         Assert.True(vm.IsComputerLinkFormVisible);
     }
 
+    /// <summary>Discord 12-02: on the computer that signed in to another one, the account card still
+    /// offered "Create your account" (no account of its own), as if it synced with nobody.</summary>
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public async Task AccountCard_SignedInToAnotherComputer_ShowsThatAccount_NotCreateYourAccount()
+    {
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var vm = new Noctis.ViewModels.SettingsViewModel(_b.Persistence, new FakeLibraryService(), new NoOpPlayHistory()) { ComputerLink = Link(_b) };
+        vm.RefreshComputerLinkState();
+        Assert.False(vm.HasPrimaryAccount);
+        Assert.True(vm.IsCreateAccountVisible);
+        Assert.False(vm.IsLinkedAccountVisible);
+
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.ComputerLinkAddress = _url;
+        vm.ComputerLinkUser = "alice";
+        vm.ComputerLinkPassword = "correct horse";
+        await vm.ConnectComputerLinkCommand.ExecuteAsync(null);
+        await vm.ConfirmComputerLinkCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsComputerLinked, vm.ComputerLinkError);
+        Assert.False(vm.HasPrimaryAccount);                 // still no account of its own here
+        Assert.False(vm.IsCreateAccountVisible);
+        Assert.True(vm.IsLinkedAccountVisible);
+        Assert.Contains(nameof(vm.IsCreateAccountVisible), changed);
+        Assert.Equal("Signed in as alice", vm.ComputerLinkAccountTitle);
+        Assert.Equal($"Your account is on {NameOf(vm.ComputerLink!)}, and this computer syncs with it. Change the account there.", vm.ComputerLinkAccountHelp);
+        Assert.StartsWith("Synced with ", vm.ComputerLinkStatus);
+
+        await vm.SignOutComputerLinkCommand.ExecuteAsync(null);
+        Assert.True(vm.IsCreateAccountVisible);
+        Assert.False(vm.IsLinkedAccountVisible);
+        Assert.Equal(string.Empty, vm.ComputerLinkAccountTitle);
+    }
+
+    /// <summary>Discord 12-02: "very weirdly worded". Each failure says what to check, in plain words.</summary>
+    [Fact]
+    public void SettingsCard_ErrorTexts_ArePlain()
+    {
+        static string Text(NoctisErrorKind kind) => Noctis.ViewModels.SettingsViewModel.ComputerLinkErrorText(new NoctisServerException(kind, "english client text"));
+
+        Assert.Equal("The other computer didn't answer. On that computer: is Noctis open? Is “Noctis on your phone” turned on? Are both computers on the same network?",
+            Text(NoctisErrorKind.Unreachable));
+        foreach (var kind in new[] { NoctisErrorKind.UnknownHost, NoctisErrorKind.NotNoctis, NoctisErrorKind.InvalidAddress })
+            Assert.Equal("That address doesn't lead to Noctis on the other computer. Enter the address shown there under Connect a phone › Enter manually.", Text(kind));
+        Assert.Equal("The other computer's security code changed. Sign out here, then sign in again and compare the new code.",
+            Text(NoctisErrorKind.CertificateChanged));
+        Assert.DoesNotContain("english client text", Text(NoctisErrorKind.CertificateChanged));
+    }
+
     [Avalonia.Headless.XUnit.AvaloniaFact]
     public async Task SettingsCard_AFailedSync_LeavesTheCard_OnceASyncWorksAgain()
     {
