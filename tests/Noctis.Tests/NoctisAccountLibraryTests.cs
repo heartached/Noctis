@@ -44,9 +44,23 @@ public class NoctisAccountLibraryTests : IDisposable
         frame[0] = 0xFF; frame[1] = 0xFB; frame[2] = 0x90; frame[3] = 0x00;
         using (var fs = File.Create(path))
             for (int i = 0; i < 40; i++) fs.Write(frame, 0, frame.Length);
-        using var f = TagLib.File.Create(path);
-        f.Tag.Title = title; f.Tag.Performers = new[] { "Tester" }; f.Tag.Album = "Fixture Album";
-        f.Save();
+        // A file just written is sometimes still held by another process for a moment (real-time
+        // virus scanning; seen 12-05 as "being used by another process" in a different test each
+        // run, at the base commit too): TagLib then cannot open it for writing. Try again shortly.
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                using var f = TagLib.File.Create(path);
+                f.Tag.Title = title; f.Tag.Performers = new[] { "Tester" }; f.Tag.Album = "Fixture Album";
+                f.Save();
+                return;
+            }
+            catch (IOException) when (attempt < 40)
+            {
+                Thread.Sleep(50);
+            }
+        }
     }
 
     internal static Track Remote(Guid id, string title, string album = "Desk Album", string artist = "Desk Artist") => new()
