@@ -952,6 +952,30 @@ public class MetadataSearchPanelTests
         Assert.Equal("monaco", search.Queries[^1].Title);
     }
 
+    /// <summary>Owner 12-05: the file's advisory goes with the search (it breaks the tie between
+    /// the explicit and the clean edition), as the ISRC does: only while it is for the file.</summary>
+    [AvaloniaFact]
+    public async Task Query_CarriesTheFilesAdvisory_OnlyWhileItSearchesForTheFile()
+    {
+        var search = new FakeSearch { Result = One(Cand("Deezer", 0.9)) };
+        var vm = await SingleVm(search);
+        var panel = vm.SearchPanel;
+        vm.SelectedAdvisory = "Explicit";
+        panel.Open();
+        Assert.True(search.Queries[^1].Explicit);
+        vm.SelectedAdvisory = "Clean";
+        await panel.SearchAsync();
+        Assert.False(search.Queries[^1].Explicit);
+        vm.SelectedAdvisory = "None";
+        await panel.SearchAsync();
+        Assert.Null(search.Queries[^1].Explicit);
+
+        vm.SelectedAdvisory = "Explicit";
+        panel.QueryTitle = "FINA";
+        await panel.SearchAsync();
+        Assert.Null(search.Queries[^1].Explicit);
+    }
+
     [Fact]
     public void ResultRow_GivesTheAlbumItsOwnLine_AndMarksTheCleanEdition()
     {
