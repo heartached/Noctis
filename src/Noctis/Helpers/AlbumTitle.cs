@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Noctis.Services.MetadataSearch;
 
 namespace Noctis.Helpers;
 
@@ -24,19 +25,33 @@ public static class AlbumTitle
     private const string EditionMarkers =
         @"deluxe|remaster(ed)?|reissue|anniversar(y|ies)|expanded|explicit|clean|" +
         @"edition|version|ver|single|ep|bonus|special|collector'?s|limited|" +
-        @"mono|stereo|remix(ed)?|instrumental|acoustic|demo";
+        @"mono|stereo|remix(ed)?|instrumental|acoustic|demo|" +
+        // GitHub #288: a cappella in any spelling and "Inst." / "Off Vocal". Japanese words
+        // ("(アカペラver.)", "(日本語バージョン)", "(インストゥルメンタル)") are read as these first,
+        // by the same rules as the song titles (MatchText.ReadVersionWords).
+        @"a[\s\-]?cc?app?ella|inst|off[\s\-]?vocal";
+
+    // A marker is a whole word, except that Japanese glues words together ("アカペラver."), so
+    // only an ASCII letter or digit next to it makes it part of a longer word.
+    private static readonly Regex s_markerRegex =
+        new(@"(?<![A-Za-z0-9])(?:" + EditionMarkers + @")(?![A-Za-z0-9])",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     // Full-width brackets count too: "Album（Deluxe Edition）" (GitHub #263).
     private static readonly Regex s_trailingParensRegex =
-        new($@"\s*[\(\[（［【][^\)\]）］】]*\b(?:{EditionMarkers})\b[^\)\]）］】]*[\)\]）］】]\s*$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        new(@"\s*[\(\[（［【](?<s>[^\)\]）］】]*)[\)\]）］】]\s*$",
+            RegexOptions.Compiled);
 
     // An edition wrapped in dashes or wave dashes, as Japanese releases write it:
     // "Album -Japanese Ver.-", "Album ～Deluxe Edition～" (GitHub #263). A dash needs a
     // space before it so a hyphenated word is never read as one.
     private static readonly Regex s_trailingWrappedRegex =
-        new($@"(?:\s+(?<d>[-–—])|\s*(?<d>[~～〜]))[^-–—~～〜]*\b(?:{EditionMarkers})\b[^-–—~～〜]*\k<d>\s*$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        new(@"(?:\s+(?<d>[-–—])|\s*(?<d>[~～〜]))(?<s>[^-–—~～〜]*)\k<d>\s*$",
+            RegexOptions.Compiled);
+
+    // The segment names an edition ("ドライブ" or "インストール" do not, GitHub #288 review).
+    private static string StripEdition(Match m) =>
+        s_markerRegex.IsMatch(MatchText.ReadVersionWords(m.Groups["s"].Value)) ? string.Empty : m.Value;
 
     private static readonly Regex s_trailingDashSuffixRegex =
         new(@"\s*-\s*(single|ep)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -62,8 +77,8 @@ public static class AlbumTitle
         for (int i = 0; i < 6; i++)
         {
             var prev = s;
-            s = s_trailingParensRegex.Replace(s, string.Empty).Trim();
-            s = s_trailingWrappedRegex.Replace(s, string.Empty).Trim();
+            s = s_trailingParensRegex.Replace(s, StripEdition).Trim();
+            s = s_trailingWrappedRegex.Replace(s, StripEdition).Trim();
             s = s_trailingDashSuffixRegex.Replace(s, string.Empty).Trim();
             s = s_trailingVersionRegex.Replace(s, string.Empty).Trim();
             s = s.TrimEnd('-', '–', '—').Trim();
