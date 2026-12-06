@@ -2677,10 +2677,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ライブラリの概要</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MusicLibrary" xml:space="preserve">
-    <value>あなたの音楽ライブラリ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Songs" xml:space="preserve">
     <value>曲</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2701,20 +2697,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>音質</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.Lossless" xml:space="preserve">
-    <value>ロスレス</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiResLossless" xml:space="preserve">
-    <value>ハイレゾロスレス</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Lossy" xml:space="preserve">
     <value>非可逆</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.Playlists2" xml:space="preserve">
-    <value>プレイリスト</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LISTENING" xml:space="preserve">
@@ -6421,14 +6405,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>フォルダー名</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="MetadataSearch.FindOnline" xml:space="preserve">
-    <value>オンラインで検索</value>
-    <comment>Text in MetadataSearchPanel.axaml</comment>
-  </data>
-  <data name="MetadataSearch.FindOnlineTip" xml:space="preserve">
-    <value>オンラインのソースと比較します</value>
-    <comment>Text in MetadataSearchPanel.axaml</comment>
-  </data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve">
     <value>タイトル</value>
     <comment>Text in MetadataSearchPanel.axaml</comment>
@@ -8096,36 +8072,12 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>再生履歴</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
-  <data name="Statistics.Tracks" xml:space="preserve">
-    <value>トラック</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.Albums" xml:space="preserve">
-    <value>アルバム</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.Artists" xml:space="preserve">
-    <value>アーティスト</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.TotalDuration" xml:space="preserve">
-    <value>合計時間</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
   <data name="Statistics.TotalPlays" xml:space="preserve">
     <value>合計再生回数</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
   <data name="Statistics.ListeningTime" xml:space="preserve">
     <value>リスニング時間</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.AvgTrackLength" xml:space="preserve">
-    <value>平均トラック長</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.LikedTracks" xml:space="preserve">
-    <value>お気に入りのトラック</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
   <data name="Statistics.CurrentStreak" xml:space="preserve">
@@ -8544,10 +8496,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="ThemeEditor.MainBackground" xml:space="preserve">
     <value>メイン背景</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
-  </data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve">
-    <value>サイドバーの選択項目</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
   <data name="ThemeEditor.Accent" xml:space="preserve">
