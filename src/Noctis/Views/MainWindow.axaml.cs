@@ -424,7 +424,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
         Show();
         if (WindowState == WindowState.Minimized)
-            WindowState = WindowState.Normal;
+            WindowState = _stateBeforeMinimized;
         Activate();
 
         // Opened from fullscreen on macOS (see ToggleMiniPlayer): go back to it, as the
@@ -1546,6 +1546,13 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                 _fullScreenCaption?.Sync(announce: IsVisible);
             if (e.Property != WindowStateProperty)
                 return;
+            // Minimized from full screen or maximized (taskbar button, Win+D; to the tray with
+            // "Minimize to tray"): the tray and the mini player bring it back that way, not as
+            // a normal window.
+            if (WindowState == WindowState.Minimized)
+                _stateBeforeMinimized = e.OldValue is WindowState.FullScreen or WindowState.Maximized
+                    ? (WindowState)e.OldValue
+                    : WindowState.Normal;
             _fullScreenCaption?.Sync(announce: IsVisible && e.OldValue is not WindowState.FullScreen);
             // "Open in full screen" with a start minimized to the tray: full screen when first
             // shown (GitHub #289), from the tray, the taskbar or a second launch alike.
@@ -1626,6 +1633,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         ApplyWindowPlacement(settings.WindowWidth, settings.WindowHeight,
             settings.WindowX, settings.WindowY, settings.MainWindowState, settings.OpenInFullScreen);
     }
+
+    /// <summary>The state a minimized window is brought back to by the tray or the mini player.</summary>
+    private WindowState _stateBeforeMinimized = WindowState.Normal;
 
     /// <summary>"Open in full screen" with the window started minimized to the tray: it goes
     /// full screen when it is first shown.</summary>
@@ -1971,7 +1981,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         ShowInTaskbar = true;
         Show();
         if (WindowState == WindowState.Minimized)
-            WindowState = WindowState.Normal;
+            WindowState = _stateBeforeMinimized;
         Activate();
     }
 

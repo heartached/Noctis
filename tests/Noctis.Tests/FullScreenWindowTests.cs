@@ -144,6 +144,32 @@ public class FullScreenWindowTests
         }
     }
 
+    /// <summary>Minimized from full screen or maximized (the taskbar button, Win+D; with
+    /// "Minimize to tray" it goes to the tray), then brought back from the tray: it came back
+    /// as a normal window, full screen lost.</summary>
+    [AvaloniaTheory]
+    [InlineData("FullScreen")]
+    [InlineData("Maximized")]
+    [InlineData("Normal")]
+    public void BroughtBackFromMinimized_ComesBackAsItWas(string state)
+    {
+        using var s = SidebarAutoHideTests.Start(() => Placed());
+        var before = Enum.Parse<WindowState>(state);
+        if (before == WindowState.FullScreen) ToggleFullScreen(s.Window);
+        else s.Window.WindowState = before;
+        Pump();
+        s.Window.WindowState = WindowState.Minimized;
+        Pump();
+        typeof(MainWindow).GetMethod("ShowFromTray", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(s.Window, null);
+        Pump();
+        Assert.Equal(before, s.Window.WindowState);
+        if (before == WindowState.FullScreen)
+        {
+            ToggleFullScreen(s.Window); // and leaving full screen still returns to normal
+            Assert.Equal(WindowState.Normal, s.Window.WindowState);
+        }
+    }
+
     [AvaloniaFact]
     public void WindowButtons_OnlyInFullScreen_ShownAtFirst_ThenAtTheTopEdge()
     {
