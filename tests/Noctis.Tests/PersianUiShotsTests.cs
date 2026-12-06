@@ -152,7 +152,9 @@ public class PersianUiShotsTests
                 sidebar.SidebarRows.Add(new PlaylistNavItem { Label = "سفر جاده‌ای", PlaylistId = Guid.NewGuid() });
 
                 Shot(dir, $"{culture}-album", new AlbumDetailView { DataContext = new AlbumDetailViewModel(album, player, testPersistence, lib, sidebar, null!) }, 1300, 900);
+                sidebar.IsExpanded = true;
                 Shot(dir, $"{culture}-sidebar", new SidebarView { DataContext = sidebar }, 300, 900);
+                Shot(dir, $"{culture}-sidebar-200", new SidebarView { DataContext = sidebar }, 600, 1800, 2);
 
                 var root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
                 var settings = new SettingsViewModel(new PersistenceService(root), lib, new StatisticsNumbersTests.History(Array.Empty<PlayHistoryEvent>()));
