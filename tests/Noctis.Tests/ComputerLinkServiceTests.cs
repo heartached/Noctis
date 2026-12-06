@@ -547,6 +547,35 @@ public class ComputerLinkServiceTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// The same crossing with a phone as the other side: removed on the computer, played on the
+    /// phone before its next sync. A phone sends its plays as scrobbles (each counted once here)
+    /// and its songs' state with play count 0 (NoctisAccountService.PushTrackStatesAsync), so the
+    /// computer's count follows its log: 5 plays, count 5.
+    /// </summary>
+    [Fact]
+    public async Task ARemovalHere_AndAPhonePlay_Crossing_EndWithTheCountOfThePlaysLogged()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        _a.Settings.SyncEnabled = true;
+        for (var i = 5; i >= 1; i--) await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10 * i));
+        var song = _a.Song("One");
+        await _a.RemovePlaysAsync(_a.History.Events[2].Id!.Value);
+        Assert.Equal(4, song.PlayCount);
+        await Tick();
+
+        // The phone's sync: its play (scrobble), then its state of the song, newer, count 0.
+        await _a.Adapter.ScrobbleAsync(song.Id, DateTime.UtcNow.AddMinutes(-1), false, "phone-s23-0001", "Galaxy S23");
+        var phoneState = new TrackSyncState(Favorite: true, Rating: 0, Disliked: false, PlayCount: 0, LastPlayed: null, FavoritedAt: DateTime.UtcNow);
+        await _a.Ledger.PushAsync("phone-s23-0001", "Galaxy S23",
+            new[] { new SyncItem(SyncKinds.Track, song.Id.ToString("N"), SyncJson.Serialize(phoneState), DateTime.UtcNow, "phone-s23-0001", 0) }, _a.Adapter, ct);
+
+        Assert.True(song.IsFavorite); // the phone's state was applied
+        Assert.Equal(5, _a.History.Events.Count);
+        Assert.Equal(5, song.PlayCount);
+    }
+
+    /// <summary>
     /// Agent "stats" adds PlaylistId / PlaylistName to a play (plain JSON members). Not in this
     /// branch, so they are hand-added here as the JSON members they are: the name travels as it is,
     /// and the id becomes the other computer's playlist of that name (playlists paired by name).
