@@ -479,8 +479,28 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
             _lastHeight = height;
         }
         IsFullArtworkMode = false;
-        if (IsStyleLocked) return;
-        Form = ComputeForm(_lastWidth, _lastHeight, _formBeforeFullArtwork, FormHysteresisPx, FormHysteresisRatio);
+        SettleForm(_formBeforeFullArtwork, _lastWidth, _lastHeight);
+    }
+
+    /// <summary>
+    /// A glide into <paramref name="form"/> landed at its size: that form's own resize band
+    /// decides (it is where the user left it). Per frame the form follows the size with the band
+    /// of the form being LEFT, and the lyrics split's reaches down to 530 wide: a card or tall
+    /// card left at 530-549 wide (its own band keeps it short of the split) came back from Hide
+    /// Lyrics at its size and stayed the lyrics split.
+    /// </summary>
+    public void SettleForm(MiniPlayerForm form, double width, double height)
+    {
+        if (double.IsFinite(width) && double.IsFinite(height))
+        {
+            _lastWidth = width;
+            _lastHeight = height;
+        }
+        if (IsStyleLocked || IsFullArtworkMode) return;
+        var next = ComputeForm(_lastWidth, _lastHeight, form, FormHysteresisPx, FormHysteresisRatio);
+        if (next == Form) return;
+        Form = next;
+        if (!SupportsDrawer && Drawer != MiniDrawer.None) Drawer = MiniDrawer.None;
     }
 
     // ── Bottom-sheet layers ──

@@ -324,6 +324,14 @@ public partial class MiniPlayerWindow : Window
             // The drawer's share of the height is NOT part of the form decision — a Bar at
             // 172 plus a 200px queue is 372 and would otherwise silently become a Card.
             Vm?.UpdateFromSize(ClientSize.Width, ClientSize.Height - _drawerHeight);
+            // A platform resize can land after the glide's last frame: settle once more when the
+            // landed size itself arrives (SettleForm).
+            if (_pendingSettle is { } settle && Math.Abs(ClientSize.Width - settle.Width) < 1
+                && Math.Abs(ClientSize.Height - _drawerHeight - settle.Height) < 1)
+            {
+                _pendingSettle = null;
+                Vm?.SettleForm(settle.Form, settle.Width, settle.Height);
+            }
             // An eased jump raises Resized on every frame; persisting each one is pure
             // churn, so the animation captures once when it lands instead.
             if (!_suppressPlacementCapture)
@@ -717,7 +725,8 @@ public partial class MiniPlayerWindow : Window
             // Only when the VM is returning to the form the size was captured in —
             // the Icon→Card fallback still gets Card's canonical size below.
             _preLyricsSize = null;
-            AnimateSizeTo(saved.Width, saved.Height);
+            // The form it was captured in settles it at that size (SettleForm).
+            AnimateSizeToThen(saved.Width, saved.Height, () => SettleForm(form, saved.Width, saved.Height));
             return;
         }
 
@@ -835,7 +844,12 @@ public partial class MiniPlayerWindow : Window
         _preFullArtworkSize = null;
         // The mode (and so the form and the open limits) holds through the glide, which would
         // otherwise cross the lyrics split on its way down; it ends where the glide lands.
-        AnimateSizeToThen(back.Item1, back.Item2, () => Vm?.EndFullArtwork(back.Item1, back.Item2));
+        AnimateSizeToThen(back.Item1, back.Item2, () =>
+        {
+            if (Vm is not { } vm) return;
+            vm.EndFullArtwork(back.Item1, back.Item2);
+            SettleForm(vm.Form, back.Item1, back.Item2);
+        });
     }
 
     /// <summary>
@@ -846,10 +860,24 @@ public partial class MiniPlayerWindow : Window
     private void AnimateSizeTo(double targetWidth, double targetHeight) =>
         AnimateSizeToThen(targetWidth, targetHeight, null);
 
+    /// <summary>A landed glide's form and size, settled again when the platform reports that size.</summary>
+    private (MiniPlayerForm Form, double Width, double Height)? _pendingSettle;
+
+    /// <summary>Settles the form a glide landed in (<see cref="MiniPlayerViewModel.SettleForm"/>),
+    /// now and when that size's own Resized arrives.</summary>
+    private void SettleForm(MiniPlayerForm form, double width, double height)
+    {
+        Vm?.SettleForm(form, width, height);
+        _pendingSettle = Math.Abs(ClientSize.Width - width) < 1 && Math.Abs(ClientSize.Height - _drawerHeight - height) < 1
+            ? null
+            : (form, width, height);
+    }
+
     /// <summary><see cref="AnimateSizeTo"/>, then <paramref name="onLanded"/> once the size has
     /// landed (not when a newer glide or the close supersedes it).</summary>
     private void AnimateSizeToThen(double targetWidth, double targetHeight, Action? onLanded)
     {
+        _pendingSettle = null;
         var generation = ++_resizeAnimationGeneration;
 
         var fromWidth = Width;
