@@ -1,0 +1,207 @@
+using System.Reflection;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Microsoft.Extensions.DependencyInjection;
+using Noctis.Controls;
+using Noctis.Models;
+using Noctis.Services;
+using Noctis.ViewModels;
+using Noctis.Views;
+using Xunit;
+
+namespace Noctis.Tests;
+
+/// <summary>
+/// GitHub #290 (SvenL7, v1.7.4): with "Hide sidebar until hover" on, the sidebar stopped
+/// hiding "as soon as you left-click on a page within the sidebar". The whole shell, its real
+/// sidebar and edge strip, driven by the headless mouse.
+/// </summary>
+public class SidebarAutoHideTests
+{
+    internal sealed class StoredSettings(Func<AppSettings> make) : TestPersistenceService
+    {
+        public override Task<AppSettings> LoadSettingsAsync() => Task.FromResult(make());
+        public override Task<List<Playlist>> LoadPlaylistsAsync() =>
+            Task.FromResult(new List<Playlist> { new() { Name = "Road trip" } });
+    }
+
+    internal sealed class Shell : IDisposable
+    {
+        public required MainWindow Window;
+        public required MainWindowViewModel Vm;
+        public required ServiceProvider Provider;
+        public required IServiceProvider? Previous;
+        public Border Edge => Window.FindControl<Border>("SidebarRevealEdge")!;
+        public Border Rail => Window.FindControl<Border>("SidebarWrapper")!;
+        public DockPanel Page => Window.FindControl<DockPanel>("RootPanel")!;
+
+        public void Move(double x, double y = 400)
+        {
+            Window.MouseMove(new Point(x, y));
+            ArtistAboutSheetTests.Pump();
+        }
+
+        public void Click(Point p)
+        {
+            Window.MouseMove(p);
+            ArtistAboutSheetTests.Pump();
+            Window.MouseDown(p, MouseButton.Left);
+            ArtistAboutSheetTests.Pump();
+            Window.MouseUp(p, MouseButton.Left);
+            ArtistAboutSheetTests.Pump();
+        }
+
+        /// <summary>The middle of a shown control, in window coordinates.</summary>
+        public Point CenterOf(Visual v) =>
+            v.TranslatePoint(new Point(v.Bounds.Width / 2, v.Bounds.Height / 2), Window)!.Value;
+
+        /// <summary>The rows of one of the sidebar's lists (NavList: Home, Songs, Albums ...;
+        /// PlaylistList) that are on screen.</summary>
+        public List<ListBoxItem> Rows(string list = "NavList") => Rail.GetVisualDescendants().OfType<ListBox>()
+            .Where(l => l.Name == list && l.IsEffectivelyVisible)
+            .SelectMany(l => l.GetVisualDescendants().OfType<ListBoxItem>())
+            .Where(i => i.IsEffectivelyVisible && i.Bounds.Height > 0)
+            .ToList();
+
+        public ListBoxItem NavRow(string key) => Rows().First(r => r.DataContext is NavItem n && n.Key == key);
+
+        public void Dispose()
+        {
+            Window.Close();
+            ArtistAboutSheetTests.Pump();
+            App.Services = Previous!;
+            Provider.Dispose();
+        }
+    }
+
+    /// <summary>Starts the shell the way the app does, with these stored settings, and waits
+    /// for the end of start-up (where the sidebar is wired).</summary>
+    internal static Shell Start(Func<AppSettings> settings, Action<MainWindow>? beforeShow = null)
+    {
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        var services = new ServiceCollection();
+        typeof(App).Assembly.GetType("Noctis.Program")!
+            .GetMethod("ConfigureServices", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [services]);
+        services.AddSingleton<IAudioPlayer>(new FakeAudioPlayer());
+        services.AddSingleton<ILibraryService>(new FakeLibraryService());
+        services.AddSingleton<IPersistenceService>(new StoredSettings(settings));
+        var provider = services.BuildServiceProvider();
+        var previous = App.Services;
+        App.Services = provider;
+        var vm = provider.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow(vm) { Width = 1400, Height = 900 };
+        window.DataTemplates.Insert(0, new CachedViewLocator(new Dictionary<Type, Func<Control>>
+        {
+            [typeof(HomeViewModel)] = () => new HomeView(),
+        }));
+        var shell = new Shell { Window = window, Vm = vm, Provider = provider, Previous = previous };
+        beforeShow?.Invoke(window);
+        window.Show();
+        // The edge strip's visibility is set where the shell wires the sidebar, at the end of
+        // start-up; the sidebar commands need the library loaded.
+        ArtistAboutSheetTests.PumpUntil(() => shell.Edge.IsVisible || !vm.Settings.SidebarAutoHide, budgetMs: 15000);
+        ArtistAboutSheetTests.PumpFor(200);
+        return shell;
+    }
+
+    private static Shell StartHidden() => Start(() => new AppSettings { SidebarAutoHide = true });
+
+    /// <summary>Waits out the strip's close grace (300 ms) and the rail's slide.</summary>
+    private static void Settle() => ArtistAboutSheetTests.PumpFor(900);
+
+    private static void AssertTuckedAway(Shell s, string because)
+    {
+        Assert.True(s.Vm.IsSidebarHidden, because + ": the setting's hidden state was lost");
+        Assert.False(s.Rail.IsVisible,
+            $"{because} (focus inside the sidebar: {s.Rail.IsKeyboardFocusWithin}, focused: {s.Window.FocusManager?.GetFocusedElement()})");
+        Assert.Equal(0, s.Page.Margin.Left);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("other page")]   // the report: a click on a page in the sidebar
+    [InlineData("same page")]    // the page that is already open
+    [InlineData("playlist")]     // a playlist in the sidebar
+    [InlineData("settings")]     // opens a sheet over the page
+    [InlineData("back")]         // the rail's Back button
+    [InlineData("mid-slide")]    // a click while the sidebar is still sliding in
+    [InlineData("drag")]         // pressed in the sidebar, released on the page
+    public void ClickInThePeekingSidebar_ItStillHidesWhenThePointerLeaves_AndPeeksAgain(string click)
+    {
+        using var s = StartHidden();
+        AssertTuckedAway(s, "hidden at start-up");
+
+        var wentBack = false;
+        if (click == "back") // as a detail page (an album, an artist) shows it
+            s.Vm.TopBar.ShowBackButton("Back", new CommunityToolkit.Mvvm.Input.RelayCommand(() => wentBack = true));
+
+        s.Move(0); // the left edge
+        if (click == "mid-slide") ArtistAboutSheetTests.PumpFor(60);
+        else Settle();
+        Assert.True(s.Rail.IsVisible, "the left edge must bring the sidebar");
+
+        var before = s.Vm.CurrentView;
+        switch (click)
+        {
+            case "other page":
+                s.Click(new Point(30, s.CenterOf(s.NavRow("songs")).Y));
+                Assert.NotSame(before, s.Vm.CurrentView); // the click navigated
+                break;
+            case "mid-slide":
+                Assert.True(s.Rail.Bounds.Width < SidebarEdgePeek.RailWidth, $"not mid-slide: {s.Rail.Bounds.Width}");
+                s.Click(new Point(s.Rail.Bounds.Width / 2, s.CenterOf(s.NavRow("songs")).Y));
+                break;
+            case "same page":
+                s.Click(new Point(30, s.CenterOf(s.Rows().First(r => r.IsSelected)).Y));
+                Assert.Same(before, s.Vm.CurrentView);
+                break;
+            case "playlist":
+                var playlist = s.Rows("PlaylistList").First();
+                s.Click(new Point(30, s.CenterOf(playlist).Y));
+                Assert.IsType<PlaylistViewModel>(s.Vm.CurrentView);
+                break;
+            case "settings":
+                s.Click(new Point(30, s.CenterOf(s.NavRow("settings")).Y));
+                Assert.True(s.Vm.IsSettingsModalOpen);
+                break;
+            case "back":
+                var back = s.Rail.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("rail-action"));
+                Assert.True(back.IsEffectivelyEnabled, "Back has nowhere to go");
+                s.Click(new Point(30, s.CenterOf(back).Y));
+                Assert.True(wentBack);
+                break;
+            case "drag":
+                var p = new Point(30, s.CenterOf(s.NavRow("songs")).Y);
+                s.Window.MouseMove(p);
+                s.Window.MouseDown(p, MouseButton.Left);
+                ArtistAboutSheetTests.Pump();
+                s.Window.MouseMove(new Point(400, 400), RawInputModifiers.LeftMouseButton);
+                ArtistAboutSheetTests.Pump();
+                s.Window.MouseMove(new Point(800, 400), RawInputModifiers.LeftMouseButton);
+                ArtistAboutSheetTests.Pump();
+                s.Window.MouseUp(new Point(800, 400), MouseButton.Left);
+                ArtistAboutSheetTests.Pump();
+                break;
+        }
+
+        s.Move(800); // away onto the page
+        Settle();
+        AssertTuckedAway(s, $"after a {click} click in the sidebar the pointer left it");
+        if (click == "settings")
+        {
+            // The sheet covers the whole window, the edge strip too (as it covers a shown sidebar).
+            s.Vm.CloseSettingsCommand.Execute(null);
+            Settle();
+        }
+
+        s.Move(0); // and the next hover still brings it
+        Settle();
+        Assert.True(s.Rail.IsVisible, "the next touch of the edge must bring the sidebar again");
+        s.Move(800);
+        Settle();
+        AssertTuckedAway(s, "second round");
+    }
+}
