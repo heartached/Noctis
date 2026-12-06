@@ -169,6 +169,14 @@ public partial class App : Application
         ArtworkThumbnailCache.Enable(System.IO.Path.Combine(Noctis.Helpers.AppPaths.DataRoot, "cache", "artwork_thumbs"));
         // A few cover decodes at a time, so a grid glide leaves cores to the UI and render threads.
         CachedImage.MaxConcurrentDecodes = CachedImage.DesktopDecodeLimit(Environment.ProcessorCount);
+        // Test aid (no-op unless NOCTIS_NO_ACTIVATE=1): every window and dialog opens without
+        // taking the keyboard focus, so a scripted check on a second monitor never pulls the
+        // focus away from what the person at the computer is doing (a game, 12-06).
+        if (NoActivate)
+            Styles.Add(new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.Is<Window>(x))
+            {
+                Setters = { new Avalonia.Styling.Setter(Window.ShowActivatedProperty, false) },
+            });
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             Noctis.Services.StartupTrace.Mark("avalonia-initialized");
@@ -181,6 +189,7 @@ public partial class App : Application
             {
                 Noctis.Services.StartupTrace.Mark("starting-window-shown");
                 var starting = new StartingWindow();
+                if (NoActivate) starting.ShowActivated = false;
                 starting.OpenOnSavedMonitor(Noctis.Helpers.AppPaths.DataRoot);
                 desktop.MainWindow = starting;
                 Noctis.Helpers.AudioWarmupGate.RunWhenWarm(AudioWarmup!,
@@ -208,6 +217,8 @@ public partial class App : Application
 
         base.OnFrameworkInitializationCompleted();
     }
+
+    private static bool NoActivate => Environment.GetEnvironmentVariable("NOCTIS_NO_ACTIVATE") == "1";
 
     /// <summary>The audio player warm-up Program.Main starts before Avalonia; null in tests.</summary>
     public static Task? AudioWarmup { get; set; }
@@ -238,6 +249,7 @@ public partial class App : Application
             // (the settings load applies the stored one; until then the XAML classic shows).
             Noctis.Services.AppIconService.Attach();
             var mainWindow = new MainWindow(mainVm);
+            if (NoActivate) mainWindow.ShowActivated = false;
             Noctis.Services.StartupTrace.Mark("main-window-constructed");
 
             // Decide "start minimized to tray" before the window is realized. Avalonia
