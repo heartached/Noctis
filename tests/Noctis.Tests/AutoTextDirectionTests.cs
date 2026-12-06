@@ -1,6 +1,7 @@
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -105,6 +106,35 @@ public class AutoTextDirectionTests
             }
         }
         finally { win.Close(); }
+    }
+
+    /// <summary>Persian writes a ZWNJ inside words ("علاقه‌مندی‌ها", Favorites). In a left-to-right
+    /// paragraph Avalonia puts the joiner in a left-to-right run of its own (PersianJoinerOrderTests),
+    /// so the menu read "ها‌مندی‌علاقه". Menu item headers are AccessText, which turns too.</summary>
+    [AvaloniaFact]
+    public void APersianWordWithAJoiner_KeepsItsHalvesInOrder_InATextBlockAndAMenuHeader()
+    {
+        const string word = "علاقه‌مندی‌ها";
+        var last = word.Length - 1;
+        var (before, w1) = Mount(word, auto: false);
+        try { Assert.True(X(before, w1, 0) < X(before, w1, last), "before: the first half is drawn left of the last"); }
+        finally { w1.Close(); }
+
+        var (t, win) = Mount(word, auto: true);
+        try { Assert.True(X(t, win, 0) > X(t, win, last), "the word's first letter is its rightmost"); }
+        finally { win.Close(); }
+
+        var access = new AccessText { Text = word };
+        AutoTextDirection.SetIsEnabled(access, true);
+        var w2 = new Window { Width = 600, Height = 100, Content = new StackPanel { Children = { access } } };
+        w2.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(FlowDirection.RightToLeft, access.FlowDirection);
+            Assert.True(X(access, w2, 0) > X(access, w2, last));
+        }
+        finally { w2.Close(); }
     }
 
     [AvaloniaFact]

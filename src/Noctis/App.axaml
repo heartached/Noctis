@@ -68,8 +68,9 @@
         </Style>
 
         <!-- A Persian or Arabic text reads from the right inside the left-to-right layout and keeps
-             to its edge (AutoTextDirection): "…" and "." close the sentence on the left. -->
-        <Style Selector="TextBlock">
+             to its edge (AutoTextDirection): "…" and "." close the sentence on the left, and a
+             Persian word with a ZWNJ keeps its halves in order. AccessText: menu item headers. -->
+        <Style Selector="TextBlock, AccessText">
             <Setter Property="ctrl:AutoTextDirection.IsEnabled" Value="True" />
         </Style>
     </Application.Styles>
