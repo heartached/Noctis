@@ -749,6 +749,29 @@
             <Setter Property="Opacity" Value="1"/>
         </Style>
 
+        <!-- Full Artwork: the cover alone; its controls and their frost come up while the
+             pointer is over the card (and stay while the "…" menu or a drawer is open:
+             chrome-hold, set in code). The tall card reached by size keeps them shown. -->
+        <Style Selector="Panel#LargeIconFormRoot :is(Control).full-art-chrome">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Panel#LargeIconFormRoot.full-art">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Panel#LargeIconFormRoot.full-art :is(Control).full-art-chrome">
+            <Setter Property="Opacity" Value="0"/>
+        </Style>
+        <Style Selector="Panel#LargeIconFormRoot.full-art:pointerover :is(Control).full-art-chrome">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="Panel#LargeIconFormRoot.full-art.chrome-hold :is(Control).full-art-chrome">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+
         <!-- Lyric line buttons: mini copy of the panel's AMLL line presentation —
              inactive lines rest at 0.96×, the active line springs to natural size.
              Origin pinned left so text grows in place. ClipToBounds=False or the
@@ -1191,6 +1214,21 @@
                  own 16px clip in code-behind. -->
             <Panel x:Name="LargeIconFormRoot" Classes="form-root">
 
+                <!-- L0, Full Artwork only: the cover is shown whole there (Uniform, set in code),
+                     so a window of another shape than the cover gets bands; they show the
+                     pre-blurred cover (the lyrics backdrop's cached 128 px copy) dimmed over the
+                     card's own glass rather than bare glass. Clipped: the 1.18 bleed scale must
+                     not spill into the drawer below. -->
+                <Panel ClipToBounds="True" IsHitTestVisible="False" IsVisible="{Binding IsFullArtworkActive}">
+                    <Image x:Name="LargeFullArtFill" Stretch="UniformToFill" Opacity="0.55"
+                           RenderOptions.BitmapInterpolationMode="HighQuality"
+                           Source="{Binding Player.AlbumArt, Converter={StaticResource PreBlurArt}}">
+                        <Image.RenderTransform>
+                            <ScaleTransform ScaleX="1.18" ScaleY="1.18"/>
+                        </Image.RenderTransform>
+                    </Image>
+                </Panel>
+
                 <!-- L1: the artwork, at full opacity. "Mini Player Opacity" deliberately
                      does NOT apply here — it is documented as background-only ("the artwork
                      wash, sheen and contents are unaffected") and it still governs the card
@@ -1199,7 +1237,10 @@
                      since the frost is a copy of that same artwork, both the sharp top and
                      the frosted bottom faded together — which left no visible band at all. -->
                 <Panel x:Name="LargeArtClip">
-                    <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True" ForgetReplaced="True"
+                    <!-- PixelExact: decoded at the device pixels it is drawn at, so Full Artwork at
+                         any window size is drawn 1:1 (up to the source's own width). -->
+                    <controls:CachedImage x:Name="LargeArtImage"
+                                          SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True" ForgetReplaced="True"
                                           DecodeWidth="768"
                                           Stretch="UniformToFill"
                                           RenderOptions.BitmapInterpolationMode="HighQuality"
@@ -1233,7 +1274,7 @@
                      reads as frost (4% at 100% scaling). Note BlurEffect.Radius is in
                      DEVICE pixels, so the same radius blurs ~20% weaker at 125% scaling —
                      hence the headroom. -->
-                <Panel x:Name="LargeFrostBand" IsHitTestVisible="False"
+                <Panel x:Name="LargeFrostBand" Classes="full-art-chrome" IsHitTestVisible="False"
                        OpacityMask="{StaticResource MiniFrostMask}"
                        IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
@@ -1254,12 +1295,12 @@
                      floor with margin, while staying lighter than the next step up so dark
                      covers don't get crushed. Full frost lands at 0.64, just above where
                      the controls start (~0.66 at the canonical 340x520). -->
-                <Border x:Name="LargeFrostScrim" IsHitTestVisible="False" Background="{StaticResource MiniFrostScrim}"/>
+                <Border x:Name="LargeFrostScrim" Classes="full-art-chrome" IsHitTestVisible="False" Background="{StaticResource MiniFrostScrim}"/>
 
                 <!-- L4: the controls, anchored to the bottom of the frosted band. The volume
                      bar here is permanent (the "…" menu has no Volume item on this form), so
                      both rows pin their visibility locally over the swap styles. -->
-                <Grid x:Name="LargeControls" VerticalAlignment="Bottom" Margin="16,0,16,12"
+                <Grid x:Name="LargeControls" Classes="full-art-chrome" VerticalAlignment="Bottom" Margin="16,0,16,12"
                       RowDefinitions="Auto,Auto,Auto,Auto,Auto">
 
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,0,0,0">
@@ -2352,14 +2393,17 @@
                                 <TextBlock Text="{Binding LyricsMenuLabel}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <!-- Full Artwork: jumps to the tall artwork card, so lyrics can be hidden without
-                             losing the full-height cover (Hide Lyrics returns to the form it came from). -->
-                        <Button Classes="mini-menu-item" Command="{Binding ShowFullArtworkCommand}"
+                        <!-- Full Artwork: a mode turned on and off here (accent while on). The whole
+                             cover at any window size; from the lyrics split it hides the lyrics. -->
+                        <Button Classes="mini-menu-item" Command="{Binding ToggleFullArtworkCommand}"
                                 IsVisible="{Binding ShowFullArtworkMenuItem}"
                                 AutomationProperties.Name="{loc:T MiniPlayer.FullArtwork}"
                                 Click="OnMenuItemClick">
                             <StackPanel Orientation="Horizontal" Spacing="11">
-                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineImage}"/>
+                                <Panel Width="16" Height="16">
+                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineImage}" IsVisible="{Binding !IsFullArtworkActive}"/>
+                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineImage}" Foreground="{DynamicResource AccentColorBrush}" IsVisible="{Binding IsFullArtworkActive}"/>
+                                </Panel>
                                 <TextBlock Text="{loc:T MiniPlayer.FullArtwork}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>

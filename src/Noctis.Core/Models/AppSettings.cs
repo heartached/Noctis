@@ -388,6 +388,10 @@ public class AppSettings : IJsonOnDeserializing
     public double? MiniPlayerX { get; set; }
     public double? MiniPlayerY { get; set; }
 
+    /// <summary>The mini player's Full Artwork mode ("…" menu): the whole cover at any window
+    /// size. Kept with the size above (per computer), which it decides the layout of.</summary>
+    public bool MiniPlayerFullArtwork { get; set; } = false;
+
     // ── Playback settings ──
 
     /// <summary>Whether crossfade between tracks is enabled.</summary>

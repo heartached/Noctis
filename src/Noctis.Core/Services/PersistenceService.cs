@@ -684,6 +684,8 @@ public class PersistenceService : IPersistenceService
         nameof(AppSettings.MiniPlayerHeight),
         nameof(AppSettings.MiniPlayerX),
         nameof(AppSettings.MiniPlayerY),
+        // Full Artwork decides what that size shows.
+        nameof(AppSettings.MiniPlayerFullArtwork),
         nameof(AppSettings.AudioOutputDeviceId),
         // Both follow the output device: exclusive mode opens it directly, and multichannel
         // output needs that computer's speakers.
