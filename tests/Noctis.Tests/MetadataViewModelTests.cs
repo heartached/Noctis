@@ -1403,6 +1403,78 @@ public class MetadataViewModelTests
         Assert.True(File.Exists(p.GetAnimatedCoverPath(tracks[0].AlbumId, null, ".mp4")));
     }
 
+    // ── A song moved to another album takes its own loop along (GitHub #287 follow-up) ──
+
+    private static readonly byte[] OwnLoop = Enumerable.Range(0, 1500).Select(i => (byte)(i * 3)).ToArray();
+    private static readonly byte[] OtherLoop = Enumerable.Range(0, 1500).Select(i => (byte)(i * 5 + 1)).ToArray();
+
+    private static async Task MoveOneSongAsync(List<Track> tracks, TestPersistenceService p, IAnimatedCoverService covers, string newAlbum)
+    {
+        var vm = new MetadataViewModel(tracks[0], new FakeMetadataService(), new FakeLibraryService { TrackList = tracks.ToList() },
+            p, covers, albumScoped: false);
+        await vm.InitializeAsync();
+        vm.Album = newAlbum;
+        await vm.SaveCommand.ExecuteAsync(null);
+    }
+
+    [Fact]
+    public async Task SongScope_MovingASongWithItsOwnLoop_TakesTheLoopAlong_NothingLeftUnderTheOldAlbum()
+    {
+        var tracks = Album("Wings of Love", "Erasure", 2);
+        using var p = new TestPersistenceService();
+        p.EnsureAnimatedCoverDir();
+        var covers = new AnimatedCoverService(p);
+        File.WriteAllBytes(p.GetAnimatedCoverPath(tracks[0].AlbumId, null, ".mp4"), OtherLoop);   // the old album's
+        var own = p.GetAnimatedCoverPath(tracks[0].AlbumId, tracks[0].Id, ".mp4");
+        File.WriteAllBytes(own, OwnLoop);                                                          // the song's own
+
+        await MoveOneSongAsync(tracks, p, covers, "Ship of Fools");
+
+        Assert.False(File.Exists(own), "the song's loop stayed under the album it left");
+        var shown = covers.Resolve(tracks[0]);
+        Assert.NotNull(shown);
+        Assert.Equal(OwnLoop, File.ReadAllBytes(shown!));
+        Assert.Equal(OtherLoop, File.ReadAllBytes(p.GetAnimatedCoverPath(tracks[1].AlbumId, null, ".mp4")));
+    }
+
+    [Fact]
+    public async Task SongScope_MovingASongIntoAnAlbumWithItsOwnLoop_KeepsThatAlbumsLoop()
+    {
+        var tracks = Album("Wings of Love", "Erasure", 2);
+        using var p = new TestPersistenceService();
+        p.EnsureAnimatedCoverDir();
+        var covers = new AnimatedCoverService(p);
+        File.WriteAllBytes(p.GetAnimatedCoverPath(tracks[0].AlbumId, null, ".mp4"), OwnLoop);      // the old album's
+        var target = Track.ComputeAlbumId("Erasure", "Ship of Fools");
+        var targetLoop = p.GetAnimatedCoverPath(target, null, ".mp4");
+        File.WriteAllBytes(targetLoop, OtherLoop);                                                 // the new album's
+
+        await MoveOneSongAsync(tracks, p, covers, "Ship of Fools");
+
+        Assert.Equal(target, tracks[0].AlbumId);
+        Assert.Equal(OtherLoop, File.ReadAllBytes(targetLoop));                                    // not overwritten
+        Assert.Equal(targetLoop, covers.Resolve(tracks[0]));
+    }
+
+    [Fact]
+    public async Task SongScope_MovingASongWhoseOwnLoopDiffersFromTheNewAlbums_KeepsItAsItsOwn()
+    {
+        var tracks = Album("Wings of Love", "Erasure", 2);
+        using var p = new TestPersistenceService();
+        p.EnsureAnimatedCoverDir();
+        var covers = new AnimatedCoverService(p);
+        var own = p.GetAnimatedCoverPath(tracks[0].AlbumId, tracks[0].Id, ".mp4");
+        File.WriteAllBytes(own, OwnLoop);
+        var target = Track.ComputeAlbumId("Erasure", "Ship of Fools");
+        File.WriteAllBytes(p.GetAnimatedCoverPath(target, null, ".mp4"), OtherLoop);
+
+        await MoveOneSongAsync(tracks, p, covers, "Ship of Fools");
+
+        Assert.False(File.Exists(own));
+        Assert.Equal(p.GetAnimatedCoverPath(target, tracks[0].Id, ".mp4"), covers.Resolve(tracks[0]));
+        Assert.Equal(OwnLoop, File.ReadAllBytes(covers.Resolve(tracks[0])!));
+    }
+
     [Fact]
     public async Task SongScope_TheSameLoopSavedOnEverySong_IsKeptOnce_GitHub287()
     {
