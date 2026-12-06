@@ -221,6 +221,9 @@ public partial class ArtistDetailViewModel
         StopArtistVideo();
         SetShowsArtistPicture(true);
         CanSwitchArtistVideo = canSwitch;
+        // The still header keeps the artist's lettering.
+        if (ArtistVideosAllowed(_settings) && ArtistVideoFetcherProvider() is { } fetcher)
+            StartArtistLogo(fetcher, Task.CompletedTask);
     }
 
     /// <summary>The pill's Video: the cached video plays again (or is fetched, if it was evicted).</summary>
@@ -234,24 +237,75 @@ public partial class ArtistDetailViewModel
 
     // ── The artist's logo (Apple Music's lettering of the name, Discord 12-03) ──
 
-    /// <summary>The artist's logo image, shown in place of the name while the video plays; null
-    /// shows the name.</summary>
+    /// <summary>The artist's logo image (Apple Music's artistLogo), with both switches on and the
+    /// artist not blocked: over the video and on the still header alike (no video, the video
+    /// loading, Picture picked). Null shows the name.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasArtistLogo))]
     private string? _artistLogoPath;
 
-    public bool HasArtistLogo => !string.IsNullOrEmpty(ArtistLogoPath);
+    /// <summary>The lettering's colour ("rrggbb", the logo's bgColor on the page).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasArtistLogo))]
+    private string? _artistLogoColor;
 
-    /// <summary>The logo fetch started with the video, for tests.</summary>
+    /// <summary>The colour under the name: the page colour the hero fades into (the view sets it
+    /// from AppMainBackground and again on every theme change). Null: not known, the name shows.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasArtistLogo))]
+    private Avalonia.Media.Color? _heroSurfaceColor;
+
+    /// <summary>The logo stands in for the name: there is one and its colour reads on the surface
+    /// under the name (<see cref="LogoReadsOn"/>). A cream logo on the Light page, or a black one
+    /// on a dark page, leaves the name.</summary>
+    public bool HasArtistLogo => !string.IsNullOrEmpty(ArtistLogoPath) && LogoReadsOn(ArtistLogoColor, HeroSurfaceColor);
+
+    /// <summary>The contrast a logo needs against the surface under it (WCAG's 3:1 for large text).</summary>
+    internal const double LogoMinContrast = 3.0;
+
+    /// <summary>The logo's colour against the surface (its alpha aside: the hero's fade ends in the
+    /// opaque page colour) reaches <see cref="LogoMinContrast"/>. False when either is not known.</summary>
+    internal static bool LogoReadsOn(string? logoColor, Avalonia.Media.Color? surface)
+    {
+        if (surface is not { } under || string.IsNullOrEmpty(logoColor)
+            || !Avalonia.Media.Color.TryParse("#" + logoColor, out var ink)) return false;
+        return ThemeDerivation.ContrastRatio(ink, Avalonia.Media.Color.FromRgb(under.R, under.G, under.B)) >= LogoMinContrast;
+    }
+
+    /// <summary>The logo fetch started with the page, for tests.</summary>
     internal Task ArtistLogoTask { get; private set; } = Task.CompletedTask;
 
-    private async Task FetchArtistLogoAsync(ArtistVideoAutoFetcher fetcher, Guid artistId, CancellationToken ct)
+    private CancellationTokenSource? _artistLogoCts;
+
+    /// <summary>Shows the cached logo at once, else looks it up once <paramref name="after"/> (the
+    /// video lookup, which records the page's logo) is done. No page is read for it when the
+    /// video lookup already read the page.</summary>
+    private void StartArtistLogo(ArtistVideoAutoFetcher fetcher, Task after)
+    {
+        _artistLogoCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _artistLogoCts = cts;
+        if (fetcher.CachedLogo(Artist.Id) is { } cached)
+        {
+            ShowLogo(cached);
+            ArtistLogoTask = Task.CompletedTask;
+            return;
+        }
+        ArtistLogoTask = FetchArtistLogoAsync(fetcher, Artist.Id, after, cts.Token);
+    }
+
+    private void ShowLogo(CachedArtistLogo? logo)
+    {
+        ArtistLogoColor = logo?.Color;
+        ArtistLogoPath = logo?.Path;
+    }
+
+    private async Task FetchArtistLogoAsync(ArtistVideoAutoFetcher fetcher, Guid artistId, Task after, CancellationToken ct)
     {
         try
         {
-            var path = fetcher.CachedLogoPath(artistId)
-                       ?? await Task.Run(() => fetcher.FetchLogoAsync(artistId, ct), ct);
-            if (ct.IsCancellationRequested || !HasArtistVideo) return;
-            ArtistLogoPath = path;
+            try { await after; } catch { /* the video's own handling */ }
+            if (ct.IsCancellationRequested) return;
+            var logo = await Task.Run(() => fetcher.FetchLogoAsync(artistId, ct), ct);
+            if (ct.IsCancellationRequested) return;
+            ShowLogo(logo);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
         catch (Exception ex)
@@ -276,6 +330,7 @@ public partial class ArtistDetailViewModel
         {
             // Nothing is fetched or played; the pill stays so the video can be had back.
             CanSwitchArtistVideo = !fetcher.Cache.IsBlocked(Artist.Id);
+            StartArtistLogo(fetcher, Task.CompletedTask);
             return;
         }
         CanSwitchArtistVideo = hadSwitch;
@@ -291,6 +346,7 @@ public partial class ArtistDetailViewModel
         ArtistVideoTask = FetchArtistVideoAsync(fetcher, Artist.Id, ArtistName, _settings!.AnimatedArtworkCacheBytes,
             LibraryAlbumTitles(), ArtistVideoQuality, cts.Token);
         if (willAsk) _ = ShowArtistVideoLoadingLaterAsync(cts.Token);
+        StartArtistLogo(fetcher, ArtistVideoTask);
     }
 
     /// <summary>The page left the screen (or closed): stop asking, and let the hero go of the file.</summary>
@@ -306,7 +362,9 @@ public partial class ArtistDetailViewModel
         ArtistVideoPending = false;
         IsArtistVideoLoading = false;
         CanSwitchArtistVideo = false;
-        ArtistLogoPath = null;
+        _artistLogoCts?.Cancel();
+        _artistLogoCts = null;
+        ShowLogo(null);
         ArtistVideoPath = null;
     }
 
@@ -330,7 +388,6 @@ public partial class ArtistDetailViewModel
             ArtistVideoDecoderThreads = DecoderThreadsFor(quality, path);
             ArtistVideoPath = path;
             CanSwitchArtistVideo = true;
-            ArtistLogoTask = FetchArtistLogoAsync(fetcher, artistId, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

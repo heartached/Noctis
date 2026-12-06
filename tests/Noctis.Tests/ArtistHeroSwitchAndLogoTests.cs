@@ -28,11 +28,15 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
     private readonly PersistenceService _persistence;
     private DateTime _clock = new(2026, 12, 5, 12, 0, 0, DateTimeKind.Utc);
     private int _lookups, _downloads, _logoLookups, _logoDownloads;
-    private Func<ArtistVideoLookup> _answer = () => Found(LogoUrl);
-    private Func<(bool, string?)> _logoAnswer = () => (true, LogoUrl);
+    private Func<ArtistVideoLookup> _answer = () => Found(CreamLogo);
+    private Func<(bool, ArtistLogoRef?)> _logoAnswer = () => (true, CreamLogo);
 
     private const long AppleId = 879496517;
     private const string LogoUrl = "https://is1-ssl.mzstatic.com/image/thumb/Features/v4/logo.png/1200x182bb.png";
+    /// <summary>Jhené Aiko's colours: cream lettering (fffbd5).</summary>
+    private static readonly ArtistLogoRef CreamLogo = new(LogoUrl, "fffbd5");
+    private static readonly Avalonia.Media.Color DarkPage = Avalonia.Media.Color.Parse("#252525");
+    private static readonly Avalonia.Media.Color LightPage = Avalonia.Media.Color.Parse("#F5F5F5");
     private static readonly Guid Chase = LibraryService.ComputeArtistId("Chase Atlantic");
 
     private readonly ITestOutputHelper _out;
@@ -48,9 +52,9 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         try { Directory.Delete(_dir, true); } catch { }
     }
 
-    private static ArtistVideoLookup Found(string? logo) => new(ArtistVideoOutcome.Found, AppleId,
+    private static ArtistVideoLookup Found(ArtistLogoRef? logo) => new(ArtistVideoOutcome.Found, AppleId,
         new AnimatedArtworkVariant("1080p", "https://mvod.itunes.apple.com/w.m3u8", 1920, 1080, "avc1.640028", 4_223_697, true),
-        LogoUrl: logo);
+        Logo: logo);
 
     /// <summary>A fetcher on the data folder's files, as the app wires it (a second one is the next session).</summary>
     private ArtistVideoAutoFetcher Fetcher()
@@ -87,12 +91,13 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         Assert.Equal(
             "https://is1-ssl.mzstatic.com/image/thumb/Features/v4/8d/74/bf/8d74bfdc-6f6d-e215-13be-5f6d4a6b57f3/05d6578d-2d61-4dda-a7c2-87bbeedcb07a.png/1200x182bb.png",
             page.LogoUrl);
+        Assert.Equal("fffbd5", page.Logo!.Color);
         // Another artist's page is not read at all.
         Assert.Null(ArtistMotionPage.Parse(Fixture("artist-198431322-jhene-aiko.html"), 42).LogoUrl);
     }
 
     [Fact]
-    public void NoLogo_NullLogo_ADarkLogo_OrAnotherHost_GiveNone()
+    public void NoLogo_NullLogo_OrAnotherHost_GiveNone_ADarkLogoIsKeptWithItsColour()
     {
         // The pages recorded 11-26 carry no artistLogo; Billie Eilish's (12-05) has "artistLogo":null.
         Assert.Null(ArtistMotionPage.Parse(Fixture("artist-879496517-chase-atlantic.html"), 879496517).LogoUrl);
@@ -105,8 +110,10 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         const string apple = "https://is1-ssl.mzstatic.com/image/thumb/Features/x.png/{w}x{h}{c}.{f}";
         Assert.Equal("https://is1-ssl.mzstatic.com/image/thumb/Features/x.png/1200x240bb.png",
             ArtistMotionPage.Parse(Logo("ffffff", apple), 42).LogoUrl);
-        // Black lettering would vanish into the hero's dark side.
-        Assert.Null(ArtistMotionPage.Parse(Logo("101010", apple), 42).LogoUrl);
+        // Dark lettering is kept with its colour: whether it reads is decided where it shows.
+        Assert.Equal(new ArtistLogoRef("https://is1-ssl.mzstatic.com/image/thumb/Features/x.png/1200x240bb.png", "101010"),
+            ArtistMotionPage.Parse(Logo("101010", apple), 42).Logo);
+        Assert.Null(ArtistMotionPage.Parse(Logo("nocolour", apple), 42).Logo!.Color);
         Assert.Null(ArtistMotionPage.Parse(Logo("ffffff", "https://evil.example/{w}x{h}{c}.{f}"), 42).LogoUrl);
         Assert.Null(ArtistMotionPage.Parse(Logo("ffffff", apple, w: 0), 42).LogoUrl);
     }
@@ -119,15 +126,15 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         var fetcher = Fetcher();
         Assert.NotNull(await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None));
         var logo = await fetcher.FetchLogoAsync(Chase, CancellationToken.None);
-        Assert.Equal(fetcher.Cache.ArtistLogoPathFor(AppleId), logo);
-        Assert.True(File.Exists(logo));
-        Assert.Equal(logo, Fetcher().CachedLogoPath(Chase)); // next session: from the cache
+        Assert.Equal(new CachedArtistLogo(fetcher.Cache.ArtistLogoPathFor(AppleId), "fffbd5"), logo);
+        Assert.True(File.Exists(logo!.Path));
+        Assert.Equal(logo, Fetcher().CachedLogo(Chase)); // next session: from the cache
         Assert.Equal(logo, await Fetcher().FetchLogoAsync(Chase, CancellationToken.None));
         Assert.Equal((1, 0, 1), (_lookups, _logoLookups, _logoDownloads));
 
         // Settings › Clear takes the logo with the videos; its address is known, so no page read.
         fetcher.Cache.Clear();
-        Assert.Null(fetcher.CachedLogoPath(Chase));
+        Assert.Null(fetcher.CachedLogo(Chase));
         Assert.NotNull(await Fetcher().FetchLogoAsync(Chase, CancellationToken.None));
         Assert.Equal((0, 2), (_logoLookups, _logoDownloads));
     }
@@ -154,12 +161,32 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         Assert.Equal((2, 0), (_logoLookups, _logoDownloads));
     }
 
+    /// <summary>The logo index of the first 12-05 build held the address alone (no colour). That
+    /// shape is skipped, not a crash: the page is read once for the colour, the file is kept.</summary>
+    [Fact]
+    public async Task AnIndexOfTheOldShape_IsReadAgainOnce_WithoutACrash()
+    {
+        var fetcher = Fetcher();
+        await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None);
+        var path = (await fetcher.FetchLogoAsync(Chase, CancellationToken.None))!.Path;
+        File.WriteAllText(Path.Combine(_dir, ArtistVideoAutoFetcher.LogoIndexFile), $"{{\"{AppleId}\":\"{LogoUrl}\",\"x\":3}}");
+
+        fetcher = Fetcher();
+        Assert.Null(fetcher.CachedLogo(Chase));
+        Assert.Equal(new CachedArtistLogo(path, "fffbd5"), await fetcher.FetchLogoAsync(Chase, CancellationToken.None));
+        Assert.Equal(new CachedArtistLogo(path, "fffbd5"), Fetcher().CachedLogo(Chase));
+        Assert.Equal((1, 1), (_logoLookups, _logoDownloads)); // one page read, no second download
+
+        File.WriteAllText(Path.Combine(_dir, ArtistVideoAutoFetcher.LogoIndexFile), "not json");
+        Assert.Null(Fetcher().CachedLogo(Chase));
+    }
+
     [Fact]
     public async Task ShowsPicture_IsKeptOnDisk_AndRemoveForgetsItWithTheLogo()
     {
         var fetcher = Fetcher();
         await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None);
-        var logo = (await fetcher.FetchLogoAsync(Chase, CancellationToken.None))!;
+        var logo = (await fetcher.FetchLogoAsync(Chase, CancellationToken.None))!.Path;
         Assert.False(fetcher.ShowsPicture(Chase));
 
         fetcher.SetShowsPicture(Chase, true);
@@ -174,7 +201,7 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
 
     // ── The artist page ──
 
-    private async Task<ArtistDetailViewModel> OpenAsync(ArtistVideoAutoFetcher? fetcher = null)
+    private async Task<ArtistDetailViewModel> OpenAsync(ArtistVideoAutoFetcher? fetcher = null, Avalonia.Media.Color? surface = null)
     {
         await _persistence.SaveSettingsAsync(new AppSettings { EnableAnimatedCovers = true, ArtistVideos = true });
         var lib = new FakeLibraryService();
@@ -184,6 +211,7 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         var page = new ArtistDetailViewModel("Chase Atlantic", lib, player, settings: settings);
         var f = fetcher ?? Fetcher();
         page.ArtistVideoFetcherProvider = () => f;
+        page.HeroSurfaceColor = surface ?? DarkPage; // what the view sets from the theme
         Dispatcher.UIThread.RunJobs();
         page.StartArtistVideo();
         await page.ArtistVideoTask;
@@ -203,11 +231,12 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         Assert.True(page.HasArtistLogo);
 
         // Picture: the hero lets go of the file (the VideoBackdrop's Source goes null: its player
-        // and decoder are torn down, as on leaving the page); the logo goes with it; the pill stays.
+        // and decoder are torn down, as on leaving the page); the pill and the logo stay.
         page.ShowsArtistPicture = true;
+        await page.ArtistLogoTask;
         Assert.Null(page.ArtistVideoPath);
         Assert.False(page.HasArtistVideo);
-        Assert.False(page.HasArtistLogo);
+        Assert.True(page.HasArtistLogo);
         Assert.True(page.CanSwitchArtistVideo);
         Assert.True(page.ShowsArtistPicture);
         Assert.False(page.ShowsArtistVideo);
@@ -222,6 +251,7 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         Assert.True(next.ShowsArtistPicture);
         Assert.Null(next.ArtistVideoPath);
         Assert.True(next.CanSwitchArtistVideo);
+        Assert.True(next.HasArtistLogo);
         Assert.Equal(1, _lookups);
 
         // Video: from the cache, no new lookup; the pill never left.
@@ -237,12 +267,97 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task NoVideo_NoPill()
+    public async Task NoVideo_NoPill_NoLogoWhenThePageHasNone()
     {
         _answer = () => new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, AppleId);
         var page = await OpenAsync();
         Assert.False(page.CanSwitchArtistVideo);
         Assert.False(page.HasArtistLogo);
+        Assert.Equal(0, _logoLookups);
+    }
+
+    /// <summary>Lead 12-05: Jhené Aiko has a logo and no video. The lookup that found no video
+    /// read the page and kept its logo: the still header shows it, and neither this visit nor the
+    /// next reads a page for it (one image download, once).</summary>
+    [AvaloniaFact]
+    public async Task NoVideo_ButALogo_ShowsItOnTheStillHeader_WithNoFurtherPageReads()
+    {
+        _answer = () => new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, AppleId, Logo: CreamLogo);
+        var page = await OpenAsync();
+        Assert.False(page.HasArtistVideo);
+        Assert.False(page.CanSwitchArtistVideo);
+        Assert.True(page.HasArtistLogo);
+        Assert.Equal((1, 0, 1), (_lookups, _logoLookups, _logoDownloads));
+
+        // Next visit (the miss is remembered, so no lookup either) and a new session.
+        page.IsActive = false;
+        page.IsActive = true;
+        await page.ArtistVideoTask;
+        await page.ArtistLogoTask;
+        Assert.True(page.HasArtistLogo);
+        var next = await OpenAsync();
+        Assert.True(next.HasArtistLogo);
+        Assert.Equal((1, 0, 1), (_lookups, _logoLookups, _logoDownloads));
+    }
+
+    [AvaloniaFact]
+    public async Task EitherSwitchOff_NoLogo()
+    {
+        var page = await OpenAsync();
+        Assert.True(page.HasArtistLogo);
+        var settings = (SettingsViewModel)typeof(ArtistDetailViewModel)
+            .GetField("_settings", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(page)!;
+        settings.ArtistVideos = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(page.HasArtistLogo);
+        page.StartArtistVideo();
+        Assert.False(page.HasArtistLogo);
+    }
+
+    // ── Does the logo read on the surface under the name ──
+
+    [Theory]
+    [InlineData("101010", "#252525", false)] // dark logo, dark page: the name
+    [InlineData("101010", "#F5F5F5", true)]  // dark logo, light page: the logo
+    [InlineData("fffbd5", "#F5F5F5", false)] // light logo, light page: the name
+    [InlineData("fffbd5", "#252525", true)]  // light logo, dark page: the logo
+    [InlineData("fffbd5", "#E9DFC9", false)] // Jhené Aiko's cream on a custom beige page
+    [InlineData("fffbd5", "#592B3A", true)]  // on a custom wine page
+    [InlineData(null, "#252525", false)]     // no colour on record
+    public void LogoReadsOn_ThreeToOne(string? logo, string page, bool reads)
+        => Assert.Equal(reads, ArtistDetailViewModel.LogoReadsOn(logo, Avalonia.Media.Color.Parse(page)));
+
+    [AvaloniaFact]
+    public async Task ThePageColour_DecidesLogoOrName_AndATheme_SwitchFlipsIt()
+    {
+        var page = await OpenAsync();
+        var changes = new List<string?>();
+        page.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+        Assert.True(page.HasArtistLogo);       // cream on dark
+        page.HeroSurfaceColor = LightPage;
+        Assert.False(page.HasArtistLogo);      // cream on light: the name
+        Assert.Contains(nameof(ArtistDetailViewModel.HasArtistLogo), changes);
+        page.HeroSurfaceColor = DarkPage;
+        Assert.True(page.HasArtistLogo);
+
+        _answer = () => Found(CreamLogo with { Color = "101010" });
+        var other = await OpenAsync(Fetcher2(), LightPage);
+        Assert.True(other.HasArtistLogo);      // dark on light
+        other.HeroSurfaceColor = DarkPage;
+        Assert.False(other.HasArtistLogo);     // dark on dark: the name
+    }
+
+    /// <summary>A second artist's fetcher on its own data folder (no logo on record yet).</summary>
+    private ArtistVideoAutoFetcher Fetcher2()
+    {
+        var dir = Path.Combine(_dir, "second");
+        return new(
+            (_, _, _, _, _, _) => Task.FromResult(_answer()),
+            async (_, part, ct) => { await File.WriteAllBytesAsync(part, new byte[100], ct); return true; },
+            new AnimatedArtworkCache(new PersistenceService(dir), Path.Combine(dir, ArtistVideoAutoFetcher.BlockListFile), () => _clock),
+            null, null, new PoliteGate(TimeSpan.Zero), new SemaphoreSlim(1, 1), () => _clock,
+            logoLookup: (_, _, _) => Task.FromResult(_logoAnswer()),
+            logoDownload: async (_, part, ct) => { await File.WriteAllBytesAsync(part, TinyPng, ct); return true; });
     }
 
     [AvaloniaFact]
@@ -267,7 +382,7 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         var player = new PlayerViewModel(new FakeAudioPlayer(), lib, new TestPersistenceService(), new FakeAnimatedCoverService());
         var vm = new ArtistDetailViewModel("Chase Atlantic", lib, player) { ArtistVideoFetcherProvider = () => null };
         var view = new ArtistDetailView { DataContext = vm };
-        var win = new Window { Width = 1280, Height = 900, Content = view };
+        var win = new Window { Width = 1280, Height = 900, Content = view, RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark };
         win.Show();
         Dispatcher.UIThread.RunJobs();
         try
@@ -286,13 +401,17 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
 
             vm.ArtistVideoPath = Path.Combine(Path.GetTempPath(), "NoctisTests", "no-such-artist-video.mp4");
             vm.CanSwitchArtistVideo = true;
-            vm.ArtistLogoPath = Path.Combine(Path.GetTempPath(), "NoctisTests", "no-such-logo.png");
-            Dispatcher.UIThread.RunJobs();
+            vm.ArtistLogoColor = "fffbd5";
+            vm.ArtistLogoPath = LogoFile();
+            WaitForLogo(() => logo.Source != null);
             Assert.True(pill.IsVisible);
             Assert.True(video.IsChecked);
             Assert.False(picture.IsChecked);
             Assert.True(backdrop.IsActive);
-            // The logo stands in for the name and carries it as its accessible name.
+            // The view gave the page its colour (dark here); the logo stands in for the name and
+            // carries it as its accessible name.
+            Assert.NotNull(vm.HeroSurfaceColor);
+            Assert.True(vm.HasArtistLogo);
             Assert.False(name.IsVisible);
             Assert.True(logo.IsVisible);
             Assert.Equal("Chase Atlantic", AutomationProperties.GetName(logo));
@@ -310,10 +429,59 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
             Assert.Null(backdrop.Source);
             Assert.False(backdrop.IsActive);
             Assert.True(pill.IsVisible);
+            // Picture keeps the lettering on the still header (the page reloads it; here by hand).
+            vm.ArtistLogoColor = "fffbd5";
+            vm.ArtistLogoPath = LogoFile();
+            WaitForLogo(() => logo.Source != null);
+            Assert.False(name.IsVisible);
+
+            // The theme turns Light: cream on the light page does not read, the name is back;
+            // and Dark again.
+            win.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(vm.HasArtistLogo);
             Assert.True(name.IsVisible);
-            Assert.False(logo.IsVisible);
+            win.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.HasArtistLogo);
+            Assert.False(name.IsVisible);
+
+            // A logo file that is gone, or does not decode: the name at once.
+            vm.ArtistLogoPath = Path.Combine(_dir, "no-such-logo.png");
+            WaitForLogo();
+            Assert.True(vm.HasArtistLogo);
+            Assert.True(name.IsVisible);
+            var broken = Path.Combine(_dir, "broken.png");
+            File.WriteAllBytes(broken, new byte[] { 0x89, 0x50, 0x4E, 0x47, 1, 2, 3, 4, 5, 6, 7, 8 });
+            vm.ArtistLogoPath = broken;
+            WaitForLogo();
+            Assert.True(name.IsVisible);
         }
         finally { win.Close(); }
+    }
+
+    private string LogoFile()
+    {
+        Directory.CreateDirectory(_dir);
+        var path = Path.Combine(_dir, "logo-" + Guid.NewGuid().ToString("N") + ".png");
+        File.WriteAllBytes(path, TinyPng);
+        return path;
+    }
+
+    /// <summary>Lets the logo's decode run (layout, the render tick, the decode thread, the
+    /// result on the UI thread); with <paramref name="until"/>, until that holds (3 s at most).</summary>
+    private static void WaitForLogo(Func<bool>? until = null)
+    {
+        var end = Environment.TickCount64 + (until == null ? 600 : 3000);
+        while (Environment.TickCount64 < end)
+        {
+            Dispatcher.UIThread.RunJobs();
+            Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            CachedImage.WaitForLoadsForTests(TimeSpan.FromMilliseconds(50));
+            if (until?.Invoke() == true) break;
+            Thread.Sleep(10);
+        }
+        Dispatcher.UIThread.RunJobs();
     }
 
     /// <summary>Picture leaves no player behind: the app-wide count of backdrops that want a
@@ -465,5 +633,71 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
                 Assert.False(R(c).Intersects(pill), $"{c.Name ?? c.GetType().Name} {R(c)} overlaps the pill {pill} at {width}px");
         }
         finally { win.Close(); }
+    }
+
+    /// <summary>A logo of Jhené Aiko's proportions (2836x430), saved at the app's 1200 px.</summary>
+    private string WideLogoFile()
+    {
+        Directory.CreateDirectory(_dir);
+        var path = Path.Combine(_dir, "wide-logo.png");
+        using var bmp = new SkiaSharp.SKBitmap(1200, 182);
+        bmp.Erase(new SkiaSharp.SKColor(255, 251, 213));
+        using var img = SkiaSharp.SKImage.FromBitmap(bmp);
+        using var data = img.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        using (var fs = File.Create(path)) data.SaveTo(fs);
+        return path;
+    }
+
+    /// <summary>
+    /// The logo sits where the name was: inside the name's column (left of the hero's 300 px right
+    /// margin), never under the pill, at 100 % and at Interface Size 200 %. The window carries the
+    /// main window's MinWidth (780, MainWindow.axaml), as UiScaleHost reads it: the scale never
+    /// lays the content out narrower than that, so "520 px at 200 %" is laid out at 780.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(520, 2.0)]
+    [InlineData(520, 1.0)]
+    [InlineData(1280, 2.0)]
+    [InlineData(1280, 1.0)]
+    public void Hero_Logo_StaysInTheNamesColumn_AndClearOfThePill(int width, double scale)
+    {
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        Noctis.Helpers.UiScale.Install();
+        Noctis.Helpers.UiScale.SetFactor(scale);
+        var lib = new FakeLibraryService();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, new TestPersistenceService(), new FakeAnimatedCoverService());
+        var vm = new ArtistDetailViewModel("Jhené Aiko", lib, player) { ArtistVideoFetcherProvider = () => null };
+        var view = new ArtistDetailView { DataContext = vm };
+        var win = new Window { MinWidth = 780, Width = width, Height = 1400, Content = view, RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark };
+        // Headless bitmaps have no real size: the logo decodes at its 1200x182 proportions.
+        Noctis.Services.ArtworkCache.ClearForTests();
+        Noctis.Services.ArtworkCache.DecoderOverride = (_, w) => new Avalonia.Media.Imaging.WriteableBitmap(
+            new PixelSize(w, Math.Max(1, w * 182 / 1200)), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul);
+        try
+        {
+            win.Show();
+            vm.CanSwitchArtistVideo = true;
+            vm.ArtistLogoColor = "fffbd5";
+            vm.ArtistLogoPath = WideLogoFile();
+            var logo = view.FindControl<CachedImage>("HeroLogo")!;
+            WaitForLogo(() => logo.Source != null);
+            Rect R(Visual v) => new(v.TranslatePoint(new Point(0, 0), win)!.Value, v.TranslatePoint(new Point(v.Bounds.Width, v.Bounds.Height), win)!.Value);
+            Assert.NotNull(logo.Source);
+            Assert.False(view.FindControl<TextBlock>("HeroName")!.IsVisible);
+            var column = R((Visual)logo.GetVisualParent()!);
+            var l = R(logo);
+            var pill = R(view.FindControl<Border>("HeroVideoSwitch")!);
+            _out.WriteLine($"{width}px x{scale}: window {win.Bounds.Width}, applied x{Noctis.Helpers.UiScale.GetApplied(win)}, logo {l}, column {column}, pill {pill}");
+            Assert.True(l.Width > 10 && l.Height > 3, $"logo {l}");
+            Assert.True(l.X >= column.X - 0.5 && l.Right <= column.Right + 0.5, $"logo {l} leaves its column {column}");
+            Assert.False(l.Intersects(pill), $"logo {l} runs under the pill {pill}");
+        }
+        finally
+        {
+            win.Close();
+            Noctis.Helpers.UiScale.SetFactor(1.0);
+            Noctis.Services.ArtworkCache.DecoderOverride = null;
+            Noctis.Services.ArtworkCache.ClearForTests();
+        }
     }
 }

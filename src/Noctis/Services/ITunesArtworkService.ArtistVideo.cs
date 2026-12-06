@@ -17,13 +17,18 @@ public enum ArtistVideoOutcome
 }
 
 /// <summary>One artist video lookup: the Apple artist and, when found, the stream to save.</summary>
-/// <param name="LogoUrl">The artist's logo image on the page read (<see cref="ArtistMotionPage.LogoUrl"/>), null when it has none.</param>
+/// <param name="Logo">The artist's logo on the page read (<see cref="ArtistMotionPage.Logo"/>), null when it has none.</param>
 public sealed record ArtistVideoLookup(
     ArtistVideoOutcome Outcome,
     long ArtistId = 0,
     ITunesArtworkService.AnimatedArtworkVariant? Variant = null,
     string? PageUrl = null,
-    string? LogoUrl = null);
+    ArtistLogoRef? Logo = null);
+
+/// <summary>An artist's logo on Apple Music: the PNG's address and the lettering's own colour
+/// ("rrggbb", the logo's <c>bgColor</c>; null when the page gives none). Whether it reads is
+/// decided where it is shown, against the surface under it.</summary>
+public sealed record ArtistLogoRef(string Url, string? Color);
 
 /// <summary>
 /// The motion video an Apple Music artist page carries (Apple Music's moving artist header).
@@ -35,11 +40,13 @@ public sealed record ArtistVideoLookup(
 /// read: it is the page header's, and anything later belongs to other shelves.
 /// <para>The header item also carries <c>"artistLogo"</c>: the artist's own lettering of their
 /// name as a transparent PNG (recorded 12-05: Jhené Aiko has one, 2836x430; Billie Eilish and
-/// The Weeknd have <c>"artistLogo":null</c>). <see cref="LogoUrl"/> is it at
-/// <see cref="LogoWidth"/> px wide.</para>
+/// The Weeknd have <c>"artistLogo":null</c>). <see cref="Logo"/> is it at
+/// <see cref="LogoWidth"/> px wide, with its colour.</para>
 /// </summary>
-internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePosterUrl, bool IsArtistPage, string? LogoUrl = null)
+internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePosterUrl, bool IsArtistPage, ArtistLogoRef? Logo = null)
 {
+    internal string? LogoUrl => Logo?.Url;
+
     private static readonly Regex WideBlockRegex = new(
         "\"wideVideoArtwork\"\\s*:\\s*(?<v>null|\\{)", RegexOptions.Compiled);
 
@@ -49,10 +56,6 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
     /// <summary>The logo's saved width: the hero shows it at most ~480 px wide, so this is sharp
     /// up to Interface Size 200 % on a 125 % screen.</summary>
     internal const int LogoWidth = 1200;
-
-    /// <summary>A logo whose own colour (the image's <c>bgColor</c>) is darker than this relative
-    /// luminance is not used: the hero darkens the side the name sits on, so it would not read.</summary>
-    internal const double MinLogoLuminance = 0.35;
 
     internal bool HasVideo => WideVideoUrl != null;
 
@@ -95,10 +98,11 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
     /// <summary>
     /// The page's first <c>"artistLogo"</c> (the header's): its image template
     /// (<c>…/{w}x{h}{c}.{f}</c> on Apple's image host) filled in as a PNG <see cref="LogoWidth"/>
-    /// wide at the logo's own aspect. Null for <c>null</c>, a missing size, another host, or a
-    /// logo too dark for the hero (<see cref="MinLogoLuminance"/>).
+    /// wide at the logo's own aspect, with its colour (<c>bgColor</c>: Jhené Aiko's "fffbd5" is
+    /// the cream of her lettering's pixels, 255,250,208). Null for <c>null</c>, a missing size or
+    /// another host.
     /// </summary>
-    internal static string? ParseLogo(string html)
+    internal static ArtistLogoRef? ParseLogo(string html)
     {
         var block = LogoBlockRegex.Match(html);
         if (!block.Success || block.Groups["v"].Value == "null") return null;
@@ -115,14 +119,14 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
             var color = dict.TryGetProperty("bgColor", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
             if (string.IsNullOrWhiteSpace(template) || width <= 0 || height <= 0) return null;
             if (!template.Contains("{w}", StringComparison.Ordinal) || !template.Contains("{h}", StringComparison.Ordinal)) return null;
-            if (Luminance(color) is { } lum && lum < MinLogoLuminance) return null;
             var outHeight = Math.Max(1, (int)Math.Round(LogoWidth * (double)height / width));
             var url = template
                 .Replace("{w}", LogoWidth.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
                 .Replace("{h}", outHeight.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
                 .Replace("{c}", "bb", StringComparison.Ordinal)
                 .Replace("{f}", "png", StringComparison.Ordinal);
-            return ITunesArtworkService.IsAppleMediaHost(url) && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? url : null;
+            if (!ITunesArtworkService.IsAppleMediaHost(url) || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return null;
+            return new ArtistLogoRef(url, IsHexColor(color) ? color!.ToLowerInvariant() : null);
         }
         catch (Exception)
         {
@@ -130,19 +134,9 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
         }
     }
 
-    /// <summary>Relative luminance (0..1) of an "rrggbb" colour, null when it is not one.</summary>
-    internal static double? Luminance(string? hex)
-    {
-        if (hex is not { Length: 6 } || !int.TryParse(hex, System.Globalization.NumberStyles.HexNumber,
-                System.Globalization.CultureInfo.InvariantCulture, out var rgb))
-            return null;
-        static double Lin(int v)
-        {
-            var c = v / 255.0;
-            return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
-        }
-        return 0.2126 * Lin((rgb >> 16) & 0xFF) + 0.7152 * Lin((rgb >> 8) & 0xFF) + 0.0722 * Lin(rgb & 0xFF);
-    }
+    internal static bool IsHexColor(string? hex)
+        => hex is { Length: 6 } && int.TryParse(hex, System.Globalization.NumberStyles.HexNumber,
+            System.Globalization.CultureInfo.InvariantCulture, out _);
 
     private static (string? Video, string? Poster) Read(JsonElement dict, string key)
     {
@@ -232,7 +226,7 @@ public sealed partial class ITunesArtworkService
             }
 
             var pageAnswered = false;
-            string? logo = null;
+            ArtistLogoRef? logo = null;
             foreach (var sf in AnimatedSearchStorefronts(false).Concat(AnimatedSearchStorefronts(true)))
             {
                 var pageUrl = ArtistPageUrl(sf, slug, artistId);
@@ -243,7 +237,7 @@ public sealed partial class ITunesArtworkService
                 // to remember, not an outage to retry on every visit.
                 pageAnswered = true;
                 var page = ArtistMotionPage.Parse(html, artistId);
-                logo ??= page.LogoUrl;
+                logo ??= page.Logo;
                 if (!page.HasVideo) continue;
 
                 if (gate != null) await gate.WaitTurnAsync(ct).ConfigureAwait(false);
@@ -260,7 +254,7 @@ public sealed partial class ITunesArtworkService
 
             if (!pageAnswered) return new ArtistVideoLookup(ArtistVideoOutcome.Failed, artistId);
             DebugLog.Write(LogSource, $"artist video {artistId}: Apple has none");
-            return new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, artistId, LogoUrl: logo);
+            return new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, artistId, Logo: logo);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -278,7 +272,7 @@ public sealed partial class ITunesArtworkService
     /// was cached before logos were kept: the first storefront whose page answers. Answered false
     /// when no page did (offline). Cancellation propagates; nothing else throws.
     /// </summary>
-    internal async Task<(bool Answered, string? LogoUrl)> FindArtistLogoAsync(long artistId, PoliteGate? gate, CancellationToken ct)
+    internal async Task<(bool Answered, ArtistLogoRef? Logo)> FindArtistLogoAsync(long artistId, PoliteGate? gate, CancellationToken ct)
     {
         if (artistId <= 0) return (false, null);
         foreach (var sf in AnimatedSearchStorefronts(false).Concat(AnimatedSearchStorefronts(true)))
@@ -288,7 +282,7 @@ public sealed partial class ITunesArtworkService
             if (html == null) continue;
             var page = ArtistMotionPage.Parse(html, artistId);
             DebugLog.Write(LogSource, $"artist logo {artistId} ({sf}): {(page.LogoUrl != null ? "found" : "none")}");
-            return (true, page.LogoUrl);
+            return (true, page.Logo);
         }
         return (false, null);
     }

@@ -1071,12 +1071,13 @@
                                    Margin="0,-2,0,-2"
                                    TextTrimming="CharacterEllipsis"
                                    MaxLines="2"
-                                   TextWrapping="Wrap"
-                                   IsVisible="{Binding !HasArtistLogo}" />
+                                   TextWrapping="Wrap" />
                         <!-- The artist's own lettering of the name from Apple Music (artistLogo, a
-                             transparent PNG), in place of the name while the video plays; the name
-                             stays its accessible name. About the name's height, never wider than
-                             the column. -->
+                             transparent PNG), in place of the name when its colour reads on the page
+                             colour under it (HasArtistLogo). The name hides only once the image is
+                             decoded, so a missing or broken file leaves the name (code-behind
+                             UpdateHeroName); it stays the logo's accessible name. About the name's
+                             height, never wider than the column. -->
                         <ctrl:CachedImage x:Name="HeroLogo"
                                           SourcePath="{Binding ArtistLogoPath}"
                                           DecodeWidth="1200"
