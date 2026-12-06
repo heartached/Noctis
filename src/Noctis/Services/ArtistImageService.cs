@@ -288,7 +288,22 @@ public class ArtistImageService
     /// <summary>Raises <see cref="CacheCleared"/>.</summary>
     public void NotifyCacheCleared() => CacheCleared?.Invoke(this, EventArgs.Empty);
 
-    public async Task FetchAndCacheAsync(IReadOnlyList<Artist> artists, Action<Artist, string>? onImageReady = null)
+    /// <param name="ct">The caller went away (an artist page left and disposed): the sweep ends,
+    /// and lets go of <paramref name="onImageReady"/> (and the page it points at) at once, rather than
+    /// after its Apple check's turn (12-05: DetailPageRetentionTests).</param>
+    public async Task FetchAndCacheAsync(IReadOnlyList<Artist> artists, Action<Artist, string>? onImageReady = null,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            await SweepAsync(artists, onImageReady, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task SweepAsync(IReadOnlyList<Artist> artists, Action<Artist, string>? onImageReady, CancellationToken ct)
     {
         var generation = Volatile.Read(ref _sweepGeneration);
         // Get off the caller's thread before doing anything.
@@ -311,7 +326,7 @@ public class ArtistImageService
         // Home and Artists tabs is the UI thread, and this is one stat per artist.
         await Task.Run(() => SurfaceCachedImages(artists, onImageReady)).ConfigureAwait(false);
 
-        await _fetchGate.WaitAsync().ConfigureAwait(false);
+        await _fetchGate.WaitAsync(ct).ConfigureAwait(false);
 
         try
         {
@@ -327,6 +342,7 @@ public class ArtistImageService
             foreach (var artist in artists)
             {
                 if (generation != Volatile.Read(ref _sweepGeneration)) break;
+                ct.ThrowIfCancellationRequested();
                 var cachedPath = GetCachedImagePath(artist.Id);
 
                 // Honor an explicit user removal: keep the portrait blank instead of
@@ -351,7 +367,7 @@ public class ArtistImageService
                     if (appleBudget > 0 && IsAppleCheckDue(artist))
                     {
                         appleBudget--;
-                        if (await TryApplePictureAsync(artist, CancellationToken.None).ConfigureAwait(false))
+                        if (await TryApplePictureAsync(artist, ct).ConfigureAwait(false))
                         {
                             ArtworkCache.Invalidate(cachedPath);
                             artist.ImagePath = cachedPath;
@@ -388,7 +404,7 @@ public class ArtistImageService
                 if (appleBudget > 0 && IsAppleCheckDue(artist))
                 {
                     appleBudget--;
-                    if (await TryApplePictureAsync(artist, CancellationToken.None).ConfigureAwait(false))
+                    if (await TryApplePictureAsync(artist, ct).ConfigureAwait(false))
                     {
                         artist.ImagePath = cachedPath;
                         onImageReady?.Invoke(artist, cachedPath);
@@ -495,6 +511,8 @@ public class ArtistImageService
         TryDelete(GetRemovedMarkerPath(artist.Id));
         TryDelete(GetCustomMarkerPath(artist.Id));
         ForgetApplePicture(artist.Id);
+        // An uncertain match is asked about again: the user asked for a fresh look.
+        AppleProvider()?.ForgetNoMatch(artist.Id);
 
         // Apple Music's picture first (a matched artist only), then Deezer's.
         try
@@ -816,8 +834,9 @@ public class ArtistImageService
     // lookup's: exact name, namesakes told apart by the library's albums, else none), the Apple
     // artist id it remembers, the page record it keeps, and its one-at-a-time turn and 2 s spacing.
 
-    /// <summary>The Apple side (the shared artist fetcher); null leaves Deezer alone (tests, tools).</summary>
-    internal Func<ArtistVideoAutoFetcher?> AppleProvider { get; set; } = () => ViewModels.MetadataHelper.ArtistVideoFetcher;
+    /// <summary>The Apple side (the shared artist fetcher, wired by the app's services in
+    /// Program.ConfigureServices); null leaves Deezer alone (a service built by a test or a tool).</summary>
+    internal Func<ArtistVideoAutoFetcher?> AppleProvider { get; set; } = () => null;
 
     /// <summary>Apple checks per sweep (each at most a search and a page head, ~2 s apart): a
     /// 2,000-artist library moves over a little at a time, never in one long burst.</summary>

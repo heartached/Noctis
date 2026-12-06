@@ -27,7 +27,7 @@ public class ArtistApplePictureTests : IDisposable
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "NoctisTests", "applepic-" + Guid.NewGuid().ToString("N"));
     private readonly TestPersistenceService _persistence = new();
     private DateTime _clock = DateTime.UtcNow;
-    private int _searches, _heads, _pages, _imageDownloads, _deezer;
+    private int _searches, _heads, _pages, _imageDownloads, _deezer, _videoLookups;
     private Func<string, (ArtistVideoOutcome, long)> _match = _ => (ArtistVideoOutcome.Found, 479756766);
     private AppleArtistImage? _headPicture = Picture("aaa");
     private AppleArtistPage? _page = new(null, Picture("aaa"), Wide);
@@ -61,7 +61,7 @@ public class ArtistApplePictureTests : IDisposable
     }
 
     private ArtistVideoAutoFetcher Apple() => new(
-        (_, _, _, _, _, _) => Task.FromResult(new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, 479756766)),
+        (_, _, _, _, _, _) => { _videoLookups++; return Task.FromResult(new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, 479756766)); },
         (_, _, _) => Task.FromResult(false),
         new AnimatedArtworkCache(_persistence, Path.Combine(_dir, ArtistVideoAutoFetcher.BlockListFile), () => _clock),
         null, Path.Combine(_dir, ArtistVideoAutoFetcher.IndexFile), new PoliteGate(TimeSpan.Zero), new SemaphoreSlim(1, 1), () => _clock,
@@ -69,7 +69,8 @@ public class ArtistApplePictureTests : IDisposable
         pageIndexPath: Path.Combine(_dir, ArtistVideoAutoFetcher.PageIndexFile),
         idLookup: (name, _, _, _) => { _searches++; return Task.FromResult(_match(name)); },
         pictureLookup: (_, _, _) => { _heads++; return Task.FromResult((true, _headPicture)); },
-        imageDownload: async (url, part, ct) => { _imageDownloads++; await System.IO.File.WriteAllBytesAsync(part, Jpeg(url), ct); return true; });
+        imageDownload: async (url, part, ct) => { _imageDownloads++; await System.IO.File.WriteAllBytesAsync(part, Jpeg(url), ct); return true; },
+        noMatchPath: Path.Combine(_dir, ArtistVideoAutoFetcher.NoMatchFile));
 
     private sealed class DeezerHttp(Action count) : HttpMessageHandler
     {
@@ -185,6 +186,55 @@ public class ArtistApplePictureTests : IDisposable
         // A "no such artist" is not asked again for a month; Apple not answering is asked next time.
         await service.FetchAndCacheAsync(new[] { Weeknd() });
         Assert.Equal(outcome == ArtistVideoOutcome.NoArtist ? 1 : 2, _searches);
+    }
+
+    /// <summary>Lead 12-05: "3 artists named "The Weeknd" ... none stands out" was logged twice in a
+    /// minute for one artist. An uncertain match is remembered in the shared fetcher for 30 days:
+    /// no page visit or sweep searches again, until Find Picture Online; the video lookup's own
+    /// "no artist" goes into it too (TheVideoLookupsNoArtist_SparesThePictureItsSearch).</summary>
+    [Fact]
+    public async Task AnUncertainMatch_IsRemembered_UntilFindPictureOnline()
+    {
+        _match = _ => (ArtistVideoOutcome.NoArtist, 0);
+        var apple = Apple();
+        var service = Service(apple);
+        var artist = Weeknd();
+        await service.FetchAndCacheAsync(new[] { artist });
+        Assert.Equal(1, _searches);
+        Assert.True(apple.IsUnmatched(artist.Id));
+
+        // The page visit's header fetch: no search.
+        Assert.Null(await service.FetchAppleHeaderAsync(Weeknd(), CancellationToken.None));
+        Assert.Equal(1, _searches);
+
+        // A new session, even with the picture's own record gone: still remembered.
+        var next = Apple();
+        System.IO.File.Delete(Path.Combine(_persistence.DataDirectory, "artwork", "artists", $"{artist.Id}.apple"));
+        await Service(next).FetchAndCacheAsync(new[] { Weeknd() });
+        Assert.Null(await Service(next).FetchAppleHeaderAsync(Weeknd(), CancellationToken.None));
+        Assert.Equal(1, _searches);
+
+        // Find Picture Online asks again.
+        await Service(next).RefetchImageAsync(Weeknd());
+        Assert.Equal(2, _searches);
+
+        // And after 30 days.
+        _clock = _clock.AddDays(31);
+        Assert.False(next.IsUnmatched(artist.Id));
+    }
+
+    [Fact]
+    public async Task TheVideoLookupsNoArtist_SparesThePictureItsSearch()
+    {
+        var apple = new ArtistVideoAutoFetcher(
+            (_, _, _, _, _, _) => { _videoLookups++; return Task.FromResult(new ArtistVideoLookup(ArtistVideoOutcome.NoArtist)); },
+            (_, _, _) => Task.FromResult(false),
+            new AnimatedArtworkCache(_persistence, null, () => _clock), null, null, new PoliteGate(TimeSpan.Zero), new SemaphoreSlim(1, 1), () => _clock,
+            idLookup: (name, _, _, _) => { _searches++; return Task.FromResult(_match(name)); });
+        Assert.Null(await apple.FetchAsync(Weeknd().Id, "The Weeknd", long.MaxValue, CancellationToken.None));
+        await Service(apple).FetchAndCacheAsync(new[] { Weeknd() });
+        Assert.Null(await Service(apple).FetchAppleHeaderAsync(Weeknd(), CancellationToken.None));
+        Assert.Equal((1, 0), (_videoLookups, _searches));
     }
 
     [Fact]
