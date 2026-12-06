@@ -156,7 +156,7 @@ public partial class WrapDialog : Window
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        // An open year list takes its own Esc first; otherwise Esc closes, animated.
+        // An open period list takes its own Esc first; otherwise Esc closes, animated.
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
@@ -169,8 +169,8 @@ public partial class WrapDialog : Window
     private void OnBackdropPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        // With the year list open, the click outside closes the list, not the dialog.
-        if (YearBox.IsDropDownOpen) return;
+        // With a period list open, the click outside closes the list, not the dialog.
+        if (KindBox.IsDropDownOpen || PeriodBox.IsDropDownOpen) return;
         if (new Rect(WrapCard.Bounds.Size).Contains(e.GetPosition(WrapCard))) return;
         e.Handled = true;
         Close();

@@ -29,6 +29,30 @@ public sealed class ArchivedWrap
     /// snapshot covers the whole year. False means the recap is partial.
     /// </summary>
     public bool IsComplete { get; set; } = true;
+
+    /// <summary>
+    /// The year's months, quarters and halves that had plays (12-05, "every month recorded"),
+    /// frozen with the year so a past month stays open once the capped log trims its plays.
+    /// Null on snapshots written before this field existed: the next archive pass fills it from
+    /// whatever the log still holds of that year.
+    /// </summary>
+    public List<ArchivedPeriod>? Periods { get; set; }
+}
+
+/// <summary>A month, quarter or half of an archived year (<see cref="ArchivedWrap.Periods"/>).</summary>
+public sealed class ArchivedPeriod
+{
+    /// <summary>Members a newer Noctis saved that this build does not know (GitHub #230).</summary>
+    [System.Text.Json.Serialization.JsonExtensionData]
+    public Dictionary<string, System.Text.Json.JsonElement>? ExtensionData { get; set; }
+
+    [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<WrapPeriodKind>))]
+    public WrapPeriodKind Kind { get; set; }
+    /// <summary>First local day of the period.</summary>
+    public DateTime Start { get; set; }
+    public WrapStats Stats { get; set; } = new();
+    /// <summary>False when the log this was built from started inside the period.</summary>
+    public bool IsComplete { get; set; } = true;
 }
 
 public interface IWrapArchiveService
@@ -45,8 +69,24 @@ public interface IWrapArchiveService
     /// </summary>
     bool IsYearComplete(int year);
 
+    /// <summary>The saved recap of a finished period: a year, or a month, quarter or half of a
+    /// saved year. Null when none was saved (weeks and all time never are). The default knows
+    /// years only (test doubles).</summary>
+    WrapStats? GetPeriod(WrapPeriod period) =>
+        period.Kind == WrapPeriodKind.Year ? GetYear(period.Start.Year) : null;
+
+    /// <summary>False when the saved recap of <paramref name="period"/> was built from a log that
+    /// started inside it. True for periods not saved.</summary>
+    bool IsPeriodComplete(WrapPeriod period) =>
+        period.Kind != WrapPeriodKind.Year || IsYearComplete(period.Start.Year);
+
+    /// <summary>First days of the saved periods of <paramref name="kind"/>, newest first.</summary>
+    IReadOnlyList<DateTime> ArchivedStarts(WrapPeriodKind kind) => kind == WrapPeriodKind.Year
+        ? ArchivedYears.Select(y => new DateTime(y, 1, 1)).ToArray()
+        : Array.Empty<DateTime>();
+
     /// <summary>Freeze any completed past year that has play data but isn't archived yet,
-    /// before the capped play log trims those events away.</summary>
+    /// with its months, quarters and halves, before the capped play log trims those events away.</summary>
     void EnsureArchived(IReadOnlyList<PlayHistoryEvent> events,
                         IReadOnlyDictionary<Guid, Track> tracksById, int currentYear);
 
@@ -58,7 +98,8 @@ public interface IWrapArchiveService
 /// <summary>
 /// JSON-file-backed archive of yearly Wrap recaps under the Noctis data directory.
 /// The live play log is capped (PlayHistoryService.MaxEvents), so finished years are
-/// snapshotted here to survive long-term.
+/// snapshotted here to survive long-term, with their months, quarters and halves (weeks are
+/// not: their first day follows the UI language).
 /// </summary>
 public sealed class WrapArchiveService : IWrapArchiveService
 {
@@ -101,6 +142,46 @@ public sealed class WrapArchiveService : IWrapArchiveService
         }
     }
 
+    public WrapStats? GetPeriod(WrapPeriod period)
+    {
+        if (period.Kind == WrapPeriodKind.Year) return GetYear(period.Start.Year);
+        lock (_lock)
+        {
+            EnsureLoaded();
+            return FindPeriod(period)?.Stats;
+        }
+    }
+
+    public bool IsPeriodComplete(WrapPeriod period)
+    {
+        if (period.Kind == WrapPeriodKind.Year) return IsYearComplete(period.Start.Year);
+        lock (_lock)
+        {
+            EnsureLoaded();
+            return FindPeriod(period)?.IsComplete ?? true;
+        }
+    }
+
+    public IReadOnlyList<DateTime> ArchivedStarts(WrapPeriodKind kind)
+    {
+        lock (_lock)
+        {
+            EnsureLoaded();
+            if (kind == WrapPeriodKind.Year)
+                return _entries!.Select(e => new DateTime(e.Year, 1, 1)).OrderByDescending(d => d).ToArray();
+            return _entries!.SelectMany(e => e.Periods ?? Enumerable.Empty<ArchivedPeriod>())
+                .Where(p => p.Kind == kind)
+                .Select(p => p.Start)
+                .Distinct()
+                .OrderByDescending(d => d)
+                .ToArray();
+        }
+    }
+
+    private ArchivedPeriod? FindPeriod(WrapPeriod period) =>
+        _entries!.FirstOrDefault(e => e.Year == period.Start.Year)?.Periods?
+            .FirstOrDefault(p => p.Kind == period.Kind && p.Start == period.Start);
+
     public void EnsureArchived(IReadOnlyList<PlayHistoryEvent> events,
                                IReadOnlyDictionary<Guid, Track> tracksById, int currentYear)
     {
@@ -138,7 +219,17 @@ public sealed class WrapArchiveService : IWrapArchiveService
                     var improves = !existing.IsComplete
                                    && existing.SourceLogStartUtc is { } prev
                                    && logStartUtc < prev;
-                    if (!improves) continue;
+                    if (!improves)
+                    {
+                        // A year saved before months were: its months, quarters and halves
+                        // once, from what the log still holds of it.
+                        if (existing.Periods == null)
+                        {
+                            existing.Periods = BuildPeriods(events, tracksById, year, logStartUtc);
+                            changed = true;
+                        }
+                        continue;
+                    }
                 }
 
                 var stats = WrapStatsBuilder.Build(events, tracksById, year);
@@ -149,7 +240,8 @@ public sealed class WrapArchiveService : IWrapArchiveService
                     Year = year,
                     Stats = stats,
                     SourceLogStartUtc = logStartUtc,
-                    IsComplete = isComplete
+                    IsComplete = isComplete,
+                    Periods = BuildPeriods(events, tracksById, year, logStartUtc),
                 };
 
                 if (existing != null) _entries!.Remove(existing);
@@ -159,6 +251,30 @@ public sealed class WrapArchiveService : IWrapArchiveService
 
             if (changed) Save();
         }
+    }
+
+    /// <summary>The finished year's months, quarters and halves that have plays in the log.</summary>
+    private static List<ArchivedPeriod> BuildPeriods(IReadOnlyList<PlayHistoryEvent> events,
+        IReadOnlyDictionary<Guid, Track> tracksById, int year, DateTime logStartUtc)
+    {
+        var periods = new List<ArchivedPeriod>();
+        var yearEnd = new DateTime(year + 1, 1, 1);
+        foreach (var kind in WrapPeriod.ArchivedKinds)
+        {
+            for (var p = new WrapPeriod(kind, new DateTime(year, 1, 1)); p.Start < yearEnd; p = p.Next)
+            {
+                var stats = WrapStatsBuilder.Build(events, tracksById, p, nowLocal: yearEnd);
+                if (stats.TotalPlays == 0) continue;
+                periods.Add(new ArchivedPeriod
+                {
+                    Kind = kind,
+                    Start = p.Start,
+                    Stats = stats,
+                    IsComplete = logStartUtc <= DateTime.SpecifyKind(p.Start, DateTimeKind.Local).ToUniversalTime(),
+                });
+            }
+        }
+        return periods;
     }
 
     public void Clear()

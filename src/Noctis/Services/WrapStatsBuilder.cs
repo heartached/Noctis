@@ -42,7 +42,7 @@ public sealed class WrapEntry
     public string Initial => string.IsNullOrWhiteSpace(Name) ? "?" : char.ToUpperInvariant(Name.Trim()[0]).ToString();
 }
 
-/// <summary>One bar of the Wrap timeline (a month of a year, a day of a month).</summary>
+/// <summary>One bar of the Wrap timeline (a month of a year, a day of a month, a week of a quarter…).</summary>
 public sealed class WrapBucket
 {
     /// <summary>First day the bucket covers (local date).</summary>
@@ -51,7 +51,7 @@ public sealed class WrapBucket
     public long Minutes { get; init; }
 }
 
-/// <summary>Computed listening recap for a year or a single month.</summary>
+/// <summary>Computed listening recap for a period (a week, month, quarter, half, year or all time).</summary>
 public sealed class WrapStats
 {
     public string PeriodLabel { get; init; } = string.Empty;
@@ -138,30 +138,60 @@ public static class WrapStatsBuilder
         plays == 1 ? Loc.T("Wrap.OnePlay") : Loc.T("Wrap.PlaysCount", plays.ToString("N0", Loc.Instance.Culture));
 
     /// <summary>
-    /// Computes the recap for a period. <paramref name="month"/> null = whole year.
-    /// Event timestamps are interpreted in local time, matching the Statistics page.
-    /// <paramref name="nowLocal"/> (default: now) bounds an in-progress period for the
-    /// daily average and the comparison with the previous one.
+    /// Computes the recap for a year, or a month of it. <paramref name="month"/> null = whole year.
+    /// See <see cref="Build(IReadOnlyList{PlayHistoryEvent}, IReadOnlyDictionary{Guid, Track}, WrapPeriod, DateTime?)"/>.
     /// </summary>
     public static WrapStats Build(
         IReadOnlyList<PlayHistoryEvent> events,
         IReadOnlyDictionary<Guid, Track> tracksById,
         int year,
         int? month = null,
+        DateTime? nowLocal = null) =>
+        Build(events, tracksById, month == null
+            ? new WrapPeriod(WrapPeriodKind.Year, new DateTime(year, 1, 1))
+            : new WrapPeriod(WrapPeriodKind.Month, new DateTime(year, month.Value, 1)), nowLocal);
+
+    /// <summary>
+    /// Computes the recap for a period of any kind. Event timestamps are interpreted in local
+    /// time, matching the Statistics page. <paramref name="nowLocal"/> (default: now) bounds an
+    /// in-progress period for the daily average and the comparison with the previous period of
+    /// the same kind (the same stretch of it while this one runs). All time runs from the first
+    /// logged play to today and has no previous period.
+    /// </summary>
+    public static WrapStats Build(
+        IReadOnlyList<PlayHistoryEvent> events,
+        IReadOnlyDictionary<Guid, Track> tracksById,
+        WrapPeriod period,
         DateTime? nowLocal = null)
     {
-        var periodStart = new DateTime(year, month ?? 1, 1);
-        var periodEnd = month == null ? periodStart.AddYears(1) : periodStart.AddMonths(1);
-        var periodLabel = month == null
-            ? year.ToString()
-            : periodStart.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
-
+        var log = Chronological(events);
         var now = nowLocal ?? DateTime.Now;
+        DateTime periodStart, periodEnd;
+        if (period.IsAllTime)
+        {
+            periodStart = log.Count > 0 ? log[0].PlayedAtUtc.ToLocalTime().Date : now.Date;
+            periodEnd = now.Date.AddDays(1);
+        }
+        else
+        {
+            periodStart = period.Start;
+            periodEnd = period.End;
+        }
+        // Stored with archived snapshots: invariant, as it always was ("2026", "June 2026").
+        var periodLabel = period.Kind switch
+        {
+            WrapPeriodKind.Year => periodStart.Year.ToString(CultureInfo.InvariantCulture),
+            WrapPeriodKind.Month => periodStart.ToString("MMMM yyyy", CultureInfo.InvariantCulture),
+            _ => period.ToString(),
+        };
+        var isMonth = period.Kind == WrapPeriodKind.Month;
+
         // In-progress periods run to the end of today; finished ones to their end.
         var effectiveEnd = now < periodEnd ? now.Date.AddDays(1) : periodEnd;
         if (effectiveEnd < periodStart) effectiveEnd = periodStart;
 
-        var prevStart = month == null ? periodStart.AddYears(-1) : periodStart.AddMonths(-1);
+        // All time has nothing before it to compare with: an empty previous stretch.
+        var prevStart = period.IsAllTime ? periodStart : period.Previous.Start;
         var prevEnd = effectiveEnd >= periodEnd ? periodStart : prevStart + (effectiveEnd - periodStart);
         if (prevEnd > periodStart) prevEnd = periodStart;
 
@@ -183,7 +213,6 @@ public static class WrapStatsBuilder
         int prevPlays = 0, shortPlays = 0;
         double prevMinutes = 0;
 
-        var log = Chronological(events);
         for (var i = 0; i < log.Count; i++)
         {
             var e = log[i];
@@ -219,7 +248,7 @@ public static class WrapStatsBuilder
         }
 
         if (inPeriod.Count == 0)
-            return new WrapStats { PeriodLabel = periodLabel, IsMonth = month != null, ShortPlays = shortPlays };
+            return new WrapStats { PeriodLabel = periodLabel, IsMonth = isMonth, ShortPlays = shortPlays };
 
         double totalMinutes = 0;
         int resolvedPlays = 0, losslessPlays = 0, hiResPlays = 0;
@@ -361,9 +390,9 @@ public static class WrapStatsBuilder
             TopAlbums = topAlbums,
             TopGenres = topGenres,
             TopAlbumArtworkPath = topAlbums.Count > 0 ? topAlbums[0].ArtworkPath : null,
-            IsMonth = month != null,
+            IsMonth = isMonth,
             PlaysByHour = byHour,
-            Timeline = BuildTimeline(days, periodStart, periodEnd, month != null),
+            Timeline = BuildTimeline(days, periodStart, periodEnd, TimelineStep(period.Kind, periodStart, periodEnd)),
             ActiveDays = days.Count,
             DaysCovered = daysCovered,
             AverageMinutesPerDay = totalMinutes / daysCovered,
@@ -373,7 +402,8 @@ public static class WrapStatsBuilder
             LongestStreakDays = streak,
             LongestStreakStart = streakStart,
             NewArtists = newArtists,
-            RecordedSince = coverageStart > periodStart ? coverageStart : null,
+            // All time starts where the log does: say so.
+            RecordedSince = coverageStart > periodStart || period.IsAllTime ? coverageStart : null,
             Previous = previous,
             ShortPlays = shortPlays,
         };
@@ -411,13 +441,27 @@ public static class WrapStatsBuilder
             .Select(g => g.Key)
             .FirstOrDefault();
 
-    private static IReadOnlyList<WrapBucket> BuildTimeline(
-        Dictionary<DateTime, (int Plays, double Minutes)> days, DateTime start, DateTime end, bool perDay)
+    /// <summary>The timeline's bar: a day for a week or a month, a week (from the period's first
+    /// day) for a quarter, a month for a half or a year; all time a month, or a year once the log
+    /// spans more than two years.</summary>
+    internal static Func<DateTime, DateTime> TimelineStep(WrapPeriodKind kind, DateTime start, DateTime end) => kind switch
     {
+        WrapPeriodKind.Week or WrapPeriodKind.Month => d => d.AddDays(1),
+        WrapPeriodKind.Quarter => d => d.AddDays(7),
+        WrapPeriodKind.AllTime when start.AddYears(2) < end => d => d.AddYears(1),
+        _ => d => d.AddMonths(1),
+    };
+
+    private static IReadOnlyList<WrapBucket> BuildTimeline(
+        Dictionary<DateTime, (int Plays, double Minutes)> days, DateTime start, DateTime end, Func<DateTime, DateTime> step)
+    {
+        // A month or a year bar of all time starts on the first of its month or year.
+        if (step(start) == start.AddYears(1)) start = new DateTime(start.Year, 1, 1);
+        else if (step(start) == start.AddMonths(1)) start = new DateTime(start.Year, start.Month, 1);
         var buckets = new List<WrapBucket>();
-        for (var b = start; b < end; b = perDay ? b.AddDays(1) : b.AddMonths(1))
+        for (var b = start; b < end; b = step(b))
         {
-            var bucketEnd = perDay ? b.AddDays(1) : b.AddMonths(1);
+            var bucketEnd = step(b);
             int plays = 0;
             double minutes = 0;
             foreach (var (day, value) in days)

@@ -2395,6 +2395,19 @@ Años: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Wrap.BrowseSavedWrapYearsTip" xml:space="preserve"><value>Explora tus años de Wrap guardados</value><comment>ToolTip.Tip in WrapDialog.axaml</comment></data>
   <data name="Wrap.FullYear" xml:space="preserve"><value>Año completo</value><comment>Content in WrapDialog.axaml</comment></data>
   <data name="Wrap.Month" xml:space="preserve"><value>Este mes</value><comment>Content in WrapDialog.axaml</comment></data>
+  <data name="Wrap.PeriodKindTip" xml:space="preserve"><value>Duración del resumen</value></data>
+  <data name="Wrap.PeriodTip" xml:space="preserve"><value>Qué periodo quieres recordar</value></data>
+  <data name="Wrap.PreviousPeriod" xml:space="preserve"><value>Periodo anterior</value></data>
+  <data name="Wrap.NextPeriod" xml:space="preserve"><value>Periodo siguiente</value></data>
+  <data name="Wrap.KindWeek" xml:space="preserve"><value>Semana</value></data>
+  <data name="Wrap.KindMonth" xml:space="preserve"><value>Mes</value></data>
+  <data name="Wrap.KindQuarter" xml:space="preserve"><value>Trimestre</value></data>
+  <data name="Wrap.KindHalfYear" xml:space="preserve"><value>Semestre</value></data>
+  <data name="Wrap.KindYear" xml:space="preserve"><value>Año</value></data>
+  <data name="Wrap.KindAllTime" xml:space="preserve"><value>Siempre</value></data>
+  <data name="Wrap.QuarterLabel" xml:space="preserve"><value>T{0} {1}</value></data>
+  <data name="Wrap.FirstHalfLabel" xml:space="preserve"><value>Primer semestre de {0}</value></data>
+  <data name="Wrap.SecondHalfLabel" xml:space="preserve"><value>Segundo semestre de {0}</value></data>
   <data name="Wrap.NoPlaysRecordedPeriod" xml:space="preserve"><value>Aún no hay reproducciones registradas en este periodo. Escucha algo de música (o usa Datos de prueba para previsualizar).</value><comment>Text in WrapDialog.axaml</comment></data>
   <data name="Wrap.MinutesListened" xml:space="preserve"><value>Minutos escuchados</value><comment>Text in WrapDialog.axaml</comment></data>
   <data name="Wrap.TracksPlayed" xml:space="preserve"><value>Pistas reproducidas</value><comment>Text in WrapDialog.axaml</comment></data>
@@ -2418,6 +2431,7 @@ Años: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Wrap.ShortPlaysLeftOut" xml:space="preserve"><value>No cuentan {0} reproducciones cortadas antes de 30 segundos</value><comment>Wrap header: logged plays the next play followed within 30 s are left out; {0} = count</comment></data>
   <data name="Wrap.OneShortPlayLeftOut" xml:space="preserve"><value>No cuenta 1 reproducción cortada antes de 30 segundos</value><comment>Wrap header, singular of Wrap.ShortPlaysLeftOut</comment></data>
   <data name="Wrap.PartialYear" xml:space="preserve"><value>Año parcial: el historial de reproducción ya no llegaba hasta enero cuando se guardó este año</value><comment>Wrap header for an archived year saved from a trimmed play log</comment></data>
+  <data name="Wrap.PartialPeriod" xml:space="preserve"><value>Parcial: el historial de reproducción ya no llegaba al inicio de este periodo cuando se guardó</value></data>
   <data name="Wrap.MinutesShort" xml:space="preserve"><value>{0} min</value><comment>Wrap minutes value; {0} = minutes</comment></data>
   <data name="Wrap.ActiveDaysOf" xml:space="preserve"><value>{0} de {1}</value><comment>Wrap active days tile; {0} = days with plays, {1} = days in the period so far</comment></data>
   <data name="Wrap.OneDay" xml:space="preserve"><value>1 día</value><comment>Wrap longest streak, singular</comment></data>
@@ -2425,6 +2439,8 @@ Años: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Wrap.PeakHour" xml:space="preserve"><value>Más reproducciones hacia las {0}</value><comment>Under the Wrap listening clock; {0} = hour of day</comment></data>
   <data name="Wrap.PlaysPerDay" xml:space="preserve"><value>REPRODUCCIONES POR DÍA</value><comment>Wrap timeline heading for a month</comment></data>
   <data name="Wrap.PlaysPerMonth" xml:space="preserve"><value>REPRODUCCIONES POR MES</value><comment>Wrap timeline heading for a year</comment></data>
+  <data name="Wrap.PlaysPerWeek" xml:space="preserve"><value>REPRODUCCIONES POR SEMANA</value></data>
+  <data name="Wrap.PlaysPerYear" xml:space="preserve"><value>REPRODUCCIONES POR AÑO</value></data>
   <data name="Wrap.SameAs" xml:space="preserve"><value>Igual que {0}</value><comment>Wrap change chip when nothing changed; {0} = previous period</comment></data>
   <data name="Wrap.DeltaVs" xml:space="preserve"><value>{0} frente a {1}</value><comment>Wrap change chip; {0} = change such as +12%, {1} = previous period</comment></data>
   <data name="Wrap.Close" xml:space="preserve"><value>Cerrar</value><comment>Close button tooltip in WrapDialog.axaml</comment></data>
