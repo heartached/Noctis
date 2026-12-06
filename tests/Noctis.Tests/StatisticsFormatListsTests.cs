@@ -334,4 +334,43 @@ public class StatisticsFormatListsTests
         window.Close();
         vm.Dispose();
     }
+
+    /// <summary>Back from a list shows Statistics where it was: the page's view is a kept
+    /// section (PageDeck), so its scroll position stays.</summary>
+    [AvaloniaFact]
+    public void BackToStatistics_KeepsTheScrollPosition()
+    {
+        EnsureAppStyles();
+        var library = new FakeLibraryService();
+        library.TrackList.AddRange(MixedLibrary());
+        var stats = new StatisticsViewModel(library, new StatisticsNumbersTests.History(Array.Empty<PlayHistoryEvent>()));
+        var deck = new Noctis.Controls.PageDeck();
+        deck.DataTemplates.Add(new Noctis.Controls.CachedViewLocator(new Dictionary<Type, Func<Control>>
+        {
+            [typeof(StatisticsViewModel)] = () => new StatisticsView(),
+        }));
+        deck.DataTemplates.Add(new Avalonia.Controls.Templates.FuncDataTemplate<FormatSongsViewModel>((_, _) => new LibrarySongsView()));
+        var window = new Window { Width = 1400, Height = 420, Content = deck };
+        window.Show();
+        deck.Page = stats;
+        StatisticsNumbersTests.Refresh(stats);
+        Pump();
+        var statsView = Assert.IsType<StatisticsView>(deck.ShownView);
+        var scroller = statsView.GetVisualDescendants().OfType<ScrollViewer>().First(v => v.IsEffectivelyVisible);
+        Assert.True(scroller.Extent.Height > scroller.Viewport.Height + 150, $"extent {scroller.Extent.Height}, viewport {scroller.Viewport.Height}");
+        scroller.Offset = new Vector(0, 150);
+        Pump();
+
+        var list = ListVm(library, FormatSongsScope.ForFormat("MP3"));
+        deck.Page = list;
+        Pump();
+        Assert.IsType<LibrarySongsView>(deck.ShownView);
+        deck.Page = stats;
+        Pump();
+
+        Assert.Same(statsView, deck.ShownView);
+        Assert.Equal(150, scroller.Offset.Y);
+        window.Close();
+        list.Dispose();
+    }
 }
