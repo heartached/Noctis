@@ -627,6 +627,44 @@ public class ArtistImageServiceTests
         Assert.False(DeezerArtistPhotos.IsPlaceholderUrl(DeadHashPhoto));
     }
 
+    /// <summary>
+    /// The start-up purge of old Last.fm placeholders deleted every portrait of 5 KB or less, a
+    /// picked one too (its comment said "a user-picked portrait is never touched"; only the
+    /// silhouette rule checked): a small picked picture (Choose from File, Use Album Cover) was
+    /// gone after a restart and the sweep downloaded the photo the user had replaced back in.
+    /// </summary>
+    [Fact]
+    public async Task PlaceholderPurge_KeepsASmallPickedPicture()
+    {
+        using var persistence = new TestPersistenceService();
+        var requests = 0;
+        var handler = new StubHttpMessageHandler(request =>
+        {
+            Interlocked.Increment(ref requests);
+            return request.RequestUri!.ToString().StartsWith("https://api.deezer.com/search/artist", StringComparison.Ordinal)
+                ? JsonResponse("""{ "data": [ { "name": "Nova", "picture_xl": "https://images.example/nova.jpg" } ] }""")
+                : ImageResponse(1);
+        });
+        var service = new ArtistImageService(new HttpClient(handler), persistence);
+        await service.PlaceholderPurge;
+        var artist = new Artist { Id = Guid.NewGuid(), Name = "Nova" };
+        var small = new byte[2000];
+        Array.Fill(small, (byte)3);
+        var path = (await service.SetCustomImageAsync(artist, small))!;
+
+        // An old auto-fetched placeholder of that size still goes.
+        var placeholder = Path.Combine(Path.GetDirectoryName(path)!, Guid.NewGuid() + ".jpg");
+        File.WriteAllBytes(placeholder, small);
+
+        var restarted = new ArtistImageService(new HttpClient(handler), persistence);
+        await restarted.PlaceholderPurge;
+        Assert.True(File.Exists(path));
+        Assert.False(File.Exists(placeholder));
+        await restarted.FetchAndCacheAsync(new[] { new Artist { Id = artist.Id, Name = "Nova" } });
+        Assert.Equal(small, File.ReadAllBytes(path));
+        Assert.Equal(0, requests);
+    }
+
     private static byte[] ImageBytes(byte fill)
     {
         var bytes = new byte[6 * 1024];

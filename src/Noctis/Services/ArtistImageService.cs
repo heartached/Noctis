@@ -53,9 +53,12 @@ public class ArtistImageService
             foreach (var file in Directory.EnumerateFiles(_artistArtworkDir, "*.jpg"))
             {
                 var info = new FileInfo(file);
+                // A picked portrait (Choose from File, Use Album Cover) may be small too.
+                if (File.Exists(Path.ChangeExtension(file, ".custom")))
+                    continue;
                 if (info.Length > 0 && info.Length <= 5120)
                     info.Delete();
-                else if (!File.Exists(Path.ChangeExtension(file, ".custom")) && DeezerArtistPhotos.IsNoPhotoFile(file))
+                else if (DeezerArtistPhotos.IsNoPhotoFile(file))
                 {
                     info.Delete();
                     TryDelete(Path.ChangeExtension(file, ".src"));
