@@ -66,6 +66,12 @@
         <Style Selector="Button.album-tile ctrl|CachedImage, Button.artist-tile ctrl|CachedImage">
             <Setter Property="FastDownscale" Value="True" />
         </Style>
+
+        <!-- A Persian or Arabic text reads from the right inside the left-to-right layout and keeps
+             to its edge (AutoTextDirection): "…" and "." close the sentence on the left. -->
+        <Style Selector="TextBlock">
+            <Setter Property="ctrl:AutoTextDirection.IsEnabled" Value="True" />
+        </Style>
     </Application.Styles>
 
     <!-- Map ViewModels to Views for ContentControl binding -->
