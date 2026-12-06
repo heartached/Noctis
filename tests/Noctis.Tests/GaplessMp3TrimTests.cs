@@ -93,4 +93,18 @@ public class GaplessMp3TrimTests
     {
         Assert.Equal(expected, VlcAudioPlayer.UseNativeMp3Demux(avformatForced, tagged, startMs));
     }
+
+    // VLC 3.0.24's MP3 demuxer (modules/demux/mpeg/es.c MpgaProbe) looks for the first frame
+    // in the 8096 bytes after the tags it skips and refuses the file past that; avformat plays
+    // it (harness 12-05: 16 KB of zeros after the ID3 tag, "VLC encountered a playback error").
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(4096, true)]
+    [InlineData(VlcAudioPlayer.NativeMp3DemuxSyncWindow, true)]
+    [InlineData(VlcAudioPlayer.NativeMp3DemuxSyncWindow + 1, false)]
+    [InlineData(16384, false)]
+    public void NativeMp3Demux_OnlyWhenItsProbeReachesTheFirstFrame(int frameOffset, bool expected)
+    {
+        Assert.Equal(expected, VlcAudioPlayer.UseNativeMp3Demux(avformatForced: true, hasGaplessInfo: true, startMs: 0, frameOffset));
+    }
 }

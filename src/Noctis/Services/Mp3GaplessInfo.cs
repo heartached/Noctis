@@ -25,6 +25,10 @@ internal readonly record struct Mp3GaplessInfo(int SampleRate, int EncoderDelay,
     private const int SyncSearchBytes = 64 * 1024;
     private const int FirstFrameBytes = 512;
 
+    /// <summary>Bytes between the end of the leading ID3v2 tag (the file start without one) and
+    /// the frame carrying the LAME tag: padding or junk a tag editor left there.</summary>
+    public int FrameOffset { get; init; }
+
     /// <summary>Samples of padding a decoder emits after the audio: the tag's padding minus
     /// the decoder delay it includes (never below zero).</summary>
     public int DecodedTailPadding => Math.Max(0, EncoderPadding - DecoderDelay);
@@ -108,7 +112,7 @@ internal readonly record struct Mp3GaplessInfo(int SampleRate, int EncoderDelay,
             var delay = (d[0] << 4) | (d[1] >> 4);
             var padding = ((d[1] & 0x0F) << 8) | d[2];
             // LAME writes "Xing" for VBR/ABR files and "Info" for CBR ones.
-            info = new Mp3GaplessInfo(sampleRate, delay, padding, Vbr: tag.SequenceEqual("Xing"u8));
+            info = new Mp3GaplessInfo(sampleRate, delay, padding, Vbr: tag.SequenceEqual("Xing"u8)) { FrameOffset = i };
             return true;
         }
         return false;

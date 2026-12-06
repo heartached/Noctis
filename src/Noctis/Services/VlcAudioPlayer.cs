@@ -5689,7 +5689,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             !string.Equals(Path.GetExtension(path), ".mp3", StringComparison.OrdinalIgnoreCase) ||
             !Mp3GaplessInfo.TryRead(path, out var info))
             return NoMp3Trim;
-        if (UseNativeMp3Demux(_avformatDemux, hasGaplessInfo: true, startMs))
+        if (UseNativeMp3Demux(_avformatDemux, hasGaplessInfo: true, startMs, info.FrameOffset))
         {
             media.AddOption(":demux=es");
             // An in-place seek would lose the end trim (and land seconds off on VBR):
@@ -5700,7 +5700,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             return NoMp3Trim;
         }
         DebugLogger.Info(DebugLogger.Category.Playback, "Mp3.GaplessOpen",
-            $"path={LogName(path)}, demux=avformat, startMs={startMs}, tailTrimFrames={info.TailTrimFrames(info.SampleRate)}@{info.SampleRate}");
+            $"path={LogName(path)}, demux=avformat, startMs={startMs}, frameOffset={info.FrameOffset}, tailTrimFrames={info.TailTrimFrames(info.SampleRate)}@{info.SampleRate}");
         return _gaplessSink != null ? info.TailTrimFrames : NoMp3Trim;
     }
 
@@ -7898,10 +7898,20 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// only with avformat forced (otherwise it is already the native one), only for a file
     /// with a LAME tag (the native demuxer is what trims it; files without one keep the
     /// avformat seek fix), and only from the start (its VBR seeks are bitrate estimates).
+    /// Only when its probe reaches the first frame, too: it looks for it in the
+    /// <see cref="NativeMp3DemuxSyncWindow"/> bytes after the tags and refuses the file past
+    /// that (VLC 3.0.24 es.c MpgaProbe), where avformat plays it. Padding or junk a tag editor
+    /// left after the ID3 tag (harness 12-05: 16 KB of zeros) made every such file fail with
+    /// "VLC encountered a playback error" and get skipped, and its gapless prepare fail.
     /// Pure; internal for tests.
     /// </summary>
-    internal static bool UseNativeMp3Demux(bool avformatForced, bool hasGaplessInfo, long startMs)
-        => avformatForced && hasGaplessInfo && startMs <= 0;
+    internal static bool UseNativeMp3Demux(bool avformatForced, bool hasGaplessInfo, long startMs, int frameOffset = 0)
+        => avformatForced && hasGaplessInfo && startMs <= 0 && frameOffset <= NativeMp3DemuxSyncWindow;
+
+    /// <summary>How far after the tags LibVLC's MP3 demuxer finds a first frame: it scans
+    /// 8096 bytes for a 4-byte header (es.c MpgaProbe); a little under, for margin. VLC skips
+    /// at least the ID3v2 tag Mp3GaplessInfo skips, so its offset is never larger than ours.</summary>
+    internal const int NativeMp3DemuxSyncWindow = 8000;
 
     /// <summary>
     /// Whether a deferred cleanup's player was re-staged by PrepareNext after the cleanup
