@@ -680,7 +680,7 @@ public partial class StatisticsViewModel : ViewModelBase
             ? $"{(rateSum / (double)rateCount / 1000.0).ToString("0.#", CultureInfo.CurrentCulture)} kHz"
             : "N/A";
         r.AvgBitDepthText = depthCount > 0
-            ? $"{(depthSum / (double)depthCount).ToString("0", CultureInfo.CurrentCulture)} bit"
+            ? $"{(depthSum / (double)depthCount).ToString("0", CultureInfo.CurrentCulture)}-bit"
             : "N/A";
 
         var max = formats.Count > 0 ? formats.Values.Max() : 0;

@@ -952,6 +952,48 @@ public class MetadataSearchPanelTests
         Assert.Equal("monaco", search.Queries[^1].Title);
     }
 
+    /// <summary>Lead 12-05, seen live ("Perm": USAT21602955 → USAT21602947 started ticked): a
+    /// file's own ISRC names its recording, so a result with another ISRC (another edition) fills
+    /// an empty box but never replaces one without a tick. The other recording facts still do.</summary>
+    [AvaloniaFact]
+    public async Task Isrc_FillsAnEmptyBox_ButWaitsForATickToReplaceTheFilesOwn()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var tags = new MetadataService();
+            async Task<MetadataViewModel> Open(FakeSearch s)
+            {
+                var track = tags.ReadTrackMetadata(ReplayGainWriteTests.CreateFlac(dir))!;
+                var lib = new FakeLibraryService();
+                lib.TrackList.Add(track);
+                var vm = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(), metadataSearch: s);
+                await vm.InitializeAsync();
+                return vm;
+            }
+            var result = One(Cand("Apple Music", 0.95) with { Isrc = "USAT21602947", Title = "Another Title" });
+
+            var empty = await Open(new FakeSearch { Result = result });
+            empty.SearchPanel.Open();
+            Assert.True(empty.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.Isrc).IsChecked); // fills the gap
+
+            var own = await Open(new FakeSearch { Result = result });
+            own.Isrc = "USAT21602955";
+            own.SearchPanel.Open();
+            var row = own.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.Isrc);
+            Assert.Equal("USAT21602955", row.Current);
+            Assert.Equal("USAT21602947", row.New);
+            Assert.False(row.IsChecked);
+            Assert.True(row.CanToggle); // still there to tick
+            Assert.True(own.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.Title).IsChecked);
+            // The master tick still reaches it.
+            own.SearchPanel.SelectAllCommand.Execute(null);
+            Assert.True(row.IsChecked);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
     /// <summary>Owner 12-05: the catalog number joins the field list. It fills an empty box
     /// (ticked), waits for a tick to replace one (it names one edition, like the barcode), and
     /// the album editor shows it as saved per track.</summary>

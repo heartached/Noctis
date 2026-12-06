@@ -780,6 +780,10 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         if (OnlyFillEmpty) return row.CurrentIsEmpty;
         // Filling a gap is always welcome.
         if (row.CurrentIsEmpty) return true;
+        // A file that already carries an ISRC names its own recording: a result with another one
+        // is another recording or edition (clean / explicit, a remaster), so replacing it waits
+        // for a tick (seen live 12-05: "Perm" USAT21602955 → USAT21602947 started ticked).
+        if (row.Field == MetadataSearchField.Isrc) return false;
         // An album's artist is per track: a release artist laid over "Mixed" would wipe every
         // featured artist on the album, so that one waits for an explicit tick.
         if (AlbumScope && row.Field == MetadataSearchField.Artist && _owner.IsSearchFieldMixed(row.Field))
