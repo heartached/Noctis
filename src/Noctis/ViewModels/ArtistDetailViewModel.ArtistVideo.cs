@@ -178,12 +178,107 @@ public partial class ArtistDetailViewModel
         _artistVideoSettingsHandler = null;
     }
 
-    /// <summary>The page is on screen: show the artist's video when the settings ask for it.</summary>
-    internal void StartArtistVideo()
+    // ── Video or picture (Discord 12-03: "a button to switch between the video and the normal
+    // artist picture"): a two-segment pill on the hero, remembered per artist ──
+
+    private bool _showsArtistPicture;
+
+    /// <summary>The user picked Picture for this artist: the hero shows the portrait, and the video
+    /// is neither fetched nor played (its player and decoder are let go, as on leaving the page).
+    /// The pill's Picture segment; setting it switches.</summary>
+    public bool ShowsArtistPicture
     {
+        get => _showsArtistPicture;
+        set { if (value) ShowArtistPicture(); else ShowArtistVideo(); }
+    }
+
+    /// <summary>The pill's Video segment; setting it switches.</summary>
+    public bool ShowsArtistVideo
+    {
+        get => !_showsArtistPicture;
+        set { if (value) ShowArtistVideo(); else ShowArtistPicture(); }
+    }
+
+    private void SetShowsArtistPicture(bool value)
+    {
+        if (_showsArtistPicture == value) return;
+        _showsArtistPicture = value;
+        OnPropertyChanged(nameof(ShowsArtistPicture));
+        OnPropertyChanged(nameof(ShowsArtistVideo));
+    }
+
+    /// <summary>The Video / Picture pill shows: the artist has a video (playing now, or cached
+    /// while Picture is picked), and both switches are on.</summary>
+    [ObservableProperty]
+    private bool _canSwitchArtistVideo;
+
+    /// <summary>The pill's Picture: the video stops now and stays off for this artist.</summary>
+    internal void ShowArtistPicture()
+    {
+        if (_showsArtistPicture) return;
+        ArtistVideoFetcherProvider()?.SetShowsPicture(Artist.Id, true);
+        var canSwitch = CanSwitchArtistVideo;
+        StopArtistVideo();
+        SetShowsArtistPicture(true);
+        CanSwitchArtistVideo = canSwitch;
+    }
+
+    /// <summary>The pill's Video: the cached video plays again (or is fetched, if it was evicted).</summary>
+    internal void ShowArtistVideo()
+    {
+        if (!_showsArtistPicture) return;
+        ArtistVideoFetcherProvider()?.SetShowsPicture(Artist.Id, false);
+        SetShowsArtistPicture(false);
+        StartArtistVideo(keepSwitch: true);
+    }
+
+    // ── The artist's logo (Apple Music's lettering of the name, Discord 12-03) ──
+
+    /// <summary>The artist's logo image, shown in place of the name while the video plays; null
+    /// shows the name.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasArtistLogo))]
+    private string? _artistLogoPath;
+
+    public bool HasArtistLogo => !string.IsNullOrEmpty(ArtistLogoPath);
+
+    /// <summary>The logo fetch started with the video, for tests.</summary>
+    internal Task ArtistLogoTask { get; private set; } = Task.CompletedTask;
+
+    private async Task FetchArtistLogoAsync(ArtistVideoAutoFetcher fetcher, Guid artistId, CancellationToken ct)
+    {
+        try
+        {
+            var path = fetcher.CachedLogoPath(artistId)
+                       ?? await Task.Run(() => fetcher.FetchLogoAsync(artistId, ct), ct);
+            if (ct.IsCancellationRequested || !HasArtistVideo) return;
+            ArtistLogoPath = path;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            DebugLog.Write(ITunesArtworkService.LogSource, $"artist logo: artist page: {ex.Message}");
+        }
+    }
+
+    /// <summary>The page is on screen: show the artist's video when the settings ask for it.</summary>
+    internal void StartArtistVideo() => StartArtistVideo(keepSwitch: false);
+
+    /// <param name="keepSwitch">Back from Picture: the pill stays while the video opens (it goes
+    /// only if the video turns out to be gone for good).</param>
+    private void StartArtistVideo(bool keepSwitch)
+    {
+        var hadSwitch = keepSwitch && CanSwitchArtistVideo;
         StopArtistVideo();
         if (!ArtistVideosAllowed(_settings) || ArtistName.Length == 0) return;
         if (ArtistVideoFetcherProvider() is not { } fetcher) return;
+        SetShowsArtistPicture(fetcher.ShowsPicture(Artist.Id));
+        if (_showsArtistPicture)
+        {
+            // Nothing is fetched or played; the pill stays so the video can be had back.
+            CanSwitchArtistVideo = !fetcher.Cache.IsBlocked(Artist.Id);
+            return;
+        }
+        CanSwitchArtistVideo = hadSwitch;
 
         var cts = new CancellationTokenSource();
         _artistVideoCts = cts;
@@ -210,6 +305,8 @@ public partial class ArtistDetailViewModel
         IsArtistVideoParked = false;
         ArtistVideoPending = false;
         IsArtistVideoLoading = false;
+        CanSwitchArtistVideo = false;
+        ArtistLogoPath = null;
         ArtistVideoPath = null;
     }
 
@@ -226,11 +323,14 @@ public partial class ArtistDetailViewModel
             if (path is null)
             {
                 ArtistVideoPending = false;
+                CanSwitchArtistVideo = false;
                 return;
             }
             ArtistVideoDecodeSide = DecodeSideFor(quality);
             ArtistVideoDecoderThreads = DecoderThreadsFor(quality, path);
             ArtistVideoPath = path;
+            CanSwitchArtistVideo = true;
+            ArtistLogoTask = FetchArtistLogoAsync(fetcher, artistId, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -243,6 +343,7 @@ public partial class ArtistDetailViewModel
             {
                 ArtistVideoPending = false;
                 IsArtistVideoLoading = false;
+                CanSwitchArtistVideo = false;
             }
         }
     }

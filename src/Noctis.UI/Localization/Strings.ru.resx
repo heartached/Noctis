@@ -4684,6 +4684,10 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>Стандартное</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Удалить видео исполнителя</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Загрузка видео…</value><comment>Text in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.HeroVideo" xml:space="preserve"><value>Видео</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
+  <data name="ArtistDetail.HeroVideoTip" xml:space="preserve"><value>Показать видео исполнителя</value><comment>Tooltip and accessible name of the Video segment on the artist page header</comment></data>
+  <data name="ArtistDetail.HeroPicture" xml:space="preserve"><value>Фото</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
+  <data name="ArtistDetail.HeroPictureTip" xml:space="preserve"><value>Показать фото исполнителя</value><comment>Tooltip and accessible name of the Picture segment on the artist page header</comment></data>
   <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>Читать далее</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
   <data name="ArtistDetail.AboutOpenTip" xml:space="preserve"><value>Показать всё об исполнителе</value><comment>Tooltip on the About card title of the artist page; it opens the About pop-up</comment></data>
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>ДАТА РОЖДЕНИЯ</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>

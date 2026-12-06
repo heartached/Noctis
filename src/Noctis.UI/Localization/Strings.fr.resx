@@ -4684,6 +4684,10 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>Standard</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Supprimer la vidéo de l'artiste</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Chargement de la vidéo…</value><comment>Text in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.HeroVideo" xml:space="preserve"><value>Vidéo</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
+  <data name="ArtistDetail.HeroVideoTip" xml:space="preserve"><value>Afficher la vidéo de l'artiste</value><comment>Tooltip and accessible name of the Video segment on the artist page header</comment></data>
+  <data name="ArtistDetail.HeroPicture" xml:space="preserve"><value>Image</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
+  <data name="ArtistDetail.HeroPictureTip" xml:space="preserve"><value>Afficher l'image de l'artiste</value><comment>Tooltip and accessible name of the Picture segment on the artist page header</comment></data>
   <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>Lire la suite</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
   <data name="ArtistDetail.AboutOpenTip" xml:space="preserve"><value>Tout voir sur cet artiste</value><comment>Tooltip on the About card title of the artist page; it opens the About pop-up</comment></data>
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>NAISSANCE</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>

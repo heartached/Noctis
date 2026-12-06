@@ -17,11 +17,13 @@ public enum ArtistVideoOutcome
 }
 
 /// <summary>One artist video lookup: the Apple artist and, when found, the stream to save.</summary>
+/// <param name="LogoUrl">The artist's logo image on the page read (<see cref="ArtistMotionPage.LogoUrl"/>), null when it has none.</param>
 public sealed record ArtistVideoLookup(
     ArtistVideoOutcome Outcome,
     long ArtistId = 0,
     ITunesArtworkService.AnimatedArtworkVariant? Variant = null,
-    string? PageUrl = null);
+    string? PageUrl = null,
+    string? LogoUrl = null);
 
 /// <summary>
 /// The motion video an Apple Music artist page carries (Apple Music's moving artist header).
@@ -31,11 +33,26 @@ public sealed record ArtistVideoLookup(
 /// <c>"wideVideoArtwork":null</c> for an artist without one (recorded 11-26: Chase Atlantic
 /// has one, Taylor Swift has null). Only the page's first <c>wideVideoArtwork</c> block is
 /// read: it is the page header's, and anything later belongs to other shelves.
+/// <para>The header item also carries <c>"artistLogo"</c>: the artist's own lettering of their
+/// name as a transparent PNG (recorded 12-05: Jhené Aiko has one, 2836x430; Billie Eilish and
+/// The Weeknd have <c>"artistLogo":null</c>). <see cref="LogoUrl"/> is it at
+/// <see cref="LogoWidth"/> px wide.</para>
 /// </summary>
-internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePosterUrl, bool IsArtistPage)
+internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePosterUrl, bool IsArtistPage, string? LogoUrl = null)
 {
     private static readonly Regex WideBlockRegex = new(
         "\"wideVideoArtwork\"\\s*:\\s*(?<v>null|\\{)", RegexOptions.Compiled);
+
+    private static readonly Regex LogoBlockRegex = new(
+        "\"artistLogo\"\\s*:\\s*(?<v>null|\\{)", RegexOptions.Compiled);
+
+    /// <summary>The logo's saved width: the hero shows it at most ~480 px wide, so this is sharp
+    /// up to Interface Size 200 % on a 125 % screen.</summary>
+    internal const int LogoWidth = 1200;
+
+    /// <summary>A logo whose own colour (the image's <c>bgColor</c>) is darker than this relative
+    /// luminance is not used: the hero darkens the side the name sits on, so it would not read.</summary>
+    internal const double MinLogoLuminance = 0.35;
 
     internal bool HasVideo => WideVideoUrl != null;
 
@@ -47,9 +64,10 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
         if (!isArtist)
             return new ArtistMotionPage(null, null, false);
 
+        var logo = ParseLogo(html);
         var block = WideBlockRegex.Match(html);
         if (!block.Success || block.Groups["v"].Value == "null")
-            return new ArtistMotionPage(null, null, true);
+            return new ArtistMotionPage(null, null, true, logo);
 
         var start = block.Groups["v"].Index;
         string? wide = null, widePoster = null, full = null, fullPoster = null;
@@ -66,12 +84,64 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
         }
         catch (Exception)
         {
-            return new ArtistMotionPage(null, null, true);
+            return new ArtistMotionPage(null, null, true, logo);
         }
 
         return wide != null
-            ? new ArtistMotionPage(wide, widePoster, true)
-            : new ArtistMotionPage(full, fullPoster, true);
+            ? new ArtistMotionPage(wide, widePoster, true, logo)
+            : new ArtistMotionPage(full, fullPoster, true, logo);
+    }
+
+    /// <summary>
+    /// The page's first <c>"artistLogo"</c> (the header's): its image template
+    /// (<c>…/{w}x{h}{c}.{f}</c> on Apple's image host) filled in as a PNG <see cref="LogoWidth"/>
+    /// wide at the logo's own aspect. Null for <c>null</c>, a missing size, another host, or a
+    /// logo too dark for the hero (<see cref="MinLogoLuminance"/>).
+    /// </summary>
+    internal static string? ParseLogo(string html)
+    {
+        var block = LogoBlockRegex.Match(html);
+        if (!block.Success || block.Groups["v"].Value == "null") return null;
+        try
+        {
+            var start = block.Groups["v"].Index;
+            var bytes = System.Text.Encoding.UTF8.GetBytes(html.Substring(start, Math.Min(html.Length - start, 16 * 1024)));
+            var reader = new Utf8JsonReader(bytes, isFinalBlock: false, state: default);
+            using var doc = JsonDocument.ParseValue(ref reader);
+            if (!doc.RootElement.TryGetProperty("dictionary", out var dict) || dict.ValueKind != JsonValueKind.Object) return null;
+            var template = dict.TryGetProperty("url", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
+            var width = dict.TryGetProperty("width", out var w) && w.TryGetInt32(out var wv) ? wv : 0;
+            var height = dict.TryGetProperty("height", out var h) && h.TryGetInt32(out var hv) ? hv : 0;
+            var color = dict.TryGetProperty("bgColor", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
+            if (string.IsNullOrWhiteSpace(template) || width <= 0 || height <= 0) return null;
+            if (!template.Contains("{w}", StringComparison.Ordinal) || !template.Contains("{h}", StringComparison.Ordinal)) return null;
+            if (Luminance(color) is { } lum && lum < MinLogoLuminance) return null;
+            var outHeight = Math.Max(1, (int)Math.Round(LogoWidth * (double)height / width));
+            var url = template
+                .Replace("{w}", LogoWidth.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+                .Replace("{h}", outHeight.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+                .Replace("{c}", "bb", StringComparison.Ordinal)
+                .Replace("{f}", "png", StringComparison.Ordinal);
+            return ITunesArtworkService.IsAppleMediaHost(url) && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? url : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Relative luminance (0..1) of an "rrggbb" colour, null when it is not one.</summary>
+    internal static double? Luminance(string? hex)
+    {
+        if (hex is not { Length: 6 } || !int.TryParse(hex, System.Globalization.NumberStyles.HexNumber,
+                System.Globalization.CultureInfo.InvariantCulture, out var rgb))
+            return null;
+        static double Lin(int v)
+        {
+            var c = v / 255.0;
+            return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * Lin((rgb >> 16) & 0xFF) + 0.7152 * Lin((rgb >> 8) & 0xFF) + 0.0722 * Lin(rgb & 0xFF);
     }
 
     private static (string? Video, string? Poster) Read(JsonElement dict, string key)
@@ -162,6 +232,7 @@ public sealed partial class ITunesArtworkService
             }
 
             var pageAnswered = false;
+            string? logo = null;
             foreach (var sf in AnimatedSearchStorefronts(false).Concat(AnimatedSearchStorefronts(true)))
             {
                 var pageUrl = ArtistPageUrl(sf, slug, artistId);
@@ -172,6 +243,7 @@ public sealed partial class ITunesArtworkService
                 // to remember, not an outage to retry on every visit.
                 pageAnswered = true;
                 var page = ArtistMotionPage.Parse(html, artistId);
+                logo ??= page.LogoUrl;
                 if (!page.HasVideo) continue;
 
                 if (gate != null) await gate.WaitTurnAsync(ct).ConfigureAwait(false);
@@ -183,12 +255,12 @@ public sealed partial class ITunesArtworkService
                     continue;
                 }
                 DebugLog.Write(LogSource, $"artist video {artistId} ({sf}): {pick.Width}x{pick.Height} {GetCodecFamily(pick.Codec)} of {variants.Count} variant(s)");
-                return new ArtistVideoLookup(ArtistVideoOutcome.Found, artistId, pick, pageUrl);
+                return new ArtistVideoLookup(ArtistVideoOutcome.Found, artistId, pick, pageUrl, logo);
             }
 
             if (!pageAnswered) return new ArtistVideoLookup(ArtistVideoOutcome.Failed, artistId);
             DebugLog.Write(LogSource, $"artist video {artistId}: Apple has none");
-            return new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, artistId);
+            return new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, artistId, LogoUrl: logo);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -200,6 +272,40 @@ public sealed partial class ITunesArtworkService
             return new ArtistVideoLookup(ArtistVideoOutcome.Failed);
         }
     }
+
+    /// <summary>
+    /// The artist's logo alone (<see cref="ArtistMotionPage.LogoUrl"/>), for an artist whose video
+    /// was cached before logos were kept: the first storefront whose page answers. Answered false
+    /// when no page did (offline). Cancellation propagates; nothing else throws.
+    /// </summary>
+    internal async Task<(bool Answered, string? LogoUrl)> FindArtistLogoAsync(long artistId, PoliteGate? gate, CancellationToken ct)
+    {
+        if (artistId <= 0) return (false, null);
+        foreach (var sf in AnimatedSearchStorefronts(false).Concat(AnimatedSearchStorefronts(true)))
+        {
+            if (gate != null) await gate.WaitTurnAsync(ct).ConfigureAwait(false);
+            var html = await GetPageAsync(ArtistPageUrl(sf, null, artistId), ct).ConfigureAwait(false);
+            if (html == null) continue;
+            var page = ArtistMotionPage.Parse(html, artistId);
+            DebugLog.Write(LogSource, $"artist logo {artistId} ({sf}): {(page.LogoUrl != null ? "found" : "none")}");
+            return (true, page.LogoUrl);
+        }
+        return (false, null);
+    }
+
+    /// <summary>Saves a logo image to <paramref name="partPath"/>: Apple's image host only, and only
+    /// a PNG (the logo is drawn over the hero through its transparency).</summary>
+    internal async Task<bool> DownloadArtistLogoAsync(string url, string partPath, CancellationToken ct)
+    {
+        if (!IsAppleMediaHost(url)) return false;
+        var bytes = await DownloadAsync(url, ct).ConfigureAwait(false);
+        if (!IsPng(bytes)) return false;
+        await File.WriteAllBytesAsync(partPath, bytes!, ct).ConfigureAwait(false);
+        return true;
+    }
+
+    internal static bool IsPng(byte[]? bytes)
+        => bytes is { Length: > 8 } && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
 
     /// <summary>The artist page in a storefront; Apple redirects a missing or stale slug.</summary>
     internal static string ArtistPageUrl(string storefront, string? slug, long artistId)
