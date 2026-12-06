@@ -479,10 +479,18 @@
                                 <TextBlock Text="{Binding Owner.PeakHourText}" FontSize="13" FontWeight="SemiBold"
                                            Foreground="{DynamicResource AccentTextBrush}"
                                            IsVisible="{Binding Owner.HasPeriodPlays}" />
+                                <!-- A 24-column Grid, not a UniformGrid: that one rounded each hour's
+                                     cell up to a whole pixel and laid them end to end past the card
+                                     (1,294 px gave 24 x 54 = 1,296; 12-05 lead review). -->
                                 <ItemsControl ItemsSource="{Binding Owner.HourBars}">
+                                    <ItemsControl.ItemContainerTheme>
+                                        <ControlTheme TargetType="ContentPresenter" x:DataType="vm:StatsHourBar">
+                                            <Setter Property="Grid.Column" Value="{Binding Hour}" />
+                                        </ControlTheme>
+                                    </ItemsControl.ItemContainerTheme>
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <UniformGrid Columns="24" Rows="1" />
+                                            <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*" />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
@@ -495,7 +503,7 @@
                                                             Height="{Binding BarHeight}" />
                                                 </Panel>
                                                 <TextBlock Text="{Binding Label}" FontSize="11" Opacity="0.55" Height="14"
-                                                           HorizontalAlignment="Center" />
+                                                           Margin="-12,0" TextAlignment="Center" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
