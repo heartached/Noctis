@@ -34,7 +34,7 @@ namespace Noctis.ViewModels;
 ///   animated_artwork_bulk_ledger.json, lyrics_bulk_ledger.json, animated_artwork_no_autofetch.json,
 ///     animated_artwork_autofetch_ledger.json (album pages' fetch), artist_video_no_autofetch.json,
 ///     artist_video_autofetch_ledger.json, artist_video_index.json, artist_video_shrink_tried.json,
-///     artist_video_picture.json, artist_video_logo.json (artist pages' video), *-backfill.progress,
+///     artist_video_picture.json, artist_video_logo.json, artist_page_index.json (artist pages' video and header), *-backfill.progress,
 ///     mp3_decoder_fallback.txt, musixmatch_token (anonymous token, fetched again),
 ///     *.journal (the ledgers' new entries not yet folded in), artwork_none.json (albums found
 ///     without art; looked at again), bpm_key_settled.json (songs BPM/key analysis found nothing
@@ -81,7 +81,7 @@ public partial class SettingsViewModel
         // Artist pages' video (Settings › Artwork › Artist videos): the same, plus the Apple
         // artist each library artist resolved to.
         "artist_video_no_autofetch.json", "artist_video_autofetch_ledger.json", "artist_video_index.json",
-        "artist_video_shrink_tried.json", "artist_video_picture.json", "artist_video_logo.json",
+        "artist_video_shrink_tried.json", "artist_video_picture.json", "artist_video_logo.json", "artist_page_index.json",
         // Settings › Lyrics › Music videos: each song's video (or "no video"), picked or found.
         // The service holds them in memory (cleared below) and would save them straight back.
         "music_video_choices.json",

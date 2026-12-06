@@ -587,6 +587,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         // Settings › Artwork › Artist videos: the page is on screen from construction.
         WatchArtistVideoSettings();
         StartArtistVideo();
+        // Apple Music's picture and wide header image (owner 12-05), after the video lookup,
+        // whose page read it then reuses.
+        AppleHeaderTask = LoadAppleHeaderAsync();
 
         // A scan's progressive fill publishes only the tracks found SO FAR every 1.5 s, so
         // rebuilding on it shrank the lists mid-scan and re-ran Classify each time; the
@@ -1078,6 +1081,49 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
 
     private bool _portraitsPending;
 
+    // ── Apple Music header (owner 12-05: the artist's picture in the middle, like Apple Music) ──
+
+    /// <summary>Apple's wide header image (wideArtwork), filling the header like the video; null
+    /// shows the picture in the middle.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasHeroWide))]
+    private string? _heroWidePath;
+
+    /// <summary>The wide image's width over height (Apple's are 2:1).</summary>
+    [ObservableProperty]
+    private double _heroWideAspect = 2;
+
+    public bool HasHeroWide => !string.IsNullOrEmpty(HeroWidePath);
+
+    /// <summary>The Apple header fetch started with the page, for tests.</summary>
+    internal Task AppleHeaderTask { get; private set; } = Task.CompletedTask;
+
+    private async Task LoadAppleHeaderAsync()
+    {
+        if (_images == null) return;
+        if (_images.CachedAppleHeader(Artist) is { } cached)
+        {
+            HeroWideAspect = cached.WideAspect;
+            HeroWidePath = cached.WidePath;
+        }
+        try
+        {
+            try { await ArtistVideoTask; } catch { /* the video's own handling */ }
+            var ct = _cts.Token;
+            var images = _images;
+            var artist = Artist;
+            var header = await Task.Run(() => images.FetchAppleHeaderAsync(artist, ct), ct);
+            if (ct.IsCancellationRequested || header == null) return;
+            if (header.NewPortraitPath is { } portrait) ShowPortrait(ImagePath, portrait);
+            HeroWideAspect = header.WideAspect;
+            HeroWidePath = header.WidePath;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            DebugLogger.Warn(DebugLogger.Category.UI, "Artist.AppleHeader", ex.Message);
+        }
+    }
+
     /// <summary>
     /// Settings › Clear Artwork Cache deleted the portraits. The page kept pointing at the
     /// deleted file and showed the placeholder until it was opened again: the photo is now
@@ -1441,11 +1487,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         if (_images == null || imageData.Length == 0) return;
         var path = await _images.SetCustomImageAsync(Artist, imageData);
         if (string.IsNullOrEmpty(path)) return;
-        ArtworkCache.Invalidate(path);
-        DominantColorExtractor.InvalidateEdgeColor(path);
-        ImagePath = null; // bounce so CachedImage reloads the same path
-        ImagePath = path;
-        _artistsVm?.MarkDirty();
+        ShowPortrait(null, path);
     }
 
     public async Task SearchPictureAsync()
@@ -1453,11 +1495,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         if (_images == null) return;
         var path = await _images.RefetchImageAsync(Artist);
         if (string.IsNullOrEmpty(path)) return;
-        ArtworkCache.Invalidate(path);
-        DominantColorExtractor.InvalidateEdgeColor(path);
-        ImagePath = null;
-        ImagePath = path;
-        _artistsVm?.MarkDirty();
+        ShowPortrait(null, path);
+        // Apple's picture again: its wide header image comes back with it.
+        if (_images.IsAppleSourced(Artist.Id)) AppleHeaderTask = LoadAppleHeaderAsync();
     }
 
     // ── Search Artist Info (GitHub #141) ──
@@ -1540,6 +1580,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         }
         ImagePath = null; // bounce so CachedImage reloads the same path
         ImagePath = path;
+        // The wide header image belongs with Apple's picture only (a picked one, a Deezer one).
+        if (_images?.IsAppleSourced(Artist.Id) != true) HeroWidePath = null;
         _artistsVm?.MarkDirty();
     }
 
@@ -1587,6 +1629,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     {
         if (_images == null) return;
         var old = ImagePath;
+        HeroWidePath = null;
         _images.RemoveImage(Artist);
         if (!string.IsNullOrEmpty(old)) ArtworkCache.Invalidate(old);
         ImagePath = null;

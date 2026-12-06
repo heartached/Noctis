@@ -62,6 +62,49 @@ public partial class ArtistDetailView : UserControl
         HeroLogo.PropertyChanged += (_, e) => { if (e.Property == Image.SourceProperty) UpdateHeroName(); };
         HeroAfterFade.Bind(Border.BackgroundProperty,
             this.GetResourceObservable("AppMainBackground", o => afterFade.For(o as IBrush)));
+        var sideScrim = new PageColourBrushCache(HeroSideScrimBrush);
+        HeroSideScrim.Bind(Avalonia.Controls.Shapes.Shape.FillProperty,
+            this.GetResourceObservable("AppMainBackground", o => sideScrim.For(o as IBrush)));
+        // The wide header image keeps its 2:1 shape across the band's width (UpdateHeroWide).
+        Hero.SizeChanged += (_, _) => UpdateHeroWide();
+    }
+
+    // ── Apple Music header: the wide image, the side scrim ──
+
+    /// <summary>Where the wide image's crop sits, from its top: a quarter of what does not fit
+    /// (Apple's wide images put the face in the upper half; the middle cut through The Weeknd's
+    /// chin at 2560 px, the top showed only hair at 3400).</summary>
+    internal const double HeroWideCropFromTop = 0.25;
+
+    /// <summary>The wide image at the band's width and its own shape (never shorter than the
+    /// band), moved up by <see cref="HeroWideCropFromTop"/> of the part that does not fit.</summary>
+    internal void UpdateHeroWide()
+    {
+        var width = Hero.Bounds.Width;
+        var band = Hero.Bounds.Height > 0 ? Hero.Bounds.Height : Hero.Height;
+        if (width <= 0 || band <= 0) return;
+        var aspect = _trackedVm?.HeroWideAspect is > 0 and var a ? a : 2;
+        var height = Math.Max(band, width / aspect);
+        HeroWide.Height = height;
+        HeroWide.Margin = new Thickness(0, -(height - band) * HeroWideCropFromTop, 0, 0);
+    }
+
+    /// <summary>The left-side scrim behind the name: today's black fade on a dark page; on a light
+    /// page (Light, a light custom theme) the page colour, stronger, so the theme's dark text
+    /// reads over a dark picture and the logo's contrast rule (against the page colour) holds.</summary>
+    internal static IBrush? HeroSideScrimBrush(IBrush? page)
+    {
+        Color At(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
+        var light = page is ISolidColorBrush solid && !Noctis.Services.ThemeDerivation.IsDarkSurface(solid.Color);
+        var c = light ? ((ISolidColorBrush)page!).Color : Colors.Black;
+        return new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops = light
+                ? new GradientStops { new(At(c, 0xE0), 0), new(At(c, 0x90), 0.4), new(At(c, 0x00), 0.8) }
+                : new GradientStops { new(At(c, 0xA6), 0), new(At(c, 0x40), 0.45), new(At(c, 0x00), 0.8) },
+        };
     }
 
     // ── The artist's logo in place of the name ──
@@ -186,6 +229,7 @@ public partial class ArtistDetailView : UserControl
     private void OnTrackedVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ArtistDetailViewModel.IsCovered)) UpdateHeroVideoPause();
+        else if (e.PropertyName == nameof(ArtistDetailViewModel.HeroWideAspect)) UpdateHeroWide();
         else if (e.PropertyName == nameof(ArtistDetailViewModel.HasArtistLogo)) UpdateHeroName();
         else if (e.PropertyName == nameof(ArtistDetailViewModel.HasLatestRelease)) UpdateLatestRelease();
         // Set before the video's path, which is when the hero reads them.
@@ -391,6 +435,7 @@ public partial class ArtistDetailView : UserControl
         if (vm != null) ApplyHeroDecodeSide();
         UpdateHeroVideoPause();
         UpdateHeroName();
+        UpdateHeroWide();
     }
 
     /// <summary>A tab switch lands at the top of the tab strip: the hero stays above,

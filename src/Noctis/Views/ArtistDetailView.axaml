@@ -905,16 +905,36 @@
                             <ScaleTransform ScaleX="1.7" ScaleY="1.7" />
                         </ctrl:CachedImage.RenderTransform>
                     </ctrl:CachedImage>
-                    <!-- Portrait: the whole photo, sharp and uncropped, at the band's height on
-                         the right (1800px source scaled DOWN to 400 logical px, so it stays
-                         crisp at any DPI). Its left edge dissolves into the blurred backdrop;
-                         the page-background fade below dissolves its bottom into the sections. -->
-                    <ctrl:CachedImage SourcePath="{Binding ImagePath}"
+                    <!-- Apple Music's wide header image (wideArtwork, ArtistDetailViewModel.HeroWidePath):
+                         fills the band like the video, at its own 2:1 shape, cropped from a
+                         quarter down rather than the middle so the face stays (code-behind
+                         UpdateHeroWide: Apple gives no crop hint for it). Held back while a
+                         cached video is about to play, as the portrait is. -->
+                    <ctrl:CachedImage x:Name="HeroWide"
+                                      SourcePath="{Binding HeroWidePath}"
+                                      DecodeWidth="2048"
+                                      Stretch="UniformToFill"
+                                      VerticalAlignment="Top"
+                                      RenderOptions.BitmapInterpolationMode="HighQuality">
+                        <ctrl:CachedImage.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="HasHeroWide" />
+                                <Binding Path="!ArtistVideoPending" />
+                            </MultiBinding>
+                        </ctrl:CachedImage.IsVisible>
+                    </ctrl:CachedImage>
+                    <!-- Portrait (owner 12-05, like Apple Music): the whole photo, sharp and
+                         uncropped, at the band's height in the middle (1800px source scaled DOWN
+                         to 400 logical px, so it stays crisp at any DPI). Both sides dissolve into
+                         the blurred copy of it behind; the page-background fade below dissolves
+                         its bottom into the sections. Not under a wide image. -->
+                    <ctrl:CachedImage x:Name="HeroPortrait"
+                                      SourcePath="{Binding ImagePath}"
                                       DecodeWidth="1024"
                                       PixelExact="True"
                                       Stretch="Uniform"
                                       Width="400" Height="400"
-                                      HorizontalAlignment="Right"
+                                      HorizontalAlignment="Center"
                                       VerticalAlignment="Top"
                                       RenderOptions.BitmapInterpolationMode="HighQuality">
                         <!-- Held back while a cached video is about to play (ArtistVideoPending):
@@ -923,12 +943,15 @@
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
                                 <Binding Path="HasImage" />
                                 <Binding Path="!ArtistVideoPending" />
+                                <Binding Path="!HasHeroWide" />
                             </MultiBinding>
                         </ctrl:CachedImage.IsVisible>
                         <ctrl:CachedImage.OpacityMask>
                             <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
                                 <GradientStop Color="#00000000" Offset="0" />
-                                <GradientStop Color="#FF000000" Offset="0.45" />
+                                <GradientStop Color="#FF000000" Offset="0.22" />
+                                <GradientStop Color="#FF000000" Offset="0.78" />
+                                <GradientStop Color="#00000000" Offset="1" />
                             </LinearGradientBrush>
                         </ctrl:CachedImage.OpacityMask>
                     </ctrl:CachedImage>
@@ -977,21 +1000,16 @@
                     </Image.Transitions>
                 </Image>
                 <Rectangle Fill="#30000000" />
-                <!-- Left-side darkening: behind the name over the portrait, and over the video. -->
-                <Rectangle>
+                <!-- Left-side scrim: behind the name over the portrait, the wide image and the
+                     video. Black on a dark page; on a light page the page colour (code-behind
+                     HeroSideScrimBrush), so the theme's dark text reads over a dark picture. -->
+                <Rectangle x:Name="HeroSideScrim">
                     <Rectangle.IsVisible>
                         <MultiBinding Converter="{x:Static BoolConverters.Or}">
                             <Binding Path="HasImage" />
                             <Binding Path="HasArtistVideo" />
                         </MultiBinding>
                     </Rectangle.IsVisible>
-                    <Rectangle.Fill>
-                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                            <GradientStop Color="#A6000000" Offset="0" />
-                            <GradientStop Color="#40000000" Offset="0.45" />
-                            <GradientStop Color="#00000000" Offset="0.8" />
-                        </LinearGradientBrush>
-                    </Rectangle.Fill>
                 </Rectangle>
                 <!-- Fade into the page: the page colour as a gradient (code-behind, HeroFadeBrush),
                      not an OpacityMask, which redrew an offscreen layer with every video frame. -->
