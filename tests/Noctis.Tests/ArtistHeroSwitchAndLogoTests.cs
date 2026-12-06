@@ -310,6 +310,40 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         finally { win.Close(); }
     }
 
+    /// <summary>Picture leaves no player behind: the app-wide count of backdrops that want a
+    /// player (<see cref="VideoBackdrop.ActiveCount"/>, what the live player count settles at)
+    /// drops back, and Video brings exactly one back.</summary>
+    [AvaloniaFact]
+    public async Task Picture_LeavesNoPlayer_VideoStartsOne()
+    {
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        VideoBackdrop.SkipDecoderForTests = true;
+        var page = await OpenAsync();
+        var view = new ArtistDetailView { DataContext = page };
+        var win = new Window { Width = 1280, Height = 900, Content = view };
+        var baseline = VideoBackdrop.ActiveCount;
+        try
+        {
+            win.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(baseline + 1, VideoBackdrop.ActiveCount);
+
+            page.ShowsArtistPicture = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(baseline, VideoBackdrop.ActiveCount);
+
+            page.ShowsArtistVideo = true;
+            await page.ArtistVideoTask;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(baseline + 1, VideoBackdrop.ActiveCount);
+        }
+        finally
+        {
+            win.Close();
+            VideoBackdrop.SkipDecoderForTests = false;
+        }
+    }
+
     /// <summary>
     /// The pill sits in the hero's top right corner, clear of the name, the Play / Shuffle row and
     /// the tabs, from a narrow window to a very wide one. Interface Size is a layout transform of
