@@ -127,6 +127,10 @@ public class StatisticsDevicesAndRemoveTests : IDisposable
         Assert.Equal("9", vm.PlaysText);
         Assert.Equal(9, vm.RecentPlayCount);
         Assert.DoesNotContain(vm.HistoryFeed.OfType<StatsPlayRow>(), r => r.PlayId == row.PlayId);
+        // The Wrap reads the same log: the play is gone from it too.
+        var year = DateTime.Now.Year;
+        var tracks = _library.TrackList.ToDictionary(t => t.Id);
+        Assert.Equal(_log.Events.Count(e => e.PlayedAtUtc.ToLocalTime().Year == year), WrapStatsBuilder.Build(_log.Events, tracks, year).TotalPlays);
     }
 
     [AvaloniaFact]

@@ -266,20 +266,20 @@ public sealed class LibraryServerAdapter : IServerLibrary
 
     public IPlayHistoryService PlayHistory => _playHistory;
 
-    /// <summary>A linked computer's plays into the log, on the library's thread like every other
-    /// write; a removed play comes off its song's count and the songs changed are saved.</summary>
+    /// <summary>A linked computer's plays into the log (on the calling thread: the log takes its own
+    /// lock, and a merge of a large log is not the UI thread's work); a removed play comes off its
+    /// song's count on the library's thread like every other write, and the songs changed are saved.</summary>
     public async Task<Sync.PlayMergeResult> MergePlaysAsync(IReadOnlyList<PlayHistoryEvent> plays, IReadOnlyList<Sync.RemovedPlay> removed,
         IReadOnlyDictionary<string, string> devices, string? ownDevice)
     {
-        var result = Sync.PlayMergeResult.None;
-        await Run(async () =>
-        {
-            if (devices.Count > 0) _playHistory.NameDevices(devices);
-            result = _playHistory.MergePlays(plays, removed, ownDevice);
-            if (result.Removed.Count == 0) return;
-            var changed = Sync.PlaySync.Uncount(_library.GetTrackById, result.Removed, _playHistory.Events);
-            if (changed.Count > 0) await _library.SaveTrackUserStateAsync(changed);
-        }).ConfigureAwait(false);
+        if (devices.Count > 0) _playHistory.NameDevices(devices);
+        var result = _playHistory.MergePlays(plays, removed, ownDevice);
+        if (result.Removed.Count > 0)
+            await Run(async () =>
+            {
+                var changed = Sync.PlaySync.Uncount(_library.GetTrackById, result.Removed, _playHistory.Events);
+                if (changed.Count > 0) await _library.SaveTrackUserStateAsync(changed);
+            }).ConfigureAwait(false);
         if (result.Changes > 0)
             DebugLogger.Info(DebugLogger.Category.State, "Sync.Plays", $"added={result.Added}, updated={result.Updated}, removed={result.Removed.Count}");
         return result;
