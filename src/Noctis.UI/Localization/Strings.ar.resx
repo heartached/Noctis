@@ -2468,6 +2468,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>البحث عن صورة عبر الإنترنت</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.UseAlbumCover" xml:space="preserve"><value>استخدام غلاف ألبوم</value><comment>Header in ArtistDetailView.axaml: use one of the artist's album covers as the artist picture</comment></data>
   <data name="ArtistDetail.RemovePicture" xml:space="preserve">
     <value>إزالة الصورة</value>
     <comment>Header in ArtistDetailView.axaml</comment>
@@ -3234,6 +3235,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>البحث عن صورة عبر الإنترنت</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
   </data>
+  <data name="LibraryArtists.UseAlbumCover" xml:space="preserve"><value>استخدام غلاف ألبوم</value><comment>Header in the artist tile menu: use one of the artist's album covers as the artist picture</comment></data>
   <data name="LibraryArtists.RemovePicture" xml:space="preserve">
     <value>إزالة الصورة</value>
     <comment>Header in LibraryArtistsView.axaml</comment>

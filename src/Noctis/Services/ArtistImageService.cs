@@ -212,6 +212,25 @@ public class ArtistImageService
     }
 
     /// <summary>
+    /// Discord 12-04 ("use album picture instead of artist picture"): one of the artist's own album
+    /// covers becomes their picture, saved as a picked picture (<see cref="SetCustomImageAsync"/>),
+    /// so every place that shows the artist's picture shows it, it survives restarts, and the
+    /// refresh sweep never replaces it with a download. Find Picture Online hands the picture back
+    /// to the download. Returns the cached path, or null when the cover cannot be read.
+    /// </summary>
+    public async Task<string?> UseAlbumCoverAsync(Artist artist, string coverPath)
+    {
+        byte[] data;
+        try { data = await File.ReadAllBytesAsync(coverPath).ConfigureAwait(false); }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[ArtistImage] Album cover unreadable for '{artist.Name}': {ex.Message}");
+            return null;
+        }
+        return await SetCustomImageAsync(artist, data).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Removes the artist's portrait (custom or auto-fetched) and marks it so the
     /// background fetcher won't re-download it. The grid falls back to the placeholder.
     /// </summary>

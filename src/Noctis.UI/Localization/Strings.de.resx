@@ -916,6 +916,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="ArtistDetail.ShuffleFavorites" xml:space="preserve"><value>Favoriten zufällig</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve"><value>Bild aus Datei wählen</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FindPictureOnline" xml:space="preserve"><value>Bild online suchen</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.UseAlbumCover" xml:space="preserve"><value>Albumcover verwenden</value><comment>Header in ArtistDetailView.axaml: use one of the artist's album covers as the artist picture</comment></data>
   <data name="ArtistDetail.RemovePicture" xml:space="preserve"><value>Bild entfernen</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.LatestRelease" xml:space="preserve"><value>Neueste Veröffentlichung</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.OpenAlbumTip" xml:space="preserve"><value>Album öffnen</value><comment>ToolTip.Tip in ArtistDetailView.axaml</comment></data>
@@ -1202,6 +1203,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve"><value>Aus Favoriten entfernen</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.ChooseFromFile" xml:space="preserve"><value>Aus Datei wählen</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.FindPictureOnline" xml:space="preserve"><value>Bild online suchen</value><comment>Header in LibraryArtistsView.axaml</comment></data>
+  <data name="LibraryArtists.UseAlbumCover" xml:space="preserve"><value>Albumcover verwenden</value><comment>Header in the artist tile menu: use one of the artist's album covers as the artist picture</comment></data>
   <data name="LibraryArtists.RemovePicture" xml:space="preserve"><value>Bild entfernen</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.NoArtistsFound" xml:space="preserve"><value>Keine Künstler gefunden</value><comment>Text in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.AddMusicFoldersSettings" xml:space="preserve"><value>Füge in den Einstellungen Musikordner hinzu, um zu starten</value><comment>Text in LibraryArtistsView.axaml</comment></data>

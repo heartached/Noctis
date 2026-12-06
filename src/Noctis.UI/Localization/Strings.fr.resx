@@ -911,6 +911,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="ArtistDetail.ShuffleFavorites" xml:space="preserve"><value>Mélanger les favoris</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve"><value>Choisir une image depuis un fichier</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FindPictureOnline" xml:space="preserve"><value>Trouver une image en ligne</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.UseAlbumCover" xml:space="preserve"><value>Utiliser une pochette d'album</value><comment>Header in ArtistDetailView.axaml: use one of the artist's album covers as the artist picture</comment></data>
   <data name="ArtistDetail.RemovePicture" xml:space="preserve"><value>Retirer l'image</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.LatestRelease" xml:space="preserve"><value>Dernière sortie</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.OpenAlbumTip" xml:space="preserve"><value>Ouvrir l'album</value><comment>ToolTip.Tip in ArtistDetailView.axaml</comment></data>
@@ -1198,6 +1199,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve"><value>Retirer des favoris</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.ChooseFromFile" xml:space="preserve"><value>Choisir depuis un fichier</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.FindPictureOnline" xml:space="preserve"><value>Trouver une image en ligne</value><comment>Header in LibraryArtistsView.axaml</comment></data>
+  <data name="LibraryArtists.UseAlbumCover" xml:space="preserve"><value>Utiliser une pochette d'album</value><comment>Header in the artist tile menu: use one of the artist's album covers as the artist picture</comment></data>
   <data name="LibraryArtists.RemovePicture" xml:space="preserve"><value>Retirer l'image</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.NoArtistsFound" xml:space="preserve"><value>Aucun artiste trouvé</value><comment>Text in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.AddMusicFoldersSettings" xml:space="preserve"><value>Ajoutez des dossiers de musique dans les paramètres pour commencer</value><comment>Text in LibraryArtistsView.axaml</comment></data>

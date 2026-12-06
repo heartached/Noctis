@@ -909,6 +909,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="ArtistDetail.ShuffleFavorites" xml:space="preserve"><value>Favorileri Karıştır</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve"><value>Dosyadan Resim Seç</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FindPictureOnline" xml:space="preserve"><value>Çevrimiçi Resim Bul</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.UseAlbumCover" xml:space="preserve"><value>Albüm Kapağını Kullan</value><comment>Header in ArtistDetailView.axaml: use one of the artist's album covers as the artist picture</comment></data>
   <data name="ArtistDetail.RemovePicture" xml:space="preserve"><value>Resmi Kaldır</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.LatestRelease" xml:space="preserve"><value>Son Yayın</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.OpenAlbumTip" xml:space="preserve"><value>Albümü aç</value><comment>ToolTip.Tip in ArtistDetailView.axaml</comment></data>
@@ -1196,6 +1197,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve"><value>Favorilerden Kaldır</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.ChooseFromFile" xml:space="preserve"><value>Dosyadan Seç</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.FindPictureOnline" xml:space="preserve"><value>Çevrimiçi Resim Bul</value><comment>Header in LibraryArtistsView.axaml</comment></data>
+  <data name="LibraryArtists.UseAlbumCover" xml:space="preserve"><value>Albüm Kapağını Kullan</value><comment>Header in the artist tile menu: use one of the artist's album covers as the artist picture</comment></data>
   <data name="LibraryArtists.RemovePicture" xml:space="preserve"><value>Resmi Kaldır</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.NoArtistsFound" xml:space="preserve"><value>Sanatçı bulunamadı</value><comment>Text in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.AddMusicFoldersSettings" xml:space="preserve"><value>Başlamak için Ayarlar'dan müzik klasörleri ekle</value><comment>Text in LibraryArtistsView.axaml</comment></data>

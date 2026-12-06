@@ -824,6 +824,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         OnPropertyChanged(nameof(InLibrarySinceColumn));
 
         ApplyLists();
+        OnPropertyChanged(nameof(CanUseAlbumCover));
         if (string.IsNullOrEmpty(ImagePath))
             HeroArtPath = LatestRelease?.ArtworkPath;
         // A library rescan can add or drop artists the Similar tab marks "in your library".
@@ -1540,6 +1541,46 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         ImagePath = null; // bounce so CachedImage reloads the same path
         ImagePath = path;
         _artistsVm?.MarkDirty();
+    }
+
+    // ── Use Album Cover (Discord 12-04: a wrong downloaded picture had no fix but removing it) ──
+
+    /// <summary>
+    /// The album whose cover becomes the artist's picture: the newest of the artist's own albums
+    /// (the Albums tab's kind: no single, EP, live album or compilation) whose cover is on disk,
+    /// else the newest release with one. Null when none has a cover.
+    /// </summary>
+    internal static Album? AlbumForPicture(IEnumerable<Album> releasesNewestFirst)
+    {
+        var withCover = releasesNewestFirst
+            .Where(a => !string.IsNullOrEmpty(a.ArtworkPath) && File.Exists(a.ArtworkPath))
+            .ToList();
+        return FilterReleases(withCover, "albums").FirstOrDefault() ?? withCover.FirstOrDefault();
+    }
+
+    /// <summary><see cref="AlbumForPicture(IEnumerable{Album})"/> for an artist by name, from the
+    /// whole library: their releases (credited album artist) newest first, as the artist page has them.</summary>
+    internal static Album? AlbumForPicture(IEnumerable<Album> allAlbums, string artistName)
+    {
+        var tokens = Track.ParseArtistTokens(artistName);
+        return AlbumForPicture(allAlbums
+            .Where(a => LibraryAlbumsViewModel.ContainsArtistToken(a.Artist, artistName, tokens))
+            .OrderByDescending(ReleaseSortDate)
+            .ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <summary>The "…" menu's Use Album Cover: the artist has an album with a cover.</summary>
+    public bool CanUseAlbumCover => _images != null && AlbumForPicture(_allReleases) != null;
+
+    /// <summary>Makes the newest album's cover the artist's picture (<see cref="AlbumForPicture(IEnumerable{Album})"/>).</summary>
+    [RelayCommand]
+    private async Task UseAlbumCover()
+    {
+        if (_images == null || AlbumForPicture(_allReleases)?.ArtworkPath is not { } cover) return;
+        var old = ImagePath;
+        var path = await _images.UseAlbumCoverAsync(Artist, cover);
+        if (string.IsNullOrEmpty(path)) return;
+        ShowPortrait(old, path);
     }
 
     public void RemovePicture()

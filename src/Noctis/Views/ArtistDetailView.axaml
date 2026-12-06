@@ -1130,6 +1130,15 @@
                                                 <ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSearch}"/>
                                             </MenuItem.Icon>
                                         </MenuItem>
+                                        <!-- Discord 12-04: the newest album's cover as the artist's picture (a wrong
+                                             download had no fix but removing it); Find Picture Online goes back. -->
+                                        <MenuItem Header="{loc:T ArtistDetail.UseAlbumCover}"
+                                                  Command="{Binding UseAlbumCoverCommand}"
+                                                  IsVisible="{Binding CanUseAlbumCover}">
+                                            <MenuItem.Icon>
+                                                <ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineAlbum}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
                                         <!-- Settings › Artwork › Artist videos: one click for a wrong (or unwanted)
                                              video; it is not fetched again for this artist. -->
                                         <MenuItem Header="{loc:T ArtistDetail.RemoveArtistVideo}"

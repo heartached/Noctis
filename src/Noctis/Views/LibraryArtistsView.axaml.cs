@@ -169,7 +169,7 @@ public partial class LibraryArtistsView : UserControl
     /// (a grid tile, a list row, or a list row's 3-dots button).</summary>
     private bool OpenArtistMenu(Control tile, Artist artist, PlacementMode placement)
     {
-        if (DataContext is not LibraryArtistsViewModel) return false;
+        if (DataContext is not LibraryArtistsViewModel vm) return false;
 
         // Rebuilt after a live language switch so the menu follows it.
         if (_artistMenu == null || _artistMenuCulture != Loc.Instance.Culture.Name)
@@ -180,10 +180,13 @@ public partial class LibraryArtistsView : UserControl
                 toggleFavorite: new RelayCommand<Artist>(a => { if (a != null) ToggleFavoriteArtist(a); }),
                 chooseImage: new RelayCommand<Artist>(a => { if (a != null) _ = ChangeArtistImageAsync(a); }),
                 findImage: new RelayCommand<Artist>(a => { if (a != null) _ = SearchArtistImageAsync(a); }),
+                useAlbumCover: new RelayCommand<Artist>(a => { if (a != null) _ = UseAlbumCoverAsync(a); }),
                 removeImage: new RelayCommand<Artist>(a => { if (a != null) RemoveArtistImage(a); }),
                 snoozeArtist: new RelayCommand<Artist>(a => { if (a != null) SnoozeArtistForMonth(a); }));
         }
         _artistMenu.Bind(artist);
+        // Refreshed in the layout by BindSendToFolder below.
+        _artistMenu.UseAlbumCover.IsVisible = vm.CanUseAlbumCover(artist);
         _artistMenu.BindSendToFolder(artist, (DataContext as LibraryArtistsViewModel)?.SendArtistToFolderCommand); // GitHub #121
 
         var menu = _artistMenu.Menu;
@@ -206,7 +209,7 @@ public partial class LibraryArtistsView : UserControl
 
     /// <summary>
     /// The artist tile's v2 menu: [Set as Favorite / Remove from Favorites] · [Snooze for a
-    /// Month] · [Choose from File, Find Picture Online] · [Remove Picture]. No quick tiles: the
+    /// Month] · [Choose from File, Find Picture Online, Use Album Cover] · [Remove Picture]. No quick tiles: the
     /// Artists page has no artist-wide play commands.
     /// </summary>
     internal sealed class ArtistTileMenu
@@ -217,10 +220,12 @@ public partial class LibraryArtistsView : UserControl
         public MenuItem SnoozeForMonth { get; }
         public MenuItem ChooseImage { get; }
         public MenuItem FindImage { get; }
+        public MenuItem UseAlbumCover { get; }
         public MenuItem RemoveImage { get; }
         public MenuItem SendToFolder { get; }
 
-        public ArtistTileMenu(Control host, ICommand toggleFavorite, ICommand chooseImage, ICommand findImage, ICommand removeImage, ICommand snoozeArtist)
+        public ArtistTileMenu(Control host, ICommand toggleFavorite, ICommand chooseImage, ICommand findImage, ICommand removeImage, ICommand snoozeArtist,
+            ICommand? useAlbumCover = null)
         {
             Menu.Classes.Add(MenuV2.MenuClass);
             var items = Menu.Items;
@@ -232,6 +237,8 @@ public partial class LibraryArtistsView : UserControl
             items.Add(new Separator());
             items.Add(ChooseImage = MenuV2.Row(host, Loc.T("LibraryArtists.ChooseFromFile"), "MenuLineImage"));
             items.Add(FindImage = MenuV2.Row(host, Loc.T("LibraryArtists.FindPictureOnline"), "MenuLineSearch"));
+            // Discord 12-04: the newest album's cover as the artist's picture (shown when there is one).
+            items.Add(UseAlbumCover = MenuV2.Row(host, Loc.T("LibraryArtists.UseAlbumCover"), "MenuLineAlbum", visible: useAlbumCover != null));
             // GitHub #121: the artist's songs → Send to Folder (bound by BindSendToFolder).
             items.Add(new Separator());
             items.Add(SendToFolder = MenuV2.Row(host, Loc.T("SendTo.Title"), "MenuLineSendToFolder", visible: false));
@@ -244,13 +251,14 @@ public partial class LibraryArtistsView : UserControl
             SnoozeForMonth.Command = snoozeArtist;
             ChooseImage.Command = chooseImage;
             FindImage.Command = findImage;
+            UseAlbumCover.Command = useAlbumCover;
             RemoveImage.Command = removeImage;
         }
 
         public void Bind(Artist artist)
         {
             Menu.DataContext = artist;
-            foreach (var item in new[] { Favorite, Unfavorite, SnoozeForMonth, ChooseImage, FindImage, RemoveImage })
+            foreach (var item in new[] { Favorite, Unfavorite, SnoozeForMonth, ChooseImage, FindImage, UseAlbumCover, RemoveImage })
                 item.CommandParameter = artist;
             Favorite.IsVisible = !artist.IsFavorite;
             Unfavorite.IsVisible = artist.IsFavorite;
@@ -325,6 +333,19 @@ public partial class LibraryArtistsView : UserControl
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[ArtistsView] Artist image search failed: {ex.Message}");
+        }
+    }
+
+    private async Task UseAlbumCoverAsync(Artist artist)
+    {
+        try
+        {
+            if (DataContext is LibraryArtistsViewModel vm)
+                await vm.UseAlbumCoverAsync(artist);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[ArtistsView] Use album cover failed: {ex.Message}");
         }
     }
 

@@ -2468,6 +2468,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>在线查找图片</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.UseAlbumCover" xml:space="preserve"><value>使用专辑封面</value><comment>Header in ArtistDetailView.axaml: use one of the artist's album covers as the artist picture</comment></data>
   <data name="ArtistDetail.RemovePicture" xml:space="preserve">
     <value>移除图片</value>
     <comment>Header in ArtistDetailView.axaml</comment>
@@ -3234,6 +3235,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>在线查找图片</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
   </data>
+  <data name="LibraryArtists.UseAlbumCover" xml:space="preserve"><value>使用专辑封面</value><comment>Header in the artist tile menu: use one of the artist's album covers as the artist picture</comment></data>
   <data name="LibraryArtists.RemovePicture" xml:space="preserve">
     <value>移除图片</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
