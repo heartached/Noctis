@@ -4469,6 +4469,7 @@ public partial class SettingsViewModel : ViewModelBase
         nameof(AppSettings.MiniPlayerY),
         // Also written straight onto _settings by the mini player (SetMiniPlayerPinned).
         nameof(AppSettings.MiniPlayerPinned),
+        nameof(AppSettings.MiniPlayerFullArtwork),
         // Written straight onto _settings by the plugin host (enable/disable, approvals,
         // plugin settings, the community-plugins switch). Pulling them back from disk
         // before the save undid every plugin toggle.
@@ -4979,6 +4980,17 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (_settings.MiniPlayerPinned == pinned) return;
         _settings.MiniPlayerPinned = pinned;
+        QueueSettingsSave();
+    }
+
+    /// <summary>The mini player's Full Artwork mode, persisted with its size (the window owns
+    /// it, like the pin).</summary>
+    public bool MiniPlayerFullArtwork => _settings.MiniPlayerFullArtwork;
+
+    public void SetMiniPlayerFullArtwork(bool on)
+    {
+        if (_settings.MiniPlayerFullArtwork == on) return;
+        _settings.MiniPlayerFullArtwork = on;
         QueueSettingsSave();
     }
 
@@ -9229,6 +9241,7 @@ public partial class SettingsViewModel : ViewModelBase
         nameof(AppSettings.WindowX), nameof(AppSettings.WindowY), nameof(AppSettings.MainWindowState),
         nameof(AppSettings.MiniPlayerWidth), nameof(AppSettings.MiniPlayerHeight),
         nameof(AppSettings.MiniPlayerX), nameof(AppSettings.MiniPlayerY), nameof(AppSettings.MiniPlayerPinned),
+        nameof(AppSettings.MiniPlayerFullArtwork),
         nameof(AppSettings.Volume),
     };
 

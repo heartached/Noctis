@@ -98,6 +98,8 @@ public partial class MiniPlayerWindow : Window
             () => LyricsStack.Margin.Top, () => LyricsScrollDriver.PageAnchorRatio,
             () => Vm?.Lyrics, m => LyricsView.Trace("mini " + m));
         InitializeComponent();
+        _classicMinSize = new Size(MinWidth, MinHeight);
+        _classicMaxSize = new Size(MaxWidth, MaxHeight);
         // The page's manual-scroll detection and Ctrl+wheel timing offset (LyricsScrollDriver).
         LyricsScroll.PropertyChanged += OnLyricsOffsetChanged;
         LyricsScroll.PointerWheelChanged += OnLyricsWheel;
@@ -188,8 +190,16 @@ public partial class MiniPlayerWindow : Window
         };
         // GitHub #79 ("…" often shows nothing, Windows 11, not reproducible here): the
         // popup's own lifecycle, next to the open/close requests logged below.
-        MorePopup.Opened += (_, _) => LogMenu("Popup.Opened", MenuState());
-        MorePopup.Closed += (_, _) => LogMenu("Popup.Closed", MenuState());
+        MorePopup.Opened += (_, _) =>
+        {
+            LogMenu("Popup.Opened", MenuState());
+            SyncFullArtworkChromeHold();
+        };
+        MorePopup.Closed += (_, _) =>
+        {
+            LogMenu("Popup.Closed", MenuState());
+            SyncFullArtworkChromeHold();
+        };
 
         // Space toggles play/pause app-wide; a focused Button would otherwise eat the
         // KeyDown and click on KeyUp, so both are tunneled (and the search box excluded).
@@ -231,7 +241,11 @@ public partial class MiniPlayerWindow : Window
         LargeFrostScrim.Background = _largeFrostScrim;
         LyricsFrostBand.OpacityMask = _lyricsFrostMask;
         LyricsFrostScrim.Background = _lyricsFrostScrim;
-        LargeIconFormRoot.SizeChanged += (_, _) => UpdateFrostBands();
+        LargeIconFormRoot.SizeChanged += (_, _) =>
+        {
+            UpdateFrostBands();
+            SyncFullArtworkAnimatedBox();
+        };
         LargeControls.SizeChanged += (_, _) => UpdateFrostBands();
         LyricsArtColumn.SizeChanged += (_, _) => UpdateFrostBands();
         LyricsArtControls.SizeChanged += (_, _) => UpdateFrostBands();
@@ -310,6 +324,14 @@ public partial class MiniPlayerWindow : Window
             // The drawer's share of the height is NOT part of the form decision — a Bar at
             // 172 plus a 200px queue is 372 and would otherwise silently become a Card.
             Vm?.UpdateFromSize(ClientSize.Width, ClientSize.Height - _drawerHeight);
+            // A platform resize can land after the glide's last frame: settle once more when the
+            // landed size itself arrives (SettleForm).
+            if (_pendingSettle is { } settle && Math.Abs(ClientSize.Width - settle.Width) < 1
+                && Math.Abs(ClientSize.Height - _drawerHeight - settle.Height) < 1)
+            {
+                _pendingSettle = null;
+                Vm?.SettleForm(settle.Form, settle.Width, settle.Height);
+            }
             // An eased jump raises Resized on every frame; persisting each one is pure
             // churn, so the animation captures once when it lands instead.
             if (!_suppressPlacementCapture)
@@ -423,6 +445,7 @@ public partial class MiniPlayerWindow : Window
             _hookedVm.Player.PropertyChanged -= OnPlayerPropertyChanged;
             _hookedVm.Player.Seeked -= OnPlayerSeeked;
             _hookedVm.FormResizeRequested -= OnFormResizeRequested;
+            _hookedVm.FullArtworkResizeRequested -= OnFullArtworkResizeRequested;
             _hookedVm.Settings.PropertyChanged -= OnSettingsPropertyChanged;
         }
 
@@ -438,7 +461,11 @@ public partial class MiniPlayerWindow : Window
         _hookedVm.Player.PropertyChanged += OnPlayerPropertyChanged;
         _hookedVm.Player.Seeked += OnPlayerSeeked;
         _hookedVm.FormResizeRequested += OnFormResizeRequested;
+        _hookedVm.FullArtworkResizeRequested += OnFullArtworkResizeRequested;
         _hookedVm.Settings.PropertyChanged += OnSettingsPropertyChanged;
+        // Before MainWindow restores the stored size: Full Artwork's size is past the
+        // classic limits, and the restore clamps to them.
+        SyncFullArtwork();
         UpdateDesignSegment();
         ApplyTransparencyHint();
         ApplyPin();
@@ -488,6 +515,9 @@ public partial class MiniPlayerWindow : Window
                 break;
             case nameof(MiniPlayerViewModel.IsPinned):
                 ApplyPin();
+                break;
+            case nameof(MiniPlayerViewModel.IsFullArtworkActive):
+                SyncFullArtwork();
                 break;
             case nameof(MiniPlayerViewModel.Form):
                 // Leaving the split view ends the lyrics session the pre-lyrics capture
@@ -695,7 +725,8 @@ public partial class MiniPlayerWindow : Window
             // Only when the VM is returning to the form the size was captured in —
             // the Icon→Card fallback still gets Card's canonical size below.
             _preLyricsSize = null;
-            AnimateSizeTo(saved.Width, saved.Height);
+            // The form it was captured in settles it at that size (SettleForm).
+            AnimateSizeToThen(saved.Width, saved.Height, () => SettleForm(form, saved.Width, saved.Height));
             return;
         }
 
@@ -703,13 +734,150 @@ public partial class MiniPlayerWindow : Window
         AnimateSizeTo(w, h);
     }
 
+    // ── Full Artwork ──
+    // The whole cover at any size (Discord 12-04, Mantis). The VM keeps the form; the window
+    // opens its size limits, shows the cover Uniform instead of filling the card with it, and
+    // the controls come up on hover (styles keyed on the root's full-art / chrome-hold classes).
+
+    /// <summary>The XAML limits, which every form but Full Artwork keeps.</summary>
+    private readonly Size _classicMinSize, _classicMaxSize;
+
+    /// <summary>The size and form Full Artwork was entered from, handed back when it is left.</summary>
+    private (MiniPlayerForm Form, double Width, double Height)? _preFullArtworkSize;
+
+    /// <summary>The size Full Artwork last had this session, so turning it on again comes back
+    /// at the user's size rather than the default one.</summary>
+    private (double Width, double Height)? _fullArtworkSize;
+
+    private void SyncFullArtwork()
+    {
+        var on = Vm?.IsFullArtworkActive == true;
+        ApplySizeLimits(on);
+        LargeIconFormRoot.Classes.Set("full-art", on);
+        // Whole cover (non-square ones letterboxed over LargeFullArtFill) vs the tall card's fill.
+        LargeArtImage.Stretch = on ? Stretch.Uniform : Stretch.UniformToFill;
+        SyncFullArtworkAnimatedBox();
+        SyncFullArtworkChromeHold();
+    }
+
+    /// <summary>Full Artwork: no upper limit (the screen and the window manager are the limit),
+    /// and a floor the controls fit in. Every other form keeps the XAML limits.</summary>
+    private void ApplySizeLimits(bool fullArtwork)
+    {
+        MinWidth = fullArtwork ? MiniPlayerViewModel.FullArtworkMinSize : _classicMinSize.Width;
+        MinHeight = fullArtwork ? MiniPlayerViewModel.FullArtworkMinSize : _classicMinSize.Height;
+        // Leaving Full Artwork larger than the classic cap: every way out glides the window
+        // to a classic size (the card it came from, the lyrics split, a design), and capping
+        // first snapped it to 960x840 before that glide started (and a design captured that
+        // clamped size as the one to come back to). The cap lands with the glide instead.
+        var oversized = !fullArtwork && (Width > _classicMaxSize.Width || Height > _classicMaxSize.Height);
+        _classicCapPending = oversized;
+        if (oversized) return;
+        MaxWidth = fullArtwork ? double.PositiveInfinity : _classicMaxSize.Width;
+        MaxHeight = fullArtwork ? double.PositiveInfinity : _classicMaxSize.Height;
+    }
+
+    /// <summary>Classic limits waiting for the glide out of Full Artwork to land.</summary>
+    private bool _classicCapPending;
+
+    private void ApplyPendingClassicCap()
+    {
+        if (!_classicCapPending || Vm?.IsFullArtworkActive == true) return;
+        ApplySizeLimits(false);
+    }
+
+    /// <summary>The animated cover fills its box (UniformToFill inside the control): in Full
+    /// Artwork the box is the cover's square, centred, so it is not cropped to the window.</summary>
+    private void SyncFullArtworkAnimatedBox()
+    {
+        if (Vm?.IsFullArtworkActive == true && LargeIconFormRoot.Bounds is { Width: > 0, Height: > 0 } b)
+        {
+            var side = Math.Min(b.Width, b.Height);
+            LargeAnimatedArt.Width = side;
+            LargeAnimatedArt.Height = side;
+        }
+        else
+        {
+            LargeAnimatedArt.ClearValue(WidthProperty);
+            LargeAnimatedArt.ClearValue(HeightProperty);
+        }
+    }
+
+    /// <summary>The controls stay up while the "…" menu (its own popup: the pointer leaves the
+    /// card to reach it) or a drawer is open.</summary>
+    private void SyncFullArtworkChromeHold() =>
+        LargeIconFormRoot.Classes.Set("chrome-hold", MorePopup.IsOpen || Vm?.IsDrawerOpen == true);
+
+    private void OnFullArtworkResizeRequested(bool enter)
+    {
+        var collapsedHeight = Height - _drawerHeight;
+        SnapDrawerClosed();
+
+        if (enter)
+        {
+            var target = _fullArtworkSize ?? MiniPlayerViewModel.FullArtworkSize;
+            if (Vm?.Form == MiniPlayerForm.Lyrics)
+            {
+                // Lyrics opened from Full Artwork: back to that size. Lyrics opened from a card:
+                // Full Artwork hands back that card when it is left.
+                if (_preLyricsSize is { Form: MiniPlayerForm.LargeIcon } full)
+                    target = (full.Width, full.Height);
+                else if (_preLyricsSize is { } card)
+                    _preFullArtworkSize = card;
+                _preLyricsSize = null;
+            }
+            else if (Vm is { } vm && double.IsFinite(Width) && double.IsFinite(collapsedHeight))
+            {
+                _preFullArtworkSize = (vm.Form, Width, collapsedHeight);
+            }
+            // Open the limits before the glide: the VM turns the mode on after this returns.
+            ApplySizeLimits(true);
+            AnimateSizeTo(target.Width, target.Height);
+            return;
+        }
+
+        if (double.IsFinite(Width) && double.IsFinite(collapsedHeight))
+            _fullArtworkSize = (Width, collapsedHeight);
+        var back = _preFullArtworkSize is { } saved
+            ? (saved.Width, saved.Height)
+            : MiniPlayerViewModel.CanonicalSize(MiniPlayerForm.Card);
+        _preFullArtworkSize = null;
+        // The mode (and so the form and the open limits) holds through the glide, which would
+        // otherwise cross the lyrics split on its way down; it ends where the glide lands.
+        AnimateSizeToThen(back.Item1, back.Item2, () =>
+        {
+            if (Vm is not { } vm) return;
+            vm.EndFullArtwork(back.Item1, back.Item2);
+            SettleForm(vm.Form, back.Item1, back.Item2);
+        });
+    }
+
     /// <summary>
     /// Eases the window to a size instead of snapping to it, so a menu jump reads as the
     /// card growing into the new form. The form cross-fade rides along for free: every
     /// step raises Resized, so the threshold gets crossed partway through the glide.
     /// </summary>
-    private void AnimateSizeTo(double targetWidth, double targetHeight)
+    private void AnimateSizeTo(double targetWidth, double targetHeight) =>
+        AnimateSizeToThen(targetWidth, targetHeight, null);
+
+    /// <summary>A landed glide's form and size, settled again when the platform reports that size.</summary>
+    private (MiniPlayerForm Form, double Width, double Height)? _pendingSettle;
+
+    /// <summary>Settles the form a glide landed in (<see cref="MiniPlayerViewModel.SettleForm"/>),
+    /// now and when that size's own Resized arrives.</summary>
+    private void SettleForm(MiniPlayerForm form, double width, double height)
     {
+        Vm?.SettleForm(form, width, height);
+        _pendingSettle = Math.Abs(ClientSize.Width - width) < 1 && Math.Abs(ClientSize.Height - _drawerHeight - height) < 1
+            ? null
+            : (form, width, height);
+    }
+
+    /// <summary><see cref="AnimateSizeTo"/>, then <paramref name="onLanded"/> once the size has
+    /// landed (not when a newer glide or the close supersedes it).</summary>
+    private void AnimateSizeToThen(double targetWidth, double targetHeight, Action? onLanded)
+    {
+        _pendingSettle = null;
         var generation = ++_resizeAnimationGeneration;
 
         var fromWidth = Width;
@@ -727,6 +895,8 @@ public partial class MiniPlayerWindow : Window
             Width = targetWidth;
             Height = targetHeight;
             if (toPosition is { } snapTo) Position = snapTo;
+            onLanded?.Invoke();
+            ApplyPendingClassicCap();
             return;
         }
 
@@ -773,6 +943,8 @@ public partial class MiniPlayerWindow : Window
             if (toPosition is { } landed) Position = landed;
             _suppressPlacementCapture = false;
             _sizeAnimating = false;
+            onLanded?.Invoke();
+            ApplyPendingClassicCap();
             CapturePlacement();
             RevealDeferredForm();
         }
@@ -2040,6 +2212,7 @@ public partial class MiniPlayerWindow : Window
     // instead of corners squaring off and margins snapping the moment the sheet appears.
     private void OnDrawerChanged()
     {
+        SyncFullArtworkChromeHold();
         if (_suppressDrawerAnimation) return;
         var open = Vm?.IsDrawerOpen == true;
         var target = open ? DrawerTargetHeight(Vm!.Drawer) : 0;

@@ -715,15 +715,17 @@ public class MiniPlayerDesignTests
             Assert.Equal(MiniPlayerForm.Lyrics, vm.Form);
             Assert.True(vm.ShowFullArtworkMenuItem);
 
-            var (aw, ah) = MiniPlayerViewModel.CanonicalSize(MiniPlayerForm.LargeIcon);
-            vm.ShowFullArtworkCommand.Execute(null);
+            // Full Artwork is a mode since 12-05 (MiniPlayerFullArtworkTests): it opens at its own
+            // square size, and the item stays in the menu (accent while on) to turn it off.
+            var (aw, ah) = MiniPlayerViewModel.FullArtworkSize;
+            vm.ToggleFullArtworkCommand.Execute(null);
             await PumpUntil(() => vm.Form == MiniPlayerForm.LargeIcon
                                   && Math.Abs(win.Width - aw) <= 1.0 && Math.Abs(win.Height - ah) <= 1.0, 3000);
             Assert.Equal(MiniPlayerForm.LargeIcon, vm.Form);
             Assert.Equal(aw, win.Width, 1.0);
             Assert.Equal(ah, win.Height, 1.0);
-            // Already there: the item leaves the menu.
-            Assert.False(vm.ShowFullArtworkMenuItem);
+            Assert.True(vm.IsFullArtworkActive);
+            Assert.True(vm.ShowFullArtworkMenuItem);
 
             // A fixed design keeps its own form: no Full Artwork there.
             vm.Settings.IsMiniStyleSleeve = true;

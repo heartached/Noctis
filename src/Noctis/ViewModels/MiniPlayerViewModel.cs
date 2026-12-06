@@ -74,6 +74,12 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
 
         _isPinned = CanPin && Settings.MiniPlayerPinned;
 
+        // Full Artwork is a mode the user chose, so it comes back with the size it was left at
+        // (that size alone would read as the lyrics split or a card).
+        _isFullArtworkMode = Settings.MiniPlayerFullArtwork;
+        if (IsFullArtworkActive)
+            Form = MiniPlayerForm.LargeIcon;
+
         // Code-built labels re-read on a language switch, as the {loc:T} ones do.
         Noctis.Localization.Loc.Instance.CultureChanged += OnCultureChanged;
     }
@@ -131,6 +137,7 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         _volumeHide?.Stop();
         _volumeHide = null;
         FormResizeRequested = null;
+        FullArtworkResizeRequested = null;
     }
 
     // ── Pin (Windows): survive Show desktop / Minimize all, stay above games ──
@@ -202,6 +209,9 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(Style));
         OnPropertyChanged(nameof(IsStyleLocked));
         OnPropertyChanged(nameof(ShowFullArtworkMenuItem));
+        // Before the resize below: the window's size limits follow it (a design keeps the
+        // classic ones, Full Artwork coming back opens them again).
+        OnPropertyChanged(nameof(IsFullArtworkActive));
         if (Drawer != MiniDrawer.None) Drawer = MiniDrawer.None;
         if (StyleForm is { } styled)
         {
@@ -212,8 +222,11 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
             Form = styled;
             return;
         }
-        // Back to Classic: the form the design replaced, else whatever the size says.
-        var classic = _formBeforeDesign ?? ComputeForm(_lastWidth, _lastHeight);
+        // Back to Classic: the form the design replaced, else whatever the size says
+        // (Full Artwork, a mode, says itself).
+        var classic = IsFullArtworkMode
+            ? MiniPlayerForm.LargeIcon
+            : _formBeforeDesign ?? ComputeForm(_lastWidth, _lastHeight);
         _formBeforeDesign = null;
         if (resizeWindow) FormResizeRequested?.Invoke(classic);
         Form = classic;
@@ -301,6 +314,14 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         // A fixed design keeps its form whatever the window does; Lyrics opened from a
         // design is handed back explicitly by ToggleLyricsForm.
         if (IsStyleLocked) return;
+        // Full Artwork keeps its form at any size: growing the window was what turned the
+        // cover into the lyrics split (Discord 12-04, Mantis), and a tiling window manager
+        // sizes the window itself.
+        if (IsFullArtworkMode)
+        {
+            Form = MiniPlayerForm.LargeIcon;
+            return;
+        }
 
         var next = ComputeForm(width, height, Form, FormHysteresisPx, FormHysteresisRatio);
         if (next == Form) return;
@@ -327,6 +348,14 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         _ => (340, 432),
     };
 
+    /// <summary>Size Full Artwork opens at the first time in a session: the cover square, its
+    /// controls over the lower part on hover. Any size from there is the user's.</summary>
+    public static (double Width, double Height) FullArtworkSize => (400, 400);
+
+    /// <summary>Least size in Full Artwork: the controls row still fits (the transport
+    /// drops shuffle / repeat below ~194 px, as on every form).</summary>
+    public const double FullArtworkMinSize = 240;
+
     /// <summary>Raised when a menu action wants the window resized into a specific form.</summary>
     public event Action<MiniPlayerForm>? FormResizeRequested;
 
@@ -343,6 +372,14 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     {
         if (IsLyricsForm)
         {
+            // Lyrics opened from Full Artwork hand the full cover back, not a small card
+            // (Discord 11-24, Mantis).
+            if (_fullArtworkBeforeLyrics && !IsStyleLocked)
+            {
+                _fullArtworkBeforeLyrics = false;
+                EnterFullArtwork();
+                return;
+            }
             // Icon has no "…" menu, so it can't be the form we came from; Lyrics itself
             // would be a no-op. Card is the neutral fallback either way — unless a fixed
             // design is selected, which always takes the window back.
@@ -356,21 +393,114 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         }
 
         _formBeforeLyrics = Form;
+        _fullArtworkBeforeLyrics = IsFullArtworkActive;
+        // Resize first (the window captures the size being left), then let the size decide again.
         FormResizeRequested?.Invoke(MiniPlayerForm.Lyrics);
+        if (_fullArtworkBeforeLyrics)
+        {
+            IsFullArtworkMode = false;
+            if (double.IsFinite(_lastWidth) && double.IsFinite(_lastHeight))
+                UpdateFromSize(_lastWidth, _lastHeight);
+        }
         if (IsStyleLocked) Form = MiniPlayerForm.Lyrics;
     }
 
-    /// <summary>"…" menu ▸ Full Artwork: the tall artwork card (LargeIcon), otherwise reached
-    /// only by dragging the window tall. From the lyrics split it hides the lyrics and keeps the
-    /// full-height cover with its controls (Discord 11-24, Mantis: Hide Lyrics went back to the
-    /// small card). Classic only: a fixed design keeps its own form.</summary>
-    public bool ShowFullArtworkMenuItem => !IsLargeIconForm && !IsStyleLocked;
+    // ── Full Artwork ──
+    // A mode, not a size: the "…" item turns it on and off. While on, the window shows the
+    // whole cover at any size (the controls come up on hover), its size limits open up, and
+    // resizing never picks another form (Discord 12-04, Mantis: "make Full Artwork actually
+    // full artwork"; growing the window brought the lyrics split back). The tall card reached
+    // by dragging the window tall is still a size-driven form of its own, as before.
+
+    /// <summary>Full Artwork is on (persisted per computer with the mini player's size).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFullArtworkActive))]
+    private bool _isFullArtworkMode;
+
+    partial void OnIsFullArtworkModeChanged(bool value) => Settings.SetMiniPlayerFullArtwork(value);
+
+    /// <summary>The mode is on and showing: a fixed design keeps it for when Classic comes back.</summary>
+    public bool IsFullArtworkActive => IsFullArtworkMode && !IsStyleLocked;
+
+    /// <summary>Set when Lyrics was opened from Full Artwork, so Hide Lyrics returns to it.</summary>
+    private bool _fullArtworkBeforeLyrics;
+
+    /// <summary>"…" menu ▸ Full Artwork, in every classic form (the item shows its state).
+    /// A fixed design keeps its own form.</summary>
+    public bool ShowFullArtworkMenuItem => !IsStyleLocked;
+
+    /// <summary>Raised to enter (true) or leave (false) Full Artwork. Entering: the window
+    /// captures the size being left, opens its size limits and glides to the full cover.
+    /// Leaving: it glides back to that size and calls <see cref="EndFullArtwork"/> when it lands,
+    /// so the glide never passes through the forms in between.</summary>
+    public event Action<bool>? FullArtworkResizeRequested;
 
     [RelayCommand]
-    private void ShowFullArtwork()
+    private void ToggleFullArtwork()
     {
-        if (!ShowFullArtworkMenuItem) return;
-        FormResizeRequested?.Invoke(MiniPlayerForm.LargeIcon);
+        if (IsStyleLocked) return;
+        if (!IsFullArtworkMode)
+        {
+            _fullArtworkBeforeLyrics = false;
+            EnterFullArtwork();
+            return;
+        }
+        if (FullArtworkResizeRequested is { } leave) leave(false);
+        else EndFullArtwork();
+    }
+
+    /// <summary>The form Full Artwork was entered from: the window hands back its size, and
+    /// that form's own resize band decides the form there (a tall card at 549 wide is still
+    /// one, while the raw thresholds call it the lyrics split).</summary>
+    private MiniPlayerForm _formBeforeFullArtwork = MiniPlayerForm.Card;
+
+    private void EnterFullArtwork()
+    {
+        _formBeforeFullArtwork = Form;
+        // Resize first, while Form still names the form being left.
+        FullArtworkResizeRequested?.Invoke(true);
+        IsFullArtworkMode = true;
+        Form = MiniPlayerForm.LargeIcon;
+        if (!SupportsDrawer && Drawer != MiniDrawer.None) Drawer = MiniDrawer.None;
+    }
+
+    /// <summary>Turns the mode off and lets the window's size pick the form again.</summary>
+    public void EndFullArtwork() => EndFullArtwork(_lastWidth, _lastHeight);
+
+    /// <summary>As <see cref="EndFullArtwork()"/>, at the size the window's glide landed on: the
+    /// last Resized can still carry the frame before it (a platform resize lands a frame late),
+    /// and from a large window that frame read as the lyrics split.</summary>
+    public void EndFullArtwork(double width, double height)
+    {
+        if (!IsFullArtworkMode) return;
+        if (double.IsFinite(width) && double.IsFinite(height))
+        {
+            _lastWidth = width;
+            _lastHeight = height;
+        }
+        IsFullArtworkMode = false;
+        SettleForm(_formBeforeFullArtwork, _lastWidth, _lastHeight);
+    }
+
+    /// <summary>
+    /// A glide into <paramref name="form"/> landed at its size: that form's own resize band
+    /// decides (it is where the user left it). Per frame the form follows the size with the band
+    /// of the form being LEFT, and the lyrics split's reaches down to 530 wide: a card or tall
+    /// card left at 530-549 wide (its own band keeps it short of the split) came back from Hide
+    /// Lyrics at its size and stayed the lyrics split.
+    /// </summary>
+    public void SettleForm(MiniPlayerForm form, double width, double height)
+    {
+        if (double.IsFinite(width) && double.IsFinite(height))
+        {
+            _lastWidth = width;
+            _lastHeight = height;
+        }
+        if (IsStyleLocked || IsFullArtworkMode) return;
+        var next = ComputeForm(_lastWidth, _lastHeight, form, FormHysteresisPx, FormHysteresisRatio);
+        if (next == Form) return;
+        Form = next;
+        if (!SupportsDrawer && Drawer != MiniDrawer.None) Drawer = MiniDrawer.None;
     }
 
     // ── Bottom-sheet layers ──
