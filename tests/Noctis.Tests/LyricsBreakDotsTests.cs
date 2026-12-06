@@ -407,6 +407,41 @@ public class LyricsBreakDotsTests : IDisposable
         Assert.Equal("", info.Text);
     }
 
+    /// <summary>Explicit only: NOCTIS_TEST_SKIA=1 and NOCTIS_LYRIC_BREAK_SHOTS = output folder.
+    /// The page in the break (dots filling) and its Plain tab (blank rows at the breaks).</summary>
+    [AvaloniaFact]
+    public async Task Shots_break_dots_and_plain_tab()
+    {
+        var dir = Environment.GetEnvironmentVariable("NOCTIS_LYRIC_BREAK_SHOTS");
+        if (!HeadlessTestApp.RealRendering || string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        var (vm, _) = await LoadPage();
+        var view = new LyricsView { DataContext = vm };
+        var win = new Window
+        {
+            Width = 1400, Height = 900, Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#22303C")),
+            FontFamily = new Avalonia.Media.FontFamily("fonts:Inter#Inter"),
+        };
+        try
+        {
+            win.Show();
+            win.Content = view;
+            PumpFor(300);
+            var update = typeof(LyricsViewModel).GetMethod("UpdateActiveLine",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            void At(double s) => update.Invoke(vm, new object[] { TimeSpan.FromSeconds(s) });
+            for (var s = 4.0; s < 16; s += 1 / 30.0) At(s);
+            PumpFor(1500);
+            using (var bmp = win.CaptureRenderedFrame()!) bmp.Save(Path.Combine(dir, "break-16s.png"));
+            vm.IsSyncTabSelected = false;
+            vm.IsUnsyncTabSelected = true;
+            PumpFor(800);
+            using (var bmp = win.CaptureRenderedFrame()!) bmp.Save(Path.Combine(dir, "plain-tab.png"));
+        }
+        finally { win.Close(); }
+    }
+
     // ── the phone ─────────────────────────────────────────────────────────────
 
     [Fact]
