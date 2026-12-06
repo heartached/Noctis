@@ -1162,9 +1162,10 @@ public partial class Track : ObservableObject
         }
     }
 
-    /// <summary>Detailed audio quality info for tooltip (e.g. "16-bit/96 kHz ALAC").</summary>
+    /// <summary>Detailed audio quality info for tooltip (e.g. "16-bit/96 kHz ALAC"): the same line
+    /// as the album badge's (owner 12-05: the track tooltip said "24-bit/44.1kHz", unspaced).</summary>
     [JsonIgnore]
-    public string AudioQualityDetailedInfo => FormatQualityDetail().TrimStart();
+    public string AudioQualityDetailedInfo => QualityDetailLine;
 
     /// <summary>
     /// The technical line the album badge's detail shows for one track: "24-bit/48 kHz ALAC",
@@ -1196,27 +1197,6 @@ public partial class Track : ObservableObject
 
             return string.Join(" ", parts);
         }
-    }
-
-    private string FormatQualityDetail()
-    {
-        var sb = new System.Text.StringBuilder();
-        if (!IsLossless && Bitrate > 0)
-            sb.Append($" {Bitrate} kbps");
-        if (DsdRateLabel is { } dsd)
-            return " " + dsd;
-        if (BitsPerSample > 0 && SampleRate > 0)
-            sb.Append($" {BitsPerSample}-bit/{SampleRate / 1000.0:0.#}kHz");
-        else if (BitsPerSample > 0)
-            sb.Append($" {BitsPerSample}-bit");
-        else if (SampleRate > 0)
-            sb.Append($" {SampleRate / 1000.0:0.#}kHz");
-
-        var codec = CodecShortName;
-        if (!string.IsNullOrEmpty(codec))
-            sb.Append($" {codec}");
-
-        return sb.ToString();
     }
 
     /// <summary>

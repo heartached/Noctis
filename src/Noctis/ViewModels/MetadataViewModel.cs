@@ -1622,7 +1622,7 @@ public partial class MetadataViewModel : ViewModelBase
 
         FileName = info.FileName;
         FileFormat = info.FileFormat;
-        Codec = FormatCodecForFileTab(info.Codec);
+        Codec = info.CodecName;
         LosslessOrLossy = info.IsLossless ? "Lossless" : "Lossy";
         Bitrate = info.BitrateFormatted;
         SampleRate = info.SampleRateFormatted;
@@ -1657,19 +1657,6 @@ public partial class MetadataViewModel : ViewModelBase
     private bool GenreEdited(Track track)
         => _loadedTagSignatures.TryGetValue(track, out var loaded)
            && !string.Equals(Track.NormalizeGenre(loaded.Genre), Track.NormalizeGenre(track.Genre), StringComparison.Ordinal);
-
-    private static string FormatCodecForFileTab(string codec)
-    {
-        if (string.IsNullOrWhiteSpace(codec))
-            return string.Empty;
-
-        var normalized = codec.Trim();
-        var lower = normalized.ToLowerInvariant();
-
-        return lower.Contains("alac") || lower.Contains("apple lossless")
-            ? "ALAC"
-            : normalized;
-    }
 
     [RelayCommand]
     private async Task AddArtwork(Avalonia.Visual visual)

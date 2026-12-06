@@ -1917,7 +1917,12 @@
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="2" Spacing="2" Margin="0,0,0,12">
                                 <TextBlock Text="{loc:T Metadata.SampleRate}" FontSize="12" Opacity="0.5" />
-                                <TextBlock FontSize="14"><Run Text="{Binding SampleRate}" /><Run Text=" · " Foreground="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" /><Run Text="{Binding BitsPerSample}" /><Run Text=" · " Foreground="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" /><Run Text="{Binding Channels}" /></TextBlock>
+                                <!-- Bit depth first, as the quality tooltip reads ("24-bit/44.1 kHz FLAC",
+                                     owner 12-05); a lossy file has none, so no "N/A" in its place. -->
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontSize="14" IsVisible="{Binding BitsPerSample, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="{Binding BitsPerSample}" /><Run Text=" · " Foreground="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" /></TextBlock>
+                                    <TextBlock FontSize="14"><Run Text="{Binding SampleRate}" /><Run Text=" · " Foreground="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" /><Run Text="{Binding Channels}" /></TextBlock>
+                                </StackPanel>
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="0" Spacing="2" Margin="0,0,0,12">
                                 <TextBlock Text="{loc:T Metadata.Duration}" FontSize="12" Opacity="0.5" />
