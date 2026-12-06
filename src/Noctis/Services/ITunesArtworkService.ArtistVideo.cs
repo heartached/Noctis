@@ -17,13 +17,44 @@ public enum ArtistVideoOutcome
 }
 
 /// <summary>One artist video lookup: the Apple artist and, when found, the stream to save.</summary>
-/// <param name="Logo">The artist's logo on the page read (<see cref="ArtistMotionPage.Logo"/>), null when it has none.</param>
+/// <param name="Page">What the artist's page header held besides the video (logo, picture, wide
+/// image), when a page was read; null when none was.</param>
 public sealed record ArtistVideoLookup(
     ArtistVideoOutcome Outcome,
     long ArtistId = 0,
     ITunesArtworkService.AnimatedArtworkVariant? Variant = null,
     string? PageUrl = null,
-    ArtistLogoRef? Logo = null);
+    AppleArtistPage? Page = null);
+
+/// <summary>An image on Apple's image host: its template (<c>…/{w}x{h}{c}.{f}</c>), the colour
+/// Apple gives it (<c>bgColor</c>, "rrggbb" or null) and its full size.</summary>
+public sealed record AppleArtistImage(string Template, string? Color, int Width, int Height)
+{
+    /// <summary>The image at <paramref name="width"/> px wide (its own aspect; never wider than it
+    /// is), cropped as Apple's "bb" (the whole image) in <paramref name="format"/>.</summary>
+    public string UrlFor(int width, string format = "jpg")
+    {
+        var w = Width > 0 ? Math.Min(width, Width) : width;
+        var h = Width > 0 && Height > 0 ? Math.Max(1, (int)Math.Round(w * (double)Height / Width)) : w;
+        return Template
+            .Replace("{w}", w.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            .Replace("{h}", h.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            .Replace("{c}", "bb", StringComparison.Ordinal)
+            .Replace("{f}", format, StringComparison.Ordinal);
+    }
+
+    /// <summary>Width over height (2 for Apple's 4320x2160 wide images; 1 when not known).</summary>
+    public double Aspect => Width > 0 && Height > 0 ? (double)Width / Height : 1;
+}
+
+/// <summary>
+/// An Apple Music artist page's header, besides the video: the artist's logo, their own picture
+/// (<c>circleArtwork</c>, square, on Apple's artist image store) and the wide header image
+/// (<c>wideArtwork</c>, most artists have none). Recorded 12-05: Billie Eilish 1181 px and
+/// Jhené Aiko 2688 px pictures, no wide image; The Weeknd a 3237 px picture and a 4320x2160
+/// wide image.
+/// </summary>
+public sealed record AppleArtistPage(ArtistLogoRef? Logo, AppleArtistImage? Picture, AppleArtistImage? Wide);
 
 /// <summary>An artist's logo on Apple Music: the PNG's address and the lettering's own colour
 /// ("rrggbb", the logo's <c>bgColor</c>; null when the page gives none). Whether it reads is
@@ -43,9 +74,80 @@ public sealed record ArtistLogoRef(string Url, string? Color);
 /// The Weeknd have <c>"artistLogo":null</c>). <see cref="Logo"/> is it at
 /// <see cref="LogoWidth"/> px wide, with its colour.</para>
 /// </summary>
-internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePosterUrl, bool IsArtistPage, ArtistLogoRef? Logo = null)
+internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePosterUrl, bool IsArtistPage, ArtistLogoRef? Logo = null,
+    AppleArtistImage? Picture = null, AppleArtistImage? Wide = null)
 {
     internal string? LogoUrl => Logo?.Url;
+
+    /// <summary>The header's images, null for a page that is not the artist's.</summary>
+    internal AppleArtistPage? Header => IsArtistPage ? new AppleArtistPage(Logo, Picture, Wide) : null;
+
+    /// <summary>Where Apple keeps artists' own pictures; album covers (the page's
+    /// <c>fallbackArtwork</c>, Apple's stand-in for an artist without one) live under "/Music".</summary>
+    internal const string ArtistImageStore = "/AMCArtistImages";
+
+    /// <summary>The first <c>"<paramref name="key"/>":{"dictionary":{…}}</c> (the header's) as an
+    /// image on Apple's host, null for <c>null</c>, a missing template or another host; a picture
+    /// (<paramref name="artistStoreOnly"/>) only from the artist image store.</summary>
+    internal static AppleArtistImage? ParseImage(string html, string key, bool artistStoreOnly)
+    {
+        var m = Regex.Match(html, "\"" + key + "\"\\s*:\\s*(?<v>null|\\{)");
+        if (!m.Success || m.Groups["v"].Value == "null") return null;
+        try
+        {
+            var start = m.Groups["v"].Index;
+            var bytes = System.Text.Encoding.UTF8.GetBytes(html.Substring(start, Math.Min(html.Length - start, 16 * 1024)));
+            var reader = new Utf8JsonReader(bytes, isFinalBlock: false, state: default);
+            using var doc = JsonDocument.ParseValue(ref reader);
+            if (!doc.RootElement.TryGetProperty("dictionary", out var dict) || dict.ValueKind != JsonValueKind.Object) return null;
+            var template = dict.TryGetProperty("url", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
+            var width = dict.TryGetProperty("width", out var w) && w.TryGetInt32(out var wv) ? wv : 0;
+            var height = dict.TryGetProperty("height", out var h) && h.TryGetInt32(out var hv) ? hv : 0;
+            var color = dict.TryGetProperty("bgColor", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
+            return Image(template, IsHexColor(color) ? color!.ToLowerInvariant() : null, width, height, artistStoreOnly);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static AppleArtistImage? Image(string? template, string? color, int width, int height, bool artistStoreOnly)
+    {
+        if (string.IsNullOrWhiteSpace(template)
+            || !template.Contains("{w}", StringComparison.Ordinal) || !template.Contains("{h}", StringComparison.Ordinal)
+            || !template.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            || !ITunesArtworkService.IsAppleMediaHost(template)
+            || (artistStoreOnly && !template.Contains(ArtistImageStore, StringComparison.Ordinal)))
+            return null;
+        return new AppleArtistImage(template, color, Math.Max(0, width), Math.Max(0, height));
+    }
+
+    private static readonly Regex OgImageRegex = new(
+        "<meta\\s+property=\"og:image\"\\s+content=\"(?<u>[^\"]+)\"", RegexOptions.Compiled);
+
+    private static readonly Regex ContentIdRegex = new(
+        "<meta\\s+name=\"apple:content_id\"\\s+content=\"(?<id>\\d+)\"", RegexOptions.Compiled);
+
+    /// <summary>
+    /// The artist's picture from the page's head alone (its first ~8 KB, the rest is never read):
+    /// <c>og:image</c> is the header's <c>circleArtwork</c> as a 1200x630 crop
+    /// (<c>…/file_cropped.png/1200x630cw.png</c>, recorded 12-05 on all three pages), so its last
+    /// segment becomes the template again. Only a head whose <c>apple:content_id</c> is
+    /// <paramref name="artistId"/>, and only a picture from the artist image store. Its size and
+    /// colour are not in the head (0, null).
+    /// </summary>
+    internal static AppleArtistImage? ParseHeadPicture(string head, long artistId)
+    {
+        var id = ContentIdRegex.Match(head);
+        if (!id.Success || id.Groups["id"].Value != artistId.ToString(System.Globalization.CultureInfo.InvariantCulture)) return null;
+        var og = OgImageRegex.Match(head);
+        if (!og.Success) return null;
+        var url = System.Net.WebUtility.HtmlDecode(og.Groups["u"].Value);
+        var slash = url.LastIndexOf('/');
+        if (slash <= 0) return null;
+        return Image(url[..(slash + 1)] + "{w}x{h}{c}.{f}", null, 0, 0, artistStoreOnly: true);
+    }
 
     private static readonly Regex WideBlockRegex = new(
         "\"wideVideoArtwork\"\\s*:\\s*(?<v>null|\\{)", RegexOptions.Compiled);
@@ -68,9 +170,11 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
             return new ArtistMotionPage(null, null, false);
 
         var logo = ParseLogo(html);
+        var picture = ParseImage(html, "circleArtwork", artistStoreOnly: true);
+        var wideImage = ParseImage(html, "wideArtwork", artistStoreOnly: false);
         var block = WideBlockRegex.Match(html);
         if (!block.Success || block.Groups["v"].Value == "null")
-            return new ArtistMotionPage(null, null, true, logo);
+            return new ArtistMotionPage(null, null, true, logo, picture, wideImage);
 
         var start = block.Groups["v"].Index;
         string? wide = null, widePoster = null, full = null, fullPoster = null;
@@ -87,12 +191,12 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
         }
         catch (Exception)
         {
-            return new ArtistMotionPage(null, null, true, logo);
+            return new ArtistMotionPage(null, null, true, logo, picture, wideImage);
         }
 
         return wide != null
-            ? new ArtistMotionPage(wide, widePoster, true, logo)
-            : new ArtistMotionPage(full, fullPoster, true, logo);
+            ? new ArtistMotionPage(wide, widePoster, true, logo, picture, wideImage)
+            : new ArtistMotionPage(full, fullPoster, true, logo, picture, wideImage);
     }
 
     /// <summary>
@@ -193,40 +297,14 @@ public sealed partial class ITunesArtworkService
             string? slug = null;
             if (artistId <= 0)
             {
-                var answered = false;
-                foreach (var sf in AnimatedSearchStorefronts(otherStorefronts: false))
-                {
-                    if (gate != null) await gate.WaitTurnAsync(ct).ConfigureAwait(false);
-                    var hits = await SearchArtistHitsAsync(name, sf, ct).ConfigureAwait(false);
-                    if (hits == null) continue;
-                    answered = true;
-                    var match = MatchArtistExactly(name, hits, out var ambiguous);
-                    if (ambiguous)
-                    {
-                        // Namesakes ("Drake" is several store artists): the one whose releases
-                        // are the albums in the library, when exactly one stands out.
-                        match = await PickNamesakeByAlbumsAsync(name, hits, libraryAlbums, sf, gate, ct).ConfigureAwait(false);
-                        if (match == null)
-                        {
-                            DebugLog.Write(LogSource, $"artist video: more than one artist named \"{name}\" in {sf}; not guessing");
-                            return new ArtistVideoLookup(ArtistVideoOutcome.NoArtist);
-                        }
-                    }
-                    if (match == null) continue;
-                    artistId = match.Id;
-                    slug = SlugOf(match.LinkUrl);
-                    break;
-                }
-                if (artistId <= 0)
-                {
-                    if (!answered) return new ArtistVideoLookup(ArtistVideoOutcome.Failed);
-                    DebugLog.Write(LogSource, $"artist video: no artist named exactly \"{name}\"");
-                    return new ArtistVideoLookup(ArtistVideoOutcome.NoArtist);
-                }
+                var (outcome, id, foundSlug) = await ResolveArtistIdAsync(name, gate, ct, libraryAlbums).ConfigureAwait(false);
+                if (outcome != ArtistVideoOutcome.Found) return new ArtistVideoLookup(outcome);
+                artistId = id;
+                slug = foundSlug;
             }
 
             var pageAnswered = false;
-            ArtistLogoRef? logo = null;
+            AppleArtistPage? header = null;
             foreach (var sf in AnimatedSearchStorefronts(false).Concat(AnimatedSearchStorefronts(true)))
             {
                 var pageUrl = ArtistPageUrl(sf, slug, artistId);
@@ -237,7 +315,7 @@ public sealed partial class ITunesArtworkService
                 // to remember, not an outage to retry on every visit.
                 pageAnswered = true;
                 var page = ArtistMotionPage.Parse(html, artistId);
-                logo ??= page.Logo;
+                header ??= page.Header;
                 if (!page.HasVideo) continue;
 
                 if (gate != null) await gate.WaitTurnAsync(ct).ConfigureAwait(false);
@@ -249,12 +327,12 @@ public sealed partial class ITunesArtworkService
                     continue;
                 }
                 DebugLog.Write(LogSource, $"artist video {artistId} ({sf}): {pick.Width}x{pick.Height} {GetCodecFamily(pick.Codec)} of {variants.Count} variant(s)");
-                return new ArtistVideoLookup(ArtistVideoOutcome.Found, artistId, pick, pageUrl, logo);
+                return new ArtistVideoLookup(ArtistVideoOutcome.Found, artistId, pick, pageUrl, header);
             }
 
             if (!pageAnswered) return new ArtistVideoLookup(ArtistVideoOutcome.Failed, artistId);
             DebugLog.Write(LogSource, $"artist video {artistId}: Apple has none");
-            return new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, artistId, Logo: logo);
+            return new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, artistId, Page: header);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -268,11 +346,50 @@ public sealed partial class ITunesArtworkService
     }
 
     /// <summary>
-    /// The artist's logo alone (<see cref="ArtistMotionPage.LogoUrl"/>), for an artist whose video
-    /// was cached before logos were kept: the first storefront whose page answers. Answered false
-    /// when no page did (offline). Cancellation propagates; nothing else throws.
+    /// The Apple artist of EXACTLY this name (case, accents and punctuation aside): the store
+    /// search in the home storefront and the US; two different artists of that name are told
+    /// apart by the library's album titles among their releases (<see cref="PickNamesakeByAlbumsAsync"/>),
+    /// else <see cref="ArtistVideoOutcome.NoArtist"/>: never a guess. Failed when no search
+    /// answered. Shared by the artist video, the artist picture and the header lookups.
     /// </summary>
-    internal async Task<(bool Answered, ArtistLogoRef? Logo)> FindArtistLogoAsync(long artistId, PoliteGate? gate, CancellationToken ct)
+    internal async Task<(ArtistVideoOutcome Outcome, long Id, string? Slug)> ResolveArtistIdAsync(
+        string name, PoliteGate? gate, CancellationToken ct, IReadOnlyList<string>? libraryAlbums)
+    {
+        name = (name ?? string.Empty).Trim();
+        if (name.Length == 0) return (ArtistVideoOutcome.NoArtist, 0, null);
+        var answered = false;
+        foreach (var sf in AnimatedSearchStorefronts(otherStorefronts: false))
+        {
+            if (gate != null) await gate.WaitTurnAsync(ct).ConfigureAwait(false);
+            var hits = await SearchArtistHitsAsync(name, sf, ct).ConfigureAwait(false);
+            if (hits == null) continue;
+            answered = true;
+            var match = MatchArtistExactly(name, hits, out var ambiguous);
+            if (ambiguous)
+            {
+                // Namesakes ("Drake" is several store artists): the one whose releases
+                // are the albums in the library, when exactly one stands out.
+                match = await PickNamesakeByAlbumsAsync(name, hits, libraryAlbums, sf, gate, ct).ConfigureAwait(false);
+                if (match == null)
+                {
+                    DebugLog.Write(LogSource, $"artist lookup: more than one artist named \"{name}\" in {sf}; not guessing");
+                    return (ArtistVideoOutcome.NoArtist, 0, null);
+                }
+            }
+            if (match == null) continue;
+            return (ArtistVideoOutcome.Found, match.Id, SlugOf(match.LinkUrl));
+        }
+        if (!answered) return (ArtistVideoOutcome.Failed, 0, null);
+        DebugLog.Write(LogSource, $"artist lookup: no artist named exactly \"{name}\"");
+        return (ArtistVideoOutcome.NoArtist, 0, null);
+    }
+
+    /// <summary>
+    /// The artist's page header (logo, picture, wide image) alone, for an artist whose page has
+    /// not been read for it yet: the first storefront whose page answers. Answered false when no
+    /// page did (offline). Cancellation propagates; nothing else throws.
+    /// </summary>
+    internal async Task<(bool Answered, AppleArtistPage? Header)> FindArtistPageAsync(long artistId, PoliteGate? gate, CancellationToken ct)
     {
         if (artistId <= 0) return (false, null);
         foreach (var sf in AnimatedSearchStorefronts(false).Concat(AnimatedSearchStorefronts(true)))
@@ -281,10 +398,79 @@ public sealed partial class ITunesArtworkService
             var html = await GetPageAsync(ArtistPageUrl(sf, null, artistId), ct).ConfigureAwait(false);
             if (html == null) continue;
             var page = ArtistMotionPage.Parse(html, artistId);
-            DebugLog.Write(LogSource, $"artist logo {artistId} ({sf}): {(page.LogoUrl != null ? "found" : "none")}");
-            return (true, page.Logo);
+            DebugLog.Write(LogSource, $"artist page {artistId} ({sf}): logo {(page.Logo != null ? "yes" : "no")}, " +
+                $"picture {(page.Picture != null ? "yes" : "no")}, wide image {(page.Wide != null ? "yes" : "no")}");
+            return (true, page.Header);
         }
         return (false, null);
+    }
+
+    /// <summary>How much of a page the picture check reads at most: the head (with og:image) ends
+    /// at ~7 KB on the pages recorded 12-05; the whole page is 0.7-0.8 MB.</summary>
+    internal const int PageHeadMaxBytes = 32 * 1024;
+
+    /// <summary>
+    /// The artist's picture from the head of their page only (<see cref="ArtistMotionPage.ParseHeadPicture"/>):
+    /// the artist picture check of the library's picture sweep, a few KB instead of the whole
+    /// page. Answered false when no page answered (offline); a page without a picture of the
+    /// artist store answers null.
+    /// </summary>
+    internal async Task<(bool Answered, AppleArtistImage? Picture)> FindArtistPictureAsync(long artistId, PoliteGate? gate, CancellationToken ct)
+    {
+        if (artistId <= 0) return (false, null);
+        foreach (var sf in AnimatedSearchStorefronts(false))
+        {
+            if (gate != null) await gate.WaitTurnAsync(ct).ConfigureAwait(false);
+            var head = await GetPageHeadAsync(ArtistPageUrl(sf, null, artistId), ct).ConfigureAwait(false);
+            if (head == null) continue;
+            var picture = ArtistMotionPage.ParseHeadPicture(head, artistId);
+            DebugLog.Write(LogSource, $"artist picture {artistId} ({sf}): {(picture != null ? "found" : "none")}");
+            return (true, picture);
+        }
+        return (false, null);
+    }
+
+    /// <summary>The page up to its <c>&lt;/head&gt;</c> (at most <see cref="PageHeadMaxBytes"/>); the
+    /// rest is never read. Null on any failure.</summary>
+    private async Task<string?> GetPageHeadAsync(string url, CancellationToken ct)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            req.Headers.UserAgent.ParseAdd(AppleMusicHtmlUserAgent);
+            using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode) return null;
+            if (resp.RequestMessage?.RequestUri is { } final &&
+                !final.Host.Equals("music.apple.com", StringComparison.OrdinalIgnoreCase))
+                return null;
+            await using var stream = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+            var buffer = new byte[PageHeadMaxBytes];
+            var read = 0;
+            while (read < buffer.Length)
+            {
+                var n = await stream.ReadAsync(buffer.AsMemory(read), ct).ConfigureAwait(false);
+                if (n == 0) break;
+                read += n;
+                if (System.Text.Encoding.UTF8.GetString(buffer, 0, read).Contains("</head>", StringComparison.Ordinal)) break;
+            }
+            return System.Text.Encoding.UTF8.GetString(buffer, 0, read);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            DebugLog.Write(LogSource, $"artist page head {url} failed: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Saves an artist picture or wide image to <paramref name="partPath"/>: Apple's image
+    /// host only, and only real image bytes.</summary>
+    internal async Task<bool> DownloadArtistImageAsync(string url, string partPath, CancellationToken ct)
+    {
+        if (!IsAppleMediaHost(url)) return false;
+        var bytes = await DownloadAsync(url, ct).ConfigureAwait(false);
+        if (bytes is not { Length: > 0 } || !HttpSafety.LooksLikeImage(bytes)) return false;
+        await File.WriteAllBytesAsync(partPath, bytes, ct).ConfigureAwait(false);
+        return true;
     }
 
     /// <summary>Saves a logo image to <paramref name="partPath"/>: Apple's image host only, and only

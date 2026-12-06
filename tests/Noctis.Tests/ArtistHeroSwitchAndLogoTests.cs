@@ -54,7 +54,7 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
 
     private static ArtistVideoLookup Found(ArtistLogoRef? logo) => new(ArtistVideoOutcome.Found, AppleId,
         new AnimatedArtworkVariant("1080p", "https://mvod.itunes.apple.com/w.m3u8", 1920, 1080, "avc1.640028", 4_223_697, true),
-        Logo: logo);
+        Page: new AppleArtistPage(logo, null, null));
 
     /// <summary>A fetcher on the data folder's files, as the app wires it (a second one is the next session).</summary>
     private ArtistVideoAutoFetcher Fetcher()
@@ -68,9 +68,15 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
             new SemaphoreSlim(1, 1),
             () => _clock,
             pictureListPath: Path.Combine(_dir, ArtistVideoAutoFetcher.PictureListFile),
-            logoLookup: (_, _, _) => { _logoLookups++; return Task.FromResult(_logoAnswer()); },
+            pageLookup: (_, _, _) => { _logoLookups++; return Task.FromResult(PageAnswer()); },
             logoDownload: async (_, part, ct) => { _logoDownloads++; await File.WriteAllBytesAsync(part, TinyPng, ct); return true; },
-            logoIndexPath: Path.Combine(_dir, ArtistVideoAutoFetcher.LogoIndexFile));
+            pageIndexPath: Path.Combine(_dir, ArtistVideoAutoFetcher.PageIndexFile));
+
+    private (bool, AppleArtistPage?) PageAnswer()
+    {
+        var (answered, logo) = _logoAnswer();
+        return (answered, answered ? new AppleArtistPage(logo, null, null) : null);
+    }
 
     private static readonly byte[] TinyPng = Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==");
@@ -146,7 +152,7 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         var fetcher = Fetcher();
         await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None);
         // A video saved by an older build: no logo entry at all.
-        File.Delete(Path.Combine(_dir, ArtistVideoAutoFetcher.LogoIndexFile));
+        File.Delete(Path.Combine(_dir, ArtistVideoAutoFetcher.PageIndexFile));
         fetcher = Fetcher();
 
         // Offline: nothing remembered, asked again next time.
@@ -169,7 +175,7 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         var fetcher = Fetcher();
         await fetcher.FetchAsync(Chase, "Chase Atlantic", long.MaxValue, CancellationToken.None);
         var path = (await fetcher.FetchLogoAsync(Chase, CancellationToken.None))!.Path;
-        File.WriteAllText(Path.Combine(_dir, ArtistVideoAutoFetcher.LogoIndexFile), $"{{\"{AppleId}\":\"{LogoUrl}\",\"x\":3}}");
+        File.WriteAllText(Path.Combine(_dir, ArtistVideoAutoFetcher.PageIndexFile), $"{{\"{AppleId}\":\"{LogoUrl}\",\"x\":3}}");
 
         fetcher = Fetcher();
         Assert.Null(fetcher.CachedLogo(Chase));
@@ -177,7 +183,7 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         Assert.Equal(new CachedArtistLogo(path, "fffbd5"), Fetcher().CachedLogo(Chase));
         Assert.Equal((1, 1), (_logoLookups, _logoDownloads)); // one page read, no second download
 
-        File.WriteAllText(Path.Combine(_dir, ArtistVideoAutoFetcher.LogoIndexFile), "not json");
+        File.WriteAllText(Path.Combine(_dir, ArtistVideoAutoFetcher.PageIndexFile), "not json");
         Assert.Null(Fetcher().CachedLogo(Chase));
     }
 
@@ -282,7 +288,7 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
     [AvaloniaFact]
     public async Task NoVideo_ButALogo_ShowsItOnTheStillHeader_WithNoFurtherPageReads()
     {
-        _answer = () => new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, AppleId, Logo: CreamLogo);
+        _answer = () => new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, AppleId, Page: new AppleArtistPage(CreamLogo, null, null));
         var page = await OpenAsync();
         Assert.False(page.HasArtistVideo);
         Assert.False(page.CanSwitchArtistVideo);
@@ -356,7 +362,7 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
             async (_, part, ct) => { await File.WriteAllBytesAsync(part, new byte[100], ct); return true; },
             new AnimatedArtworkCache(new PersistenceService(dir), Path.Combine(dir, ArtistVideoAutoFetcher.BlockListFile), () => _clock),
             null, null, new PoliteGate(TimeSpan.Zero), new SemaphoreSlim(1, 1), () => _clock,
-            logoLookup: (_, _, _) => Task.FromResult(_logoAnswer()),
+            pageLookup: (_, _, _) => Task.FromResult(PageAnswer()),
             logoDownload: async (_, part, ct) => { await File.WriteAllBytesAsync(part, TinyPng, ct); return true; });
     }
 
