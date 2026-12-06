@@ -146,6 +146,17 @@
                            Classes="as-section"
                            Text="{loc:T AddSongs.ShuffledFromLibrary}"
                            IsVisible="{Binding IsShuffleMode}" />
+                <!-- GitHub #282, the album form: similar names first, said while they are found. -->
+                <TextBlock x:Name="SuggestedLabel"
+                           Grid.Column="0"
+                           Classes="as-section"
+                           Text="{loc:T AlbumAddSongs.Suggested}"
+                           IsVisible="{Binding IsSuggestionMode}" />
+                <TextBlock x:Name="FindingLabel"
+                           Grid.Column="0"
+                           Classes="as-section"
+                           Text="{loc:T AlbumAddSongs.Finding}"
+                           IsVisible="{Binding IsFindingSuggestions}" />
                 <!-- The list renders at most 100 rows; this says so, and Select all still
                      covers every match. -->
                 <TextBlock x:Name="TruncationText"
@@ -220,7 +231,7 @@
                                                            Opacity="0.9" />
                                             </Border>
                                         </Grid>
-                                        <TextBlock Text="{Binding Track.ArtistDisplay}"
+                                        <TextBlock Text="{Binding Detail}"
                                                    FontSize="11.5" Opacity="0.6"
                                                    TextTrimming="CharacterEllipsis" MaxLines="1" />
                                     </StackPanel>
@@ -296,6 +307,18 @@
                            HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="380" />
             </StackPanel>
 
+            <!-- The album form: no song has a similar name (GitHub #282). -->
+            <StackPanel x:Name="NoSuggestionsState" Grid.Row="1"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Spacing="6" IsVisible="{Binding ShowNoSuggestions}">
+                <TextBlock Text="{loc:T AlbumAddSongs.NoSuggestions}"
+                           FontSize="15" FontWeight="SemiBold" Opacity="0.7"
+                           HorizontalAlignment="Center" TextAlignment="Center" />
+                <TextBlock Text="{loc:T AlbumAddSongs.NoSuggestionsBody}"
+                           FontSize="12.5" Opacity="0.5"
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="380" />
+            </StackPanel>
+
             <!-- A search that found nothing. -->
             <StackPanel x:Name="NoResultsState" Grid.Row="1"
                         HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -314,6 +337,12 @@
                 Padding="28,14"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,1,0,0">
+            <StackPanel Spacing="12">
+            <!-- The album form (GitHub #282): adding moves the songs, as Move to Album's footer says. -->
+            <TextBlock x:Name="FooterNoteText"
+                       Text="{Binding FooterNote}"
+                       FontSize="12" Opacity="0.7" TextWrapping="Wrap"
+                       IsVisible="{Binding IsAlbumMode}" />
             <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
                 <Button x:Name="SelectAllButton"
                         Grid.Column="0"
@@ -346,6 +375,7 @@
                         IsEnabled="{Binding HasSelection}"
                         MinWidth="120" />
             </Grid>
+            </StackPanel>
         </Border>
     </Grid>
 

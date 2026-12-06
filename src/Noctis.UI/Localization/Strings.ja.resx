@@ -2190,6 +2190,16 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="AddSongs.Showing" xml:space="preserve"><value>{1:N0}件中{0:N0}件を表示</value><comment>Add Songs: over a capped result list</comment></data>
   <data name="AddSongs.LibraryEmpty" xml:space="preserve"><value>ライブラリは空です</value><comment>Add Songs empty state</comment></data>
   <data name="AddSongs.LibraryEmptyBody" xml:space="preserve"><value>ライブラリに追加した曲がここに表示されます。</value><comment>Add Songs empty state</comment></data>
+  <data name="AlbumAddSongs.TitleFor" xml:space="preserve"><value>{0}に曲を追加</value><comment>Add Songs picker title on the album page ({0} = album name)</comment></data>
+  <data name="AlbumAddSongs.AlbumOneSong" xml:space="preserve"><value>このアルバムに1曲</value><comment>Add Songs picker subtitle (album page)</comment></data>
+  <data name="AlbumAddSongs.AlbumSongCount" xml:space="preserve"><value>このアルバムに{0:N0}曲</value><comment>Add Songs picker subtitle (album page; {0} = count)</comment></data>
+  <data name="AlbumAddSongs.Suggested" xml:space="preserve"><value>おすすめ：似た曲名・アルバム名</value><comment>Label over the suggested songs (titles or album names sharing at least half their words)</comment></data>
+  <data name="AlbumAddSongs.Finding" xml:space="preserve"><value>似た曲を探しています…</value><comment>Label while the suggestions are worked out</comment></data>
+  <data name="AlbumAddSongs.NoSuggestions" xml:space="preserve"><value>似た曲はありません</value><comment>Empty state: no song has a similar name</comment></data>
+  <data name="AlbumAddSongs.NoSuggestionsBody" xml:space="preserve"><value>ライブラリを検索すると、どの曲でも追加できます。</value><comment>Empty state body under AlbumAddSongs.NoSuggestions</comment></data>
+  <data name="AlbumAddSongs.AddOne" xml:space="preserve"><value>1曲を追加</value><comment>Confirm button, one song ticked</comment></data>
+  <data name="AlbumAddSongs.AddCount" xml:space="preserve"><value>{0:N0}曲を追加</value><comment>Confirm button ({0} = ticked songs, more than one)</comment></data>
+  <data name="AlbumAddSongs.MoveNote" xml:space="preserve"><value>曲はこのアルバムに移動し、今のアルバムから外れます。ファイルのアルバムタグが変更されます。</value><comment>Footer line: what adding does (the songs move, as Move to Album)</comment></data>
   <!-- AddToPlaylistDialog.axaml (auto-migrated) -->
   <data name="AddToPlaylist.AddPlaylist" xml:space="preserve">
     <value>プレイリストに追加</value>
@@ -2317,6 +2327,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>キューに追加</value>
     <comment>Text in AlbumDetailView.axaml</comment>
   </data>
+  <data name="AlbumDetail.AddSongs" xml:space="preserve"><value>曲を追加</value><comment>Album page pill and ⋯ menu row: songs from the library moved into this album (GitHub #282)</comment></data>
+  <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>ライブラリの曲をこのアルバムに追加</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve">
     <value>キューに追加しました</value>
     <comment>Text in AlbumDetailView.axaml</comment>

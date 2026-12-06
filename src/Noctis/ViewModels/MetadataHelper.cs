@@ -212,6 +212,22 @@ public static class MetadataHelper
             ConfirmationDialog.ShowAsync);
     }
 
+    /// <summary>GitHub #282: the album page's Add Songs (the Add Songs picker in its album form,
+    /// then Move to Album's move).</summary>
+    public static Task OpenAddSongsToAlbumDialog(Album album)
+    {
+        if (album == null) return Task.CompletedTask;
+        var library = App.Services!.GetRequiredService<ILibraryService>();
+        return AddSongsToAlbumFlow.RunAsync(album, library,
+            vm =>
+            {
+                var dialog = new AddSongsDialog { DataContext = vm };
+                vm.CloseRequested += (_, _) => _ = dialog.CloseAnimatedAsync();
+                return ShowDialogOwned(dialog);
+            },
+            ConfirmationDialog.ShowAsync);
+    }
+
     /// <summary>
     /// Bulk lyrics: fetch from the enabled sources and save, or remove app-written lyrics.
     /// GitHub #214: a Find Lyrics run the user hid (or whose results they haven't closed yet)

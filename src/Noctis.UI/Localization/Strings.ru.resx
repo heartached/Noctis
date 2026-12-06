@@ -830,6 +830,16 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="AddSongs.Showing" xml:space="preserve"><value>Показано {0:N0} из {1:N0}</value><comment>Add Songs: over a capped result list</comment></data>
   <data name="AddSongs.LibraryEmpty" xml:space="preserve"><value>Ваша медиатека пуста</value><comment>Add Songs empty state</comment></data>
   <data name="AddSongs.LibraryEmptyBody" xml:space="preserve"><value>Здесь появятся песни, которые вы добавите в медиатеку.</value><comment>Add Songs empty state</comment></data>
+  <data name="AlbumAddSongs.TitleFor" xml:space="preserve"><value>Добавить песни в «{0}»</value><comment>Add Songs picker title on the album page ({0} = album name)</comment></data>
+  <data name="AlbumAddSongs.AlbumOneSong" xml:space="preserve"><value>1 песня в этом альбоме</value><comment>Add Songs picker subtitle (album page)</comment></data>
+  <data name="AlbumAddSongs.AlbumSongCount" xml:space="preserve"><value>Песен в этом альбоме: {0:N0}</value><comment>Add Songs picker subtitle (album page; {0} = count)</comment></data>
+  <data name="AlbumAddSongs.Suggested" xml:space="preserve"><value>Предложения: похожие названия песен и альбомов</value><comment>Label over the suggested songs (titles or album names sharing at least half their words)</comment></data>
+  <data name="AlbumAddSongs.Finding" xml:space="preserve"><value>Поиск похожих песен…</value><comment>Label while the suggestions are worked out</comment></data>
+  <data name="AlbumAddSongs.NoSuggestions" xml:space="preserve"><value>Похожих песен нет</value><comment>Empty state: no song has a similar name</comment></data>
+  <data name="AlbumAddSongs.NoSuggestionsBody" xml:space="preserve"><value>Найдите в медиатеке любую песню, чтобы добавить её.</value><comment>Empty state body under AlbumAddSongs.NoSuggestions</comment></data>
+  <data name="AlbumAddSongs.AddOne" xml:space="preserve"><value>Добавить 1 песню</value><comment>Confirm button, one song ticked</comment></data>
+  <data name="AlbumAddSongs.AddCount" xml:space="preserve"><value>Добавить песни: {0:N0}</value><comment>Confirm button ({0} = ticked songs, more than one)</comment></data>
+  <data name="AlbumAddSongs.MoveNote" xml:space="preserve"><value>Песни переходят в этот альбом и покидают текущий. Теги альбома в их файлах меняются.</value><comment>Footer line: what adding does (the songs move, as Move to Album)</comment></data>
 
   <!-- AddToPlaylistDialog.axaml (auto-migrated) -->
   <data name="AddToPlaylist.AddPlaylist" xml:space="preserve"><value>Добавить в плейлист</value><comment>Title in AddToPlaylistDialog.axaml</comment></data>
@@ -876,6 +886,8 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="AlbumDetail.ShuffleTip" xml:space="preserve"><value>Перемешать</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.AddWholeAlbumEndTip" xml:space="preserve"><value>Добавить весь альбом в конец очереди</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.AddQueue" xml:space="preserve"><value>В очередь</value><comment>Text in AlbumDetailView.axaml</comment></data>
+  <data name="AlbumDetail.AddSongs" xml:space="preserve"><value>Добавить песни</value><comment>Album page pill and ⋯ menu row: songs from the library moved into this album (GitHub #282)</comment></data>
+  <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>Добавить песни из медиатеки в этот альбом</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve"><value>Добавлено в очередь</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve"><value>Добавить все песни альбома в избранное</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve"><value>Параметры</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>

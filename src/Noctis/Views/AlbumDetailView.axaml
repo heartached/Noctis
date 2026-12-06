@@ -110,20 +110,20 @@
              already stands apart from the page, a lighter or darker shade of it where it would
              melt in (with "Accent follows album art" the accent IS the cover colour, Discord
              09-24). Style setters, not local values, so the plain page keeps the accent. -->
-        <Style Selector="StackPanel.on-tint Button.album-header-action">
+        <Style Selector="WrapPanel.on-tint Button.album-header-action">
             <Setter Property="Background" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).TintButtonBackground}" />
             <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).TintButtonForeground}" />
             <Setter Property="BorderBrush" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).TintButtonBorder}" />
         </Style>
         <!-- A small soft shadow lifts the pills off the tint (Discord ask 09-24); same family
              as the slider thumbs' 0 1 3 / the lyrics thumb's 0 2 5. -->
-        <Style Selector="StackPanel.on-tint Button.album-header-action /template/ ContentPresenter#PART_ContentPresenter">
+        <Style Selector="WrapPanel.on-tint Button.album-header-action /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="BoxShadow" Value="0 2 6 0 #40000000" />
         </Style>
         <!-- The shadow is drawn by the template's presenter, inside the Button, and an Avalonia 12
              TemplatedControl clips to its bounds by default: the shadow was cut along the pill's
              box, a hard edge under it and blocky corners (Discord 11-16). -->
-        <Style Selector="StackPanel.on-tint Button.album-header-action">
+        <Style Selector="WrapPanel.on-tint Button.album-header-action">
             <Setter Property="ClipToBounds" Value="False" />
         </Style>
         <Style Selector="PathIcon.album-dots">
@@ -656,9 +656,12 @@
                                Opacity="0.45" />
                 </Button>
 
-                <!-- Play (pill) + Shuffle (pill) -->
-                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,28,0,0" VerticalAlignment="Center"
-                            Classes.on-tint="{Binding HasTint}">
+                <!-- Play, Shuffle, Add to Queue, Add Songs pills. A WrapPanel, as the artist links
+                     above: where the header is too narrow for all four (the smallest window, a
+                     large Interface Size) the last pills go to a second line instead of being cut
+                     at the page edge (GitHub #282). -->
+                <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="12" Margin="0,28,0,0" VerticalAlignment="Center"
+                           Classes.on-tint="{Binding HasTint}">
                     <Button Command="{Binding PlayAllCommand}"
                             Classes="accent-btn album-header-action"
                             Padding="26,8"
@@ -737,7 +740,31 @@
                             </StackPanel>
                         </Panel>
                     </Button>
-                </StackPanel>
+                    <!-- GitHub #282: songs from the library moved into this album (the Add Songs
+                         picker, similar names suggested; Move to Album's move). Where Move to Album
+                         could move songs in (AddSongsToAlbumFlow.CanAddTo). -->
+                    <Button x:Name="AddSongsButton"
+                            Command="{Binding AddSongsCommand}"
+                            IsVisible="{Binding CanAddSongs}"
+                            Classes="accent-btn album-header-action"
+                            Padding="22,8"
+                            CornerRadius="999"
+                            BorderThickness="1"
+                            FontWeight="Bold"
+                            Cursor="Hand"
+                            AutomationProperties.Name="{loc:T AlbumDetail.AddSongs}"
+                            ToolTip.Tip="{loc:T AlbumDetail.AddSongsTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <controls:LineIcon Width="17" Height="17" VerticalAlignment="Center"
+                                               Data="{StaticResource MenuLinePlaylistAdd}"
+                                               Foreground="{Binding $parent[Button].Foreground}" />
+                            <TextBlock Text="{loc:T AlbumDetail.AddSongs}"
+                                       FontSize="14"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
 
             </StackPanel>
 
@@ -811,6 +838,14 @@
                             </MenuItem.Icon>
                         </MenuItem>
                         <Separator />
+                        <!-- GitHub #282: the header pill's Add Songs. -->
+                        <MenuItem Header="{loc:T AlbumDetail.AddSongs}"
+                                  Command="{Binding AddSongsCommand}"
+                                  IsVisible="{Binding CanAddSongs}">
+                            <MenuItem.Icon>
+                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePlaylistAdd}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem Header="{loc:T AlbumDetail.Metadata}"
                                   Command="{Binding OpenAlbumMetadataCommand}">
                             <MenuItem.Icon>

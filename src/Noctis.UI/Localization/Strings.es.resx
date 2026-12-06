@@ -822,6 +822,16 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="AddSongs.Showing" xml:space="preserve"><value>Mostrando {0:N0} de {1:N0} resultados</value><comment>Add Songs: over a capped result list</comment></data>
   <data name="AddSongs.LibraryEmpty" xml:space="preserve"><value>Tu biblioteca está vacía</value><comment>Add Songs empty state</comment></data>
   <data name="AddSongs.LibraryEmptyBody" xml:space="preserve"><value>Las canciones que añadas a tu biblioteca aparecerán aquí.</value><comment>Add Songs empty state</comment></data>
+  <data name="AlbumAddSongs.TitleFor" xml:space="preserve"><value>Añadir canciones a {0}</value><comment>Add Songs picker title on the album page ({0} = album name)</comment></data>
+  <data name="AlbumAddSongs.AlbumOneSong" xml:space="preserve"><value>1 canción en este álbum</value><comment>Add Songs picker subtitle (album page)</comment></data>
+  <data name="AlbumAddSongs.AlbumSongCount" xml:space="preserve"><value>{0:N0} canciones en este álbum</value><comment>Add Songs picker subtitle (album page; {0} = count)</comment></data>
+  <data name="AlbumAddSongs.Suggested" xml:space="preserve"><value>Sugerencias: nombres de canciones y álbumes parecidos</value><comment>Label over the suggested songs (titles or album names sharing at least half their words)</comment></data>
+  <data name="AlbumAddSongs.Finding" xml:space="preserve"><value>Buscando canciones parecidas…</value><comment>Label while the suggestions are worked out</comment></data>
+  <data name="AlbumAddSongs.NoSuggestions" xml:space="preserve"><value>No hay canciones parecidas</value><comment>Empty state: no song has a similar name</comment></data>
+  <data name="AlbumAddSongs.NoSuggestionsBody" xml:space="preserve"><value>Busca en tu biblioteca para añadir cualquier canción.</value><comment>Empty state body under AlbumAddSongs.NoSuggestions</comment></data>
+  <data name="AlbumAddSongs.AddOne" xml:space="preserve"><value>Añadir 1 canción</value><comment>Confirm button, one song ticked</comment></data>
+  <data name="AlbumAddSongs.AddCount" xml:space="preserve"><value>Añadir {0:N0} canciones</value><comment>Confirm button ({0} = ticked songs, more than one)</comment></data>
+  <data name="AlbumAddSongs.MoveNote" xml:space="preserve"><value>Las canciones pasan a este álbum y dejan el actual. Se cambian las etiquetas de álbum de sus archivos.</value><comment>Footer line: what adding does (the songs move, as Move to Album)</comment></data>
 
   <!-- AddToPlaylistDialog.axaml (auto-migrated) -->
   <data name="AddToPlaylist.AddPlaylist" xml:space="preserve"><value>Añadir a una playlist</value><comment>Title in AddToPlaylistDialog.axaml</comment></data>
@@ -868,6 +878,8 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="AlbumDetail.ShuffleTip" xml:space="preserve"><value>Aleatorio</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.AddWholeAlbumEndTip" xml:space="preserve"><value>Añadir el álbum completo al final de la cola</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.AddQueue" xml:space="preserve"><value>Añadir a la cola</value><comment>Text in AlbumDetailView.axaml</comment></data>
+  <data name="AlbumDetail.AddSongs" xml:space="preserve"><value>Añadir canciones</value><comment>Album page pill and ⋯ menu row: songs from the library moved into this album (GitHub #282)</comment></data>
+  <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>Añade canciones de tu biblioteca a este álbum</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve"><value>Añadido a la cola</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve"><value>Marcar como favoritas todas las canciones de este álbum</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve"><value>Opciones</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
