@@ -2669,10 +2669,6 @@ Deezer et TIDAL : collez le lien.</value>
     <value>APERÇU DE LA BIBLIOTHÈQUE</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MusicLibrary" xml:space="preserve">
-    <value>Votre bibliothèque musicale</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Songs" xml:space="preserve">
     <value>Titres</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2693,20 +2689,8 @@ Deezer et TIDAL : collez le lien.</value>
     <value>Qualité audio</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.Lossless" xml:space="preserve">
-    <value>Sans perte</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiResLossless" xml:space="preserve">
-    <value>Hi-Res sans perte</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Lossy" xml:space="preserve">
     <value>Avec perte</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.Playlists2" xml:space="preserve">
-    <value>listes de lecture</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LISTENING" xml:space="preserve">
@@ -6359,14 +6343,6 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
     <value>nom du dossier</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="MetadataSearch.FindOnline" xml:space="preserve">
-    <value>Chercher en ligne</value>
-    <comment>Text in MetadataSearchPanel.axaml</comment>
-  </data>
-  <data name="MetadataSearch.FindOnlineTip" xml:space="preserve">
-    <value>Comparer avec des sources en ligne</value>
-    <comment>Text in MetadataSearchPanel.axaml</comment>
-  </data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve">
     <value>Titre</value>
     <comment>Text in MetadataSearchPanel.axaml</comment>
@@ -7982,36 +7958,12 @@ Années : year:1990-1999, year:&gt;2000</value>
     <value>Historique de lecture</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
-  <data name="Statistics.Tracks" xml:space="preserve">
-    <value>Titres</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.Albums" xml:space="preserve">
-    <value>Albums</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.Artists" xml:space="preserve">
-    <value>Artistes</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.TotalDuration" xml:space="preserve">
-    <value>Durée totale</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
   <data name="Statistics.TotalPlays" xml:space="preserve">
     <value>Lectures totales</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
   <data name="Statistics.ListeningTime" xml:space="preserve">
     <value>Temps d'écoute</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.AvgTrackLength" xml:space="preserve">
-    <value>Durée moyenne des titres</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.LikedTracks" xml:space="preserve">
-    <value>Titres aimés</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
   <data name="Statistics.CurrentStreak" xml:space="preserve">
@@ -8426,10 +8378,6 @@ Années : year:1990-1999, year:&gt;2000</value>
   </data>
   <data name="ThemeEditor.MainBackground" xml:space="preserve">
     <value>Arrière-plan principal</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
-  </data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve">
-    <value>Sélection de la barre latérale</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
   <data name="ThemeEditor.Accent" xml:space="preserve">
