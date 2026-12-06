@@ -5017,7 +5017,12 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         DebugLog.Write("Audio", $"Playback error: {message} — track: {CurrentTrack?.Title ?? "(none)"}");
         Dispatcher.UIThread.Post(() =>
         {
-            if (++_consecutivePlaybackErrors >= MaxConsecutivePlaybackErrors)
+            // Said in the notice pill (it was the log only: a song that cannot be played was a
+            // silent jump to the next one, Discord 12-05). One line per run, counted up.
+            var count = ++_consecutivePlaybackErrors;
+            MissingTracksNotice?.Invoke(this, DescribeUnplayableRun(count, CurrentTrack?.Title,
+                stopped: count >= MaxConsecutivePlaybackErrors || UpNext.Count == 0));
+            if (count >= MaxConsecutivePlaybackErrors)
             {
                 DebugLogger.Error(DebugLogger.Category.Playback, "PlaybackError.CascadeStop",
                     $"{_consecutivePlaybackErrors} consecutive playback errors — stopping instead of skipping");

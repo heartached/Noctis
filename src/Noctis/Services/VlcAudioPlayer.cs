@@ -3135,7 +3135,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 if (!parsed)
                 {
                     media.Dispose();
-                    DebugLogger.Warn(DebugLogger.Category.Playback, "AutoMix.DualPrepareFailed", $"path={LogName(normalizedPath)}");
+                    DebugLogger.Warn(DebugLogger.Category.Playback, "AutoMix.DualPrepareFailed",
+                        $"path={LogName(normalizedPath)}, parse={(parseTask.IsCompleted ? parseTask.Result : MediaParsedStatus.Timeout)}");
                     return;
                 }
                 // Music video audio: a clip with no audio stream is not staged, so the
@@ -3740,6 +3741,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // edit landing mid-parse must not abort the track being opened.
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(openCancel);
             cts.CancelAfter(8000);
+            var parseStarted = Stopwatch.GetTimestamp();
             var parseTask = IsCallbackMedia(media)
                 ? Task.FromResult(MediaParsedStatus.Done) // see DsdPcmInput.IsDsdMedia
                 : media.Parse(isRemote ? MediaParseOptions.ParseNetwork : MediaParseOptions.ParseLocal, timeout: 8000);
@@ -3789,6 +3791,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     media.AddOption(":audio-time-stretch");
                 using var fallbackCts = CancellationTokenSource.CreateLinkedTokenSource(cancel);
                 fallbackCts.CancelAfter(8000);
+                parseStarted = Stopwatch.GetTimestamp();
                 parseTask = IsCallbackMedia(media)
                     ? Task.FromResult(MediaParsedStatus.Done)
                     : media.Parse(MediaParseOptions.ParseLocal, timeout: 8000);
@@ -3808,6 +3811,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // Parsing failed or timed out — file may be corrupted. Stream URLs
                 // can embed auth tokens, so never echo them into the error surface.
                 media.Dispose();
+                if (!isPathless)
+                    LogParseNotDone(filePath, parseResult, (long)Stopwatch.GetElapsedTime(parseStarted).TotalMilliseconds);
                 PlaybackError?.Invoke(this, isRemote
                     ? "Could not open the remote stream. Check the server connection."
                     : $"Could not parse: {filePath}");
@@ -5684,7 +5689,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             !string.Equals(Path.GetExtension(path), ".mp3", StringComparison.OrdinalIgnoreCase) ||
             !Mp3GaplessInfo.TryRead(path, out var info))
             return NoMp3Trim;
-        if (UseNativeMp3Demux(_avformatDemux, hasGaplessInfo: true, startMs))
+        if (UseNativeMp3Demux(_avformatDemux, hasGaplessInfo: true, startMs, info.FrameOffset))
         {
             media.AddOption(":demux=es");
             // An in-place seek would lose the end trim (and land seconds off on VBR):
@@ -5695,11 +5700,95 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             return NoMp3Trim;
         }
         DebugLogger.Info(DebugLogger.Category.Playback, "Mp3.GaplessOpen",
-            $"path={LogName(path)}, demux=avformat, startMs={startMs}, tailTrimFrames={info.TailTrimFrames(info.SampleRate)}@{info.SampleRate}");
+            $"path={LogName(path)}, demux=avformat, startMs={startMs}, frameOffset={info.FrameOffset}, tailTrimFrames={info.TailTrimFrames(info.SampleRate)}@{info.SampleRate}");
         return _gaplessSink != null ? info.TailTrimFrames : NoMp3Trim;
     }
 
     private static readonly Func<int, int> NoMp3Trim = _ => 0;
+
+    /// <summary>
+    /// One session-log line for a local file whose pre-parse did not finish: the parse status
+    /// and time, and what the head of the file looks like. A report of a skipped song carried
+    /// only "Could not parse" (Discord, 12-05): not whether it failed or timed out, nor
+    /// whether its ID3 tag claims more bytes than the file has (the one shape that measured
+    /// "Could not parse" on VLC 3.0.24, which then plays it on no demuxer either).
+    /// </summary>
+    private static void LogParseNotDone(string filePath, MediaParsedStatus status, long parseMs)
+    {
+        string head;
+        try { head = DescribeFileHead(filePath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            head = $"unreadable ({ex.GetType().Name})";
+        }
+        DebugLog.Write("Playback", $"could not open {LogName(filePath)}: parse={status} after {parseMs} ms, {head}");
+    }
+
+    private const int FileHeadSyncSearchBytes = 64 * 1024;
+
+    /// <summary>Reads the head of a local file for <see cref="DescribeFileHead(ReadOnlySpan{byte}, long, string)"/>.</summary>
+    private static string DescribeFileHead(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
+            bufferSize: 1, FileOptions.SequentialScan);
+        var header = new byte[10];
+        var got = stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
+        long tag = got == header.Length && header[0] == (byte)'I' && header[1] == (byte)'D' && header[2] == (byte)'3'
+            ? Mp3GaplessInfo.Id3v2TotalSize(header) : 0;
+        var afterTag = Array.Empty<byte>();
+        if (tag < stream.Length)
+        {
+            stream.Position = tag;
+            afterTag = new byte[(int)Math.Min(FileHeadSyncSearchBytes, stream.Length - tag)];
+            afterTag = afterTag[..stream.ReadAtLeast(afterTag, afterTag.Length, throwOnEndOfStream: false)];
+        }
+        return DescribeFileHead(afterTag, stream.Length, tag, Path.GetExtension(path));
+    }
+
+    /// <summary>
+    /// "size=… B, ext=…, id3v2=… B, head=FFFB9064, mpegSync=+N": the file's size and
+    /// extension, the leading ID3v2 tag's declared size (and whether it runs past the end of
+    /// the file), the first bytes after it, and the offset of the first MPEG audio frame header
+    /// after it (VLC's own check, es.c MpgaCheckSync) or none in the bytes looked at.
+    /// <paramref name="afterTag"/> = the bytes after the tag. Pure; internal for tests.
+    /// </summary>
+    internal static string DescribeFileHead(ReadOnlySpan<byte> afterTag, long fileLength, long id3v2Size, string? extension)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"size={fileLength} B, ext={(string.IsNullOrEmpty(extension) ? "none" : extension.ToLowerInvariant())}");
+        if (id3v2Size > 0)
+        {
+            sb.Append(System.Globalization.CultureInfo.InvariantCulture, $", id3v2={id3v2Size} B");
+            if (id3v2Size >= fileLength)
+                sb.Append(" (past the end of the file)");
+        }
+        else
+        {
+            sb.Append(", id3v2=none");
+        }
+        if (afterTag.Length > 0)
+        {
+            sb.Append(", head=").Append(Convert.ToHexString(afterTag[..Math.Min(4, afterTag.Length)]));
+            var sync = -1;
+            for (var i = 0; i + 4 <= afterTag.Length; i++)
+            {
+                if (IsMpegAudioHeader(afterTag[i..])) { sync = i; break; }
+            }
+            sb.Append(sync >= 0
+                ? FormattableString.Invariant($", mpegSync=+{sync}")
+                : FormattableString.Invariant($", mpegSync=none in {afterTag.Length} B"));
+        }
+        return sb.ToString();
+    }
+
+    // VLC 3.0.24 modules/demux/mpeg/es.c MpgaCheckSync: sync, version, layer, bitrate,
+    // sample rate and emphasis valid.
+    private static bool IsMpegAudioHeader(ReadOnlySpan<byte> p)
+    {
+        var h = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(p);
+        return ((h >> 21) & 0x7FF) == 0x7FF && ((h >> 19) & 0x3) != 1 && ((h >> 17) & 0x3) != 0 &&
+               ((h >> 12) & 0xF) != 0xF && ((h >> 10) & 0x3) != 0x3 && (h & 0x3) != 0x2;
+    }
 
     /// <summary>
     /// An AAC (MP4), Opus or Vorbis file with encoder trims, served to LibVLC without them so the
@@ -7809,10 +7898,20 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// only with avformat forced (otherwise it is already the native one), only for a file
     /// with a LAME tag (the native demuxer is what trims it; files without one keep the
     /// avformat seek fix), and only from the start (its VBR seeks are bitrate estimates).
+    /// Only when its probe reaches the first frame, too: it looks for it in the
+    /// <see cref="NativeMp3DemuxSyncWindow"/> bytes after the tags and refuses the file past
+    /// that (VLC 3.0.24 es.c MpgaProbe), where avformat plays it. Padding or junk a tag editor
+    /// left after the ID3 tag (harness 12-05: 16 KB of zeros) made every such file fail with
+    /// "VLC encountered a playback error" and get skipped, and its gapless prepare fail.
     /// Pure; internal for tests.
     /// </summary>
-    internal static bool UseNativeMp3Demux(bool avformatForced, bool hasGaplessInfo, long startMs)
-        => avformatForced && hasGaplessInfo && startMs <= 0;
+    internal static bool UseNativeMp3Demux(bool avformatForced, bool hasGaplessInfo, long startMs, int frameOffset = 0)
+        => avformatForced && hasGaplessInfo && startMs <= 0 && frameOffset <= NativeMp3DemuxSyncWindow;
+
+    /// <summary>How far after the tags LibVLC's MP3 demuxer finds a first frame: it scans
+    /// 8096 bytes for a 4-byte header (es.c MpgaProbe); a little under, for margin. VLC skips
+    /// at least the ID3v2 tag Mp3GaplessInfo skips, so its offset is never larger than ours.</summary>
+    internal const int NativeMp3DemuxSyncWindow = 8000;
 
     /// <summary>
     /// Whether a deferred cleanup's player was re-staged by PrepareNext after the cleanup

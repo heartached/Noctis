@@ -86,6 +86,58 @@ public class PlaybackErrorStopTests : IDisposable
         Assert.Equal(new[] { a }, vm.History);
     }
 
+    // Discord 12-05: a song that could not be played was a silent jump to the next one.
+    [AvaloniaFact]
+    public void Errors_AreSaidInTheNoticePill_OneLinePerRun_CountedUp_ThenStopped()
+    {
+        var player = new FakeAudioPlayer();
+        var library = new FakeLibraryService();
+        var vm = new PlayerViewModel(player, library, new TestPersistenceService(), new FakeAnimatedCoverService());
+        var notices = new List<string>();
+        vm.MissingTracksNotice += (_, text) => notices.Add(text);
+        var t = Enumerable.Range(0, 7).Select(i => Trk("t" + i)).ToList();
+        library.TrackList.AddRange(t);
+        vm.ReplaceQueueAndPlay(t, 0);
+
+        Fail(player);
+        Assert.Equal(new[] { Noctis.Localization.Loc.T("Queue.UnplayableSkippedOne", "t0") }, notices);
+
+        // A song that plays ends the run: the next error is a new run of one.
+        player.RaisePositionChanged(TimeSpan.FromSeconds(1));
+        Dispatcher.UIThread.RunJobs();
+        notices.Clear();
+        for (int i = 0; i < 5; i++) Fail(player);
+        Assert.Equal(new[]
+        {
+            Noctis.Localization.Loc.T("Queue.UnplayableSkippedOne", "t1"),
+            Noctis.Localization.Loc.T("Queue.UnplayableSkippedMany", 2),
+            Noctis.Localization.Loc.T("Queue.UnplayableSkippedMany", 3),
+            Noctis.Localization.Loc.T("Queue.UnplayableSkippedMany", 4),
+            Noctis.Localization.Loc.T("Queue.UnplayableStoppedMany", 5),
+        }, notices);
+        Assert.Equal(PlaybackState.Stopped, vm.State);
+        Assert.Equal("Playback stopped: 5 songs in a row can't be played",
+            PlayerViewModel.DescribeUnplayableRun(5, "x", stopped: true).Replace('’', '\''));
+    }
+
+    [AvaloniaFact]
+    public void ErrorOnTheLastTrack_IsSaidAsStoppedThere()
+    {
+        var player = new FakeAudioPlayer();
+        var library = new FakeLibraryService();
+        var vm = new PlayerViewModel(player, library, new TestPersistenceService(), new FakeAnimatedCoverService());
+        var notices = new List<string>();
+        vm.MissingTracksNotice += (_, text) => notices.Add(text);
+        var a = Trk("a");
+        library.TrackList.Add(a);
+        vm.ReplaceQueueAndPlay(new List<Track> { a }, 0);
+
+        Fail(player);
+
+        Assert.Equal(new[] { Noctis.Localization.Loc.T("Queue.UnplayableStoppedOne", "a") }, notices);
+        Assert.Equal(PlaybackState.Stopped, vm.State);
+    }
+
     [AvaloniaFact]
     public async Task ErrorCascade_OnARestoredSession_KeepsTheSavedQueueAndPosition()
     {

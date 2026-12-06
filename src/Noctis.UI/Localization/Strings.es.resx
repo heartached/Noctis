@@ -557,6 +557,10 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="Queue.MissingRemovedOne" xml:space="preserve"><value>Se quitó «{0}» de la cola: no se encuentra su archivo</value><comment>Notice when one missing song was removed from the queue; {0} = song title</comment></data>
   <data name="Queue.MissingRemovedMany" xml:space="preserve"><value>Se quitaron {0} canciones de la cola: no se encuentran sus archivos</value><comment>Notice when several missing songs were removed from the queue; {0} = count</comment></data>
   <data name="Queue.MissingStopped" xml:space="preserve"><value>Reproducción detenida: no se encuentra ninguna de las canciones que quedan en la cola</value><comment>Notice when every remaining queued song is missing</comment></data>
+  <data name="Queue.UnplayableSkippedOne" xml:space="preserve"><value>Se saltó «{0}»: no se puede reproducir</value><comment>Notice when one song that can't be played was skipped (playback error); {0} = song title</comment></data>
+  <data name="Queue.UnplayableSkippedMany" xml:space="preserve"><value>Se saltaron {0} canciones seguidas que no se pueden reproducir</value><comment>Notice when several songs in a row that can't be played were skipped; {0} = count</comment></data>
+  <data name="Queue.UnplayableStoppedOne" xml:space="preserve"><value>Reproducción detenida: «{0}» no se puede reproducir</value><comment>Notice when playback stopped on a song that can't be played (last in the queue); {0} = song title</comment></data>
+  <data name="Queue.UnplayableStoppedMany" xml:space="preserve"><value>Reproducción detenida: {0} canciones seguidas no se pueden reproducir</value><comment>Notice when playback stopped after several songs in a row couldn't be played; {0} = count</comment></data>
   <data name="Queue.Played" xml:space="preserve"><value>Reproducidas</value><comment>Text in MainWindow.axaml</comment></data>
   <data name="MiniPlayer.Played" xml:space="preserve"><value>Reproducidas</value><comment>Text in MiniPlayerWindow.axaml</comment></data>
   <data name="Settings.ExplicitContent" xml:space="preserve"><value>Contenido explícito</value><comment>Text in SettingsView.axaml</comment></data>

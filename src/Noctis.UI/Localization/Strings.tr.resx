@@ -560,6 +560,10 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Queue.MissingRemovedOne" xml:space="preserve"><value>“{0}” kuyruktan kaldırıldı: dosyası bulunamıyor</value><comment>Notice when one missing song was removed from the queue; {0} = song title</comment></data>
   <data name="Queue.MissingRemovedMany" xml:space="preserve"><value>{0} şarkı kuyruktan kaldırıldı: dosyaları bulunamıyor</value><comment>Notice when several missing songs were removed from the queue; {0} = count</comment></data>
   <data name="Queue.MissingStopped" xml:space="preserve"><value>Oynatma durdu: kuyrukta kalan şarkıların hiçbiri bulunamıyor</value><comment>Notice when every remaining queued song is missing</comment></data>
+  <data name="Queue.UnplayableSkippedOne" xml:space="preserve"><value>“{0}” atlandı: çalınamıyor</value><comment>Notice when one song that can't be played was skipped (playback error); {0} = song title</comment></data>
+  <data name="Queue.UnplayableSkippedMany" xml:space="preserve"><value>Çalınamayan {0} şarkı art arda atlandı</value><comment>Notice when several songs in a row that can't be played were skipped; {0} = count</comment></data>
+  <data name="Queue.UnplayableStoppedOne" xml:space="preserve"><value>Oynatma durdu: “{0}” çalınamıyor</value><comment>Notice when playback stopped on a song that can't be played (last in the queue); {0} = song title</comment></data>
+  <data name="Queue.UnplayableStoppedMany" xml:space="preserve"><value>Oynatma durdu: art arda {0} şarkı çalınamıyor</value><comment>Notice when playback stopped after several songs in a row couldn't be played; {0} = count</comment></data>
   <data name="Queue.Played" xml:space="preserve">
     <value>Çalınanlar</value>
     <comment>Text in MainWindow.axaml</comment>

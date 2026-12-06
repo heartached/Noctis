@@ -1395,6 +1395,10 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Queue.MissingRemovedOne" xml:space="preserve"><value>已從佇列中移除「{0}」：找不到其檔案</value><comment>Notice when one missing song was removed from the queue; {0} = song title</comment></data>
   <data name="Queue.MissingRemovedMany" xml:space="preserve"><value>已從佇列中移除 {0} 首歌曲：找不到其檔案</value><comment>Notice when several missing songs were removed from the queue; {0} = count</comment></data>
   <data name="Queue.MissingStopped" xml:space="preserve"><value>播放已停止：佇列中剩餘的歌曲都找不到</value><comment>Notice when every remaining queued song is missing</comment></data>
+  <data name="Queue.UnplayableSkippedOne" xml:space="preserve"><value>已略過「{0}」：無法播放</value><comment>Notice when one song that can't be played was skipped (playback error); {0} = song title</comment></data>
+  <data name="Queue.UnplayableSkippedMany" xml:space="preserve"><value>已連續略過 {0} 首無法播放的歌曲</value><comment>Notice when several songs in a row that can't be played were skipped; {0} = count</comment></data>
+  <data name="Queue.UnplayableStoppedOne" xml:space="preserve"><value>播放已停止：無法播放「{0}」</value><comment>Notice when playback stopped on a song that can't be played (last in the queue); {0} = song title</comment></data>
+  <data name="Queue.UnplayableStoppedMany" xml:space="preserve"><value>播放已停止：連續 {0} 首歌曲無法播放</value><comment>Notice when playback stopped after several songs in a row couldn't be played; {0} = count</comment></data>
   <data name="Queue.Played" xml:space="preserve">
     <value>已播放</value>
     <comment>Text in MainWindow.axaml</comment>

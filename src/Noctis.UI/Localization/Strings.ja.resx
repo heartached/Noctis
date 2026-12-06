@@ -1395,6 +1395,10 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Queue.MissingRemovedOne" xml:space="preserve"><value>「{0}」をキューから削除しました: ファイルが見つかりません</value><comment>Notice when one missing song was removed from the queue; {0} = song title</comment></data>
   <data name="Queue.MissingRemovedMany" xml:space="preserve"><value>ファイルが見つからない{0}曲をキューから削除しました</value><comment>Notice when several missing songs were removed from the queue; {0} = count</comment></data>
   <data name="Queue.MissingStopped" xml:space="preserve"><value>再生を停止しました: キューに残っている曲がどれも見つかりません</value><comment>Notice when every remaining queued song is missing</comment></data>
+  <data name="Queue.UnplayableSkippedOne" xml:space="preserve"><value>「{0}」をスキップしました: 再生できません</value><comment>Notice when one song that can't be played was skipped (playback error); {0} = song title</comment></data>
+  <data name="Queue.UnplayableSkippedMany" xml:space="preserve"><value>再生できない{0}曲を続けてスキップしました</value><comment>Notice when several songs in a row that can't be played were skipped; {0} = count</comment></data>
+  <data name="Queue.UnplayableStoppedOne" xml:space="preserve"><value>再生を停止しました: 「{0}」を再生できません</value><comment>Notice when playback stopped on a song that can't be played (last in the queue); {0} = song title</comment></data>
+  <data name="Queue.UnplayableStoppedMany" xml:space="preserve"><value>再生を停止しました: {0}曲続けて再生できません</value><comment>Notice when playback stopped after several songs in a row couldn't be played; {0} = count</comment></data>
   <data name="Queue.Played" xml:space="preserve">
     <value>再生済み</value>
     <comment>Text in MainWindow.axaml</comment>

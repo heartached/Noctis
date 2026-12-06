@@ -89,6 +89,30 @@ public class Mp3GaplessInfoTests
         frame.CopyTo(all, data.Length);
         Assert.True(Mp3GaplessInfo.TryParse(all, out var info));
         Assert.Equal(1502, info.EncoderPadding);
+        Assert.Equal(37, info.FrameOffset);
+    }
+
+    [Fact]
+    public void TryRead_ReportsHowFarAfterTheTagTheFirstFrameStarts()
+    {
+        // 16 KB of zero padding between a small ID3v2 tag and the first frame.
+        var path = Path.Combine(Path.GetTempPath(), $"noctis-mp3gapless-{Guid.NewGuid():N}.mp3");
+        try
+        {
+            using (var f = File.Create(path))
+            {
+                f.Write(new byte[] { (byte)'I', (byte)'D', (byte)'3', 4, 0, 0, 0, 0, 0, 20 });
+                f.Write(new byte[20]);
+                f.Write(new byte[16384]);
+                f.Write(FirstFrame());
+            }
+            Assert.True(Mp3GaplessInfo.TryRead(path, out var info));
+            Assert.Equal(16384, info.FrameOffset);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]
