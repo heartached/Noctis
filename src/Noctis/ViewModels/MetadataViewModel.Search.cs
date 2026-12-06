@@ -9,7 +9,7 @@ using Noctis.ViewModels.MetadataSearch;
 
 namespace Noctis.ViewModels;
 
-// ── Find online (owner 10-08: Search metadata revamp) ─────────────────────────
+// ── Find Metadata (owner 10-08: Search metadata revamp) ─────────────────────────
 // The editor side of MetadataSearchPanelViewModel: which edit property each search field
 // lands in (or why this editor can't store it), the query seed, and Apply / Undo. Apply
 // only writes the edit fields and stages the cover and per-track values; Save persists
@@ -23,11 +23,11 @@ public partial class MetadataViewModel
     /// written onto each Track on Save. Used to be applied silently on Save with no review.</summary>
     private Dictionary<Track, StagedTrackChange> _stagedTrackChanges = new();
 
-    /// <summary>The Find online panel (created on first use).</summary>
+    /// <summary>The Find Metadata panel (created on first use).</summary>
     public MetadataSearchPanelViewModel SearchPanel => _searchPanel ??= new MetadataSearchPanelViewModel(
         this, _metadataSearch, ThumbnailLoader());
 
-    /// <summary>Find online shows for single tracks and whole albums, but not arbitrary multi-select.</summary>
+    /// <summary>Find Metadata shows for single tracks and whole albums, but not arbitrary multi-select.</summary>
     public bool ShowSearchMetadata => !_multiSelect;
 
     internal bool IsAlbumScopeForSearch => _albumScoped && _albumTracks is { Count: > 0 };
@@ -234,7 +234,7 @@ public partial class MetadataViewModel
         DiscardSearchUndo();
         _searchUndo = undo;
         OnPropertyChanged(nameof(CanUndoSearchApply));
-        // Owner 10-08: declutter Find online — "Applied 5 changes" beside Undo; the editor's
+        // Owner 10-08: declutter Find Metadata — "Applied 5 changes" beside Undo; the editor's
         // own footer already says there is something to save.
         SearchAppliedText = plan.Count == 1
             ? Localization.Loc.T("MetadataSearch.AppliedOne")

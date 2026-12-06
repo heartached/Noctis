@@ -698,7 +698,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.YouTubeMusicLyricsHint" xml:space="preserve"><value>Synchrone Songtexte · langsamere Suche</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsSourcesPickerHint" xml:space="preserve"><value>„Quelle wählen“ auf der Songtextseite durchsucht jede davon, auch wenn sie hier aus ist.</value><comment>Text in SettingsView.axaml, under the online lyrics providers</comment></data>
   <data name="Settings.METADATA" xml:space="preserve"><value>METADATEN</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.TagSourcesSearchMetadata" xml:space="preserve"><value>Tag-Quellen für „Metadaten suchen“, in Reihenfolge.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.TagSourcesSearchMetadata" xml:space="preserve"><value>Tag-Quellen für „Metadaten finden“, in Reihenfolge.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Deezer" xml:space="preserve"><value>Deezer</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MusicStreamingCatalog" xml:space="preserve"><value>Musikstreaming-Katalog</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MusicBrainz" xml:space="preserve"><value>MusicBrainz</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1783,8 +1783,8 @@ Speichern ersetzt sie durch den Songtext auf dem Bildschirm. Eine Songtextdatei,
   <data name="Metadata.DateModified" xml:space="preserve"><value>Geändert am</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.DateAdded" xml:space="preserve"><value>Hinzugefügt am</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.FolderName" xml:space="preserve"><value>Ordnername</value><comment>Text in MetadataWindow.axaml</comment></data>
-  <data name="MetadataSearch.FindOnline" xml:space="preserve"><value>Online suchen</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
-  <data name="MetadataSearch.FindOnlineTip" xml:space="preserve"><value>Mit Online-Quellen vergleichen</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadata" xml:space="preserve"><value>Metadaten finden</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadataTip" xml:space="preserve"><value>Mit Online-Quellen vergleichen</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve"><value>Titel</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryArtist" xml:space="preserve"><value>Künstler</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryAlbum" xml:space="preserve"><value>Album</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

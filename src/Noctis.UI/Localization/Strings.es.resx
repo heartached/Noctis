@@ -693,7 +693,7 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="Settings.YouTubeMusicLyricsHint" xml:space="preserve"><value>Letras sincronizadas · búsquedas más lentas</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsSourcesPickerHint" xml:space="preserve"><value>Elegir fuente en la página de letras puede seguir usando las fuentes desactivadas aquí.</value><comment>Text in SettingsView.axaml, under the online lyrics providers</comment></data>
   <data name="Settings.METADATA" xml:space="preserve"><value>METADATOS</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.TagSourcesSearchMetadata" xml:space="preserve"><value>Fuentes de etiquetas para los metadatos de Buscar, en orden.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.TagSourcesSearchMetadata" xml:space="preserve"><value>Fuentes de etiquetas para Buscar metadatos, en orden.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Deezer" xml:space="preserve"><value>Deezer</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MusicStreamingCatalog" xml:space="preserve"><value>Catálogo de música en streaming</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MusicBrainz" xml:space="preserve"><value>MusicBrainz</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1780,8 +1780,8 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="Metadata.DateModified" xml:space="preserve"><value>fecha de modificación</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.DateAdded" xml:space="preserve"><value>fecha de adición</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.FolderName" xml:space="preserve"><value>nombre de la carpeta</value><comment>Text in MetadataWindow.axaml</comment></data>
-  <data name="MetadataSearch.FindOnline" xml:space="preserve"><value>Buscar en línea</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
-  <data name="MetadataSearch.FindOnlineTip" xml:space="preserve"><value>Comparar con fuentes en línea</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadata" xml:space="preserve"><value>Buscar metadatos</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadataTip" xml:space="preserve"><value>Comparar con fuentes en línea</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve"><value>Título</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryArtist" xml:space="preserve"><value>Artista</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryAlbum" xml:space="preserve"><value>Álbum</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

@@ -11,7 +11,7 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Find online accuracy bench (owner 11-30: "a lot of things aren't being fetched/searched
+/// Find Metadata accuracy bench (owner 11-30: "a lot of things aren't being fetched/searched
 /// correctly, specially from apple music … only the correct track title and artist should be
 /// searched"). 25 real songs, each with the tags a file of that release carries, run through
 /// the real engine (all three providers) against responses recorded from the live APIs
@@ -266,7 +266,7 @@ public class MetadataSearchBenchTests
     /// <summary>
     /// The bulk "Find Metadata" flow (MetadataFinderService: Deezer text search, MusicBrainz
     /// when Deezer has no strong hit) on the first 10 songs: requests and time per track. Same
-    /// modes as the bench; it never calls the Find online engine, Apple or any barcode lookup.
+    /// modes as the bench; it never calls the Find Metadata engine, Apple or any barcode lookup.
     /// </summary>
     [Fact]
     public async Task Bench_BulkFinder_RequestsAndTimePerTrack()

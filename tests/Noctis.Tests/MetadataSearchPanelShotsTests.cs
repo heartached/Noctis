@@ -26,7 +26,7 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Owner 10-08: Search metadata revamp — the Find online panel inside the real metadata
+/// Owner 10-08: Search metadata revamp — the Find Metadata panel inside the real metadata
 /// window: it opens over the editor and lays out (always), and under real Skia
 /// (NOCTIS_TEST_SKIA=1) PNGs of the single-track compare, the album track table and the
 /// applied banner for review.
@@ -36,7 +36,7 @@ public class MetadataSearchPanelShotsTests
     private readonly ITestOutputHelper _o;
     public MetadataSearchPanelShotsTests(ITestOutputHelper o) => _o = o;
 
-    // Owner 10-08: declutter Find online — v2 shots, plus no matches, every source down and the two menus.
+    // Owner 10-08: declutter Find Metadata — v2 shots, plus no matches, every source down and the two menus.
     private static readonly string ShotsDir = Environment.GetEnvironmentVariable("NOCTIS_SHOTS_DIR") is { Length: > 0 } dir
         ? dir : @"D:\NoctisLyricsLab\metadata-search\shots-v2";
 

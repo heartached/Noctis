@@ -1787,8 +1787,8 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Metadata.DateModified" xml:space="preserve"><value>дата изменения</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.DateAdded" xml:space="preserve"><value>дата добавления</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.FolderName" xml:space="preserve"><value>имя папки</value><comment>Text in MetadataWindow.axaml</comment></data>
-  <data name="MetadataSearch.FindOnline" xml:space="preserve"><value>Найти в интернете</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
-  <data name="MetadataSearch.FindOnlineTip" xml:space="preserve"><value>Сравнить с онлайн-источниками</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadata" xml:space="preserve"><value>Поиск метаданных</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadataTip" xml:space="preserve"><value>Сравнить с онлайн-источниками</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve"><value>Название</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryArtist" xml:space="preserve"><value>Исполнитель</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryAlbum" xml:space="preserve"><value>Альбом</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

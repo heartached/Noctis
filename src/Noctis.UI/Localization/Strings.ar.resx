@@ -4818,8 +4818,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>اسم المجلد</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="MetadataSearch.FindOnline" xml:space="preserve"><value>البحث عبر الإنترنت</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
-  <data name="MetadataSearch.FindOnlineTip" xml:space="preserve"><value>المقارنة مع مصادر عبر الإنترنت</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadata" xml:space="preserve"><value>البحث عن البيانات الوصفية</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadataTip" xml:space="preserve"><value>المقارنة مع مصادر عبر الإنترنت</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve"><value>العنوان</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryArtist" xml:space="preserve"><value>الفنان</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryAlbum" xml:space="preserve"><value>الألبوم</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

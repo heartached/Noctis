@@ -25,7 +25,7 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Owner 10-08: same UI + animation for search metadata. The editor's Find online panel opens
+/// Owner 10-08: same UI + animation for search metadata. The editor's Find Metadata panel opens
 /// and closes on the pill dialog's own curves and timings — fade, short rise, slight grow
 /// (0.97 → 1), reversed on every way out — and still backs out on Esc / Cancel / the header
 /// pill. Opening the window straight into the panel lets the card's entrance carry it.

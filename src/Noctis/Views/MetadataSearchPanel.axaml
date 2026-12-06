@@ -6,11 +6,11 @@
              x:Class="Noctis.Views.MetadataSearchPanel"
              x:DataType="ms:MetadataSearchPanelViewModel">
 
-    <!-- Find online (owner 10-08: Search metadata revamp). Covers the editor's body inside
+    <!-- Find Metadata (owner 10-08: Search metadata revamp). Covers the editor's body inside
          the pill card: query on top, ranked results on the left, a before → after comparison
          of the picked result on the right, Cancel / Apply at the bottom. Uses the pill classes
          from PillDialog.axaml so it reads as the same surface.
-         Owner 10-08: declutter Find online ("less clutter and less wording … make sure all of
+         Owner 10-08: declutter Find Metadata ("less clutter and less wording … make sure all of
          the buttons and options are organized"): one search row (sources behind one pill),
          two-line result cards, one tick column for the cover and every field, the rarely used
          options behind ⋯, explanations in tooltips. 8 px grid; 13 px body, 11.5 px secondary. -->

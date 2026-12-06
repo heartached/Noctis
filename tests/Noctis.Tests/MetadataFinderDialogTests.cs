@@ -270,7 +270,7 @@ public class MetadataFinderDialogTests
                 var cancel = all.OfType<Button>().Single(b => b.Command == vm.CancelCommand);
                 Assert.Contains("pill-secondary", cancel.Classes);
                 Assert.Equal(Color.Parse("#1CFFFFFF"), AccentTestHarness.ColorOf(cancel.Background));
-                // The header action is the editor's "Find online" pill; no round X any more.
+                // The header action is the editor's "Find Metadata" pill; no round X any more.
                 var identify = all.OfType<Button>().Single(b => b.Command == vm.IdentifyAllCommand);
                 Assert.Contains("pill-secondary", identify.Classes);
                 Assert.DoesNotContain(all.OfType<Button>(), b => b.Classes.Contains("dialog-close"));

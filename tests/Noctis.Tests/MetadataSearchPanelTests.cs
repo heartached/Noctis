@@ -15,7 +15,7 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Owner 10-08: Search metadata revamp — the editor's Find online panel against a fake
+/// Owner 10-08: Search metadata revamp — the editor's Find Metadata panel against a fake
 /// search service: query prefill, ranked results with per-provider status, the before/after
 /// rows (changed, unchanged, blocked, only-fill-empty), apply into the edit fields without
 /// saving, undo, the cover download/stage, album track mapping, cancellation, the
@@ -771,7 +771,7 @@ public class MetadataSearchPanelTests
     }
 
     [AvaloniaFact]
-    public async Task MultiSelect_HasNoFindOnline()
+    public async Task MultiSelect_HasNoFindMetadata()
     {
         var id = Guid.NewGuid();
         var tracks = new List<Track> { T("a", 1, id), T("b", 2, Guid.NewGuid()) };

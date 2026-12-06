@@ -693,7 +693,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.YouTubeMusicLyricsHint" xml:space="preserve"><value>Senkronize sözler · daha yavaş arama</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsSourcesPickerHint" xml:space="preserve"><value>Söz sayfasındaki Kaynak Seç, burada kapatılan kaynakları yine kullanabilir.</value><comment>Text in SettingsView.axaml, under the online lyrics providers</comment></data>
   <data name="Settings.METADATA" xml:space="preserve"><value>META VERİ</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.TagSourcesSearchMetadata" xml:space="preserve"><value>Meta veri araması için etiket kaynakları, sırayla.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.TagSourcesSearchMetadata" xml:space="preserve"><value>Meta Veri Bul için etiket kaynakları, sırayla.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Deezer" xml:space="preserve"><value>Deezer</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MusicStreamingCatalog" xml:space="preserve"><value>Müzik akış kataloğu</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MusicBrainz" xml:space="preserve"><value>MusicBrainz</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1771,8 +1771,8 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="Metadata.DateModified" xml:space="preserve"><value>değiştirilme tarihi</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.DateAdded" xml:space="preserve"><value>eklenme tarihi</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.FolderName" xml:space="preserve"><value>klasör adı</value><comment>Text in MetadataWindow.axaml</comment></data>
-  <data name="MetadataSearch.FindOnline" xml:space="preserve"><value>Çevrimiçi bul</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
-  <data name="MetadataSearch.FindOnlineTip" xml:space="preserve"><value>Çevrimiçi kaynaklarla karşılaştır</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadata" xml:space="preserve"><value>Meta Veri Bul</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
+  <data name="MetadataSearch.FindMetadataTip" xml:space="preserve"><value>Çevrimiçi kaynaklarla karşılaştır</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve"><value>Başlık</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryArtist" xml:space="preserve"><value>Sanatçı</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryAlbum" xml:space="preserve"><value>Albüm</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

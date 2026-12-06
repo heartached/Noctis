@@ -107,16 +107,16 @@
             <Setter Property="AutomationProperties.Name" Value="{loc:T Metadata.Genre}" />
         </Style>
 
-        <!-- Header "Find online" pill: an accent ring while its panel is open (it toggles). -->
+        <!-- Header "Find Metadata" pill: an accent ring while its panel is open (it toggles). -->
         <!-- (BorderThickness is set on the button itself: pill-secondary, loaded by the host
              and so nearer the button than these, sets it to 0.) -->
-        <Style Selector="Button.find-online">
+        <Style Selector="Button.find-metadata">
             <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
-        <Style Selector="Button.find-online.on">
+        <Style Selector="Button.find-metadata.on">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
         </Style>
-        <Style Selector="Button.find-online.on /template/ ContentPresenter#PART_ContentPresenter">
+        <Style Selector="Button.find-metadata.on /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
         </Style>
 
@@ -388,9 +388,10 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-                    <!-- Find online (owner 10-08: Search metadata revamp): the entry point lives in
-                         the header so it is one click from every tab, not only Details. -->
-                    <Button Classes="pill-secondary find-online"
+                    <!-- Find Metadata (owner 10-08: Search metadata revamp; named "Find online"
+                         until owner 12-05): the entry point lives in the header so it is one
+                         click from every tab, not only Details. -->
+                    <Button Classes="pill-secondary find-metadata"
                             Classes.on="{Binding SearchPanel.IsOpen}"
                             BorderThickness="1.5"
                             MinHeight="36"
@@ -398,11 +399,12 @@
                             FontSize="12.5"
                             IsVisible="{Binding ShowSearchMetadata}"
                             Command="{Binding ToggleSearchPanelCommand}"
-                            ToolTip.Tip="{loc:T MetadataSearch.FindOnlineTip}">
+                            AutomationProperties.Name="{loc:T MetadataSearch.FindMetadata}"
+                            ToolTip.Tip="{loc:T MetadataSearch.FindMetadataTip}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <PathIcon Data="{StaticResource SearchIcon}" Width="12" Height="12"
                                       Foreground="{DynamicResource AccentColorBrush}" />
-                            <TextBlock Text="{loc:T MetadataSearch.FindOnline}" VerticalAlignment="Center" />
+                            <TextBlock Text="{loc:T MetadataSearch.FindMetadata}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <!-- Favorite indicator -->
@@ -492,7 +494,7 @@
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="16" Margin="24,16,24,24">
                         <!-- Owner 10-08: "remove the Find Online button inside of the Details tab".
-                             The header's Find online pill is the single entry point (one click from
+                             The header's Find Metadata pill is the single entry point (one click from
                              every tab). What stays here: the Mixed hint (multi-track selection, where
                              most fields read "Mixed") and, after an apply, the banner saying what came
                              in with Undo until Save. Both are direct children of this StackPanel so,
@@ -1971,7 +1973,7 @@
             </TabItem>
         </TabControl>
 
-        <!-- Find online panel: covers the tabs and the footer (it brings its own Back /
+        <!-- Find Metadata panel: covers the tabs and the footer (it brings its own Back /
              Apply), leaving the header so the track being matched stays in view. Shown and
              animated from code-behind (OnSearchPanelOpenChanged). -->
         <views:MetadataSearchPanel x:Name="SearchPanelView"

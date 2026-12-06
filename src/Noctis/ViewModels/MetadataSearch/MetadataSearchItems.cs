@@ -93,7 +93,7 @@ public sealed partial class CandidateItem : ObservableObject, IDisposable
             _ => "MetadataSearch.Weak",
         });
         NotesText = string.Join(" · ", candidate.MatchNotes);
-        // Owner 10-08: declutter Find online — the card shows title, artist · album, the
+        // Owner 10-08: declutter Find Metadata — the card shows title, artist · album, the
         // score and the year; where it came from and why it ranked there wait in the tooltip.
         Tip = string.Join("\n", new[] { Title, ArtistText, DetailText, $"{ConfidenceLabel} {ConfidenceText} · {Provider}", NotesText }
             .Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -192,7 +192,7 @@ public sealed partial class TrackMatchRow : ObservableObject
             if (match.Duration is { } md && local.Duration > TimeSpan.Zero)
             {
                 var delta = (int)Math.Round((md - local.Duration).TotalSeconds);
-                // Owner 10-08: declutter Find online — a matching length is the norm, so only
+                // Owner 10-08: declutter Find Metadata — a matching length is the norm, so only
                 // a difference gets a chip.
                 DeltaText = delta == 0 ? string.Empty : (delta > 0 ? $"+{delta} s" : $"−{-delta} s");
                 // Past a few seconds it is likely another version (radio edit, remaster, live).

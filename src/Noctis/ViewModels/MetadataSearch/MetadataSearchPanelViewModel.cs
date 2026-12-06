@@ -12,7 +12,7 @@ namespace Noctis.ViewModels.MetadataSearch;
 public enum MetadataSearchState { Idle, Unavailable, WaitingForLoad, Searching, Results, Empty, Failed }
 
 /// <summary>
-/// The metadata editor's "Find online" panel (owner 10-08: Search metadata revamp — "it is not
+/// The metadata editor's "Find Metadata" panel (owner 10-08: Search metadata revamp — "it is not
 /// good … I want the user to be able to see the changes before and after"). The old button ran
 /// one silent best guess and listed "old → new" strings. This panel lets the user edit the
 /// query, pick sources, choose between ranked candidates, compare every field and the cover
@@ -113,7 +113,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         _ => "MetadataSearch.IdleTitle",
     });
 
-    // Owner 10-08: declutter Find online — the states say what happened in a few words;
+    // Owner 10-08: declutter Find Metadata — the states say what happened in a few words;
     // only "no matches" (what to try) and a failure (what went down) get a second line.
     // Owner 11-30: only results with the searched title and artist are listed, so "no matches"
     // says that and points at the fields, not at looser results.
@@ -787,7 +787,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
 
     /// <summary>
     /// Whether replacing a value the file already has starts ticked (owner 10-08: declutter
-    /// Find online, "fix both": a single-track match pre-ticked Track count 17 → 15 from the
+    /// Find Metadata, "fix both": a single-track match pre-ticked Track count 17 → 15 from the
     /// standard edition of a deluxe album, and Composer swapped full legal names for
     /// MusicBrainz credit names). Only facts about the recording itself — the same on every
     /// release it appears on — overwrite by default. Everything that depends on WHICH release
@@ -876,7 +876,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
     private void RebuildVisibleRows()
     {
         VisibleRows.Clear();
-        // Owner 10-08: declutter Find online — by default only what can change shows; rows
+        // Owner 10-08: declutter Find Metadata — by default only what can change shows; rows
         // that already match or can't be saved here wait behind "Show all fields".
         foreach (var r in Rows)
             if (r.CanToggle || ShowUnchanged) VisibleRows.Add(r);

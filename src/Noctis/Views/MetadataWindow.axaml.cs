@@ -76,7 +76,7 @@ public partial class MetadataWindow : Window
         {
             _tabSwitchAnimationReady = true;
             _searchPanelReady = true;
-            // Opened straight into Find online: the query box takes the caret as it would
+            // Opened straight into Find Metadata: the query box takes the caret as it would
             // after the header pill.
             if (SearchPanelView.IsVisible) SearchPanelView.FocusQuery();
         };
@@ -140,7 +140,7 @@ public partial class MetadataWindow : Window
         // The card fades in with the cover already in its well, not over an empty one.
         DialogHost.ContentReady = viewModel.CoverShown;
 
-        // Find online panel: slide/fade it over the editor when it opens or closes, and stop
+        // Find Metadata panel: slide/fade it over the editor when it opens or closes, and stop
         // its network work with the window.
         viewModel.SearchPanel.PropertyChanged += (_, e) =>
         {
@@ -188,7 +188,7 @@ public partial class MetadataWindow : Window
         };
     }
 
-    // ── Find online panel entrance / exit ──
+    // ── Find Metadata panel entrance / exit ──
     // Owner 10-08: same UI + animation for search metadata. The panel moves like the pill
     // dialog it sits in: PillDialogHost's eases and timings, a fade with a short rise and a
     // slight grow (0.97 → 1: the card's 0.94 toned down for a step inside the card), and the
@@ -343,7 +343,7 @@ public partial class MetadataWindow : Window
 
     /// <summary>
     /// Entrance / exit of one artwork search pop-up (owner 10-08: animate artwork search + one
-    /// Find online style). Same family as the dialog card and the Find online panel:
+    /// Find Metadata style). Same family as the dialog card and the Find Metadata panel:
     /// PillDialogHost's curves and timings, a fade with a short rise and a slight grow
     /// (0.96 → 1, a step between the panel's 0.97 and the card's 0.94), reversed on the
     /// way out.
@@ -508,7 +508,7 @@ public partial class MetadataWindow : Window
                 animatedSearch.Hide();
                 return;
             }
-            // The Find online panel is a step inside the editor: Esc backs out of it first.
+            // The Find Metadata panel is a step inside the editor: Esc backs out of it first.
             if (vm.SearchPanel.IsOpen)
             {
                 vm.SearchPanel.CloseCommand.Execute(null);
