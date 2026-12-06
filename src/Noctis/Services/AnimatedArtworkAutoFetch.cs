@@ -50,6 +50,10 @@ public sealed class AnimatedArtworkCache
             : Path.Combine(Folder, $"artist_{appleArtistId}.{q}.mp4");
     }
 
+    /// <summary>The artist's logo (Apple Music's lettering of the name), beside the artist's video.
+    /// A few dozen KB, not counted against the cap; Clear deletes it with the videos.</summary>
+    public string ArtistLogoPathFor(long appleArtistId) => Path.Combine(Folder, $"artist_{appleArtistId}.logo.png");
+
     /// <summary>Marks the album's cached loop as just used, so eviction takes it last.</summary>
     public void Touch(Guid albumId) => TouchFile(PathFor(albumId));
 
@@ -184,7 +188,7 @@ public sealed class AnimatedArtworkCache
         return deleted;
     }
 
-    /// <summary>Settings › Clear: every cached loop and any download left half-done.</summary>
+    /// <summary>Settings › Clear: every cached loop, the artists' logos and any download left half-done.</summary>
     public int Clear()
     {
         var deleted = Trim(0);
@@ -192,7 +196,7 @@ public sealed class AnimatedArtworkCache
         {
             var dir = new DirectoryInfo(Folder);
             if (dir.Exists)
-                foreach (var part in dir.EnumerateFiles("*.part"))
+                foreach (var part in dir.EnumerateFiles("*.part").Concat(dir.EnumerateFiles("artist_*.logo.png")))
                     try { part.Delete(); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         catch (IOException) { }

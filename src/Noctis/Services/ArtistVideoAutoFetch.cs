@@ -43,10 +43,30 @@ public sealed class ArtistVideoAutoFetcher
     /// <summary>The cache files; its block list holds the artists not to fetch for.</summary>
     public AnimatedArtworkCache Cache { get; }
 
+    /// <summary>The artist page read again for its logo alone (a video cached before logos were
+    /// kept): whether Apple answered, and the logo when the page has one.</summary>
+    internal delegate Task<(bool Answered, ArtistLogoRef? Logo)> LogoLookupFunc(long appleArtistId, PoliteGate gate, CancellationToken ct);
+
+    /// <summary>The download of a logo image to a part file.</summary>
+    internal delegate Task<bool> LogoDownloadFunc(string url, string partPath, CancellationToken ct);
+
+    private readonly string? _picturePath;
+    private HashSet<Guid>? _picture;
+    private readonly LogoLookupFunc? _logoLookup;
+    private readonly LogoDownloadFunc? _logoDownload;
+    private readonly string? _logoIndexPath;
+    private Dictionary<long, ArtistLogoRef>? _logoIndex;
+
     internal ArtistVideoAutoFetcher(
         LookupFunc lookup, DownloadFunc download, AnimatedArtworkCache cache, string? missLedgerPath, string? indexPath,
-        PoliteGate gate, SemaphoreSlim one, Func<DateTime>? clock = null, string? shrinkLedgerPath = null)
+        PoliteGate gate, SemaphoreSlim one, Func<DateTime>? clock = null, string? shrinkLedgerPath = null,
+        string? pictureListPath = null, LogoLookupFunc? logoLookup = null, LogoDownloadFunc? logoDownload = null,
+        string? logoIndexPath = null)
     {
+        _picturePath = pictureListPath;
+        _logoLookup = logoLookup;
+        _logoDownload = logoDownload;
+        _logoIndexPath = logoIndexPath;
         _shrinkPath = shrinkLedgerPath;
         _lookup = lookup;
         _download = download;
@@ -68,13 +88,19 @@ public sealed class ArtistVideoAutoFetcher
             Path.Combine(persistence.DataDirectory, IndexFile),
             albums?.Gate ?? new PoliteGate(AnimatedArtworkAutoFetcher.RequestInterval),
             albums?.Turn ?? new SemaphoreSlim(1, 1),
-            shrinkLedgerPath: Path.Combine(persistence.DataDirectory, ShrinkLedgerFile));
+            shrinkLedgerPath: Path.Combine(persistence.DataDirectory, ShrinkLedgerFile),
+            pictureListPath: Path.Combine(persistence.DataDirectory, PictureListFile),
+            logoLookup: (id, gate, ct) => itunes.FindArtistLogoAsync(id, gate, ct),
+            logoDownload: (url, part, ct) => itunes.DownloadArtistLogoAsync(url, part, ct),
+            logoIndexPath: Path.Combine(persistence.DataDirectory, LogoIndexFile));
 
     // Data folder files (Settings › Reset Everything deletes them).
     internal const string BlockListFile = "artist_video_no_autofetch.json";
     internal const string MissLedgerFile = "artist_video_autofetch_ledger.json";
     internal const string IndexFile = "artist_video_index.json";
     internal const string ShrinkLedgerFile = "artist_video_shrink_tried.json";
+    internal const string PictureListFile = "artist_video_picture.json";
+    internal const string LogoIndexFile = "artist_video_logo.json";
 
     /// <summary>At the Standard quality, a cached clip wider than this was saved before the picker
     /// took the hero-size stream (or at 1080p/2160p): it is fetched again at the size picked now
@@ -344,6 +370,9 @@ public sealed class ArtistVideoAutoFetcher
             }
 
             if (found.ArtistId > 0) Remember(artistId, found.ArtistId);
+            // The page was read: its logo (or that it has none) is known without asking again.
+            if (found.ArtistId > 0 && found.Outcome is ArtistVideoOutcome.Found or ArtistVideoOutcome.NoVideo)
+                RememberLogo(found.ArtistId, found.Logo);
             if (found.Outcome != ArtistVideoOutcome.Found || found.Variant is null)
             {
                 // Offline is not a miss: asked again on the next visit.
@@ -381,8 +410,10 @@ public sealed class ArtistVideoAutoFetcher
     public async Task RemoveAsync(Guid artistId)
     {
         Cache.Block(artistId);
+        SetShowsPicture(artistId, false);
         var appleId = KnownAppleId(artistId);
         if (appleId <= 0) return;
+        try { File.Delete(Cache.ArtistLogoPathFor(appleId)); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         foreach (var path in ArtistVideoQualities.All.Select(q => Cache.ArtistVideoPathFor(appleId, q)))
         {
             try { File.Delete(NextPathFor(path)); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
@@ -399,6 +430,181 @@ public sealed class ArtistVideoAutoFetcher
                 }
             }
         }
+    }
+
+    // ── Video or picture, per artist (the artist page's switch) ──
+
+    /// <summary>The user switched this artist's page to its picture: the hero shows the portrait
+    /// and nothing is fetched or played. Kept on disk (<see cref="PictureListFile"/>).</summary>
+    public bool ShowsPicture(Guid artistId)
+    {
+        lock (_indexLock) return PictureSet().Contains(artistId);
+    }
+
+    /// <summary>Records the artist page's switch: picture (true) or video (false).</summary>
+    public void SetShowsPicture(Guid artistId, bool picture)
+    {
+        lock (_indexLock)
+        {
+            var set = PictureSet();
+            if (!(picture ? set.Add(artistId) : set.Remove(artistId)) || _picturePath == null) return;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_picturePath)!);
+                var tmp = _picturePath + ".tmp";
+                File.WriteAllText(tmp, JsonSerializer.Serialize(set));
+                File.Move(tmp, _picturePath, overwrite: true);
+            }
+            catch (Exception ex)
+            {
+                DebugLog.Write(ITunesArtworkService.LogSource, $"artist video: picture list not saved: {ex.Message}");
+            }
+        }
+    }
+
+    private HashSet<Guid> PictureSet()
+    {
+        if (_picture != null) return _picture;
+        _picture = new HashSet<Guid>();
+        try
+        {
+            if (_picturePath != null && File.Exists(_picturePath))
+                _picture = JsonSerializer.Deserialize<HashSet<Guid>>(File.ReadAllText(_picturePath)) ?? new();
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write(ITunesArtworkService.LogSource, $"artist video: picture list unreadable: {ex.Message}");
+        }
+        return _picture;
+    }
+
+    // ── The artist's logo (Apple Music's lettering of the name, "artistLogo" on the page) ──
+
+    /// <summary>The artist's logo in the cache with its colour, or null. No network. A file whose
+    /// colour is not on record (an index written before colours were kept) counts as not cached.</summary>
+    public CachedArtistLogo? CachedLogo(Guid artistId)
+    {
+        if (Cache.IsBlocked(artistId)) return null;
+        var appleId = KnownAppleId(artistId);
+        if (appleId <= 0 || !TryKnownLogo(appleId, out var known) || known.Url.Length == 0) return null;
+        var path = Cache.ArtistLogoPathFor(appleId);
+        return File.Exists(path) ? new CachedArtistLogo(path, known.Color) : null;
+    }
+
+    /// <summary>
+    /// The artist's logo: the cached file, else downloaded from the address the page gave when
+    /// the video was looked up (a video found or not: the page was read either way). With no
+    /// logo on record (a video cached before logos were kept) the artist page is read once more
+    /// for it (in the shared turn and spacing). The answer is remembered either way, so an
+    /// artist without a logo is never asked about again (until Reset). Null when there is none
+    /// or anything failed. Never throws except for cancellation.
+    /// </summary>
+    public async Task<CachedArtistLogo?> FetchLogoAsync(Guid artistId, CancellationToken ct)
+    {
+        if (CachedLogo(artistId) is { } cached) return cached;
+        if (Cache.IsBlocked(artistId) || _logoDownload == null) return null;
+        var appleId = KnownAppleId(artistId);
+        if (appleId <= 0) return null;
+
+        await _one.WaitAsync(ct).ConfigureAwait(false);
+        string? part = null;
+        try
+        {
+            if (!TryKnownLogo(appleId, out var logo))
+            {
+                if (_logoLookup == null) return null;
+                var (answered, found) = await _logoLookup(appleId, _gate, ct).ConfigureAwait(false);
+                if (!answered) return null; // offline: asked again next time
+                RememberLogo(appleId, found);
+                logo = found ?? NoLogo;
+            }
+            if (logo.Url.Length == 0) return null;
+
+            var path = Cache.ArtistLogoPathFor(appleId);
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Cache.Folder);
+                part = path + ".part";
+                await _gate.WaitTurnAsync(ct).ConfigureAwait(false);
+                if (!await _logoDownload(logo.Url, part, ct).ConfigureAwait(false)) return null;
+                if (Cache.IsBlocked(artistId)) return null;
+                File.Move(part, path, overwrite: true);
+                part = null;
+            }
+            return new CachedArtistLogo(path, logo.Color);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            DebugLog.Write(ITunesArtworkService.LogSource, $"artist logo {appleId}: {ex.Message}");
+            return null;
+        }
+        finally
+        {
+            try { if (part != null && File.Exists(part)) File.Delete(part); } catch { /* best effort */ }
+            _one.Release();
+        }
+    }
+
+    /// <summary>The index's entry for an artist whose page has no logo.</summary>
+    private static readonly ArtistLogoRef NoLogo = new(string.Empty, null);
+
+    private bool TryKnownLogo(long appleId, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ArtistLogoRef? logo)
+    {
+        lock (_indexLock) return LogoIndex().TryGetValue(appleId, out logo);
+    }
+
+    /// <summary>Records the page's logo for the Apple artist (null = the page has none).</summary>
+    private void RememberLogo(long appleId, ArtistLogoRef? logo)
+    {
+        lock (_indexLock)
+        {
+            var index = LogoIndex();
+            logo ??= NoLogo;
+            if (index.TryGetValue(appleId, out var had) && had == logo) return;
+            index[appleId] = logo;
+            if (_logoIndexPath == null) return;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_logoIndexPath)!);
+                var tmp = _logoIndexPath + ".tmp";
+                File.WriteAllText(tmp, JsonSerializer.Serialize(index));
+                File.Move(tmp, _logoIndexPath, overwrite: true);
+            }
+            catch (Exception ex)
+            {
+                DebugLog.Write(ITunesArtworkService.LogSource, $"artist logo: index not saved: {ex.Message}");
+            }
+        }
+    }
+
+    /// <summary>The logo index: Apple artist id → {Url, Color} (Url "" = no logo). An entry of an
+    /// earlier shape (the address alone, a never released build of 12-05) is skipped, so that
+    /// artist's page is read once more for the colour.</summary>
+    private Dictionary<long, ArtistLogoRef> LogoIndex()
+    {
+        if (_logoIndex != null) return _logoIndex;
+        _logoIndex = new Dictionary<long, ArtistLogoRef>();
+        try
+        {
+            if (_logoIndexPath != null && File.Exists(_logoIndexPath))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(_logoIndexPath));
+                if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                    foreach (var p in doc.RootElement.EnumerateObject())
+                    {
+                        if (!long.TryParse(p.Name, out var id) || p.Value.ValueKind != JsonValueKind.Object) continue;
+                        var url = p.Value.TryGetProperty(nameof(ArtistLogoRef.Url), out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
+                        var color = p.Value.TryGetProperty(nameof(ArtistLogoRef.Color), out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
+                        if (url != null) _logoIndex[id] = new ArtistLogoRef(url, color);
+                    }
+            }
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write(ITunesArtworkService.LogSource, $"artist logo: index unreadable: {ex.Message}");
+        }
+        return _logoIndex;
     }
 
     private void Remember(Guid artistId, long appleId)
@@ -439,3 +645,6 @@ public sealed class ArtistVideoAutoFetcher
         return _index;
     }
 }
+
+/// <summary>An artist's logo on disk and its colour ("rrggbb", null when Apple gave none).</summary>
+public sealed record CachedArtistLogo(string Path, string? Color);

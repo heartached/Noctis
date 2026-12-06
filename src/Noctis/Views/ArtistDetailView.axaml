@@ -103,6 +103,52 @@
         <Style Selector="Button.album-header-action:pointerover">
             <Setter Property="RenderTransform" Value="scale(1.045)" />
         </Style>
+        <!-- The hero's Video | Picture pill: the Wrap pop-up's segmented pill (wr-seg) on the
+             island surface (dark in every theme, so it reads over any video), the picked
+             segment in the accent like the selected tab pill. -->
+        <Style Selector="Border.hero-switch">
+            <Setter Property="Background" Value="{DynamicResource IslandBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IslandBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="RadioButton.hero-seg">
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="MinWidth" Value="56" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource IslandForeground}" />
+            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="SegFill"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="999"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.hero-seg:pointerover">
+            <Setter Property="Opacity" Value="0.9" />
+        </Style>
+        <Style Selector="RadioButton.hero-seg:checked">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+        </Style>
+        <Style Selector="RadioButton.hero-seg:focus-visible /template/ Border#SegFill">
+            <Setter Property="BorderBrush" Value="{DynamicResource IslandForeground}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
         <!-- Bare glyph buttons (favourite star, options, row "…"): no hover box, no scale. -->
         <Style Selector="Button.header-icon-btn:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)" />
@@ -950,23 +996,50 @@
                 <!-- Fade into the page: the page colour as a gradient (code-behind, HeroFadeBrush),
                      not an OpacityMask, which redrew an offscreen layer with every video frame. -->
                 <Border x:Name="HeroPageFade" IsHitTestVisible="False" />
-                <!-- The artist's video is being looked up or downloaded (IsArtistVideoLoading):
-                     a small mark in the hero's top right corner, gone when it plays or there
-                     turns out to be none. -->
-                <Border HorizontalAlignment="Right" VerticalAlignment="Top"
-                        Margin="0,16,20,0" Padding="10,6,12,6" CornerRadius="14"
-                        Background="#66000000"
-                        IsHitTestVisible="False"
-                        IsVisible="{Binding IsArtistVideoLoading}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ctrl:LoadingSpinner Width="13" Height="13" VerticalAlignment="Center"
-                                             Foreground="#E6FFFFFF"
-                                             IsActive="{Binding IsArtistVideoLoading}" />
-                        <TextBlock Text="{loc:T ArtistDetail.ArtistVideoLoading}"
-                                   FontSize="12" FontWeight="SemiBold" Foreground="#E6FFFFFF"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
+                <!-- The hero's top right corner: the loading mark, then the Video / Picture pill.
+                     Clear of the name and buttons (bottom left) and of the page's scroll bar,
+                     which the hero runs under (its 16px column, the -16 margin above). -->
+                <StackPanel x:Name="HeroTopRight" Orientation="Horizontal" Spacing="10"
+                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Margin="0,16,36,0">
+                    <!-- The artist's video is being looked up or downloaded (IsArtistVideoLoading):
+                         a small mark, gone when it plays or there turns out to be none. -->
+                    <Border Padding="10,6,12,6" CornerRadius="14"
+                            VerticalAlignment="Center"
+                            Background="#66000000"
+                            IsHitTestVisible="False"
+                            IsVisible="{Binding IsArtistVideoLoading}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ctrl:LoadingSpinner Width="13" Height="13" VerticalAlignment="Center"
+                                                 Foreground="#E6FFFFFF"
+                                                 IsActive="{Binding IsArtistVideoLoading}" />
+                            <TextBlock Text="{loc:T ArtistDetail.ArtistVideoLoading}"
+                                       FontSize="12" FontWeight="SemiBold" Foreground="#E6FFFFFF"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <!-- Video | Picture (Discord 12-03): this artist's hero shows the video or the
+                         normal picture; remembered per artist (ArtistVideoAutoFetcher.ShowsPicture).
+                         The Wrap pop-up's segmented pill on the island surface, which stays
+                         readable over a bright or a dark video in every theme. -->
+                    <Border x:Name="HeroVideoSwitch" Classes="hero-switch"
+                            CornerRadius="999" Padding="4"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding CanSwitchArtistVideo}">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <RadioButton x:Name="HeroVideoSegment" Classes="hero-seg" GroupName="HeroVideoOrPicture"
+                                         Content="{loc:T ArtistDetail.HeroVideo}"
+                                         ToolTip.Tip="{loc:T ArtistDetail.HeroVideoTip}"
+                                         AutomationProperties.Name="{loc:T ArtistDetail.HeroVideoTip}"
+                                         IsChecked="{Binding ShowsArtistVideo, Mode=TwoWay}" />
+                            <RadioButton x:Name="HeroPictureSegment" Classes="hero-seg" GroupName="HeroVideoOrPicture"
+                                         Content="{loc:T ArtistDetail.HeroPicture}"
+                                         ToolTip.Tip="{loc:T ArtistDetail.HeroPictureTip}"
+                                         AutomationProperties.Name="{loc:T ArtistDetail.HeroPictureTip}"
+                                         IsChecked="{Binding ShowsArtistPicture, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
 
                 <Grid ColumnDefinitions="*"
                       VerticalAlignment="Bottom"
@@ -990,7 +1063,8 @@
                                        Padding="0,0,0,2" />
                         </Button>
                         <!-- LineHeight >= Inter's natural 1.21em box (~51px at 42), else descenders (g, y, p) clip. -->
-                        <TextBlock Text="{Binding ArtistName}"
+                        <TextBlock x:Name="HeroName"
+                                   Text="{Binding ArtistName}"
                                    FontSize="42"
                                    FontWeight="Bold"
                                    LineHeight="52"
@@ -998,6 +1072,23 @@
                                    TextTrimming="CharacterEllipsis"
                                    MaxLines="2"
                                    TextWrapping="Wrap" />
+                        <!-- The artist's own lettering of the name from Apple Music (artistLogo, a
+                             transparent PNG), in place of the name when its colour reads on the page
+                             colour under it (HasArtistLogo). The name hides only once the image is
+                             decoded, so a missing or broken file leaves the name (code-behind
+                             UpdateHeroName); it stays the logo's accessible name. About the name's
+                             height, never wider than the column. -->
+                        <ctrl:CachedImage x:Name="HeroLogo"
+                                          SourcePath="{Binding ArtistLogoPath}"
+                                          DecodeWidth="1200"
+                                          Stretch="Uniform"
+                                          StretchDirection="DownOnly"
+                                          MaxHeight="64" MaxWidth="460"
+                                          HorizontalAlignment="Left"
+                                          Margin="0,4,0,4"
+                                          RenderOptions.BitmapInterpolationMode="HighQuality"
+                                          AutomationProperties.Name="{Binding ArtistName}"
+                                          IsVisible="{Binding HasArtistLogo}" />
                         <!-- Deezer fan count (09-15), the way Deezer's own artist page shows it. -->
                         <TextBlock Text="{Binding FansDisplay}"
                                    FontSize="13"
@@ -1128,6 +1219,15 @@
                                         <MenuItem Header="{loc:T ArtistDetail.FindPictureOnline}" Click="OnSearchPictureClick">
                                             <MenuItem.Icon>
                                                 <ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSearch}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <!-- Discord 12-04: the newest album's cover as the artist's picture (a wrong
+                                             download had no fix but removing it); Find Picture Online goes back. -->
+                                        <MenuItem Header="{loc:T ArtistDetail.UseAlbumCover}"
+                                                  Command="{Binding UseAlbumCoverCommand}"
+                                                  IsVisible="{Binding CanUseAlbumCover}">
+                                            <MenuItem.Icon>
+                                                <ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineAlbum}"/>
                                             </MenuItem.Icon>
                                         </MenuItem>
                                         <!-- Settings › Artwork › Artist videos: one click for a wrong (or unwanted)

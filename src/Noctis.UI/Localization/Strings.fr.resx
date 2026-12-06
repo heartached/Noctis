@@ -913,6 +913,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="ArtistDetail.ShuffleFavorites" xml:space="preserve"><value>Mélanger les favoris</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve"><value>Choisir une image depuis un fichier</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FindPictureOnline" xml:space="preserve"><value>Trouver une image en ligne</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.UseAlbumCover" xml:space="preserve"><value>Utiliser une pochette d'album</value><comment>Header in ArtistDetailView.axaml: use one of the artist's album covers as the artist picture</comment></data>
   <data name="ArtistDetail.RemovePicture" xml:space="preserve"><value>Retirer l'image</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.LatestRelease" xml:space="preserve"><value>Dernière sortie</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.OpenAlbumTip" xml:space="preserve"><value>Ouvrir l'album</value><comment>ToolTip.Tip in ArtistDetailView.axaml</comment></data>
@@ -1200,6 +1201,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve"><value>Retirer des favoris</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.ChooseFromFile" xml:space="preserve"><value>Choisir depuis un fichier</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.FindPictureOnline" xml:space="preserve"><value>Trouver une image en ligne</value><comment>Header in LibraryArtistsView.axaml</comment></data>
+  <data name="LibraryArtists.UseAlbumCover" xml:space="preserve"><value>Utiliser une pochette d'album</value><comment>Header in the artist tile menu: use one of the artist's album covers as the artist picture</comment></data>
   <data name="LibraryArtists.RemovePicture" xml:space="preserve"><value>Retirer l'image</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.NoArtistsFound" xml:space="preserve"><value>Aucun artiste trouvé</value><comment>Text in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.AddMusicFoldersSettings" xml:space="preserve"><value>Ajoutez des dossiers de musique dans les paramètres pour commencer</value><comment>Text in LibraryArtistsView.axaml</comment></data>
@@ -4684,6 +4686,10 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>Standard</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Supprimer la vidéo de l'artiste</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Chargement de la vidéo…</value><comment>Text in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.HeroVideo" xml:space="preserve"><value>Vidéo</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
+  <data name="ArtistDetail.HeroVideoTip" xml:space="preserve"><value>Afficher la vidéo de l'artiste</value><comment>Tooltip and accessible name of the Video segment on the artist page header</comment></data>
+  <data name="ArtistDetail.HeroPicture" xml:space="preserve"><value>Image</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
+  <data name="ArtistDetail.HeroPictureTip" xml:space="preserve"><value>Afficher l'image de l'artiste</value><comment>Tooltip and accessible name of the Picture segment on the artist page header</comment></data>
   <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>Lire la suite</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
   <data name="ArtistDetail.AboutOpenTip" xml:space="preserve"><value>Tout voir sur cet artiste</value><comment>Tooltip on the About card title of the artist page; it opens the About pop-up</comment></data>
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>NAISSANCE</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>

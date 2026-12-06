@@ -2470,6 +2470,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>在线查找图片</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.UseAlbumCover" xml:space="preserve"><value>使用专辑封面</value><comment>Header in ArtistDetailView.axaml: use one of the artist's album covers as the artist picture</comment></data>
   <data name="ArtistDetail.RemovePicture" xml:space="preserve">
     <value>移除图片</value>
     <comment>Header in ArtistDetailView.axaml</comment>
@@ -3236,6 +3237,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>在线查找图片</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
   </data>
+  <data name="LibraryArtists.UseAlbumCover" xml:space="preserve"><value>使用专辑封面</value><comment>Header in the artist tile menu: use one of the artist's album covers as the artist picture</comment></data>
   <data name="LibraryArtists.RemovePicture" xml:space="preserve">
     <value>移除图片</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
@@ -9670,6 +9672,10 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>标准</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>移除艺人视频</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>正在载入视频…</value><comment>Text in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.HeroVideo" xml:space="preserve"><value>视频</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
+  <data name="ArtistDetail.HeroVideoTip" xml:space="preserve"><value>显示艺人视频</value><comment>Tooltip and accessible name of the Video segment on the artist page header</comment></data>
+  <data name="ArtistDetail.HeroPicture" xml:space="preserve"><value>图片</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
+  <data name="ArtistDetail.HeroPictureTip" xml:space="preserve"><value>显示艺人图片</value><comment>Tooltip and accessible name of the Picture segment on the artist page header</comment></data>
   <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>阅读更多</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
   <data name="ArtistDetail.AboutOpenTip" xml:space="preserve"><value>查看此艺人的全部介绍</value><comment>Tooltip on the About card title of the artist page; it opens the About pop-up</comment></data>
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>出生</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>

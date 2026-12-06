@@ -57,9 +57,32 @@ public partial class ArtistDetailView : UserControl
         var fade = new PageColourBrushCache(HeroFadeBrush);
         var afterFade = new PageColourBrushCache(HeroAfterFadeBrush);
         HeroPageFade.Bind(Border.BackgroundProperty,
-            this.GetResourceObservable("AppMainBackground", o => fade.For(o as IBrush)));
+            this.GetResourceObservable("AppMainBackground", o => { OnPageColour(o as IBrush); return fade.For(o as IBrush); }));
+        // The logo replaces the name only once it is on screen (a missing or broken file never is).
+        HeroLogo.PropertyChanged += (_, e) => { if (e.Property == Image.SourceProperty) UpdateHeroName(); };
         HeroAfterFade.Bind(Border.BackgroundProperty,
             this.GetResourceObservable("AppMainBackground", o => afterFade.For(o as IBrush)));
+    }
+
+    // ── The artist's logo in place of the name ──
+
+    /// <summary>The page colour the hero fades into, under the name (null for a non-solid brush).</summary>
+    private Color? _heroSurface;
+
+    /// <summary>The theme's page colour, at load and on every theme change: the view model decides
+    /// with it whether the logo's colour reads there (ArtistDetailViewModel.HasArtistLogo).</summary>
+    private void OnPageColour(IBrush? page)
+    {
+        _heroSurface = (page as ISolidColorBrush)?.Color;
+        if (_trackedVm != null) _trackedVm.HeroSurfaceColor = _heroSurface;
+    }
+
+    /// <summary>The name hides only while the logo stands in for it and is decoded.</summary>
+    internal void UpdateHeroName()
+    {
+        var logoShown = _trackedVm?.HasArtistLogo == true && HeroLogo.Source != null;
+        HeroName.IsVisible = !logoShown;
+        HeroLogo.Margin = logoShown ? new Thickness(0, 4) : default;
     }
 
     // ── Artist video in the hero ──
@@ -163,6 +186,7 @@ public partial class ArtistDetailView : UserControl
     private void OnTrackedVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ArtistDetailViewModel.IsCovered)) UpdateHeroVideoPause();
+        else if (e.PropertyName == nameof(ArtistDetailViewModel.HasArtistLogo)) UpdateHeroName();
         else if (e.PropertyName == nameof(ArtistDetailViewModel.HasLatestRelease)) UpdateLatestRelease();
         // Set before the video's path, which is when the hero reads them.
         else if (e.PropertyName is nameof(ArtistDetailViewModel.ArtistVideoDecodeSide) or nameof(ArtistDetailViewModel.ArtistVideoDecoderThreads))
@@ -361,10 +385,12 @@ public partial class ArtistDetailView : UserControl
             _trackedVm.TabChanged += OnTabChanged;
             _trackedVm.PropertyChanged += OnTrackedVmPropertyChanged;
             _trackedVm.BeforeArtistVideoPark = TakeHeroStill;
+            _trackedVm.HeroSurfaceColor = _heroSurface;
         }
         _heroHeldReported = false;
         if (vm != null) ApplyHeroDecodeSide();
         UpdateHeroVideoPause();
+        UpdateHeroName();
     }
 
     /// <summary>A tab switch lands at the top of the tab strip: the hero stays above,

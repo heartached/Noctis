@@ -53,9 +53,12 @@ public class ArtistImageService
             foreach (var file in Directory.EnumerateFiles(_artistArtworkDir, "*.jpg"))
             {
                 var info = new FileInfo(file);
+                // A picked portrait (Choose from File, Use Album Cover) may be small too.
+                if (File.Exists(Path.ChangeExtension(file, ".custom")))
+                    continue;
                 if (info.Length > 0 && info.Length <= 5120)
                     info.Delete();
-                else if (!File.Exists(Path.ChangeExtension(file, ".custom")) && DeezerArtistPhotos.IsNoPhotoFile(file))
+                else if (DeezerArtistPhotos.IsNoPhotoFile(file))
                 {
                     info.Delete();
                     TryDelete(Path.ChangeExtension(file, ".src"));
@@ -206,6 +209,25 @@ public class ArtistImageService
             Debug.WriteLine($"[ArtistImage] Failed to set custom image for '{artist.Name}': {ex.Message}");
             return null;
         }
+    }
+
+    /// <summary>
+    /// Discord 12-04 ("use album picture instead of artist picture"): one of the artist's own album
+    /// covers becomes their picture, saved as a picked picture (<see cref="SetCustomImageAsync"/>),
+    /// so every place that shows the artist's picture shows it, it survives restarts, and the
+    /// refresh sweep never replaces it with a download. Find Picture Online hands the picture back
+    /// to the download. Returns the cached path, or null when the cover cannot be read.
+    /// </summary>
+    public async Task<string?> UseAlbumCoverAsync(Artist artist, string coverPath)
+    {
+        byte[] data;
+        try { data = await File.ReadAllBytesAsync(coverPath).ConfigureAwait(false); }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[ArtistImage] Album cover unreadable for '{artist.Name}': {ex.Message}");
+            return null;
+        }
+        return await SetCustomImageAsync(artist, data).ConfigureAwait(false);
     }
 
     /// <summary>
