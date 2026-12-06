@@ -193,6 +193,18 @@ public class PlayHistorySyncTests : IDisposable
         Assert.Equal(t2, song.LastPlayed);
     }
 
+    /// <summary>A computer from before play sync answers "Unknown method" (error 0): the link
+    /// reads that as too old and goes on with the rest of the sync.</summary>
+    [Fact]
+    public void AnOlderComputer_WithoutPlaySync_IsOutdated_NotAFailure()
+    {
+        foreach (var method in new[] { Noctis.Mobile.Services.Account.NoctisServerClient.PlaysMethod, Noctis.Mobile.Services.Account.NoctisServerClient.PushPlaysMethod })
+            Assert.Equal(Noctis.Mobile.Services.Account.NoctisErrorKind.Outdated,
+                Noctis.Mobile.Services.Account.NoctisServerClient.MapError(0, signingIn: false, method).Kind);
+        Assert.Equal(Noctis.Mobile.Services.Account.NoctisErrorKind.Server,
+            Noctis.Mobile.Services.Account.NoctisServerClient.MapError(0, signingIn: false, "getNoctisSyncChanges").Kind);
+    }
+
     [Fact]
     public async Task APhonesPlay_IsLoggedAsThePhones()
     {
