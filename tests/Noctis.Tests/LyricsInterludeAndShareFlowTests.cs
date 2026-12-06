@@ -55,11 +55,12 @@ public class LyricsInterludeAndShareFlowTests
         LrcParser.InsertInterludePlaceholders(lines);
         Assert.Equal(2, lines.Count);
 
-        // Plain LRC: only starts are known — 20 s could be one long sung line.
+        // Plain LRC: only starts are known — 15 s could be one long sung line (from 20 s on
+        // the line counts as sung for 10 s and the rest is a break: LyricsBreakDotsTests).
         var plain = new List<LyricLine>
         {
             new() { Timestamp = TimeSpan.FromSeconds(10), Text = "a" },
-            new() { Timestamp = TimeSpan.FromSeconds(30), Text = "b" },
+            new() { Timestamp = TimeSpan.FromSeconds(25), Text = "b" },
         };
         LrcParser.InsertInterludePlaceholders(plain);
         Assert.Equal(2, plain.Count);
