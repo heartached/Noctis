@@ -142,7 +142,260 @@ public class Mp3OpenShapesTests
         }
     }
 
-    private static string MakeTone(string ffmpeg, string dir, string name, int seconds)
+    /// <summary>
+    /// "Skipping track bug" (Discord, 12-05), the class measured on 12-06: under the forced
+    /// avformat demuxer FFmpeg guesses the format from the 2261 bytes after the ID3 tag, and a
+    /// LAME MP3 whose first frames hold an H.263 picture start code scores 25 for H.263 and 25
+    /// for MP3 there: a tie, so no format ("couldn't guess format"), the pre-parse fails in
+    /// ~20 ms and the song was skipped with "Could not parse" although TagLib reads its tags
+    /// and length (22 of 6720 real-music openings did this). It plays on VLC's own demuxers.
+    /// </summary>
+    [Fact]
+    public void H263LookalikeFirstFrames_PlayOnVlcsOwnDemuxers_AndTheLogSaysSo()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3open-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            // No Info frame: the play stays on avformat (a LAME-tagged one opens on VLC's own MP3
+            // demuxer from the start, see LameTaggedH263Lookalike_FromTheStart_ParsesOnItsOwnDemuxer).
+            var path = Path.Combine(dir, "h263 lookalike.mp3");
+            File.WriteAllBytes(path, WithH263StartCode(File.ReadAllBytes(MakeTone(ffmpeg!, dir, "plain.mp3", seconds: 6, xing: false))));
+
+            var (error, firstSecondMs, length) = PlayFirstSecond(path, twice: true);
+            Assert.Null(error);
+            Assert.True(firstSecondMs >= 0, "never played");
+            Assert.InRange(length.TotalMilliseconds, 5800, 6400);
+            var lines = DebugLog.Snapshot().Split('\n').Where(l => l.Contains("could not open h263 lookalike.mp3", StringComparison.Ordinal)).ToList();
+            foreach (var l in lines) _o.WriteLine(l);
+            // Once: the second play goes straight to VLC's own demuxers.
+            var line = Assert.Single(lines);
+            Assert.Contains("parse=Failed", line);
+            Assert.Contains("plays on VLC's own demuxers", line);
+            Assert.DoesNotContain(dir, line, StringComparison.OrdinalIgnoreCase);
+            // VLC's own account follows, from a separate verbose open (a pre-parse logs nothing).
+            string? said = null;
+            var sw = Stopwatch.StartNew();
+            while (said == null && sw.ElapsedMilliseconds < 10000)
+            {
+                said = DebugLog.Snapshot().Split('\n').FirstOrDefault(l => l.Contains("avformat on h263 lookalike.mp3:", StringComparison.Ordinal));
+                if (said == null) Thread.Sleep(50);
+            }
+            _o.WriteLine(said ?? "(no avformat line)");
+            Assert.NotNull(said);
+            Assert.Contains("couldn't guess format", said);
+            Assert.DoesNotContain("noctis-mp3open-", said, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// The same tie in a LAME-tagged MP3 played from its start: that play opens on VLC's own MP3
+    /// demuxer (ApplyMp3Demux), and the pre-parse now checks that demuxer instead of avformat's
+    /// guess, so it opens at once, with no second open and no "could not open" line.
+    /// </summary>
+    [Fact]
+    public void LameTaggedH263Lookalike_FromTheStart_ParsesOnItsOwnDemuxer()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3open-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "lame lookalike.mp3");
+            File.WriteAllBytes(path, WithH263StartCode(File.ReadAllBytes(MakeTone(ffmpeg!, dir, "plain.mp3", seconds: 6))));
+            Assert.True(Mp3GaplessInfo.TryRead(path, out _));
+
+            var (error, firstSecondMs, length) = PlayFirstSecond(path, twice: false);
+            Assert.Null(error);
+            Assert.True(firstSecondMs >= 0, "never played");
+            Assert.InRange(length.TotalMilliseconds, 5800, 6400);
+            Assert.DoesNotContain(DebugLog.Snapshot().Split('\n'), l => l.Contains("could not open lame lookalike.mp3", StringComparison.Ordinal));
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// An ID3 tag whose size a tagger wrote as a plain number instead of the syncsafe form:
+    /// TagLib reads the tag and the length; VLC skips too few bytes and lands on the last 256
+    /// bytes of the tag's zero padding, which FFmpeg's probe takes for a Tiertex SEQ file
+    /// (its only signature is 256 zero bytes) over a short MP3 window, and that open fails:
+    /// "Could not parse" in ~20 ms. VLC's own MP3 demuxer finds the first frame after it.
+    /// </summary>
+    [Fact]
+    public void TagSizeNotSyncsafe_Plays()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3open-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var bytes = File.ReadAllBytes(MakeTone(ffmpeg!, dir, "plain.mp3", seconds: 6, xing: false));
+            var tag = (int)Mp3GaplessInfo.Id3v2TotalSize(bytes);
+            // The tag body grown to 573 bytes (0x23D), its size written as 00 00 02 3D: read as
+            // syncsafe that is 317, so VLC lands 256 bytes inside the tag.
+            var body = bytes.AsSpan(10, tag - 10).ToArray().Concat(new byte[573 - (tag - 10)]).ToArray();
+            var path = Path.Combine(dir, "plain size.mp3");
+            File.WriteAllBytes(path, [.. "ID3"u8, 3, 0, 0, 0, 0, 0x02, 0x3D, .. body, .. bytes.AsSpan(tag)]);
+
+            var (error, firstSecondMs, length) = PlayFirstSecond(path, twice: false);
+            Assert.Null(error);
+            Assert.True(firstSecondMs >= 0, "never played");
+            Assert.InRange(length.TotalMilliseconds, 5800, 6400);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// The gapless prepare takes the same second rung: the next song that ties in avformat's
+    /// guess is staged on VLC's own demuxers and the handoff needs no cold open.
+    /// </summary>
+    [Fact]
+    public void H263LookalikeNextSong_PreparesGapless()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3open-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var first = MakeTone(ffmpeg!, dir, "first.mp3", seconds: 3);
+            var next = Path.Combine(dir, "next lookalike.mp3");
+            File.WriteAllBytes(next, WithH263StartCode(File.ReadAllBytes(MakeTone(ffmpeg!, dir, "plain.mp3", seconds: 4, xing: false))));
+
+            var log = new List<string>();
+            DebugLogger.IsEnabled = true;
+            Action<DebugLogger.LogEntry> onEntry = en =>
+            {
+                if (en.Action.StartsWith("Gapless.", StringComparison.Ordinal) || en.Action.StartsWith("AutoMix.Dual", StringComparison.Ordinal))
+                    lock (log) log.Add($"{en.Action} | {en.Metadata}");
+            };
+            DebugLogger.EntryAdded += onEntry;
+            try
+            {
+                using var player = new VlcAudioPlayer();
+                player.SetGapless(true);
+                long heard = 0;
+                var ends = 0;
+                string? error = null;
+                player.PositionChanged += (_, p) => Interlocked.Exchange(ref heard, (long)p.TotalMilliseconds);
+                player.PlaybackError += (_, e) => error = e;
+                player.TrackEnded += (_, _) =>
+                {
+                    if (Interlocked.Increment(ref ends) == 1) ThreadPool.QueueUserWorkItem(_ => player.Play(next));
+                };
+                player.Play(first);
+                var sw = Stopwatch.StartNew();
+                while (Interlocked.Read(ref heard) < 500 && sw.ElapsedMilliseconds < 10000) Thread.Sleep(20);
+                player.PrepareNext(next);
+                while (Volatile.Read(ref ends) < 2 && error == null && sw.ElapsedMilliseconds < 20000) Thread.Sleep(50);
+                player.Stop();
+                lock (log) foreach (var l in log) _o.WriteLine(l);
+                _o.WriteLine($"ends={ends} error={error} after {sw.ElapsedMilliseconds} ms");
+                Assert.Null(error);
+                Assert.Equal(2, Volatile.Read(ref ends));
+                lock (log)
+                {
+                    Assert.Contains(log, l => l.StartsWith("AutoMix.DualPrepareReopened", StringComparison.Ordinal) && l.Contains("ownDemuxers=Done", StringComparison.Ordinal));
+                    Assert.Contains(log, l => l.StartsWith("AutoMix.DualPrepared", StringComparison.Ordinal));
+                    Assert.DoesNotContain(log, l => l.StartsWith("Gapless.ColdFallback", StringComparison.Ordinal));
+                }
+            }
+            finally
+            {
+                DebugLogger.EntryAdded -= onEntry;
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>Writes an H.263 picture start code (bytes seen in a real song that tied) into the
+    /// audio frames 1000 bytes after the ID3 tag of a 128 kbps tone, past the zero runs before
+    /// its frame headers (which H.263's probe reads as group starts), where it counts as the one
+    /// valid picture start in the probe window: H.263 25, MP3 25 (ffprobe -v trace).</summary>
+    internal static byte[] WithH263StartCode(byte[] mp3)
+    {
+        var tag = (int)Mp3GaplessInfo.Id3v2TotalSize(mp3);
+        Convert.FromHexString("000081122F02").CopyTo(mp3, tag + 1000);
+        return mp3;
+    }
+
+    private static (string? Error, long FirstSecondMs, TimeSpan Length) PlayFirstSecond(string path, bool twice)
+    {
+        using var player = new VlcAudioPlayer();
+        long heard = 0;
+        string? error = null;
+        player.PositionChanged += (_, p) => Interlocked.Exchange(ref heard, (long)p.TotalMilliseconds);
+        player.PlaybackError += (_, e) => error = e;
+        long firstSecondMs = -1;
+        TimeSpan length = default;
+        for (var i = 0; i < (twice ? 2 : 1) && error == null; i++)
+        {
+            Interlocked.Exchange(ref heard, 0);
+            player.Play(path);
+            var sw = Stopwatch.StartNew();
+            while (Interlocked.Read(ref heard) < 1000 && error == null && sw.ElapsedMilliseconds < 10000) Thread.Sleep(20);
+            if (Interlocked.Read(ref heard) >= 1000 && i == 0) firstSecondMs = sw.ElapsedMilliseconds;
+            length = player.Duration;
+            player.Stop();
+            Thread.Sleep(200);
+        }
+        return (error, firstSecondMs, length);
+    }
+
+    /// <summary>
+    /// A file another program holds open without sharing it fails the same fast way (VLC opens
+    /// with read and write sharing only): measured 9 ms, "Could not parse". The log line says
+    /// so (a sharing violation, 0x80070020) instead of describing the head it could not read.
+    /// </summary>
+    [Fact]
+    public void FileHeldWithoutSharing_IsRefused_AndTheLogSaysSharingViolation()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows share modes");
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3open-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = MakeTone(ffmpeg!, dir, "held.mp3", seconds: 3);
+            string? error;
+            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+                (error, _, _) = PlayFirstSecond(path, twice: false);
+            Assert.StartsWith("Could not parse", error);
+            var line = DebugLog.Snapshot().Split('\n').LastOrDefault(l => l.Contains("could not open held.mp3", StringComparison.Ordinal));
+            _o.WriteLine(line ?? "(no line)");
+            Assert.NotNull(line);
+            Assert.Contains("unreadable (IOException 0x80070020)", line);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    internal static string MakeTone(string ffmpeg, string dir, string name, int seconds, bool xing = true)
     {
         var path = Path.Combine(dir, name);
         var psi = new ProcessStartInfo(ffmpeg)
@@ -153,7 +406,7 @@ public class Mp3OpenShapesTests
         };
         foreach (var a in new[] { "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
                      $"sine=frequency=440:duration={seconds}:sample_rate=44100", "-ac", "2", "-c:a", "libmp3lame",
-                     "-b:a", "128k", "-metadata", "title=Tone", path })
+                     "-b:a", "128k", "-write_xing", xing ? "1" : "0", "-metadata", "title=Tone", path })
             psi.ArgumentList.Add(a);
         using var p = Process.Start(psi)!;
         var err = p.StandardError.ReadToEnd();
