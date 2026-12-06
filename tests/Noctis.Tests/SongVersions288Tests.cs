@@ -1,3 +1,6 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using CommunityToolkit.Mvvm.Input;
 using Noctis.Helpers;
 using Noctis.Models;
 using Noctis.Services.MetadataSearch;
@@ -223,6 +226,52 @@ public class SongVersions288Tests
     {
         // 無伴奏 ("unaccompanied") holds 伴奏 ("accompaniment"): it must not read as an instrumental.
         Assert.DoesNotContain("instrumental", MatchText.AnalyzeTitle("無伴奏チェロ組曲 第1番 (無伴奏)").Markers);
+    }
+
+    // ── What the song menu shows ──
+
+    [AvaloniaFact]
+    public void Menu_ListsTheVersions_ByYear_WithTheirSuffixAsTheLabel()
+    {
+        // The owner's dev library holds this EP: its "(Acappella)" track was missing from
+        // "Nothin' On You" ▸ Other Versions before #288 (same spelling family as the report).
+        Track S(string title, string artist, string album, int year)
+        {
+            var t = T(title, artist);
+            t.Album = album;
+            t.Year = year;
+            return t;
+        }
+        var plain = S("Nothin' On You", "B.o.B", "B.o.B Presents: The Adventures of Bobby Ray", 2010);
+        var acappella = S("Nothin' On You (Acappella) [feat. Bruno Mars]", "B.o.B, Bruno Mars", "Nothin' On You (feat. Bruno Mars) - EP", 2009);
+        var instrumental = S("Nothin' On You (Instrumental)", "B.o.B", "Nothin' On You (feat. Bruno Mars) - EP", 2009);
+        var reporterDash = S("Nothin' On You-Accapella version-", "B.o.B", "Singles", 2011);
+        var reporterKana = S("Nothin' On You (アカペラver.)", "B.o.B", "Japan Edition", 2012);
+        var library = new List<Track> { plain, acappella, instrumental, reporterDash, reporterKana };
+        var oldSource = TrackContextMenuBuilder.OtherVersionsSource;
+        var oldCommand = TrackContextMenuBuilder.SwitchVersionCommand;
+        try
+        {
+            TrackContextMenuBuilder.OtherVersionsSource = t => SongVersions.FindOtherVersions(t, library);
+            TrackContextMenuBuilder.SwitchVersionCommand = new RelayCommand<VersionSwitchRequest>(_ => { });
+
+            var item = new MenuItem();
+            TrackContextMenuBuilder.BindOtherVersions(item, plain);
+            var headers = item.Items.Cast<MenuItem>().Select(m => (string)m.Header!).ToList();
+            Assert.Equal(new[]
+            {
+                // 2009 twice: the album comes back to tell the rows apart only where they clash.
+                "Acappella · 2009",
+                "Instrumental · 2009",
+                "Accapella version · 2011",
+                "アカペラver. · 2012",
+            }, headers);
+        }
+        finally
+        {
+            TrackContextMenuBuilder.OtherVersionsSource = oldSource;
+            TrackContextMenuBuilder.SwitchVersionCommand = oldCommand;
+        }
     }
 
     // ── #263's examples still hold ──
