@@ -1157,8 +1157,7 @@
                     <!-- Floating selection bar (shared with the Songs and album pages): checkbox
                          mode, or two or more rows selected. -->
                     <views:TrackSelectionBar x:Name="SelectionBar"
-                                             DataContext="{Binding Selection}"
-                                             Margin="0,0,0,26" />
+                                             DataContext="{Binding Selection}" />
                 </Grid>
                 </Grid>
 

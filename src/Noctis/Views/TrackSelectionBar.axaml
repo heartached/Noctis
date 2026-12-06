@@ -6,11 +6,14 @@
              x:Class="Noctis.Views.TrackSelectionBar"
              x:DataType="vm:TrackSelectionState"
              HorizontalAlignment="Center"
-             VerticalAlignment="Bottom">
+             VerticalAlignment="Bottom"
+             Margin="0,0,0,84">
     <!-- The floating bar of a song list's selection (Songs, album and playlist pages): shown in
          checkbox mode (Discord, Mapletic 12-05) and while two or more rows are selected. The
          page wires the buttons (TrackSelectionBar.axaml.cs events). Moved here from the
-         playlist page, which had the only one. -->
+         playlist page, which had the only one, 26 px off the bottom: under the playback island
+         (MainWindow: 16 px margin, 50 px tall, drawn above the pages). 84 clears the island,
+         in the lane of the "Playing Next" pill (80). -->
     <UserControl.Styles>
         <Style Selector="Border#Bar">
             <Setter Property="Opacity" Value="0" />
