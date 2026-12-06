@@ -38,6 +38,7 @@ public class LocalizedDurationsTests
     [InlineData("ja", "1時間10分", "42分", "55分51秒")]
     [InlineData("tr", "1 sa 10 dk", "42 dk", "55 dk 51 sn")]
     [InlineData("ar", "1 س 10 د", "42 د", "55 د 51 ث")]
+    [InlineData("fa", "1 ساعت 10 دقیقه", "42 دقیقه", "55 دقیقه 51 ثانیه")]
     [InlineData("ko", "1시간 10분", "42분", "55분 51초")]
     [InlineData("es", "1 h 10 min", "42 min", "55 min 51 s")]
     [InlineData("zh-Hans", "1 小时 10 分钟", "42 分钟", "55 分 51 秒")]

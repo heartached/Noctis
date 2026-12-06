@@ -203,6 +203,7 @@ public class LanguageLiveSwitchTests
     [InlineData("ko", "한국어 (Korean)")]
     [InlineData("ru", "Русский (Russian)")]
     [InlineData("tr", "Türkçe (Turkish)")]
+    [InlineData("fa", "فارسی (Persian)")]
     public void LanguageEntries_ShowNativeThenEnglishName(string code, string expected)
         => Assert.Equal(expected, SettingsViewModel.DescribeCulture(code));
 
