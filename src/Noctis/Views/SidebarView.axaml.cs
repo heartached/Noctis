@@ -501,6 +501,9 @@ public partial class SidebarView : UserControl
     private bool StartFolderDrag(PointerEventArgs e)
     {
         if (_vm == null || _dragItem == null) return false;
+        // Sorted (GitHub #285): a folder's place comes from the sort, a drag could not move it.
+        // The press stays a click, as below.
+        if (_vm.PlaylistsSortMode != PlaylistOrder.Default) return false;
         // A folder with no other folder or loose playlist has nowhere to go: the press stays
         // a click (folds / unfolds on release).
         var blocks = TopLevelBlocks();

@@ -5859,6 +5859,10 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>新規スマートプレイリスト…</value>
     <comment>Header in SidebarView.axaml</comment>
   </data>
+  <data name="Sidebar.SortPlaylists" xml:space="preserve">
+    <value>プレイリストを並べ替え</value>
+    <comment>Sidebar: PLAYLISTS header / empty playlist area menu, submenu with the Playlists page sort choices (GitHub #285)</comment>
+  </data>
   <!-- SongsViewOptionsDialog.axaml (auto-migrated) -->
   <data name="SongsViewOptions.ViewOptions" xml:space="preserve">
     <value>表示オプション</value>

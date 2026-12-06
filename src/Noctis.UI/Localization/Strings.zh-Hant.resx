@@ -5859,6 +5859,10 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>新增智慧型播放清單…</value>
     <comment>Header in SidebarView.axaml</comment>
   </data>
+  <data name="Sidebar.SortPlaylists" xml:space="preserve">
+    <value>播放清單排序</value>
+    <comment>Sidebar: PLAYLISTS header / empty playlist area menu, submenu with the Playlists page sort choices (GitHub #285)</comment>
+  </data>
   <!-- SongsViewOptionsDialog.axaml (auto-migrated) -->
   <data name="SongsViewOptions.ViewOptions" xml:space="preserve">
     <value>檢視選項</value>

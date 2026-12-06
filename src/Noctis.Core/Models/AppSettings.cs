@@ -860,6 +860,11 @@ public class AppSettings : IJsonOnDeserializing
     /// "modified-newest" or "modified-oldest" (file last-modified time).</summary>
     public string FoldersSortMode { get; set; } = "default";
 
+    /// <summary>GitHub #285: the order of the playlists on the Playlists page, in the Add to
+    /// Playlist dialog and in the sidebar (PlaylistOrder): "default" (the user's own order),
+    /// "name", "created", "modified" or "tracks". Unknown values load as "default".</summary>
+    public string PlaylistsSortMode { get; set; } = "default";
+
     /// <summary>Albums sort direction. Only meaningful outside "default"; each mode
     /// starts in its natural direction (see LibraryAlbumsViewModel.IsDescendingByDefault).</summary>
     public bool AlbumSortAscending { get; set; } = true;

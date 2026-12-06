@@ -2210,6 +2210,7 @@ Années : year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar s
   <data name="Sidebar.RightClickNewPlaylistTip" xml:space="preserve"><value>Clic droit pour une nouvelle playlist</value><comment>ToolTip.Tip in SidebarView.axaml</comment></data>
   <data name="Sidebar.NewPlaylist" xml:space="preserve"><value>Nouvelle playlist…</value><comment>Header in SidebarView.axaml</comment></data>
   <data name="Sidebar.NewSmartPlaylist" xml:space="preserve"><value>Nouvelle playlist intelligente…</value><comment>Header in SidebarView.axaml</comment></data>
+  <data name="Sidebar.SortPlaylists" xml:space="preserve"><value>Trier les playlists</value><comment>Sidebar: PLAYLISTS header / empty playlist area menu, submenu with the Playlists page sort choices (GitHub #285)</comment></data>
 
   <!-- SongsViewOptionsDialog.axaml (auto-migrated) -->
   <data name="SongsViewOptions.ViewOptions" xml:space="preserve"><value>Options d'affichage</value><comment>Title in SongsViewOptionsDialog.axaml</comment></data>
