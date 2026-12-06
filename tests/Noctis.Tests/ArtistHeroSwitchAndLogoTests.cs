@@ -35,7 +35,13 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
     private const string LogoUrl = "https://is1-ssl.mzstatic.com/image/thumb/Features/v4/logo.png/1200x182bb.png";
     private static readonly Guid Chase = LibraryService.ComputeArtistId("Chase Atlantic");
 
-    public ArtistHeroSwitchAndLogoTests() => _persistence = new PersistenceService(_dir);
+    private readonly ITestOutputHelper _out;
+
+    public ArtistHeroSwitchAndLogoTests(ITestOutputHelper output)
+    {
+        _out = output;
+        _persistence = new PersistenceService(_dir);
+    }
 
     public void Dispose()
     {
@@ -341,6 +347,80 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         {
             win.Close();
             VideoBackdrop.SkipDecoderForTests = false;
+        }
+    }
+
+    /// <summary>
+    /// The real LibVLC path (off by default: NOCTIS_AV_CLIPS=dir with art_960x540.mp4, e.g. ffmpeg
+    /// testsrc2, no audio): the hero plays the clip, Picture tears its player down (live players
+    /// back to where they were, CPU back to idle), Video starts it again. Printed to the output.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Picture_RealPlayer_IsLetGo_Probe()
+    {
+        if (Environment.GetEnvironmentVariable("NOCTIS_AV_CLIPS") is not { Length: > 0 } dir) return;
+        var clip = Path.Combine(dir, "art_960x540.mp4");
+        Assert.True(File.Exists(clip), clip);
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        var page = await OpenAsync();
+        // The faked download wrote 100 bytes: play the real clip from the cache's own path.
+        File.Copy(clip, page.ArtistVideoPath!, overwrite: true);
+        page.IsActive = false;
+        page.IsActive = true;
+        await page.ArtistVideoTask;
+        var view = new ArtistDetailView { DataContext = page };
+        var win = new Window { Width = 1280, Height = 900, Content = view };
+        var hero = view.FindControl<VideoBackdrop>("HeroVideo")!;
+        var proc = System.Diagnostics.Process.GetCurrentProcess();
+        double Cpu(int ms)
+        {
+            proc.Refresh();
+            var c0 = proc.TotalProcessorTime;
+            ArtistOverviewShotsTests.Pump(ms);
+            proc.Refresh();
+            return (proc.TotalProcessorTime - c0).TotalMilliseconds / ms;
+        }
+        var before = VideoBackdrop.LiveSessionCount;
+        var logging = Noctis.Services.DebugLogger.IsEnabled;
+        Noctis.Services.DebugLogger.IsEnabled = true;
+        try
+        {
+            win.Show();
+            view.OnHeroWindowActiveChanged(true);
+            for (var i = 0; i < 50 && !hero.HasFrame; i++) ArtistOverviewShotsTests.Pump(200);
+            ArtistOverviewShotsTests.Pump(1000);
+            _out.WriteLine($"hero: source {hero.Source != null}, active {hero.IsActive}, paused {hero.IsPaused}, visible {hero.IsEffectivelyVisible}, frame {hero.HasFrame}, live {VideoBackdrop.LiveSessionCount}");
+            foreach (var e in Noctis.Services.DebugLogger.GetEntries().Where(e => e.Action.StartsWith("ArtistVideo") || e.Action.StartsWith("Backdrop")))
+                _out.WriteLine($"  log: {e.Action} | {e.Metadata}");
+            var f0 = hero.FramesPresented;
+            var playing = Cpu(3000);
+            var fps = (hero.FramesPresented - f0) / 3.0;
+            var livePlaying = VideoBackdrop.LiveSessionCount;
+            Assert.True(hero.HasFrame);
+            Assert.Equal(before + 1, livePlaying);
+
+            page.ShowsArtistPicture = true;
+            ArtistOverviewShotsTests.Pump(1500);
+            f0 = hero.FramesPresented;
+            var picture = Cpu(3000);
+            var livePicture = VideoBackdrop.LiveSessionCount;
+            Assert.Equal(before, livePicture);
+            Assert.Equal(f0, hero.FramesPresented);
+
+            page.ShowsArtistVideo = true;
+            await page.ArtistVideoTask;
+            for (var i = 0; i < 50 && !hero.HasFrame; i++) ArtistOverviewShotsTests.Pump(200);
+            var liveBack = VideoBackdrop.LiveSessionCount;
+            Assert.Equal(before + 1, liveBack);
+            Assert.True(hero.HasFrame);
+            _out.WriteLine($"video: {fps:0.0} fps, CPU {playing * 100:0}% of a core, live players {livePlaying}; " +
+                            $"picture: CPU {picture * 100:0}%, live players {livePicture}, frames 0; video again: live players {liveBack}");
+        }
+        finally
+        {
+            win.Close();
+            ArtistOverviewShotsTests.Pump(500);
+            Noctis.Services.DebugLogger.IsEnabled = logging;
         }
     }
 
