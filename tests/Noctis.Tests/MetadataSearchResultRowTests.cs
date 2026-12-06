@@ -82,6 +82,90 @@ public class MetadataSearchResultRowTests
         Assert.Equal(release.ArtworkThumbUrl, CandidateMerger.Merge(new[] { release, deezer }).ArtworkThumbUrl);
     }
 
+    /// <summary>11.png: two "Whisper My Name · Drake · ICEMAN · 100 % · 2026" rows. They are the
+    /// two editions: Apple (US) sells only the clean one (trackExplicitness "cleaned"), merged
+    /// with Deezer's clean track and MusicBrainz; Deezer alone has the explicit one
+    /// (explicit_lyrics true, explicit_content_lyrics 1). The explicit row now carries the "E",
+    /// the clean one says Clean.</summary>
+    [Fact]
+    public async Task WhisperMyName_TheExplicitEditionsRowCarriesTheBadge()
+    {
+        var q = new MetadataQuery
+        {
+            Title = "Whisper My Name", Artist = "Drake", AlbumArtist = "Drake", Album = "ICEMAN",
+            Duration = TimeSpan.FromSeconds(223), TrackNumber = 3, TrackCount = 18, Year = 2026,
+        };
+        var result = await ReplayEngine().SearchAsync(q, TestContext.Current.CancellationToken);
+        Assert.Equal(2, result.Candidates.Count);
+
+        var clean = Assert.Single(result.Candidates, c => c.ExplicitEdition == false);
+        var dirty = Assert.Single(result.Candidates, c => c.ExplicitEdition == true);
+        Assert.Contains(ProviderNames.AppleMusic, clean.Provider);
+        Assert.Equal(ProviderNames.Deezer, dirty.Provider);
+        Assert.False(clean.Explicit);
+        Assert.True(dirty.Explicit);
+
+        var cleanRow = new Noctis.ViewModels.MetadataSearch.CandidateItem(clean, albumScope: false);
+        var dirtyRow = new Noctis.ViewModels.MetadataSearch.CandidateItem(dirty, albumScope: false);
+        Assert.False(cleanRow.IsExplicit);
+        Assert.True(dirtyRow.IsExplicit);
+        Assert.Equal("Drake · Clean", cleanRow.ArtistText);
+        Assert.Equal("Drake", dirtyRow.ArtistText);
+    }
+
+    /// <summary>Both editions score 100 % (the score saturates), and the tie went to the row
+    /// more sources agree on: the clean one, even for a file carrying the explicit recording's
+    /// ISRC (replayed 12-05: "ISRC match" on the second row). Its comparison then pre-ticked
+    /// Explicit → Not explicit and the clean ISRC. The file's own edition wins the tie now: the
+    /// row with its ISRC, else the row whose explicit flag matches the file's advisory.</summary>
+    [Fact]
+    public async Task WhisperMyName_TheFilesOwnEditionWinsTheTie()
+    {
+        var q = new MetadataQuery
+        {
+            Title = "Whisper My Name", Artist = "Drake", AlbumArtist = "Drake", Album = "ICEMAN",
+            Duration = TimeSpan.FromSeconds(223), TrackNumber = 3, TrackCount = 18, Year = 2026,
+        };
+        var engine = ReplayEngine();
+        var ct = TestContext.Current.CancellationToken;
+
+        var byIsrc = await engine.SearchAsync(q with { Isrc = "USUG12602489" }, ct);
+        Assert.True(byIsrc.Candidates[0].Explicit);
+        Assert.Contains("ISRC match", byIsrc.Candidates[0].MatchNotes);
+
+        var markedExplicit = await engine.SearchAsync(q with { Explicit = true }, ct);
+        Assert.True(markedExplicit.Candidates[0].Explicit);
+        var markedClean = await engine.SearchAsync(q with { Explicit = false }, ct);
+        Assert.False(markedClean.Candidates[0].Explicit);
+        // Nothing known about the file: as before, the row more sources agree on.
+        var unknown = await engine.SearchAsync(q, ct);
+        Assert.False(unknown.Candidates[0].Explicit);
+    }
+
+    /// <summary>Which field says "explicit", per source, on recorded responses: Apple's
+    /// trackExplicitness (songs) / collectionExplicitness (albums), Deezer's explicit_lyrics.
+    /// MusicBrainz has no such flag (only an edition word, "explicit"), so a MusicBrainz-only
+    /// row shows no badge; its edition word stays in the text unless a badge says it.</summary>
+    [Fact]
+    public void ExplicitFlag_PerSource()
+    {
+        var apple = AppleMusicProvider.ParseSongs(Recorded(
+            "https://itunes.apple.com/search?term=Drake%20Whisper%20My%20Name&media=music&entity=song&country=us&limit=15"));
+        Assert.Contains(apple, c => c.Album == "ICEMAN" && c.Explicit == false && c.ExplicitEdition == false);
+
+        var deezer = DeezerProvider.ParseTrack(Recorded("https://api.deezer.com/track/4022917761"))!;
+        Assert.True(deezer.Explicit);
+
+        var mbOnly = new MetadataCandidate { Provider = ProviderNames.MusicBrainz, Title = "HUMBLE.", Artist = "Kendrick Lamar", Edition = "explicit", ExplicitEdition = true };
+        var row = new Noctis.ViewModels.MetadataSearch.CandidateItem(mbOnly, albumScope: false);
+        Assert.False(row.IsExplicit);
+        Assert.Equal("Kendrick Lamar · Explicit", row.ArtistText);
+        // Merged with a source that marks the song explicit: the badge, and no second "Explicit".
+        var merged = new Noctis.ViewModels.MetadataSearch.CandidateItem(mbOnly with { Explicit = true }, albumScope: false);
+        Assert.True(merged.IsExplicit);
+        Assert.Equal("Kendrick Lamar", merged.ArtistText);
+    }
+
     [Fact]
     public async Task OwnersCase_EveryListedRow_HasACoverToLoad()
     {

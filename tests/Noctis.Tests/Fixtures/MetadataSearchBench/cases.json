@@ -471,10 +471,11 @@
   "expect": [
    "ICEMAN"
   ],
-  "note": "owner 12-05: clean and explicit editions side by side (explicit badge)",
+  "note": "owner 12-05: clean and explicit editions side by side; the file is the explicit one (its ISRC)",
   "dur": 223,
   "tn": 3,
   "tc": 18,
-  "year": 2026
+  "year": 2026,
+  "isrc": "USUG12602489"
  }
 ]

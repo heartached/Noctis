@@ -89,6 +89,10 @@ public partial class MetadataViewModel
             // which no text search offered). A "Mixed" album value is not one code.
             Barcode = _mixedFields.Contains(nameof(Barcode)) ? string.Empty : (Barcode ?? string.Empty).Trim(),
             Year = int.TryParse(Year, out var y) && y > 0 ? y : null,
+            // The file's advisory picks its edition when the explicit and the clean one tie
+            // (owner 12-05). The album box only says "explicit" or nothing.
+            Explicit = album ? (IsExplicit ? true : null)
+                : SelectedAdvisory switch { "Explicit" => true, "Clean" => false, _ => (bool?)null },
             AlbumScope = album,
             AlbumTracks = SearchAlbumTracks,
         };

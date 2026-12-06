@@ -447,7 +447,8 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
            && a.Title == b.Title && a.Artist == b.Artist && a.Album == b.Album && a.Year == b.Year
            && a.ReleaseDate == b.ReleaseDate && a.TrackNumber == b.TrackNumber && a.TrackCount == b.TrackCount
            && a.Isrc == b.Isrc && a.Barcode == b.Barcode && a.Label == b.Label && a.Composer == b.Composer
-           && a.Genre == b.Genre && a.Copyright == b.Copyright && a.ArtworkUrl == b.ArtworkUrl && a.Tracks.Count == b.Tracks.Count;
+           && a.Genre == b.Genre && a.Copyright == b.Copyright && a.ArtworkUrl == b.ArtworkUrl && a.Tracks.Count == b.Tracks.Count
+           && a.Explicit == b.Explicit;
 
     /// <summary>Puts the list in the new order with moves and inserts, so a row that stays is
     /// never removed (a list control drops the selection of a removed item).</summary>
@@ -493,6 +494,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
             AlbumArtist = AlbumScope ? QueryAlbumArtist.Trim() : artist.Length == 0 ? string.Empty : seed.AlbumArtist,
             Isrc = asFiled ? seed.Isrc : string.Empty,
             Barcode = asFiled ? seed.Barcode : string.Empty,
+            Explicit = asFiled ? seed.Explicit : null,
             Providers = all ? Array.Empty<string>() : Providers.Where(p => p.IsSelected).Select(p => p.Name).ToArray(),
         };
     }

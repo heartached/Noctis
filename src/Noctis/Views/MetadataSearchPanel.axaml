@@ -438,9 +438,21 @@
                                 </Border>
                                 <!-- Owner 11-30: title, artist, then album (and its edition) on a line
                                      of its own; artist · album on one line cut the album to "Good ...". -->
-                                <TextBlock Grid.Column="2" Grid.Row="0" Text="{Binding Title}" FontSize="13"
-                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                           VerticalAlignment="Bottom" Margin="0,0,0,1" />
+                                <!-- Owner 12-05: the header's explicit "E" (the list rows' compact
+                                     one) right after the title. Left-aligned with a star column, the
+                                     grid is as wide as title + badge: the badge hugs a short title,
+                                     and a long one trims before it; the score and year keep their
+                                     column. -->
+                                <Grid x:Name="TitleCell" Grid.Column="2" Grid.Row="0" ColumnDefinitions="*,Auto"
+                                      HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,1">
+                                    <TextBlock Grid.Column="0" Classes="one-line-explicit-title" Text="{Binding Title}"
+                                               FontSize="13" FontWeight="SemiBold" />
+                                    <Border Grid.Column="1" Classes="explicit-badge compact" Margin="6,0,0,0"
+                                            IsVisible="{Binding IsExplicit}"
+                                            ToolTip.Tip="{loc:T Metadata.ExplicitTip}">
+                                        <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9" />
+                                    </Border>
+                                </Grid>
                                 <TextBlock Grid.Column="2" Grid.Row="1" Text="{Binding ArtistText}" FontSize="11.5"
                                            Opacity="0.6" TextTrimming="CharacterEllipsis" VerticalAlignment="Top" />
                                 <TextBlock Grid.Column="2" Grid.ColumnSpan="3" Grid.Row="2" Text="{Binding DetailText}" FontSize="11.5"

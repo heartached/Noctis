@@ -15,6 +15,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Noctis.Controls;
+using Noctis.Helpers;
 using Noctis.Models;
 using Noctis.Services;
 using Noctis.Services.MetadataSearch;
@@ -220,6 +221,116 @@ public class MetadataSearchPanelShotsTests
             Assert.True(PumpUntil(() => !view.IsVisible, 2000), "panel never collapsed");
         }
         finally { win.Close(); PumpUntil(() => !win.IsVisible); }
+    }
+
+    /// <summary>Owner 12-05 (11.png): the header's explicit "E" on the result rows the source
+    /// marks explicit. It sits right after a short title, a long title trims before it, and
+    /// the score pill and the year keep their place in every row.</summary>
+    internal static MetadataSearchResult ExplicitRowResults()
+    {
+        var baseResult = TrackResults();
+        var rows = baseResult.Candidates.ToList();
+        rows[2] = rows[2] with
+        {
+            Title = "Monaco (Live at the Most Wanted Tour, Puerto Rico Night Two, Extended Version)",
+            Explicit = true,
+        };
+        return baseResult with { Candidates = rows };
+    }
+
+    [AvaloniaFact]
+    public void ExplicitRows_CarryTheBadgeAfterTheTitle_AndKeepScoreAndYearInPlace()
+    {
+        EnsureAppStyles();
+        var search = new MetadataSearchPanelTests.FakeSearch { Result = ExplicitRowResults() };
+        var (vm, win) = OpenWindow(search, album: false, currentCover: null);
+        try
+        {
+            var view = win.GetVisualDescendants().OfType<MetadataSearchPanel>().Single();
+            vm.OpenSearchPanelCommand.Execute(null);
+            Assert.True(PumpUntil(() => view.IsVisible && view.Opacity > 0.99));
+            var list = view.GetVisualDescendants().OfType<ListBox>().First(l => l.Classes.Contains("ms-results"));
+            Assert.True(PumpUntil(() => list.GetVisualDescendants().OfType<ListBoxItem>().Count() == 4));
+            var rows = list.GetVisualDescendants().OfType<ListBoxItem>().OrderBy(i => i.Bounds.Y).ToList();
+
+            (Grid Cell, TextBlock Title, Border Badge, Border Pill, TextBlock Year) Parts(ListBoxItem row)
+            {
+                var cell = row.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "TitleCell");
+                return (cell, cell.Children.OfType<TextBlock>().Single(), cell.Children.OfType<Border>().Single(),
+                    row.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("ms-conf")),
+                    row.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text is { Length: 4 } y && y.All(char.IsDigit)));
+            }
+            double X(Visual v, ListBoxItem row) => v.TranslatePoint(new Point(0, 0), row)!.Value.X;
+
+            var parts = rows.Select(Parts).ToList();
+            // Explicit: rows 0 (Deezer marks MONACO explicit) and 2; not 1 (Apple, unknown) or 3.
+            Assert.Equal(new[] { true, false, true, false }, parts.Select(p => p.Badge.IsEffectivelyVisible));
+
+            // Short title: the badge hugs it (6 px gap), the title is not cut.
+            var shortRow = parts[0];
+            Assert.Equal(X(shortRow.Title, rows[0]) + shortRow.Title.Bounds.Width + 6, X(shortRow.Badge, rows[0]), 1);
+            var natural = new TextBlock { Text = shortRow.Title.Text, FontSize = 13, FontWeight = FontWeight.SemiBold, FontFamily = shortRow.Title.FontFamily };
+            natural.Measure(Size.Infinity);
+            Assert.True(shortRow.Title.Bounds.Width >= natural.DesiredSize.Width - 0.5, $"short title cut: {shortRow.Title.Bounds.Width} < {natural.DesiredSize.Width}");
+
+            // Long title: trimmed, the badge still whole and left of the score pill.
+            var longRow = parts[2];
+            natural.Text = longRow.Title.Text;
+            natural.Measure(Size.Infinity);
+            Assert.True(longRow.Title.Bounds.Width < natural.DesiredSize.Width - 20, "long title not trimmed");
+            Assert.True(longRow.Badge.Bounds.Width > 8);
+            Assert.True(X(longRow.Badge, rows[2]) + longRow.Badge.Bounds.Width <= X(longRow.Pill, rows[2]) - 4,
+                $"badge {X(longRow.Badge, rows[2])}+{longRow.Badge.Bounds.Width} runs into the pill at {X(longRow.Pill, rows[2])}");
+
+            // Score pill and year: the same column in every row, badge or not.
+            var pillRight = parts.Select((p, i) => X(p.Pill, rows[i]) + p.Pill.Bounds.Width).ToList();
+            var yearCentre = parts.Select((p, i) => X(p.Year, rows[i]) + p.Year.Bounds.Width / 2).ToList();
+            Assert.All(pillRight, r => Assert.Equal(pillRight[1], r, 1));
+            Assert.All(yearCentre, c => Assert.Equal(yearCentre[1], c, 1));
+        }
+        finally { win.Close(); PumpUntil(() => !win.IsVisible); }
+    }
+
+    /// <summary>The explicit rows (owner 12-05) at Interface Size 100 % and 200 %, on Dark and
+    /// on Light.</summary>
+    [AvaloniaFact]
+    public void Probe_SavesTheExplicitRowShots()
+    {
+        if (!HeadlessTestApp.RealRendering)
+            Assert.Skip("needs real Skia rendering (NOCTIS_TEST_SKIA=1)");
+        EnsureAppStyles();
+        Directory.CreateDirectory(ShotsDir);
+        UiScale.Install();
+        foreach (var (variant, scale, name) in new[]
+                 {
+                     (ThemeVariant.Dark, 1.0, "12-explicit-rows-dark-100.png"),
+                     (ThemeVariant.Dark, 2.0, "13-explicit-rows-dark-200.png"),
+                     (ThemeVariant.Light, 1.0, "14-explicit-rows-light-100.png"),
+                 })
+        {
+            AccentTestHarness.WithAccent("#E74856", variant, () =>
+            {
+                UiScale.SetFactor(scale);
+                var search = new MetadataSearchPanelTests.FakeSearch { Result = ExplicitRowResults() };
+                var (vm, win) = OpenWindow(search, album: false, currentCover: null);
+                try
+                {
+                    win.RequestedThemeVariant = variant;
+                    if (scale > 1) { win.Width = 1000 * scale; win.Height = 860 * scale; }
+                    vm.OpenSearchPanelCommand.Execute(null);
+                    PumpUntil(() => false, 400);
+                    GiveThumbnails(vm);
+                    PumpUntil(() => false, 400);
+                    Save(win, name);
+                }
+                finally
+                {
+                    win.Close();
+                    PumpUntil(() => !win.IsVisible);
+                    UiScale.SetFactor(1.0);
+                }
+            });
+        }
     }
 
     [AvaloniaFact]
