@@ -527,7 +527,13 @@ internal class Program
         services.AddSingleton(sp => new LastFmStatsService(sp.GetRequiredService<HttpClient>(),
             Path.Combine(AppPaths.DataRoot, "cache", "lastfm_stats.json")));
         services.AddSingleton<IListenBrainzService, ListenBrainzService>();
-        services.AddSingleton<ArtistImageService>();
+        // Apple Music pictures first (12-05): through the shared artist fetcher. Wired here, not as
+        // the service's default, so a service a test builds stays Deezer-only.
+        services.AddSingleton(sp => new ArtistImageService(sp.GetRequiredService<HttpClient>(),
+            sp.GetRequiredService<IPersistenceService>(), sp.GetService<ILibraryService>())
+        {
+            AppleProvider = () => Noctis.ViewModels.MetadataHelper.ArtistVideoFetcher,
+        });
         services.AddSingleton<ArtistInfoService>();
         services.AddSingleton<SimilarArtistsService>();
         services.AddSingleton<ITunesArtworkService>();

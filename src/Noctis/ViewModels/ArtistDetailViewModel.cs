@@ -1071,12 +1071,14 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         ImagePath = Artist.ImagePath;
         if (!string.IsNullOrEmpty(ImagePath) || _images.IsImageRemoved(Artist.Id)) return;
 
-        // Background fetch (Deezer); the service paces itself and never throws.
+        // Background fetch (Apple Music, else Deezer); the service paces itself and never throws.
+        // Cancelled with the page (Dispose): an Apple check waits its turn behind other lookups,
+        // and the callback would keep the left page alive until then (DetailPageRetentionTests).
         _ = _images.FetchAndCacheAsync(new[] { Artist }, (artist, path) =>
             Dispatcher.UIThread.Post(() =>
             {
                 if (artist.Id == Artist.Id) ImagePath = path;
-            }));
+            }), _cts.Token);
     }
 
     private bool _portraitsPending;
