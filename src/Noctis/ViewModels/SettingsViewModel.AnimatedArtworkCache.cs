@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.DependencyInjection;
 using Noctis.Localization;
 using Noctis.Models;
 using Noctis.Services;
@@ -218,11 +219,30 @@ public partial class SettingsViewModel
         // one loop kept for several songs of an album (GitHub #287), off the UI thread.
         var files = AnimatedArtworkCacheFiles;
         var covers = new AnimatedCoverService(_persistence);
+        // Loops on screen now: their albums wait for the next start (the cover feed's file may be
+        // moved under it). A cover resolved but not yet shown is caught after the merge instead.
+        var showing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+            foreach (var source in Controls.AnimatedCoverFeed.Sources())
+                try { showing.Add(Path.GetFullPath(source)); } catch (ArgumentException) { }
         _ = RefreshAnimatedArtworkCacheUsageAsync(() =>
         {
             files.DeleteStaleParts();
-            covers.ReclaimDuplicates();
+            if (covers.ReclaimDuplicates(showing.Contains).Files > 0)
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                    ResolveCoversAgainAfterMerge(App.Services?.GetService<MainWindowViewModel>()?.Player));
         });
+    }
+
+    /// <summary>
+    /// After the start-up merge moved or deleted a loop: the player's cover, resolved a moment
+    /// before (the restored song), would open a file that is gone and stay still until the next
+    /// song. Resolved again (to the album's loop), through the same refresh an edit uses.
+    /// </summary>
+    internal static void ResolveCoversAgainAfterMerge(PlayerViewModel? player)
+    {
+        if (player?.CurrentAnimatedCoverPath is not { Length: > 0 } path || File.Exists(path)) return;
+        player.RefreshAnimatedCover();
     }
 
     private void SaveAnimatedArtworkCacheSettings()

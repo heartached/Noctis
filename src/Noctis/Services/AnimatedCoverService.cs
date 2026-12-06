@@ -301,8 +301,9 @@ public class AnimatedCoverService : IAnimatedCoverService
     /// byte-identical files (same size, then the same SHA-256) are merged: a loop that differs is
     /// a choice and stays, a lone song's loop stays, and nothing beside the music is touched.
     /// Run off the UI thread (start-up). Returns the files deleted and the bytes they took.
+    /// <paramref name="inUse"/> (full paths): loops on screen; their albums are skipped.
     /// </summary>
-    public (int Files, long Bytes) ReclaimDuplicates()
+    public (int Files, long Bytes) ReclaimDuplicates(Func<string, bool>? inUse = null)
     {
         int files = 0;
         long bytes = 0;
@@ -324,7 +325,7 @@ public class AnimatedCoverService : IAnimatedCoverService
             {
                 try
                 {
-                    var (f, b) = ReclaimAlbum(album, paths);
+                    var (f, b) = ReclaimAlbum(album, paths, inUse);
                     files += f;
                     bytes += b;
                 }
@@ -342,8 +343,19 @@ public class AnimatedCoverService : IAnimatedCoverService
         return (files, bytes);
     }
 
-    private (int Files, long Bytes) ReclaimAlbum(Guid album, List<string> songPaths)
+    private (int Files, long Bytes) ReclaimAlbum(Guid album, List<string> songPaths, Func<string, bool>? inUse)
     {
+        // A loop on screen is left alone, and so is the rest of its album: the cover feed opens its
+        // file letting it be moved or deleted (probe: the merge moved the playing copy away), and
+        // the next loop pass then finds no file. Merged at the next start instead.
+        if (inUse != null)
+        {
+            var all = songPaths
+                .Concat(SupportedExtensions.Select(ext => _persistence.GetAnimatedCoverPath(album, null, ext)))
+                .Append(_persistence.GetCachedAnimatedCoverPath(album));
+            if (all.Any(p => inUse(Path.GetFullPath(p)))) return (0, 0);
+        }
+
         int files = 0;
         long bytes = 0;
         void Delete(Fingerprint copy)
