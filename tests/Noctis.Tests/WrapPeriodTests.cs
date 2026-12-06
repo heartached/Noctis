@@ -172,10 +172,17 @@ public class WrapPeriodTests : IDisposable
         var events = new[] { Play(t, Local(2026, 10, 2)), Play(t, Local(2026, 12, 31, 20)) };
         var q4 = WrapStatsBuilder.Build(events, Lib(t), new WrapPeriod(WrapPeriodKind.Quarter, new DateTime(2026, 10, 1)),
             nowLocal: Local(2027, 1, 5));
-        Assert.Equal(14, q4.Timeline.Count); // 92 days: 13 weeks and a day
+        // 92 days: 13 weeks, the last day joining the last week (no one-day bar at the end).
+        Assert.Equal(13, q4.Timeline.Count);
         Assert.All(q4.Timeline.Zip(q4.Timeline.Skip(1)), p => Assert.Equal(7, (p.Second.Start - p.First.Start).Days));
         Assert.Equal(2, q4.Timeline.Sum(b => b.Plays));
-        Assert.Equal(1, q4.Timeline[^1].Plays);
+        Assert.Equal(1, q4.Timeline[^1].Plays); // Dec 31 is in it
+        // Q1 2027 (90 days): 12 weeks and a six-day one, kept as a bar of its own.
+        var q1 = WrapStatsBuilder.Build(events, Lib(t), new WrapPeriod(WrapPeriodKind.Quarter, new DateTime(2027, 1, 1)),
+            nowLocal: Local(2027, 5, 1));
+        Assert.Equal(0, q1.TotalPlays);
+        Assert.Equal(new DateTime(2027, 3, 26), WrapStatsBuilder.Build(new[] { Play(t, Local(2027, 3, 30)) }, Lib(t),
+            new WrapPeriod(WrapPeriodKind.Quarter, new DateTime(2027, 1, 1)), nowLocal: Local(2027, 5, 1)).Timeline[^1].Start);
 
         var h2 = WrapStatsBuilder.Build(events, Lib(t), new WrapPeriod(WrapPeriodKind.HalfYear, new DateTime(2026, 7, 1)),
             nowLocal: Local(2027, 1, 5));

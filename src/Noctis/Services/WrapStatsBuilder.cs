@@ -462,6 +462,9 @@ public static class WrapStatsBuilder
         for (var b = start; b < end; b = step(b))
         {
             var bucketEnd = step(b);
+            // A quarter's weeks leave a day or two at its end (92 days): those join the last
+            // week rather than stand as a short bar that reads as a drop.
+            if (bucketEnd < end && step(bucketEnd) > end && (end - bucketEnd).TotalDays <= 3) bucketEnd = end;
             int plays = 0;
             double minutes = 0;
             foreach (var (day, value) in days)
@@ -471,6 +474,7 @@ public static class WrapStatsBuilder
                 minutes += value.Minutes;
             }
             buckets.Add(new WrapBucket { Start = b, Plays = plays, Minutes = (long)Math.Round(minutes) });
+            if (bucketEnd >= end) break;
         }
         return buckets;
     }
