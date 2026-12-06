@@ -115,7 +115,9 @@ public partial class LibraryPlaylistsViewModel : ViewModelBase, ISearchable
             "name" => filtered.OrderBy(p => p.Label, StringComparer.OrdinalIgnoreCase),
             "created" => filtered.OrderByDescending(p => ResolvePlaylist(p)?.CreatedAt ?? DateTime.MinValue),
             "modified" => filtered.OrderByDescending(p => ResolvePlaylist(p)?.ModifiedAt ?? DateTime.MinValue),
-            "tracks" => filtered.OrderByDescending(p => ResolvePlaylist(p)?.TrackIds.Count ?? 0),
+            // The count the tile shows: a smart playlist keeps no ids, and ids under a hidden
+            // folder do not show.
+            "tracks" => filtered.OrderByDescending(p => p.TrackCount),
             _ => filtered,
         };
 
