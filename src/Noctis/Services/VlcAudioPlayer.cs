@@ -5795,9 +5795,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         try { head = DescribeFileHead(filePath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            head = $"unreadable ({ex.GetType().Name})";
+            // The HRESULT tells a file another program holds open without sharing it
+            // (0x80070020, which VLC cannot open either) from a missing or locked one.
+            head = FormattableString.Invariant($"unreadable ({ex.GetType().Name} 0x{ex.HResult:X8})");
         }
-        var parse = status == MediaParsedStatus.Done ? "Done, no audio stream" : status.ToString();
+        var parse =status == MediaParsedStatus.Done ? "Done, no audio stream" : status.ToString();
         DebugLog.Write("Playback", $"could not open {LogName(filePath)}: parse={parse} after {parseMs} ms, " +
                                    (reopen != null ? $"{reopen}, " : "") + head);
     }

@@ -363,6 +363,38 @@ public class Mp3OpenShapesTests
         return (error, firstSecondMs, length);
     }
 
+    /// <summary>
+    /// A file another program holds open without sharing it fails the same fast way (VLC opens
+    /// with read and write sharing only): measured 9 ms, "Could not parse". The log line says
+    /// so (a sharing violation, 0x80070020) instead of describing the head it could not read.
+    /// </summary>
+    [Fact]
+    public void FileHeldWithoutSharing_IsRefused_AndTheLogSaysSharingViolation()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows share modes");
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3open-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = MakeTone(ffmpeg!, dir, "held.mp3", seconds: 3);
+            string? error;
+            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+                (error, _, _) = PlayFirstSecond(path, twice: false);
+            Assert.StartsWith("Could not parse", error);
+            var line = DebugLog.Snapshot().Split('\n').LastOrDefault(l => l.Contains("could not open held.mp3", StringComparison.Ordinal));
+            _o.WriteLine(line ?? "(no line)");
+            Assert.NotNull(line);
+            Assert.Contains("unreadable (IOException 0x80070020)", line);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
     internal static string MakeTone(string ffmpeg, string dir, string name, int seconds, bool xing = true)
     {
         var path = Path.Combine(dir, name);
