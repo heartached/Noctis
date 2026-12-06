@@ -944,6 +944,8 @@ public partial class MainWindowViewModel : ViewModelBase
         _lyricsVm.ShowNotice = text => TransientStatus.Show(nameof(PluginNotice), v => PluginNotice = v, text);
         _statisticsVm = new StatisticsViewModel(library, playHistory, settings: Settings,
             lastFmStats: App.Services?.GetService<LastFmStatsService>());
+        // Top Playlists names and covers as they are now.
+        _statisticsVm.PlaylistSource = () => Sidebar.Playlists.ToArray();
         // GitHub #222: with Last.fm as the source, rows the library has open their pages.
         _statisticsVm.ArtistOpened += (_, name) => OpenArtistDiscography(name);
         _statisticsVm.AlbumOpened += (_, album) => OpenAlbumDetail(album);

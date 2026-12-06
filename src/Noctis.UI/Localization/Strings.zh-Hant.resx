@@ -6123,6 +6123,11 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Stats.DeltaSame" xml:space="preserve"><value>持平</value><comment>Plays change chip when the two periods are equal</comment></data>
   <data name="Stats.DeltaTip" xml:space="preserve"><value>{0} 次播放，比較期間為 {1} 次</value><comment>Tooltip of the plays change chip; {0}/{1} = numbers</comment></data>
   <data name="Stats.TopSongs" xml:space="preserve"><value>熱門歌曲</value><comment>Statistics section title</comment></data>
+  <data name="Stats.TopPlaylists" xml:space="preserve"><value>熱門播放清單</value></data>
+  <data name="Stats.NoPlaylistPlays" xml:space="preserve"><value>此期間沒有從播放清單開始的播放</value></data>
+  <data name="Stats.PlaylistsSince" xml:space="preserve"><value>從播放清單開始的播放自 {0} 起計入。更早的播放沒有記錄播放清單。</value></data>
+  <data name="Stats.PlaylistsFromNowOn" xml:space="preserve"><value>從現在起，從播放清單開始的播放會被計入。更早的播放沒有記錄播放清單。</value></data>
+  <data name="Stats.PlaylistHours" xml:space="preserve"><value>你收聽 {0} 的時間</value></data>
   <data name="Stats.NoPlaysInPeriod" xml:space="preserve"><value>此期間沒有播放記錄</value><comment>Empty state of a Statistics list</comment></data>
   <data name="Stats.PeakHour" xml:space="preserve"><value>最活躍時段約在 {0} · 佔播放的 {1}</value><comment>Listening by Hour callout; {0} = hour like 22:00, {1} = percentage</comment></data>
   <data name="Stats.HourTip" xml:space="preserve"><value>{0}–{1} · {2}</value><comment>Listening by Hour bar tooltip; {0}/{1} = 22:00/22:59, {2} = e.g. 120 plays</comment></data>
@@ -6312,6 +6317,19 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>本月</value>
     <comment>Content in WrapDialog.axaml</comment>
   </data>
+  <data name="Wrap.PeriodKindTip" xml:space="preserve"><value>回顧的時間跨度</value></data>
+  <data name="Wrap.PeriodTip" xml:space="preserve"><value>要回顧的時段</value></data>
+  <data name="Wrap.PreviousPeriod" xml:space="preserve"><value>上一時段</value></data>
+  <data name="Wrap.NextPeriod" xml:space="preserve"><value>下一時段</value></data>
+  <data name="Wrap.KindWeek" xml:space="preserve"><value>週</value></data>
+  <data name="Wrap.KindMonth" xml:space="preserve"><value>月</value></data>
+  <data name="Wrap.KindQuarter" xml:space="preserve"><value>季度</value></data>
+  <data name="Wrap.KindHalfYear" xml:space="preserve"><value>半年</value></data>
+  <data name="Wrap.KindYear" xml:space="preserve"><value>年</value></data>
+  <data name="Wrap.KindAllTime" xml:space="preserve"><value>全部時間</value></data>
+  <data name="Wrap.QuarterLabel" xml:space="preserve"><value>{1}年第{0}季</value></data>
+  <data name="Wrap.FirstHalfLabel" xml:space="preserve"><value>{0}年上半年</value></data>
+  <data name="Wrap.SecondHalfLabel" xml:space="preserve"><value>{0}年下半年</value></data>
   <data name="Wrap.NoPlaysRecordedPeriod" xml:space="preserve">
     <value>這段期間還沒有播放記錄。聽點音樂吧（也可以用測試資料預覽）。</value>
     <comment>Text in WrapDialog.axaml</comment>
@@ -6383,6 +6401,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Wrap.ShortPlaysLeftOut" xml:space="preserve"><value>{0} 次在 30 秒內被切掉的播放未計入</value><comment>Wrap header: logged plays the next play followed within 30 s are left out; {0} = count</comment></data>
   <data name="Wrap.OneShortPlayLeftOut" xml:space="preserve"><value>1 次在 30 秒內被切掉的播放未計入</value><comment>Wrap header, singular of Wrap.ShortPlaysLeftOut</comment></data>
   <data name="Wrap.PartialYear" xml:space="preserve"><value>不完整年份：儲存本年度時，播放記錄已無法追溯到 1 月</value><comment>Wrap header for an archived year saved from a trimmed play log</comment></data>
+  <data name="Wrap.PartialPeriod" xml:space="preserve"><value>不完整：儲存時，播放記錄已無法追溯到此時段的開始</value></data>
   <data name="Wrap.MinutesShort" xml:space="preserve"><value>{0} 分鐘</value><comment>Wrap minutes value; {0} = minutes</comment></data>
   <data name="Wrap.ActiveDaysOf" xml:space="preserve"><value>{0}/{1}</value><comment>Wrap active days tile; {0} = days with plays, {1} = days in the period so far</comment></data>
   <data name="Wrap.OneDay" xml:space="preserve"><value>1 天</value><comment>Wrap longest streak, singular</comment></data>
@@ -6390,6 +6409,8 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Wrap.PeakHour" xml:space="preserve"><value>播放最多的時段約在 {0}</value><comment>Under the Wrap listening clock; {0} = hour of day</comment></data>
   <data name="Wrap.PlaysPerDay" xml:space="preserve"><value>每日播放次數</value><comment>Wrap timeline heading for a month</comment></data>
   <data name="Wrap.PlaysPerMonth" xml:space="preserve"><value>每月播放次數</value><comment>Wrap timeline heading for a year</comment></data>
+  <data name="Wrap.PlaysPerWeek" xml:space="preserve"><value>每週播放次數</value></data>
+  <data name="Wrap.PlaysPerYear" xml:space="preserve"><value>每年播放次數</value></data>
   <data name="Wrap.SameAs" xml:space="preserve"><value>與{0}持平</value><comment>Wrap change chip when nothing changed; {0} = previous period</comment></data>
   <data name="Wrap.DeltaVs" xml:space="preserve"><value>{0}（相較於{1}）</value><comment>Wrap change chip; {0} = change such as +12%, {1} = previous period</comment></data>
   <data name="Wrap.Close" xml:space="preserve"><value>關閉</value><comment>Close button tooltip in WrapDialog.axaml</comment></data>

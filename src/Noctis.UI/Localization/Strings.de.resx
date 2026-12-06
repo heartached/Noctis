@@ -2318,6 +2318,11 @@ Jahre: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Stats.DeltaSame" xml:space="preserve"><value>Gleich</value><comment>Plays change chip when the two periods are equal</comment></data>
   <data name="Stats.DeltaTip" xml:space="preserve"><value>{0} Wiedergaben vs. {1} im Vergleichszeitraum</value><comment>Tooltip of the plays change chip; {0}/{1} = numbers</comment></data>
   <data name="Stats.TopSongs" xml:space="preserve"><value>Top-Songs</value><comment>Statistics section title</comment></data>
+  <data name="Stats.TopPlaylists" xml:space="preserve"><value>Top-Playlists</value></data>
+  <data name="Stats.NoPlaylistPlays" xml:space="preserve"><value>Keine Wiedergaben aus einer Playlist in diesem Zeitraum</value></data>
+  <data name="Stats.PlaylistsSince" xml:space="preserve"><value>Wiedergaben aus einer Playlist werden seit {0} gezählt. Frühere Wiedergaben haben ihre Playlist nicht gespeichert.</value></data>
+  <data name="Stats.PlaylistsFromNowOn" xml:space="preserve"><value>Wiedergaben, die du aus einer Playlist startest, werden ab jetzt gezählt. Frühere Wiedergaben haben ihre Playlist nicht gespeichert.</value></data>
+  <data name="Stats.PlaylistHours" xml:space="preserve"><value>Wann du {0} hörst</value></data>
   <data name="Stats.NoPlaysInPeriod" xml:space="preserve"><value>Keine Wiedergaben in diesem Zeitraum</value><comment>Empty state of a Statistics list</comment></data>
   <data name="Stats.PeakHour" xml:space="preserve"><value>Am aktivsten um {0} · {1} der Wiedergaben</value><comment>Listening by Hour callout; {0} = hour like 22:00, {1} = percentage</comment></data>
   <data name="Stats.HourTip" xml:space="preserve"><value>{0}–{1} · {2}</value><comment>Listening by Hour bar tooltip; {0}/{1} = 22:00/22:59, {2} = e.g. 120 plays</comment></data>
@@ -2399,6 +2404,19 @@ Jahre: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Wrap.BrowseSavedWrapYearsTip" xml:space="preserve"><value>Gespeicherte Wrap-Jahre durchsuchen</value><comment>ToolTip.Tip in WrapDialog.axaml</comment></data>
   <data name="Wrap.FullYear" xml:space="preserve"><value>Ganzes Jahr</value><comment>Content in WrapDialog.axaml</comment></data>
   <data name="Wrap.Month" xml:space="preserve"><value>Dieser Monat</value><comment>Content in WrapDialog.axaml</comment></data>
+  <data name="Wrap.PeriodKindTip" xml:space="preserve"><value>Länge des Rückblicks</value></data>
+  <data name="Wrap.PeriodTip" xml:space="preserve"><value>Welcher Zeitraum angezeigt wird</value></data>
+  <data name="Wrap.PreviousPeriod" xml:space="preserve"><value>Vorheriger Zeitraum</value></data>
+  <data name="Wrap.NextPeriod" xml:space="preserve"><value>Nächster Zeitraum</value></data>
+  <data name="Wrap.KindWeek" xml:space="preserve"><value>Woche</value></data>
+  <data name="Wrap.KindMonth" xml:space="preserve"><value>Monat</value></data>
+  <data name="Wrap.KindQuarter" xml:space="preserve"><value>Quartal</value></data>
+  <data name="Wrap.KindHalfYear" xml:space="preserve"><value>Halbjahr</value></data>
+  <data name="Wrap.KindYear" xml:space="preserve"><value>Jahr</value></data>
+  <data name="Wrap.KindAllTime" xml:space="preserve"><value>Gesamte Zeit</value></data>
+  <data name="Wrap.QuarterLabel" xml:space="preserve"><value>Q{0} {1}</value></data>
+  <data name="Wrap.FirstHalfLabel" xml:space="preserve"><value>Erstes Halbjahr {0}</value></data>
+  <data name="Wrap.SecondHalfLabel" xml:space="preserve"><value>Zweites Halbjahr {0}</value></data>
   <data name="Wrap.NoPlaysRecordedPeriod" xml:space="preserve"><value>Für diesen Zeitraum noch keine Wiedergaben aufgezeichnet. Hör Musik (oder nutze Testdaten zur Vorschau).</value><comment>Text in WrapDialog.axaml</comment></data>
   <data name="Wrap.MinutesListened" xml:space="preserve"><value>Gehörte Minuten</value><comment>Text in WrapDialog.axaml</comment></data>
   <data name="Wrap.TracksPlayed" xml:space="preserve"><value>Gespielte Titel</value><comment>Text in WrapDialog.axaml</comment></data>
@@ -2422,6 +2440,7 @@ Jahre: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Wrap.ShortPlaysLeftOut" xml:space="preserve"><value>{0} innerhalb von 30 Sekunden abgebrochene Wiedergaben nicht gezählt</value><comment>Wrap header: logged plays the next play followed within 30 s are left out; {0} = count</comment></data>
   <data name="Wrap.OneShortPlayLeftOut" xml:space="preserve"><value>1 innerhalb von 30 Sekunden abgebrochene Wiedergabe nicht gezählt</value><comment>Wrap header, singular of Wrap.ShortPlaysLeftOut</comment></data>
   <data name="Wrap.PartialYear" xml:space="preserve"><value>Unvollständiges Jahr: Der Wiedergabeverlauf reichte beim Speichern dieses Jahres nicht mehr bis Januar zurück.</value><comment>Wrap header for an archived year saved from a trimmed play log</comment></data>
+  <data name="Wrap.PartialPeriod" xml:space="preserve"><value>Unvollständig: Der Wiedergabeverlauf reichte beim Speichern nicht mehr bis zum Beginn dieses Zeitraums zurück.</value></data>
   <data name="Wrap.MinutesShort" xml:space="preserve"><value>{0} Min.</value><comment>Wrap minutes value; {0} = minutes</comment></data>
   <data name="Wrap.ActiveDaysOf" xml:space="preserve"><value>{0} von {1}</value><comment>Wrap active days tile; {0} = days with plays, {1} = days in the period so far</comment></data>
   <data name="Wrap.OneDay" xml:space="preserve"><value>1 Tag</value><comment>Wrap longest streak, singular</comment></data>
@@ -2429,6 +2448,8 @@ Jahre: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Wrap.PeakHour" xml:space="preserve"><value>Meiste Wiedergaben um {0}</value><comment>Under the Wrap listening clock; {0} = hour of day</comment></data>
   <data name="Wrap.PlaysPerDay" xml:space="preserve"><value>WIEDERGABEN PRO TAG</value><comment>Wrap timeline heading for a month</comment></data>
   <data name="Wrap.PlaysPerMonth" xml:space="preserve"><value>WIEDERGABEN PRO MONAT</value><comment>Wrap timeline heading for a year</comment></data>
+  <data name="Wrap.PlaysPerWeek" xml:space="preserve"><value>WIEDERGABEN PRO WOCHE</value></data>
+  <data name="Wrap.PlaysPerYear" xml:space="preserve"><value>WIEDERGABEN PRO JAHR</value></data>
   <data name="Wrap.SameAs" xml:space="preserve"><value>Gleich wie {0}</value><comment>Wrap change chip when nothing changed; {0} = previous period</comment></data>
   <data name="Wrap.DeltaVs" xml:space="preserve"><value>{0} vs. {1}</value><comment>Wrap change chip; {0} = change such as +12%, {1} = previous period</comment></data>
   <data name="Wrap.Close" xml:space="preserve"><value>Schließen</value><comment>Close button tooltip in WrapDialog.axaml</comment></data>

@@ -223,11 +223,12 @@ public partial class StatisticsViewModel : ViewModelBase
         var artists = _library.Artists.ToArray();
         var events = _playHistory.Events; // already an immutable published snapshot
         var period = Period;
+        var playlistsNow = PlaylistsNow();
         var images = _artistImages ?? App.Services?.GetService<ArtistImageService>();
         // The Library block counts playlists like the Settings tab does (playlists.json).
         var playlists = _settings?.RefreshPlaylistCountAsync() ?? Task.CompletedTask;
 
-        var stats = await Task.Run(() => Compute(tracks, albums, artists, events, period, DateTime.Now, images))
+        var stats = await Task.Run(() => Compute(tracks, albums, artists, events, period, DateTime.Now, images, playlistsNow))
             .ConfigureAwait(false);
         await playlists.ConfigureAwait(false);
 
@@ -267,6 +268,7 @@ public partial class StatisticsViewModel : ViewModelBase
         public List<StatsRankRow> ForgottenFavorites = new();
         public List<object> HistoryRows = new();
         public int RecentPlayCount;
+        public PlaylistsResult Playlists = new();
 
         public int TotalTracks;
         public string TotalTracksText = "", TotalAlbumsText = "", TotalArtistsText = "";
@@ -284,7 +286,8 @@ public partial class StatisticsViewModel : ViewModelBase
         IReadOnlyList<PlayHistoryEvent> events,
         ListeningPeriod period,
         DateTime nowLocal,
-        ArtistImageService? artistImages)
+        ArtistImageService? artistImages,
+        IReadOnlyList<Playlist>? playlists = null)
     {
         var sw = Stopwatch.StartNew();
         var r = new StatisticsResult();
@@ -303,6 +306,7 @@ public partial class StatisticsViewModel : ViewModelBase
         r.MostSkipped = SkipRows(report);
         r.ForgottenFavorites = ForgottenFavoriteRows(tracks, report, albumsById, nowLocal);
         BuildHistoryRows(r, report, nowLocal);
+        r.Playlists = ComputePlaylists(events, report, playlists);
 
         DebugLog.Write("Statistics",
             $"refresh: {events.Count} logged plays, {tracks.Count} tracks, {period}: {report.Plays} plays, " +
@@ -341,6 +345,7 @@ public partial class StatisticsViewModel : ViewModelBase
         ForgottenFavorites.ReplaceAll(r.ForgottenFavorites);
         RecentPlayCount = r.RecentPlayCount;
         HistoryFeed.ReplaceAll(r.HistoryRows.Prepend(_historyHeader));
+        ApplyPlaylists(r.Playlists);
         IsEmptyNoteVisible = !r.HasPlayHistory;
         EmptyTitle = r.EmptyTitle;
         EmptyText = r.EmptyText;
@@ -508,9 +513,14 @@ public partial class StatisticsViewModel : ViewModelBase
         }).ToList();
     }
 
-    private static void ComputeHours(StatisticsResult r, ListeningReport report)
+    private static void ComputeHours(StatisticsResult r, ListeningReport report) =>
+        (r.HourBars, r.PeakHourText) = HourChart(report.HourCounts);
+
+    /// <summary>The Listening by Hour bars and the peak line for plays per hour (also one
+    /// playlist's, Top Playlists).</summary>
+    internal static (List<StatsHourBar> Bars, string PeakText) HourChart(IReadOnlyList<int> counts)
     {
-        var counts = report.HourCounts;
+        var bars = new List<StatsHourBar>(24);
         var max = counts.Max();
         var total = counts.Sum();
         var peak = max > 0 ? Array.IndexOf(counts.ToArray(), max) : -1;
@@ -519,7 +529,7 @@ public partial class StatisticsViewModel : ViewModelBase
         {
             var count = counts[hour];
             var fraction = max > 0 ? (double)count / max : 0;
-            r.HourBars.Add(new StatsHourBar
+            bars.Add(new StatsHourBar
             {
                 Hour = hour,
                 Count = count,
@@ -531,9 +541,9 @@ public partial class StatisticsViewModel : ViewModelBase
             });
         }
 
-        r.PeakHourText = peak >= 0
+        return (bars, peak >= 0
             ? Loc.T("Stats.PeakHour", $"{peak:00}:00", Percent(max, total))
-            : "";
+            : "");
     }
 
     private static List<StatsSkipRow> SkipRows(ListeningReport report) =>
@@ -793,6 +803,8 @@ public sealed class StatsRankRow
     public Guid AlbumId { get; init; }
     /// <summary>GitHub #222: a Last.fm album or song the library has; a click opens its album.</summary>
     public bool IsLinked { get; init; }
+    /// <summary>The row whose details are shown (Top Playlists: the playlist of the hour chart).</summary>
+    public bool IsPicked { get; init; }
 }
 
 /// <summary>One hour column of the Listening by Hour chart.</summary>

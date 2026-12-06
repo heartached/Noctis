@@ -6123,6 +6123,11 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Stats.DeltaSame" xml:space="preserve"><value>دون تغيير</value><comment>Plays change chip when the two periods are equal</comment></data>
   <data name="Stats.DeltaTip" xml:space="preserve"><value>التشغيلات: {0} مقابل {1} في فترة المقارنة</value><comment>Tooltip of the plays change chip; {0}/{1} = numbers</comment></data>
   <data name="Stats.TopSongs" xml:space="preserve"><value>أبرز الأغاني</value><comment>Statistics section title</comment></data>
+  <data name="Stats.TopPlaylists" xml:space="preserve"><value>أبرز قوائم التشغيل</value></data>
+  <data name="Stats.NoPlaylistPlays" xml:space="preserve"><value>لا توجد تشغيلات بدأت من قائمة تشغيل في هذه الفترة</value></data>
+  <data name="Stats.PlaylistsSince" xml:space="preserve"><value>تُحتسب التشغيلات التي بدأت من قائمة تشغيل منذ {0}. لم تسجل التشغيلات الأقدم قائمة تشغيلها.</value></data>
+  <data name="Stats.PlaylistsFromNowOn" xml:space="preserve"><value>تُحتسب من الآن التشغيلات التي تبدأها من قائمة تشغيل. لم تسجل التشغيلات الأقدم قائمة تشغيلها.</value></data>
+  <data name="Stats.PlaylistHours" xml:space="preserve"><value>متى تستمع إلى {0}</value></data>
   <data name="Stats.NoPlaysInPeriod" xml:space="preserve"><value>لا توجد تشغيلات في هذه الفترة</value><comment>Empty state of a Statistics list</comment></data>
   <data name="Stats.PeakHour" xml:space="preserve"><value>الأكثر نشاطًا نحو الساعة {0} · {1} من التشغيلات</value><comment>Listening by Hour callout; {0} = hour like 22:00, {1} = percentage</comment></data>
   <data name="Stats.HourTip" xml:space="preserve"><value>{0}–{1} · {2}</value><comment>Listening by Hour bar tooltip; {0}/{1} = 22:00/22:59, {2} = e.g. 120 plays</comment></data>
@@ -6312,6 +6317,19 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>هذا الشهر</value>
     <comment>Content in WrapDialog.axaml</comment>
   </data>
+  <data name="Wrap.PeriodKindTip" xml:space="preserve"><value>مدة الملخص</value></data>
+  <data name="Wrap.PeriodTip" xml:space="preserve"><value>الفترة التي تريد استعادتها</value></data>
+  <data name="Wrap.PreviousPeriod" xml:space="preserve"><value>الفترة السابقة</value></data>
+  <data name="Wrap.NextPeriod" xml:space="preserve"><value>الفترة التالية</value></data>
+  <data name="Wrap.KindWeek" xml:space="preserve"><value>أسبوع</value></data>
+  <data name="Wrap.KindMonth" xml:space="preserve"><value>شهر</value></data>
+  <data name="Wrap.KindQuarter" xml:space="preserve"><value>ربع سنة</value></data>
+  <data name="Wrap.KindHalfYear" xml:space="preserve"><value>نصف سنة</value></data>
+  <data name="Wrap.KindYear" xml:space="preserve"><value>سنة</value></data>
+  <data name="Wrap.KindAllTime" xml:space="preserve"><value>كل الأوقات</value></data>
+  <data name="Wrap.QuarterLabel" xml:space="preserve"><value>الربع {0} من {1}</value></data>
+  <data name="Wrap.FirstHalfLabel" xml:space="preserve"><value>النصف الأول من {0}</value></data>
+  <data name="Wrap.SecondHalfLabel" xml:space="preserve"><value>النصف الثاني من {0}</value></data>
   <data name="Wrap.NoPlaysRecordedPeriod" xml:space="preserve">
     <value>لم تُسجل تشغيلات لهذه الفترة بعد. استمع إلى بعض الموسيقى (أو استخدم بيانات الاختبار للمعاينة).</value>
     <comment>Text in WrapDialog.axaml</comment>
@@ -6383,6 +6401,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Wrap.ShortPlaysLeftOut" xml:space="preserve"><value>لم تُحتسب التشغيلات المقطوعة خلال 30 ثانية: {0}</value><comment>Wrap header: logged plays the next play followed within 30 s are left out; {0} = count</comment></data>
   <data name="Wrap.OneShortPlayLeftOut" xml:space="preserve"><value>لم يُحتسب تشغيل واحد قُطع خلال 30 ثانية</value><comment>Wrap header, singular of Wrap.ShortPlaysLeftOut</comment></data>
   <data name="Wrap.PartialYear" xml:space="preserve"><value>سنة جزئية: لم يعد سجل التشغيل يمتد إلى يناير عند حفظ هذه السنة</value><comment>Wrap header for an archived year saved from a trimmed play log</comment></data>
+  <data name="Wrap.PartialPeriod" xml:space="preserve"><value>جزئي: لم يعد سجل التشغيل يمتد إلى بداية هذه الفترة عند حفظها</value></data>
   <data name="Wrap.MinutesShort" xml:space="preserve"><value>{0} د</value><comment>Wrap minutes value; {0} = minutes</comment></data>
   <data name="Wrap.ActiveDaysOf" xml:space="preserve"><value>{0} من {1}</value><comment>Wrap active days tile; {0} = days with plays, {1} = days in the period so far</comment></data>
   <data name="Wrap.OneDay" xml:space="preserve"><value>يوم واحد</value><comment>Wrap longest streak, singular</comment></data>
@@ -6390,6 +6409,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Wrap.PeakHour" xml:space="preserve"><value>أكثر التشغيلات نحو الساعة {0}</value><comment>Under the Wrap listening clock; {0} = hour of day</comment></data>
   <data name="Wrap.PlaysPerDay" xml:space="preserve"><value>التشغيلات في اليوم</value><comment>Wrap timeline heading for a month</comment></data>
   <data name="Wrap.PlaysPerMonth" xml:space="preserve"><value>التشغيلات في الشهر</value><comment>Wrap timeline heading for a year</comment></data>
+  <data name="Wrap.PlaysPerWeek" xml:space="preserve"><value>التشغيلات في الأسبوع</value></data>
+  <data name="Wrap.PlaysPerYear" xml:space="preserve"><value>التشغيلات في السنة</value></data>
   <data name="Wrap.SameAs" xml:space="preserve"><value>مثل {0}</value><comment>Wrap change chip when nothing changed; {0} = previous period</comment></data>
   <data name="Wrap.DeltaVs" xml:space="preserve"><value>{0} مقارنةً بـ{1}</value><comment>Wrap change chip; {0} = change such as +12%, {1} = previous period</comment></data>
   <data name="Wrap.Close" xml:space="preserve"><value>إغلاق</value><comment>Close button tooltip in WrapDialog.axaml</comment></data>

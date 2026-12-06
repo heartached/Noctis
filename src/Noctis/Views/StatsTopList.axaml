@@ -24,6 +24,11 @@
         <Style Selector="Border.stats-item.linked:pointerover">
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
+        <!-- The picked row (Top Playlists: the one whose hours are shown): the fill the page's
+             chosen period and tab segments wear. -->
+        <Style Selector="Border.stats-item.picked">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
+        </Style>
     </UserControl.Styles>
 
     <StackPanel Spacing="6">
@@ -78,7 +83,8 @@
                     </Border>
                 </DataTemplate>
                 <DataTemplate DataType="vm:StatsRankRow">
-                    <Border Classes="stats-item" Classes.linked="{Binding IsLinked}" Height="52" Padding="6,0" CornerRadius="10">
+                    <Border Classes="stats-item" Classes.linked="{Binding IsLinked}" Classes.picked="{Binding IsPicked}"
+                            Height="52" Padding="6,0" CornerRadius="10">
                         <Grid ColumnDefinitions="22,40,*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{Binding RankText}" FontSize="13" FontWeight="SemiBold"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"

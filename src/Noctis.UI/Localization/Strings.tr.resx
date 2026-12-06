@@ -2316,6 +2316,11 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="Stats.DeltaSame" xml:space="preserve"><value>Aynı</value><comment>Plays change chip when the two periods are equal</comment></data>
   <data name="Stats.DeltaTip" xml:space="preserve"><value>{0} çalma, karşılaştırma döneminde {1}</value><comment>Tooltip of the plays change chip; {0}/{1} = numbers</comment></data>
   <data name="Stats.TopSongs" xml:space="preserve"><value>En Çok Dinlenen Şarkılar</value><comment>Statistics section title</comment></data>
+  <data name="Stats.TopPlaylists" xml:space="preserve"><value>En Çok Dinlenen Çalma Listeleri</value></data>
+  <data name="Stats.NoPlaylistPlays" xml:space="preserve"><value>Bu dönemde çalma listesinden başlatılan çalma yok</value></data>
+  <data name="Stats.PlaylistsSince" xml:space="preserve"><value>Çalma listesinden başlatılan çalmalar {0} tarihinden beri sayılıyor. Daha eski çalmalar çalma listesini kaydetmedi.</value></data>
+  <data name="Stats.PlaylistsFromNowOn" xml:space="preserve"><value>Bir çalma listesinden başlattığın çalmalar bundan sonra sayılır. Daha eski çalmalar çalma listesini kaydetmedi.</value></data>
+  <data name="Stats.PlaylistHours" xml:space="preserve"><value>{0} listesini ne zaman dinliyorsun</value></data>
   <data name="Stats.NoPlaysInPeriod" xml:space="preserve"><value>Bu dönemde çalma yok</value><comment>Empty state of a Statistics list</comment></data>
   <data name="Stats.PeakHour" xml:space="preserve"><value>En aktif saat {0} civarı · çalmaların {1} kadarı</value><comment>Listening by Hour callout; {0} = hour like 22:00, {1} = percentage</comment></data>
   <data name="Stats.HourTip" xml:space="preserve"><value>{0}–{1} · {2}</value><comment>Listening by Hour bar tooltip; {0}/{1} = 22:00/22:59, {2} = e.g. 120 plays</comment></data>
@@ -2397,6 +2402,19 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="Wrap.BrowseSavedWrapYearsTip" xml:space="preserve"><value>Kaydedilmiş Wrap yıllarına göz at</value><comment>ToolTip.Tip in WrapDialog.axaml</comment></data>
   <data name="Wrap.FullYear" xml:space="preserve"><value>Tüm yıl</value><comment>Content in WrapDialog.axaml</comment></data>
   <data name="Wrap.Month" xml:space="preserve"><value>Bu ay</value><comment>Content in WrapDialog.axaml</comment></data>
+  <data name="Wrap.PeriodKindTip" xml:space="preserve"><value>Özetin süresi</value></data>
+  <data name="Wrap.PeriodTip" xml:space="preserve"><value>Hangi döneme bakılacağı</value></data>
+  <data name="Wrap.PreviousPeriod" xml:space="preserve"><value>Önceki dönem</value></data>
+  <data name="Wrap.NextPeriod" xml:space="preserve"><value>Sonraki dönem</value></data>
+  <data name="Wrap.KindWeek" xml:space="preserve"><value>Hafta</value></data>
+  <data name="Wrap.KindMonth" xml:space="preserve"><value>Ay</value></data>
+  <data name="Wrap.KindQuarter" xml:space="preserve"><value>Çeyrek</value></data>
+  <data name="Wrap.KindHalfYear" xml:space="preserve"><value>Yarıyıl</value></data>
+  <data name="Wrap.KindYear" xml:space="preserve"><value>Yıl</value></data>
+  <data name="Wrap.KindAllTime" xml:space="preserve"><value>Tüm zamanlar</value></data>
+  <data name="Wrap.QuarterLabel" xml:space="preserve"><value>{1} {0}. çeyrek</value></data>
+  <data name="Wrap.FirstHalfLabel" xml:space="preserve"><value>{0} ilk yarı</value></data>
+  <data name="Wrap.SecondHalfLabel" xml:space="preserve"><value>{0} ikinci yarı</value></data>
   <data name="Wrap.NoPlaysRecordedPeriod" xml:space="preserve"><value>Bu dönem için henüz çalma kaydı yok. Biraz müzik dinle (veya önizleme için Test verisini kullan).</value><comment>Text in WrapDialog.axaml</comment></data>
   <data name="Wrap.MinutesListened" xml:space="preserve"><value>Dinlenen dakika</value><comment>Text in WrapDialog.axaml</comment></data>
   <data name="Wrap.TracksPlayed" xml:space="preserve"><value>Çalınan parça</value><comment>Text in WrapDialog.axaml</comment></data>
@@ -2420,6 +2438,7 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="Wrap.ShortPlaysLeftOut" xml:space="preserve"><value>30 saniye içinde kesilen {0} çalma sayılmadı</value><comment>Wrap header: logged plays the next play followed within 30 s are left out; {0} = count</comment></data>
   <data name="Wrap.OneShortPlayLeftOut" xml:space="preserve"><value>30 saniye içinde kesilen 1 çalma sayılmadı</value><comment>Wrap header, singular of Wrap.ShortPlaysLeftOut</comment></data>
   <data name="Wrap.PartialYear" xml:space="preserve"><value>Kısmi yıl: bu yıl kaydedildiğinde çalma kaydı artık ocak ayına kadar uzanmıyordu</value><comment>Wrap header for an archived year saved from a trimmed play log</comment></data>
+  <data name="Wrap.PartialPeriod" xml:space="preserve"><value>Kısmi: kaydedildiğinde çalma kaydı artık bu dönemin başına kadar uzanmıyordu</value></data>
   <data name="Wrap.MinutesShort" xml:space="preserve"><value>{0} dk</value><comment>Wrap minutes value; {0} = minutes</comment></data>
   <data name="Wrap.ActiveDaysOf" xml:space="preserve"><value>{0} / {1}</value><comment>Wrap active days tile; {0} = days with plays, {1} = days in the period so far</comment></data>
   <data name="Wrap.OneDay" xml:space="preserve"><value>1 gün</value><comment>Wrap longest streak, singular</comment></data>
@@ -2427,6 +2446,8 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="Wrap.PeakHour" xml:space="preserve"><value>En çok çalma {0} civarında</value><comment>Under the Wrap listening clock; {0} = hour of day</comment></data>
   <data name="Wrap.PlaysPerDay" xml:space="preserve"><value>GÜNLÜK ÇALMA</value><comment>Wrap timeline heading for a month</comment></data>
   <data name="Wrap.PlaysPerMonth" xml:space="preserve"><value>AYLIK ÇALMA</value><comment>Wrap timeline heading for a year</comment></data>
+  <data name="Wrap.PlaysPerWeek" xml:space="preserve"><value>HAFTALIK ÇALMA</value></data>
+  <data name="Wrap.PlaysPerYear" xml:space="preserve"><value>YILLIK ÇALMA</value></data>
   <data name="Wrap.SameAs" xml:space="preserve"><value>{0} ile aynı</value><comment>Wrap change chip when nothing changed; {0} = previous period</comment></data>
   <data name="Wrap.DeltaVs" xml:space="preserve"><value>{0} (önceki: {1})</value><comment>Wrap change chip; {0} = change such as +12%, {1} = previous period</comment></data>
   <data name="Wrap.Close" xml:space="preserve"><value>Kapat</value><comment>Close button tooltip in WrapDialog.axaml</comment></data>

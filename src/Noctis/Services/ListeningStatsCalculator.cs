@@ -212,8 +212,9 @@ public sealed class ListeningSkip
     public Track? Track { get; init; }
 }
 
-/// <summary>One logged play inside the period, with the library track it resolved to.</summary>
-public readonly record struct ListeningPlay(PlayHistoryEvent Event, Track? Track, DateTime PlayedLocal);
+/// <summary>One logged play inside the period, with the library track it resolved to and the
+/// time it counts toward Listening Time (none for a skip).</summary>
+public readonly record struct ListeningPlay(PlayHistoryEvent Event, Track? Track, DateTime PlayedLocal, long ListenedTicks = 0);
 
 /// <summary>
 /// Everything the Statistics page shows about listening, for one period, from ONE source:
@@ -409,6 +410,7 @@ public static class ListeningReportBuilder
 
             plays++;
             hours[local.Hour]++;
+            var heard = e.Skipped ? 0 : WrapStatsBuilder.Heard(track, ran).Ticks;
             if (e.Skipped)
             {
                 skipped++;
@@ -416,9 +418,9 @@ public static class ListeningReportBuilder
             else
             {
                 completed++;
-                listened += WrapStatsBuilder.Heard(track, ran).Ticks;
+                listened += heard;
             }
-            recent.Add(new ListeningPlay(e, track, local));
+            recent.Add(new ListeningPlay(e, track, local, heard));
 
             // A library track by its id; a play the library cannot place by its name, so one
             // song logged under several old ids counts once. The Wrap's song key.
