@@ -405,6 +405,10 @@ public partial class MiniPlayerWindow : Window
             if (Vm?.IsLyricsForm == true)
                 OnEnteredLyricsForm();
 
+            // Linux: the window manager may not have managed the window when the property was
+            // written before the map; the message now reaches it either way.
+            if (_x11Below) X11BelowState.Apply(NativeHandle("XID"), true, mapped: true);
+
             // Only trust Position/ClientSize once the platform window exists; before that
             // they are the pre-realize values and would overwrite a good stored placement.
             _placementTrackable = true;
@@ -487,7 +491,7 @@ public partial class MiniPlayerWindow : Window
         SyncFullArtwork();
         UpdateDesignSegment();
         ApplyTransparencyHint();
-        ApplyPin();
+        ApplyLayer();
         Classes.Set("plain-track-links", !_hookedVm.Settings.AccentTrackLinks);
         SyncWaveformClass();
 
@@ -508,10 +512,44 @@ public partial class MiniPlayerWindow : Window
 
     private TopmostKeeper? _topmostKeeper;
 
+    // ── Layer (GitHub #272): always on top, a normal window, or on the desktop ──
+    // Evidence and the per-platform means in MiniPlayerLayers. The pin applies only on top.
+
+    private DesktopLayerKeeper? _desktopKeeper;
+    /// <summary>Linux: _NET_WM_STATE_BELOW was asked for (so leaving Desktop removes it).</summary>
+    private bool _x11Below;
+
+    private IntPtr NativeHandle(string descriptor) =>
+        TryGetPlatformHandle() is { } h && h.HandleDescriptor == descriptor ? h.Handle : IntPtr.Zero;
+
+    private void ApplyLayer()
+    {
+        var layer = Vm?.Layer ?? Noctis.Models.MiniPlayerLayer.OnTop;
+        var desktop = layer == Noctis.Models.MiniPlayerLayer.Desktop;
+        // Topmost first: Avalonia's own NOTOPMOST / _NET_WM_STATE_ABOVE removal then lands
+        // before the window is sent below.
+        Topmost = MiniPlayerLayers.IsTopmost(layer);
+        ApplyPin();
+
+        if (desktop && OperatingSystem.IsWindows())
+            _desktopKeeper ??= new DesktopLayerKeeper(NativeHandle("HWND"));
+        else
+        {
+            _desktopKeeper?.Dispose();
+            _desktopKeeper = null;
+        }
+
+        if (OperatingSystem.IsLinux() && desktop != _x11Below)
+        {
+            _x11Below = desktop;
+            X11BelowState.Apply(NativeHandle("XID"), desktop, mapped: IsVisible);
+        }
+    }
+
     private void ApplyPin()
     {
-        var pinned = Vm is { IsPinned: true } && MiniPlayerPin.IsSupported;
-        CanMinimize = MiniPlayerPin.CanMinimize(pinned);
+        var pinned = Vm is { IsPinActive: true };
+        CanMinimize = MiniPlayerLayers.CanMinimize(Vm?.Layer ?? Noctis.Models.MiniPlayerLayer.OnTop, pinned);
         if (pinned)
         {
             _topmostKeeper ??= new TopmostKeeper(
@@ -532,8 +570,12 @@ public partial class MiniPlayerWindow : Window
             case nameof(MiniPlayerViewModel.Drawer):
                 OnDrawerChanged();
                 break;
-            case nameof(MiniPlayerViewModel.IsPinned):
+            case nameof(MiniPlayerViewModel.IsPinActive):
                 ApplyPin();
+                break;
+            case nameof(MiniPlayerViewModel.Layer):
+                ApplyLayer();
+                UpdateLayerSegment();
                 break;
             case nameof(MiniPlayerViewModel.IsFullArtworkActive):
                 SyncFullArtwork();
@@ -1673,6 +1715,8 @@ public partial class MiniPlayerWindow : Window
         _flow?.Dispose();
         _topmostKeeper?.Dispose();
         _topmostKeeper = null;
+        _desktopKeeper?.Dispose();
+        _desktopKeeper = null;
         if (_lyricsSurfaceRegistered && _hookedVm != null)
         {
             _lyricsSurfaceRegistered = false;
@@ -2155,6 +2199,9 @@ public partial class MiniPlayerWindow : Window
         DesignSegmentPanel.SizeChanged -= OnDesignSegmentSizeChanged;
         DesignSegmentPanel.SizeChanged += OnDesignSegmentSizeChanged;
         UpdateDesignSegment();
+        LayerSegmentPanel.SizeChanged -= OnLayerSegmentSizeChanged;
+        LayerSegmentPanel.SizeChanged += OnLayerSegmentSizeChanged;
+        UpdateLayerSegment();
 
         // Apply the shown target on the next render tick so the transitions animate
         // from the hidden state instead of snapping.
@@ -2187,6 +2234,28 @@ public partial class MiniPlayerWindow : Window
     private void OnMenuItemClick(object? sender, RoutedEventArgs e) => CloseMorePopup("item");
 
     private void OnDesignSegmentSizeChanged(object? sender, SizeChangedEventArgs e) => UpdateDesignSegment();
+
+    private void OnLayerSegmentSizeChanged(object? sender, SizeChangedEventArgs e) => UpdateLayerSegment();
+
+    /// <summary>The layer segment's thumb: a share of the row per offered choice (two where
+    /// the platform has no Desktop), slid under the chosen one.</summary>
+    private void UpdateLayerSegment()
+    {
+        if (Vm == null) return;
+        var width = LayerSegmentPanel.Bounds.Width;
+        if (width <= 0) return;
+        var count = Vm.CanUseDesktopLayer ? 3 : 2;
+        var segment = width / count;
+        var index = Vm.Layer switch
+        {
+            Noctis.Models.MiniPlayerLayer.Normal => 1,
+            Noctis.Models.MiniPlayerLayer.Desktop => 2,
+            _ => 0,
+        };
+        LayerSegmentThumb.Width = segment;
+        LayerSegmentThumb.RenderTransform = Avalonia.Media.Transformation.TransformOperations.Parse(
+            FormattableString.Invariant($"translateX({segment * index:0.##}px)"));
+    }
 
     private void CloseMorePopup(string reason)
     {

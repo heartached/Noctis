@@ -808,6 +808,8 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>经典样式随窗口大小变化。胶囊和封套是固定设计。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.MiniPlayerWindow" xml:space="preserve"><value>迷你播放器窗口</value><comment>Settings ▸ Mini Player row title: where the mini player sits among other windows (GitHub #272)</comment></data>
+  <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>它与其他窗口的层叠方式。</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve">
     <value>可调整大小的玻璃卡片：图标、条形、卡片、大图标和歌词形态</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -4930,6 +4932,8 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>隐藏歌词</value>
     <comment>Mini player "…" menu item while lyrics are open</comment>
   </data>
+  <data name="MiniPlayer.LyricsBelow" xml:space="preserve"><value>歌词在下方</value><comment>Mini player "…" menu item: show the synced lyrics in a tall panel below the controls (GitHub #272)</comment></data>
+  <data name="MiniPlayer.LyricsBeside" xml:space="preserve"><value>歌词在旁边</value><comment>Mini player "…" menu item while lyrics are below: back to lyrics beside the controls</comment></data>
   <data name="MiniPlayer.PinOnTop" xml:space="preserve">
     <value>置顶</value>
     <comment>Mini player pin (tooltip + "…" menu item)</comment>
@@ -4938,6 +4942,12 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>取消置顶</value>
     <comment>Mini player pin, while pinned (tooltip + "…" menu item)</comment>
   </data>
+  <data name="MiniPlayer.LayerOnTop" xml:space="preserve"><value>置顶</value><comment>Mini player "…" menu, window layer segment: always above other windows</comment></data>
+  <data name="MiniPlayer.LayerNormal" xml:space="preserve"><value>普通</value><comment>Mini player "…" menu, window layer segment: an ordinary window other apps can cover</comment></data>
+  <data name="MiniPlayer.LayerDesktop" xml:space="preserve"><value>桌面</value><comment>Mini player "…" menu, window layer segment: stays on the desktop behind app windows</comment></data>
+  <data name="MiniPlayer.LayerOnTopTip" xml:space="preserve"><value>位于所有窗口之上</value><comment>Tooltip of the mini player "…" menu window layer segment "On top"</comment></data>
+  <data name="MiniPlayer.LayerNormalTip" xml:space="preserve"><value>其他应用可以遮住它</value><comment>Tooltip of the window layer segment "Normal"</comment></data>
+  <data name="MiniPlayer.LayerDesktopTip" xml:space="preserve"><value>停留在桌面上，位于你的应用之后</value><comment>Tooltip of the window layer segment "Desktop" (shown only where the platform can do it)</comment></data>
   <data name="MiniPlayer.FavoritesTip" xml:space="preserve">
     <value>收藏</value>
     <comment>ToolTip.Tip in MiniPlayerWindow.axaml</comment>

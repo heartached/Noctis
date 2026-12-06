@@ -315,6 +315,8 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.Collage" xml:space="preserve"><value>Collage</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerDesign" xml:space="preserve"><value>Design du mini-lecteur</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.HowMiniPlayerLooks" xml:space="preserve"><value>Classique suit sa taille. Pilule et Pochette sont des designs fixes.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MiniPlayerWindow" xml:space="preserve"><value>Fenêtre du mini-lecteur</value><comment>Settings ▸ Mini Player row title: where the mini player sits among other windows (GitHub #272)</comment></data>
+  <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>Où il se place parmi vos autres fenêtres.</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve"><value>La carte de verre redimensionnable : formes icône, barre, carte, grande icône et paroles</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Classic" xml:space="preserve"><value>Classique</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>Une pochette ronde chevauchant une carte claire avec le titre et les commandes</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -1888,7 +1890,15 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
   <data name="MiniPlayer.EqualizerOff" xml:space="preserve"><value>Désactivé</value><comment>Mini player "…" menu EQ item state</comment></data>
   <data name="MiniPlayer.PinOnTop" xml:space="preserve"><value>Épingler au premier plan</value><comment>Mini player pin (tooltip + "…" menu item): keeps it visible through Show desktop / Minimize all and over games</comment></data>
   <data name="MiniPlayer.Unpin" xml:space="preserve"><value>Désépingler</value><comment>Mini player pin, while pinned (tooltip + "…" menu item)</comment></data>
+  <data name="MiniPlayer.LayerOnTop" xml:space="preserve"><value>Au-dessus</value><comment>Mini player "…" menu, window layer segment: always above other windows</comment></data>
+  <data name="MiniPlayer.LayerNormal" xml:space="preserve"><value>Normal</value><comment>Mini player "…" menu, window layer segment: an ordinary window other apps can cover</comment></data>
+  <data name="MiniPlayer.LayerDesktop" xml:space="preserve"><value>Bureau</value><comment>Mini player "…" menu, window layer segment: stays on the desktop behind app windows</comment></data>
+  <data name="MiniPlayer.LayerOnTopTip" xml:space="preserve"><value>Reste devant toutes les fenêtres</value><comment>Tooltip of the mini player "…" menu window layer segment "On top"</comment></data>
+  <data name="MiniPlayer.LayerNormalTip" xml:space="preserve"><value>Les autres apps peuvent le couvrir</value><comment>Tooltip of the window layer segment "Normal"</comment></data>
+  <data name="MiniPlayer.LayerDesktopTip" xml:space="preserve"><value>Reste sur le bureau, derrière vos apps</value><comment>Tooltip of the window layer segment "Desktop" (shown only where the platform can do it)</comment></data>
   <data name="MiniPlayer.HideLyrics" xml:space="preserve"><value>Masquer les paroles</value><comment>Mini player "…" menu item while lyrics are open</comment></data>
+  <data name="MiniPlayer.LyricsBelow" xml:space="preserve"><value>Paroles en dessous</value><comment>Mini player "…" menu item: show the synced lyrics in a tall panel below the controls (GitHub #272)</comment></data>
+  <data name="MiniPlayer.LyricsBeside" xml:space="preserve"><value>Paroles à côté</value><comment>Mini player "…" menu item while lyrics are below: back to lyrics beside the controls</comment></data>
   <data name="MiniPlayer.FullArtwork" xml:space="preserve"><value>Pochette en grand</value><comment>Mini player "…" menu item: switch to the tall full-artwork card (hides lyrics, keeps the big cover)</comment></data>
   <data name="MiniPlayer.ShuffleTip" xml:space="preserve"><value>Aléatoire</value><comment>ToolTip.Tip in MiniPlayerWindow.axaml</comment></data>
   <data name="MiniPlayer.PreviousTip" xml:space="preserve"><value>Précédent</value><comment>ToolTip.Tip in MiniPlayerWindow.axaml</comment></data>

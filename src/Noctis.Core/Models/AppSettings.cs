@@ -989,6 +989,11 @@ public class AppSettings : IJsonOnDeserializing
     /// foreground. Written by the mini player itself, like its placement. Off by default.</summary>
     public bool MiniPlayerPinned { get; set; } = false;
 
+    /// <summary>Where the mini player sits among other windows (GitHub #272): OnTop (default,
+    /// what the pin builds on), Normal, or Desktop (behind every app window). Stored by name;
+    /// written by the mini player itself, like the pin.</summary>
+    public string MiniPlayerLayer { get; set; } = MiniPlayerLayerSettings.DefaultSetting;
+
     /// <summary>User-chosen width of the floating playback bar island, set by dragging its
     /// edges (double-click a grip resets). 536 is the full layout (626 with the old long
     /// track info, 590 before the favorite heart); 340 is the smallest proven layout (the

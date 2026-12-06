@@ -2464,8 +2464,43 @@
                         <!-- Was the corner badge. No OnMenuItemClick needed: closing the
                              window takes the popup with it. -->
                         <Border Classes="mini-menu-separator"/>
+                        <!-- Where the window sits (GitHub #272): above every window, among them,
+                             or on the desktop behind them. Desktop only where the platform can
+                             do it (MiniPlayerLayers); the thumb slides like the Design one. -->
+                        <Border CornerRadius="999" Padding="2" Margin="4,2,4,2"
+                                Background="{DynamicResource SystemControlForegroundBaseLowBrush}">
+                            <Panel x:Name="LayerSegmentPanel">
+                                <Border x:Name="LayerSegmentThumb" HorizontalAlignment="Left" Width="50"
+                                        CornerRadius="999" Background="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+                                    <Border.Transitions>
+                                        <Transitions>
+                                            <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2">
+                                                <TransformOperationsTransition.Easing>
+                                                    <CubicEaseOut/>
+                                                </TransformOperationsTransition.Easing>
+                                            </TransformOperationsTransition>
+                                        </Transitions>
+                                    </Border.Transitions>
+                                </Border>
+                                <UniformGrid Rows="1">
+                                    <Button x:Name="LayerOnTopSegment" Classes="mini-segment" Classes.active="{Binding IsLayerOnTop}"
+                                            Content="{loc:T MiniPlayer.LayerOnTop}" Command="{Binding SetLayerCommand}" CommandParameter="OnTop"
+                                            ToolTip.Tip="{loc:T MiniPlayer.LayerOnTopTip}"
+                                            Click="OnMenuItemClick"/>
+                                    <Button x:Name="LayerNormalSegment" Classes="mini-segment" Classes.active="{Binding IsLayerNormal}"
+                                            Content="{loc:T MiniPlayer.LayerNormal}" Command="{Binding SetLayerCommand}" CommandParameter="Normal"
+                                            ToolTip.Tip="{loc:T MiniPlayer.LayerNormalTip}"
+                                            Click="OnMenuItemClick"/>
+                                    <Button x:Name="LayerDesktopSegment" Classes="mini-segment" Classes.active="{Binding IsLayerDesktop}"
+                                            Content="{loc:T MiniPlayer.LayerDesktop}" Command="{Binding SetLayerCommand}" CommandParameter="Desktop"
+                                            ToolTip.Tip="{loc:T MiniPlayer.LayerDesktopTip}"
+                                            IsVisible="{Binding CanUseDesktopLayer}"
+                                            Click="OnMenuItemClick"/>
+                                </UniformGrid>
+                            </Panel>
+                        </Border>
                         <!-- Pin (Windows): survives Show desktop / Minimize all and stays
-                             above games; the label says which way it goes. -->
+                             above games; the label says which way it goes. Only on top. -->
                         <Button x:Name="PinMenuItem" Classes="mini-menu-item" Command="{Binding TogglePinCommand}"
                                 AutomationProperties.Name="{Binding PinMenuLabel}"
                                 Click="OnMenuItemClick" IsVisible="{Binding CanPin}">

@@ -808,6 +808,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>يتبع «كلاسيكي» حجمه. «كبسولة» و«غلاف» تصميمان ثابتان.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.MiniPlayerWindow" xml:space="preserve"><value>نافذة المشغّل المصغّر</value><comment>Settings ▸ Mini Player row title: where the mini player sits among other windows (GitHub #272)</comment></data>
+  <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>موضعه بين نوافذك الأخرى.</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve">
     <value>بطاقة زجاجية قابلة لتغيير الحجم: أشكال الأيقونة والشريط والبطاقة والأيقونة الكبيرة والكلمات</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -4930,6 +4932,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>إخفاء الكلمات</value>
     <comment>Mini player "…" menu item while lyrics are open</comment>
   </data>
+  <data name="MiniPlayer.LyricsBelow" xml:space="preserve"><value>الكلمات في الأسفل</value><comment>Mini player "…" menu item: show the synced lyrics in a tall panel below the controls (GitHub #272)</comment></data>
+  <data name="MiniPlayer.LyricsBeside" xml:space="preserve"><value>الكلمات بجانبه</value><comment>Mini player "…" menu item while lyrics are below: back to lyrics beside the controls</comment></data>
   <data name="MiniPlayer.PinOnTop" xml:space="preserve">
     <value>تثبيت في الأعلى</value>
     <comment>Mini player pin (tooltip + "…" menu item)</comment>
@@ -4938,6 +4942,12 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>إلغاء التثبيت</value>
     <comment>Mini player pin, while pinned (tooltip + "…" menu item)</comment>
   </data>
+  <data name="MiniPlayer.LayerOnTop" xml:space="preserve"><value>في الأعلى</value><comment>Mini player "…" menu, window layer segment: always above other windows</comment></data>
+  <data name="MiniPlayer.LayerNormal" xml:space="preserve"><value>عادي</value><comment>Mini player "…" menu, window layer segment: an ordinary window other apps can cover</comment></data>
+  <data name="MiniPlayer.LayerDesktop" xml:space="preserve"><value>سطح المكتب</value><comment>Mini player "…" menu, window layer segment: stays on the desktop behind app windows</comment></data>
+  <data name="MiniPlayer.LayerOnTopTip" xml:space="preserve"><value>يبقى فوق كل النوافذ</value><comment>Tooltip of the mini player "…" menu window layer segment "On top"</comment></data>
+  <data name="MiniPlayer.LayerNormalTip" xml:space="preserve"><value>يمكن للتطبيقات الأخرى تغطيته</value><comment>Tooltip of the window layer segment "Normal"</comment></data>
+  <data name="MiniPlayer.LayerDesktopTip" xml:space="preserve"><value>يبقى على سطح المكتب خلف تطبيقاتك</value><comment>Tooltip of the window layer segment "Desktop" (shown only where the platform can do it)</comment></data>
   <data name="MiniPlayer.FavoritesTip" xml:space="preserve">
     <value>المفضلة</value>
     <comment>ToolTip.Tip in MiniPlayerWindow.axaml</comment>

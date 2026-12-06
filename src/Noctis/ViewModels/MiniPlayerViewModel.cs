@@ -72,7 +72,10 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         if (StyleForm is { } styled)
             Form = styled;
 
-        _isPinned = CanPin && Settings.MiniPlayerPinned;
+        // Where the platform cannot do the stored layer, always on top (MiniPlayerLayers).
+        _layer = MiniPlayerLayers.Effective(Settings.MiniPlayerLayerMode);
+        // The stored pin stays as it was under another layer: back on top, it applies again.
+        _isPinned = MiniPlayerPin.IsSupported && Settings.MiniPlayerPinned;
 
         // Full Artwork is a mode the user chose, so it comes back with the size it was left at
         // (that size alone would read as the lyrics split or a card).
@@ -142,13 +145,17 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
 
     // ── Pin (Windows): survive Show desktop / Minimize all, stay above games ──
 
-    /// <summary>The pin exists only where it does something (see <see cref="MiniPlayerPin"/>).</summary>
-    public bool CanPin => MiniPlayerPin.IsSupported;
+    /// <summary>The pin exists only where it does something (see <see cref="MiniPlayerPin"/>),
+    /// and only always on top: it is what keeps the window on top.</summary>
+    public bool CanPin => MiniPlayerPin.IsSupported && Layer == MiniPlayerLayer.OnTop;
+
+    /// <summary>Pinned and on top: what the window applies.</summary>
+    public bool IsPinActive => IsPinned && CanPin;
 
     /// <summary>Pinned: the window drops its minimize box and re-asserts always-on-top on
     /// every foreground change (the window applies it). Persisted like the placement.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PinMenuLabel))]
+    [NotifyPropertyChangedFor(nameof(PinMenuLabel), nameof(IsPinActive))]
     private bool _isPinned;
 
     partial void OnIsPinnedChanged(bool value) => Settings.SetMiniPlayerPinned(value);
@@ -160,6 +167,33 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     private void TogglePin()
     {
         if (CanPin) IsPinned = !IsPinned;
+    }
+
+    // ── Window layer (GitHub #272): always on top, a normal window, or on the desktop ──
+
+    /// <summary>Where the window sits among the others; the window applies it
+    /// (<see cref="MiniPlayerLayers"/>). Persisted like the pin.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPin), nameof(IsPinActive), nameof(IsLayerOnTop),
+        nameof(IsLayerNormal), nameof(IsLayerDesktop))]
+    private MiniPlayerLayer _layer;
+
+    partial void OnLayerChanged(MiniPlayerLayer value) => Settings.SetMiniPlayerLayer(value);
+
+    public bool IsLayerOnTop => Layer == MiniPlayerLayer.OnTop;
+    public bool IsLayerNormal => Layer == MiniPlayerLayer.Normal;
+    public bool IsLayerDesktop => Layer == MiniPlayerLayer.Desktop;
+
+    /// <summary>The Desktop choice is offered only where it works (not on macOS).</summary>
+    public bool CanUseDesktopLayer => MiniPlayerLayers.IsSupported(MiniPlayerLayer.Desktop);
+
+    /// <summary>"…" menu ▸ the layer segment.</summary>
+    [RelayCommand]
+    private void SetLayer(string name)
+    {
+        var layer = MiniPlayerLayerSettings.Parse(name);
+        if (!MiniPlayerLayers.IsSupported(layer)) return;
+        Layer = layer;
     }
 
     // ── Fixed designs (Settings ▸ Mini Player Design) ──

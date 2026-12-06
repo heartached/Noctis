@@ -319,6 +319,8 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.Collage" xml:space="preserve"><value>Collage</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerDesign" xml:space="preserve"><value>Mini Player Design</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.HowMiniPlayerLooks" xml:space="preserve"><value>Classic follows its size. Pill and Sleeve are fixed designs.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MiniPlayerWindow" xml:space="preserve"><value>Mini Player Window</value><comment>Settings ▸ Mini Player row title: where the mini player sits among other windows (GitHub #272)</comment></data>
+  <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>Where it sits among your other windows.</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve"><value>The resizable glass card: icon, bar, card, large icon and lyrics forms</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Classic" xml:space="preserve"><value>Classic</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>A round cover overlapping a light card with the title and transport</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -1896,7 +1898,15 @@ Saving replaces them with the lyrics on screen. A lyrics file Noctis didn't writ
   <data name="MiniPlayer.EqualizerOff" xml:space="preserve"><value>Off</value><comment>Mini player "…" menu EQ item state</comment></data>
   <data name="MiniPlayer.PinOnTop" xml:space="preserve"><value>Pin on top</value><comment>Mini player pin (tooltip + "…" menu item): keeps it visible through Show desktop / Minimize all and over games</comment></data>
   <data name="MiniPlayer.Unpin" xml:space="preserve"><value>Unpin</value><comment>Mini player pin, while pinned (tooltip + "…" menu item)</comment></data>
+  <data name="MiniPlayer.LayerOnTop" xml:space="preserve"><value>On top</value><comment>Mini player "…" menu, window layer segment: always above other windows</comment></data>
+  <data name="MiniPlayer.LayerNormal" xml:space="preserve"><value>Normal</value><comment>Mini player "…" menu, window layer segment: an ordinary window other apps can cover</comment></data>
+  <data name="MiniPlayer.LayerDesktop" xml:space="preserve"><value>Desktop</value><comment>Mini player "…" menu, window layer segment: stays on the desktop behind app windows</comment></data>
+  <data name="MiniPlayer.LayerOnTopTip" xml:space="preserve"><value>Stays above every window</value><comment>Tooltip of the mini player "…" menu window layer segment "On top"</comment></data>
+  <data name="MiniPlayer.LayerNormalTip" xml:space="preserve"><value>Other apps can cover it</value><comment>Tooltip of the window layer segment "Normal"</comment></data>
+  <data name="MiniPlayer.LayerDesktopTip" xml:space="preserve"><value>Stays on the desktop, behind your apps</value><comment>Tooltip of the window layer segment "Desktop" (shown only where the platform can do it)</comment></data>
   <data name="MiniPlayer.HideLyrics" xml:space="preserve"><value>Hide Lyrics</value><comment>Mini player "…" menu item while lyrics are open</comment></data>
+  <data name="MiniPlayer.LyricsBelow" xml:space="preserve"><value>Lyrics below</value><comment>Mini player "…" menu item: show the synced lyrics in a tall panel below the controls (GitHub #272)</comment></data>
+  <data name="MiniPlayer.LyricsBeside" xml:space="preserve"><value>Lyrics beside</value><comment>Mini player "…" menu item while lyrics are below: back to lyrics beside the controls</comment></data>
   <data name="MiniPlayer.FullArtwork" xml:space="preserve"><value>Full Artwork</value><comment>Mini player "…" menu item: switch to the tall full-artwork card (hides lyrics, keeps the big cover)</comment></data>
   <data name="MiniPlayer.ShuffleTip" xml:space="preserve"><value>Shuffle</value><comment>ToolTip.Tip in MiniPlayerWindow.axaml</comment></data>
   <data name="MiniPlayer.PreviousTip" xml:space="preserve"><value>Previous</value><comment>ToolTip.Tip in MiniPlayerWindow.axaml</comment></data>
