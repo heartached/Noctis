@@ -371,7 +371,7 @@
                         <!-- GitHub #209: the Ctrl-selection plate is its own overlay above the
                              row, faded by opacity (see Border.select-ring), so selecting never
                              touches the row's layout or its stripe/hover/now-playing fills. -->
-                        <Panel>
+                        <Panel Name="PART_Root">
                             <ContentPresenter Name="PART_ContentPresenter"
                                               Background="{TemplateBinding Background}"
                                               BorderBrush="{TemplateBinding BorderBrush}"
@@ -384,6 +384,27 @@
                                               VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
                             <Border Name="PART_SelectRing" Classes="select-ring"
                                     CornerRadius="{TemplateBinding CornerRadius}" />
+                            <!-- Checkbox mode (Discord, Mapletic 12-05): shown only while the list
+                                 carries .check-mode; ticked = the row is selected. Collapsed it is
+                                 never measured. The look of the app's round tick
+                                 (CheckBox.metadata-pill-checkbox), drawn without a CheckBox: a
+                                 click goes to the row, which toggles, and a row's buttons stay
+                                 its own (a CheckBox is a Button). -->
+                            <Border Name="PART_RowCheck" Classes="row-check"
+                                    IsVisible="False"
+                                    IsHitTestVisible="False"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Width="22" Height="22"
+                                    CornerRadius="11"
+                                    BorderThickness="1.5">
+                                <Path Classes="row-check-tick"
+                                      Data="M 0 3.5 L 3 7 L 9 0"
+                                      StrokeThickness="1.5"
+                                      StrokeLineCap="Round"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                            </Border>
                         </Panel>
                     </ControlTemplate>
                 </Setter>
@@ -1474,6 +1495,43 @@
         <Setter Property="Transitions">
             <Transitions />
         </Setter>
+    </Style>
+
+    <!-- Checkbox mode of a song list (TrackCheckMode, Discord Mapletic 12-05): the list carries
+         .check-mode; each row shows its round tick and its content moves over to make room. A
+         ticked row is a selected row (.ctrl-selected), so there is one selection, not two. -->
+    <Style Selector="ListBox.check-mode ListBoxItem /template/ Border.row-check">
+        <Setter Property="IsVisible" Value="True" />
+        <Setter Property="Margin" Value="10,0,0,0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="ListBox.check-mode ListBoxItem /template/ Path.row-check-tick">
+        <Setter Property="IsVisible" Value="False" />
+        <Setter Property="Stroke" Value="{DynamicResource AccentForegroundBrush}" />
+    </Style>
+    <Style Selector="ListBox.check-mode ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Margin" Value="36,0,0,0" />
+    </Style>
+    <!-- The strip the checkbox sits in is the row's too: a click on the box checks the row. -->
+    <Style Selector="ListBox.check-mode ListBoxItem /template/ Panel#PART_Root">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.check-mode ListBoxItem.ctrl-selected /template/ Border.row-check">
+        <Setter Property="Background" Value="{DynamicResource AccentColorBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
+    </Style>
+    <Style Selector="ListBox.check-mode ListBoxItem.ctrl-selected /template/ Path.row-check-tick">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <!-- The keyboard cursor (Up / Down) of checkbox mode: the selection ring's outline, a little
+         heavier, on its own when the row is not checked. -->
+    <Style Selector="ListBoxItem.check-cursor /template/ Border.select-ring">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="BorderThickness" Value="2.5" />
+    </Style>
+    <Style Selector="ListBoxItem.check-cursor:not(.ctrl-selected) /template/ Border.select-ring">
+        <Setter Property="Background" Value="Transparent" />
     </Style>
 
     <!-- Album/single tile hover (09-13, Apple Music): the artwork dims a little, a

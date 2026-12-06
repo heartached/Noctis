@@ -5478,6 +5478,50 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+
+                <!-- The song lists' fixed keys (12-05: Delete, Undo / Redo, checkbox mode), read-only. -->
+                <Border Classes="setting-card">
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{loc:T Shortcuts.Group.SongLists}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Shortcuts.Fixed.Note}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Shortcuts.SongListKeys}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="12"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FixedShortcutRow">
+                                    <Grid ColumnDefinitions="*,Auto" MinHeight="30">
+                                        <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="13" VerticalAlignment="Center"/>
+                                        <!-- The rebindable rows' key caps (ShortcutKeyChip), without the chip. -->
+                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding GestureParts}"
+                                                      VerticalAlignment="Center" Margin="0,0,36,0">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="4"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <Border Background="{DynamicResource SystemControlBackgroundListMediumBrush}"
+                                                            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                                                            BorderThickness="1,1,1,2" CornerRadius="6"
+                                                            Padding="8,2" MinWidth="26">
+                                                        <TextBlock Text="{Binding}" FontSize="11" FontWeight="Bold"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
             </StackPanel>
 
             <!-- STATISTICS (listening statistics)                   -->

@@ -6,6 +6,7 @@
              xmlns:controls="using:Noctis.Controls"
              xmlns:conv="using:Noctis.Converters"
              xmlns:helpers="using:Noctis.Helpers"
+             xmlns:views="using:Noctis.Views"
              x:Class="Noctis.Views.LibrarySongsView"
              x:DataType="vm:LibrarySongsViewModel"
              Focusable="True"
@@ -600,6 +601,11 @@
                            HorizontalAlignment="Center"
                            TextAlignment="Center" />
             </StackPanel>
+
+            <!-- Floating selection bar (shared with the album and playlist pages): checkbox
+                 mode, or two or more rows selected. -->
+            <views:TrackSelectionBar x:Name="SelectionBar"
+                                     DataContext="{Binding Selection}" />
         </Grid>
 
         </DockPanel>

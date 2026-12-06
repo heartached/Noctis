@@ -2097,6 +2097,11 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="Playlist.RemoveSelectedTracksFromTip" xml:space="preserve"><value>Seçili parçaları bu çalma listesinden kaldır</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Remove" xml:space="preserve"><value>Kaldır</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.ClearSelectionTip" xml:space="preserve"><value>Seçimi temizle</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
+  <data name="SelectionBar.AddToFavorites" xml:space="preserve"><value>Favorilere ekle</value><comment>Song list selection bar button (Songs, album and playlist pages)</comment></data>
+  <data name="SelectionBar.AddToFavoritesTip" xml:space="preserve"><value>Seçili şarkıları favorilere ekle</value><comment>Tooltip of the selection bar button</comment></data>
+  <data name="SelectionBar.PlayNextTip" xml:space="preserve"><value>Seçili şarkıları sonra çal</value><comment>Tooltip of the selection bar Play Next button</comment></data>
+  <data name="SelectionBar.Navigate" xml:space="preserve"><value>Gezin</value><comment>Key hint in checkbox mode: the arrow keys move between rows</comment></data>
+  <data name="SelectionBar.Check" xml:space="preserve"><value>Seç</value><comment>Key hint in checkbox mode: Space checks or unchecks the row</comment></data>
   <data name="Playlist.Text5" xml:space="preserve"><value>✕</value><comment>Text in PlaylistView.axaml</comment></data>
 
   <!-- QueueView.axaml (auto-migrated) -->
@@ -3212,6 +3217,8 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="QueueToast.PlayingNext" xml:space="preserve"><value>Sıradaki Olarak Çalacak</value><comment>Confirmation pill above the playback island after Play Next</comment></data>
   <data name="QueueToast.SongCount" xml:space="preserve"><value>{0} şarkı</value><comment>Confirmation pill detail line when several songs were queued; {0} = count</comment></data>
   <data name="QueueToast.OneSong" xml:space="preserve"><value>1 şarkı</value><comment>Confirmation pill detail line for one untitled song</comment></data>
+  <data name="Playlist.RemovedToast" xml:space="preserve"><value>Çalma listesinden kaldırıldı</value><comment>Confirmation pill after songs were removed from a playlist</comment></data>
+  <data name="Playlist.UndoHint" xml:space="preserve"><value>Geri almak için {0}</value><comment>Confirmation pill detail after a removal; {0} = the undo keys (Ctrl+Z, or ⌘Z on macOS)</comment></data>
   <data name="Handoff.Headline" xml:space="preserve"><value>Telefonundan devam et</value><comment>Pill when the desktop opens: the phone has a newer queue (Pick Up on Computer); the song title is under it</comment></data>
   <data name="Handoff.Continue" xml:space="preserve"><value>Devam et</value><comment>Button on the Continue from your phone pill: loads the phone's queue, paused</comment></data>
   <data name="Handoff.Dismiss" xml:space="preserve"><value>Kapat</value><comment>Screen-reader name of the close button on the Continue from your phone pill</comment></data>
@@ -3224,6 +3231,7 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Menu.CreateMix" xml:space="preserve"><value>Bu Şarkıdan Miks Oluştur</value><comment>Song right-click menu, beside Start Radio</comment></data>
   <data name="Menu.Snooze" xml:space="preserve"><value>Bir Ay Ertele</value><comment>v2 right-click menu row: hide the song from suggestions for a month</comment></data>
   <data name="Menu.Badge" xml:space="preserve"><value>Rozet</value><comment>v2 right-click menu submenu (colored song badges)</comment></data>
+  <data name="Menu.Select" xml:space="preserve"><value>Seç</value><comment>v2 right-click menu of a song row: starts checkbox mode with this song checked (Discord 12-05)</comment></data>
   <data name="Menu.NewBadge" xml:space="preserve"><value>Yeni rozet…</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RemoveBadge" xml:space="preserve"><value>Rozeti kaldır</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RateTip" xml:space="preserve"><value>5 üzerinden {0} puan ver</value><comment>v2 right-click menu rating star tooltip; {0} = number of stars</comment></data>
@@ -3353,6 +3361,14 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Shortcuts.Action.GoSongs" xml:space="preserve"><value>Şarkılar'a git</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.GoAlbums" xml:space="preserve"><value>Albümler'e git</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.GoArtists" xml:space="preserve"><value>Sanatçılar'a git</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
+  <data name="Shortcuts.Group.SongLists" xml:space="preserve"><value>Şarkı listeleri</value><comment>Settings › Shortcuts: the fixed keys of the song lists (12-05)</comment></data>
+  <data name="Shortcuts.Fixed.Note" xml:space="preserve"><value>Bu tuşlar şarkı listelerinde çalışır ve değiştirilemez.</value><comment>Settings › Shortcuts: under the song list keys</comment></data>
+  <data name="Shortcuts.Fixed.SelectAll" xml:space="preserve"><value>Tüm şarkıları seç</value><comment>Settings › Shortcuts, song list keys</comment></data>
+  <data name="Shortcuts.Fixed.ClearSelection" xml:space="preserve"><value>Seçimi temizle</value><comment>Settings › Shortcuts, song list keys</comment></data>
+  <data name="Shortcuts.Fixed.Remove" xml:space="preserve"><value>Çalma listesinden kaldır</value><comment>Settings › Shortcuts, song list keys</comment></data>
+  <data name="Shortcuts.Fixed.Undo" xml:space="preserve"><value>Çalma listesinde geri al</value><comment>Settings › Shortcuts, song list keys: undo a remove or a move in a playlist</comment></data>
+  <data name="Shortcuts.Fixed.Redo" xml:space="preserve"><value>Çalma listesinde yinele</value><comment>Settings › Shortcuts, song list keys</comment></data>
+  <data name="Shortcuts.Fixed.CheckMode" xml:space="preserve"><value>Şarkıyı işaretle veya kaldır (onay kutusu modu)</value><comment>Settings › Shortcuts, song list keys: in checkbox mode (Select in a row menu)</comment></data>
   <data name="ArtistDetail.SearchArtistInfo" xml:space="preserve">
     <value>Sanatçı Bilgisi Ara</value>
     <comment>Header in ArtistDetailView.axaml (GitHub #141)</comment>

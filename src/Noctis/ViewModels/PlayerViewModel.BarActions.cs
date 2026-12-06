@@ -44,6 +44,9 @@ public partial class PlayerViewModel
     /// <summary>Raised for the island buttons' confirmations (moved, added, already there).</summary>
     public event EventHandler<PlayerToast>? ToastRequested;
 
+    /// <summary>A page's confirmation in the same pill (12-05: songs removed from a playlist).</summary>
+    public void ShowToast(string headline, string detail) => ToastRequested?.Invoke(this, new PlayerToast(headline, detail));
+
     /// <summary>Raised by the quick playlist pop-up's "Choose Quick Playlists" row when none
     /// are set; the shell opens Settings on the Player tab.</summary>
     public event EventHandler? QuickPlaylistSettingsRequested;

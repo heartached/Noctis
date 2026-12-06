@@ -111,7 +111,7 @@ public class PlaylistPageShotsTests : IDisposable
         return songs;
     }
 
-    private (PlaylistView View, Window Win, PlaylistViewModel Vm) Mount(Scene s)
+    internal (PlaylistView View, Window Win, PlaylistViewModel Vm) Mount(Scene s)
     {
         var lib = new FakeLibraryService();
         var songs = Songs(s.Kind);

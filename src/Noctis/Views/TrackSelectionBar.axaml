@@ -1,0 +1,177 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Noctis.Localization"
+             xmlns:vm="using:Noctis.ViewModels"
+             xmlns:controls="using:Noctis.Controls"
+             x:Class="Noctis.Views.TrackSelectionBar"
+             x:DataType="vm:TrackSelectionState"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Bottom"
+             Margin="0,0,0,84">
+    <!-- The floating bar of a song list's selection (Songs, album and playlist pages): shown in
+         checkbox mode (Discord, Mapletic 12-05) and while two or more rows are selected. The
+         page wires the buttons (TrackSelectionBar.axaml.cs events). Moved here from the
+         playlist page, which had the only one, 26 px off the bottom: under the playback island
+         (MainWindow: 16 px margin, 50 px tall, drawn above the pages). 84 clears the island,
+         in the lane of the "Playing Next" pill (80). -->
+    <UserControl.Styles>
+        <Style Selector="Border#Bar">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="RenderTransform" Value="translateY(14px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border#Bar.visible">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="RenderTransform" Value="translateY(0px)" />
+        </Style>
+        <Style Selector="Border#Bar Button">
+            <Setter Property="Foreground" Value="{DynamicResource IslandForeground}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <!-- The bar is island glass in every theme (Light keeps the island dark): island keys,
+             so its text and hover stay readable on a Light or custom theme too. -->
+        <Style Selector="Border#Bar Button:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource IslandSliderUnfilled}" />
+            <Setter Property="Foreground" Value="{DynamicResource IslandForeground}" />
+        </Style>
+        <Style Selector="Border#Bar Button:pointerover">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Border#Bar Button:pressed">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Border#Bar Button:disabled">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <Style Selector="Border#Bar Button TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border#Bar Button controls|LineIcon">
+            <Setter Property="Width" Value="13" />
+            <Setter Property="Height" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- Done: the filled pill of the screenshot, in the accent. -->
+        <Style Selector="Border#Bar Button.done">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+            <Setter Property="Padding" Value="14,5" />
+            <Setter Property="Margin" Value="4,0,0,0" />
+        </Style>
+        <Style Selector="Border#Bar Button.done:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrush}" />
+        </Style>
+        <Style Selector="Border#Bar Button.done TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+        </Style>
+        <!-- Key hints under the buttons (checkbox mode): small caps like Settings › Shortcuts. -->
+        <Style Selector="Border.hint-cap">
+            <Setter Property="Background" Value="{DynamicResource IslandSliderUnfilled}" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="5,1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.hint-cap > TextBlock">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="4,0,10,0" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border x:Name="Bar"
+            Classes.visible="{Binding IsBarShown}"
+            CornerRadius="18"
+            Padding="16,6,8,6"
+            Background="{DynamicResource IslandBackground}"
+            BorderBrush="{DynamicResource IslandBorder}"
+            BorderThickness="1"
+            TextElement.Foreground="{DynamicResource IslandForeground}"
+            BoxShadow="0 8 30 0 #99000000">
+        <StackPanel Spacing="2">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <TextBlock x:Name="CountLabel"
+                           Text="{Binding CountText}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           Margin="0,0,8,0" />
+                <Button x:Name="AddToPlaylistButton"
+                        IsEnabled="{Binding HasAny}"
+                        ToolTip.Tip="{loc:T Playlist.AddSelectedTracksPlaylistTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:LineIcon Data="{StaticResource MenuLinePlaylistAdd}" />
+                        <TextBlock Text="{loc:T Playlist.AddPlaylist}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="PlayNextButton"
+                        IsEnabled="{Binding HasAny}"
+                        ToolTip.Tip="{loc:T SelectionBar.PlayNextTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:LineIcon Data="{StaticResource MenuLinePlayNext}" />
+                        <TextBlock Text="{loc:T LibraryAlbums.PlayNext}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="FavoriteButton"
+                        IsEnabled="{Binding HasAny}"
+                        ToolTip.Tip="{loc:T SelectionBar.AddToFavoritesTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:LineIcon Data="{StaticResource MenuLineHeart}" />
+                        <TextBlock Text="{loc:T SelectionBar.AddToFavorites}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="RemoveButton"
+                        IsVisible="{Binding CanRemove}"
+                        IsEnabled="{Binding HasAny}"
+                        ToolTip.Tip="{loc:T Playlist.RemoveSelectedTracksFromTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:LineIcon Data="{StaticResource MenuLineTrash}" />
+                        <TextBlock Text="{loc:T Playlist.Remove}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="DoneButton"
+                        Classes="done"
+                        IsVisible="{Binding IsCheckMode}">
+                    <TextBlock Text="{loc:T Common.Done}" />
+                </Button>
+                <Button x:Name="ClearButton"
+                        IsVisible="{Binding !IsCheckMode}"
+                        Padding="8,5"
+                        ToolTip.Tip="{loc:T Playlist.ClearSelectionTip}"
+                        AutomationProperties.Name="{loc:T Playlist.ClearSelectionTip}">
+                    <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="12" Height="12" Opacity="0.6" />
+                </Button>
+            </StackPanel>
+            <StackPanel x:Name="KeyHints"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        Margin="0,0,0,2"
+                        IsVisible="{Binding IsCheckMode}">
+                <Border Classes="hint-cap"><TextBlock Text="↑↓" /></Border>
+                <TextBlock Classes="hint" Text="{loc:T SelectionBar.Navigate}" />
+                <Border Classes="hint-cap"><TextBlock x:Name="SpaceCap" /></Border>
+                <TextBlock Classes="hint" Text="{loc:T SelectionBar.Check}" />
+                <Border Classes="hint-cap"><TextBlock x:Name="EnterCap" /></Border>
+                <TextBlock Classes="hint" Text="{loc:T Common.Done}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

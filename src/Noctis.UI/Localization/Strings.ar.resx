@@ -5588,6 +5588,26 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>مسح التحديد</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
+  <data name="SelectionBar.AddToFavorites" xml:space="preserve">
+    <value>إضافة إلى المفضلة</value>
+    <comment>Song list selection bar button (Songs, album and playlist pages)</comment>
+  </data>
+  <data name="SelectionBar.AddToFavoritesTip" xml:space="preserve">
+    <value>إضافة الأغاني المحددة إلى المفضلة</value>
+    <comment>Tooltip of the selection bar button</comment>
+  </data>
+  <data name="SelectionBar.PlayNextTip" xml:space="preserve">
+    <value>تشغيل الأغاني المحددة تاليًا</value>
+    <comment>Tooltip of the selection bar Play Next button</comment>
+  </data>
+  <data name="SelectionBar.Navigate" xml:space="preserve">
+    <value>تنقل</value>
+    <comment>Key hint in checkbox mode: the arrow keys move between rows</comment>
+  </data>
+  <data name="SelectionBar.Check" xml:space="preserve">
+    <value>تحديد</value>
+    <comment>Key hint in checkbox mode: Space checks or unchecks the row</comment>
+  </data>
   <data name="Playlist.Text5" xml:space="preserve">
     <value>✕</value>
     <comment>Text in PlaylistView.axaml</comment>
@@ -7840,6 +7860,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="QueueToast.PlayingNext" xml:space="preserve"><value>ستُشغَّل تاليًا</value><comment>Confirmation pill above the playback island after Play Next</comment></data>
   <data name="QueueToast.SongCount" xml:space="preserve"><value>الأغاني: {0}</value><comment>Confirmation pill detail line when several songs were queued; {0} = count</comment></data>
   <data name="QueueToast.OneSong" xml:space="preserve"><value>أغنية واحدة</value><comment>Confirmation pill detail line for one untitled song</comment></data>
+  <data name="Playlist.RemovedToast" xml:space="preserve"><value>أُزيلت من قائمة التشغيل</value><comment>Confirmation pill after songs were removed from a playlist</comment></data>
+  <data name="Playlist.UndoHint" xml:space="preserve"><value>{0} للتراجع</value><comment>Confirmation pill detail after a removal; {0} = the undo keys (Ctrl+Z, or ⌘Z on macOS)</comment></data>
   <data name="Handoff.Headline" xml:space="preserve"><value>المتابعة من هاتفك</value><comment>Pill when the desktop opens: the phone has a newer queue (Pick Up on Computer); the song title is under it</comment></data>
   <data name="Handoff.Continue" xml:space="preserve"><value>متابعة</value><comment>Button on the Continue from your phone pill: loads the phone's queue, paused</comment></data>
   <data name="Handoff.Dismiss" xml:space="preserve"><value>تجاهل</value><comment>Screen-reader name of the close button on the Continue from your phone pill</comment></data>
@@ -7852,6 +7874,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Menu.CreateMix" xml:space="preserve"><value>إنشاء مزيج من هذه الأغنية</value><comment>Song right-click menu, beside Start Radio</comment></data>
   <data name="Menu.Snooze" xml:space="preserve"><value>تأجيل لمدة شهر</value><comment>v2 right-click menu row: hide the song from suggestions for a month</comment></data>
   <data name="Menu.Badge" xml:space="preserve"><value>الشارة</value><comment>v2 right-click menu submenu (colored song badges)</comment></data>
+  <data name="Menu.Select" xml:space="preserve"><value>تحديد</value><comment>v2 right-click menu of a song row: starts checkbox mode with this song checked (Discord 12-05)</comment></data>
   <data name="Menu.NewBadge" xml:space="preserve"><value>شارة جديدة…</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RemoveBadge" xml:space="preserve"><value>إزالة الشارة</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RateTip" xml:space="preserve"><value>التقييم {0} من 5</value><comment>v2 right-click menu rating star tooltip; {0} = number of stars</comment></data>
@@ -8267,6 +8290,38 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Shortcuts.Action.GoArtists" xml:space="preserve">
     <value>الانتقال إلى الفنانين</value>
     <comment>Settings › Shortcuts (GitHub #131)</comment>
+  </data>
+  <data name="Shortcuts.Group.SongLists" xml:space="preserve">
+    <value>قوائم الأغاني</value>
+    <comment>Settings › Shortcuts: the fixed keys of the song lists (12-05)</comment>
+  </data>
+  <data name="Shortcuts.Fixed.Note" xml:space="preserve">
+    <value>تعمل هذه المفاتيح في قوائم الأغاني ولا يمكن تغييرها.</value>
+    <comment>Settings › Shortcuts: under the song list keys</comment>
+  </data>
+  <data name="Shortcuts.Fixed.SelectAll" xml:space="preserve">
+    <value>تحديد كل الأغاني</value>
+    <comment>Settings › Shortcuts, song list keys</comment>
+  </data>
+  <data name="Shortcuts.Fixed.ClearSelection" xml:space="preserve">
+    <value>إلغاء التحديد</value>
+    <comment>Settings › Shortcuts, song list keys</comment>
+  </data>
+  <data name="Shortcuts.Fixed.Remove" xml:space="preserve">
+    <value>إزالة من قائمة التشغيل</value>
+    <comment>Settings › Shortcuts, song list keys</comment>
+  </data>
+  <data name="Shortcuts.Fixed.Undo" xml:space="preserve">
+    <value>تراجع في قائمة التشغيل</value>
+    <comment>Settings › Shortcuts, song list keys: undo a remove or a move in a playlist</comment>
+  </data>
+  <data name="Shortcuts.Fixed.Redo" xml:space="preserve">
+    <value>إعادة في قائمة التشغيل</value>
+    <comment>Settings › Shortcuts, song list keys</comment>
+  </data>
+  <data name="Shortcuts.Fixed.CheckMode" xml:space="preserve">
+    <value>تحديد أغنية أو إلغاء تحديدها (وضع مربعات الاختيار)</value>
+    <comment>Settings › Shortcuts, song list keys: in checkbox mode (Select in a row menu)</comment>
   </data>
   <data name="ArtistDetail.SearchArtistInfo" xml:space="preserve">
     <value>البحث عن معلومات الفنان</value>

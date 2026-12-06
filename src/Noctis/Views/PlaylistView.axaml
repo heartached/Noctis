@@ -6,6 +6,7 @@
              xmlns:controls="using:Noctis.Controls"
              xmlns:conv="using:Noctis.Converters"
              xmlns:helpers="using:Noctis.Helpers"
+             xmlns:views="using:Noctis.Views"
              x:Class="Noctis.Views.PlaylistView"
              x:DataType="vm:PlaylistViewModel"
              Focusable="True"
@@ -235,41 +236,6 @@
         </Style>
         <Style Selector="Border.row-body:pointerover Button.album-btn.repeat-dim">
             <Setter Property="Opacity" Value="1" />
-        </Style>
-
-        <!-- Floating selection action bar: fades/slides in when rows are Ctrl-selected -->
-        <Style Selector="Border#SelectionBar">
-            <Setter Property="Opacity" Value="0" />
-            <Setter Property="IsHitTestVisible" Value="False" />
-            <Setter Property="RenderTransform" Value="translateY(14px)" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Border#SelectionBar.visible">
-            <Setter Property="Opacity" Value="1" />
-            <Setter Property="IsHitTestVisible" Value="True" />
-            <Setter Property="RenderTransform" Value="translateY(0px)" />
-        </Style>
-        <Style Selector="Border#SelectionBar Button">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Padding" Value="10,5" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Border#SelectionBar Button:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#22FFFFFF" />
-        </Style>
-        <Style Selector="Border#SelectionBar Button:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Border#SelectionBar Button:pressed">
-            <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
 
         <!-- Suggested-song add button: subtle outline that lights up on hover -->
@@ -732,7 +698,7 @@
                 <!-- Column headers. Insets (1px left, 9px right) mirror the track-list
                      row content box (1px ListBoxItem border + 8px right padding) so each
                      header sits exactly over its column's data. -->
-                <Grid Grid.Row="0"
+                <Grid Grid.Row="0" x:Name="ColumnHeaderRow"
                       ColumnDefinitions="34,48,2*,1.4*,Auto,Auto,64,40"
                       Margin="1,0,9,6"
                       IsVisible="{Binding ShowColumnHeaders}">
@@ -1188,44 +1154,10 @@
                                    TextAlignment="Center" />
                     </StackPanel>
 
-                    <!-- Floating multi-select action bar -->
-                    <Border x:Name="SelectionBar"
-                            Classes.visible="{Binding HasSelection}"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Bottom"
-                            Margin="0,0,0,26"
-                            CornerRadius="999"
-                            Padding="16,6,8,6"
-                            Background="{DynamicResource IslandBackground}"
-                            BorderBrush="{DynamicResource IslandBorder}"
-                            BorderThickness="1"
-                            BoxShadow="0 8 30 0 #99000000">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="{Binding SelectedCountText}"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0" />
-                            <Button Click="OnSelectionAddToPlaylistClick"
-                                    ToolTip.Tip="{loc:T Playlist.AddSelectedTracksPlaylistTip}">
-                                <TextBlock Text="{loc:T Playlist.AddPlaylist}" FontSize="12" FontWeight="SemiBold" />
-                            </Button>
-                            <Button Click="OnSelectionFavoriteClick"
-                                    ToolTip.Tip="{loc:T Playlist.ToggleFavoriteSelectedTracksTip}">
-                                <TextBlock Text="{loc:T Playlist.Favorite}" FontSize="12" FontWeight="SemiBold" />
-                            </Button>
-                            <Button Click="OnSelectionRemoveClick"
-                                    IsVisible="{Binding IsManualPlaylist}"
-                                    ToolTip.Tip="{loc:T Playlist.RemoveSelectedTracksFromTip}">
-                                <TextBlock Text="{loc:T Playlist.Remove}" FontSize="12" FontWeight="SemiBold" />
-                            </Button>
-                            <Button Click="OnSelectionClearClick"
-                                    Padding="8,5"
-                                    ToolTip.Tip="{loc:T Playlist.ClearSelectionTip}">
-                                <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="12" Height="12" Opacity="0.6" />
-                            </Button>
-                        </StackPanel>
-                    </Border>
+                    <!-- Floating selection bar (shared with the Songs and album pages): checkbox
+                         mode, or two or more rows selected. -->
+                    <views:TrackSelectionBar x:Name="SelectionBar"
+                                             DataContext="{Binding Selection}" />
                 </Grid>
                 </Grid>
 

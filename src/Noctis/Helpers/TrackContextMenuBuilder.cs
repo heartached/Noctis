@@ -88,6 +88,9 @@ public sealed class TrackContextMenuBuilder
     public MenuItem ShowFolder { get; private set; } = null!;
     public MenuItem OpenWith { get; private set; } = null!;
     public MenuItem Remove { get; private set; } = null!;
+    /// <summary>"Select": starts the list's checkbox mode with this row checked (Discord, Mapletic
+    /// 12-05). Hidden until the view gives it a command (TrackCheckMode); v2 menus only.</summary>
+    public MenuItem Select { get; private set; } = null!;
 
     /// <summary>Commands plugins registered ("menu.commands"); set once by MainWindowViewModel.
     /// Read on every Bind so enabling/disabling a plugin shows up on the next menu open.</summary>
@@ -150,6 +153,7 @@ public sealed class TrackContextMenuBuilder
 
         Menu = new ContextMenu();
         var items = Menu.Items;
+        Select = new MenuItem { IsVisible = false }; // off-menu: the classic layout has no Select
 
         Play = new MenuItem { MaxWidth = 400 };
         Play.Icon = CreatePngIcon("avares://Noctis.UI/Assets/Icons/Play%20ICON.png");
@@ -366,6 +370,8 @@ public sealed class TrackContextMenuBuilder
         items.Add(MenuV2.TileRow(QuickPlay, QuickShuffle, QuickPlayNext, QuickAddToQueue));
 
         items.Add(new Separator());
+        Select = MenuV2.Row(host, Loc.T("Menu.Select"), "MenuLineCheck", visible: false);
+        items.Add(Select);
         AddToPlaylist = MenuV2.Row(host, Loc.T("LibraryAlbums.AddPlaylist"), "MenuLinePlaylistAdd");
         items.Add(AddToPlaylist);
         Favorite = MenuV2.Row(host, Loc.T("LibraryAlbums.Favorites"), "MenuLineHeart");

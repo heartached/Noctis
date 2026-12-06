@@ -25,8 +25,12 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     /// <summary>The song a Shift+click spans from: the last row clicked (GitHub #226).</summary>
     private Track? _rangeAnchor;
 
-    /// <summary>The Ctrl-selection, for window shortcuts (GitHub #131 ReplayGain).</summary>
+    /// <summary>The selection, for window shortcuts (GitHub #131 ReplayGain).</summary>
     public IReadOnlyList<Track> GetSelectedTracks() => _selectedTracks.ToList();
+
+    /// <summary>Checkbox mode (Discord, Mapletic 12-05): "Select" in a row's menu.</summary>
+    private readonly TrackCheckMode _checkMode;
+    private readonly CommunityToolkit.Mvvm.Input.RelayCommand<Track> _startCheckModeCommand;
     private TrackContextMenuBuilder? _menuBuilder;
     /// <summary>Culture the menu's strings were read in (they are read once, at Build).</summary>
     private string? _menuCulture;
@@ -39,16 +43,36 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     private Track? _dragTrack;
     private int _dragSourceIndex = -1;
     private double _dragRowOffsetY;
-    /// <summary>A plain press landed on a row of the multi-selection: the clear a plain
-    /// click does waits for the release, so a drag from that press carries the selection.</summary>
-    private bool _clearSelectionOnRelease;
+    /// <summary>A plain press landed on a row of the multi-selection: selecting that row alone
+    /// (what a plain click does) waits for the release, so a drag from that press carries the
+    /// selection.</summary>
+    private Track? _selectOnRelease;
 
     public PlaylistView()
     {
         InitializeComponent();
 
+        _checkMode = new TrackCheckMode(() => new[] { TrackList }, _selectedTracks,
+            () => MultiSelectHelper.ItemsOf<Track>(TrackList),
+            () => TrackList.GetVisualDescendants().OfType<ListBoxItem>(), BringIntoView, SyncSelectionToViewModel);
+        _startCheckModeCommand = new CommunityToolkit.Mvvm.Input.RelayCommand<Track>(t =>
+        {
+            if (t == null) return;
+            _checkMode.Start(t);
+            // The keys of the mode go to the window: take the keyboard back from the menu.
+            MenuFocus.FocusAfterClose(_menuBuilder?.Menu, this); // the rows are not focusable
+        });
+        SelectionBar.AddToPlaylistRequested += OnSelectionAddToPlaylistClick;
+        SelectionBar.PlayNextRequested += OnSelectionPlayNextClick;
+        SelectionBar.FavoriteRequested += OnSelectionFavoriteClick;
+        SelectionBar.RemoveRequested += OnSelectionRemoveClick;
+        SelectionBar.DoneRequested += (_, _) => EndSelection();
+
         TrackList.DoubleTapped += OnTrackDoubleTapped;
         TrackList.AddHandler(PointerPressedEvent, OnTrackPointerPressed, RoutingStrategies.Tunnel);
+        // A click beside the rows (below the last one, the page margins) clears the selection,
+        // as on the Songs page (GitHub #209).
+        AddHandler(PointerPressedEvent, OnViewPointerPressed, RoutingStrategies.Tunnel);
         // Forward Ctrl+A from the window so it works without first clicking a row.
         _ = new WindowKeyForwarder(this, OnViewKeyDown);
 
@@ -98,12 +122,14 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         // Avalonia reuses this view when one playlist opens straight into another (no
         // detach fires), so drop the previous playlist's Ctrl-selection here too or its
         // songs are what the next menu action in the new playlist acts on.
+        _checkMode.End();
         MultiSelectHelper.ClearTrackSelectionsByData(_selectedTracks, TrackList);
 
         if (_observedVm != null)
         {
             _observedVm.CtrlSelectedTracks = new List<Track>();
-            _observedVm.SelectedCount = 0;
+            _observedVm.Selection.Count = 0;
+            _observedVm.Selection.IsCheckMode = false;
             _observedVm.PropertyChanged -= OnVmPropertyChanged;
             _observedVm.Tracks.CollectionChanged -= OnTracksCollectionChanged;
         }
@@ -299,34 +325,49 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         }
     }
 
-    // ── Floating selection bar ──
+    // ── Selection and the floating selection bar ──
+
+    /// <summary>The selection in list order (a bulk action keeps the playlist's order).</summary>
+    private List<Track> SelectionInOrder() => MultiSelectHelper.InListOrder(TrackList.ItemsSource, _selectedTracks);
 
     private void SyncSelectionToViewModel()
     {
         if (DataContext is not PlaylistViewModel vm) return;
-        vm.CtrlSelectedTracks = _selectedTracks.ToList();
-        vm.SelectedCount = _selectedTracks.Count;
+        vm.CtrlSelectedTracks = SelectionInOrder();
+        vm.Selection.Count = _selectedTracks.Count;
+        vm.Selection.IsCheckMode = _checkMode.IsOn;
+        ColumnHeaderRow.Margin = _checkMode.HeaderMargin(new Thickness(1, 0, 9, 6));
     }
 
     private void ClearSelectionState()
     {
         MultiSelectHelper.ClearTrackSelectionsByData(_selectedTracks, TrackList);
-        if (DataContext is PlaylistViewModel vm)
-        {
-            vm.CtrlSelectedTracks = new List<Track>();
-            vm.SelectedCount = 0;
-        }
+        SyncSelectionToViewModel();
     }
 
-    private async void OnSelectionAddToPlaylistClick(object? sender, RoutedEventArgs e)
+    /// <summary>Done, Esc, the bar's clear button, or an action of the bar: leave checkbox mode
+    /// and clear the selection.</summary>
+    private void EndSelection()
+    {
+        if (_checkMode.IsOn) _checkMode.End();
+        else ClearSelectionState();
+    }
+
+    private void BringIntoView(Track track)
+    {
+        var index = MultiSelectHelper.ItemsOf<Track>(TrackList).IndexOf(track);
+        if (index >= 0) TrackList.ScrollIntoView(index);
+    }
+
+    private async void OnSelectionAddToPlaylistClick(object? sender, EventArgs e)
     {
         // async void: an escaped exception would crash the app.
         try
         {
             if (DataContext is not PlaylistViewModel vm || _selectedTracks.Count == 0) return;
-            vm.CtrlSelectedTracks = _selectedTracks.ToList();
-            await vm.OpenAddSelectedToPlaylistAsync();
-            ClearSelectionState();
+            var tracks = SelectionInOrder();
+            EndSelection();
+            await vm.AddSelectionToPlaylistAsync(tracks);
         }
         catch (Exception ex)
         {
@@ -334,16 +375,23 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         }
     }
 
-    private async void OnSelectionFavoriteClick(object? sender, RoutedEventArgs e)
+    private void OnSelectionPlayNextClick(object? sender, EventArgs e)
+    {
+        if (DataContext is not PlaylistViewModel vm || _selectedTracks.Count == 0) return;
+        var tracks = SelectionInOrder();
+        EndSelection();
+        vm.PlaySelectionNext(tracks);
+    }
+
+    private async void OnSelectionFavoriteClick(object? sender, EventArgs e)
     {
         // async void: an escaped exception would crash the app.
         try
         {
             if (DataContext is not PlaylistViewModel vm || _selectedTracks.Count == 0) return;
-            var tracks = _selectedTracks.ToList();
-            vm.CtrlSelectedTracks = tracks;
-            await vm.ToggleFavoriteCommand.ExecuteAsync(tracks[0]);
-            ClearSelectionState();
+            var tracks = SelectionInOrder();
+            EndSelection();
+            await vm.AddSelectionToFavoritesAsync(tracks);
         }
         catch (Exception ex)
         {
@@ -351,16 +399,15 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         }
     }
 
-    private async void OnSelectionRemoveClick(object? sender, RoutedEventArgs e)
+    private async void OnSelectionRemoveClick(object? sender, EventArgs e)
     {
         // async void: an escaped exception would crash the app.
         try
         {
             if (DataContext is not PlaylistViewModel vm || _selectedTracks.Count == 0) return;
-            var tracks = _selectedTracks.ToList();
-            vm.CtrlSelectedTracks = tracks;
-            await vm.RemoveTrackCommand.ExecuteAsync(tracks[0]);
-            ClearSelectionState();
+            var tracks = SelectionInOrder();
+            EndSelection();
+            await vm.RemoveSelectionAsync(tracks);
         }
         catch (Exception ex)
         {
@@ -377,9 +424,11 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         menu.Open(HeroCover);
     }
 
-    private void OnSelectionClearClick(object? sender, RoutedEventArgs e)
+    private void OnViewPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        ClearSelectionState();
+        // Checkbox mode ends with Done / Esc only: a stray click must not drop the checks.
+        if (_selectedTracks.Count > 0 && !_checkMode.IsOn && MultiSelectHelper.IsPlainBackgroundPress(e))
+            ClearSelectionState();
     }
 
     private void OnTrackPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -389,34 +438,37 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             source = source.Parent as Control;
         if (source is not ListBoxItem item) return;
         if (item.DataContext is not Track track) return;
+        _selectOnRelease = null;
 
         // GitHub #226: Shift+click spans from the last clicked row, in list order.
         if (MultiSelectHelper.IsRangePress(e))
         {
-            _clearSelectionOnRelease = false;
             _rangeAnchor = MultiSelectHelper.HandleTrackRangeClickByData(MultiSelectHelper.ItemsOf<Track>(TrackList),
                 _rangeAnchor, track, e, _selectedTracks, MultiSelectHelper.RealizedRows(TrackList));
+            _checkMode.Clicked(track);
             SyncSelectionToViewModel();
             Focus();
             return;
         }
-        if (e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
-            _rangeAnchor = track;
+        var left = e.GetCurrentPoint(null).Properties.IsLeftButtonPressed;
+        var primary = e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier);
+        // A plain press on the row's heart, "...", links or stars is theirs: the selection stays.
+        if (left && !primary && MultiSelectHelper.IsRowControlPress(e.Source)) return;
+        if (left) _rangeAnchor = track;
 
-        // GitHub #125: this tunnel runs before the row's drag handler, and clearing here
-        // emptied the selection before a drag could begin, so dragging a selected row
-        // only ever moved that one row. OnTrackRowPointerReleased clears it on a click.
-        _clearSelectionOnRelease = false;
-        if (_selectedTracks.Count > 1 && _selectedTracks.Contains(track)
-            && !e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier)
-            && e.GetCurrentPoint(null).Properties.IsLeftButtonPressed
+        // GitHub #125: this tunnel runs before the row's drag handler, and changing the
+        // selection here emptied it before a drag could begin, so dragging a selected row
+        // only ever moved that one row. OnTrackRowPointerReleased selects the row on a click.
+        if (!_checkMode.IsOn && left && !primary
+            && _selectedTracks.Count > 1 && _selectedTracks.Contains(track)
             && DataContext is PlaylistViewModel { CanReorder: true })
         {
-            _clearSelectionOnRelease = true;
+            _selectOnRelease = track;
             return;
         }
 
-        MultiSelectHelper.HandleTrackRowClickByData(item, track, e, _selectedTracks);
+        MultiSelectHelper.HandleTrackRowClickByData(item, track, e, _selectedTracks, toggle: _checkMode.IsOn);
+        if (left) _checkMode.Clicked(track);
         SyncSelectionToViewModel();
 
         if (_selectedTracks.Count > 0)
@@ -425,6 +477,9 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
 
     private void OnViewKeyDown(object? sender, KeyEventArgs e)
     {
+        // Checkbox mode owns Up / Down / Space / Enter / Esc (Space would play / pause).
+        if (_checkMode.HandleKey(e)) return;
+
         if (e.Key == Key.Escape && _selectedTracks.Count > 0)
         {
             ClearSelectionState();
@@ -432,10 +487,73 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             return;
         }
 
-        if (DataContext is PlaylistViewModel vm && vm.IsDescriptionOpen)
+        if (DataContext is not PlaylistViewModel vm || vm.IsDescriptionOpen)
             return;
+        if (HandleEditKey(e, vm))
+        {
+            e.Handled = true;
+            return;
+        }
         if (MultiSelectHelper.HandleTrackSelectAllByData(e, TrackList, _selectedTracks))
+        {
+            _checkMode.Repaint();
             SyncSelectionToViewModel();
+        }
+    }
+
+    // ── Delete, Undo, Redo (Discord, Luwi 12-04) ──
+
+    internal enum EditKey { None, Remove, Undo, Redo }
+
+    /// <summary>
+    /// The playlist page's edit keys: Delete (also Backspace on macOS, the Mac "delete" key)
+    /// removes the selected songs from the playlist; Ctrl+Z undoes a remove or move; Ctrl+Y and
+    /// Ctrl+Shift+Z redo it (⌘ on macOS). These are fixed keys like Ctrl+A / Esc: Settings ›
+    /// Shortcuts keeps them off its defaults (ShortcutDefaultsTests).
+    /// </summary>
+    internal static EditKey ClassifyEditKey(Key key, KeyModifiers modifiers, bool isMac)
+    {
+        var primary = isMac ? KeyModifiers.Meta : KeyModifiers.Control;
+        if (modifiers == KeyModifiers.None && (key == Key.Delete || (isMac && key == Key.Back)))
+            return EditKey.Remove;
+        if (key == Key.Z && modifiers == primary) return EditKey.Undo;
+        if ((key == Key.Z && modifiers == (primary | KeyModifiers.Shift)) || (key == Key.Y && modifiers == primary))
+            return EditKey.Redo;
+        return EditKey.None;
+    }
+
+    /// <summary>Runs an edit key. False leaves the key alone: nothing to act on (no selection,
+    /// a smart playlist, nothing to undo), or the user bound that chord to a shortcut in
+    /// Settings, which wins.</summary>
+    private bool HandleEditKey(KeyEventArgs e, PlaylistViewModel vm)
+    {
+        var key = ClassifyEditKey(e.Key, e.KeyModifiers, PlatformHelper.IsMacOS);
+        if (key == EditKey.None) return false;
+        if (TopLevel.GetTopLevel(this)?.DataContext is MainWindowViewModel { Settings.ShortcutService: { } shortcuts }
+            && shortcuts.TryMatch(e) != null)
+            return false;
+
+        switch (key)
+        {
+            case EditKey.Remove:
+                // Only a normal playlist, only its songs: never the files, never the library.
+                if (!vm.IsManualPlaylist || _selectedTracks.Count == 0) return false;
+                var tracks = SelectionInOrder();
+                EndSelection();
+                _ = vm.RemoveTracksAsync(tracks);
+                return true;
+            case EditKey.Undo:
+                if (!vm.CanUndo) return false;
+                EndSelection();
+                _ = vm.UndoAsync();
+                return true;
+            case EditKey.Redo:
+                if (!vm.CanRedo) return false;
+                EndSelection();
+                _ = vm.RedoAsync();
+                return true;
+        }
+        return false;
     }
 
     private ContextMenu GetOrCreateContextMenu()
@@ -492,6 +610,10 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             moveToAlbumCommand: vm.MoveToAlbumCommand); // GitHub #239
         // Same gate as the selection bar's Remove: smart playlists are rule-driven.
         _menuBuilder.Remove.IsVisible = vm.IsManualPlaylist;
+        // Discord (Mapletic 12-05): Select starts checkbox mode with this row checked.
+        _menuBuilder.Select.Command = _startCheckModeCommand;
+        _menuBuilder.Select.CommandParameter = track;
+        _menuBuilder.Select.IsVisible = !_checkMode.IsOn;
         // Bind settled the separators with Remove still shown; the views open the menu with
         // Open(), which never raises Opening, so settle them again here.
         MenuV2.RefreshLayout(_menuBuilder.Menu.Items);
@@ -516,7 +638,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         if (sender is not Button btn) return;
         if (btn.Tag is not Track track) return;
         if (DataContext is PlaylistViewModel vm)
-            vm.CtrlSelectedTracks = _selectedTracks.ToList();
+            vm.CtrlSelectedTracks = SelectionInOrder();
 
         BindContextMenuToTrack(track);
         var menu = GetOrCreateContextMenu();
@@ -540,6 +662,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         {
             WireTrackItem(item);
             MultiSelectHelper.SyncContainerVisual(item, _selectedTracks);
+            _checkMode.SyncCursor(item);
 
             // Stamp BEFORE the row is first measured. The album-run header changes the
             // row's height, so deciding it a dispatcher cycle later (this used to post
@@ -629,7 +752,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         if (sender is not ListBoxItem item) return;
         if (item.DataContext is not Track track) return;
         if (DataContext is PlaylistViewModel vm)
-            vm.CtrlSelectedTracks = _selectedTracks.ToList();
+            vm.CtrlSelectedTracks = SelectionInOrder();
 
         BindContextMenuToTrack(track);
         var menu = GetOrCreateContextMenu();
@@ -648,6 +771,8 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         // Ignore double-taps on the 3-dot options button — it should only open the menu
         if (e.Source is Control source && source.FindAncestorOfType<Button>() != null)
             return;
+        // In checkbox mode a click checks a row: a quick second one must not play it.
+        if (_checkMode.IsOn) return;
         if (DataContext is not PlaylistViewModel vm) return;
         if (TrackList.SelectedItem is Track track)
         {
@@ -692,6 +817,8 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         if (!e.GetCurrentPoint(item).Properties.IsLeftButtonPressed) return;
         if (DataContext is not PlaylistViewModel vm) return;
         if (vm.IsSmartPlaylist) return;
+        // Checkbox mode: a press checks the row; nothing is dragged.
+        if (_checkMode.IsOn) return;
         // No reordering while a search filter is active: indexes refer to the
         // filtered view, and persisting from it would drop the hidden tracks.
         if (!string.IsNullOrWhiteSpace(vm.SearchText)) return;
@@ -738,8 +865,8 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         // plain click it runs BEFORE the row's buttons see the release: dropping the
         // capture there reset the pressed Button and its Click never fired, killing the
         // artist/album links, heart, art play and "..." menu (Discord Luwi 2026-10-03).
-        var clearSelection = _clearSelectionOnRelease;
-        _clearSelectionOnRelease = false;
+        var selectOnly = _selectOnRelease;
+        _selectOnRelease = null;
         if (_dragActive)
         {
             BeginPlaylistSettle();
@@ -748,8 +875,11 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         else
         {
             ResetPlaylistDragState();
-            if (clearSelection)
-                ClearSelectionState();
+            if (selectOnly != null)
+            {
+                MultiSelectHelper.SelectOnly(selectOnly, _selectedTracks, TrackList.GetVisualDescendants().OfType<ListBoxItem>());
+                SyncSelectionToViewModel();
+            }
         }
     }
 
@@ -869,13 +999,15 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         }
 
         // Reset multi-selection so it doesn't leak back when the view is revisited.
+        _checkMode.End();
         _selectedTracks.Clear();
         foreach (var child in TrackList.GetVisualDescendants())
             if (child is ListBoxItem li) MultiSelectHelper.SetSelectedVisual(li, false, animate: false);
         if (DataContext is PlaylistViewModel selVm)
         {
             selVm.CtrlSelectedTracks = new List<Track>();
-            selVm.SelectedCount = 0;
+            selVm.Selection.Count = 0;
+            selVm.Selection.IsCheckMode = false;
         }
 
         Localization.Loc.Instance.CultureChanged -= OnCultureChanged;

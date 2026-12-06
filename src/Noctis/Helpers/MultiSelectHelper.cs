@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
@@ -355,20 +356,25 @@ public static class MultiSelectHelper
     // Track) and re-apply/strip the visual class as containers prepare/clear,
     // so scrolling and tab-switching no longer corrupt the selection.
 
-    /// <summary>Toggle Ctrl-selection on a track row by its data object.</summary>
-    public static bool HandleTrackRowClickByData<T>(ListBoxItem item, T data, PointerPressedEventArgs e, HashSet<T> selectedData) where T : class
+    /// <summary>
+    /// A left press on a track row. A plain press selects that row alone (Discord, Luwi 12-04:
+    /// "In Qobuz and Spotify you can select Songs by the first click"); it used to clear the
+    /// selection, so a song could only be selected with Ctrl. Ctrl (⌘) toggles the row, and so
+    /// does a plain press in checkbox mode (<paramref name="toggle"/>). Returns true when the
+    /// press was consumed (a toggle): the ListBox's own selection and the row's drag stay out
+    /// of it. A plain press is left to run on, so the ListBox still tracks the row a double
+    /// click plays and a drag can start from it. <paramref name="realizedRows"/> are the rows
+    /// to repaint when the selection is replaced (all the page's lists; default: this row's).
+    /// </summary>
+    public static bool HandleTrackRowClickByData<T>(ListBoxItem item, T data, PointerPressedEventArgs e, HashSet<T> selectedData,
+        bool toggle = false, IEnumerable<ListBoxItem>? realizedRows = null) where T : class
     {
         if (!e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
             return false;
 
-        if (!e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier))
+        if (!toggle && !e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier))
         {
-            // Strip the realized rows too: clearing only the set left every row painted
-            // ctrl-selected after a plain click, with the selection bar already gone.
-            if (ItemsControl.ItemsControlFromItemContainer(item) is ListBox listBox)
-                ClearTrackSelectionsByData(selectedData, listBox);
-            else
-                ClearTrackSelectionsByData(selectedData);
+            SelectOnly(data, selectedData, realizedRows ?? RowsOf(item));
             return false;
         }
 
@@ -384,6 +390,55 @@ public static class MultiSelectHelper
             SetSelectedVisual(item, true);
         }
         return true;
+    }
+
+    /// <summary>The selection becomes <paramref name="data"/> alone; <paramref name="realizedRows"/>
+    /// are repainted to match.</summary>
+    public static void SelectOnly<T>(T data, HashSet<T> selectedData, IEnumerable<ListBoxItem> realizedRows) where T : class
+    {
+        selectedData.Clear();
+        selectedData.Add(data);
+        foreach (var row in realizedRows)
+            SetSelectedVisual(row, ReferenceEquals(row.DataContext, data));
+    }
+
+    /// <summary>The realized rows of the list that holds <paramref name="item"/>.</summary>
+    private static IEnumerable<ListBoxItem> RowsOf(ListBoxItem item) =>
+        ItemsControl.ItemsControlFromItemContainer(item) is ListBox listBox
+            ? listBox.GetVisualDescendants().OfType<ListBoxItem>()
+            : new[] { item };
+
+    /// <summary>
+    /// The press landed on one of the row's own controls: a button (heart, "...", the artist /
+    /// album / genre links, the artwork's play button) or the rating stars. A plain press there
+    /// is that control's, so it leaves the selection as it is: the "..." menu then acts on the
+    /// selection the row is part of, and a heart or a link no longer drops it.
+    /// </summary>
+    public static bool IsRowControlPress(object? source)
+    {
+        for (var v = source as Visual; v != null; v = v.GetVisualParent())
+        {
+            if (v is ListBoxItem) return false;
+            if (v is Button or Avalonia.Controls.Primitives.ToggleButton or Noctis.Controls.RatingStars) return true;
+        }
+        return false;
+    }
+
+    /// <summary><paramref name="selected"/> in the order of <paramref name="ordered"/> (the list
+    /// as shown), so a bulk action (Play Next, Add to Playlist) keeps the list's order rather
+    /// than the order the rows were clicked in. Selected items the list no longer shows follow.</summary>
+    public static List<T> InListOrder<T>(IEnumerable? ordered, HashSet<T> selected) where T : class
+    {
+        var result = new List<T>(selected.Count);
+        if (selected.Count == 0) return result;
+        var seen = new HashSet<T>(ReferenceEqualityComparer.Instance);
+        if (ordered != null)
+            foreach (var o in ordered)
+                if (o is T t && selected.Contains(t) && seen.Add(t))
+                    result.Add(t);
+        foreach (var t in selected)
+            if (seen.Add(t)) result.Add(t);
+        return result;
     }
 
     /// <summary>Ctrl+A toggle for data-tracked track selection.</summary>
