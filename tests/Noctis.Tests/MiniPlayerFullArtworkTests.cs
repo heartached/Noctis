@@ -433,6 +433,41 @@ public class MiniPlayerFullArtworkTests
         finally { win.Close(); }
     }
 
+    // The "…" menu is a popup of its own (a separate window on Windows): with the pointer gone from
+    // the card to the menu, the controls must stay up while it is open. The real popup, opened by
+    // the "…" button's own Click; no clip is lifted, the pointer is simply off the card.
+    [AvaloniaFact]
+    public async Task Controls_StayUpWhileTheMenuPopupIsOpen()
+    {
+        var (win, vm) = await Open(340, 432);
+        try
+        {
+            await TurnOn(win, vm);
+            var controls = win.FindControl<Grid>("LargeControls")!;
+            var root = win.FindControl<Panel>("LargeIconFormRoot")!;
+            var popup = win.FindControl<Avalonia.Controls.Primitives.Popup>("MorePopup")!;
+            win.MouseMove(new Point(-50, -50));
+            await PumpFor(400);
+            Assert.Equal(0, controls.Opacity);
+
+            var more = win.FindControl<Button>("LargeMoreButton")!;
+            more.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent, more));
+            await PumpFor(400);
+            Assert.True(popup.IsOpen);
+            Assert.Contains("chrome-hold", root.Classes);
+            Assert.Equal(1, controls.Opacity);
+
+            win.GetType().GetMethod("CloseMorePopup",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(win, new object[] { "test" });
+            await PumpFor(600);
+            Assert.False(popup.IsOpen);
+            Assert.DoesNotContain("chrome-hold", root.Classes);
+            Assert.Equal(0, controls.Opacity);
+        }
+        finally { win.Close(); }
+    }
+
     // Lyrics from Full Artwork, then Hide Lyrics: back to the full cover at its size, and
     // turning Full Artwork off from there still hands back the card it started from.
     [AvaloniaFact]
