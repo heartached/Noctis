@@ -84,7 +84,7 @@ public class AnimatedCoverService : IAnimatedCoverService
             {
                 scope = AnimatedCoverScope.Album;
             }
-            else if (await Task.Run(() => SameBytes(albumLoop, sourcePath)).ConfigureAwait(false))
+            else if (await Task.Run(() => AnimatedCoverLocator.SameBytes(albumLoop, sourcePath)).ConfigureAwait(false))
             {
                 // The album's loop already: the song shows it, no copy of its own.
                 await DeleteWithRetryAsync(SongLoopsOf(track)).ConfigureAwait(false);
@@ -226,13 +226,6 @@ public class AnimatedCoverService : IAnimatedCoverService
     {
         try { return File.Exists(path) ? new Fingerprint(path) : null; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
-    }
-
-    /// <summary>Same size, then the same SHA-256. Unreadable counts as different.</summary>
-    private static bool SameBytes(string a, string b)
-    {
-        try { return Print(a) is { } x && Print(b) is { } y && x.SameBytes(y); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 
     /// <summary>Deletes <paramref name="copy"/> when it is still the file that was compared.

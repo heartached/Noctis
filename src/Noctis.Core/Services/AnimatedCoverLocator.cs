@@ -58,6 +58,29 @@ public static class AnimatedCoverLocator
         return null;
     }
 
+    /// <summary>True when both files exist with the same size and the same SHA-256 (GitHub #287:
+    /// only such copies of a loop are ever merged). Unreadable counts as different.</summary>
+    public static bool SameBytes(string a, string b)
+    {
+        try
+        {
+            var x = new FileInfo(a);
+            var y = new FileInfo(b);
+            if (!x.Exists || !y.Exists || x.Length != y.Length) return false;
+            return Hash(a).AsSpan().SequenceEqual(Hash(b));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+
+        static byte[] Hash(string path)
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, FileOptions.SequentialScan);
+            return System.Security.Cryptography.SHA256.HashData(fs);
+        }
+    }
+
     /// <summary>The loop's media type from its extension (<c>video/mp4</c> or <c>video/webm</c>).</summary>
     public static string ContentTypeFor(string path) =>
         string.Equals(Path.GetExtension(path), ".webm", StringComparison.OrdinalIgnoreCase) ? "video/webm" : "video/mp4";
