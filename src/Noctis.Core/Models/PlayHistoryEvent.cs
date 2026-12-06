@@ -46,4 +46,17 @@ public class PlayHistoryEvent
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? ServerAlbumIdentity { get; set; }
+
+    /// <summary>
+    /// The playlist the play was started from (the desktop's "Playing from" a playlist, smart ones
+    /// too), for Statistics › Top Playlists (Discord 12-05). Null on every other play, on plays
+    /// logged before it existed and on plays a phone reports.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? PlaylistId { get; set; }
+
+    /// <summary>The playlist's name at the time, so the line stays readable after it is renamed
+    /// or deleted (as <see cref="Title"/> and <see cref="Artist"/> are).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PlaylistName { get; set; }
 }

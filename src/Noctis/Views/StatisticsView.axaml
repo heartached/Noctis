@@ -382,6 +382,14 @@
                     </Border>
                 </UniformGrid>
 
+                <!-- Top Playlists and when each is played (Discord 12-05): StatsPlaylistsPanel.
+                     The play log's own figures, so not with Last.fm as the source. -->
+                <Panel IsVisible="{Binding !IsLastFmSource}">
+                    <Border x:Name="PlaylistsCard" Classes="stats-card" Padding="14,18" IsVisible="{Binding HasPlayHistory}">
+                        <views:StatsPlaylistsPanel x:Name="PlaylistsPanel" />
+                    </Border>
+                </Panel>
+
                 <!-- Library: what's on disk (not period-bound). The Settings tab's block on the
                      left; the formats and the finer facts on the right. -->
                 <Border Classes="stats-card">

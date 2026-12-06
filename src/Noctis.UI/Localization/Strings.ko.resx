@@ -6119,6 +6119,11 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Stats.DeltaSame" xml:space="preserve"><value>변동 없음</value><comment>Plays change chip when the two periods are equal</comment></data>
   <data name="Stats.DeltaTip" xml:space="preserve"><value>{0}회 재생, 비교 기간 {1}회</value><comment>Tooltip of the plays change chip; {0}/{1} = numbers</comment></data>
   <data name="Stats.TopSongs" xml:space="preserve"><value>인기 노래</value><comment>Statistics section title</comment></data>
+  <data name="Stats.TopPlaylists" xml:space="preserve"><value>인기 플레이리스트</value></data>
+  <data name="Stats.NoPlaylistPlays" xml:space="preserve"><value>이 기간에 플레이리스트에서 시작한 재생이 없습니다</value></data>
+  <data name="Stats.PlaylistsSince" xml:space="preserve"><value>플레이리스트에서 시작한 재생은 {0}부터 집계됩니다. 그 이전 재생에는 플레이리스트가 기록되지 않았습니다.</value></data>
+  <data name="Stats.PlaylistsFromNowOn" xml:space="preserve"><value>이제부터 플레이리스트에서 시작한 재생이 집계됩니다. 그 이전 재생에는 플레이리스트가 기록되지 않았습니다.</value></data>
+  <data name="Stats.PlaylistHours" xml:space="preserve"><value>{0}을(를) 듣는 시간대</value></data>
   <data name="Stats.NoPlaysInPeriod" xml:space="preserve"><value>이 기간에 재생 기록이 없습니다</value><comment>Empty state of a Statistics list</comment></data>
   <data name="Stats.PeakHour" xml:space="preserve"><value>{0}경에 가장 활발 · 재생의 {1}</value><comment>Listening by Hour callout; {0} = hour like 22:00, {1} = percentage</comment></data>
   <data name="Stats.HourTip" xml:space="preserve"><value>{0}–{1} · {2}</value><comment>Listening by Hour bar tooltip; {0}/{1} = 22:00/22:59, {2} = e.g. 120 plays</comment></data>

@@ -2321,6 +2321,11 @@ Years: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Stats.DeltaSame" xml:space="preserve"><value>Same</value><comment>Plays change chip when the two periods are equal</comment></data>
   <data name="Stats.DeltaTip" xml:space="preserve"><value>{0} plays vs {1} in the comparison period</value><comment>Tooltip of the plays change chip; {0}/{1} = numbers</comment></data>
   <data name="Stats.TopSongs" xml:space="preserve"><value>Top Songs</value><comment>Statistics section title</comment></data>
+  <data name="Stats.TopPlaylists" xml:space="preserve"><value>Top Playlists</value><comment>Statistics section title: playlists played most in the period</comment></data>
+  <data name="Stats.NoPlaylistPlays" xml:space="preserve"><value>No plays started from a playlist in this period</value><comment>Top Playlists when no play in the period was started from a playlist</comment></data>
+  <data name="Stats.PlaylistsSince" xml:space="preserve"><value>Plays started from a playlist are counted since {0}. Earlier plays did not record their playlist.</value><comment>Under Top Playlists: plays know their playlist only from this date on; {0} = date</comment></data>
+  <data name="Stats.PlaylistsFromNowOn" xml:space="preserve"><value>Plays you start from a playlist are counted from now on. Earlier plays did not record their playlist.</value><comment>Under Top Playlists before any play knew its playlist</comment></data>
+  <data name="Stats.PlaylistHours" xml:space="preserve"><value>When you play {0}</value><comment>Title of the hour chart for one playlist; {0} = playlist name</comment></data>
   <data name="Stats.NoPlaysInPeriod" xml:space="preserve"><value>No plays in this period</value><comment>Empty state of a Statistics list</comment></data>
   <data name="Stats.PeakHour" xml:space="preserve"><value>Most active around {0} · {1} of plays</value><comment>Listening by Hour callout; {0} = hour like 22:00, {1} = percentage</comment></data>
   <data name="Stats.HourTip" xml:space="preserve"><value>{0}–{1} · {2}</value><comment>Listening by Hour bar tooltip; {0}/{1} = 22:00/22:59, {2} = e.g. 120 plays</comment></data>

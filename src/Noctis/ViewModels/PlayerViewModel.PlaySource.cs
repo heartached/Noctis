@@ -77,6 +77,15 @@ public partial class PlayerViewModel
     public bool IsCurrentFromPlaySource =>
         PlaySource != null && CurrentTrack is { } t && (_playSourceTrackIds == null || _playSourceTrackIds.Contains(t.Id));
 
+    /// <summary>The playlist <paramref name="track"/> plays from: the queue was started from a
+    /// playlist and the song is one of its (not one added later with Play Next). The play log
+    /// keeps it for Statistics › Top Playlists.</summary>
+    internal (Guid Id, string Name)? PlaylistSourceOf(Track track) =>
+        PlaySource is { Kind: PlaySourceKind.Playlist } s && Guid.TryParse(s.Id, out var id)
+        && (_playSourceTrackIds == null || _playSourceTrackIds.Contains(track.Id))
+            ? (id, s.Name ?? string.Empty)
+            : null;
+
     /// <summary>The "Playing from …" link is shown.</summary>
     public bool HasPlaySource => ShowPlaySource && IsCurrentFromPlaySource;
 

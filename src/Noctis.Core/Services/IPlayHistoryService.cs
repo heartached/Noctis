@@ -28,6 +28,10 @@ public interface IPlayHistoryService
     /// </summary>
     void RecordPlay(Track track, DateTime playedUtc) => RecordPlay(track);
 
+    /// <summary>Records that playback of a track started from a playlist (Statistics › Top
+    /// Playlists). The default drops the playlist (test doubles).</summary>
+    void RecordPlay(Track track, Guid playlistId, string playlistName) => RecordPlay(track);
+
     /// <summary>Marks the most recent play of the track as skipped.</summary>
     void RecordSkip(Track track);
 

@@ -3563,7 +3563,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             track = libraryTrack;
         }
         MarkPlayStateDirty(track);
-        _playHistory?.RecordPlay(track);
+        // Statistics › Top Playlists: a song of the playlist the queue was started from.
+        if (PlaylistSourceOf(track) is { } playlist)
+            _playHistory?.RecordPlay(track, playlist.Id, playlist.Name);
+        else
+            _playHistory?.RecordPlay(track);
         PlayCounted?.Invoke(this, track);
     }
 

@@ -6119,6 +6119,11 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Stats.DeltaSame" xml:space="preserve"><value>持平</value><comment>Plays change chip when the two periods are equal</comment></data>
   <data name="Stats.DeltaTip" xml:space="preserve"><value>{0} 次播放，比較期間為 {1} 次</value><comment>Tooltip of the plays change chip; {0}/{1} = numbers</comment></data>
   <data name="Stats.TopSongs" xml:space="preserve"><value>熱門歌曲</value><comment>Statistics section title</comment></data>
+  <data name="Stats.TopPlaylists" xml:space="preserve"><value>熱門播放清單</value></data>
+  <data name="Stats.NoPlaylistPlays" xml:space="preserve"><value>此期間沒有從播放清單開始的播放</value></data>
+  <data name="Stats.PlaylistsSince" xml:space="preserve"><value>從播放清單開始的播放自 {0} 起計入。更早的播放沒有記錄播放清單。</value></data>
+  <data name="Stats.PlaylistsFromNowOn" xml:space="preserve"><value>從現在起，從播放清單開始的播放會被計入。更早的播放沒有記錄播放清單。</value></data>
+  <data name="Stats.PlaylistHours" xml:space="preserve"><value>你收聽 {0} 的時間</value></data>
   <data name="Stats.NoPlaysInPeriod" xml:space="preserve"><value>此期間沒有播放記錄</value><comment>Empty state of a Statistics list</comment></data>
   <data name="Stats.PeakHour" xml:space="preserve"><value>最活躍時段約在 {0} · 佔播放的 {1}</value><comment>Listening by Hour callout; {0} = hour like 22:00, {1} = percentage</comment></data>
   <data name="Stats.HourTip" xml:space="preserve"><value>{0}–{1} · {2}</value><comment>Listening by Hour bar tooltip; {0}/{1} = 22:00/22:59, {2} = e.g. 120 plays</comment></data>

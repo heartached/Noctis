@@ -2314,6 +2314,11 @@ Jahre: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Stats.DeltaSame" xml:space="preserve"><value>Gleich</value><comment>Plays change chip when the two periods are equal</comment></data>
   <data name="Stats.DeltaTip" xml:space="preserve"><value>{0} Wiedergaben vs. {1} im Vergleichszeitraum</value><comment>Tooltip of the plays change chip; {0}/{1} = numbers</comment></data>
   <data name="Stats.TopSongs" xml:space="preserve"><value>Top-Songs</value><comment>Statistics section title</comment></data>
+  <data name="Stats.TopPlaylists" xml:space="preserve"><value>Top-Playlists</value></data>
+  <data name="Stats.NoPlaylistPlays" xml:space="preserve"><value>Keine Wiedergaben aus einer Playlist in diesem Zeitraum</value></data>
+  <data name="Stats.PlaylistsSince" xml:space="preserve"><value>Wiedergaben aus einer Playlist werden seit {0} gezählt. Frühere Wiedergaben haben ihre Playlist nicht gespeichert.</value></data>
+  <data name="Stats.PlaylistsFromNowOn" xml:space="preserve"><value>Wiedergaben, die du aus einer Playlist startest, werden ab jetzt gezählt. Frühere Wiedergaben haben ihre Playlist nicht gespeichert.</value></data>
+  <data name="Stats.PlaylistHours" xml:space="preserve"><value>Wann du {0} hörst</value></data>
   <data name="Stats.NoPlaysInPeriod" xml:space="preserve"><value>Keine Wiedergaben in diesem Zeitraum</value><comment>Empty state of a Statistics list</comment></data>
   <data name="Stats.PeakHour" xml:space="preserve"><value>Am aktivsten um {0} · {1} der Wiedergaben</value><comment>Listening by Hour callout; {0} = hour like 22:00, {1} = percentage</comment></data>
   <data name="Stats.HourTip" xml:space="preserve"><value>{0}–{1} · {2}</value><comment>Listening by Hour bar tooltip; {0}/{1} = 22:00/22:59, {2} = e.g. 120 plays</comment></data>

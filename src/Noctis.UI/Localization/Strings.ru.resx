@@ -2321,6 +2321,11 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Stats.DeltaSame" xml:space="preserve"><value>Без изменений</value><comment>Plays change chip when the two periods are equal</comment></data>
   <data name="Stats.DeltaTip" xml:space="preserve"><value>{0} прослуш. против {1} за период сравнения</value><comment>Tooltip of the plays change chip; {0}/{1} = numbers</comment></data>
   <data name="Stats.TopSongs" xml:space="preserve"><value>Лучшие песни</value><comment>Statistics section title</comment></data>
+  <data name="Stats.TopPlaylists" xml:space="preserve"><value>Топ плейлистов</value></data>
+  <data name="Stats.NoPlaylistPlays" xml:space="preserve"><value>За этот период нет прослушиваний, начатых из плейлиста</value></data>
+  <data name="Stats.PlaylistsSince" xml:space="preserve"><value>Прослушивания из плейлистов учитываются с {0}. Для более ранних плейлист не сохранялся.</value></data>
+  <data name="Stats.PlaylistsFromNowOn" xml:space="preserve"><value>Прослушивания, начатые из плейлиста, учитываются с этого момента. Для более ранних плейлист не сохранялся.</value></data>
+  <data name="Stats.PlaylistHours" xml:space="preserve"><value>Когда вы слушаете {0}</value></data>
   <data name="Stats.NoPlaysInPeriod" xml:space="preserve"><value>За этот период прослушиваний нет</value><comment>Empty state of a Statistics list</comment></data>
   <data name="Stats.PeakHour" xml:space="preserve"><value>Пик активности около {0} · {1} прослушиваний</value><comment>Listening by Hour callout; {0} = hour like 22:00, {1} = percentage</comment></data>
   <data name="Stats.HourTip" xml:space="preserve"><value>{0}–{1} · {2}</value><comment>Listening by Hour bar tooltip; {0}/{1} = 22:00/22:59, {2} = e.g. 120 plays</comment></data>

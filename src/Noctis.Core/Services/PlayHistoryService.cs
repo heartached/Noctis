@@ -130,7 +130,12 @@ public sealed class PlayHistoryService : IPlayHistoryService
 
     public void RecordPlay(Track track) => RecordPlay(track, DateTime.UtcNow);
 
-    public void RecordPlay(Track track, DateTime playedUtc)
+    public void RecordPlay(Track track, Guid playlistId, string playlistName) =>
+        Record(track, DateTime.UtcNow, playlistId, playlistName);
+
+    public void RecordPlay(Track track, DateTime playedUtc) => Record(track, playedUtc, null, null);
+
+    private void Record(Track track, DateTime playedUtc, Guid? playlistId, string? playlistName)
     {
         var now = DateTime.UtcNow;
         playedUtc = playedUtc.Kind == DateTimeKind.Local ? playedUtc.ToUniversalTime() : DateTime.SpecifyKind(playedUtc, DateTimeKind.Utc);
@@ -141,7 +146,9 @@ public sealed class PlayHistoryService : IPlayHistoryService
             Title = track.Title,
             Artist = track.Artist,
             PlayedAtUtc = playedUtc,
-            Skipped = false
+            Skipped = false,
+            PlaylistId = playlistId,
+            PlaylistName = playlistId == null ? null : playlistName,
         };
         // A media server's song (GitHub #268): keep its album, the song is in no library.
         if (track.SourceType is SourceType.Navidrome or SourceType.Jellyfin && track.SourceConnectionId.Length > 0)
@@ -434,6 +441,7 @@ public sealed class PlayHistoryService : IPlayHistoryService
         {
             e.Title = Share(e.Title);
             e.Artist = Share(e.Artist);
+            if (e.PlaylistName != null) e.PlaylistName = Share(e.PlaylistName);
         }
     }
 

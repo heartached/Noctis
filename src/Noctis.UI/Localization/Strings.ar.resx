@@ -6119,6 +6119,11 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Stats.DeltaSame" xml:space="preserve"><value>دون تغيير</value><comment>Plays change chip when the two periods are equal</comment></data>
   <data name="Stats.DeltaTip" xml:space="preserve"><value>التشغيلات: {0} مقابل {1} في فترة المقارنة</value><comment>Tooltip of the plays change chip; {0}/{1} = numbers</comment></data>
   <data name="Stats.TopSongs" xml:space="preserve"><value>أبرز الأغاني</value><comment>Statistics section title</comment></data>
+  <data name="Stats.TopPlaylists" xml:space="preserve"><value>أبرز قوائم التشغيل</value></data>
+  <data name="Stats.NoPlaylistPlays" xml:space="preserve"><value>لا توجد تشغيلات بدأت من قائمة تشغيل في هذه الفترة</value></data>
+  <data name="Stats.PlaylistsSince" xml:space="preserve"><value>تُحتسب التشغيلات التي بدأت من قائمة تشغيل منذ {0}. لم تسجل التشغيلات الأقدم قائمة تشغيلها.</value></data>
+  <data name="Stats.PlaylistsFromNowOn" xml:space="preserve"><value>تُحتسب من الآن التشغيلات التي تبدأها من قائمة تشغيل. لم تسجل التشغيلات الأقدم قائمة تشغيلها.</value></data>
+  <data name="Stats.PlaylistHours" xml:space="preserve"><value>متى تستمع إلى {0}</value></data>
   <data name="Stats.NoPlaysInPeriod" xml:space="preserve"><value>لا توجد تشغيلات في هذه الفترة</value><comment>Empty state of a Statistics list</comment></data>
   <data name="Stats.PeakHour" xml:space="preserve"><value>الأكثر نشاطًا نحو الساعة {0} · {1} من التشغيلات</value><comment>Listening by Hour callout; {0} = hour like 22:00, {1} = percentage</comment></data>
   <data name="Stats.HourTip" xml:space="preserve"><value>{0}–{1} · {2}</value><comment>Listening by Hour bar tooltip; {0}/{1} = 22:00/22:59, {2} = e.g. 120 plays</comment></data>
