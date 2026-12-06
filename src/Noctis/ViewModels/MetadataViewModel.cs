@@ -2926,7 +2926,8 @@ public partial class MetadataViewModel : ViewModelBase
         }
 
         // Animated cover handling — scope follows how the dialog was opened:
-        // album right-click → whole album; individual track right-click → that track only.
+        // album right-click → whole album; individual track right-click → the album's loop too,
+        // unless it differs from the album's own (ImportAsync, GitHub #287).
         var animScope = _albumScoped ? AnimatedCoverScope.Album : AnimatedCoverScope.Track;
         if (_newAnimatedCoverSource != null)
         {

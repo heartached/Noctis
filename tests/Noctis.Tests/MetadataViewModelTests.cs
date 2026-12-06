@@ -1403,6 +1403,38 @@ public class MetadataViewModelTests
         Assert.True(File.Exists(p.GetAnimatedCoverPath(tracks[0].AlbumId, null, ".mp4")));
     }
 
+    [Fact]
+    public async Task SongScope_TheSameLoopSavedOnEverySong_IsKeptOnce_GitHub287()
+    {
+        // Edit Info of each song › Animated Artwork › pick › Save: every song saved its own
+        // copy of the same bytes (animated_covers/<album>__<song>.mp4), and the album's other
+        // songs showed none. The songs of one album share one file now.
+        var tracks = Album("Mixtape", "Someone", 3);
+        using var p = new TestPersistenceService();
+        var covers = new AnimatedCoverService(p);
+        var src = Path.Combine(Path.GetTempPath(), $"noctis-287-{Guid.NewGuid():N}.mp4");
+        File.WriteAllBytes(src, Enumerable.Range(0, 2048).Select(i => (byte)i).ToArray());
+        try
+        {
+            foreach (var t in tracks)
+            {
+                var vm = new MetadataViewModel(t, new FakeMetadataService(), new FakeLibraryService { TrackList = tracks.ToList() },
+                    p, covers, albumScoped: false);
+                await vm.InitializeAsync();
+                SetNewAnimatedCover(vm, src);
+                await vm.SaveCommand.ExecuteAsync(null);
+            }
+
+            var folder = Path.GetDirectoryName(p.GetAnimatedCoverPath(tracks[0].AlbumId, null, ".mp4"))!;
+            var kept = Assert.Single(Directory.GetFiles(folder, "*.mp4", SearchOption.AllDirectories));
+            Assert.All(tracks, t => Assert.Equal(kept, covers.Resolve(t)));
+        }
+        finally
+        {
+            File.Delete(src);
+        }
+    }
+
     private static MetadataViewModel NewAlbumVm(
         List<Track> tracks, IPersistenceService persistence,
         out FakeMetadataService meta, out FakeLibraryService library)

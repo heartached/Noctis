@@ -214,9 +214,15 @@ public partial class SettingsViewModel
         AnimatedArtworkCacheMb = AppSettings.SnapAnimatedArtworkCacheMb(_settings.AnimatedArtworkCacheMb);
         AnimatedArtworkQuality = AnimatedArtworkQualities.Normalize(_settings.AnimatedArtworkQuality);
         ArtistVideoQuality = ArtistVideoQualities.Normalize(_settings.ArtistVideoQuality);
-        // Start-up: downloads a crash or a killed app left half-done go first.
+        // Start-up: downloads a crash or a killed app left half-done go first, then the copies of
+        // one loop kept for several songs of an album (GitHub #287), off the UI thread.
         var files = AnimatedArtworkCacheFiles;
-        _ = RefreshAnimatedArtworkCacheUsageAsync(() => files.DeleteStaleParts());
+        var covers = new AnimatedCoverService(_persistence);
+        _ = RefreshAnimatedArtworkCacheUsageAsync(() =>
+        {
+            files.DeleteStaleParts();
+            covers.ReclaimDuplicates();
+        });
     }
 
     private void SaveAnimatedArtworkCacheSettings()

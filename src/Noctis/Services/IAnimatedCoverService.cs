@@ -23,7 +23,10 @@ public interface IAnimatedCoverService
 
     /// <summary>
     /// Copies sourcePath into the managed cache for the given scope, overwriting any existing entry.
-    /// Returns the cache path.
+    /// Returns the cache path. The songs of one album share one file (GitHub #287): with
+    /// <see cref="AnimatedCoverScope.Track"/> the loop is saved for the album when the album has
+    /// none of its own, nothing is copied when it is the album's loop already, and only a loop
+    /// that differs from the album's is kept for that song alone.
     /// </summary>
     Task<string> ImportAsync(Track track, string sourcePath, AnimatedCoverScope scope);
 
