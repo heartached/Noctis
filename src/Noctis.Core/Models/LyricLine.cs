@@ -85,6 +85,15 @@ public partial class LyricLine : ObservableObject, LyricRowNotifications.IDeferr
     public bool IsInterlude { get; set; }
 
     /// <summary>
+    /// When the source has an empty timed line ("[03:54.74]" with no text: LRCLIB marks an
+    /// instrumental break so) between the line before and this one, its time; null when none.
+    /// The empty line itself is no line of the list: it starts the break's dots
+    /// (LrcParser.InsertInterludePlaceholders), leaves a blank row on the Plain tab, and is
+    /// written back where it was when the lines are serialized (TtmlParser.ToLrc).
+    /// </summary>
+    public TimeSpan? BlankLineBefore { get; set; }
+
+    /// <summary>
     /// How far through its gap an active dots placeholder is, 0..1 (its start to the next
     /// line's start); NaN while it is not active. The dots fill one after another with it
     /// (LyricsTimeline drives it every frame).

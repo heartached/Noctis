@@ -179,6 +179,8 @@ public static class LyricsLoader
     private static LoadedLyrics Synced(List<LyricLine> lines, LyricsSource source)
     {
         LrcParser.InsertIntroPlaceholderIfNeeded(lines);
+        // The desktop's break dots too (GitHub #284): the phone page draws any placeholder.
+        LrcParser.InsertInterludePlaceholders(lines);
         return new LoadedLyrics(lines, true, source);
     }
 
