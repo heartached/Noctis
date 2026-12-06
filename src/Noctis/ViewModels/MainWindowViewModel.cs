@@ -1214,6 +1214,10 @@ public partial class MainWindowViewModel : ViewModelBase
                 Debug.WriteLine($"[MainWindowVM] Wrap archive failed: {ex.Message}");
             }
         });
+        // Plays removed in Statistics › Play History, or removed / added by a sync with another
+        // computer, change the saved Wrap of a finished year: rebuild what they touch from the log.
+        _playHistory.PlaysChanged -= OnPlaysChangedForWrap;
+        _playHistory.PlaysChanged += OnPlaysChangedForWrap;
 
         // GitHub #160/#182: "Keep play counts in sync" — every startup, after a short delay.
         _ = Settings.SyncPlayCountsOnStartupAsync();
@@ -4094,6 +4098,25 @@ public partial class MainWindowViewModel : ViewModelBase
         catch (Exception ex) { Debug.WriteLine($"[MainWindowVM] Final scrobble flush: {ex.Message}"); }
     }
 
+    /// <summary>The play log lost or gained plays of a time span (see
+    /// <see cref="Noctis.Services.IPlayHistoryService.PlaysChanged"/>): the saved Wrap periods it
+    /// touches are rebuilt off the UI thread.</summary>
+    private void OnPlaysChangedForWrap(DateTime fromUtc, DateTime toUtc, bool arrived)
+    {
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var archive = App.Services?.GetService<IWrapArchiveService>() ?? new WrapArchiveService();
+                var tracksById = _library.Tracks.ToDictionary(t => t.Id);
+                archive.PlaysRemoved(fromUtc, toUtc, _playHistory.Events, tracksById, onlyIfLogCovers: arrived);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Error(DebugLogger.Category.Error, "WrapArchive.PlaysChanged", ex.Message);
+            }
+        });
+    }
 }
 
 

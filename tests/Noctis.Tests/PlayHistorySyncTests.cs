@@ -148,7 +148,8 @@ public class PlayHistorySyncTests : IDisposable
     {
         var now = DateTime.UtcNow;
         var good = new PlayHistoryEvent { Id = Guid.NewGuid(), TrackId = Guid.NewGuid(), Title = "Song", PlayedAtUtc = now.AddDays(1) };
-        good.ExtensionData = new Dictionary<string, JsonElement> { ["PlaylistId"] = JsonDocument.Parse("\"abc\"").RootElement };
+        // A member this build does not know (the stand-in used to be "PlaylistId", which a play has for real now).
+        good.ExtensionData = new Dictionary<string, JsonElement> { ["SomethingNewer"] = JsonDocument.Parse("\"abc\"").RootElement };
         var json = PlaySync.PlaysToJson(new[]
         {
             good,
@@ -162,7 +163,7 @@ public class PlayHistorySyncTests : IDisposable
         var play = Assert.Single(plays);
         Assert.Equal(good.Id, play.Id);
         Assert.Equal(now, play.PlayedAtUtc); // a time ahead of this computer's clock is now
-        Assert.Equal("abc", play.ExtensionData!["PlaylistId"].GetString());
+        Assert.Equal("abc", play.ExtensionData!["SomethingNewer"].GetString());
     }
 
     [Fact]
@@ -216,5 +217,48 @@ public class PlayHistorySyncTests : IDisposable
         var reloaded = Log("p");
         Assert.Equal("phone-1234abcd", Assert.Single(reloaded.Events).Device);
         Assert.Equal("Galaxy", reloaded.DeviceNames["phone-1234abcd"]);
+    }
+
+    /// <summary>Lead 12-05: the saved Wrap periods are rebuilt for the time span plays left or
+    /// came into (MainWindowViewModel listens), so the log has to say which span that was.</summary>
+    [Fact]
+    public void RemovedAndArrivedPlays_AnnounceTheTimeSpanTheyTouch()
+    {
+        var log = Log("a");
+        var song = Song("One");
+        var t1 = new DateTime(2026, 3, 1, 10, 0, 0, DateTimeKind.Utc);
+        var t2 = new DateTime(2026, 3, 5, 10, 0, 0, DateTimeKind.Utc);
+        var t3 = new DateTime(2026, 4, 1, 10, 0, 0, DateTimeKind.Utc);
+        log.RecordPlay(song, t1);
+        log.RecordPlay(song, t2);
+        log.RecordPlay(song, t3);
+        var seen = new List<(DateTime From, DateTime To, bool Arrived)>();
+        log.PlaysChanged += (from, to, arrived) => seen.Add((from, to, arrived));
+
+        // Removed here: the first to the last removed play.
+        log.RemovePlays(log.Events.Where(e => e.PlayedAtUtc <= t2).Select(e => e.Id!.Value).ToList());
+        Assert.Equal((t1, t2, false), Assert.Single(seen));
+
+        // Nothing removed, nothing announced.
+        seen.Clear();
+        log.RemovePlays(new[] { Guid.NewGuid() });
+        Assert.Empty(seen);
+
+        // From another computer: its plays arrive (their span), and its removal takes April's out.
+        var other = Log("b");
+        var a1 = new DateTime(2025, 12, 30, 8, 0, 0, DateTimeKind.Utc);
+        var a2 = new DateTime(2026, 1, 2, 8, 0, 0, DateTimeKind.Utc);
+        other.RecordPlay(song, a1);
+        other.RecordPlay(song, a2);
+        var removedThere = new RemovedPlay(log.Events[0].Id!.Value, t3);
+        log.MergePlays(other.Events.ToList(), new[] { removedThere }, ownDevice: null);
+        Assert.Equal(2, seen.Count);
+        Assert.Contains((t3, t3, false), seen);
+        Assert.Contains((a1, a2, true), seen);
+
+        // The same plays again change nothing: nothing announced.
+        seen.Clear();
+        log.MergePlays(other.Events.ToList(), new[] { removedThere }, ownDevice: null);
+        Assert.Empty(seen);
     }
 }

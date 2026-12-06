@@ -36,6 +36,10 @@ public interface IPlayHistoryService
     /// computer). The default ignores the device (test doubles).</summary>
     void RecordPlay(Track track, DateTime playedUtc, string? device) => RecordPlay(track, playedUtc);
 
+    /// <summary>Plays of a time span (UTC, first and last play) left the log (false) or came in
+    /// from a linked computer (true). The default never raises it (test doubles).</summary>
+    event Action<DateTime, DateTime, bool>? PlaysChanged { add { } remove { } }
+
     /// <summary>Plays removed from the log (Statistics › Play History), kept so the removal
     /// reaches a linked computer. The default has none (test doubles).</summary>
     IReadOnlyList<Sync.RemovedPlay> RemovedPlays => Array.Empty<Sync.RemovedPlay>();

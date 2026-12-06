@@ -392,7 +392,32 @@ public sealed class PlayHistoryService : IPlayHistoryService
         }
     }
 
+    /// <summary>Raised (outside the log's lock) when plays of a time span left the log (arrived
+    /// false) or came in from a linked computer (arrived true). The saved Wrap periods of that
+    /// span are rebuilt from it (MainWindowViewModel).</summary>
+    public event Action<DateTime, DateTime, bool>? PlaysChanged;
+
+    private void RaisePlaysChanged(IReadOnlyList<PlayHistoryEvent> plays, bool arrived)
+    {
+        if (plays.Count == 0 || PlaysChanged is not { } handler) return;
+        DateTime from = DateTime.MaxValue, to = DateTime.MinValue;
+        foreach (var e in plays)
+        {
+            if (e.PlayedAtUtc < from) from = e.PlayedAtUtc;
+            if (e.PlayedAtUtc > to) to = e.PlayedAtUtc;
+        }
+        try { handler(from, to, arrived); }
+        catch (Exception ex) { DebugLogger.Error(DebugLogger.Category.Error, "PlayHistory.PlaysChanged", ex.Message); }
+    }
+
     public IReadOnlyList<PlayHistoryEvent> RemovePlays(IReadOnlyCollection<Guid> ids)
+    {
+        var removed = RemovePlaysCore(ids);
+        RaisePlaysChanged(removed, arrived: false);
+        return removed;
+    }
+
+    private IReadOnlyList<PlayHistoryEvent> RemovePlaysCore(IReadOnlyCollection<Guid> ids)
     {
         if (ids.Count == 0) return Array.Empty<PlayHistoryEvent>();
         var wanted = ids as ISet<Guid> ?? new HashSet<Guid>(ids);
@@ -426,6 +451,16 @@ public sealed class PlayHistoryService : IPlayHistoryService
 
     public PlayMergeResult MergePlays(IReadOnlyList<PlayHistoryEvent> plays, IReadOnlyList<RemovedPlay> removed, string? ownDevice)
     {
+        var result = MergePlaysCore(plays, removed, ownDevice, out var arrived);
+        RaisePlaysChanged(result.Removed, arrived: false);
+        if (arrived != null) RaisePlaysChanged(arrived, arrived: true);
+        return result;
+    }
+
+    private PlayMergeResult MergePlaysCore(IReadOnlyList<PlayHistoryEvent> plays, IReadOnlyList<RemovedPlay> removed, string? ownDevice,
+        out List<PlayHistoryEvent>? arrived)
+    {
+        arrived = null;
         lock (_lock)
         {
             EnsureLoaded();
@@ -502,6 +537,7 @@ public sealed class PlayHistoryService : IPlayHistoryService
             _count = total - skip;
             _appended += added.Count;
             RewriteAfterRemoval();
+            arrived = added;
             return new PlayMergeResult(added.Count, updated, gone);
         }
     }

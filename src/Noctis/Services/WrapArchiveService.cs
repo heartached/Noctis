@@ -98,8 +98,11 @@ public interface IWrapArchiveService
     /// the removed plays. A period the capped log had already partly trimmed keeps only what the
     /// log still holds (and says it is partial). The default does nothing (test doubles).
     /// </summary>
+    /// <param name="onlyIfLogCovers">Plays that came in from a linked computer: a saved year the
+    /// log no longer holds from its first day is left as it is (rebuilding it from a trimmed log
+    /// would drop the plays only the snapshot still has).</param>
     void PlaysRemoved(DateTime fromUtc, DateTime toUtc, IReadOnlyList<PlayHistoryEvent> events,
-        IReadOnlyDictionary<Guid, Track> tracksById) { }
+        IReadOnlyDictionary<Guid, Track> tracksById, bool onlyIfLogCovers = false) { }
 
     /// <summary>Forgets every archived year and deletes the file (Settings › Reset Everything).
     /// The default does nothing (test doubles).</summary>
@@ -289,7 +292,7 @@ public sealed class WrapArchiveService : IWrapArchiveService
     }
 
     public void PlaysRemoved(DateTime fromUtc, DateTime toUtc, IReadOnlyList<PlayHistoryEvent> events,
-        IReadOnlyDictionary<Guid, Track> tracksById)
+        IReadOnlyDictionary<Guid, Track> tracksById, bool onlyIfLogCovers = false)
     {
         lock (_lock)
         {
@@ -304,6 +307,7 @@ public sealed class WrapArchiveService : IWrapArchiveService
             {
                 var yearStart = new DateTime(entry.Year, 1, 1);
                 if (!Overlaps(yearStart, yearStart.AddYears(1))) continue;
+                if (onlyIfLogCovers && !Complete(yearStart)) continue;
                 changed = true;
 
                 // Its months, quarters and halves that held removed plays.

@@ -371,4 +371,38 @@ public class WrapPeriodTests : IDisposable
         reloaded.PlaysRemoved(DateTime.MinValue, DateTime.MaxValue, events, Lib(t));
         Assert.Empty(new WrapArchiveService(_file).ArchivedYears);
     }
+
+    /// <summary>Lead 12-05: plays that arrive from another computer rebuild a saved year from
+    /// the log, but only while the log still holds that year from its first day; a removal
+    /// always rebuilds (the user took plays out).</summary>
+    [Fact]
+    public void PlaysThatArrived_RebuildASavedYear_OnlyWhileTheLogStillCoversIt()
+    {
+        var t = Song();
+        var events = new List<PlayHistoryEvent> { Play(t, Local(2025, 12, 20)), Play(t, Local(2026, 9, 2)), Play(t, Local(2027, 1, 3)) };
+        var archive = new WrapArchiveService(_file);
+        archive.EnsureArchived(events, Lib(t), currentYear: 2027);
+        Assert.Equal(1, archive.GetYear(2026)!.TotalPlays);
+
+        // A play of September 10 arrives: the year and its month take it.
+        var arrived = Play(t, Local(2026, 9, 10));
+        events.Add(arrived);
+        events.Sort((a, b) => a.PlayedAtUtc.CompareTo(b.PlayedAtUtc));
+        archive.PlaysRemoved(arrived.PlayedAtUtc, arrived.PlayedAtUtc, events, Lib(t), onlyIfLogCovers: true);
+        Assert.Equal(2, archive.GetYear(2026)!.TotalPlays);
+        Assert.Equal(2, archive.GetPeriod(new WrapPeriod(WrapPeriodKind.Month, new DateTime(2026, 9, 1)))!.TotalPlays);
+
+        // The log was trimmed since (it starts in October now): the snapshot holds plays the log
+        // lost, so an arriving play leaves it alone...
+        var trimmed = new List<PlayHistoryEvent>
+        {
+            Play(t, Local(2026, 10, 1)), Play(t, Local(2026, 11, 2)), Play(t, Local(2026, 12, 3)), Play(t, Local(2027, 1, 3)),
+        };
+        var late = trimmed[1];
+        archive.PlaysRemoved(late.PlayedAtUtc, late.PlayedAtUtc, trimmed, Lib(t), onlyIfLogCovers: true);
+        Assert.Equal(2, archive.GetYear(2026)!.TotalPlays);
+        // ...while a removal rebuilds it from what the log holds.
+        archive.PlaysRemoved(late.PlayedAtUtc, late.PlayedAtUtc, trimmed, Lib(t));
+        Assert.Equal(3, archive.GetYear(2026)!.TotalPlays);
+    }
 }
