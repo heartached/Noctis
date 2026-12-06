@@ -445,8 +445,10 @@ public partial class LrcEditorViewModel : ViewModelBase
     private async Task Save()
     {
         // A line's "[bg: …]" vocals go out right under it, wherever the time sort puts it.
+        // An empty row with a time is the file's break marker ("[03:54.74]" alone, GitHub #284):
+        // it stays; an empty untimed row is only spacing.
         var content = Lines
-            .Where(l => !string.IsNullOrWhiteSpace(l.Text))
+            .Where(l => !string.IsNullOrWhiteSpace(l.Text) || l.Timestamp.HasValue)
             .Select(l => (l.Timestamp, l.SavedBackgroundLines is { Count: > 0 } bg
                 ? l.SavedText + Environment.NewLine + string.Join(Environment.NewLine, bg)
                 : l.SavedText))

@@ -2945,6 +2945,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         a.Timestamp == b.Timestamp && a.EndTimestamp == b.EndTimestamp
         && (a.Text == b.Text || wrapInsensitive && SameWords(a.Text, b.Text)) && a.Voice == b.Voice
         && a.IsIntroPlaceholder == b.IsIntroPlaceholder && a.IsInterlude == b.IsInterlude && a.IsBackgroundOnly == b.IsBackgroundOnly
+        && a.BlankLineBefore == b.BlankLineBefore
         && a.Translation == b.Translation && a.Transliteration == b.Transliteration
         && a.BackgroundEndTimestamp == b.BackgroundEndTimestamp && a.TransliterationEndTimestamp == b.TransliterationEndTimestamp
         && SameWords(a.Words, b.Words) && SameWords(a.BackgroundWords, b.BackgroundWords)
@@ -4083,6 +4084,10 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         {
             // Skip the "..." intro / interlude placeholders
             if (line.IsIntroPlaceholder || line.Timestamp == TimeSpan.Zero && line.Text == "...") continue;
+            // An empty timed line in the source is a verse break: a blank row, as plain lyrics
+            // keep theirs (GitHub #284).
+            if (line.BlankLineBefore.HasValue && batch.Count > 0)
+                batch.Add(new LyricLine { IsActive = true });
             // The romanization / translation layers (TTML, or LRC lines sharing a timestamp —
             // GitHub #116) are the user's text too; the Plain tab renders them as static rows.
             batch.Add(new LyricLine

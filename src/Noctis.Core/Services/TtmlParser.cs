@@ -151,6 +151,12 @@ public static class TtmlParser
         var sb = new StringBuilder();
         foreach (var line in lines)
         {
+            // The break dots are the page's, never the file's; the empty timed line the
+            // source had before this line goes back where it was (GitHub #284).
+            if (line.IsIntroPlaceholder) continue;
+            if (line.BlankLineBefore is { } blank)
+                sb.Append('[').Append(FormatLrcTime(blank)).Append("]\n");
+
             if (line.Timestamp is not { } start)
             {
                 sb.Append(OneLine(line.Text)).Append('\n');
