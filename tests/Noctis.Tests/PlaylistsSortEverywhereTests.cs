@@ -246,6 +246,37 @@ public class PlaylistsSortEverywhereTests
         }
     }
 
+    /// <summary>Settings › Player's quick playlist pickers list the playlists to pick from too.</summary>
+    [AvaloniaFact]
+    public async Task QuickPlaylistPickers_FollowTheOrder()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        var before = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+        try
+        {
+            var library = new FakeLibraryService();
+            var sidebar = Sidebar(L("Warehouse", 0, 1), L("mix 10", 1, 0), L("Ambient", 2, 0), L("Mix 2", 3, 0));
+            var player = new PlayerViewModel(new FakeAudioPlayer(), library, new TestPersistenceService(), new FakeAnimatedCoverService());
+            player.SetSidebar(sidebar);
+            var vm = new SettingsViewModel(new PersistenceService(root), library, new NoOpPlayHistory());
+            await vm.LoadAsync();
+            vm.SetPlayer(player);
+
+            vm.RefreshQuickPlaylistOptions();
+            Assert.Equal(new[] { "Warehouse", "mix 10", "Ambient", "Mix 2" }, vm.QuickPlaylistOptions.Skip(1).Select(o => o.Label));
+
+            vm.PlaylistsSortMode = "name";
+            vm.RefreshQuickPlaylistOptions();
+            Assert.Equal(new[] { "Ambient", "Mix 2", "mix 10", "Warehouse" }, vm.QuickPlaylistOptions.Skip(1).Select(o => o.Label));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+            try { Directory.Delete(root, true); } catch { }
+        }
+    }
+
     private sealed class NoOpPlayHistory : IPlayHistoryService
     {
         public IReadOnlyList<PlayHistoryEvent> Events => Array.Empty<PlayHistoryEvent>();

@@ -1351,9 +1351,10 @@ public partial class SettingsViewModel : ViewModelBase
     public void RefreshQuickPlaylistOptions()
     {
         var options = new List<LyricsChoiceOption> { NoQuickPlaylistOption() };
+        // In the playlists' order (GitHub #285), as Add to Playlist lists them.
         if (_player?.Playlists is { } playlists)
-            options.AddRange(playlists
-                .Where(p => !p.IsSmartPlaylist)
+            options.AddRange(Helpers.PlaylistOrder.Sort(playlists.Where(p => !p.IsSmartPlaylist), PlaylistsSortMode,
+                    p => p.Name, p => p.CreatedAt, p => p.ModifiedAt, p => p.TrackIds.Count)
                 .Select(p => new LyricsChoiceOption(p.Id.ToString(), p.Name)));
         QuickPlaylistOptions = options;
         RaiseQuickPlaylistSelections();
