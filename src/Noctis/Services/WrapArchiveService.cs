@@ -90,6 +90,17 @@ public interface IWrapArchiveService
     void EnsureArchived(IReadOnlyList<PlayHistoryEvent> events,
                         IReadOnlyDictionary<Guid, Track> tracksById, int currentYear);
 
+    /// <summary>
+    /// Plays logged between <paramref name="fromUtc"/> and <paramref name="toUtc"/> were removed
+    /// from the log (play history: remove a play, a day, everything). Every saved year, month,
+    /// quarter and half that overlaps the range is built again from <paramref name="events"/>
+    /// (the log after the removal), or dropped when no play of it is left, so Wrap stops counting
+    /// the removed plays. A period the capped log had already partly trimmed keeps only what the
+    /// log still holds (and says it is partial). The default does nothing (test doubles).
+    /// </summary>
+    void PlaysRemoved(DateTime fromUtc, DateTime toUtc, IReadOnlyList<PlayHistoryEvent> events,
+        IReadOnlyDictionary<Guid, Track> tracksById) { }
+
     /// <summary>Forgets every archived year and deletes the file (Settings › Reset Everything).
     /// The default does nothing (test doubles).</summary>
     void Clear() { }
@@ -276,6 +287,52 @@ public sealed class WrapArchiveService : IWrapArchiveService
         }
         return periods;
     }
+
+    public void PlaysRemoved(DateTime fromUtc, DateTime toUtc, IReadOnlyList<PlayHistoryEvent> events,
+        IReadOnlyDictionary<Guid, Track> tracksById)
+    {
+        lock (_lock)
+        {
+            EnsureLoaded();
+            DateTime? logStartUtc = events.Count > 0 ? events.Min(e => e.PlayedAtUtc) : null;
+            bool Overlaps(DateTime startLocal, DateTime endLocal) =>
+                ToUtc(startLocal) <= toUtc && ToUtc(endLocal) > fromUtc;
+            bool Complete(DateTime startLocal) => logStartUtc is { } s && s <= ToUtc(startLocal);
+
+            var changed = false;
+            foreach (var entry in _entries!.ToList())
+            {
+                var yearStart = new DateTime(entry.Year, 1, 1);
+                if (!Overlaps(yearStart, yearStart.AddYears(1))) continue;
+                changed = true;
+
+                // Its months, quarters and halves that held removed plays.
+                var periods = entry.Periods ?? new List<ArchivedPeriod>();
+                foreach (var saved in periods.ToList())
+                {
+                    var p = new WrapPeriod(saved.Kind, saved.Start);
+                    if (!Overlaps(p.Start, p.End)) continue;
+                    var rebuilt = WrapStatsBuilder.Build(events, tracksById, p, nowLocal: yearStart.AddYears(1));
+                    if (rebuilt.TotalPlays == 0) { periods.Remove(saved); continue; }
+                    saved.Stats = rebuilt;
+                    saved.IsComplete = Complete(p.Start);
+                }
+
+                var year = WrapStatsBuilder.Build(events, tracksById, entry.Year);
+                if (year.TotalPlays == 0)
+                {
+                    _entries.Remove(entry);
+                    continue;
+                }
+                entry.Stats = year;
+                entry.SourceLogStartUtc = logStartUtc;
+                entry.IsComplete = Complete(yearStart);
+            }
+            if (changed) Save();
+        }
+    }
+
+    private static DateTime ToUtc(DateTime local) => DateTime.SpecifyKind(local, DateTimeKind.Local).ToUniversalTime();
 
     public void Clear()
     {

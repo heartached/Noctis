@@ -322,4 +322,53 @@ public class WrapPeriodTests : IDisposable
         Assert.Equal(2025, entry.GetProperty("Year").GetInt32());
         Assert.Equal("Month", entry.GetProperty("Periods")[0].GetProperty("Kind").GetString());
     }
+
+    // ── Plays removed from the log (the play history's remove actions) ──
+
+    /// <summary>Removing plays of an archived year: the year and its months, quarters and halves
+    /// that held them are built again from the log, a period left without plays goes; the
+    /// others are untouched. Removing everything empties the archive.</summary>
+    [Fact]
+    public void PlaysRemoved_RebuildsTheSavedPeriodsTheyWereIn()
+    {
+        var t = Song();
+        var events = new List<PlayHistoryEvent>
+        {
+            Play(t, Local(2026, 1, 5)), Play(t, Local(2026, 9, 2)), Play(t, Local(2026, 9, 20)),
+            Play(t, Local(2026, 11, 5)), Play(t, Local(2027, 1, 3)),
+        };
+        var archive = new WrapArchiveService(_file);
+        archive.EnsureArchived(events, Lib(t), currentYear: 2027);
+        Assert.Equal(4, archive.GetYear(2026)!.TotalPlays);
+        Assert.False(archive.IsYearComplete(2026)); // the log began Jan 5
+
+        // Remove September 20 (the day).
+        var from = Local(2026, 9, 20, 0, 0).ToUniversalTime();
+        var to = Local(2026, 9, 21, 0, 0).ToUniversalTime();
+        events.RemoveAll(e => e.PlayedAtUtc >= from && e.PlayedAtUtc < to);
+        archive.PlaysRemoved(from, to, events, Lib(t));
+
+        var reloaded = new WrapArchiveService(_file);
+        Assert.Equal(3, reloaded.GetYear(2026)!.TotalPlays);
+        Assert.False(reloaded.IsYearComplete(2026)); // still from Jan 5
+        Assert.Equal(1, reloaded.GetPeriod(new WrapPeriod(WrapPeriodKind.Month, new DateTime(2026, 9, 1)))!.TotalPlays);
+        Assert.Equal(1, reloaded.GetPeriod(new WrapPeriod(WrapPeriodKind.Quarter, new DateTime(2026, 7, 1)))!.TotalPlays);
+        Assert.Equal(2, reloaded.GetPeriod(new WrapPeriod(WrapPeriodKind.HalfYear, new DateTime(2026, 7, 1)))!.TotalPlays);
+        Assert.Equal(1, reloaded.GetPeriod(new WrapPeriod(WrapPeriodKind.Month, new DateTime(2026, 11, 1)))!.TotalPlays);
+
+        // Remove the rest of September: the month goes, its quarter keeps nothing either.
+        from = Local(2026, 9, 1, 0, 0).ToUniversalTime();
+        to = Local(2026, 10, 1, 0, 0).ToUniversalTime();
+        events.RemoveAll(e => e.PlayedAtUtc >= from && e.PlayedAtUtc < to);
+        reloaded.PlaysRemoved(from, to, events, Lib(t));
+        Assert.Null(reloaded.GetPeriod(new WrapPeriod(WrapPeriodKind.Month, new DateTime(2026, 9, 1))));
+        Assert.Null(reloaded.GetPeriod(new WrapPeriod(WrapPeriodKind.Quarter, new DateTime(2026, 7, 1))));
+        Assert.DoesNotContain(new DateTime(2026, 9, 1), reloaded.ArchivedStarts(WrapPeriodKind.Month));
+        Assert.Equal(2, reloaded.GetYear(2026)!.TotalPlays);
+
+        // Everything.
+        events.Clear();
+        reloaded.PlaysRemoved(DateTime.MinValue, DateTime.MaxValue, events, Lib(t));
+        Assert.Empty(new WrapArchiveService(_file).ArchivedYears);
+    }
 }
