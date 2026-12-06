@@ -37,6 +37,14 @@ public class WrapPeriodShotsTests
         app.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Styles.axaml") });
     }
 
+    /// <summary>The page icons (the Wrap header's PageLineRecap), merged by App.axaml in the app.</summary>
+    private static void EnsurePageIcons()
+    {
+        var app = Application.Current!;
+        if (!app.Resources.TryGetResource("PageLineRecap", null, out _))
+            app.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/IconsPages.axaml") });
+    }
+
     private static void Pump(int ms)
     {
         var sw = Stopwatch.StartNew();
@@ -75,7 +83,7 @@ public class WrapPeriodShotsTests
 
     /// <summary>The owner-like seed (160 days of plays); the newer half of them started from
     /// playlists, each playlist at its own time of day.</summary>
-    private static (StatisticsRevampShotsTests.Seed Seed, List<Playlist> Playlists, PlayHistoryEvent[] Events) Seeded()
+    internal static (StatisticsRevampShotsTests.Seed Seed, List<Playlist> Playlists, PlayHistoryEvent[] Events) Seeded()
     {
         var seed = StatisticsRevampShotsTests.OwnerLike();
         var playlists = PlaylistNames.Select(n => new Playlist { Name = n }).ToList();
@@ -194,6 +202,7 @@ public class WrapPeriodShotsTests
         if (!HeadlessTestApp.RealRendering || string.IsNullOrEmpty(dir)) return;
         Directory.CreateDirectory(dir);
         EnsureAppStyles();
+        EnsurePageIcons();
         Loc.Instance.SetCulture("en");
         var oldCulture = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
