@@ -2351,6 +2351,17 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="Stats.SourceLibrary" xml:space="preserve"><value>Bu Kitaplık</value><comment>Statistics source pill: plays counted in Noctis</comment></data>
   <data name="Stats.SourceLastFm" xml:space="preserve"><value>Last.fm</value><comment>Statistics source pill: the connected Last.fm account</comment></data>
   <data name="Stats.SourceTip" xml:space="preserve"><value>Dinleme rakamlarının nereden geldiği. Last.fm, hesabına scrobble gönderen her oynatıcıyı ve cihazı sayar; Bu Kitaplık ise Noctis'te yapılan çalmaları sayar.</value><comment>Statistics source (GitHub #222)</comment></data>
+  <data name="Stats.DeviceAll" xml:space="preserve"><value>Tüm cihazlar</value><comment>Statistics device pill: plays of every device (Discord 12-02)</comment></data>
+  <data name="Stats.DeviceThisComputer" xml:space="preserve"><value>Bu bilgisayar</value><comment>Statistics device pill: plays logged on this computer</comment></data>
+  <data name="Stats.DeviceOther" xml:space="preserve"><value>Diğer cihaz</value><comment>Statistics device pill: a device whose name is not known</comment></data>
+  <data name="Stats.DeviceTip" xml:space="preserve"><value>Tüm cihazların (bu bilgisayar, eşitlendiği bilgisayarlar, telefonun) çalmalarını ya da yalnızca bir cihazınkileri say.</value><comment>Statistics device pill tooltip</comment></data>
+  <data name="Stats.ClearHistory" xml:space="preserve"><value>Geçmişi temizle</value><comment>Play History: button and confirm button that remove every play in the list</comment></data>
+  <data name="Stats.ClearHistoryTip" xml:space="preserve"><value>Aşağıdaki listedeki tüm çalmaları geçmişten kaldır.</value><comment>Play History: Clear history tooltip</comment></data>
+  <data name="Stats.ClearTitle" xml:space="preserve"><value>Çalma geçmişi temizlensin mi?</value><comment>Play History: Clear history confirmation title</comment></data>
+  <data name="Stats.ClearMessage" xml:space="preserve"><value>Bu listedeki tüm çalmalar çalma geçmişinden, istatistiklerden ve Wrap'ten kaldırılır; hem burada hem de bu bilgisayarın eşitlendiği bilgisayarlarda.</value><comment>Play History: Clear history confirmation</comment></data>
+  <data name="Stats.ClearNote" xml:space="preserve"><value>Her şarkının çalma sayısı kaldırılan çalmalar kadar azalır.</value><comment>Play History: Clear history confirmation, quiet note</comment></data>
+  <data name="Stats.RemovePlay" xml:space="preserve"><value>Geçmişten kaldır</value><comment>Play History row button (tooltip and screen reader name)</comment></data>
+  <data name="Stats.RemoveDay" xml:space="preserve"><value>Bu günün çalmalarını kaldır</value><comment>Play History day heading button (tooltip and screen reader name)</comment></data>
   <data name="Stats.LastFm.Loading" xml:space="preserve"><value>Last.fm listelerin yükleniyor…</value><comment>Statistics source (GitHub #222)</comment></data>
   <data name="Stats.LastFm.Updating" xml:space="preserve"><value>Last.fm'den güncelleniyor…</value><comment>Statistics source (GitHub #222)</comment></data>
   <data name="Stats.LastFm.Unreachable" xml:space="preserve"><value>Last.fm'e ulaşılamadı. Bağlantını kontrol et ve tekrar dene.</value><comment>Statistics source (GitHub #222)</comment></data>
@@ -3275,7 +3286,7 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Phone.Description" xml:space="preserve"><value>Bu kitaplığı telefonunda dinle ve indir.</value><comment>Phone app card subtitle</comment></data>
   <data name="Settings.Section.OtherComputers" xml:space="preserve"><value>Diğer bilgisayarlar</value><comment>Settings section label, Account &amp; Devices tab</comment></data>
   <data name="PcSync.Title" xml:space="preserve"><value>Başka bir bilgisayarla eşitle</value><comment>Sync with another computer card title</comment></data>
-  <data name="PcSync.Description" xml:space="preserve"><value>Favorileri, puanları, çalma sayılarını ve çalma listelerini iki bilgisayarda da aynı tutar. Müzik dosyaları ayrı kalır.</value><comment>Sync with another computer card subtitle</comment></data>
+  <data name="PcSync.Description" xml:space="preserve"><value>Favorileri, puanları, çalma sayılarını, çalma geçmişini ve çalma listelerini iki bilgisayarda da aynı tutar. Müzik dosyaları ayrı kalır.</value><comment>Sync with another computer card subtitle</comment></data>
   <data name="PcSync.Help" xml:space="preserve"><value>Diğer bilgisayarda "{0}" ve "{1}" seçeneklerini aç, ardından {2} › {3} bölümündeki adresi ve hesabını buraya gir.</value><comment>Sync with another computer, where to start on the other computer; {0} = the phone card title, {1} = the phone sync switch title, {2} = Connect a phone, {3} = Enter manually (filled from those strings)</comment></data>
   <data name="PcSync.Address" xml:space="preserve"><value>Diğer bilgisayarda gösterilen adres</value><comment>Address box watermark</comment></data>
   <data name="PcSync.User" xml:space="preserve"><value>E-posta veya kullanıcı adı</value><comment>Email or username box watermark</comment></data>
@@ -3289,11 +3300,15 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="PcSync.Syncing" xml:space="preserve"><value>Eşitleniyor…</value><comment>While a sync runs</comment></data>
   <data name="PcSync.SyncNow" xml:space="preserve"><value>Şimdi eşitle</value><comment>Button</comment></data>
   <data name="PcSync.SignOut" xml:space="preserve"><value>Oturumu kapat</value><comment>Button: stop syncing with the other computer</comment></data>
-  <data name="PcSync.ErrorUnreachable" xml:space="preserve"><value>Diğer bilgisayar yanıt vermedi. Orada Noctis açık, "{0}" açık ve aynı ağda mı?</value><comment>Error; {0} = the phone card title (filled from that string)</comment></data>
+  <data name="PcSync.ErrorUnreachable" xml:space="preserve"><value>Diğer bilgisayar yanıt vermedi. O bilgisayarda Noctis açık mı? "{0}" açık mı? İki bilgisayar da aynı ağda mı?</value><comment>Error; {0} = the phone card title (filled from that string)</comment></data>
+  <data name="PcSync.ErrorAddress" xml:space="preserve"><value>Bu adres diğer bilgisayardaki Noctis'e çıkmıyor. Orada {0} › {1} altında gösterilen adresi gir.</value><comment>Error: the address does not lead to Noctis (mistyped, unknown name, another web page); {0} = Connect a phone, {1} = Enter manually (filled from those strings)</comment></data>
+  <data name="PcSync.ErrorCertificate" xml:space="preserve"><value>Diğer bilgisayarın güvenlik kodu değişti. Burada oturumu kapat, sonra yeniden oturum aç ve yeni kodu karşılaştır.</value><comment>Error: the other computer's certificate (its security code) changed</comment></data>
   <data name="PcSync.ErrorSyncOff" xml:space="preserve"><value>Diğer bilgisayarda eşitleme kapalı. Orada "{0}" seçeneğini aç.</value><comment>Error; {0} = the phone sync switch title (filled from that string)</comment></data>
   <data name="PcSync.ErrorSignIn" xml:space="preserve"><value>E-posta veya parola yanlış.</value><comment>Error</comment></data>
   <data name="PcSync.ErrorOther" xml:space="preserve"><value>Eşitlenemedi: {0}</value><comment>Error; {0} = error message</comment></data>
   <data name="PcSync.SignedOutThere" xml:space="preserve"><value>Diğer bilgisayar bu bilgisayarın oturumunu kapattı. Eşitlemeye devam etmek için yeniden oturum aç.</value><comment>The other computer removed this one</comment></data>
+  <data name="PcSync.AccountTitle" xml:space="preserve"><value>{0} olarak oturum açıldı</value><comment>Account card on a computer signed in to another computer; {0} = the account's name there</comment></data>
+  <data name="PcSync.AccountHelp" xml:space="preserve"><value>Hesabın {0} üzerinde ve bu bilgisayar onunla eşitleniyor. Hesabı orada değiştir.</value><comment>Account card on a computer signed in to another computer; {0} = the other computer's name</comment></data>
   <data name="Phone.NeedsAccount" xml:space="preserve"><value>Önce yukarıdan hesabını oluştur.</value><comment>Phone app card, shown when there is no account</comment></data>
   <data name="Phone.CodeHint" xml:space="preserve"><value>Telefonun da bu kodu gösterir. Yalnızca kodlar aynıysa oturum aç.</value><comment>Under the certificate security code in the pairing panel</comment></data>
   <data name="Phone.Synced" xml:space="preserve"><value>Son eşitleme: {0}</value><comment>Phone list row status; {0} = 'just now', '5 min ago', '3 h ago' or 'on 9 Oct, 14:05'</comment></data>

@@ -13,6 +13,15 @@ public interface ISyncApplier
 {
     Task ApplyTrackStateAsync(Guid trackId, TrackSyncState state);
     Task ApplyPlaylistStateAsync(Guid playlistId, PlaylistSyncState state);
+
+    /// <summary>The play log a linked computer's plays merge into (<see cref="PlaySync"/>). Null: none.</summary>
+    IPlayHistoryService? PlayHistory => null;
+
+    /// <summary>Merges a linked computer's plays and removals into <see cref="PlayHistory"/>, names
+    /// their devices, and takes each removed play off its song's count (<see cref="PlaySync.Uncount"/>).
+    /// The default merges nothing.</summary>
+    Task<PlayMergeResult> MergePlaysAsync(IReadOnlyList<PlayHistoryEvent> plays, IReadOnlyList<RemovedPlay> removed,
+        IReadOnlyDictionary<string, string> devices, string? ownDevice) => Task.FromResult(PlayMergeResult.None);
 }
 
 /// <summary>

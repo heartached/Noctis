@@ -7957,9 +7957,40 @@
                 <!-- No spacing: a folded section keeps the panel's spacing, which left an empty band
                      under the buttons; the error slot carries its own margin. -->
                 <StackPanel>
+                    <!-- Signed in to another computer (Other computers below) and no account here: that
+                         account, with whom and when, and the link's Sync now / Sign out, instead of
+                         the form to create one (Discord 12-02). -->
+                    <controls:CollapsibleContent IsOpen="{Binding IsLinkedAccountVisible}" Lift="10" Motion="Glide">
+                    <Grid x:Name="LinkedAccountInfo" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="14">
+                        <Border Width="36" Height="36" CornerRadius="999" ClipToBounds="True" VerticalAlignment="Top">
+                            <Panel>
+                                <Border Background="{DynamicResource AccentColorBrush}" Opacity="0.18"/>
+                                <Path Data="{StaticResource SyncStatusGlyph}" Width="16" Height="16" Stretch="Uniform"
+                                      Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="1.6"
+                                      StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Panel>
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock x:Name="LinkedAccountTitle" Text="{Binding ComputerLinkAccountTitle}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding ComputerLinkStatus}" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding ComputerLinkAccountHelp}" FontSize="12" Opacity="0.55" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <WrapPanel Grid.Row="1" Grid.Column="1" ItemSpacing="8" LineSpacing="8">
+                            <Button Classes="pill-action account-action" AutomationProperties.Name="{loc:T PcSync.SyncNow}"
+                                    Command="{Binding SyncComputerLinkNowCommand}" IsEnabled="{Binding !IsComputerLinkBusy}">
+                                <TextBlock Text="{loc:T PcSync.SyncNow}"/>
+                            </Button>
+                            <Button Classes="pill-action account-action" AutomationProperties.Name="{loc:T PcSync.SignOut}"
+                                    Command="{Binding SignOutComputerLinkCommand}" IsEnabled="{Binding !IsComputerLinkBusy}">
+                                <TextBlock Text="{loc:T PcSync.SignOut}" Foreground="{DynamicResource ErrorTextBrush}"/>
+                            </Button>
+                        </WrapPanel>
+                    </Grid>
+                    </controls:CollapsibleContent>
+
                     <!-- No account yet: a short form, one field per line, one Create button. Enter in
                          the password box creates too. -->
-                    <controls:CollapsibleContent IsOpen="{Binding !HasPrimaryAccount}" Lift="10" Motion="Glide">
+                    <controls:CollapsibleContent IsOpen="{Binding IsCreateAccountVisible}" Lift="10" Motion="Glide">
                     <StackPanel x:Name="CreateAccountForm" Spacing="14" MaxWidth="440" HorizontalAlignment="Left">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                             <Border Width="36" Height="36" CornerRadius="999" ClipToBounds="True" VerticalAlignment="Top">
@@ -8387,7 +8418,7 @@
 
             <!-- Other computers: this computer signs in to another computer's Noctis (its phone
                  address and account, the security code compared by eye), then both keep the same
-                 favorites, ratings, play counts and playlists (ComputerLinkService). Signed out:
+                 favorites, ratings, plays and playlists (ComputerLinkService). Signed out:
                  the steps and three boxes; Connect shows the code; signed in: one line and
                  Sync now / Sign out. -->
             <TextBlock Classes="section-title" Text="{loc:T Settings.Section.OtherComputers}" Margin="0,16,0,8"/>

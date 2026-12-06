@@ -13,6 +13,23 @@ public class PlayHistoryEvent
     [System.Text.Json.Serialization.JsonExtensionData]
     public Dictionary<string, System.Text.Json.JsonElement>? ExtensionData { get; set; }
 
+    /// <summary>
+    /// This play's own id, the same on every computer it reaches (sync with another computer
+    /// pairs plays by it, and a removed play is remembered by it). Plays logged before it existed
+    /// get one from their song and time when the log loads (<see cref="Noctis.Services.PlayHistoryService"/>),
+    /// written on the next save.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? Id { get; set; }
+
+    /// <summary>
+    /// The device that logged the play: a phone's or another computer's sync device id. Null is
+    /// this computer: its own plays, and every play logged before devices were told apart (a
+    /// phone's plays sent to this computer included; the log cannot tell those apart).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Device { get; set; }
+
     public Guid TrackId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Artist { get; set; } = string.Empty;

@@ -616,6 +616,54 @@ internal sealed partial class NoctisServerClient : IDisposable
         return r.TryGetProperty("noctisSync", out var s) ? Int(s, "applied") : 0;
     }
 
+    public const string PlaysMethod = "noctisPlays", PushPlaysMethod = "pushNoctisPlays";
+
+    /// <summary>noctisPlays (JSON body): this computer's day digests of its play log; the other
+    /// computer answers with the next days that differ (after <paramref name="after"/>) and its plays
+    /// and removals of them (<see cref="Noctis.Services.Sync.PlaySync"/>). A computer from before it
+    /// answers <see cref="NoctisErrorKind.Outdated"/>.</summary>
+    public async Task<Noctis.Services.Sync.PlayPage> GetPlayDaysAsync(string deviceId, string deviceName,
+        IEnumerable<Noctis.Services.Sync.PlayDayDigest> digests, int after, CancellationToken ct)
+    {
+        var body = new System.Text.Json.Nodes.JsonObject
+        {
+            ["device"] = deviceId,
+            ["name"] = deviceName,
+            ["after"] = after,
+            ["digests"] = Noctis.Services.Sync.PlaySync.DigestsToJson(digests),
+        };
+        var r = await PostJsonAsync(PlaysMethod, body.ToJsonString(), ct).ConfigureAwait(false);
+        if (!r.TryGetProperty("noctisPlays", out var page) || page.ValueKind != JsonValueKind.Object)
+            throw new NoctisServerException(NoctisErrorKind.Server, "The server sent an unreadable play page.");
+        return Noctis.Services.Sync.PlaySync.ReadPage(page, DateTime.UtcNow);
+    }
+
+    /// <summary>pushNoctisPlays (JSON body): plays and removals for the other computer's log, their
+    /// songs already in its ids, with the names of the devices they come from.</summary>
+    public Task PushPlaysAsync(string deviceId, string deviceName, IReadOnlyList<Noctis.Models.PlayHistoryEvent> plays,
+        IReadOnlyList<Noctis.Services.Sync.RemovedPlay> removed, IReadOnlyDictionary<string, string> devices, CancellationToken ct)
+    {
+        var body = new System.Text.Json.Nodes.JsonObject
+        {
+            ["device"] = deviceId,
+            ["name"] = deviceName,
+            ["plays"] = Noctis.Services.Sync.PlaySync.PlaysToJson(plays),
+            ["removed"] = Noctis.Services.Sync.PlaySync.RemovedToJson(removed),
+            ["devices"] = Noctis.Services.Sync.PlaySync.DevicesToJson(devices),
+        };
+        return PostJsonAsync(PushPlaysMethod, body.ToJsonString(), ct);
+    }
+
+    private async Task<JsonElement> PostJsonAsync(string endpoint, string json, CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(ApiTimeout);
+        using var request = Request(HttpMethod.Post, endpoint, Array.Empty<KeyValuePair<string, string>>());
+        request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+        using var response = await SendAsync(request, HttpCompletionOption.ResponseContentRead, endpoint, timeout.Token, ct).ConfigureAwait(false);
+        return await ReadEnvelopeAsync(response, endpoint, signingIn: false, timeout.Token, ct).ConfigureAwait(false);
+    }
+
     /// <summary>scrobble (form POST, submission=true): each id paired with its play time in ms since the epoch.</summary>
     public Task ScrobbleAsync(IReadOnlyList<(Guid Id, long TimeMs)> plays, CancellationToken ct)
         => ScrobbleAsync(plays.Select(p => (p.Id, p.TimeMs, (string?)null)).ToList(), ct);
@@ -915,6 +963,8 @@ internal sealed partial class NoctisServerClient : IDisposable
         // "Unknown method" (0); 50 is a computer without a player, or a phone of another account.
         0 when what is RemoteStateMethod or RemoteControlMethod => new(NoctisErrorKind.Outdated, "This computer's Noctis is too old for the remote. Update it."),
         50 when what is RemoteStateMethod or RemoteControlMethod => new(NoctisErrorKind.RemoteNotAllowed, "This computer does not let this phone control its player."),
+        // Play history (a linked computer): a computer from before it answers "Unknown method" (0).
+        0 when what is PlaysMethod or PushPlaysMethod => new(NoctisErrorKind.Outdated, "The other computer's Noctis is too old to sync play history."),
         40 or 41 => new(NoctisErrorKind.SignedOut, "This phone was signed out on the desktop. Sign in again."),
         50 => new(NoctisErrorKind.SyncDisabled, "Sync is turned off on the desktop (Settings → Account & Devices)."),
         _ => new(NoctisErrorKind.Server, $"The server refused the request (error {code})."),

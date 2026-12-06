@@ -6173,6 +6173,17 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Stats.SourceLibrary" xml:space="preserve"><value>このライブラリ</value><comment>Statistics source pill: plays counted in Noctis</comment></data>
   <data name="Stats.SourceLastFm" xml:space="preserve"><value>Last.fm</value><comment>Statistics source pill: the connected Last.fm account</comment></data>
   <data name="Stats.SourceTip" xml:space="preserve"><value>再生データの取得元です。Last.fm はアカウントにスクロブルしているすべてのプレイヤーとデバイスの再生を数え、「このライブラリ」は Noctis での再生を数えます。</value><comment>Statistics source (GitHub #222)</comment></data>
+  <data name="Stats.DeviceAll" xml:space="preserve"><value>すべてのデバイス</value><comment>Statistics device pill: plays of every device (Discord 12-02)</comment></data>
+  <data name="Stats.DeviceThisComputer" xml:space="preserve"><value>このコンピューター</value><comment>Statistics device pill: plays logged on this computer</comment></data>
+  <data name="Stats.DeviceOther" xml:space="preserve"><value>その他のデバイス</value><comment>Statistics device pill: a device whose name is not known</comment></data>
+  <data name="Stats.DeviceTip" xml:space="preserve"><value>すべてのデバイス（このコンピューター、同期しているコンピューター、スマートフォン）の再生を数えるか、1台だけの再生を数えます。</value><comment>Statistics device pill tooltip</comment></data>
+  <data name="Stats.ClearHistory" xml:space="preserve"><value>履歴を消去</value><comment>Play History: button and confirm button that remove every play in the list</comment></data>
+  <data name="Stats.ClearHistoryTip" xml:space="preserve"><value>下のリストのすべての再生を履歴から削除します。</value><comment>Play History: Clear history tooltip</comment></data>
+  <data name="Stats.ClearTitle" xml:space="preserve"><value>再生履歴を消去しますか？</value><comment>Play History: Clear history confirmation title</comment></data>
+  <data name="Stats.ClearMessage" xml:space="preserve"><value>このリストのすべての再生が、再生履歴、統計、Wrap から削除されます。このコンピューターと、同期しているコンピューターの両方から削除されます。</value><comment>Play History: Clear history confirmation</comment></data>
+  <data name="Stats.ClearNote" xml:space="preserve"><value>各曲の再生回数は、削除した再生の分だけ減ります。</value><comment>Play History: Clear history confirmation, quiet note</comment></data>
+  <data name="Stats.RemovePlay" xml:space="preserve"><value>履歴から削除</value><comment>Play History row button (tooltip and screen reader name)</comment></data>
+  <data name="Stats.RemoveDay" xml:space="preserve"><value>この日の再生を削除</value><comment>Play History day heading button (tooltip and screen reader name)</comment></data>
   <data name="Stats.LastFm.Loading" xml:space="preserve"><value>Last.fm のチャートを読み込んでいます…</value><comment>Statistics source (GitHub #222)</comment></data>
   <data name="Stats.LastFm.Updating" xml:space="preserve"><value>Last.fm から更新しています…</value><comment>Statistics source (GitHub #222)</comment></data>
   <data name="Stats.LastFm.Unreachable" xml:space="preserve"><value>Last.fm に接続できませんでした。接続を確認して、もう一度お試しください。</value><comment>Statistics source (GitHub #222)</comment></data>
@@ -7999,7 +8010,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   </data>
   <data name="Settings.Section.OtherComputers" xml:space="preserve"><value>ほかのコンピューター</value><comment>Settings section label, Account &amp; Devices tab</comment></data>
   <data name="PcSync.Title" xml:space="preserve"><value>別のコンピューターと同期</value><comment>Sync with another computer card title</comment></data>
-  <data name="PcSync.Description" xml:space="preserve"><value>お気に入り、評価、再生回数、プレイリストを両方のコンピューターで同じに保ちます。音楽ファイルは別々のままです。</value><comment>Sync with another computer card subtitle</comment></data>
+  <data name="PcSync.Description" xml:space="preserve"><value>お気に入り、評価、再生回数、再生履歴、プレイリストを両方のコンピューターで同じに保ちます。音楽ファイルは別々のままです。</value><comment>Sync with another computer card subtitle</comment></data>
   <data name="PcSync.Help" xml:space="preserve"><value>別のコンピューターで「{0}」と「{1}」をオンにし、{2} › {3} に表示されるアドレスとアカウントをここに入力します。</value><comment>Sync with another computer, where to start on the other computer; {0} = the phone card title, {1} = the phone sync switch title, {2} = Connect a phone, {3} = Enter manually (filled from those strings)</comment></data>
   <data name="PcSync.Address" xml:space="preserve"><value>別のコンピューターに表示されたアドレス</value><comment>Address box watermark</comment></data>
   <data name="PcSync.User" xml:space="preserve"><value>メールアドレスまたはユーザー名</value><comment>Email or username box watermark</comment></data>
@@ -8013,11 +8024,15 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="PcSync.Syncing" xml:space="preserve"><value>同期中…</value><comment>While a sync runs</comment></data>
   <data name="PcSync.SyncNow" xml:space="preserve"><value>今すぐ同期</value><comment>Button</comment></data>
   <data name="PcSync.SignOut" xml:space="preserve"><value>サインアウト</value><comment>Button: stop syncing with the other computer</comment></data>
-  <data name="PcSync.ErrorUnreachable" xml:space="preserve"><value>別のコンピューターから応答がありません。そちらで Noctis が開いていて、「{0}」がオンになっており、同じネットワークにつながっていますか？</value><comment>Error; {0} = the phone card title (filled from that string)</comment></data>
+  <data name="PcSync.ErrorUnreachable" xml:space="preserve"><value>別のコンピューターから応答がありません。そのコンピューターで Noctis は開いていますか？「{0}」はオンになっていますか？両方のコンピューターは同じネットワークにつながっていますか？</value><comment>Error; {0} = the phone card title (filled from that string)</comment></data>
+  <data name="PcSync.ErrorAddress" xml:space="preserve"><value>そのアドレスでは別のコンピューターの Noctis につながりません。そちらの {0} › {1} に表示されているアドレスを入力してください。</value><comment>Error: the address does not lead to Noctis (mistyped, unknown name, another web page); {0} = Connect a phone, {1} = Enter manually (filled from those strings)</comment></data>
+  <data name="PcSync.ErrorCertificate" xml:space="preserve"><value>別のコンピューターのセキュリティコードが変わりました。ここでサインアウトしてからもう一度サインインし、新しいコードを確認してください。</value><comment>Error: the other computer's certificate (its security code) changed</comment></data>
   <data name="PcSync.ErrorSyncOff" xml:space="preserve"><value>別のコンピューターで同期がオフになっています。そちらで「{0}」をオンにしてください。</value><comment>Error; {0} = the phone sync switch title (filled from that string)</comment></data>
   <data name="PcSync.ErrorSignIn" xml:space="preserve"><value>メールアドレスまたはパスワードが正しくありません。</value><comment>Error</comment></data>
   <data name="PcSync.ErrorOther" xml:space="preserve"><value>同期できませんでした: {0}</value><comment>Error; {0} = error message</comment></data>
   <data name="PcSync.SignedOutThere" xml:space="preserve"><value>別のコンピューターがこのコンピューターをサインアウトさせました。同期を続けるには、もう一度サインインしてください。</value><comment>The other computer removed this one</comment></data>
+  <data name="PcSync.AccountTitle" xml:space="preserve"><value>{0} としてサインイン中</value><comment>Account card on a computer signed in to another computer; {0} = the account's name there</comment></data>
+  <data name="PcSync.AccountHelp" xml:space="preserve"><value>アカウントは {0} にあり、このコンピューターはそれと同期しています。アカウントの変更はそちらで行ってください。</value><comment>Account card on a computer signed in to another computer; {0} = the other computer's name</comment></data>
   <data name="Phone.NeedsAccount" xml:space="preserve">
     <value>先に上でアカウントを作成してください。</value>
     <comment>Phone app card, shown when there is no account</comment>
