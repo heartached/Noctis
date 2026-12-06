@@ -210,9 +210,9 @@ public class SmallUiConsistency1116Tests
             win.UpdateLayout();
 
             var pills = view.GetVisualDescendants().OfType<Button>()
-                .Where(b => b.Classes.Contains("album-header-action") && b.GetVisualParent() is StackPanel p && p.Classes.Contains("on-tint"))
+                .Where(b => b.Classes.Contains("album-header-action") && b.GetVisualParent() is WrapPanel p && p.Classes.Contains("on-tint"))
                 .ToList();
-            Assert.Equal(3, pills.Count);
+            Assert.Equal(4, pills.Count); // Play, Shuffle, Add to Queue, Add Songs (GitHub #282: a WrapPanel now)
             foreach (var pill in pills)
             {
                 var presenter = pill.GetVisualDescendants().OfType<ContentPresenter>().First(c => c.Name == "PART_ContentPresenter");
