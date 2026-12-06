@@ -2677,10 +2677,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>KİTAPLIK ÖZETİ</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MusicLibrary" xml:space="preserve">
-    <value>Müzik Kitaplığın</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Songs" xml:space="preserve">
     <value>Şarkı</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2701,20 +2697,8 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Ses Kalitesi</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.Lossless" xml:space="preserve">
-    <value>Kayıpsız</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiResLossless" xml:space="preserve">
-    <value>Yüksek Çözünürlüklü Kayıpsız</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Lossy" xml:space="preserve">
     <value>Kayıplı</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.Playlists2" xml:space="preserve">
-    <value>çalma listesi</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LISTENING" xml:space="preserve">
@@ -6417,14 +6401,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
     <value>klasör adı</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="MetadataSearch.FindOnline" xml:space="preserve">
-    <value>Çevrimiçi bul</value>
-    <comment>Text in MetadataSearchPanel.axaml</comment>
-  </data>
-  <data name="MetadataSearch.FindOnlineTip" xml:space="preserve">
-    <value>Çevrimiçi kaynaklarla karşılaştır</value>
-    <comment>Text in MetadataSearchPanel.axaml</comment>
-  </data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve">
     <value>Başlık</value>
     <comment>Text in MetadataSearchPanel.axaml</comment>
@@ -8072,36 +8048,12 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
     <value>Çalma Geçmişi</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
-  <data name="Statistics.Tracks" xml:space="preserve">
-    <value>Parça</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.Albums" xml:space="preserve">
-    <value>Albüm</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.Artists" xml:space="preserve">
-    <value>Sanatçı</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.TotalDuration" xml:space="preserve">
-    <value>Toplam Süre</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
   <data name="Statistics.TotalPlays" xml:space="preserve">
     <value>Toplam Çalma</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
   <data name="Statistics.ListeningTime" xml:space="preserve">
     <value>Dinleme Süresi</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.AvgTrackLength" xml:space="preserve">
-    <value>Ort. Parça Süresi</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.LikedTracks" xml:space="preserve">
-    <value>Beğenilen Parçalar</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
   <data name="Statistics.CurrentStreak" xml:space="preserve">
@@ -8520,10 +8472,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
   </data>
   <data name="ThemeEditor.MainBackground" xml:space="preserve">
     <value>Ana arka plan</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
-  </data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve">
-    <value>Kenar çubuğu seçimi</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
   <data name="ThemeEditor.Accent" xml:space="preserve">
