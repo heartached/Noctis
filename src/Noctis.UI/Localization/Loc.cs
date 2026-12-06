@@ -46,7 +46,7 @@ public sealed class Loc : INotifyPropertyChanged
     /// Strings.*.resx files by LocalizationTests.KnownCultures_ListsEveryShippedTranslation.
     /// </summary>
     public static IReadOnlyList<string> KnownCultures { get; } =
-        new[] { "ar", "de", "es", "fr", "ja", "ko", "ru", "tr", "zh-Hans", "zh-Hant" };
+        new[] { "ar", "de", "es", "fa", "fr", "ja", "ko", "ru", "tr", "zh-Hans", "zh-Hant" };
 
     private static IReadOnlyList<string> DiscoverSupported()
     {
@@ -89,14 +89,16 @@ public sealed class Loc : INotifyPropertyChanged
     }
 
     private readonly ResourceManager _resources = new("Noctis.Localization.Strings", typeof(Loc).Assembly);
-    private CultureInfo _culture = CultureInfo.CurrentUICulture;
+    // On the Gregorian calendar whatever the language's default (Persian counts years from 621):
+    // a library's dates are Gregorian (Helpers/GregorianCulture).
+    private CultureInfo _culture = Noctis.Helpers.GregorianCulture.For(CultureInfo.CurrentUICulture);
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>Raised after the culture changes, for code that caches strings (sidebar labels).</summary>
     public event EventHandler? CultureChanged;
 
-    /// <summary>The culture strings are currently served in.</summary>
+    /// <summary>The culture strings are currently served in, on the Gregorian calendar.</summary>
     public CultureInfo Culture => _culture;
 
     /// <summary>Indexer for XAML bindings: <c>Instance["Nav.Home"]</c>.</summary>
@@ -153,7 +155,7 @@ public sealed class Loc : INotifyPropertyChanged
 
     /// <summary>
     /// A count in words ("1 song", "5 песен"). The key's value holds the language's plural forms
-    /// separated by '|', in CLDR order: English, Spanish, French, Turkish one|other; Russian
+    /// separated by '|', in CLDR order: English, Spanish, French, Turkish, Persian one|other; Russian
     /// one|few|many (1 песня, 2 песни, 5 песен); Arabic zero|one|two|few|many|other; Japanese,
     /// Korean and Chinese a single form. {0} is the count; <paramref name="args"/> are {1} on.
     /// A value with fewer forms than its language has uses its last one.
@@ -203,7 +205,7 @@ public sealed class Loc : INotifyPropertyChanged
                 if (mod100 is >= 3 and <= 10) return 3;
                 if (mod100 is >= 11 and <= 99) return 4;
                 return 5;
-            case "fr" or "pt":
+            case "fr" or "pt" or "fa":
                 return n <= 1 ? 0 : 1;
             default:
                 return n == 1 ? 0 : 1;
@@ -313,7 +315,7 @@ public sealed class Loc : INotifyPropertyChanged
         }
 
         if (culture.Name == _culture.Name) return;
-        _culture = culture;
+        _culture = Noctis.Helpers.GregorianCulture.For(culture);
         // "Item" is the CLR name of the indexer; Avalonia's indexer node re-reads only on that
         // (or an empty name), not on the WPF-style "Item[]".
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item"));

@@ -19,6 +19,9 @@ internal class Program
     public static void Main(string[] args)
     {
         Services.StartupTrace.Begin();
+        // A Persian, Thai or Saudi regional format counts years on its own calendar: stamps and
+        // dates formatted without a culture must read 2026, not 1405 (GitHub #271).
+        Helpers.GregorianCulture.ApplyToProcess();
         // Before anything can spawn a host tool: children must not inherit the AppImage's libraries.
         Helpers.PlatformHelper.ScrubAppImageLoaderPathsForChildren();
         // The core's log header must name this app, not the core assembly.

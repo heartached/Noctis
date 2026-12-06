@@ -109,6 +109,8 @@ public class PersianLyricsFontTests
     }
 
     [AvaloniaTheory]
+    [InlineData(300, 600)]   // Light and Medium (a few UI labels, #271): no lighter cut is bundled,
+    [InlineData(500, 600)]   // so they take the nearest, SemiBold, never a synthesized face
     [InlineData(400, 600)]   // a control's default weight: the app draws it SemiBold, so does Persian
     [InlineData(600, 600)]   // the app's SemiBold
     [InlineData(700, 700)]   // the lyrics (FontWeight="Bold")

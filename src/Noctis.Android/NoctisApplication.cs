@@ -12,6 +12,8 @@ public class NoctisApplication : AvaloniaAndroidApplication<AndroidApp>
     protected NoctisApplication(nint javaReference, JniHandleOwnership transfer)
         : base(javaReference, transfer)
     {
+        // A phone set to Persian (or Thai) formats on its own calendar: dates must stay Gregorian.
+        Noctis.Helpers.GregorianCulture.ApplyToProcess();
 #if DEBUG
         PreloadRacyAssemblies();
 #endif
