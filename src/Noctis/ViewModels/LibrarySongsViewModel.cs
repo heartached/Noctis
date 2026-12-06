@@ -907,6 +907,10 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
             "Rating" => sortAsc ? ordered.ThenBy(x => x.Track.Rating).ThenBy(x => x.Track.Title) : ordered.ThenByDescending(x => x.Track.Rating).ThenBy(x => x.Track.Title),
             "Bpm" => sortAsc ? ordered.ThenBy(x => x.Track.Bpm).ThenBy(x => x.Track.Title) : ordered.ThenByDescending(x => x.Track.Bpm).ThenBy(x => x.Track.Title),
             "Bitrate" => sortAsc ? ordered.ThenBy(x => x.Track.Bitrate).ThenBy(x => x.Track.Title) : ordered.ThenByDescending(x => x.Track.Bitrate).ThenBy(x => x.Track.Title),
+            // The Format cell's codec name (GitHub #281: the lossy list groups MP3, AAC, Opus …).
+            "Format" => sortAsc
+                ? ordered.ThenBy(x => x.Track.CodecShortName, StringComparer.Ordinal).ThenBy(x => x.Track.Title)
+                : ordered.ThenByDescending(x => x.Track.CodecShortName, StringComparer.Ordinal).ThenBy(x => x.Track.Title),
             "SampleRate" => sortAsc ? ordered.ThenBy(x => x.Track.SampleRate).ThenBy(x => x.Track.Title) : ordered.ThenByDescending(x => x.Track.SampleRate).ThenBy(x => x.Track.Title),
             // Track gain in dB (GitHub #151). Songs without one go last either way.
             "ReplayGain" => sortAsc
