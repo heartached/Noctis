@@ -278,6 +278,11 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                 var track = Json.Arr(medium, "track").Concat(Json.Arr(medium, "tracks")).FirstOrDefault();
                 var (rDate, rYear) = MatchText.ParseDate(Json.Str(release, "date"));
                 var albumArtist = Credit(release);
+                // Only the best recording gets a release lookup (and its cover); the others
+                // came with no cover at all (owner 12-05: the "music video" row of "everything
+                // i wanted" showed the empty tile, though CAA has art for its release). Offer
+                // the release group's front, as release search hits do (CAA 404s if none).
+                var groupId = Json.Str(Json.Obj(release, "release-group"), "id");
                 c = c with
                 {
                     Album = Json.Str(release, "title"),
@@ -291,6 +296,8 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                     TrackCount = Json.Int(medium, "track-count") is > 0 and var tc ? tc : null,
                     Edition = Json.Str(release, "disambiguation"),
                     ExplicitEdition = EditionOf(Json.Str(release, "disambiguation")),
+                    ArtworkUrl = groupId.Length > 0 ? Json.Url($"{Caa}/release-group/{groupId}/front-1200") : null,
+                    ArtworkThumbUrl = groupId.Length > 0 ? Json.Url($"{Caa}/release-group/{groupId}/front-250") : null,
                 };
             }
             list.Add((c, releaseId));
@@ -360,6 +367,11 @@ public sealed class MusicBrainzProvider : IMetadataProvider
         }
         return best;
     }
+
+    /// <summary>A Cover Art Archive release-group front: the stand-in cover offered where the
+    /// release itself was not looked up (any edition's front; a 404 when the group has none).</summary>
+    internal static bool IsReleaseGroupCover(Uri? url)
+        => url is not null && url.Host == "coverartarchive.org" && url.AbsolutePath.StartsWith("/release-group/", StringComparison.Ordinal);
 
     /// <summary>The edition a MusicBrainz release's disambiguation names: "explicit" →
     /// explicit, "clean" / "edited" → clean, anything else unknown.</summary>

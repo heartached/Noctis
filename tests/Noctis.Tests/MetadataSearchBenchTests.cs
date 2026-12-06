@@ -13,7 +13,7 @@ namespace Noctis.Tests;
 /// <summary>
 /// Find Metadata accuracy bench (owner 11-30: "a lot of things aren't being fetched/searched
 /// correctly, specially from apple music … only the correct track title and artist should be
-/// searched"). 25 real songs, each with the tags a file of that release carries, run through
+/// searched"). 27 real songs (two added 12-05), each with the tags a file of that release carries, run through
 /// the real engine (all three providers) against responses recorded from the live APIs
 /// (Fixtures/MetadataSearchBench). Per case: is the file's own release ranked first, how many
 /// rows name another song or another artist, and which fields the top row fills.
@@ -259,7 +259,8 @@ public class MetadataSearchBenchTests
         // Before (11-30, same recordings, judged the same way): 21 of 25 first, 276 of 575 rows
         // another song or another artist. The Korean file is matched across scripts on its
         // length ("Through the Night" by IU, capped low).
-        Assert.True(rightFirst >= 25, $"right release first: {rightFirst} of {cases}");
+        // 12-05: + "everything i wanted" and "Whisper My Name" (27 cases).
+        Assert.True(rightFirst >= 27, $"right release first: {rightFirst} of {cases}");
         Assert.Equal(0, wrongRows);
     }
 
