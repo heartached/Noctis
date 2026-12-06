@@ -555,6 +555,10 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Queue.MissingRemovedOne" xml:space="preserve"><value>« {0} » retiré de la file d'attente : son fichier est introuvable</value><comment>Notice when one missing song was removed from the queue; {0} = song title</comment></data>
   <data name="Queue.MissingRemovedMany" xml:space="preserve"><value>{0} titres retirés de la file d'attente : leurs fichiers sont introuvables</value><comment>Notice when several missing songs were removed from the queue; {0} = count</comment></data>
   <data name="Queue.MissingStopped" xml:space="preserve"><value>Lecture arrêtée : aucun titre restant dans la file d'attente n'est trouvable</value><comment>Notice when every remaining queued song is missing</comment></data>
+  <data name="Queue.UnplayableSkippedOne" xml:space="preserve"><value>« {0} » sauté : impossible de le lire</value><comment>Notice when one song that can't be played was skipped (playback error); {0} = song title</comment></data>
+  <data name="Queue.UnplayableSkippedMany" xml:space="preserve"><value>{0} titres d'affilée sautés : impossible de les lire</value><comment>Notice when several songs in a row that can't be played were skipped; {0} = count</comment></data>
+  <data name="Queue.UnplayableStoppedOne" xml:space="preserve"><value>Lecture arrêtée : impossible de lire « {0} »</value><comment>Notice when playback stopped on a song that can't be played (last in the queue); {0} = song title</comment></data>
+  <data name="Queue.UnplayableStoppedMany" xml:space="preserve"><value>Lecture arrêtée : {0} titres d'affilée ne peuvent pas être lus</value><comment>Notice when playback stopped after several songs in a row couldn't be played; {0} = count</comment></data>
   <data name="Queue.Played" xml:space="preserve"><value>Écoutés</value><comment>Text in MainWindow.axaml</comment></data>
   <data name="MiniPlayer.Played" xml:space="preserve"><value>Écoutés</value><comment>Text in MiniPlayerWindow.axaml</comment></data>
   <data name="Settings.ExplicitContent" xml:space="preserve"><value>Contenu explicite</value><comment>Text in SettingsView.axaml</comment></data>

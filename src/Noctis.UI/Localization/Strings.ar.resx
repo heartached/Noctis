@@ -1393,6 +1393,10 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Queue.MissingRemovedOne" xml:space="preserve"><value>أُزيلت «{0}» من قائمة الانتظار: تعذّر العثور على ملفها</value><comment>Notice when one missing song was removed from the queue; {0} = song title</comment></data>
   <data name="Queue.MissingRemovedMany" xml:space="preserve"><value>أُزيلت من قائمة الانتظار أغانٍ تعذّر العثور على ملفاتها: {0}</value><comment>Notice when several missing songs were removed from the queue; {0} = count</comment></data>
   <data name="Queue.MissingStopped" xml:space="preserve"><value>توقف التشغيل: لا يمكن العثور على أي أغنية متبقية في قائمة الانتظار</value><comment>Notice when every remaining queued song is missing</comment></data>
+  <data name="Queue.UnplayableSkippedOne" xml:space="preserve"><value>تم تخطي «{0}»: تعذّر تشغيلها</value><comment>Notice when one song that can't be played was skipped (playback error); {0} = song title</comment></data>
+  <data name="Queue.UnplayableSkippedMany" xml:space="preserve"><value>تم تخطي أغانٍ متتالية تعذّر تشغيلها: {0}</value><comment>Notice when several songs in a row that can't be played were skipped; {0} = count</comment></data>
+  <data name="Queue.UnplayableStoppedOne" xml:space="preserve"><value>توقف التشغيل: تعذّر تشغيل «{0}»</value><comment>Notice when playback stopped on a song that can't be played (last in the queue); {0} = song title</comment></data>
+  <data name="Queue.UnplayableStoppedMany" xml:space="preserve"><value>توقف التشغيل: تعذّر تشغيل أغانٍ متتالية: {0}</value><comment>Notice when playback stopped after several songs in a row couldn't be played; {0} = count</comment></data>
   <data name="Queue.Played" xml:space="preserve">
     <value>تم تشغيلها</value>
     <comment>Text in MainWindow.axaml</comment>
