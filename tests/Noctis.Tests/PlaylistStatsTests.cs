@@ -19,8 +19,11 @@ public class PlaylistStatsTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "noctis-playlist-stats-" + Guid.NewGuid().ToString("N"));
 
-    public PlaylistStatsTests()
+    private readonly ITestOutputHelper _output;
+
+    public PlaylistStatsTests(ITestOutputHelper output)
     {
+        _output = output;
         Directory.CreateDirectory(_dir);
         Loc.Instance.SetCulture("en");
     }
@@ -161,6 +164,36 @@ public class PlaylistStatsTests : IDisposable
         // A log that knew playlists before the 7 days began: nothing to say.
         var early = new[] { Play(songs[0], Now.AddDays(-20), mix), Play(songs[0], Now.AddDays(-2), mix) };
         Assert.Equal("", Compute(early, songs, ListeningPeriod.Last7Days, new[] { mix }).Playlists.Note);
+    }
+
+    /// <summary>
+    /// The section's cost on the page's refresh: 50,000 plays, half started from one of eight
+    /// playlists. Off the UI thread (Compute) and on it (the rows and the chart). Prints the
+    /// numbers; the ceilings only catch a regression by an order of magnitude.
+    /// </summary>
+    [Fact]
+    public void FiftyThousandPlays_TheSectionCostsLittle()
+    {
+        var songs = Songs("S", 2_000);
+        var playlists = Enumerable.Range(0, 8).Select(i => new Playlist { Name = $"Mix {i}" }).ToArray();
+        var rng = new Random(5);
+        var start = Now.AddDays(-400);
+        var events = Enumerable.Range(0, 50_000).Select(i => Play(songs[rng.Next(songs.Count)], start.AddMinutes(i * 11.5),
+            i % 2 == 0 ? playlists[rng.Next(playlists.Length)] : null)).ToArray();
+        var report = ListeningReportBuilder.Build(events, new PlayEventResolver(songs), ListeningPeriod.AllTime, Now);
+        StatisticsViewModel.ComputePlaylists(events, report, playlists); // JIT
+        var sw = Stopwatch.StartNew();
+        var r = StatisticsViewModel.ComputePlaylists(events, report, playlists);
+        sw.Stop();
+        // No play knows its playlist: the scan for "since when" reads the whole log.
+        var none = events.Select(e => new PlayHistoryEvent { TrackId = e.TrackId, Title = e.Title, Artist = e.Artist, PlayedAtUtc = e.PlayedAtUtc }).ToArray();
+        var noneReport = ListeningReportBuilder.Build(none, new PlayEventResolver(songs), ListeningPeriod.AllTime, Now);
+        var sw2 = Stopwatch.StartNew();
+        StatisticsViewModel.ComputePlaylists(none, noneReport, playlists);
+        sw2.Stop();
+        _output.WriteLine($"[perf] top playlists, all time, 50,000 plays: {sw.Elapsed.TotalMilliseconds:0.0} ms ({r.Items.Count} rows); none recorded: {sw2.Elapsed.TotalMilliseconds:0.0} ms");
+        Assert.Equal(8, r.Items.Count);
+        Assert.True(sw.ElapsedMilliseconds < 500 && sw2.ElapsedMilliseconds < 500);
     }
 
     private static bool PumpUntil(Func<bool> condition, int budgetMs = 5000)
