@@ -550,18 +550,22 @@ public partial class MiniPlayerWindow : Window
     {
         var layer = Vm?.Layer ?? Noctis.Models.MiniPlayerLayer.OnTop;
         var desktop = layer == Noctis.Models.MiniPlayerLayer.Desktop;
-        // Topmost first: Avalonia's own NOTOPMOST / _NET_WM_STATE_ABOVE removal then lands
+        // Leaving Desktop, the keeper goes first: it turns every z-order change into
+        // HWND_BOTTOM, Avalonia's HWND_TOPMOST included, and a window sent to the bottom
+        // loses its topmost status (measured 12-06: Desktop straight to On top stayed at the
+        // bottom, not topmost).
+        if (!desktop)
+        {
+            _desktopKeeper?.Dispose();
+            _desktopKeeper = null;
+        }
+        // Topmost next: Avalonia's own NOTOPMOST / _NET_WM_STATE_ABOVE removal then lands
         // before the window is sent below.
         Topmost = MiniPlayerLayers.IsTopmost(layer);
         ApplyPin();
 
         if (desktop && OperatingSystem.IsWindows())
             _desktopKeeper ??= new DesktopLayerKeeper(NativeHandle("HWND"));
-        else
-        {
-            _desktopKeeper?.Dispose();
-            _desktopKeeper = null;
-        }
 
         if (OperatingSystem.IsLinux() && desktop != _x11Below)
         {
