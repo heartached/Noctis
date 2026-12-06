@@ -125,6 +125,7 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.OpenNoctisWhenComputer" xml:space="preserve"><value>Open Noctis when computer starts</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.StartMinimizedTray" xml:space="preserve"><value>Start minimized to tray</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.StartMinimizedTrayMac" xml:space="preserve"><value>Start hidden in the menu bar</value><comment>macOS wording of Settings.StartMinimizedTray (Loc.Platform)</comment></data>
+  <data name="Settings.OpenInFullScreen" xml:space="preserve"><value>Open in full screen</value><comment>Settings › General, start-up and window (GitHub #289)</comment></data>
   <data name="Settings.MinimizeTray" xml:space="preserve"><value>Minimize to tray</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MinimizeTrayMac" xml:space="preserve"><value>Minimize to the menu bar</value><comment>macOS wording of Settings.MinimizeTray (Loc.Platform)</comment></data>
   <data name="Settings.CloseTray" xml:space="preserve"><value>Close to tray</value><comment>Text in SettingsView.axaml</comment></data>
@@ -3305,6 +3306,7 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Shortcuts.Action.VolumeDown" xml:space="preserve"><value>Volume down</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.ToggleFavorite" xml:space="preserve"><value>Favorite current track</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.ToggleFullscreen" xml:space="preserve"><value>Toggle fullscreen</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
+  <data name="Main.ExitFullScreen" xml:space="preserve"><value>Exit full screen</value><comment>Window button shown in full screen, next to Close (GitHub #289, MainWindow.axaml)</comment></data>
   <data name="Shortcuts.Action.SearchLibrary" xml:space="preserve"><value>Search library</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.CommandPalette" xml:space="preserve"><value>Command palette</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.NewPlaylist" xml:space="preserve"><value>New playlist</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>

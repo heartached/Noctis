@@ -8234,6 +8234,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>全画面表示の切り替え</value>
     <comment>Settings › Shortcuts (GitHub #131)</comment>
   </data>
+  <data name="Main.ExitFullScreen" xml:space="preserve"><value>フルスクリーンを終了</value><comment>Window button shown in full screen, next to Close (GitHub #289, MainWindow.axaml)</comment></data>
   <data name="Shortcuts.Action.SearchLibrary" xml:space="preserve">
     <value>ライブラリを検索</value>
     <comment>Settings › Shortcuts (GitHub #131)</comment>
@@ -9648,6 +9649,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Playlist.ChangeCover" xml:space="preserve"><value>カバーを変更…</value><comment>Playlist page hero cover menu: pick a picture as the playlist's cover</comment></data>
   <data name="Playlist.CoverMenu" xml:space="preserve"><value>プレイリストのカバー</value><comment>Screen-reader name of the playlist page's hero cover (a click opens its menu)</comment></data>
   <data name="Settings.StartMinimizedTrayMac" xml:space="preserve"><value>メニューバーに隠した状態で起動</value><comment>macOS wording of Settings.StartMinimizedTray (Loc.Platform)</comment></data>
+  <data name="Settings.OpenInFullScreen" xml:space="preserve"><value>フルスクリーンで開く</value><comment>Settings › General, start-up and window (GitHub #289)</comment></data>
   <data name="Settings.MinimizeTrayMac" xml:space="preserve"><value>メニューバーに最小化</value><comment>macOS wording of Settings.MinimizeTray (Loc.Platform)</comment></data>
   <data name="Settings.CloseTrayMac" xml:space="preserve"><value>閉じるとメニューバーに格納</value><comment>macOS wording of Settings.CloseTray (Loc.Platform)</comment></data>
   <data name="Settings.TrashButtonHintMac" xml:space="preserve"><value>再生中の曲を下のごみ箱フォルダー、または macOS のゴミ箱に移動するボタンを追加します。</value><comment>macOS wording of Settings.TrashButtonHint (Loc.Platform)</comment></data>

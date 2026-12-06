@@ -602,6 +602,11 @@ public class AppSettings : IJsonOnDeserializing
     /// initializes successfully (so the app can never start completely invisible).</summary>
     public bool StartMinimizedToTray { get; set; }
 
+    /// <summary>GitHub #289: the main window opens in full screen (the state F11 gives) on the
+    /// screen it was last on. The saved size, position and maximized state stay what leaving
+    /// full screen returns to.</summary>
+    public bool OpenInFullScreen { get; set; }
+
     /// <summary>Restore the last-played track (paused, where you left off) into the
     /// playbar when Noctis reopens.</summary>
     public bool RestoreLastTrackOnStartup { get; set; } = true;

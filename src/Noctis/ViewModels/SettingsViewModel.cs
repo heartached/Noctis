@@ -1688,11 +1688,15 @@ public partial class SettingsViewModel : ViewModelBase
     /// LaunchAtStartup is on; honored at startup only if the tray is available).</summary>
     [ObservableProperty] private bool _startMinimizedToTray;
 
+    /// <summary>GitHub #289: the main window opens in full screen (read at launch).</summary>
+    [ObservableProperty] private bool _openInFullScreen;
+
     /// <summary>Restore the last-played track (paused) into the playbar on reopen.</summary>
     [ObservableProperty] private bool _restoreLastTrackOnStartup = true;
 
     partial void OnMinimizeToTrayChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnCloseToTrayChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnOpenInFullScreenChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnRestoreLastTrackOnStartupChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
     /// <summary>Shown under the launch-at-login toggle when the OS refused the change.</summary>
     [ObservableProperty] private string _launchAtStartupError = string.Empty;
@@ -4055,6 +4059,7 @@ public partial class SettingsViewModel : ViewModelBase
             // toggle matches reality even if changed via Task Manager / Login Items.
             LaunchAtStartup = Helpers.StartupHelper.IsEnabled();
             StartMinimizedToTray = _settings.StartMinimizedToTray;
+            OpenInFullScreen = _settings.OpenInFullScreen;
             RestoreLastTrackOnStartup = _settings.RestoreLastTrackOnStartup;
             WebRemoteEnabled = _settings.WebRemoteEnabled;
             LocalApiEnabled = _settings.LocalApiEnabled;
@@ -4719,6 +4724,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.MinimizeToTray = MinimizeToTray;
         _settings.CloseToTray = CloseToTray;
         _settings.StartMinimizedToTray = StartMinimizedToTray;
+        _settings.OpenInFullScreen = OpenInFullScreen;
         _settings.RestoreLastTrackOnStartup = RestoreLastTrackOnStartup;
         _settings.WebRemoteEnabled = WebRemoteEnabled;
         _settings.LocalApiEnabled = LocalApiEnabled;
@@ -9391,6 +9397,7 @@ public partial class SettingsViewModel : ViewModelBase
             MinimizeToTray = defaultSettings.MinimizeToTray;
             CloseToTray = defaultSettings.CloseToTray;
             StartMinimizedToTray = defaultSettings.StartMinimizedToTray;
+            OpenInFullScreen = defaultSettings.OpenInFullScreen;
             RestoreLastTrackOnStartup = defaultSettings.RestoreLastTrackOnStartup;
             WebRemoteEnabled = defaultSettings.WebRemoteEnabled;
             LocalApiEnabled = defaultSettings.LocalApiEnabled;

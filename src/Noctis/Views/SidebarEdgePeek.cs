@@ -101,7 +101,7 @@ internal sealed class SidebarEdgePeek
         _closeQueued = false;
         if (!IsPeeking || !_isHidden() || _edge.IsPointerOver || _rail.IsPointerOver) return;
         // Keyboard focus inside the rail (Tab into it, a rename box) keeps it open (GitHub #233).
-        if (_rail.IsKeyboardFocusWithin) return;
+        if (FocusHoldsRail()) return;
         // A playlist's context menu takes the pointer off the rail: stay until it closes.
         var menu = _rail.GetVisualDescendants().OfType<Control>()
             .Select(c => c.ContextMenu).FirstOrDefault(m => m is { IsOpen: true });
@@ -117,6 +117,19 @@ internal sealed class SidebarEdgePeek
         }
         IsPeeking = false;
         Layout();
+    }
+
+    /// <summary>
+    /// Focus inside the rail that is in use: typing (a rename or search box) or keyboard
+    /// navigation (Tab, the arrow keys: its focus ring shows). A click on a row focuses that row
+    /// too, and the focus stays there after the click, so counting it pinned the sidebar open for
+    /// good after the first click on a page (GitHub #290).
+    /// </summary>
+    private bool FocusHoldsRail()
+    {
+        if (!_rail.IsKeyboardFocusWithin) return false;
+        var focused = TopLevel.GetTopLevel(_rail)?.FocusManager?.GetFocusedElement() as Control;
+        return focused is TextBox || focused?.Classes.Contains(":focus-visible") == true;
     }
 
     private void Layout()

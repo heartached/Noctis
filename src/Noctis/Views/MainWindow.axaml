@@ -31,6 +31,8 @@
                 <x:Double>1</x:Double>
             </x:Arguments>
         </helpers:CubicBezierEase>
+        <!-- Exit full screen: two arrows in from opposite corners (MenuLineExpand reversed). -->
+        <StreamGeometry x:Key="FullScreenExitGlyph">M20 4l-6.5 6.5M13.5 5v5.5H19M4 20l6.5-6.5M10.5 19v-5.5H5</StreamGeometry>
     </Window.Resources>
 
     <!-- Keyboard shortcuts are dispatched in code-behind through ShortcutService
@@ -2513,6 +2515,70 @@
                            MaxLines="1" />
             </StackPanel>
         </Grid>
+    </Border>
+
+    <!-- GitHub #289: a full-screen window has no title bar, so nothing on screen left it or
+         closed it. The pointer at the top edge brings the window's buttons down at the top-right
+         corner (FullScreenCaption), over every page and the Settings sheet alike; they show for a
+         moment when full screen starts, so they can be found. Always shown they would sit on the
+         pages' own corner buttons (filter, sort, view), which use that corner. -->
+    <Border x:Name="FullScreenRevealEdge"
+            VerticalAlignment="Top"
+            Height="6"
+            Background="Transparent"
+            IsVisible="False"
+            ZIndex="120" />
+    <Border x:Name="FullScreenCaption"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            Margin="0,6,6,0"
+            CornerRadius="999"
+            Background="{DynamicResource AppMainBackground}"
+            BorderBrush="{DynamicResource ChipBackground}"
+            BorderThickness="1"
+            IsVisible="False"
+            ZIndex="121">
+        <Border.Styles>
+            <!-- Styles, not attributes: a local value would win over the revealed style. -->
+            <Style Selector="Border#FullScreenCaption">
+                <Setter Property="Opacity" Value="0"/>
+                <Setter Property="RenderTransform" Value="translateY(-10px)"/>
+            </Style>
+            <Style Selector="Border#FullScreenCaption.revealed">
+                <Setter Property="Opacity" Value="1"/>
+                <Setter Property="RenderTransform" Value="translateY(0px)"/>
+            </Style>
+        </Border.Styles>
+        <Border.Transitions>
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.16"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16">
+                    <TransformOperationsTransition.Easing>
+                        <CubicEaseOut/>
+                    </TransformOperationsTransition.Easing>
+                </TransformOperationsTransition>
+            </Transitions>
+        </Border.Transitions>
+        <!-- The page's own colour and corner buttons (the top bar's look, readable on every
+             theme), twice like PageSurroundTop: with Liquid Glass one layer is see-through. -->
+        <Border CornerRadius="999" Padding="5" Background="{DynamicResource AppMainBackground}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button x:Name="ExitFullScreenButton"
+                    Classes="corner-icon"
+                    ToolTip.Tip="{loc:T Main.ExitFullScreen}"
+                    AutomationProperties.Name="{loc:T Main.ExitFullScreen}"
+                    Click="OnExitFullScreenClick">
+                <controls:LineIcon Data="{StaticResource FullScreenExitGlyph}" Width="16" Height="16"/>
+            </Button>
+            <Button x:Name="FullScreenCloseButton"
+                    Classes="corner-icon"
+                    ToolTip.Tip="{loc:T Common.Close}"
+                    AutomationProperties.Name="{loc:T Common.Close}"
+                    Click="OnFullScreenCloseClick">
+                <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="18" Height="18"/>
+            </Button>
+        </StackPanel>
+        </Border>
     </Border>
 
     </Panel>
