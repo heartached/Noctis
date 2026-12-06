@@ -117,7 +117,7 @@ public class MiniPlayerFullArtworkTests
 
             var art = win.FindControl<CachedImage>("LargeArtImage")!;
             Assert.Equal(Stretch.Uniform, art.Stretch);
-            Assert.True(win.FindControl<Panel>("LargeIconFormRoot")!.Classes.Contains("full-art"));
+            Assert.Contains("full-art", win.FindControl<Panel>("LargeIconFormRoot")!.Classes);
             Assert.True(double.IsPositiveInfinity(win.MaxWidth));
             Assert.True(double.IsPositiveInfinity(win.MaxHeight));
 
@@ -162,7 +162,7 @@ public class MiniPlayerFullArtworkTests
             Assert.Equal(840, win.MaxHeight);
             Assert.Equal(160, win.MinWidth);
             Assert.Equal(Stretch.UniformToFill, win.FindControl<CachedImage>("LargeArtImage")!.Stretch);
-            Assert.False(win.FindControl<Panel>("LargeIconFormRoot")!.Classes.Contains("full-art"));
+            Assert.DoesNotContain("full-art", win.FindControl<Panel>("LargeIconFormRoot")!.Classes);
 
             // On again: the size it was left at this session, not the default one.
             await TurnOn(win, vm, (1000, 1000));
@@ -274,7 +274,7 @@ public class MiniPlayerFullArtworkTests
 
             vm.ToggleQueueDrawerCommand.Execute(null);
             await PumpFor(500);
-            Assert.True(win.FindControl<Panel>("LargeIconFormRoot")!.Classes.Contains("chrome-hold"));
+            Assert.Contains("chrome-hold", win.FindControl<Panel>("LargeIconFormRoot")!.Classes);
             Assert.Equal(1, controls.Opacity);
             vm.CloseDrawerCommand.Execute(null);
             await PumpFor(500);

@@ -129,7 +129,7 @@ public class MiniPlayerFullArtworkCoverTests : IDisposable
             async Task Shot(string name)
             {
                 await PumpFor(600);
-                win.CaptureRenderedFrame()!.Save(Path.Combine(dir, name + ".png"));
+                win.CaptureRenderedFrame()!.Save(Path.Combine(dir, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
             }
             await Shot("tall-card-by-size");
 
