@@ -327,6 +327,38 @@ public class StatisticsRevampShotsTests
         }
     }
 
+    /// <summary>GitHub #281: the Lossy songs list (the Songs list narrowed, Format and Bitrate
+    /// shown, lowest bitrate first), dark and light.</summary>
+    [AvaloniaFact]
+    public void FormatListShots()
+    {
+        var dir = Environment.GetEnvironmentVariable("NOCTIS_STATS_SHOTS_DIR");
+        if (!HeadlessTestApp.RealRendering || string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        EnsureAppStyles();
+        var seed = OwnerLike();
+        var rates = new[] { 320, 128, 96, 256, 192, 160, 64, 224 };
+        var lossy = seed.Library.TrackList.Where(t => !t.IsLossless).ToList();
+        for (var i = 0; i < 8; i++)
+        {
+            var t = seed.Library.TrackList[i * 7 + 20];
+            t.FilePath = $"C:/m/extra{i}.{(i % 3 == 0 ? "mp3" : i % 3 == 1 ? "m4a" : "opus")}";
+            t.Codec = i % 3 == 0 ? "MPEG-1 Layer 3" : i % 3 == 1 ? "AAC" : "Opus";
+            t.BitsPerSample = 0;
+        }
+        lossy = seed.Library.TrackList.Where(t => !t.IsLossless).ToList();
+        for (var i = 0; i < lossy.Count; i++) lossy[i].Bitrate = rates[i % rates.Length];
+        foreach (var (theme, tag) in new[] { (Noctis.App.ThemeGray, "dark"), (Noctis.App.ThemeLight, "light") })
+        {
+            var persistence = new TestPersistenceService();
+            var player = new PlayerViewModel(new FakeAudioPlayer(), seed.Library, persistence, new FakeAnimatedCoverService());
+            var vm = new FormatSongsViewModel(FormatSongsScope.Lossy, seed.Library, player, new SidebarViewModel(persistence, seed.Library), persistence);
+            Capture(dir, $"format-list-lossy-{tag}", new Look(theme), 1400, 700,
+                () => new LibrarySongsView { DataContext = vm }, null,
+                _ => { vm.IsActive = true; Pump(600); });
+        }
+    }
+
     private static void Crop(string src, string dst, SKRectI rect)
     {
         using var bmp = SKBitmap.Decode(src);
