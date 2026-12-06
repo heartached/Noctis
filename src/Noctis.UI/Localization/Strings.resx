@@ -2101,6 +2101,11 @@ Saving replaces them with the lyrics on screen. A lyrics file Noctis didn't writ
   <data name="Playlist.RemoveSelectedTracksFromTip" xml:space="preserve"><value>Remove the selected tracks from this playlist</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Remove" xml:space="preserve"><value>Remove</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.ClearSelectionTip" xml:space="preserve"><value>Clear selection</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
+  <data name="SelectionBar.AddToFavorites" xml:space="preserve"><value>Add to Favorites</value><comment>Song list selection bar button (Songs, album and playlist pages)</comment></data>
+  <data name="SelectionBar.AddToFavoritesTip" xml:space="preserve"><value>Add the selected songs to Favorites</value><comment>Tooltip of the selection bar button</comment></data>
+  <data name="SelectionBar.PlayNextTip" xml:space="preserve"><value>Play the selected songs next</value><comment>Tooltip of the selection bar Play Next button</comment></data>
+  <data name="SelectionBar.Navigate" xml:space="preserve"><value>Navigate</value><comment>Key hint in checkbox mode: the arrow keys move between rows</comment></data>
+  <data name="SelectionBar.Check" xml:space="preserve"><value>Select</value><comment>Key hint in checkbox mode: Space checks or unchecks the row</comment></data>
   <data name="Playlist.Text5" xml:space="preserve"><value>&#x2715;</value><comment>Text in PlaylistView.axaml</comment></data>
 
   <!-- QueueView.axaml (auto-migrated) -->
@@ -3168,6 +3173,8 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="QueueToast.PlayingNext" xml:space="preserve"><value>Playing Next</value><comment>Confirmation pill above the playback island after Play Next</comment></data>
   <data name="QueueToast.SongCount" xml:space="preserve"><value>{0} songs</value><comment>Confirmation pill detail line when several songs were queued; {0} = count</comment></data>
   <data name="QueueToast.OneSong" xml:space="preserve"><value>1 song</value><comment>Confirmation pill detail line for one untitled song</comment></data>
+  <data name="Playlist.RemovedToast" xml:space="preserve"><value>Removed from Playlist</value><comment>Confirmation pill after songs were removed from a playlist</comment></data>
+  <data name="Playlist.UndoHint" xml:space="preserve"><value>{0} to undo</value><comment>Confirmation pill detail after a removal; {0} = the undo keys (Ctrl+Z, or ⌘Z on macOS)</comment></data>
   <data name="Handoff.Headline" xml:space="preserve"><value>Continue from your phone</value><comment>Pill when the desktop opens: the phone has a newer queue (Pick Up on Computer); the song title is under it</comment></data>
   <data name="Handoff.Continue" xml:space="preserve"><value>Continue</value><comment>Button on the Continue from your phone pill: loads the phone's queue, paused</comment></data>
   <data name="Handoff.Dismiss" xml:space="preserve"><value>Dismiss</value><comment>Screen-reader name of the close button on the Continue from your phone pill</comment></data>
@@ -3180,6 +3187,7 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Menu.CreateMix" xml:space="preserve"><value>Create Mix from This Song</value><comment>Song right-click menu, beside Start Radio</comment></data>
   <data name="Menu.Snooze" xml:space="preserve"><value>Snooze for a Month</value><comment>v2 right-click menu row: hide the song from suggestions for a month</comment></data>
   <data name="Menu.Badge" xml:space="preserve"><value>Badge</value><comment>v2 right-click menu submenu (colored song badges)</comment></data>
+  <data name="Menu.Select" xml:space="preserve"><value>Select</value><comment>v2 right-click menu of a song row: starts checkbox mode with this song checked (Discord 12-05)</comment></data>
   <data name="Menu.NewBadge" xml:space="preserve"><value>New badge…</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RemoveBadge" xml:space="preserve"><value>Remove badge</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RateTip" xml:space="preserve"><value>Rate {0} of 5</value><comment>v2 right-click menu rating star tooltip; {0} = number of stars</comment></data>
@@ -3271,6 +3279,14 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Shortcuts.Action.GoSongs" xml:space="preserve"><value>Go to Songs</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.GoAlbums" xml:space="preserve"><value>Go to Albums</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.GoArtists" xml:space="preserve"><value>Go to Artists</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
+  <data name="Shortcuts.Group.SongLists" xml:space="preserve"><value>Song lists</value><comment>Settings › Shortcuts: the fixed keys of the song lists (12-05)</comment></data>
+  <data name="Shortcuts.Fixed.Note" xml:space="preserve"><value>These keys work in the song lists and cannot be changed.</value><comment>Settings › Shortcuts: under the song list keys</comment></data>
+  <data name="Shortcuts.Fixed.SelectAll" xml:space="preserve"><value>Select all songs</value><comment>Settings › Shortcuts, song list keys</comment></data>
+  <data name="Shortcuts.Fixed.ClearSelection" xml:space="preserve"><value>Clear the selection</value><comment>Settings › Shortcuts, song list keys</comment></data>
+  <data name="Shortcuts.Fixed.Remove" xml:space="preserve"><value>Remove from the playlist</value><comment>Settings › Shortcuts, song list keys</comment></data>
+  <data name="Shortcuts.Fixed.Undo" xml:space="preserve"><value>Undo in a playlist</value><comment>Settings › Shortcuts, song list keys: undo a remove or a move in a playlist</comment></data>
+  <data name="Shortcuts.Fixed.Redo" xml:space="preserve"><value>Redo in a playlist</value><comment>Settings › Shortcuts, song list keys</comment></data>
+  <data name="Shortcuts.Fixed.CheckMode" xml:space="preserve"><value>Check or uncheck a song (checkbox mode)</value><comment>Settings › Shortcuts, song list keys: in checkbox mode (Select in a row menu)</comment></data>
   <data name="ArtistDetail.SearchArtistInfo" xml:space="preserve">
     <value>Search Artist Info</value>
     <comment>Header in ArtistDetailView.axaml (GitHub #141)</comment>

@@ -5583,6 +5583,26 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>清除选择</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
+  <data name="SelectionBar.AddToFavorites" xml:space="preserve">
+    <value>添加到收藏</value>
+    <comment>Song list selection bar button (Songs, album and playlist pages)</comment>
+  </data>
+  <data name="SelectionBar.AddToFavoritesTip" xml:space="preserve">
+    <value>把选中的歌曲添加到收藏</value>
+    <comment>Tooltip of the selection bar button</comment>
+  </data>
+  <data name="SelectionBar.PlayNextTip" xml:space="preserve">
+    <value>下一首播放选中的歌曲</value>
+    <comment>Tooltip of the selection bar Play Next button</comment>
+  </data>
+  <data name="SelectionBar.Navigate" xml:space="preserve">
+    <value>移动</value>
+    <comment>Key hint in checkbox mode: the arrow keys move between rows</comment>
+  </data>
+  <data name="SelectionBar.Check" xml:space="preserve">
+    <value>选择</value>
+    <comment>Key hint in checkbox mode: Space checks or unchecks the row</comment>
+  </data>
   <data name="Playlist.Text5" xml:space="preserve">
     <value>✕</value>
     <comment>Text in PlaylistView.axaml</comment>
@@ -7814,6 +7834,8 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="QueueToast.PlayingNext" xml:space="preserve"><value>下一首播放</value><comment>Confirmation pill above the playback island after Play Next</comment></data>
   <data name="QueueToast.SongCount" xml:space="preserve"><value>{0} 首歌曲</value><comment>Confirmation pill detail line when several songs were queued; {0} = count</comment></data>
   <data name="QueueToast.OneSong" xml:space="preserve"><value>1 首歌曲</value><comment>Confirmation pill detail line for one untitled song</comment></data>
+  <data name="Playlist.RemovedToast" xml:space="preserve"><value>已从播放列表移除</value><comment>Confirmation pill after songs were removed from a playlist</comment></data>
+  <data name="Playlist.UndoHint" xml:space="preserve"><value>按 {0} 撤销</value><comment>Confirmation pill detail after a removal; {0} = the undo keys (Ctrl+Z, or ⌘Z on macOS)</comment></data>
   <data name="Handoff.Headline" xml:space="preserve"><value>从手机继续播放</value><comment>Pill when the desktop opens: the phone has a newer queue (Pick Up on Computer); the song title is under it</comment></data>
   <data name="Handoff.Continue" xml:space="preserve"><value>继续</value><comment>Button on the Continue from your phone pill: loads the phone's queue, paused</comment></data>
   <data name="Handoff.Dismiss" xml:space="preserve"><value>关闭</value><comment>Screen-reader name of the close button on the Continue from your phone pill</comment></data>
@@ -7826,6 +7848,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Menu.CreateMix" xml:space="preserve"><value>用这首歌曲生成混合歌单</value><comment>Song right-click menu, beside Start Radio</comment></data>
   <data name="Menu.Snooze" xml:space="preserve"><value>暂停推荐一个月</value><comment>v2 right-click menu row: hide the song from suggestions for a month</comment></data>
   <data name="Menu.Badge" xml:space="preserve"><value>徽章</value><comment>v2 right-click menu submenu (colored song badges)</comment></data>
+  <data name="Menu.Select" xml:space="preserve"><value>选择</value><comment>v2 right-click menu of a song row: starts checkbox mode with this song checked (Discord 12-05)</comment></data>
   <data name="Menu.NewBadge" xml:space="preserve"><value>新建徽章…</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RemoveBadge" xml:space="preserve"><value>移除徽章</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RateTip" xml:space="preserve"><value>评为 {0} 星（满分 5 星）</value><comment>v2 right-click menu rating star tooltip; {0} = number of stars</comment></data>
@@ -8241,6 +8264,38 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Shortcuts.Action.GoArtists" xml:space="preserve">
     <value>转到艺人</value>
     <comment>Settings › Shortcuts (GitHub #131)</comment>
+  </data>
+  <data name="Shortcuts.Group.SongLists" xml:space="preserve">
+    <value>歌曲列表</value>
+    <comment>Settings › Shortcuts: the fixed keys of the song lists (12-05)</comment>
+  </data>
+  <data name="Shortcuts.Fixed.Note" xml:space="preserve">
+    <value>这些按键在歌曲列表中使用，无法更改。</value>
+    <comment>Settings › Shortcuts: under the song list keys</comment>
+  </data>
+  <data name="Shortcuts.Fixed.SelectAll" xml:space="preserve">
+    <value>选择全部歌曲</value>
+    <comment>Settings › Shortcuts, song list keys</comment>
+  </data>
+  <data name="Shortcuts.Fixed.ClearSelection" xml:space="preserve">
+    <value>清除选择</value>
+    <comment>Settings › Shortcuts, song list keys</comment>
+  </data>
+  <data name="Shortcuts.Fixed.Remove" xml:space="preserve">
+    <value>从播放列表移除</value>
+    <comment>Settings › Shortcuts, song list keys</comment>
+  </data>
+  <data name="Shortcuts.Fixed.Undo" xml:space="preserve">
+    <value>在播放列表中撤销</value>
+    <comment>Settings › Shortcuts, song list keys: undo a remove or a move in a playlist</comment>
+  </data>
+  <data name="Shortcuts.Fixed.Redo" xml:space="preserve">
+    <value>在播放列表中重做</value>
+    <comment>Settings › Shortcuts, song list keys</comment>
+  </data>
+  <data name="Shortcuts.Fixed.CheckMode" xml:space="preserve">
+    <value>勾选或取消勾选歌曲（复选框模式）</value>
+    <comment>Settings › Shortcuts, song list keys: in checkbox mode (Select in a row menu)</comment>
   </data>
   <data name="ArtistDetail.SearchArtistInfo" xml:space="preserve">
     <value>搜索艺人信息</value>
