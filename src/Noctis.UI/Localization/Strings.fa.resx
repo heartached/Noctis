@@ -319,6 +319,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.Collage" xml:space="preserve"><value>کلاژ</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerDesign" xml:space="preserve"><value>طراحی پخش‌کنندهٔ کوچک</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.HowMiniPlayerLooks" xml:space="preserve"><value>کلاسیک با اندازه‌اش تغییر می‌کند. کپسولی و جلد طراحی ثابتی دارند.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MiniPlayerWindow" xml:space="preserve"><value>پنجرهٔ پخش‌کنندهٔ کوچک</value><comment>Settings ▸ Mini Player row title: where the mini player sits among other windows (GitHub #272)</comment></data>
+  <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>جایگاه آن در میان پنجره‌های دیگر شما.</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve"><value>کارت شیشه‌ای با اندازهٔ قابل‌تغییر: حالت‌های آیکون، نوار، کارت، آیکون بزرگ و متن آهنگ</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Classic" xml:space="preserve"><value>کلاسیک</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>یک کاور گرد روی یک کارت روشن، با عنوان و دکمه‌های پخش</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -1908,7 +1910,15 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="MiniPlayer.EqualizerOff" xml:space="preserve"><value>خاموش</value><comment>Mini player "…" menu EQ item state</comment></data>
   <data name="MiniPlayer.PinOnTop" xml:space="preserve"><value>سنجاق روی همه</value><comment>Mini player pin (tooltip + "…" menu item): keeps it visible through Show desktop / Minimize all and over games</comment></data>
   <data name="MiniPlayer.Unpin" xml:space="preserve"><value>برداشتن سنجاق</value><comment>Mini player pin, while pinned (tooltip + "…" menu item)</comment></data>
+  <data name="MiniPlayer.LayerOnTop" xml:space="preserve"><value>روی همه</value><comment>Mini player "…" menu, window layer segment: always above other windows</comment></data>
+  <data name="MiniPlayer.LayerNormal" xml:space="preserve"><value>عادی</value><comment>Mini player "…" menu, window layer segment: an ordinary window other apps can cover</comment></data>
+  <data name="MiniPlayer.LayerDesktop" xml:space="preserve"><value>دسکتاپ</value><comment>Mini player "…" menu, window layer segment: stays on the desktop behind app windows</comment></data>
+  <data name="MiniPlayer.LayerOnTopTip" xml:space="preserve"><value>بالای همهٔ پنجره‌ها می‌ماند</value><comment>Tooltip of the mini player "…" menu window layer segment "On top"</comment></data>
+  <data name="MiniPlayer.LayerNormalTip" xml:space="preserve"><value>برنامه‌های دیگر می‌توانند روی آن قرار بگیرند</value><comment>Tooltip of the window layer segment "Normal"</comment></data>
+  <data name="MiniPlayer.LayerDesktopTip" xml:space="preserve"><value>روی دسکتاپ و پشت برنامه‌های شما می‌ماند</value><comment>Tooltip of the window layer segment "Desktop" (shown only where the platform can do it)</comment></data>
   <data name="MiniPlayer.HideLyrics" xml:space="preserve"><value>پنهان کردن متن آهنگ</value><comment>Mini player "…" menu item while lyrics are open</comment></data>
+  <data name="MiniPlayer.LyricsBelow" xml:space="preserve"><value>متن آهنگ در پایین</value><comment>Mini player "…" menu item: show the synced lyrics in a tall panel below the controls (GitHub #272)</comment></data>
+  <data name="MiniPlayer.LyricsBeside" xml:space="preserve"><value>متن آهنگ در کنار</value><comment>Mini player "…" menu item while lyrics are below: back to lyrics beside the controls</comment></data>
   <data name="MiniPlayer.FullArtwork" xml:space="preserve"><value>کاور کامل</value><comment>Mini player "…" menu item: switch to the tall full-artwork card (hides lyrics, keeps the big cover)</comment></data>
   <data name="MiniPlayer.ShuffleTip" xml:space="preserve"><value>پخش تصادفی</value><comment>ToolTip.Tip in MiniPlayerWindow.axaml</comment></data>
   <data name="MiniPlayer.PreviousTip" xml:space="preserve"><value>قبلی</value><comment>ToolTip.Tip in MiniPlayerWindow.axaml</comment></data>
