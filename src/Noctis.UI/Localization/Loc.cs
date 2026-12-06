@@ -89,14 +89,16 @@ public sealed class Loc : INotifyPropertyChanged
     }
 
     private readonly ResourceManager _resources = new("Noctis.Localization.Strings", typeof(Loc).Assembly);
-    private CultureInfo _culture = CultureInfo.CurrentUICulture;
+    // On the Gregorian calendar whatever the language's default (Persian counts years from 621):
+    // a library's dates are Gregorian (Helpers/GregorianCulture).
+    private CultureInfo _culture = Noctis.Helpers.GregorianCulture.For(CultureInfo.CurrentUICulture);
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>Raised after the culture changes, for code that caches strings (sidebar labels).</summary>
     public event EventHandler? CultureChanged;
 
-    /// <summary>The culture strings are currently served in.</summary>
+    /// <summary>The culture strings are currently served in, on the Gregorian calendar.</summary>
     public CultureInfo Culture => _culture;
 
     /// <summary>Indexer for XAML bindings: <c>Instance["Nav.Home"]</c>.</summary>
@@ -313,7 +315,7 @@ public sealed class Loc : INotifyPropertyChanged
         }
 
         if (culture.Name == _culture.Name) return;
-        _culture = culture;
+        _culture = Noctis.Helpers.GregorianCulture.For(culture);
         // "Item" is the CLR name of the indexer; Avalonia's indexer node re-reads only on that
         // (or an empty name), not on the WPF-style "Item[]".
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item"));
