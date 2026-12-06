@@ -576,9 +576,9 @@ public class ComputerLinkServiceTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Agent "stats" adds PlaylistId / PlaylistName to a play (plain JSON members). Not in this
-    /// branch, so they are hand-added here as the JSON members they are: the name travels as it is,
-    /// and the id becomes the other computer's playlist of that name (playlists paired by name).
+    /// A play started from a playlist carries PlaylistId / PlaylistName (Statistics › Top
+    /// Playlists): the name travels as it is, and the id becomes the other computer's playlist of
+    /// that name (playlists paired by name).
     /// </summary>
     [Fact]
     public async Task APlaysPlaylist_TravelsInTheOtherComputersId()
@@ -594,11 +594,12 @@ public class ComputerLinkServiceTests : IAsyncLifetime
         await link.SyncNowAsync(ct); // pairs the two "Mix" playlists by name
         Assert.Equal(onB.Id.ToString("N"), link.Account!.PlaylistLinks[onA.Id.ToString("N")]);
 
-        static void FromPlaylist(PlayHistoryService h, Playlist p) => h.Events[^1].ExtensionData = new()
+        // The play's own members since the branches were merged (they were hand-added JSON here).
+        static void FromPlaylist(PlayHistoryService h, Playlist p)
         {
-            ["PlaylistId"] = System.Text.Json.JsonSerializer.SerializeToElement(p.Id),
-            ["PlaylistName"] = System.Text.Json.JsonSerializer.SerializeToElement(p.Name),
-        };
+            h.Events[^1].PlaylistId = p.Id;
+            h.Events[^1].PlaylistName = p.Name;
+        }
         await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-2));
         FromPlaylist(_a.History, onA);
         await _b.PlayAsync("One", DateTime.UtcNow.AddMinutes(-1));
@@ -611,8 +612,8 @@ public class ComputerLinkServiceTests : IAsyncLifetime
             Assert.Equal(2, pc.History.Events.Count);
             Assert.All(pc.History.Events, e =>
             {
-                Assert.Equal(mine.Id, e.ExtensionData!["PlaylistId"].GetGuid());
-                Assert.Equal("Mix", e.ExtensionData["PlaylistName"].GetString());
+                Assert.Equal(mine.Id, e.PlaylistId);
+                Assert.Equal("Mix", e.PlaylistName);
             });
         }
     }
