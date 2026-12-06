@@ -174,7 +174,7 @@ public class WrapPeriodShotsTests
             // The Top Playlists card at the top of the picture.
             var card = view.FindControl<Border>("PlaylistsCard")!;
             var scroller = card.FindAncestorOfType<ScrollViewer>()!;
-            scroller.Offset = new Vector(0, Math.Max(0, card.TranslatePoint(default, scroller.Content as Visual ?? scroller)!.Value.Y - 380));
+            scroller.Offset = new Vector(0, Math.Max(0, card.TranslatePoint(default, scroller.Content as Visual ?? scroller)!.Value.Y - 380 / scale));
             Pump(900);
             var path = Path.Combine(dir, name + ".png");
             window.CaptureRenderedFrame()!.Save(path);
