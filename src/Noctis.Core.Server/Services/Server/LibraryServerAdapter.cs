@@ -278,6 +278,7 @@ public sealed class LibraryServerAdapter : IServerLibrary
             await Run(async () =>
             {
                 var changed = Sync.PlaySync.Uncount(_library.GetTrackById, result.Removed, _playHistory.Events);
+                result = result with { Recounted = changed };
                 if (changed.Count > 0) await _library.SaveTrackUserStateAsync(changed);
             }).ConfigureAwait(false);
         if (result.Changes > 0)

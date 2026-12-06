@@ -15,8 +15,10 @@ public readonly record struct RemovedPlay(Guid Id, DateTime PlayedAtUtc);
 public readonly record struct PlayDayDigest(int Day, int Plays, int Removed, ulong Hash);
 
 /// <summary>What merging another computer's plays did: plays added, plays already here whose skip
-/// or listening time moved on, and the plays its removals took out of this log.</summary>
-public sealed record PlayMergeResult(int Added, int Updated, IReadOnlyList<PlayHistoryEvent> Removed)
+/// or listening time moved on, and the plays its removals took out of this log. <paramref name="Recounted"/>:
+/// the songs whose count the removals lowered (set by the applier that saved them), for the caller
+/// to put in its sync ledger at once (see <see cref="PlaySync"/>, counts).</summary>
+public sealed record PlayMergeResult(int Added, int Updated, IReadOnlyList<PlayHistoryEvent> Removed, IReadOnlyList<Track>? Recounted = null)
 {
     public static readonly PlayMergeResult None = new(0, 0, Array.Empty<PlayHistoryEvent>());
     public int Changes => Added + Updated + Removed.Count;
@@ -40,7 +42,11 @@ public sealed record PlayPage(IReadOnlyList<int> Days, IReadOnlyList<PlayHistory
 /// Play counts are not raised by plays from the other computer: a song's count already travels
 /// with its sync state (the higher count wins), so counting the arriving play too would count it
 /// twice. A removed play takes one off its song's count on every computer that had the play
-/// (<see cref="Uncount"/>).
+/// (<see cref="Uncount"/>). Plays sync before the songs' state, and the lowered count goes into the
+/// sync ledger at once (stamped now), not by the library save's background record: the state merge
+/// that follows then compares counts that already lack the removed play on both computers. With the
+/// record late, a computer sent its old, higher count, which won on the other one and came back:
+/// count 6 beside 5 logged plays (ComputerLinkServiceTests, a removal and a new play crossing).
 /// </summary>
 public static class PlaySync
 {

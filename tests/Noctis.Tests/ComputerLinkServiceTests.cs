@@ -138,8 +138,11 @@ public class ComputerLinkServiceTests : IAsyncLifetime
     private sealed class SignallingRecorder(LibrarySyncService ledger) : ITrackStateRecorder
     {
         public TaskCompletionSource? Next;
+        /// <summary>How late the background record runs (a busy computer).</summary>
+        public int DelayMs;
         public void RecordTrackStates(IEnumerable<Track> tracks)
         {
+            if (DelayMs > 0) System.Threading.Thread.Sleep(DelayMs);
             ledger.RecordTrackStates(tracks);
             System.Threading.Interlocked.Exchange(ref Next, null)?.TrySetResult();
         }
@@ -494,6 +497,53 @@ public class ComputerLinkServiceTests : IAsyncLifetime
         Assert.Equal("phone-s23-0001", there.Device);
         Assert.Equal(_b.Song("One").Id, there.TrackId);
         Assert.Equal("Galaxy S23", _b.History.DeviceNames["phone-s23-0001"]);
+    }
+
+    /// <summary>
+    /// Lead review 12-05: a removal on one computer and a new play on the other, between two syncs.
+    /// The song's count is "higher wins" in the state merge, so the removal's one-off must already
+    /// be in both computers' state when that merge runs, or the higher count (with the removed
+    /// play still in it) comes back on both: count 6 beside 5 logged plays.
+    /// </summary>
+    [Theory]
+    [InlineData(true, 0)]      // removed on A (the computer B signs in to), played on B
+    [InlineData(false, 0)]     // removed on B, played on A
+    [InlineData(true, 1500)]   // the same, with the library save's background ledger record late
+    [InlineData(false, 1500)]
+    public async Task ARemovalAndANewPlay_Crossing_EndWithTheSameCount_AsThePlaysLogged(bool removeOnA, int lateRecordMs)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        for (var i = 5; i >= 1; i--) await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10 * i));
+        await link.SyncNowAsync(ct);
+        await Task.Delay(300); // the library saves' own background records settle
+        await link.SyncNowAsync(ct);
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((5, 5), (pc.History.Events.Count, pc.Song("One").PlayCount));
+
+        var (remover, player) = removeOnA ? (_a, _b) : (_b, _a);
+        _a.Recorder.DelayMs = _b.Recorder.DelayMs = lateRecordMs;
+        await Tick();
+        await remover.RemovePlaysAsync(remover.History.Events[2].Id!.Value);
+        await Tick();
+        await player.PlayAsync("One");
+        Assert.Equal(4, remover.Song("One").PlayCount);
+        Assert.Equal(6, player.Song("One").PlayCount);
+
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300 + 2 * lateRecordMs);
+        }
+
+        foreach (var pc in new[] { _a, _b })
+        {
+            Assert.Equal(5, pc.History.Events.Count);
+            Assert.Equal(5, pc.Song("One").PlayCount);
+        }
+        Assert.Equal(Ids(_a.History), Ids(_b.History));
     }
 
     [Fact]
