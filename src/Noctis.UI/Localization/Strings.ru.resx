@@ -236,6 +236,8 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.About.GitHubCaption" xml:space="preserve"><value>Поставьте звезду</value><comment>About tile caption in SettingsView.axaml</comment></data>
   <data name="Settings.About.DiscordCaption" xml:space="preserve"><value>Помощь и новости</value><comment>About tile caption in SettingsView.axaml</comment></data>
   <data name="Settings.About.WebsiteCaption" xml:space="preserve"><value>Документация и загрузки</value><comment>About tile caption in SettingsView.axaml</comment></data>
+  <data name="Settings.BecomeSupporter" xml:space="preserve"><value>Стать спонсором</value><comment>About tile title in SettingsView.axaml (opens Buy Me a Coffee)</comment></data>
+  <data name="Settings.About.SupporterCaption" xml:space="preserve"><value>Угостить меня кофе</value><comment>About tile caption in SettingsView.axaml</comment></data>
   <data name="Settings.IncludePreReleaseUpdates" xml:space="preserve"><value>Получать предварительные версии</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.OfferBetaBuildsUpdater" xml:space="preserve"><value>Предлагать бета-сборки при обновлении.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.YoursTrulyHeartached" xml:space="preserve"><value>Искренне ваш, heartached.</value><comment>Text in SettingsView.axaml</comment></data>

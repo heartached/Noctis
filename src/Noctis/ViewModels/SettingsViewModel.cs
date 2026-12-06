@@ -10713,6 +10713,15 @@ public partial class SettingsViewModel : ViewModelBase
         Helpers.PlatformHelper.OpenUrl("https://noctisapp.cc/");
     }
 
+    /// <summary>Where "Become a supporter" (Settings › About) leads.</summary>
+    public const string SupporterUrl = "https://buymeacoffee.com/heartached";
+
+    [RelayCommand]
+    private void OpenSupporter()
+    {
+        Helpers.PlatformHelper.OpenUrl(SupporterUrl);
+    }
+
     [RelayCommand]
     private void OpenStatisticsPage()
     {

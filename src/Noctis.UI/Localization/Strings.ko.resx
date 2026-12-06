@@ -529,6 +529,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <comment>About tile caption in SettingsView.axaml</comment>
   </data>
   <data name="Settings.About.WebsiteCaption" xml:space="preserve">
+  <data name="Settings.BecomeSupporter" xml:space="preserve"><value>후원자 되기</value><comment>About tile title in SettingsView.axaml (opens Buy Me a Coffee)</comment></data>
+  <data name="Settings.About.SupporterCaption" xml:space="preserve"><value>커피 한 잔 사주기</value><comment>About tile caption in SettingsView.axaml</comment></data>
     <value>문서 및 다운로드</value>
     <comment>About tile caption in SettingsView.axaml</comment>
   </data>

@@ -529,6 +529,8 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>About tile caption in SettingsView.axaml</comment>
   </data>
   <data name="Settings.About.WebsiteCaption" xml:space="preserve">
+  <data name="Settings.BecomeSupporter" xml:space="preserve"><value>成为支持者</value><comment>About tile title in SettingsView.axaml (opens Buy Me a Coffee)</comment></data>
+  <data name="Settings.About.SupporterCaption" xml:space="preserve"><value>请我喝杯咖啡</value><comment>About tile caption in SettingsView.axaml</comment></data>
     <value>文档和下载</value>
     <comment>About tile caption in SettingsView.axaml</comment>
   </data>

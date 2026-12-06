@@ -10010,11 +10010,12 @@
                                               VerticalAlignment="Center"/>
                     </Grid>
 
-                    <!-- Row 2: three equal-width brand tiles (GitHub / Discord / Website),
-                         each a solid brand fill (star yellow, Discord blurple, Noctis red)
-                         with the glyph and text in a contrasting colour. -->
-                    <UniformGrid Columns="3" Margin="0,6,0,2">
-                        <Button Classes="brand-tile" Command="{Binding OpenGitHubCommand}" Margin="0,0,5,0" AutomationProperties.Name="{loc:T Settings.StarGitHub}">
+                    <!-- Row 2: four equal-width brand tiles (GitHub / Discord / Website /
+                         Supporter), each a solid brand fill (star yellow, Discord blurple,
+                         Noctis red, heart pink) with the glyph and text in a contrasting colour. -->
+                    <!-- Margins: an 8 px gap between tiles, and the same width for all four. -->
+                    <UniformGrid x:Name="AboutBrandTiles" Columns="4" Margin="0,6,0,2">
+                        <Button Classes="brand-tile" Command="{Binding OpenGitHubCommand}" Margin="0,0,6,0" AutomationProperties.Name="{loc:T Settings.StarGitHub}">
                             <Grid>
                                 <Border CornerRadius="16" Background="#F1C40F"/>
                                 <Border Classes="tile-lift" CornerRadius="16"/>
@@ -10036,7 +10037,7 @@
                                 </StackPanel>
                             </Grid>
                         </Button>
-                        <Button Classes="brand-tile" Command="{Binding OpenDiscordCommand}" Margin="5,0,5,0" AutomationProperties.Name="{loc:T Settings.JoinDiscord}">
+                        <Button Classes="brand-tile" Command="{Binding OpenDiscordCommand}" Margin="2,0,4,0" AutomationProperties.Name="{loc:T Settings.JoinDiscord}">
                             <Grid>
                                 <Border CornerRadius="16" Background="#5865F2"/>
                                 <Border Classes="tile-lift" CornerRadius="16"/>
@@ -10054,7 +10055,7 @@
                                 </StackPanel>
                             </Grid>
                         </Button>
-                        <Button Classes="brand-tile" Command="{Binding OpenWebsiteCommand}" Margin="5,0,0,0" AutomationProperties.Name="{loc:T Settings.OfficialWebsite}">
+                        <Button Classes="brand-tile" Command="{Binding OpenWebsiteCommand}" Margin="4,0,2,0" AutomationProperties.Name="{loc:T Settings.OfficialWebsite}">
                             <Grid>
                                 <Border CornerRadius="16" Background="#E74856"/>
                                 <Border Classes="tile-lift" CornerRadius="16"/>
@@ -10069,6 +10070,25 @@
                                                FontSize="13" FontWeight="SemiBold" Foreground="White"
                                                TextWrapping="Wrap" Margin="0,10,0,0"/>
                                     <TextBlock Text="{loc:T Settings.About.WebsiteCaption}"
+                                               FontSize="12" Foreground="White" Opacity="0.78"
+                                               TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                        <!-- Owner 12-05: "Become a supporter" opens the Buy Me a Coffee page. -->
+                        <Button Classes="brand-tile" Command="{Binding OpenSupporterCommand}" Margin="6,0,0,0" AutomationProperties.Name="{loc:T Settings.BecomeSupporter}">
+                            <Grid>
+                                <Border CornerRadius="16" Background="#D6336C"/>
+                                <Border Classes="tile-lift" CornerRadius="16"/>
+                                <StackPanel Margin="16,16,16,14">
+                                    <PathIcon Data="{StaticResource HeartFillIcon}"
+                                              Width="24" Height="24"
+                                              Foreground="White"
+                                              HorizontalAlignment="Left"/>
+                                    <TextBlock Text="{loc:T Settings.BecomeSupporter}"
+                                               FontSize="13" FontWeight="SemiBold" Foreground="White"
+                                               TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                    <TextBlock Text="{loc:T Settings.About.SupporterCaption}"
                                                FontSize="12" Foreground="White" Opacity="0.78"
                                                TextWrapping="Wrap" Margin="0,3,0,0"/>
                                 </StackPanel>
