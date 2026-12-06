@@ -2677,10 +2677,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>نظرة عامة على المكتبة</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MusicLibrary" xml:space="preserve">
-    <value>مكتبتك الموسيقية</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Songs" xml:space="preserve">
     <value>الأغاني</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2701,20 +2697,8 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>جودة الصوت</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.Lossless" xml:space="preserve">
-    <value>دون فقدان</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiResLossless" xml:space="preserve">
-    <value>عالي الدقة دون فقدان</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Lossy" xml:space="preserve">
     <value>بفقدان</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.Playlists2" xml:space="preserve">
-    <value>قوائم تشغيل</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LISTENING" xml:space="preserve">
@@ -6421,14 +6405,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>اسم المجلد</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="MetadataSearch.FindOnline" xml:space="preserve">
-    <value>البحث عبر الإنترنت</value>
-    <comment>Text in MetadataSearchPanel.axaml</comment>
-  </data>
-  <data name="MetadataSearch.FindOnlineTip" xml:space="preserve">
-    <value>المقارنة مع مصادر عبر الإنترنت</value>
-    <comment>Text in MetadataSearchPanel.axaml</comment>
-  </data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve">
     <value>العنوان</value>
     <comment>Text in MetadataSearchPanel.axaml</comment>
@@ -8092,36 +8068,12 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>سجل التشغيل</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
-  <data name="Statistics.Tracks" xml:space="preserve">
-    <value>المقاطع</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.Albums" xml:space="preserve">
-    <value>الألبومات</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.Artists" xml:space="preserve">
-    <value>الفنانون</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.TotalDuration" xml:space="preserve">
-    <value>المدة الإجمالية</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
   <data name="Statistics.TotalPlays" xml:space="preserve">
     <value>إجمالي مرات التشغيل</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
   <data name="Statistics.ListeningTime" xml:space="preserve">
     <value>وقت الاستماع</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.AvgTrackLength" xml:space="preserve">
-    <value>متوسط طول المقطع</value>
-    <comment>Text in StatisticsView.axaml</comment>
-  </data>
-  <data name="Statistics.LikedTracks" xml:space="preserve">
-    <value>المقاطع المعجب بها</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
   <data name="Statistics.CurrentStreak" xml:space="preserve">
@@ -8540,10 +8492,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="ThemeEditor.MainBackground" xml:space="preserve">
     <value>الخلفية الرئيسية</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
-  </data>
-  <data name="ThemeEditor.SidebarSelection" xml:space="preserve">
-    <value>تحديد الشريط الجانبي</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
   <data name="ThemeEditor.Accent" xml:space="preserve">
