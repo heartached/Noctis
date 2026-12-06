@@ -1,11 +1,18 @@
 using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Noctis.Localization;
 using Noctis.Models;
 using Noctis.Services;
 using Noctis.ViewModels;
+using Noctis.Views;
 using Xunit;
+using Track = Noctis.Models.Track;
 
 namespace Noctis.Tests;
 
@@ -253,5 +260,117 @@ public class PlaylistStatsTests : IDisposable
         refresh = vm.RefreshAsync();
         Assert.True(PumpUntil(() => refresh.IsCompleted));
         Assert.Equal(chill.Id, vm.SelectedPlaylistId);
+    }
+
+    // ── The page ──
+
+    private static void EnsureAppStyles()
+    {
+        var app = Application.Current!;
+        if (app.Resources.TryGetResource("HeartFillIcon", null, out _)) return;
+        app.Resources["InterSemiBold"] = FontFamily.Default;
+        app.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Icons.axaml") });
+        app.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Styles.axaml") });
+    }
+
+    private static void Pump(int ms)
+    {
+        var sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < ms) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(3); }
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static (StatisticsViewModel Vm, StatisticsView View, Window Window) ShowPage(double width, double scale)
+    {
+        EnsureAppStyles();
+        var (seed, playlists, events) = WrapPeriodShotsTests.Seeded();
+        var vm = new StatisticsViewModel(seed.Library, new History(events)) { PlaylistSource = () => playlists };
+        var view = new StatisticsView { DataContext = vm };
+        Control root = scale == 1 ? view : new LayoutTransformControl { LayoutTransform = new ScaleTransform(scale, scale), Child = view };
+        var window = new Window { Width = width, Height = 1000, Content = root };
+        window.Show();
+        var refresh = vm.RefreshAsync();
+        Assert.True(PumpUntil(() => refresh.IsCompleted, 30_000));
+        Pump(150);
+        return (vm, view, window);
+    }
+
+    private static double Right(Visual v, Visual relativeTo) => v.TranslatePoint(new Point(v.Bounds.Width, 0), relativeTo)!.Value.X;
+
+    /// <summary>
+    /// Lead review 12-05: side by side, the playlist hour chart was cut at the right (the 23:00
+    /// bar half wide). The UniformGrid rounded each of its 24 cells up to a whole pixel and laid
+    /// them end to end: at 641 px, 24 x 27 = 648. Every hour now ends inside its column and the
+    /// card, stacked or side by side and at Interface Size 200%; the Play History tab's chart too.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(901, 1.0)]
+    [InlineData(1000, 1.0)]
+    [InlineData(1400, 1.0)]
+    [InlineData(2400, 1.0)]
+    [InlineData(1920, 2.0)]
+    [InlineData(2400, 2.0)]
+    public void HourCharts_EndInsideTheirCards(double width, double scale)
+    {
+        var (vm, view, window) = ShowPage(width, scale);
+        try
+        {
+            var card = view.FindControl<Border>("PlaylistsCard")!;
+            var panel = view.FindControl<StatsPlaylistsPanel>("PlaylistsPanel")!;
+            var layout = panel.FindControl<Grid>("Layout")!;
+            var hours = panel.FindControl<StackPanel>("HoursColumn")!;
+            var grid = panel.FindControl<ItemsControl>("PlaylistHours")!.GetVisualDescendants().OfType<Panel>()
+                .First(p => p.Children.Count == 24);
+            var inner = card.Bounds.Width - card.Padding.Right;
+            Assert.Equal(layout.Bounds.Width < StatsPlaylistsPanel.StackBelow, Grid.GetRow(hours) == 1);
+            Assert.True(Right(hours, card) <= inner + 0.01, $"hours column ends at {Right(hours, card):0.0}, card inside at {inner:0.0}");
+            var last = grid.Children[^1];
+            Assert.True(Right(last, grid) <= grid.Bounds.Width + 0.01,
+                $"{width}@{scale:0%}: 23:00 ends at {Right(last, grid):0.0} of {grid.Bounds.Width:0.0}");
+
+            vm.SelectedTab = StatisticsViewModel.TabHistory;
+            Pump(200);
+            var history = view.FindControl<ItemsControl>("HistoryList")!.GetVisualDescendants().OfType<Grid>()
+                .First(g => g.ColumnDefinitions.Count == 24);
+            var historyLast = history.Children[^1];
+            Assert.True(Right(historyLast, history) <= history.Bounds.Width + 0.01,
+                $"Play History {width}@{scale:0%}: 23:00 ends at {Right(historyLast, history):0.0} of {history.Bounds.Width:0.0}");
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>The picked playlist's row wears the page's chosen-segment fill and a hand, and
+    /// keeps the mark after a refresh.</summary>
+    [AvaloniaFact]
+    public void PickedRow_IsMarked_AndStaysMarked()
+    {
+        var (vm, view, window) = ShowPage(1400, 1);
+        try
+        {
+            var list = view.FindControl<StatsPlaylistsPanel>("PlaylistsPanel")!.FindControl<StatsTopList>("PlaylistList")!;
+            Border RowOf(int i) => list.GetVisualDescendants().OfType<Border>()
+                .Single(b => b.Classes.Contains("stats-item") && ReferenceEquals(b.DataContext, vm.TopPlaylists[i]));
+            Assert.True(vm.TopPlaylists[0].IsPicked);
+            Assert.Contains("picked", RowOf(0).Classes);
+            Assert.DoesNotContain("picked", RowOf(1).Classes);
+            Assert.NotNull(RowOf(1).Cursor); // Border.stats-item.linked: the hand
+
+            vm.SelectPlaylistCommand.Execute(vm.TopPlaylists[1]);
+            Pump(100);
+            Assert.False(vm.TopPlaylists[0].IsPicked);
+            Assert.True(vm.TopPlaylists[1].IsPicked);
+            Assert.Contains("picked", RowOf(1).Classes);
+            Assert.True(RowOf(1).Background is ISolidColorBrush { Color.A: > 0 }, "picked row has no fill");
+            Assert.DoesNotContain("picked", RowOf(0).Classes);
+            var picked = vm.SelectedPlaylistId;
+
+            var refresh = vm.RefreshAsync();
+            Assert.True(PumpUntil(() => refresh.IsCompleted, 30_000));
+            Pump(100);
+            Assert.Equal(picked, vm.SelectedPlaylistId);
+            Assert.Equal(new[] { false, true }, vm.TopPlaylists.Take(2).Select(r => r.IsPicked));
+            Assert.Contains("picked", RowOf(1).Classes);
+        }
+        finally { window.Close(); }
     }
 }

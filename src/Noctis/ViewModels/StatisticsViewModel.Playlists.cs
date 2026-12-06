@@ -70,12 +70,28 @@ public partial class StatisticsViewModel
 
     private void ShowPlaylistHours(PlaylistStat? stat)
     {
+        // The picked row is marked: rows are immutable, so a changed one is rebuilt with the mark.
+        var changed = false;
+        foreach (var p in _playlistStats)
+        {
+            var row = WithPicked(p.Row, p.Id == stat?.Id);
+            if (ReferenceEquals(row, p.Row)) continue;
+            p.Row = row;
+            changed = true;
+        }
+        if (changed) TopPlaylists.ReplaceAll(_playlistStats.Select(p => p.Row));
         _selectedPlaylistId = stat?.Id;
         PlaylistHourBars.ReplaceAll(stat?.HourBars ?? new List<StatsHourBar>());
         PlaylistHoursTitle = stat == null ? "" : Loc.T("Stats.PlaylistHours", stat.Name);
         PlaylistPeakText = stat?.PeakText ?? "";
         OnPropertyChanged(nameof(SelectedPlaylistId));
     }
+
+    private static StatsRankRow WithPicked(StatsRankRow r, bool picked) => r.IsPicked == picked ? r : new StatsRankRow
+    {
+        Rank = r.Rank, Title = r.Title, Subtitle = r.Subtitle, PlaysText = r.PlaysText, Plays = r.Plays,
+        ArtworkPath = r.ArtworkPath, Fraction = r.Fraction, AlbumId = r.AlbumId, IsLinked = r.IsLinked, IsPicked = picked,
+    };
 
     private IReadOnlyList<Playlist> PlaylistsNow()
     {
@@ -150,10 +166,12 @@ public partial class StatisticsViewModel
     /// <summary>The section's figures; the chosen playlist stays chosen while it is still listed.</summary>
     private void ApplyPlaylists(PlaylistsResult r)
     {
+        var picked = r.Items.FirstOrDefault(p => p.Id == _selectedPlaylistId) ?? r.Items.FirstOrDefault();
+        foreach (var p in r.Items) p.Row = WithPicked(p.Row, ReferenceEquals(p, picked));
         _playlistStats = r.Items;
         TopPlaylists.ReplaceAll(r.Items.Select(p => p.Row));
         HasPlaylistPlays = r.Items.Count > 0;
         PlaylistsNote = r.Note;
-        ShowPlaylistHours(r.Items.FirstOrDefault(p => p.Id == _selectedPlaylistId) ?? r.Items.FirstOrDefault());
+        ShowPlaylistHours(picked);
     }
 }

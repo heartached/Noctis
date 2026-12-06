@@ -803,6 +803,8 @@ public sealed class StatsRankRow
     public Guid AlbumId { get; init; }
     /// <summary>GitHub #222: a Last.fm album or song the library has; a click opens its album.</summary>
     public bool IsLinked { get; init; }
+    /// <summary>The row whose details are shown (Top Playlists: the playlist of the hour chart).</summary>
+    public bool IsPicked { get; init; }
 }
 
 /// <summary>One hour column of the Listening by Hour chart.</summary>
