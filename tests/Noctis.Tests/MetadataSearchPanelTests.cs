@@ -952,6 +952,43 @@ public class MetadataSearchPanelTests
         Assert.Equal("monaco", search.Queries[^1].Title);
     }
 
+    /// <summary>Owner 12-05: does an applied explicit flag reach the file? It lands in the
+    /// advisory picker ("Explicit"), and Save writes ITUNESADVISORY 1 and marks the library row
+    /// explicit, as a hand edit does. On a real FLAC copy.</summary>
+    [AvaloniaFact]
+    public async Task ApplyingAnExplicitResult_MarksTheFileExplicit_OnSave()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = ReplayGainWriteTests.CreateFlac(dir);
+            var tags = new MetadataService();
+            var track = tags.ReadTrackMetadata(path)!;
+            Assert.False(track.IsExplicit);
+            var lib = new FakeLibraryService();
+            lib.TrackList.Add(track);
+            var search = new FakeSearch { Result = One(Cand("Deezer", 0.95, track.Title)) };
+            var vm = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(), metadataSearch: search);
+            await vm.InitializeAsync();
+            var panel = vm.SearchPanel;
+            panel.Open();
+            panel.SelectNoneCommand.Execute(null);
+            var row = panel.Rows.Single(r => r.Field == MetadataSearchField.Explicit);
+            Assert.Equal("Explicit", row.New);
+            row.IsChecked = true;
+            panel.ApplyCommand.Execute(null);
+            Assert.Equal("Explicit", vm.SelectedAdvisory);
+
+            await vm.SaveCommand.ExecuteAsync(null);
+            Assert.Equal(string.Empty, vm.SaveErrorMessage);
+            Assert.Equal(1, AdvancedTagIO.ReadAll(path).ItunesAdvisory);
+            Assert.True(track.IsExplicit);
+            Assert.True(tags.ReadTrackMetadata(path)!.IsExplicit);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
     /// <summary>Owner 12-05: the file's advisory goes with the search (it breaks the tie between
     /// the explicit and the clean edition), as the ISRC does: only while it is for the file.</summary>
     [AvaloniaFact]
