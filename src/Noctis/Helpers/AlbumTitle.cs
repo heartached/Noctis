@@ -24,18 +24,26 @@ public static class AlbumTitle
     private const string EditionMarkers =
         @"deluxe|remaster(ed)?|reissue|anniversar(y|ies)|expanded|explicit|clean|" +
         @"edition|version|ver|single|ep|bonus|special|collector'?s|limited|" +
-        @"mono|stereo|remix(ed)?|instrumental|acoustic|demo";
+        @"mono|stereo|remix(ed)?|instrumental|acoustic|demo|" +
+        // GitHub #288: a cappella in any spelling, "Inst." / "Off Vocal", and the Japanese words
+        // for the markers above ("(アカペラver.)", "(日本語バージョン)", "(インストゥルメンタル)").
+        @"a[\s\-]?cc?app?ella|inst|off[\s\-]?vocal|" +
+        @"アカペラ|ア・カペラ|インスト|リミックス|アコースティック|弾き語り|バージョン|ヴァージョン";
+
+    // A marker is a whole word, except that Japanese glues words together ("アカペラver."), so
+    // only an ASCII letter or digit next to it makes it part of a longer word.
+    private const string Marker = $@"(?<![A-Za-z0-9])(?:{EditionMarkers})(?![A-Za-z0-9])";
 
     // Full-width brackets count too: "Album（Deluxe Edition）" (GitHub #263).
     private static readonly Regex s_trailingParensRegex =
-        new($@"\s*[\(\[（［【][^\)\]）］】]*\b(?:{EditionMarkers})\b[^\)\]）］】]*[\)\]）］】]\s*$",
+        new($@"\s*[\(\[（［【][^\)\]）］】]*{Marker}[^\)\]）］】]*[\)\]）］】]\s*$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     // An edition wrapped in dashes or wave dashes, as Japanese releases write it:
     // "Album -Japanese Ver.-", "Album ～Deluxe Edition～" (GitHub #263). A dash needs a
     // space before it so a hyphenated word is never read as one.
     private static readonly Regex s_trailingWrappedRegex =
-        new($@"(?:\s+(?<d>[-–—])|\s*(?<d>[~～〜]))[^-–—~～〜]*\b(?:{EditionMarkers})\b[^-–—~～〜]*\k<d>\s*$",
+        new($@"(?:\s+(?<d>[-–—])|\s*(?<d>[~～〜]))[^-–—~～〜]*{Marker}[^-–—~～〜]*\k<d>\s*$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex s_trailingDashSuffixRegex =

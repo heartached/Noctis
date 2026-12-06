@@ -1,0 +1,230 @@
+using Noctis.Helpers;
+using Noctis.Models;
+using Noctis.Services.MetadataSearch;
+using Xunit;
+
+namespace Noctis.Tests;
+
+/// <summary>
+/// GitHub #288 (follow-up of #263): "-Accapella version-" and "(アカペラver.)" were not read as
+/// versions. Every title below is a real release title (iTunes Search, jp/tw storefronts, 12-06)
+/// unless it is the reporter's own notation; the artist is the releasing artist.
+/// </summary>
+public class SongVersions288Tests
+{
+    private static Track T(string title, string artist) => new()
+    {
+        Id = Guid.NewGuid(),
+        Title = title,
+        Artist = artist,
+        AlbumArtist = artist,
+        Album = "Album",
+        FilePath = $"C:/m/{Guid.NewGuid():N}.flac",
+        Duration = TimeSpan.FromMinutes(4),
+    };
+
+    private static void AssertVersions(string plain, string version, string artist)
+    {
+        var a = T(plain, artist);
+        var b = T(version, artist);
+        Assert.True(SongVersions.AreVersions(a, b), $"'{version}' should be a version of '{plain}'");
+        Assert.Contains(b, SongVersions.FindOtherVersions(a, new[] { a, b }));
+        Assert.Contains(a, SongVersions.FindOtherVersions(b, new[] { a, b }));
+    }
+
+    // ── The reporter's two notations ──
+
+    [Theory]
+    [InlineData("Lonely Feather", "Lonely Feather -Accapella version-")]   // #288, as written
+    [InlineData("Lonely Feather", "Lonely Feather-Accapella version-")]    // no space before the dash
+    [InlineData("Lonely Feather", "Lonely Feather-a capella version-")]    // the release's own title
+    public void Reporter_DashWrappedAccapellaVersion_IsAVersion(string plain, string version)
+        => AssertVersions(plain, version, "シルヴィア・リューネハイム(千菅春香)");
+
+    [Theory]
+    [InlineData("のだ", "のだ (アカペラver.)")]      // #288, as written
+    [InlineData("のだ", "のだ(アカペラver.)")]
+    [InlineData("のだ", "のだ（アカペラver.）")]
+    public void Reporter_KatakanaAcapellaGluedVer_IsAVersion(string plain, string version)
+        => AssertVersions(plain, version, "成人男性三人組");
+
+    [Theory]
+    [InlineData("Lonely Feather -Accapella version-", "Accapella version")]
+    [InlineData("Lonely Feather-a capella version-", "a capella version")]
+    [InlineData("のだ (アカペラver.)", "アカペラver.")]
+    public void Label_IsTheVersionAsWritten(string title, string expected)
+        => Assert.Equal(expected, SongVersions.VersionLabel(title));
+
+    // ── A cappella spellings: one marker, whatever the spelling ──
+
+    [Theory]
+    [InlineData("Mann im Mond (A Cappella)")]                        // Die Prinzen
+    [InlineData("Alles nur geklaut (A Cappella Version)")]           // Die Prinzen
+    [InlineData("I'll Be Home for Christmas (A Capella Version)")]   // Ali Brustofski
+    [InlineData("End Of The Road (Acapella Version)")]               // COLOR
+    [InlineData("Shape of You (Acapella Version)")]                  // Mike Tompkins
+    [InlineData("Where We Started (Acapella Ver.)")]                 // Kenta Dedachi
+    [InlineData("甘えちゃってSorry (Acappella)")]                    // AYA a.k.a. PANDA
+    [InlineData("光と影の街 (ACAPPELLA)")]                            // 漢 a.k.a. GAMI
+    [InlineData("Eye To Eye (Accapella Version)")]                   // LIMELIGHT
+    [InlineData("Jesus, Joy Of Man's Desiring (Accapella version)")] // 東方神起
+    [InlineData("Dreams Dreams (A-Cappella Ver.)")]                  // SEGA's "A-Cappella Ver." spelling
+    [InlineData("UMA (A Cappella ver.)")]                            // Rabbit Cat
+    [InlineData("Song (Acapella ver)")]
+    [InlineData("Song (Accapella)")]
+    [InlineData("のだ (アカペラver.)")]                               // 成人男性三人組
+    [InlineData("念には念 (アカペラ Ver.)")]                          // こぶしファクトリー
+    [InlineData("僕らの帰り道 -アカペラ Ver-")]                       // ダンツフレーム (CV. 福嶋晴菜) ...
+    [InlineData("恋に落ちて〜アカペラVer.〜")]                        // 藤田麻衣子
+    [InlineData("本当に伝えたいこと(アカペラ・バージョン)")]          // どぶろっく
+    [InlineData("雨の海岸線 (アカペラバージョン)")]                   // もも
+    [InlineData("さなだ虫～アカペラバージョン～")]                    // ブリーフ&トランクス
+    [InlineData("この曲のせい (大野雄大アカペラver.)")]               // 大野雄大
+    [InlineData("島のうた (セイレーンのアカペラver.)")]               // セイレーン(CV.鈴木みのり) ...
+    [InlineData("Song (ｱｶﾍﾟﾗ)")]                                     // half-width katakana
+    public void AcapellaSpellings_AllReadAsTheSameMarker(string title)
+    {
+        var (_, markers) = MatchText.AnalyzeTitle(title);
+        Assert.Contains("acapella", markers);
+        // No second, spelling-specific marker ("accapella", "capella", "アカペラ") next to it.
+        Assert.DoesNotContain(markers, m => m != "acapella" && (m.Contains("cap") || m.Contains("カ")));
+    }
+
+    [Theory]
+    [InlineData("Song (Acapella Mix)")]
+    [InlineData("Song (Accapella Version)")]
+    [InlineData("Song (A Cappella)")]
+    public void AcapellaSpellings_MatchEachOther_ForTheMatchers(string title)
+    {
+        // Find Metadata, play-count import, playlist import and phone pairing compare these.
+        var reference = MatchText.AnalyzeTitle("Song (Acapella)");
+        var (b, markers) = MatchText.AnalyzeTitle(title);
+        Assert.Equal(reference.Base, b);
+        Assert.Contains("acapella", markers);
+    }
+
+    // ── Japanese (and Chinese) version notations ──
+
+    [Theory]
+    // instrumental
+    [InlineData("これがにほんのおまつりさ", "これがにほんのおまつりさ (インストver.)", "instrumental")]
+    [InlineData("もののけ姫", "もののけ姫 ~インストゥルメンタルバージョン~", "instrumental")]
+    [InlineData("WANNABE", "WANNABE (Inst.)", "instrumental")]
+    [InlineData("初代ゴジラメインテーマ", "初代ゴジラメインテーマ (inst ver.)", "instrumental")]
+    [InlineData("ユメヲカケル!", "ユメヲカケル! (Off Vocal)", "instrumental")]
+    [InlineData("逃げ水", "逃げ水 〜off vocal ver.〜", "instrumental")]
+    [InlineData("流れ弾", "流れ弾 -OFF VOCAL ver.-", "instrumental")]
+    [InlineData("最美的期待", "最美的期待 (伴奏)", "instrumental")]
+    [InlineData("囂張", "囂張 (伴奏版)", "instrumental")]
+    [InlineData("從前說", "從前說 (和聲伴奏版)", "instrumental")]
+    // karaoke
+    [InlineData("UFO", "UFO(オリジナル・カラオケ)", "karaoke")]
+    [InlineData("津軽平野", "津軽平野 (オリジナルカラオケ)", "karaoke")]
+    [InlineData("100%無敵", "100%無敵-オリジナルカラオケ-", "karaoke")]
+    // remix
+    [InlineData("上海ハニー", "上海ハニー(アルバムリミックス)", "remix")]
+    [InlineData("高校3年生", "高校3年生 ~リミックス~", "remix")]
+    // live
+    [InlineData("アンマー", "アンマー (ライブver.)", "live")]
+    [InlineData("時が来た", "時が来た(ライヴ・ヴァージョン)", "live")]
+    // acoustic, 弾き語り (tuki. titles "晩餐歌 (弾き語りver) - Bansanka (Acoustic ver)")
+    [InlineData("恋人よ", "恋人よ (アコースティックver.)", "acoustic")]
+    [InlineData("ひまわり", "ひまわり〜アコースティックver〜", "acoustic")]
+    [InlineData("ようこそジャパリパークへ", "ようこそジャパリパークへ(弾き語りver.)", "acoustic")]
+    [InlineData("BANDAGE", "BANDAGE-弾き語りver.-", "acoustic")]
+    [InlineData("よー、そこの若いの", "よー、そこの若いの -弾き語り ver.-", "acoustic")]
+    public void JapaneseNotations_AreVersions_WithTheEnglishMarker(string plain, string version, string marker)
+    {
+        AssertVersions(plain, version, "Artist");
+        Assert.Contains(marker, MatchText.AnalyzeTitle(version).Markers);
+    }
+
+    [Theory]
+    // "Version" words alone: a version, and the plain ones add no marker (like "(Single Version)").
+    [InlineData("どんなときも。", "どんなときも。(オリジナル・ヴァージョン)", "")]
+    [InlineData("天地ガエシ", "天地ガエシ (シングルバージョン)", "")]
+    [InlineData("大迷惑", "大迷惑 (シングル・ヴァージョン)", "")]
+    [InlineData("遠く遠く", "遠く遠く ('06 ヴァージョン)", "")]
+    [InlineData("明日への手紙", "明日への手紙 (ドラマバージョン)", "ドラマ")]
+    [InlineData("TT", "TT -Japanese ver.-", "japanese")]
+    public void JapaneseVersionWords_AreVersions(string plain, string version, string marker)
+    {
+        AssertVersions(plain, version, "Artist");
+        var markers = MatchText.AnalyzeTitle(version).Markers;
+        if (marker.Length == 0) Assert.Empty(markers);
+        else Assert.Contains(marker, markers);
+    }
+
+    // ── False positives: the word in a title that is not a version ──
+
+    [Theory]
+    [InlineData("アカペラ", "アカペラストリート")]                 // TRY-TONE
+    [InlineData("アカペラ", "アカペラでゆこう")]                   // TRY-TONE
+    [InlineData("Acappella", "Gravity Acappella (feat. MOOK)")]   // S.O.U.L
+    [InlineData("リミックス", "リミックスタート")]                 // CY8ER
+    [InlineData("カラオケ", "カラオケ・サマーバケーション")]       // ハンブレッダーズ
+    [InlineData("ロング", "ロング・バージョン")]                   // 稲垣潤一: a song called "Long Version"
+    [InlineData("君に、胸キュン。", "君に、胸キュン。-浮気なヴァカンス-")] // YMO
+    [InlineData("survival dAnce", "survival dAnce ~no no cry more~")] // TRF
+    [InlineData("Song", "Song-Hero-")]
+    public void TitlesThatOnlyContainTheWord_AreNotVersions(string a, string b)
+    {
+        var x = T(a, "Artist");
+        var y = T(b, "Artist");
+        Assert.False(SongVersions.AreVersions(x, y));
+        Assert.Empty(SongVersions.FindOtherVersions(x, new[] { x, y }));
+    }
+
+    [Theory]
+    [InlineData("アカペラ")]           // ペンタゴン, ケリス, 若旦那
+    [InlineData("インストゥルメンタル")] // ねごと
+    [InlineData("カラオケ")]           // ドレイク
+    [InlineData("無伴奏")]             // 高橋真梨子
+    [InlineData("伴奏")]               // 梁文音
+    [InlineData("Inst")]               // fabulousplanes
+    [InlineData("Acappella")]          // JB Mpiana & Wenge BCBG
+    [InlineData("ロング・バージョン")]  // 稲垣潤一
+    [InlineData("-INST.-")]            // ギルガメッシュ: the whole title is the "suffix"
+    [InlineData("Forever")]
+    public void ASongNamedAfterTheWord_KeepsItsWholeTitle(string title)
+    {
+        var (b, markers) = MatchText.AnalyzeTitle(title);
+        Assert.Equal(MatchText.Fold(title), b);
+        Assert.Empty(markers);
+    }
+
+    [Fact]
+    public void Unaccompanied_IsNotAnInstrumental()
+    {
+        // 無伴奏 ("unaccompanied") holds 伴奏 ("accompaniment"): it must not read as an instrumental.
+        Assert.DoesNotContain("instrumental", MatchText.AnalyzeTitle("無伴奏チェロ組曲 第1番 (無伴奏)").Markers);
+    }
+
+    // ── #263's examples still hold ──
+
+    [Theory]
+    [InlineData("Wonderwall", "Wonderwall (Music Box Ver.)")]
+    [InlineData("Wonderwall", "Wonderwall -Japanese Ver.-")]
+    public void Issue263Examples_StillPass(string plain, string version)
+        => AssertVersions(plain, version, "Oasis");
+
+    // ── Album "Other Versions" / edition grouping ──
+
+    [Theory]
+    [InlineData("The Album", "The Album (アカペラver.)")]
+    [InlineData("The Album", "The Album -Accapella version-")]
+    [InlineData("The Album", "The Album (Acappella)")]
+    [InlineData("The Album", "The Album (A Cappella)")]
+    [InlineData("The Album", "The Album (日本語バージョン)")]
+    [InlineData("The Album", "The Album (インストゥルメンタル)")]
+    [InlineData("The Album", "The Album（Inst.）")]
+    public void AlbumEditions_InJapaneseAndAcapellaSpellings_Collapse(string plain, string edition)
+        => Assert.Equal(AlbumTitle.NormalizeForEdition(plain), AlbumTitle.NormalizeForEdition(edition));
+
+    [Theory]
+    [InlineData("Greatest Hits (EP1)", "Greatest Hits (EP2)")]
+    [InlineData("Sessions (Ver2)", "Sessions (Ver3)")]
+    [InlineData("アカペラ", "アカペラストリート")]
+    public void AlbumTitles_ThatAreNotEditions_StayApart(string a, string b)
+        => Assert.NotEqual(AlbumTitle.NormalizeForEdition(a), AlbumTitle.NormalizeForEdition(b));
+}

@@ -16,7 +16,7 @@ public static partial class MatchText
     // marker should not settle on a candidate that has one, and vice versa.
     private static readonly string[] DistinctMarkers =
     {
-        "live", "remix", "mix", "edit", "acoustic", "instrumental", "acapella", "a cappella",
+        "live", "remix", "mix", "edit", "acoustic", "instrumental", "acapella",
         "karaoke", "demo", "unplugged", "extended", "radio", "club", "dub", "slowed", "sped up",
         "reverb", "cover", "made famous", "tribute", "originally performed", "lullaby", "rehearsal",
         "session", "drumless", "nightcore", "remixed",
@@ -34,6 +34,19 @@ public static partial class MatchText
         "ver",
     };
 
+    // Japanese and Chinese releases name versions in their own words, often glued to the next one
+    // ("アカペラver.", "オリジナルカラオケ", "(和聲伴奏版)"), so these are found anywhere in a suffix
+    // segment and read as the English word (GitHub #288). Longer forms first.
+    private static readonly (string Form, string Word)[] ScriptMarkers =
+    {
+        ("ア・カペラ", "acapella"), ("アカペラ", "acapella"),
+        ("インストゥルメンタル", "instrumental"), ("インスト", "instrumental"),
+        ("カラオケ", "karaoke"), ("リミックス", "remix"), ("ライブ", "live"), ("ライヴ", "live"),
+        // "晩餐歌 (弾き語りver) - Bansanka (Acoustic ver)" (tuki.): the artist's own translation.
+        ("アコースティック", "acoustic"), ("弾き語り", "acoustic"),
+        ("バージョン", "ver"), ("ヴァージョン", "ver"), ("オリジナル", "original"), ("シングル", "single"),
+    };
+
     // Filler that never identifies a version on its own.
     private static readonly HashSet<string> FillerWords = new(StringComparer.Ordinal)
     {
@@ -47,17 +60,35 @@ public static partial class MatchText
     private static partial Regex TrailingFeaturing();
 
     // Full-width brackets too: "Song（Instrumental）", "Song【Live】" (GitHub #263).
-    [GeneratedRegex(@"[\(\[（［【]([^\)\]）］】]*)[\)\]）］】]", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"[\(\[（［【](?<s>[^\)\]）］】]*)[\)\]）］】]", RegexOptions.CultureInvariant)]
     private static partial Regex BracketSegment();
 
     [GeneratedRegex(@"\s+[-–—]\s+([^-–—]+)$", RegexOptions.CultureInvariant)]
     private static partial Regex DashSegment();
 
     // A trailing suffix wrapped in a pair of dashes or wave dashes, as Japanese releases write
-    // versions: "Song -Japanese Ver.-", "Song ～Piano Ver.～", "Song〜Off Vocal〜" (GitHub #263).
-    // A dash needs a space before it so "Anti-Hero-" is not read as one; wave dashes don't.
-    [GeneratedRegex(@"(?:\s+(?<d>[-–—])|\s*(?<d>[~～〜]))\s*([^-–—~～〜]+?)\s*\k<d>\s*$", RegexOptions.CultureInvariant)]
+    // versions: "Song -Japanese Ver.-", "Song ～Piano Ver.～", "Song〜Off Vocal〜" (GitHub #263),
+    // often with no space before the dash: "Lonely Feather-a capella version-", "BANDAGE-弾き語りver.-"
+    // (GitHub #288). The segment still has to name a version, so "Anti-Hero-" is not read as one.
+    [GeneratedRegex(@"\s*(?<d>[-–—~～〜])\s*([^-–—~～〜]+?)\s*\k<d>\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex WrappedSegment();
+
+    // A cappella in any spelling: "A Cappella", "A Capella", "Acapella", "Acappella", "Accapella",
+    // "A-Cappella" (GitHub #288).
+    [GeneratedRegex(@"(?<![a-z])a[\s\-]?cc?app?ella(?![a-z])", RegexOptions.CultureInvariant)]
+    private static partial Regex ACappellaSpellings();
+
+    // "(Inst.)" (K-pop), "(inst ver.)" and "Off Vocal" (Japanese releases) are the instrumental.
+    [GeneratedRegex(@"(?<![a-z])(?:inst(?![a-z])\.?|off[\s\-]?vocal(?![a-z]))", RegexOptions.CultureInvariant)]
+    private static partial Regex InstrumentalSpellings();
+
+    // Chinese "(伴奏)", "(伴奏版)": the backing track. "無伴奏" ("unaccompanied") is not one.
+    [GeneratedRegex(@"(?<![無无])伴奏", RegexOptions.CultureInvariant)]
+    private static partial Regex Accompaniment();
+
+    // Where Latin letters meet kana, kanji or hangul, as in "アカペラver.": a word break.
+    [GeneratedRegex(@"(?<=[a-z0-9])(?=[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}\p{IsHangulSyllables}])|(?<=[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}\p{IsHangulSyllables}])(?=[a-z0-9])", RegexOptions.CultureInvariant)]
+    private static partial Regex ScriptBreak();
 
     [GeneratedRegex(@"\s*(?:,|&|;|/|\+|\bx\b|\band\b|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bvs\.?)\s*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ArtistSeparators();
@@ -113,8 +144,8 @@ public static partial class MatchText
         var s = StripFeaturing(title);
         s = BracketSegment().Replace(s, m =>
         {
-            if (!IsVersionSegment(m.Groups[1].Value, markers)) return m.Value;
-            segments?.Add(m.Groups[1].Value.Trim());
+            if (!IsVersionSegment(m.Groups["s"].Value, markers)) return m.Value;
+            segments?.Add(m.Groups["s"].Value.Trim());
             return " ";
         });
         // Repeat for stacked suffixes ("Song - Live - 2004 Remaster"); stripped from the end,
@@ -122,15 +153,43 @@ public static partial class MatchText
         var dashAt = segments?.Count ?? 0;
         for (var i = 0; i < 3; i++)
         {
-            var m = WrappedSegment().Match(s);
-            if (!m.Success) m = DashSegment().Match(s);
-            if (!m.Success || !IsVersionSegment(m.Groups[1].Value, markers)) break;
-            segments?.Insert(dashAt, m.Groups[1].Value.Trim());
-            s = s[..m.Index];
+            var cut = TrailingVersion(s, markers, out var segment);
+            if (cut < 0) break;
+            segments?.Insert(dashAt, segment.Trim());
+            s = s[..cut];
         }
 
         var folded = Fold(s);
         return (folded.Length > 0 ? folded : Fold(title), markers);
+    }
+
+    // Where the trailing version suffix starts (wrapped or " - "), or -1 for none.
+    // A title that is all suffix ("-INST.-", a song by ギルガメッシュ) is not a version of anything.
+    private static int TrailingVersion(string s, HashSet<string> markers, out string segment)
+    {
+        foreach (var m in new[] { WrappedSegment().Match(s), DashSegment().Match(s) })
+        {
+            if (!m.Success || string.IsNullOrWhiteSpace(s[..m.Index])) continue;
+            if (!IsVersionSegment(m.Groups[1].Value, markers)) continue;
+            segment = m.Groups[1].Value;
+            return m.Index;
+        }
+        segment = string.Empty;
+        return -1;
+    }
+
+    // The segment as the marker lists read it: width-folded (NFKC: "ｱｶﾍﾟﾗ", "（Ｉｎｓｔ．）"),
+    // lower case, the other spellings and scripts as their English word, and a break where Latin
+    // letters meet another script.
+    private static string PrepareSegment(string segment)
+    {
+        var s = segment.Normalize(NormalizationForm.FormKC).ToLowerInvariant();
+        s = ACappellaSpellings().Replace(s, " acapella ");
+        s = InstrumentalSpellings().Replace(s, " instrumental ");
+        s = Accompaniment().Replace(s, " instrumental ");
+        foreach (var (form, word) in ScriptMarkers)
+            s = s.Replace(form, " " + word + " ", StringComparison.Ordinal);
+        return ScriptBreak().Replace(s, " ");
     }
 
     // True when a suffix segment describes a version/edition rather than being part of the title.
@@ -140,14 +199,14 @@ public static partial class MatchText
     // while "(2011 Remaster)" and "(10th Anniversary Edition)" add nothing.
     private static bool IsVersionSegment(string segment, HashSet<string> markers)
     {
-        var lower = " " + segment.ToLowerInvariant() + " ";
+        var lower = " " + PrepareSegment(segment) + " ";
         var distinct = new List<string>();
         foreach (var m in DistinctMarkers)
         {
             if (!ContainsWord(lower, m)) continue;
             // "Original Mix" / "Album Mix" are the plain recording.
             if (m == "mix" && IsPlainVersion(lower)) continue;
-            distinct.Add(m == "a cappella" ? "acapella" : m);
+            distinct.Add(m);
         }
 
         var words = WordSplit().Split(lower).Where(w => w.Length > 0).ToList();
