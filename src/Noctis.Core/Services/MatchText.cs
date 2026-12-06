@@ -59,19 +59,27 @@ public static partial class MatchText
     [GeneratedRegex(@"\s+(?:feat\.?|ft\.?|featuring)\s+.*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex TrailingFeaturing();
 
-    // Full-width brackets too: "Song（Instrumental）", "Song【Live】" (GitHub #263).
-    [GeneratedRegex(@"[\(\[（［【](?<s>[^\)\]）］】]*)[\)\]）］】]", RegexOptions.CultureInvariant)]
+    // Full-width brackets too: "Song（Instrumental）", "Song【Live】" (GitHub #263), and the angle
+    // and tortoise-shell ones of Japanese releases: "リョウメンシダ <弾き語り ver.>",
+    // "イレヴン〔ライヴ・ヴァージョン〕" (GitHub #288). Those only close with their own bracket, so a
+    // heart in "DENIAL </3 (demo)" is not read as one.
+    [GeneratedRegex(@"[\(\[（［【](?<s>[^\)\]）］】]*)[\)\]）］】]|<(?<s>[^<>]*)>|＜(?<s>[^＜＞]*)＞|〔(?<s>[^〔〕]*)〕", RegexOptions.CultureInvariant)]
     private static partial Regex BracketSegment();
 
-    [GeneratedRegex(@"\s+[-–—]\s+([^-–—]+)$", RegexOptions.CultureInvariant)]
+    // "Song - Live", and the unclosed wave dash of Japanese releases: "愛がすべて~ア・カペラ Ver.".
+    [GeneratedRegex(@"(?:\s+[-–—－―]\s+|\s*[~～〜]\s*)([^-–—－―~～〜]+)$", RegexOptions.CultureInvariant)]
     private static partial Regex DashSegment();
 
     // A trailing suffix wrapped in a pair of dashes or wave dashes, as Japanese releases write
     // versions: "Song -Japanese Ver.-", "Song ～Piano Ver.～", "Song〜Off Vocal〜" (GitHub #263),
     // often with no space before the dash: "Lonely Feather-a capella version-", "BANDAGE-弾き語りver.-"
     // (GitHub #288). The segment still has to name a version, so "Anti-Hero-" is not read as one.
-    [GeneratedRegex(@"\s*(?<d>[-–—~～〜])\s*([^-–—~～〜]+?)\s*\k<d>\s*$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\s*(?<d>[-–—－―~～〜])\s*([^-–—－―~～〜]+?)\s*\k<d>\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex WrappedSegment();
+
+    // A title ending in "ver." with no brackets: "Precious one アカペラver." (GitHub #288).
+    [GeneratedRegex(@"(?<![A-Za-z])(?:ver\.?|バージョン|ヴァージョン)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex BareVersionEnd();
 
     // A cappella in any spelling: "A Cappella", "A Capella", "Acapella", "Acappella", "Accapella",
     // "A-Cappella" (GitHub #288).
@@ -163,7 +171,7 @@ public static partial class MatchText
         return (folded.Length > 0 ? folded : Fold(title), markers);
     }
 
-    // Where the trailing version suffix starts (wrapped or " - "), or -1 for none.
+    // Where the trailing version suffix starts (wrapped, " - " or bare "ver."), or -1 for none.
     // A title that is all suffix ("-INST.-", a song by ギルガメッシュ) is not a version of anything.
     private static int TrailingVersion(string s, HashSet<string> markers, out string segment)
     {
@@ -174,7 +182,31 @@ public static partial class MatchText
             segment = m.Groups[1].Value;
             return m.Index;
         }
+        return BareVersionTail(s, markers, out segment);
+    }
+
+    // "Precious one アカペラver.", "サイレントマジョリティー off vocal ver.": Japanese releases also
+    // add a version with no brackets at all. Only a tail of at most three words that ends in "ver."
+    // and names a different recording counts, so "ロング・バージョン" (a song) keeps its title.
+    private static int BareVersionTail(string s, HashSet<string> markers, out string segment)
+    {
         segment = string.Empty;
+        if (!BareVersionEnd().IsMatch(s)) return -1;
+        var end = s.TrimEnd().Length;
+        var start = end;
+        for (var words = 0; words < 3; words++)
+        {
+            var i = start;
+            while (i > 0 && char.IsWhiteSpace(s[i - 1])) i--;
+            while (i > 0 && !char.IsWhiteSpace(s[i - 1])) i--;
+            if (i == 0) break; // the tail would be the whole title
+            start = i;
+            var found = new HashSet<string>(StringComparer.Ordinal);
+            if (!IsVersionSegment(s[start..end], found) || !found.Overlaps(DistinctMarkers)) continue;
+            markers.UnionWith(found);
+            segment = s[start..end];
+            return start;
+        }
         return -1;
     }
 

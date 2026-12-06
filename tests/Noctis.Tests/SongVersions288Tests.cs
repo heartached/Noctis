@@ -52,6 +52,8 @@ public class SongVersions288Tests
     [InlineData("Lonely Feather -Accapella version-", "Accapella version")]
     [InlineData("Lonely Feather-a capella version-", "a capella version")]
     [InlineData("のだ (アカペラver.)", "アカペラver.")]
+    [InlineData("Precious one アカペラver.", "アカペラver.")]
+    [InlineData("サイレントマジョリティー off vocal ver.", "off vocal ver.")]
     public void Label_IsTheVersionAsWritten(string title, string expected)
         => Assert.Equal(expected, SongVersions.VersionLabel(title));
 
@@ -81,6 +83,10 @@ public class SongVersions288Tests
     [InlineData("さなだ虫～アカペラバージョン～")]                    // ブリーフ&トランクス
     [InlineData("この曲のせい (大野雄大アカペラver.)")]               // 大野雄大
     [InlineData("島のうた (セイレーンのアカペラver.)")]               // セイレーン(CV.鈴木みのり) ...
+    [InlineData("愛がすべて~ア・カペラ Ver.")]                        // スタイリスティックス
+    [InlineData("READY TO GO <A cappella ver.>")]                    // PAPA B
+    [InlineData("Precious one アカペラver.")]                        // SOLIDEMO
+    [InlineData("Savior A Cappella Ver.")]                           // ノグチリョウ
     [InlineData("Song (ｱｶﾍﾟﾗ)")]                                     // half-width katakana
     public void AcapellaSpellings_AllReadAsTheSameMarker(string title)
     {
@@ -108,12 +114,14 @@ public class SongVersions288Tests
     [Theory]
     // instrumental
     [InlineData("これがにほんのおまつりさ", "これがにほんのおまつりさ (インストver.)", "instrumental")]
+    [InlineData("ギョロリング♪", "ギョロリング♪ インストver.", "instrumental")]
     [InlineData("もののけ姫", "もののけ姫 ~インストゥルメンタルバージョン~", "instrumental")]
     [InlineData("WANNABE", "WANNABE (Inst.)", "instrumental")]
     [InlineData("初代ゴジラメインテーマ", "初代ゴジラメインテーマ (inst ver.)", "instrumental")]
     [InlineData("ユメヲカケル!", "ユメヲカケル! (Off Vocal)", "instrumental")]
     [InlineData("逃げ水", "逃げ水 〜off vocal ver.〜", "instrumental")]
     [InlineData("流れ弾", "流れ弾 -OFF VOCAL ver.-", "instrumental")]
+    [InlineData("サイレントマジョリティー", "サイレントマジョリティー off vocal ver.", "instrumental")]
     [InlineData("最美的期待", "最美的期待 (伴奏)", "instrumental")]
     [InlineData("囂張", "囂張 (伴奏版)", "instrumental")]
     [InlineData("從前說", "從前說 (和聲伴奏版)", "instrumental")]
@@ -124,15 +132,21 @@ public class SongVersions288Tests
     // remix
     [InlineData("上海ハニー", "上海ハニー(アルバムリミックス)", "remix")]
     [InlineData("高校3年生", "高校3年生 ~リミックス~", "remix")]
+    [InlineData("飾りじゃないのよ涙は", "飾りじゃないのよ涙は <ニュー・リミックス・ヴァージョン>", "remix")]
     // live
     [InlineData("アンマー", "アンマー (ライブver.)", "live")]
+    [InlineData("オワリはじまり", "オワリはじまり ライブver", "live")]
     [InlineData("時が来た", "時が来た(ライヴ・ヴァージョン)", "live")]
+    [InlineData("イレヴン", "イレヴン〔ライヴ・ヴァージョン〕", "live")]
+    [InlineData("ドンチャッ", "ドンチャッ～ライヴ・ヴァージョン", "live")]
     // acoustic, 弾き語り (tuki. titles "晩餐歌 (弾き語りver) - Bansanka (Acoustic ver)")
     [InlineData("恋人よ", "恋人よ (アコースティックver.)", "acoustic")]
     [InlineData("ひまわり", "ひまわり〜アコースティックver〜", "acoustic")]
+    [InlineData("THE ONE", "THE ONE アコースティックver.", "acoustic")]
     [InlineData("ようこそジャパリパークへ", "ようこそジャパリパークへ(弾き語りver.)", "acoustic")]
     [InlineData("BANDAGE", "BANDAGE-弾き語りver.-", "acoustic")]
     [InlineData("よー、そこの若いの", "よー、そこの若いの -弾き語り ver.-", "acoustic")]
+    [InlineData("リョウメンシダ", "リョウメンシダ <弾き語り ver.>", "acoustic")]
     public void JapaneseNotations_AreVersions_WithTheEnglishMarker(string plain, string version, string marker)
     {
         AssertVersions(plain, version, "Artist");
@@ -146,6 +160,7 @@ public class SongVersions288Tests
     [InlineData("大迷惑", "大迷惑 (シングル・ヴァージョン)", "")]
     [InlineData("遠く遠く", "遠く遠く ('06 ヴァージョン)", "")]
     [InlineData("明日への手紙", "明日への手紙 (ドラマバージョン)", "ドラマ")]
+    [InlineData("勇者王誕生!", "勇者王誕生!―神話(マイソロジー)ヴァージョン―", "神話 マイソロジー")]
     [InlineData("TT", "TT -Japanese ver.-", "japanese")]
     public void JapaneseVersionWords_AreVersions(string plain, string version, string marker)
     {
@@ -167,6 +182,8 @@ public class SongVersions288Tests
     [InlineData("君に、胸キュン。", "君に、胸キュン。-浮気なヴァカンス-")] // YMO
     [InlineData("survival dAnce", "survival dAnce ~no no cry more~")] // TRF
     [InlineData("Song", "Song-Hero-")]
+    [InlineData("Song", "Song ~Hero")]
+    [InlineData("Song", "Song Hero ver.")]
     public void TitlesThatOnlyContainTheWord_AreNotVersions(string a, string b)
     {
         var x = T(a, "Artist");
@@ -191,6 +208,14 @@ public class SongVersions288Tests
         var (b, markers) = MatchText.AnalyzeTitle(title);
         Assert.Equal(MatchText.Fold(title), b);
         Assert.Empty(markers);
+    }
+
+    [Fact]
+    public void AHeartInTheTitle_IsNotAnAngleBracket()
+    {
+        // A title in the owner's library: "<" only pairs with ">", never with ")".
+        Assert.Equal("demo", SongVersions.VersionLabel("DENIAL </3 (demo)"));
+        Assert.Equal("denial3", MatchText.AnalyzeTitle("DENIAL </3 (demo)").Base);
     }
 
     [Fact]
