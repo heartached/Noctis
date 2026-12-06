@@ -328,7 +328,10 @@
                 <StackPanel Grid.Column="2"
                             Spacing="2"
                             VerticalAlignment="Center">
-                    <Grid ColumnDefinitions="Auto,Auto">
+                    <!-- Left-aligned with a star column (owner 12-05, 11.png): the badge hugs the
+                         title, and when the header pill takes more room (a longer label) the
+                         title trims instead of the Auto,Auto pair running under the pill. -->
+                    <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Left">
                         <TextBlock Grid.Column="0"
                                    Classes="one-line-explicit-title"
                                    Text="{Binding HeaderTitle}"

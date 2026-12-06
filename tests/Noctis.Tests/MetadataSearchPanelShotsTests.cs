@@ -291,6 +291,63 @@ public class MetadataSearchPanelShotsTests
         finally { win.Close(); PumpUntil(() => !win.IsVisible); }
     }
 
+    /// <summary>11.png: the header's "E" after "Whisper My Name" looked cut at the card's edge.
+    /// With the longest title the header allows and the Find Metadata pill in every language
+    /// (French is the widest), favourite heart on: the badge is drawn whole, left of the pill.</summary>
+    [AvaloniaTheory]
+    [InlineData("en")]
+    [InlineData("fr")]
+    [InlineData("de")]
+    [InlineData("ru")]
+    [InlineData("es")]
+    [InlineData("ja")]
+    public void HeaderExplicitBadge_IsWhole_BesideTheLongestTitle(string language)
+    {
+        EnsureAppStyles();
+        Noctis.Localization.Loc.Instance.SetCulture(language);
+        var track = new Track
+        {
+            Id = Guid.NewGuid(), Title = "Whisper My Name (feat. Somebody With A Really Long Name) [Extended Club Mix]",
+            Artist = "Drake", AlbumArtist = "Drake", Album = "ICEMAN", AlbumId = Guid.NewGuid(), TrackNumber = 3,
+            IsExplicit = true, IsFavorite = true, Duration = TimeSpan.FromSeconds(223),
+            FilePath = "C:/m/does-not-exist/whisper.flac",
+        };
+        var lib = new FakeLibraryService();
+        lib.TrackList.Add(track);
+        var vm = new MetadataViewModel(track, new NullTags(), lib, new TestPersistenceService(), new FakeAnimatedCoverService(),
+            metadataSearch: new MetadataSearchPanelTests.FakeSearch());
+        var win = new MetadataWindow(vm) { RequestedThemeVariant = ThemeVariant.Dark, Width = 1000, Height = 860 };
+        try
+        {
+            win.Show();
+            var load = vm.InitializeAsync();
+            Assert.True(PumpUntil(() => load.IsCompleted));
+            PumpUntil(() => false, 200);
+            var badge = win.GetVisualDescendants().OfType<Border>()
+                .Single(b => b.Classes.Contains("explicit-badge") && !b.Classes.Contains("compact") && b.IsEffectivelyVisible);
+            var pill = win.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("find-metadata"));
+            var card = win.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "EditorCard");
+            var b0 = badge.TranslatePoint(new Point(0, 0), card)!.Value;
+            var p0 = pill.TranslatePoint(new Point(0, 0), card)!.Value;
+            _o.WriteLine($"{language}: badge {b0.X:0.0}..{b0.X + badge.Bounds.Width:0.0}, pill from {p0.X:0.0} ({pill.Bounds.Width:0.0} wide), card {card.Bounds.Width}");
+            Assert.True(badge.Bounds.Width > 10, $"badge squeezed to {badge.Bounds.Width}");
+            Assert.True(b0.X + badge.Bounds.Width <= p0.X, $"{language}: badge ends at {b0.X + badge.Bounds.Width:0.0}, pill starts at {p0.X:0.0}");
+            // Nothing between the badge and the card clips it.
+            for (Visual? v = badge.GetVisualParent(); v != null && v != card; v = v.GetVisualParent())
+            {
+                if (!v.ClipToBounds) continue;
+                var r = new Rect(badge.Bounds.Size).TransformToAABB(badge.TransformToVisual(v)!.Value);
+                Assert.True(new Rect(v.Bounds.Size).Contains(r), $"{language}: badge {r} clipped by {v.GetType().Name} {v.Bounds.Size}");
+            }
+        }
+        finally
+        {
+            win.Close();
+            PumpUntil(() => !win.IsVisible);
+            Noctis.Localization.Loc.Instance.SetCulture("en");
+        }
+    }
+
     /// <summary>The explicit rows (owner 12-05) at Interface Size 100 % and 200 %, on Dark and
     /// on Light.</summary>
     [AvaloniaFact]
