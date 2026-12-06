@@ -111,6 +111,42 @@ public class MiniPlayerLayerTests : IDisposable
         Assert.Contains(nameof(AppSettings.MiniPlayerLayer), SettingsViewModel.ResetKeptSettings);
     }
 
+    // Settings ▸ Mini Player ▸ Mini Player Window: the same choice as the "…" menu, the platform's
+    // layers only; the next mini player opens in the one picked there.
+    [AvaloniaFact]
+    public async Task SettingsRow_OffersThePlatformsLayers_AndShareTheSettingWithTheMenu()
+    {
+        var vm = CreateSettings();
+        await vm.LoadAsync();
+        var desktop = MiniPlayerLayers.IsSupported(MiniPlayerLayer.Desktop);
+        Assert.Equal(desktop ? new[] { "OnTop", "Normal", "Desktop" } : new[] { "OnTop", "Normal" },
+            vm.MiniPlayerLayerOptions.Select(o => o.Value).ToArray());
+        Assert.Equal("OnTop", vm.SelectedMiniPlayerLayerOption!.Value);
+
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.SelectedMiniPlayerLayerOption = vm.MiniPlayerLayerOptions.Single(o => o.Value == "Normal");
+        Assert.Equal(MiniPlayerLayer.Normal, vm.MiniPlayerLayerMode);
+        // A picker's null while its items are rebuilt changes nothing.
+        vm.SelectedMiniPlayerLayerOption = null;
+        Assert.Equal(MiniPlayerLayer.Normal, vm.MiniPlayerLayerMode);
+
+        // The mini player opened next starts in it, and its menu writes the same setting back.
+        var mini = MakeViewModel(vm);
+        Assert.Equal(MiniPlayerLayer.Normal, mini.Layer);
+        changed.Clear();
+        mini.SetLayerCommand.Execute("OnTop");
+        Assert.Contains(nameof(SettingsViewModel.SelectedMiniPlayerLayerOption), changed);
+        Assert.Equal("OnTop", vm.SelectedMiniPlayerLayerOption!.Value);
+        mini.Dispose();
+
+        vm.SelectedMiniPlayerLayerOption = vm.MiniPlayerLayerOptions.Single(o => o.Value == "Normal");
+        await vm.SaveAsync();
+        var reloaded = CreateSettings();
+        await reloaded.LoadAsync();
+        Assert.Equal("Normal", reloaded.SelectedMiniPlayerLayerOption!.Value);
+    }
+
     // ── View model ──
 
     [AvaloniaFact]
