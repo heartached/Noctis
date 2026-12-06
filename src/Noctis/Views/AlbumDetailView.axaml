@@ -737,6 +737,30 @@
                             </StackPanel>
                         </Panel>
                     </Button>
+                    <!-- GitHub #282: songs from the library moved into this album (the Add Songs
+                         picker, similar names suggested; Move to Album's move). Where Move to Album
+                         could move songs in (AddSongsToAlbumFlow.CanAddTo). -->
+                    <Button x:Name="AddSongsButton"
+                            Command="{Binding AddSongsCommand}"
+                            IsVisible="{Binding CanAddSongs}"
+                            Classes="accent-btn album-header-action"
+                            Padding="22,8"
+                            CornerRadius="999"
+                            BorderThickness="1"
+                            FontWeight="Bold"
+                            Cursor="Hand"
+                            AutomationProperties.Name="{loc:T AlbumDetail.AddSongs}"
+                            ToolTip.Tip="{loc:T AlbumDetail.AddSongsTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <controls:LineIcon Width="17" Height="17" VerticalAlignment="Center"
+                                               Data="{StaticResource MenuLinePlaylistAdd}"
+                                               Foreground="{Binding $parent[Button].Foreground}" />
+                            <TextBlock Text="{loc:T AlbumDetail.AddSongs}"
+                                       FontSize="14"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
 
             </StackPanel>
@@ -811,6 +835,14 @@
                             </MenuItem.Icon>
                         </MenuItem>
                         <Separator />
+                        <!-- GitHub #282: the header pill's Add Songs. -->
+                        <MenuItem Header="{loc:T AlbumDetail.AddSongs}"
+                                  Command="{Binding AddSongsCommand}"
+                                  IsVisible="{Binding CanAddSongs}">
+                            <MenuItem.Icon>
+                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePlaylistAdd}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem Header="{loc:T AlbumDetail.Metadata}"
                                   Command="{Binding OpenAlbumMetadataCommand}">
                             <MenuItem.Icon>

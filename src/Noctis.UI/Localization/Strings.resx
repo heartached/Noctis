@@ -830,6 +830,16 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="AddSongs.Showing" xml:space="preserve"><value>Showing {0:N0} of {1:N0} matches</value><comment>Add Songs: over a capped result list</comment></data>
   <data name="AddSongs.LibraryEmpty" xml:space="preserve"><value>Your library is empty</value><comment>Add Songs empty state</comment></data>
   <data name="AddSongs.LibraryEmptyBody" xml:space="preserve"><value>Songs you add to your library show up here.</value><comment>Add Songs empty state</comment></data>
+  <data name="AlbumAddSongs.TitleFor" xml:space="preserve"><value>Add songs to {0}</value><comment>Add Songs picker title on the album page ({0} = album name)</comment></data>
+  <data name="AlbumAddSongs.AlbumOneSong" xml:space="preserve"><value>1 song on this album</value><comment>Add Songs picker subtitle (album page)</comment></data>
+  <data name="AlbumAddSongs.AlbumSongCount" xml:space="preserve"><value>{0:N0} songs on this album</value><comment>Add Songs picker subtitle (album page; {0} = count)</comment></data>
+  <data name="AlbumAddSongs.Suggested" xml:space="preserve"><value>Suggested: similar song and album names</value><comment>Label over the suggested songs (titles or album names sharing at least half their words)</comment></data>
+  <data name="AlbumAddSongs.Finding" xml:space="preserve"><value>Looking for similar songs…</value><comment>Label while the suggestions are worked out</comment></data>
+  <data name="AlbumAddSongs.NoSuggestions" xml:space="preserve"><value>No similar songs</value><comment>Empty state: no song has a similar name</comment></data>
+  <data name="AlbumAddSongs.NoSuggestionsBody" xml:space="preserve"><value>Search your library to add any song.</value><comment>Empty state body under AlbumAddSongs.NoSuggestions</comment></data>
+  <data name="AlbumAddSongs.AddOne" xml:space="preserve"><value>Add 1 song</value><comment>Confirm button, one song ticked</comment></data>
+  <data name="AlbumAddSongs.AddCount" xml:space="preserve"><value>Add {0:N0} songs</value><comment>Confirm button ({0} = ticked songs, more than one)</comment></data>
+  <data name="AlbumAddSongs.MoveNote" xml:space="preserve"><value>The songs move to this album and leave their current one. Their files' album tags are changed.</value><comment>Footer line: what adding does (the songs move, as Move to Album)</comment></data>
 
   <!-- AddToPlaylistDialog.axaml (auto-migrated) -->
   <data name="AddToPlaylist.AddPlaylist" xml:space="preserve"><value>Add to Playlist</value><comment>Title in AddToPlaylistDialog.axaml</comment></data>
@@ -876,6 +886,8 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="AlbumDetail.ShuffleTip" xml:space="preserve"><value>Shuffle</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.AddWholeAlbumEndTip" xml:space="preserve"><value>Add the whole album to the end of the queue</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.AddQueue" xml:space="preserve"><value>Add to Queue</value><comment>Text in AlbumDetailView.axaml</comment></data>
+  <data name="AlbumDetail.AddSongs" xml:space="preserve"><value>Add Songs</value><comment>Album page pill and ⋯ menu row: songs from the library moved into this album (GitHub #282)</comment></data>
+  <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>Add songs from your library to this album</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve"><value>Added to Queue</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve"><value>Favorite every song on this album</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve"><value>Options</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>

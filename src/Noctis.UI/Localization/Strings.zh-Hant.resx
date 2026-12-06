@@ -2190,6 +2190,16 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="AddSongs.Showing" xml:space="preserve"><value>顯示 {1:N0} 個結果中的 {0:N0} 個</value><comment>Add Songs: over a capped result list</comment></data>
   <data name="AddSongs.LibraryEmpty" xml:space="preserve"><value>你的資料庫是空的</value><comment>Add Songs empty state</comment></data>
   <data name="AddSongs.LibraryEmptyBody" xml:space="preserve"><value>你加入資料庫的歌曲會顯示在這裡。</value><comment>Add Songs empty state</comment></data>
+  <data name="AlbumAddSongs.TitleFor" xml:space="preserve"><value>加入歌曲到 {0}</value><comment>Add Songs picker title on the album page ({0} = album name)</comment></data>
+  <data name="AlbumAddSongs.AlbumOneSong" xml:space="preserve"><value>此專輯中有 1 首歌曲</value><comment>Add Songs picker subtitle (album page)</comment></data>
+  <data name="AlbumAddSongs.AlbumSongCount" xml:space="preserve"><value>此專輯中有 {0:N0} 首歌曲</value><comment>Add Songs picker subtitle (album page; {0} = count)</comment></data>
+  <data name="AlbumAddSongs.Suggested" xml:space="preserve"><value>推薦：相似的歌曲名稱與專輯名稱</value><comment>Label over the suggested songs (titles or album names sharing at least half their words)</comment></data>
+  <data name="AlbumAddSongs.Finding" xml:space="preserve"><value>正在尋找相似的歌曲…</value><comment>Label while the suggestions are worked out</comment></data>
+  <data name="AlbumAddSongs.NoSuggestions" xml:space="preserve"><value>沒有相似的歌曲</value><comment>Empty state: no song has a similar name</comment></data>
+  <data name="AlbumAddSongs.NoSuggestionsBody" xml:space="preserve"><value>搜尋資料庫即可加入任何歌曲。</value><comment>Empty state body under AlbumAddSongs.NoSuggestions</comment></data>
+  <data name="AlbumAddSongs.AddOne" xml:space="preserve"><value>加入 1 首歌曲</value><comment>Confirm button, one song ticked</comment></data>
+  <data name="AlbumAddSongs.AddCount" xml:space="preserve"><value>加入 {0:N0} 首歌曲</value><comment>Confirm button ({0} = ticked songs, more than one)</comment></data>
+  <data name="AlbumAddSongs.MoveNote" xml:space="preserve"><value>歌曲會移到此專輯並離開目前的專輯。其檔案的專輯標籤會被變更。</value><comment>Footer line: what adding does (the songs move, as Move to Album)</comment></data>
   <!-- AddToPlaylistDialog.axaml (auto-migrated) -->
   <data name="AddToPlaylist.AddPlaylist" xml:space="preserve">
     <value>加入播放清單</value>
@@ -2317,6 +2327,8 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>加入佇列</value>
     <comment>Text in AlbumDetailView.axaml</comment>
   </data>
+  <data name="AlbumDetail.AddSongs" xml:space="preserve"><value>加入歌曲</value><comment>Album page pill and ⋯ menu row: songs from the library moved into this album (GitHub #282)</comment></data>
+  <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>將資料庫中的歌曲加入此專輯</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve">
     <value>已加入佇列</value>
     <comment>Text in AlbumDetailView.axaml</comment>

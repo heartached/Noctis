@@ -67,6 +67,18 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     [RelayCommand]
     private Task UndoGrouping() => UndoGroupingFlow.RunAsync(new[] { Album }, _library, ShowGroupNotice);
 
+    /// <summary>GitHub #282: the header's Add Songs pill and ⋯ entry, wherever Move to Album
+    /// could move songs into this album (a real album name with songs; not Unknown Album).</summary>
+    public bool CanAddSongs => AddSongsToAlbumFlow.CanAddTo(Album);
+
+    /// <summary>Opens Add Songs for an album (test seam).</summary>
+    internal Func<Album, Task> OpenAddSongs { get; set; } = MetadataHelper.OpenAddSongsToAlbumDialog;
+
+    /// <summary>Add Songs: pick library songs (similar names suggested) and move them into this
+    /// album. The page shows them once the move's LibraryUpdated arrives (RefreshFromLibrary).</summary>
+    [RelayCommand]
+    private Task AddSongs() => CanAddSongs ? OpenAddSongs(Album) : Task.CompletedTask;
+
     /// <summary>Path to the album's artwork file used by <see cref="Controls.CachedImage"/>
     /// in the header. Set synchronously when the page opens so the cover paints on
     /// the first frame from the shared LRU cache — no flash. (The Bitmap-based
@@ -440,6 +452,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     partial void OnAlbumChanged(Album value)
     {
         RefreshUndoGrouping();
+        OnPropertyChanged(nameof(CanAddSongs));
         ArtistTokens = ArtistTokenItem.FromCredit(value.ArtistDisplay);
         OnPropertyChanged(nameof(ArtistTokens));
         OnPropertyChanged(nameof(HasMultipleArtists));
