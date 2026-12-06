@@ -236,6 +236,24 @@
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
 
+        <!-- GitHub #281: a Formats row (and the Lossy songs row) lists its songs. The row is a
+             button: a hand, the page's hover fill, Tab and Enter reach it. The negative margin
+             keeps its text where the read-only rows had it. -->
+        <Style Selector="Button.stats-format">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="Margin" Value="-6,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.stats-format:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
+        </Style>
+
         <Style Selector="Border.bar-fill.neutral">
             <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
         </Style>
@@ -446,9 +464,13 @@
 
                             <StackPanel x:Name="LibraryFacts" Grid.Column="1" Spacing="6" IsVisible="{Binding LibrarySummary.HasSongs}">
                                 <TextBlock Classes="tile-label" Text="{loc:T Stats.Formats}" />
-                                <ItemsControl ItemsSource="{Binding FormatBreakdown}">
+                                <ItemsControl x:Name="FormatRows" ItemsSource="{Binding FormatBreakdown}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:StatsFormatRow">
+                                            <Button Classes="stats-format"
+                                                    Command="{Binding $parent[ItemsControl].((vm:StatisticsViewModel)DataContext).OpenFormatCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    ToolTip.Tip="{Binding OpenTip}" AutomationProperties.Name="{Binding OpenTip}">
                                             <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="10" Height="26">
                                                 <TextBlock Text="{Binding Label}" FontSize="12.5" FontWeight="SemiBold"
                                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -466,9 +488,24 @@
                                                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                                                            VerticalAlignment="Center" MinWidth="96" TextAlignment="Right" />
                                             </Grid>
+                                            </Button>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <!-- Every lossy song, whatever its format: the songs to replace one day.
+                                     The quality tiers' count, in the Formats rows' style. -->
+                                <Button x:Name="LossySongsRow" Classes="stats-format"
+                                        IsVisible="{Binding LibrarySummary.Quality.HasLossy}"
+                                        Command="{Binding OpenLossySongsCommand}"
+                                        ToolTip.Tip="{loc:T Stats.LossySongsTip}" AutomationProperties.Name="{loc:T Stats.LossySongs}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="26">
+                                        <TextBlock Text="{loc:T Stats.LossySongs}" FontSize="12.5" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Text="{Binding LibrarySummary.Quality.LossyText}" FontSize="12"
+                                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                                   VerticalAlignment="Center" MinWidth="96" TextAlignment="Right" />
+                                    </Grid>
+                                </Button>
                                 <!-- The finer facts, one small figure each. -->
                                 <UniformGrid Columns="3" ColumnSpacing="16" Margin="0,12,0,0">
                                     <StackPanel Spacing="1">

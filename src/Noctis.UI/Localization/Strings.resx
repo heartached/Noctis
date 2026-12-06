@@ -2359,6 +2359,9 @@ Years: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Stats.Yesterday" xml:space="preserve"><value>Yesterday</value><comment>Play History day heading</comment></data>
   <data name="Stats.NoHistoryTitle" xml:space="preserve"><value>No listening history yet</value><comment>Statistics empty state title</comment></data>
   <data name="Stats.Formats" xml:space="preserve"><value>Formats</value><comment>Library section: format bars title</comment></data>
+  <data name="Stats.FormatRowTip" xml:space="preserve"><value>Show the {0} songs</value><comment>Statistics, Formats row tooltip: a click lists the songs of that format (GitHub #281); {0} = format name like MP3</comment></data>
+  <data name="Stats.LossySongs" xml:space="preserve"><value>Lossy songs</value><comment>Statistics, Formats: row that lists every lossy (compressed) song, and that list's title (GitHub #281)</comment></data>
+  <data name="Stats.LossySongsTip" xml:space="preserve"><value>Songs in a compressed format such as MP3, AAC or Opus, lowest bitrate first. Only a list: no file is changed.</value><comment>Statistics, tooltip of the Lossy songs row (GitHub #281)</comment></data>
   <data name="Stats.SourceLibrary" xml:space="preserve"><value>This Library</value><comment>Statistics source pill: plays counted in Noctis</comment></data>
   <data name="Stats.SourceLastFm" xml:space="preserve"><value>Last.fm</value><comment>Statistics source pill: the connected Last.fm account</comment></data>
   <data name="Stats.SourceTip" xml:space="preserve"><value>Where the listening figures come from. Last.fm counts every player and device that scrobbles to your account; This Library counts plays made in Noctis.</value><comment>Statistics source (GitHub #222)</comment></data>

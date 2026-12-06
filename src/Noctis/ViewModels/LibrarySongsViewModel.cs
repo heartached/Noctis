@@ -25,6 +25,11 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>The library's songs this list was last filled from (the view keeps its
     /// Ctrl-selection to these across a refill, GitHub #225).</summary>
     internal IReadOnlyList<Track> AllTracks => _allTracks;
+
+    /// <summary>The library's songs this list shows (null: all of them). GitHub #281: a
+    /// Statistics format list (<see cref="FormatSongsViewModel"/>) is this page narrowed to
+    /// one format, or to the lossy songs.</summary>
+    protected Func<Track, bool>? Scope { get; init; }
     private string _currentFilter = string.Empty;
     private int _filterGeneration;
     /// <summary>The newest request's lyric-index wait. A newer request cancels the older one's,
@@ -716,6 +721,7 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
             var quality = QualityFilter;
             var tracks = _allTracks;
             var library = refreshFromLibrary ? _library : null;
+            var scope = Scope;
             var lyricsMode = LyricsSearchMode;
             var lyricsIndex = lyricsMode != LyricsSearchMode.Off && LyricsSearchIndex.QueryKey(filter).Length > 0
                 ? LyricsIndexOverride ?? LyricsSearchIndex.Shared
@@ -729,7 +735,7 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
             {
                 // Move ToList() off the UI thread when refreshing from library
                 if (library != null)
-                    tracks = library.Tracks.ToList();
+                    tracks = scope == null ? library.Tracks.ToList() : library.Tracks.Where(scope).ToList();
 
                 // Lyric search: the first one reads every song's lyrics once; later ones only
                 // the songs whose lyrics changed (LyricsSearchIndex).

@@ -690,6 +690,7 @@ public partial class StatisticsViewModel : ViewModelBase
             .Select(kv => new StatsFormatRow
             {
                 Label = kv.Key,
+                Count = kv.Value,
                 Fraction = max > 0 ? (double)kv.Value / max : 0,
                 ValueText = $"{Count(kv.Value)} · {Percent(kv.Value, total)}",
             })
@@ -697,8 +698,9 @@ public partial class StatisticsViewModel : ViewModelBase
     }
 
     /// <summary>Display label for the format breakdown: codec short name when known,
-    /// otherwise a label derived from the codec string or file extension.</summary>
-    private static string FormatLabel(Track track)
+    /// otherwise a label derived from the codec string or file extension. Also what decides
+    /// which songs a row's list shows (<see cref="FormatSongsScope"/>, GitHub #281).</summary>
+    internal static string FormatLabel(Track track)
     {
         var shortName = track.CodecShortName;
         if (!string.IsNullOrEmpty(shortName)) return shortName;
@@ -846,6 +848,10 @@ public sealed class StatsSkipRow
 public sealed class StatsFormatRow
 {
     public string Label { get; init; } = string.Empty;
+    /// <summary>Songs counted under the label: the length of its list (GitHub #281).</summary>
+    public int Count { get; init; }
+    /// <summary>The row's tooltip and accessible name (a click lists its songs).</summary>
+    public string OpenTip => Loc.T("Stats.FormatRowTip", Label);
     public double Fraction { get; init; }
     public string ValueText { get; init; } = string.Empty;
 }

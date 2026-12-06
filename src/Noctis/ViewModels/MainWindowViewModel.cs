@@ -963,6 +963,8 @@ public partial class MainWindowViewModel : ViewModelBase
         // GitHub #222: with Last.fm as the source, rows the library has open their pages.
         _statisticsVm.ArtistOpened += (_, name) => OpenArtistDiscography(name);
         _statisticsVm.AlbumOpened += (_, album) => OpenAlbumDetail(album);
+        // GitHub #281: a Formats row or Lossy songs lists its songs.
+        _statisticsVm.SongListOpened += (_, e) => OpenFormatSongs(e.Scope, e.Count);
         _statisticsVm.BackRequested += (_, _) =>
         {
             // Restore the pre-stats view from history, then reopen the Settings modal
@@ -2094,6 +2096,14 @@ public partial class MainWindowViewModel : ViewModelBase
         // Artist pages kept in history stay subscribed to LibraryUpdated; only the shown
         // one rebuilds, the rest catch up when navigated back to.
         if (oldValue is ArtistDetailViewModel leftArtistPage) leftArtistPage.IsActive = false;
+        // A Statistics format list (GitHub #281) rebuilds on library changes only while shown;
+        // Back from it recounts the rows, so they match the list after a library change.
+        if (oldValue is FormatSongsViewModel leftFormatList && !ReferenceEquals(oldValue, newValue))
+        {
+            leftFormatList.IsActive = false;
+            if (ReferenceEquals(newValue, _statisticsVm)) _statisticsVm.Refresh();
+        }
+        if (newValue is FormatSongsViewModel formatList) formatList.IsActive = true;
         // Statistics left: a Last.fm read still running for it stops (GitHub #222).
         if (ReferenceEquals(oldValue, _statisticsVm) && !ReferenceEquals(newValue, _statisticsVm)) _statisticsVm.OnPageLeft();
         // Settings left: its Connect a phone panel folds, so no sign-in QR stays live off screen.
@@ -2176,6 +2186,7 @@ public partial class MainWindowViewModel : ViewModelBase
             PlaylistFeaturedArtistsViewModel => Loc.T("TopBar.SearchIn", Loc.T("TopBar.FeaturedArtists")),
             MoreByArtistViewModel => Loc.T("TopBar.SearchIn", Loc.T("Nav.Albums")),
             ArtistDetailViewModel artistPage => Loc.T("TopBar.SearchIn", artistPage.ArtistName),
+            FormatSongsViewModel formatSongs => Loc.T("TopBar.SearchIn", formatSongs.ScopeName),
             // Statistics, Queue, Audio CD: a search there lands on Songs, so say so.
             not ISearchable when TopBar.CurrentTabName != "Songs" && UnsearchablePageSearchTarget() == "songs"
                 => Loc.T("TopBar.SearchIn", Loc.T("Nav.Songs")),
@@ -2207,6 +2218,12 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             // No context title: the hero already carries the artist's name.
             TopBar.ShowBackButton("Back", GoBackInHistoryCommand);
+            return;
+        }
+
+        if (CurrentView is FormatSongsViewModel formatList)
+        {
+            TopBar.ShowBackButton("Back", GoBackInHistoryCommand, formatList.HeaderText);
             return;
         }
 
@@ -3170,6 +3187,33 @@ public partial class MainWindowViewModel : ViewModelBase
         RefreshBackButton();
     }
 
+    /// <summary>
+    /// GitHub #281: the songs of a Statistics Formats row, or every lossy song. The Songs list
+    /// narrowed to them, Play/Shuffle in the top bar; Back returns to Statistics.
+    /// </summary>
+    private void OpenFormatSongs(FormatSongsScope scope, int expectedCount)
+    {
+        PushCurrentViewToHistory();
+        ClearAllTopBarActions();
+        // The originating page's query is captured in history for back-restore.
+        TopBar.SearchText = string.Empty;
+
+        var page = new FormatSongsViewModel(scope, _library, Player, Sidebar, _persistence, expectedCount);
+        page.ViewAlbumRequested += OnViewAlbumFromTrack;
+        page.SetSearchLyricsAction(SearchLyricsForTrack);
+        page.SetViewArtistAction(ViewArtistByName);
+        page.SetOpenGenreAction(OpenGenre);
+        // The title's count follows the list (a library change while it is shown).
+        page.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(FormatSongsViewModel.HeaderText) && ReferenceEquals(CurrentView, page))
+                TopBar.BackContextTitle = page.HeaderText;
+        };
+        CurrentView = page;
+        TopBar.ShowArtistActions(page.ShuffleAllCommand, page.PlayAllCommand);
+        RefreshBackButton();
+    }
+
     private void OpenArtistDiscography(string artistName)
     {
         // Dedicated artist page (hero, Popular, Releases, Appears On) — replaces the
@@ -3586,6 +3630,8 @@ public partial class MainWindowViewModel : ViewModelBase
             WireLyricsPageToPlayer();
         else if (ReferenceEquals(view, _foldersVm))
             TopBar.ShowFoldersActions(_foldersVm.PlayFolderCommand, _foldersVm.ShuffleFolderCommand, _foldersVm.OpenMediaFolderSettingsCommand, _foldersVm.SetSortCommand);
+        else if (view is FormatSongsViewModel formatList)
+            TopBar.ShowArtistActions(formatList.ShuffleAllCommand, formatList.PlayAllCommand);
         else if (ReferenceEquals(view, _artistsVm))
             TopBar.ShowArtistSort(_artistsVm.SetSortCommand, _artistsVm.SortLabel, _artistsVm.SortMode, _artistsVm.SortAscending,
                 _artistsVm.ToggleViewModeCommand, _artistsVm.IsListView);
@@ -3619,6 +3665,8 @@ public partial class MainWindowViewModel : ViewModelBase
         // it fell through to "home", so opening Settings over it highlighted Home (11-30).
         if (CurrentView is ArtistDetailViewModel) return "artists";
         if (CurrentView is PlaylistViewModel) return "playlists";
+        // Opened from Statistics, which has no sidebar row either (GitHub #281).
+        if (CurrentView is FormatSongsViewModel) return "statistics";
         return "home";
     }
 

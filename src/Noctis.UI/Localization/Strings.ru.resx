@@ -2359,6 +2359,9 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Stats.Yesterday" xml:space="preserve"><value>Вчера</value><comment>Play History day heading</comment></data>
   <data name="Stats.NoHistoryTitle" xml:space="preserve"><value>Истории прослушиваний пока нет</value><comment>Statistics empty state title</comment></data>
   <data name="Stats.Formats" xml:space="preserve"><value>Форматы</value><comment>Library section: format bars title</comment></data>
+  <data name="Stats.FormatRowTip" xml:space="preserve"><value>Показать песни {0}</value><comment>Statistics, Formats row tooltip: a click lists the songs of that format (GitHub #281); {0} = format name like MP3</comment></data>
+  <data name="Stats.LossySongs" xml:space="preserve"><value>Песни с потерями</value><comment>Statistics, Formats: row that lists every lossy (compressed) song, and that list's title (GitHub #281)</comment></data>
+  <data name="Stats.LossySongsTip" xml:space="preserve"><value>Песни в сжатом формате, например MP3, AAC или Opus, сначала с наименьшим битрейтом. Только список: файлы не изменяются.</value><comment>Statistics, tooltip of the Lossy songs row (GitHub #281)</comment></data>
   <data name="Stats.SourceLibrary" xml:space="preserve"><value>Эта медиатека</value><comment>Statistics source pill: plays counted in Noctis</comment></data>
   <data name="Stats.SourceLastFm" xml:space="preserve"><value>Last.fm</value><comment>Statistics source pill: the connected Last.fm account</comment></data>
   <data name="Stats.SourceTip" xml:space="preserve"><value>Откуда берутся цифры прослушиваний. Last.fm учитывает все плееры и устройства, которые скробблят в ваш аккаунт; «Эта медиатека» учитывает прослушивания в Noctis.</value><comment>Statistics source (GitHub #222)</comment></data>
