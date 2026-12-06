@@ -205,4 +205,104 @@ public class SidebarAutoHideTests
         Settle();
         AssertTuckedAway(s, "second round");
     }
+
+    /// <summary>GitHub #290 (2): "after a restart it behaves as if the setting were off". Every
+    /// start-up shape and way back to the window ends with the sidebar hidden, the page at full
+    /// width, and the left edge still bringing the sidebar in and out.</summary>
+    [AvaloniaTheory]
+    [InlineData("normal")]
+    [InlineData("maximized")]
+    [InlineData("full screen")]       // "Open in full screen" (#289)
+    [InlineData("F11")]               // the reporter's F11, then back
+    [InlineData("interface 150%")]
+    [InlineData("interface 60%")]
+    [InlineData("resized sidebar")]   // dragged wider (11-27), with hover expand
+    [InlineData("customized sidebar")] // #199: hidden pages, a start page, reordered rows
+    [InlineData("ctrl+b")]            // Ctrl+B with the sidebar hidden
+    [InlineData("tray")]              // close to tray, shown again
+    [InlineData("minimized")]         // minimized and restored
+    [InlineData("mini player")]       // to the mini player and back
+    public void HideSidebarUntilHover_HoldsForEveryStartUpShape(string shape)
+    {
+        var settings = new AppSettings { SidebarAutoHide = true };
+        switch (shape)
+        {
+            case "maximized": settings.MainWindowState = "Maximized"; break;
+            case "full screen": settings.OpenInFullScreen = true; settings.MainWindowState = "Maximized"; break;
+            case "interface 150%": settings.UiScalePercent = 150; break;
+            case "interface 60%": settings.UiScalePercent = 60; break;
+            case "resized sidebar": settings.SidebarExpandedWidth = 300; settings.SidebarHoverExpand = true; break;
+            case "customized sidebar":
+                settings.SidebarHiddenPages = ["genres", "folders"];
+                settings.StartPage = "albums";
+                settings.SidebarPageOrder = ["artists", "albums", "songs", "home"];
+                break;
+        }
+        // The settings load applies the interface size to every window (a process-wide factor).
+        if (shape.StartsWith("interface")) Noctis.Helpers.UiScale.Install();
+        try
+        {
+            StartUpShape(shape, settings);
+        }
+        finally
+        {
+            Noctis.Helpers.UiScale.SetFactor(1.0);
+        }
+    }
+
+    private static void StartUpShape(string shape, AppSettings settings)
+    {
+        using var s = Start(() => settings);
+        AssertTuckedAway(s, $"{shape}: at start-up");
+        if (shape.StartsWith("interface"))
+            Assert.Equal(settings.UiScalePercent / 100.0, Noctis.Helpers.UiScale.Factor);
+        if (shape == "full screen") Assert.Equal(WindowState.FullScreen, s.Window.WindowState);
+
+        var w = s.Window;
+        void Call(string method) =>
+            typeof(MainWindow).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!.Invoke(w, null);
+        switch (shape)
+        {
+            case "F11":
+                w.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+                ArtistAboutSheetTests.Pump();
+                Assert.Equal(WindowState.FullScreen, w.WindowState);
+                AssertTuckedAway(s, "F11: in full screen");
+                w.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+                ArtistAboutSheetTests.Pump();
+                Assert.Equal(WindowState.Normal, w.WindowState);
+                break;
+            case "ctrl+b":
+                w.KeyPressQwerty(PhysicalKey.B, RawInputModifiers.Control);
+                ArtistAboutSheetTests.Pump();
+                break;
+            case "tray":
+                w.Hide();
+                ArtistAboutSheetTests.Pump();
+                Call("ShowFromTray");
+                break;
+            case "minimized":
+                w.WindowState = WindowState.Minimized;
+                ArtistAboutSheetTests.Pump();
+                Call("ShowFromTray");
+                break;
+            case "mini player":
+                s.Vm.Settings.MiniPlayerEnabled = true;
+                Call("ToggleMiniPlayer");
+                ArtistAboutSheetTests.PumpFor(200);
+                Assert.False(w.IsVisible, "the mini player did not open");
+                Call("ToggleMiniPlayer");
+                break;
+        }
+        Settle();
+        AssertTuckedAway(s, $"{shape}: after");
+
+        s.Move(0);
+        Settle();
+        Assert.True(s.Rail.IsVisible, $"{shape}: the left edge must bring the sidebar");
+        Assert.Equal(0, s.Page.Margin.Left); // it slides over the page
+        s.Move(800);
+        Settle();
+        AssertTuckedAway(s, $"{shape}: tucked away again");
+    }
 }
