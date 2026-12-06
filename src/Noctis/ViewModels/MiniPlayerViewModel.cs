@@ -449,15 +449,10 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         else EndFullArtwork();
     }
 
-    /// <summary>The form Full Artwork was entered from: the window hands back its size, and
-    /// that form's own resize band decides the form there (a tall card at 549 wide is still
-    /// one, while the raw thresholds call it the lyrics split).</summary>
-    private MiniPlayerForm _formBeforeFullArtwork = MiniPlayerForm.Card;
-
     private void EnterFullArtwork()
     {
-        _formBeforeFullArtwork = Form;
-        // Resize first, while Form still names the form being left.
+        // Resize first, while Form still names the form being left (the window keeps it with
+        // the size it hands back).
         FullArtworkResizeRequested?.Invoke(true);
         IsFullArtworkMode = true;
         Form = MiniPlayerForm.LargeIcon;
@@ -465,12 +460,14 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>Turns the mode off and lets the window's size pick the form again.</summary>
-    public void EndFullArtwork() => EndFullArtwork(_lastWidth, _lastHeight);
+    public void EndFullArtwork() => EndFullArtwork(_lastWidth, _lastHeight, null);
 
-    /// <summary>As <see cref="EndFullArtwork()"/>, at the size the window's glide landed on: the
-    /// last Resized can still carry the frame before it (a platform resize lands a frame late),
-    /// and from a large window that frame read as the lyrics split.</summary>
-    public void EndFullArtwork(double width, double height)
+    /// <summary>As <see cref="EndFullArtwork()"/>, at the size the window's glide landed on (the
+    /// last Resized can still carry the frame before it: a platform resize lands a frame late,
+    /// and from a large window that frame read as the lyrics split), settled with the resize band
+    /// of <paramref name="form"/>, the form that size was left in (a tall card at 549 wide is
+    /// still one, while the raw thresholds call it the lyrics split). Null: the raw thresholds.</summary>
+    public void EndFullArtwork(double width, double height, MiniPlayerForm? form)
     {
         if (!IsFullArtworkMode) return;
         if (double.IsFinite(width) && double.IsFinite(height))
@@ -479,7 +476,7 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
             _lastHeight = height;
         }
         IsFullArtworkMode = false;
-        SettleForm(_formBeforeFullArtwork, _lastWidth, _lastHeight);
+        SettleForm(form ?? ComputeForm(_lastWidth, _lastHeight), _lastWidth, _lastHeight);
     }
 
     /// <summary>

@@ -383,6 +383,18 @@ public partial class MiniPlayerWindow : Window
                     Position = MiniPlayerPlacement.Clamp(Position,
                         MiniPlayerPlacement.ToPixels(w, h, screen.Scaling), screen.WorkingArea);
             }
+            // Full Artwork opens at its own size, the same way: the stored classic size (which
+            // MainWindow restored) is what it was entered from.
+            else if (Vm is { IsFullArtworkActive: true } full)
+            {
+                var stored = full.Settings.StoredMiniPlayerFullArtworkSize ?? MiniPlayerViewModel.FullArtworkSize;
+                var (w, h) = FitToScreen(stored.Width, stored.Height);
+                Width = w;
+                Height = h;
+                if (Screens.ScreenFromWindow(this) is { } screen)
+                    Position = MiniPlayerPlacement.Clamp(Position,
+                        MiniPlayerPlacement.ToPixels(w, h, screen.Scaling), screen.WorkingArea);
+            }
             Vm?.UpdateFromSize(ClientSize.Width, ClientSize.Height);
             // The roots all start hidden (the .form-root style), and UpdateFromSize only
             // raises Form when it CHANGES — so the opening form has to be shown explicitly
@@ -422,6 +434,13 @@ public partial class MiniPlayerWindow : Window
         if (Vm is { IsStyleLocked: true } styled)
         {
             styled.Settings.SetMiniPlayerPosition(Position.X, Position.Y + _drawerShiftY);
+            return;
+        }
+        // Full Artwork keeps its own size: the classic one stays what it was entered from.
+        if (Vm is { IsFullArtworkActive: true } full)
+        {
+            full.Settings.SetMiniPlayerFullArtworkPlacement(
+                ClientSize.Width, ClientSize.Height - _drawerHeight, Position.X, Position.Y + _drawerShiftY);
             return;
         }
         Vm?.Settings.SetMiniPlayerPlacement(
@@ -707,6 +726,15 @@ public partial class MiniPlayerWindow : Window
                 AnimateSizeTo(savedClassic.Width, savedClassic.Height);
                 return;
             }
+            // Full Artwork (still on under the design) comes back at its own size.
+            if (Vm is { IsFullArtworkMode: true } fullVm)
+            {
+                var (fw, fh) = FitToScreen(
+                    (fullVm.Settings.StoredMiniPlayerFullArtworkSize ?? MiniPlayerViewModel.FullArtworkSize).Width,
+                    (fullVm.Settings.StoredMiniPlayerFullArtworkSize ?? MiniPlayerViewModel.FullArtworkSize).Height);
+                AnimateSizeTo(fw, fh);
+                return;
+            }
             if (Vm?.Settings.StoredMiniPlayerSize is { } stored)
             {
                 AnimateSizeTo(Math.Clamp(stored.Width, MinWidth, MaxWidth), Math.Clamp(stored.Height, MinHeight, MaxHeight));
@@ -716,6 +744,11 @@ public partial class MiniPlayerWindow : Window
 
         if (form == MiniPlayerForm.Lyrics)
         {
+            // Lyrics from Full Artwork opened in this session already on (reopened, restarted):
+            // what it was entered from is the stored classic size, which the lyrics split is
+            // about to overwrite.
+            if (Vm is { IsFullArtworkActive: true })
+                _preFullArtworkSize ??= StoredClassicSize();
             if (Vm is { Form: not MiniPlayerForm.Lyrics } vm &&
                 double.IsFinite(Width) && double.IsFinite(collapsedHeight))
                 _preLyricsSize = (vm.Form, Width, collapsedHeight);
@@ -815,41 +848,71 @@ public partial class MiniPlayerWindow : Window
 
         if (enter)
         {
-            var target = _fullArtworkSize ?? MiniPlayerViewModel.FullArtworkSize;
-            if (Vm?.Form == MiniPlayerForm.Lyrics)
+            var target = _fullArtworkSize ?? Vm?.Settings.StoredMiniPlayerFullArtworkSize ?? MiniPlayerViewModel.FullArtworkSize;
+            if (Vm?.Form == MiniPlayerForm.Lyrics && _preLyricsSize is { Form: MiniPlayerForm.LargeIcon } full)
             {
-                // Lyrics opened from Full Artwork: back to that size. Lyrics opened from a card:
-                // Full Artwork hands back that card when it is left.
-                if (_preLyricsSize is { Form: MiniPlayerForm.LargeIcon } full)
-                    target = (full.Width, full.Height);
-                else if (_preLyricsSize is { } card)
-                    _preFullArtworkSize = card;
+                // Hide Lyrics, the lyrics having been opened from Full Artwork: back to that size,
+                // and what Full Artwork was entered from stays as it was (OnFormResizeRequested).
+                target = (full.Width, full.Height);
                 _preLyricsSize = null;
             }
             else if (Vm is { } vm && double.IsFinite(Width) && double.IsFinite(collapsedHeight))
             {
+                // What turning it off goes back to (the lyrics split included).
                 _preFullArtworkSize = (vm.Form, Width, collapsedHeight);
             }
+            // Kept as the stored classic size, which the mode no longer writes (CapturePlacement):
+            // turning it off after a reopen or a restart goes back there too.
+            if (_preFullArtworkSize is { } before)
+                Vm?.Settings.SetMiniPlayerClassicSize(before.Width, before.Height);
             // Open the limits before the glide: the VM turns the mode on after this returns.
             ApplySizeLimits(true);
-            AnimateSizeTo(target.Width, target.Height);
+            var (tw, th) = FitToScreen(target.Width, target.Height);
+            AnimateSizeTo(tw, th);
             return;
         }
 
         if (double.IsFinite(Width) && double.IsFinite(collapsedHeight))
             _fullArtworkSize = (Width, collapsedHeight);
-        var back = _preFullArtworkSize is { } saved
-            ? (saved.Width, saved.Height)
-            : MiniPlayerViewModel.CanonicalSize(MiniPlayerForm.Card);
+        var back = _preFullArtworkSize ?? StoredClassicSize()
+                   ?? (MiniPlayerForm.Bar, MiniPlayerViewModel.CanonicalSize(MiniPlayerForm.Bar).Width,
+                       MiniPlayerViewModel.CanonicalSize(MiniPlayerForm.Bar).Height);
         _preFullArtworkSize = null;
+        var (bw, bh) = FitToScreen(
+            Math.Clamp(back.Width, _classicMinSize.Width, _classicMaxSize.Width),
+            Math.Clamp(back.Height, _classicMinSize.Height, _classicMaxSize.Height));
+        // A size that had to shrink to fit is a new size: its own thresholds pick its form.
+        MiniPlayerForm? form = bw == back.Width && bh == back.Height ? back.Form : null;
         // The mode (and so the form and the open limits) holds through the glide, which would
         // otherwise cross the lyrics split on its way down; it ends where the glide lands.
-        AnimateSizeToThen(back.Item1, back.Item2, () =>
+        AnimateSizeToThen(bw, bh, () =>
         {
             if (Vm is not { } vm) return;
-            vm.EndFullArtwork(back.Item1, back.Item2);
-            SettleForm(vm.Form, back.Item1, back.Item2);
+            vm.EndFullArtwork(bw, bh, form);
+            SettleForm(vm.Form, bw, bh);
         });
+    }
+
+    /// <summary>The stored classic size (what Full Artwork was entered from, kept across opens and
+    /// restarts), with the form its size reads as.</summary>
+    private (MiniPlayerForm Form, double Width, double Height)? StoredClassicSize() =>
+        Vm?.Settings.StoredMiniPlayerSize is { } s
+            ? (MiniPlayerViewModel.ComputeForm(s.Width, s.Height), s.Width, s.Height)
+            : null;
+
+    /// <summary>A size (DIPs) no larger than the work area of the window's screen: a stored size
+    /// from a bigger monitor or another computer's layout must not open past the screen.</summary>
+    private (double Width, double Height) FitToScreen(double width, double height) =>
+        Screens.ScreenFromWindow(this) is { } screen
+            ? FitToArea(width, height, screen.WorkingArea, screen.Scaling)
+            : (width, height);
+
+    /// <summary><see cref="FitToScreen"/> for a work area in pixels at a scaling.</summary>
+    internal static (double Width, double Height) FitToArea(double width, double height, PixelRect area, double scaling)
+    {
+        if (scaling <= 0) scaling = 1;
+        return (Math.Min(width, Math.Floor(area.Width / scaling)),
+                Math.Min(height, Math.Floor(area.Height / scaling)));
     }
 
     /// <summary>

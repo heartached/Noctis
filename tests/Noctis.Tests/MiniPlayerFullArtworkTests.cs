@@ -193,41 +193,30 @@ public class MiniPlayerFullArtworkTests
         finally { win.Close(); }
     }
 
-    // The mode and its size are kept (per computer, with the placement), and the window opens
-    // its limits before MainWindow clamps the stored size to them.
+    // The mode and its own size are kept per computer, next to the classic size it was entered
+    // from (which the mode no longer overwrites); the window reopens at the Full Artwork size.
     [AvaloniaFact]
     public async Task ItComesBackAfterARestart_AtItsSize()
     {
         Assert.Contains(nameof(AppSettings.MiniPlayerFullArtwork), PersistenceService.ComputerLocalSettings);
+        Assert.Contains(nameof(AppSettings.MiniPlayerFullArtworkWidth), PersistenceService.ComputerLocalSettings);
+        Assert.Contains(nameof(AppSettings.MiniPlayerFullArtworkHeight), PersistenceService.ComputerLocalSettings);
 
-        var first = MakeViewModel();
-        var (win, vm) = await Open(340, 432, first);
-        try
-        {
-            await TurnOn(win, vm);
-            win.Width = 1200;
-            win.Height = 1000;
-            await PumpFor(400);
-        }
-        finally { win.Close(); }
-        await PumpFor(300);
-        first.Dispose();
+        var (win, vm) = await Open(340, 432);
+        await TurnOn(win, vm);
+        win.Width = 1200;
+        win.Height = 1000;
+        await PumpFor(400);
+        await CloseFor(win, vm);
 
-        var saved = first.Settings.GetSettings();
+        var saved = vm.Settings.GetSettings();
         Assert.True(saved.MiniPlayerFullArtwork);
-        Assert.Equal(1200, saved.MiniPlayerWidth!.Value, 1.0);
+        Assert.Equal(1200, saved.MiniPlayerFullArtworkWidth!.Value, 1.0);
+        Assert.Equal(1000, saved.MiniPlayerFullArtworkHeight!.Value, 1.0);
+        Assert.Equal(340, saved.MiniPlayerWidth!.Value, 1.0);
+        Assert.Equal(432, saved.MiniPlayerHeight!.Value, 1.0);
 
-        // MainWindow.RestoreMiniPlayerPlacement, as it runs: new VM, window, clamp, size, form.
-        var second = MakeViewModel(first.Settings, first.Player);
-        Assert.Equal(MiniPlayerForm.LargeIcon, second.Form);
-        var reopened = new MiniPlayerWindow { DataContext = second };
-        var w = Math.Clamp(saved.MiniPlayerWidth!.Value, reopened.MinWidth, reopened.MaxWidth);
-        var h = Math.Clamp(saved.MiniPlayerHeight!.Value, reopened.MinHeight, reopened.MaxHeight);
-        reopened.Width = w;
-        reopened.Height = h;
-        second.UpdateFromSize(w, h);
-        reopened.Show();
-        await PumpFor(300);
+        var (reopened, second) = await Reopen(vm);
         try
         {
             Assert.Equal(MiniPlayerForm.LargeIcon, second.Form);
@@ -235,6 +224,167 @@ public class MiniPlayerFullArtworkTests
             Assert.Equal(1200, reopened.ClientSize.Width, 1.0);
             Assert.Equal(1000, reopened.ClientSize.Height, 1.0);
             Assert.Equal(Stretch.Uniform, reopened.FindControl<CachedImage>("LargeArtImage")!.Stretch);
+        }
+        finally { reopened.Close(); }
+    }
+
+    /// <summary>MainWindow.RestoreMiniPlayerPlacement as it runs at an open: a new view model on
+    /// the same settings, the window, the stored size clamped to the window's limits, the form
+    /// from that size, Show.</summary>
+    internal static async Task<(MiniPlayerWindow Win, MiniPlayerViewModel Vm)> Reopen(MiniPlayerViewModel previous)
+    {
+        var saved = previous.Settings.GetSettings();
+        var vm = MakeViewModel(previous.Settings, previous.Player);
+        var win = new MiniPlayerWindow { DataContext = vm };
+        var w = 420.0;
+        var h = 188.0;
+        if (saved.MiniPlayerWidth is { } sw && saved.MiniPlayerHeight is { } sh)
+        {
+            w = Math.Clamp(sw, win.MinWidth, win.MaxWidth);
+            h = Math.Clamp(sh, win.MinHeight, win.MaxHeight);
+        }
+        win.Width = w;
+        win.Height = h;
+        vm.UpdateFromSize(w, h);
+        win.Show();
+        await PumpFor(400);
+        return (win, vm);
+    }
+
+    internal static async Task CloseFor(MiniPlayerWindow win, MiniPlayerViewModel vm)
+    {
+        win.Close();
+        await PumpFor(300);
+        vm.Dispose();
+    }
+
+    // Lead live check 12-05: opened with Full Artwork already on (so this open never entered it),
+    // resized, then turned off: the window went to 340x432, the Card's canonical size, instead of
+    // the size and form it had before Full Artwork.
+    [AvaloniaFact]
+    public async Task LeavingIt_AfterAReopen_ReturnsToTheSizeItWasEnteredFrom()
+    {
+        var (win, vm) = await Open(420, 188);
+        Assert.Equal(MiniPlayerForm.Bar, vm.Form);
+        await TurnOn(win, vm);
+        win.Width = 1100;
+        win.Height = 800;
+        await PumpFor(400);
+        await CloseFor(win, vm);
+
+        var (reopened, second) = await Reopen(vm);
+        try
+        {
+            Assert.True(second.IsFullArtworkActive);
+            Assert.True(SizeIs(reopened, 1100, 800), $"reopened at {reopened.Width}x{reopened.Height}");
+
+            second.ToggleFullArtworkCommand.Execute(null);
+            await Landed(() => !second.IsFullArtworkMode && SizeIs(reopened, 420, 188));
+            Assert.True(SizeIs(reopened, 420, 188), $"was {reopened.Width}x{reopened.Height}");
+            Assert.Equal(MiniPlayerForm.Bar, second.Form);
+        }
+        finally { reopened.Close(); }
+    }
+
+    // Reopened in Full Artwork, Lyrics, Hide Lyrics (back to Full Artwork at its size), off:
+    // still the size it was first entered from, though the lyrics split stored its own size.
+    [AvaloniaFact]
+    public async Task LeavingIt_AfterHideLyricsBroughtItBack_ReturnsToTheSizeItWasEnteredFrom()
+    {
+        var (win, vm) = await Open(360, 440);
+        Assert.Equal(MiniPlayerForm.Card, vm.Form);
+        await TurnOn(win, vm);
+        win.Width = 900;
+        win.Height = 700;
+        await PumpFor(400);
+        await CloseFor(win, vm);
+
+        var (reopened, second) = await Reopen(vm);
+        try
+        {
+            var (lw, lh) = MiniPlayerViewModel.CanonicalSize(MiniPlayerForm.Lyrics);
+            second.ToggleLyricsFormCommand.Execute(null);
+            await Landed(() => second.Form == MiniPlayerForm.Lyrics && SizeIs(reopened, lw, lh));
+            Assert.Equal(MiniPlayerForm.Lyrics, second.Form);
+
+            second.ToggleLyricsFormCommand.Execute(null);
+            await Landed(() => second.IsFullArtworkActive && SizeIs(reopened, 900, 700));
+            Assert.True(SizeIs(reopened, 900, 700), $"was {reopened.Width}x{reopened.Height}");
+
+            second.ToggleFullArtworkCommand.Execute(null);
+            await Landed(() => !second.IsFullArtworkMode && SizeIs(reopened, 360, 440));
+            Assert.True(SizeIs(reopened, 360, 440), $"was {reopened.Width}x{reopened.Height}");
+            Assert.Equal(MiniPlayerForm.Card, second.Form);
+        }
+        finally { reopened.Close(); }
+    }
+
+    // Reopened in Full Artwork, a fixed design in between, Classic (Full Artwork at its size), off.
+    [AvaloniaFact]
+    public async Task LeavingIt_AfterADesignInBetween_ReturnsToTheSizeItWasEnteredFrom()
+    {
+        var (win, vm) = await Open(420, 188);
+        await TurnOn(win, vm);
+        win.Width = 1100;
+        win.Height = 800;
+        await PumpFor(400);
+        await CloseFor(win, vm);
+
+        var (reopened, second) = await Reopen(vm);
+        try
+        {
+            second.SetDesignCommand.Execute("Pill");
+            var (pw, ph) = MiniPlayerViewModel.CanonicalSize(MiniPlayerForm.Pill);
+            await Landed(() => second.Form == MiniPlayerForm.Pill && SizeIs(reopened, pw, ph));
+            Assert.Equal(MiniPlayerForm.Pill, second.Form);
+
+            second.SetDesignCommand.Execute("Classic");
+            await Landed(() => second.IsFullArtworkActive && SizeIs(reopened, 1100, 800));
+            Assert.True(SizeIs(reopened, 1100, 800), $"was {reopened.Width}x{reopened.Height}");
+
+            second.ToggleFullArtworkCommand.Execute(null);
+            await Landed(() => !second.IsFullArtworkMode && SizeIs(reopened, 420, 188));
+            Assert.True(SizeIs(reopened, 420, 188), $"was {reopened.Width}x{reopened.Height}");
+            Assert.Equal(MiniPlayerForm.Bar, second.Form);
+        }
+        finally { reopened.Close(); }
+    }
+
+    // A 1366x768 laptop at 125% with a 48 px taskbar: 1092x576 DIPs of work area.
+    [Theory]
+    [InlineData(960, 840, 960, 576)]
+    [InlineData(1400, 900, 1092, 576)]
+    [InlineData(420, 188, 420, 188)]
+    public void FitToArea_KeepsTheSizeInsideTheWorkArea(double w, double h, double ew, double eh)
+    {
+        var (fw, fh) = MiniPlayerWindow.FitToArea(w, h, new PixelRect(0, 0, 1366, 720), 1.25);
+        Assert.Equal(ew, fw);
+        Assert.Equal(eh, fh);
+    }
+
+    // The stored "before" size from a bigger screen: turning Full Artwork off fits it to this
+    // screen's work area, and the form is the one that size reads as (no dead space).
+    [AvaloniaFact]
+    public async Task LeavingIt_WhenTheStoredSizeNoLongerFits_FitsItToTheScreen()
+    {
+        var (win, vm) = await Open(420, 188);
+        await TurnOn(win, vm);
+        await CloseFor(win, vm);
+        var screen = win.Screens.Primary!;
+        var areaW = Math.Floor(screen.WorkingArea.Width / screen.Scaling);
+        var areaH = Math.Floor(screen.WorkingArea.Height / screen.Scaling);
+        // Past this screen, inside the classic limits where possible.
+        vm.Settings.SetMiniPlayerClassicSize(Math.Max(960, areaW + 100), Math.Max(840, areaH + 100));
+
+        var (reopened, second) = await Reopen(vm);
+        try
+        {
+            second.ToggleFullArtworkCommand.Execute(null);
+            await Landed(() => !second.IsFullArtworkMode);
+            Assert.False(second.IsFullArtworkMode);
+            Assert.True(reopened.Width <= areaW && reopened.Height <= areaH,
+                $"{reopened.Width}x{reopened.Height} past the {areaW}x{areaH} work area");
+            Assert.Equal(MiniPlayerViewModel.ComputeForm(reopened.Width, reopened.Height), second.Form);
         }
         finally { reopened.Close(); }
     }
@@ -278,6 +428,41 @@ public class MiniPlayerFullArtworkTests
             Assert.Equal(1, controls.Opacity);
             vm.CloseDrawerCommand.Execute(null);
             await PumpFor(500);
+            Assert.Equal(0, controls.Opacity);
+        }
+        finally { win.Close(); }
+    }
+
+    // The "…" menu is a popup of its own (a separate window on Windows): with the pointer gone from
+    // the card to the menu, the controls must stay up while it is open. The real popup, opened by
+    // the "…" button's own Click; no clip is lifted, the pointer is simply off the card.
+    [AvaloniaFact]
+    public async Task Controls_StayUpWhileTheMenuPopupIsOpen()
+    {
+        var (win, vm) = await Open(340, 432);
+        try
+        {
+            await TurnOn(win, vm);
+            var controls = win.FindControl<Grid>("LargeControls")!;
+            var root = win.FindControl<Panel>("LargeIconFormRoot")!;
+            var popup = win.FindControl<Avalonia.Controls.Primitives.Popup>("MorePopup")!;
+            win.MouseMove(new Point(-50, -50));
+            await PumpFor(400);
+            Assert.Equal(0, controls.Opacity);
+
+            var more = win.FindControl<Button>("LargeMoreButton")!;
+            more.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent, more));
+            await PumpFor(400);
+            Assert.True(popup.IsOpen);
+            Assert.Contains("chrome-hold", root.Classes);
+            Assert.Equal(1, controls.Opacity);
+
+            win.GetType().GetMethod("CloseMorePopup",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(win, new object[] { "test" });
+            await PumpFor(600);
+            Assert.False(popup.IsOpen);
+            Assert.DoesNotContain("chrome-hold", root.Classes);
             Assert.Equal(0, controls.Opacity);
         }
         finally { win.Close(); }

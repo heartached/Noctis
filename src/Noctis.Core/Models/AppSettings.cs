@@ -389,8 +389,12 @@ public class AppSettings : IJsonOnDeserializing
     public double? MiniPlayerY { get; set; }
 
     /// <summary>The mini player's Full Artwork mode ("…" menu): the whole cover at any window
-    /// size. Kept with the size above (per computer), which it decides the layout of.</summary>
+    /// size. Per computer, like the placement. While it is on, MiniPlayerWidth / Height keep the
+    /// size it was entered from (what turning it off goes back to, after a restart too) and its
+    /// own size is kept below.</summary>
     public bool MiniPlayerFullArtwork { get; set; } = false;
+    public double? MiniPlayerFullArtworkWidth { get; set; }
+    public double? MiniPlayerFullArtworkHeight { get; set; }
 
     // ── Playback settings ──
 

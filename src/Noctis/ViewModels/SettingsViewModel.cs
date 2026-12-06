@@ -4470,6 +4470,7 @@ public partial class SettingsViewModel : ViewModelBase
         // Also written straight onto _settings by the mini player (SetMiniPlayerPinned).
         nameof(AppSettings.MiniPlayerPinned),
         nameof(AppSettings.MiniPlayerFullArtwork),
+        nameof(AppSettings.MiniPlayerFullArtworkWidth), nameof(AppSettings.MiniPlayerFullArtworkHeight),
         // Written straight onto _settings by the plugin host (enable/disable, approvals,
         // plugin settings, the community-plugins switch). Pulling them back from disk
         // before the save undid every plugin toggle.
@@ -4991,6 +4992,31 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (_settings.MiniPlayerFullArtwork == on) return;
         _settings.MiniPlayerFullArtwork = on;
+        QueueSettingsSave();
+    }
+
+    /// <summary>Full Artwork's own size (the classic size stays what it was entered from).</summary>
+    public (double Width, double Height)? StoredMiniPlayerFullArtworkSize
+        => _settings.MiniPlayerFullArtworkWidth is { } w && _settings.MiniPlayerFullArtworkHeight is { } h
+           && double.IsFinite(w) && double.IsFinite(h) && w > 0 && h > 0
+            ? (w, h)
+            : null;
+
+    /// <summary>Full Artwork's size and the position (the classic size is left alone).</summary>
+    public void SetMiniPlayerFullArtworkPlacement(double width, double height, double x, double y)
+    {
+        if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0) return;
+        _settings.MiniPlayerFullArtworkWidth = width;
+        _settings.MiniPlayerFullArtworkHeight = height;
+        SetMiniPlayerPosition(x, y);
+    }
+
+    /// <summary>The classic size only: the one Full Artwork goes back to.</summary>
+    public void SetMiniPlayerClassicSize(double width, double height)
+    {
+        if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0) return;
+        _settings.MiniPlayerWidth = width;
+        _settings.MiniPlayerHeight = height;
         QueueSettingsSave();
     }
 
@@ -9242,6 +9268,7 @@ public partial class SettingsViewModel : ViewModelBase
         nameof(AppSettings.MiniPlayerWidth), nameof(AppSettings.MiniPlayerHeight),
         nameof(AppSettings.MiniPlayerX), nameof(AppSettings.MiniPlayerY), nameof(AppSettings.MiniPlayerPinned),
         nameof(AppSettings.MiniPlayerFullArtwork),
+        nameof(AppSettings.MiniPlayerFullArtworkWidth), nameof(AppSettings.MiniPlayerFullArtworkHeight),
         nameof(AppSettings.Volume),
     };
 
