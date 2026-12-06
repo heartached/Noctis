@@ -108,6 +108,11 @@
         <DataTemplate DataType="{x:Type vm:StatisticsViewModel}">
             <views:StatisticsView />
         </DataTemplate>
+        <!-- GitHub #281: a Statistics format list is the Songs list, a view of its own per page
+             (the Songs page's cached view keeps its own rows and scroll). -->
+        <DataTemplate DataType="{x:Type vm:FormatSongsViewModel}">
+            <views:LibrarySongsView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:CoverFlowViewModel}">
             <views:CoverFlowView />
         </DataTemplate>

@@ -6174,6 +6174,9 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Stats.Yesterday" xml:space="preserve"><value>أمس</value><comment>Play History day heading</comment></data>
   <data name="Stats.NoHistoryTitle" xml:space="preserve"><value>لا يوجد سجل استماع بعد</value><comment>Statistics empty state title</comment></data>
   <data name="Stats.Formats" xml:space="preserve"><value>الصيغ</value><comment>Library section: format bars title</comment></data>
+  <data name="Stats.FormatRowTip" xml:space="preserve"><value>عرض أغاني {0}</value><comment>Statistics, Formats row tooltip: a click lists the songs of that format (GitHub #281); {0} = format name like MP3</comment></data>
+  <data name="Stats.LossySongs" xml:space="preserve"><value>الأغاني المضغوطة بفقدان</value><comment>Statistics, Formats: row that lists every lossy (compressed) song, and that list's title (GitHub #281)</comment></data>
+  <data name="Stats.LossySongsTip" xml:space="preserve"><value>الأغاني بصيغة مضغوطة مثل MP3 أو AAC أو Opus، الأقل معدل بت أولًا. قائمة فقط: لا يتغير أي ملف.</value><comment>Statistics, tooltip of the Lossy songs row (GitHub #281)</comment></data>
   <data name="Stats.SourceLibrary" xml:space="preserve"><value>هذه المكتبة</value><comment>Statistics source pill: plays counted in Noctis</comment></data>
   <data name="Stats.SourceLastFm" xml:space="preserve"><value>Last.fm</value><comment>Statistics source pill: the connected Last.fm account</comment></data>
   <data name="Stats.SourceTip" xml:space="preserve"><value>مصدر أرقام الاستماع. يحتسب Last.fm كل مشغّل وجهاز يسجّل الاستماع في حسابك؛ وتحتسب «هذه المكتبة» التشغيلات التي تمت في Noctis.</value><comment>Statistics source (GitHub #222)</comment></data>

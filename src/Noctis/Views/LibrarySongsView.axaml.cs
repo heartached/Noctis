@@ -596,6 +596,11 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
         _columnsBinding = TopLevel.GetTopLevel(this)?.DataContext is MainWindowViewModel { Settings: { } settings }
             ? LibraryColumns.BindSongs(Columns, settings)
             : null;
+        // GitHub #281: a Statistics format list shows each song's format and bitrate, without
+        // changing which columns the Songs page shows (the layout alone, not Settings).
+        if (DataContext is FormatSongsViewModel)
+            foreach (var key in FormatSongsViewModel.ShownColumns)
+                Columns.SetVisible(key, true);
 
         if (_vm != null)
         {

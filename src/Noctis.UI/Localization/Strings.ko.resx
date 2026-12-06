@@ -6174,6 +6174,9 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Stats.Yesterday" xml:space="preserve"><value>어제</value><comment>Play History day heading</comment></data>
   <data name="Stats.NoHistoryTitle" xml:space="preserve"><value>아직 감상 기록이 없습니다</value><comment>Statistics empty state title</comment></data>
   <data name="Stats.Formats" xml:space="preserve"><value>형식</value><comment>Library section: format bars title</comment></data>
+  <data name="Stats.FormatRowTip" xml:space="preserve"><value>{0} 곡 보기</value><comment>Statistics, Formats row tooltip: a click lists the songs of that format (GitHub #281); {0} = format name like MP3</comment></data>
+  <data name="Stats.LossySongs" xml:space="preserve"><value>손실 압축 곡</value><comment>Statistics, Formats: row that lists every lossy (compressed) song, and that list's title (GitHub #281)</comment></data>
+  <data name="Stats.LossySongsTip" xml:space="preserve"><value>MP3, AAC, Opus 같은 압축 형식의 곡입니다(비트레이트 낮은 순). 목록만 보여 주며 파일은 바뀌지 않습니다.</value><comment>Statistics, tooltip of the Lossy songs row (GitHub #281)</comment></data>
   <data name="Stats.SourceLibrary" xml:space="preserve"><value>이 라이브러리</value><comment>Statistics source pill: plays counted in Noctis</comment></data>
   <data name="Stats.SourceLastFm" xml:space="preserve"><value>Last.fm</value><comment>Statistics source pill: the connected Last.fm account</comment></data>
   <data name="Stats.SourceTip" xml:space="preserve"><value>감상 수치의 출처입니다. Last.fm은 계정으로 스크로블하는 모든 플레이어와 기기를 집계하고, '이 라이브러리'는 Noctis에서 재생한 횟수를 집계합니다.</value><comment>Statistics source (GitHub #222)</comment></data>

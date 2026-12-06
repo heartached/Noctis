@@ -35,7 +35,7 @@ public static class LibraryColumns
         new ColumnSpec { Key = "Year", Label = Loc.T("Main.Year"), Width = 56, MinWidth = 44, DefaultVisible = false, SortKey = "Year" },
         new ColumnSpec { Key = "AlbumArtist", Label = Loc.T("Main.AlbumArtist"), Width = 150, MinWidth = 80, DefaultVisible = false, SortKey = "Album Artist" },
         new ColumnSpec { Key = "Composer", Label = Loc.T("LibrarySongs.Composer"), Width = 140, MinWidth = 80, DefaultVisible = false },
-        new ColumnSpec { Key = "Format", Label = Loc.T("LibrarySongs.Format"), Width = 64, MinWidth = 44, DefaultVisible = false },
+        new ColumnSpec { Key = "Format", Label = Loc.T("LibrarySongs.Format"), Width = 64, MinWidth = 44, DefaultVisible = false, SortKey = "Format" },
         new ColumnSpec { Key = "ReplayGain", Label = Loc.T("LibrarySongs.ReplayGain"), Width = 84, MinWidth = 56, DefaultVisible = false, SortKey = "ReplayGain" },
         new ColumnSpec { Key = "DateAdded", Label = Loc.T("Main.DateAdded"), Width = 96, MinWidth = 70, DefaultVisible = false, SortKey = "Date Added" },
         new ColumnSpec { Key = More, Width = 42, Pinned = true },
