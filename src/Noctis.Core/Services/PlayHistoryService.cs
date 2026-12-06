@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Noctis.Helpers;
 using Noctis.Models;
+using Noctis.Services.Sync;
 
 namespace Noctis.Services;
 
@@ -38,10 +39,20 @@ public sealed class PlayHistoryService : IPlayHistoryService
 
     private const int SaveDebounceMs = 3_000;
     private const string TailFileName = "play_history.recent.json";
+    private const string SyncFileName = "play_history.sync.json";
 
     private readonly object _lock = new();
     private readonly string _filePath;
     private readonly string _tailPath;
+    private readonly string _syncPath;
+
+    // Plays removed (Statistics › Play History) and device names, in play_history.sync.json:
+    // what a link to another computer needs besides the plays. Replaced, never edited, on change.
+    private readonly HashSet<Guid> _removedIds = new();
+    private volatile IReadOnlyList<RemovedPlay> _removed = Array.Empty<RemovedPlay>();
+    private volatile IReadOnlyDictionary<string, string> _deviceNames = new Dictionary<string, string>(StringComparer.Ordinal);
+    private int _syncDirtyVersion;
+    private int _syncCleanVersion;
     private readonly int _maxEvents;
     private Timer? _saveDebounce;
 
@@ -75,6 +86,7 @@ public sealed class PlayHistoryService : IPlayHistoryService
     {
         _filePath = filePath ?? Path.Combine(AppPaths.DataRoot, "play_history.json");
         _tailPath = Path.Combine(Path.GetDirectoryName(_filePath) ?? string.Empty, TailFileName);
+        _syncPath = Path.Combine(Path.GetDirectoryName(_filePath) ?? string.Empty, SyncFileName);
         _maxEvents = Math.Max(1, maxEvents);
     }
 
@@ -130,13 +142,17 @@ public sealed class PlayHistoryService : IPlayHistoryService
 
     public void RecordPlay(Track track) => RecordPlay(track, DateTime.UtcNow);
 
-    public void RecordPlay(Track track, DateTime playedUtc)
+    public void RecordPlay(Track track, DateTime playedUtc) => RecordPlay(track, playedUtc, null);
+
+    public void RecordPlay(Track track, DateTime playedUtc, string? device)
     {
         var now = DateTime.UtcNow;
         playedUtc = playedUtc.Kind == DateTimeKind.Local ? playedUtc.ToUniversalTime() : DateTime.SpecifyKind(playedUtc, DateTimeKind.Utc);
         if (playedUtc > now) playedUtc = now;
         var e = new PlayHistoryEvent
         {
+            Id = Guid.NewGuid(),
+            Device = PlaySync.CleanDevice(device),
             TrackId = track.Id,
             Title = track.Title,
             Artist = track.Artist,
@@ -320,9 +336,186 @@ public sealed class PlayHistoryService : IPlayHistoryService
             _buffer = new PlayHistoryEvent[Capacity(1)];
             _start = 0;
             _count = 0;
+            _removedIds.Clear();
+            _removed = Array.Empty<RemovedPlay>();
+            _deviceNames = new Dictionary<string, string>(StringComparer.Ordinal);
+            _syncDirtyVersion++;
             RewriteAfterRemoval();
         }
         return FlushAsync();
+    }
+
+    // ── Removing plays and merging a linked computer's (see PlaySync) ──
+
+    public IReadOnlyList<RemovedPlay> RemovedPlays
+    {
+        get
+        {
+            if (!_loaded) lock (_lock) EnsureLoaded();
+            return _removed;
+        }
+    }
+
+    public IReadOnlyDictionary<string, string> DeviceNames
+    {
+        get
+        {
+            if (!_loaded) lock (_lock) EnsureLoaded();
+            return _deviceNames;
+        }
+    }
+
+    public void NameDevices(IReadOnlyDictionary<string, string> names)
+    {
+        lock (_lock)
+        {
+            EnsureLoaded();
+            Dictionary<string, string>? next = null;
+            foreach (var (rawId, rawName) in names)
+            {
+                if (PlaySync.CleanDevice(rawId) is not { } id || PlaySync.CleanName(rawName) is not { } name) continue;
+                if (_deviceNames.TryGetValue(id, out var known) && known == name) continue;
+                next ??= new Dictionary<string, string>(_deviceNames, StringComparer.Ordinal);
+                next[id] = name;
+            }
+            if (next is null) return;
+            _deviceNames = next;
+            _syncDirtyVersion++;
+            ScheduleSave();
+        }
+    }
+
+    public IReadOnlyList<PlayHistoryEvent> RemovePlays(IReadOnlyCollection<Guid> ids)
+    {
+        if (ids.Count == 0) return Array.Empty<PlayHistoryEvent>();
+        var wanted = ids as ISet<Guid> ?? new HashSet<Guid>(ids);
+        lock (_lock)
+        {
+            EnsureLoaded();
+            var removed = new List<PlayHistoryEvent>();
+            var tombstones = new List<RemovedPlay>();
+            var keep = new PlayHistoryEvent[Capacity(_count)];
+            var kept = 0;
+            for (var i = 0; i < _count; i++)
+            {
+                var e = _buffer![_start + i];
+                if (e.Id is { } id && wanted.Contains(id))
+                {
+                    removed.Add(e);
+                    tombstones.Add(new RemovedPlay(id, e.PlayedAtUtc));
+                }
+                else keep[kept++] = e;
+            }
+            if (removed.Count == 0) return Array.Empty<PlayHistoryEvent>();
+            // A fresh buffer, as ClearAsync: a snapshot a reader still holds keeps the old array.
+            _buffer = keep;
+            _start = 0;
+            _count = kept;
+            AddRemoved(tombstones);
+            RewriteAfterRemoval();
+            return removed;
+        }
+    }
+
+    public PlayMergeResult MergePlays(IReadOnlyList<PlayHistoryEvent> plays, IReadOnlyList<RemovedPlay> removed, string? ownDevice)
+    {
+        lock (_lock)
+        {
+            EnsureLoaded();
+            var index = new Dictionary<Guid, int>(_count);
+            for (var i = 0; i < _count; i++)
+                if (_buffer![_start + i].Id is { } id) index.TryAdd(id, i);
+
+            // Removals first: a play removed on either computer stays removed.
+            var drop = new HashSet<int>();
+            var gone = new List<PlayHistoryEvent>();
+            var tombstones = new List<RemovedPlay>();
+            var tombstoneIds = new HashSet<Guid>();
+            foreach (var r in removed)
+            {
+                if (r.Id == Guid.Empty || _removedIds.Contains(r.Id) || !tombstoneIds.Add(r.Id)) continue;
+                tombstones.Add(r);
+                if (index.TryGetValue(r.Id, out var i) && drop.Add(i)) gone.Add(_buffer![_start + i]);
+            }
+
+            var added = new List<PlayHistoryEvent>();
+            var fresh = new HashSet<Guid>();
+            var updated = 0;
+            var baseEnd = _count - TailCount;
+            foreach (var p in plays)
+            {
+                if (p?.Id is not { } id || id == Guid.Empty || _removedIds.Contains(id)) continue;
+                if (tombstoneIds.Contains(id)) continue;
+                if (index.TryGetValue(id, out var i))
+                {
+                    if (drop.Contains(i)) continue;
+                    // The same play: a skip and a longer listening time only ever add up.
+                    var e = _buffer![_start + i];
+                    var changed = false;
+                    if (p.Skipped && !e.Skipped) { e.Skipped = true; changed = true; }
+                    if (p.ListenedMs is { } ms && (e.ListenedMs is not { } had || ms > had)) { e.ListenedMs = ms; changed = true; }
+                    if (!changed) continue;
+                    updated++;
+                    if (i < baseEnd) _baseDirtyVersion++;
+                    continue;
+                }
+                if (!fresh.Add(id)) continue;
+                if (ownDevice is not null && string.Equals(p.Device, ownDevice, StringComparison.Ordinal)) p.Device = null;
+                p.PlayedAtUtc = p.PlayedAtUtc.Kind == DateTimeKind.Utc ? p.PlayedAtUtc : DateTime.SpecifyKind(p.PlayedAtUtc.ToUniversalTime(), DateTimeKind.Utc);
+                added.Add(p);
+            }
+
+            if (tombstones.Count > 0) AddRemoved(tombstones);
+            if (added.Count == 0 && drop.Count == 0)
+            {
+                if (updated > 0 || tombstones.Count > 0) ScheduleSave();
+                return updated == 0 ? PlayMergeResult.None : new PlayMergeResult(0, updated, Array.Empty<PlayHistoryEvent>());
+            }
+
+            // The log stays oldest first: the kept events and the new ones merged by time (a play
+            // at the same time as one already here goes after it). At the cap the oldest go.
+            added.Sort((a, b) => a.PlayedAtUtc.CompareTo(b.PlayedAtUtc));
+            ShareStrings(added);
+            var total = _count - drop.Count + added.Count;
+            var merged = new PlayHistoryEvent[total];
+            int k = 0, j = 0;
+            for (var i = 0; i < _count; i++)
+            {
+                if (drop.Contains(i)) continue;
+                var e = _buffer![_start + i];
+                while (j < added.Count && added[j].PlayedAtUtc < e.PlayedAtUtc) merged[k++] = added[j++];
+                merged[k++] = e;
+            }
+            while (j < added.Count) merged[k++] = added[j++];
+            var skip = Math.Max(0, total - _maxEvents);
+            var next = new PlayHistoryEvent[Capacity(total - skip + 1)];
+            Array.Copy(merged, skip, next, 0, total - skip);
+            _buffer = next;
+            _start = 0;
+            _count = total - skip;
+            _appended += added.Count;
+            RewriteAfterRemoval();
+            return new PlayMergeResult(added.Count, updated, gone);
+        }
+    }
+
+    /// <summary>Remembers removals (at most as many as the log keeps, the oldest plays' going
+    /// first) for play_history.sync.json. Under _lock.</summary>
+    private void AddRemoved(List<RemovedPlay> tombstones)
+    {
+        var list = new List<RemovedPlay>(_removed.Count + tombstones.Count);
+        list.AddRange(_removed);
+        foreach (var t in tombstones)
+            if (_removedIds.Add(t.Id)) list.Add(t);
+        if (list.Count > _maxEvents)
+        {
+            list.Sort((a, b) => a.PlayedAtUtc.CompareTo(b.PlayedAtUtc));
+            foreach (var old in list.Take(list.Count - _maxEvents)) _removedIds.Remove(old.Id);
+            list.RemoveRange(0, list.Count - _maxEvents);
+        }
+        _removed = list;
+        _syncDirtyVersion++;
+        ScheduleSave();
     }
 
     /// <summary>After events left the front: publish, and have the next save rewrite
@@ -380,6 +573,14 @@ public sealed class PlayHistoryService : IPlayHistoryService
             _appended = tail.Count;
         }
 
+        // Plays logged before plays had an id get one from their song and time: the same on every
+        // load, so it need not be written now (a 250,000-play log is not rewritten for it). Any
+        // save that rewrites the event writes it, and the only edit that changes the song, a
+        // remap, rewrites the events it changes, so the id never moves.
+        foreach (var e in events)
+            if (e.Id is not { } id || id == Guid.Empty) e.Id = PlaySync.DerivedId(e.TrackId, e.PlayedAtUtc.Ticks);
+
+        ReadSyncFile();
         ShareStrings(events);
 
         var keep = Math.Min(events.Count, _maxEvents);
@@ -434,6 +635,31 @@ public sealed class PlayHistoryService : IPlayHistoryService
         {
             e.Title = Share(e.Title);
             e.Artist = Share(e.Artist);
+            if (e.Device != null) e.Device = Share(e.Device);
+        }
+    }
+
+    /// <summary>play_history.sync.json: the plays removed and the device names. Under _lock.</summary>
+    private void ReadSyncFile()
+    {
+        try
+        {
+            if (!File.Exists(_syncPath)) return;
+            using var stream = File.OpenRead(_syncPath);
+            var file = JsonSerializer.Deserialize<SyncFile>(stream);
+            if (file == null) return;
+            var removed = new List<RemovedPlay>();
+            foreach (var r in file.Removed ?? new())
+                if (r.Id != Guid.Empty && _removedIds.Add(r.Id)) removed.Add(new RemovedPlay(r.Id, DateTime.SpecifyKind(r.At, DateTimeKind.Utc)));
+            _removed = removed;
+            var names = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (id, name) in file.Devices ?? new())
+                if (PlaySync.CleanDevice(id) is { } cleanId && PlaySync.CleanName(name) is { } cleanName) names[cleanId] = cleanName;
+            _deviceNames = names;
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Error(DebugLogger.Category.Error, "PlayHistory.LoadSync", ex.Message);
         }
     }
 
@@ -457,13 +683,18 @@ public sealed class PlayHistoryService : IPlayHistoryService
             lock (_saveGate)
             {
                 IReadOnlyList<PlayHistoryEvent> snapshot;
-                int tailCount, dirtyVersion, baseCount;
+                int tailCount, dirtyVersion, baseCount, syncVersion;
                 long appended, baseLastTicks;
                 bool full;
+                IReadOnlyList<RemovedPlay> removed;
+                IReadOnlyDictionary<string, string> names;
                 lock (_lock)
                 {
                     if (_buffer == null) return;
                     snapshot = _snapshot;
+                    syncVersion = _syncDirtyVersion;
+                    removed = _removed;
+                    names = _deviceNames;
                     appended = _appended;
                     tailCount = TailCount;
                     dirtyVersion = _baseDirtyVersion;
@@ -501,6 +732,23 @@ public sealed class PlayHistoryService : IPlayHistoryService
                         Events = events
                     });
                 }
+
+                if (syncVersion != _syncCleanVersion)
+                {
+                    if (removed.Count == 0 && names.Count == 0)
+                    {
+                        if (File.Exists(_syncPath)) File.Delete(_syncPath);
+                    }
+                    else
+                    {
+                        WriteAtomically(_syncPath, new SyncFile
+                        {
+                            Removed = removed.Select(r => new SyncFile.Removal { Id = r.Id, At = r.PlayedAtUtc }).ToList(),
+                            Devices = new Dictionary<string, string>(names),
+                        });
+                    }
+                    lock (_lock) _syncCleanVersion = syncVersion;
+                }
             }
         }
         catch (Exception ex)
@@ -525,5 +773,19 @@ public sealed class PlayHistoryService : IPlayHistoryService
         public int BaseCount { get; set; }
         public long BaseLastTicks { get; set; }
         public List<PlayHistoryEvent> Events { get; set; } = new();
+    }
+
+    /// <summary>play_history.sync.json: plays removed (id and when they were played) and the names
+    /// of the devices plays came from, by sync device id.</summary>
+    private sealed class SyncFile
+    {
+        public List<Removal>? Removed { get; set; }
+        public Dictionary<string, string>? Devices { get; set; }
+
+        public sealed class Removal
+        {
+            public Guid Id { get; set; }
+            public DateTime At { get; set; }
+        }
     }
 }

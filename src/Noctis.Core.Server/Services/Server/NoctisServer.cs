@@ -892,7 +892,8 @@ public sealed partial class NoctisServer : IAsyncDisposable
                 var verdicts = p.All("noctisScrobble").ToList();
                 var now = DateTime.UtcNow;
                 var user = (ServerUser)ctx.Items["user"]!;
-                var who = ctx.Items["device"] is ServerDevice d ? $"{user.Name}/{d.DeviceId}" : user.Name;
+                var keyDevice = ctx.Items["device"] as ServerDevice;
+                var who = keyDevice is { } d ? $"{user.Name}/{d.DeviceId}" : user.Name;
                 for (var i = 0; i < ids.Count; i++)
                 {
                     if (Ids.TrackGuid(ids[i]) is not { } g) continue;
@@ -903,7 +904,8 @@ public sealed partial class NoctisServer : IAsyncDisposable
                     // guard needs the time, so an untimed "computer" repeated would be sent each time.
                     var forward = user.IsAdmin && ms is not null && i < verdicts.Count
                         && string.Equals(verdicts[i], "computer", StringComparison.Ordinal);
-                    await _library.ScrobbleAsync(g, ScrobbleTime(ms, now), forward).ConfigureAwait(false);
+                    // The phone's play, as its own device's (Statistics shows each device alone).
+                    await _library.ScrobbleAsync(g, ScrobbleTime(ms, now), forward, keyDevice?.DeviceId, keyDevice?.DeviceName).ConfigureAwait(false);
                 }
                 return new JsonObject();
             }
@@ -1092,6 +1094,33 @@ public sealed partial class NoctisServer : IAsyncDisposable
                 var applied = await sync.PushAsync(device, name, items, _library, ctx.RequestAborted).ConfigureAwait(false);
                 return new JsonObject { ["noctisSync"] = new JsonObject { ["applied"] = applied, ["received"] = items.Count, ["seq"] = sync.CurrentSeq } };
             }
+
+            // ── Noctis extension: play history between linked computers (Sync.PlaySync) ──
+            // noctisPlays: the caller's day digests in, the days that differ and this computer's
+            // plays and removals of them out. pushNoctisPlays: the caller's plays and removals of
+            // those days in. A computer from before these answers "Unknown method".
+            case "noctisplays":
+            {
+                var sync = RequireSync();
+                var history = _library.PlayHistory ?? throw new SubsonicException(SubsonicResponse.ErrGeneric, "This computer keeps no play history.");
+                var obj = await JsonBodyAsync(ctx, p).ConfigureAwait(false);
+                var theirs = Sync.PlaySync.ReadDigests(obj["digests"]);
+                var after = obj["after"] is JsonValue a && a.TryGetValue<int>(out var day) ? day : 0;
+                var page = Sync.PlaySync.Page(history.Events, history.RemovedPlays, history.DeviceNames, theirs, after, sync.DeviceId, sync.DeviceName);
+                return new JsonObject { ["noctisPlays"] = Sync.PlaySync.PageToJson(page) };
+            }
+            case "pushnoctisplays":
+            {
+                var sync = RequireSync();
+                if (_library.PlayHistory is null) throw new SubsonicException(SubsonicResponse.ErrGeneric, "This computer keeps no play history.");
+                var obj = await JsonBodyAsync(ctx, p).ConfigureAwait(false);
+                if (obj["plays"] is JsonArray { Count: > Sync.PlaySync.MaxPlaysPerPush } || obj["removed"] is JsonArray { Count: > Sync.PlaySync.MaxRemovedPerPush })
+                    throw new SubsonicException(SubsonicResponse.ErrGeneric, $"Too many plays in one push (at most {Sync.PlaySync.MaxPlaysPerPush}); send them in smaller batches.");
+                var now = DateTime.UtcNow;
+                var result = await _library.MergePlaysAsync(Sync.PlaySync.ReadPlays(obj["plays"], now), Sync.PlaySync.ReadRemoved(obj["removed"], now),
+                    Sync.PlaySync.ReadDevices(obj["devices"]), sync.DeviceId).ConfigureAwait(false);
+                return new JsonObject { ["noctisPlays"] = new JsonObject { ["added"] = result.Added, ["updated"] = result.Updated, ["removed"] = result.Removed.Count } };
+            }
         }
         return null;
     }
@@ -1184,6 +1213,14 @@ public sealed partial class NoctisServer : IAsyncDisposable
             ["device"] = item.Device,
             ["seq"] = item.Seq,
         };
+    }
+
+    /// <summary>A JSON object request body (the play sync calls), or the "payload" parameter.</summary>
+    private static async Task<JsonObject> JsonBodyAsync(HttpContext ctx, Params p)
+    {
+        var body = await ReadJsonBodyAsync(ctx).ConfigureAwait(false) ?? p.Get("payload") ?? throw Missing("payload");
+        try { return JsonNode.Parse(body) as JsonObject ?? throw new SubsonicException(SubsonicResponse.ErrGeneric, "Malformed sync payload"); }
+        catch (System.Text.Json.JsonException) { throw new SubsonicException(SubsonicResponse.ErrGeneric, "Malformed sync payload"); }
     }
 
     /// <summary>Raw JSON request body for the sync push (form/query posts are handled by <see cref="ReadParamsAsync"/>).</summary>

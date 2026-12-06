@@ -37,8 +37,10 @@ internal sealed record ComputerLinkAccount
 }
 
 /// <summary>What one sync did: songs paired with the other computer, items taken from it, items sent to it.
-/// <paramref name="NoLocalSongs"/>: skipped, this computer has no songs (yet) to pair.</summary>
-internal sealed record ComputerLinkResult(int Paired, int Received, int Sent, bool NoLocalSongs = false);
+/// <paramref name="NoLocalSongs"/>: skipped, this computer has no songs (yet) to pair.
+/// <paramref name="Plays"/>: plays added, updated or removed here from the other computer's play
+/// history; <paramref name="PlaysSent"/>: plays and removals sent there.</summary>
+internal sealed record ComputerLinkResult(int Paired, int Received, int Sent, bool NoLocalSongs = false, int Plays = 0, int PlaysSent = 0);
 
 /// <summary>
 /// Sync with another computer: this computer signs in to the other computer's Noctis Server the
@@ -281,6 +283,10 @@ internal sealed class ComputerLinkService
         var toRemote = toLocal.ToDictionary(kv => kv.Value, kv => kv.Key);
         var fresh = toLocal.Where(kv => !sticky.TryGetValue(kv.Key, out var old) || old != kv.Value).Select(kv => kv.Key).ToHashSet();
 
+        // 1b. Play history both ways, before the songs' state: a removed play comes off its
+        // song's count here first, so the state merge below sees the count both computers agree on.
+        var (playsIn, playsOut) = await SyncPlaysAsync(client, account, toLocal, toRemote, ct).ConfigureAwait(false);
+
         // 2. The other computer's whole ledger.
         var remote = await PullAllAsync(client, account, ct).ConfigureAwait(false);
 
@@ -473,7 +479,7 @@ internal sealed class ComputerLinkService
         // 5. Done: the pairs and the time, only now (a failed sync pairs again next time).
         lock (_gate)
         {
-            if (_account is null || _account.DeviceId != account.DeviceId) return new ComputerLinkResult(toLocal.Count, received, sent);
+            if (_account is null || _account.DeviceId != account.DeviceId) return new ComputerLinkResult(toLocal.Count, received, sent, Plays: playsIn, PlaysSent: playsOut);
             var updated = _account with
             {
                 LastSyncUtc = DateTime.UtcNow,
@@ -484,7 +490,69 @@ internal sealed class ComputerLinkService
             Save(updated);
             _account = updated;
         }
-        return new ComputerLinkResult(toLocal.Count, received, sent);
+        return new ComputerLinkResult(toLocal.Count, received, sent, Plays: playsIn, PlaysSent: playsOut);
+    }
+
+    /// <summary>
+    /// The play logs of both computers made the same (<see cref="PlaySync"/>): this computer sends
+    /// its day digests, takes the other computer's plays and removals of the days that differ (its
+    /// songs in this computer's ids where paired), and sends back its own of those days that the
+    /// other one lacks. Day by day, oldest first, a page at a time. A computer from before play sync
+    /// is skipped (the rest of the sync goes on). Returns (changes taken, plays and removals sent).
+    /// </summary>
+    private async Task<(int Received, int Sent)> SyncPlaysAsync(NoctisServerClient client, ComputerLinkAccount account,
+        Dictionary<Guid, Guid> toLocal, Dictionary<Guid, Guid> toRemote, CancellationToken ct)
+    {
+        if (_applier.PlayHistory is not { } history) return (0, 0);
+        var own = _ledger.DeviceId;
+        var ownName = _ledger.DeviceName;
+        // Plays that arrived before their song was paired carry the other computer's song id.
+        var remap = toLocal.Where(kv => kv.Key != kv.Value && _library.GetTrackById(kv.Key) is null)
+            .ToDictionary(kv => kv.Key, kv => kv.Value);
+        if (remap.Count > 0) history.RemapTrackIds(remap);
+        int received = 0, sent = 0, after = 0;
+        for (var round = 0; round < 1000; round++)
+        {
+            PlayPage page;
+            try
+            {
+                var digests = PlaySync.Digest(history.Events, history.RemovedPlays);
+                page = await client.GetPlayDaysAsync(account.DeviceId, account.DeviceName, digests.Values, after, ct).ConfigureAwait(false);
+            }
+            catch (NoctisServerException ex) when (ex.Kind == NoctisErrorKind.Outdated)
+            {
+                DebugLog.Write("ComputerLink", "the other computer is too old to sync play history: skipped");
+                return (received, sent);
+            }
+            if (page.Days.Count == 0) break;
+            var days = new HashSet<int>(page.Days);
+            var theirs = page.Plays.Select(p => { p.TrackId = toLocal.TryGetValue(p.TrackId, out var l) ? l : p.TrackId; return p; }).ToList();
+            var merged = await _applier.MergePlaysAsync(theirs, page.Removed, page.Devices, own).ConfigureAwait(false);
+            received += merged.Changes;
+
+            // This computer's plays and removals of those days the other computer lacks, or has
+            // with less (a skip, a shorter listening time).
+            var known = page.Plays.Where(p => p.Id is not null).GroupBy(p => p.Id!.Value).ToDictionary(g => g.Key, g => g.First());
+            var removedThere = new HashSet<Guid>(page.Removed.Select(r => r.Id));
+            var plays = history.Events
+                .Where(e => e.Id is { } id && days.Contains(PlaySync.DayKey(e.PlayedAtUtc)) && !removedThere.Contains(id)
+                    && (!known.TryGetValue(id, out var k) || (e.Skipped && !k.Skipped) || (e.ListenedMs ?? -1) > (k.ListenedMs ?? -1)))
+                .Select(e => PlaySync.Outgoing(e, toRemote.TryGetValue(e.TrackId, out var r) ? r : e.TrackId, own))
+                .ToList();
+            var removed = history.RemovedPlays.Where(r => days.Contains(PlaySync.DayKey(r.PlayedAtUtc)) && !removedThere.Contains(r.Id)).ToList();
+            var devices = PlaySync.DevicesOf(plays, history.DeviceNames, own, ownName);
+            for (var i = 0; i < removed.Count; i += PlaySync.MaxRemovedPerPush)
+                await client.PushPlaysAsync(account.DeviceId, account.DeviceName, Array.Empty<PlayHistoryEvent>(),
+                    removed.GetRange(i, Math.Min(PlaySync.MaxRemovedPerPush, removed.Count - i)), devices, ct).ConfigureAwait(false);
+            for (var i = 0; i < plays.Count; i += PlaySync.MaxPlaysPerPush)
+                await client.PushPlaysAsync(account.DeviceId, account.DeviceName,
+                    plays.GetRange(i, Math.Min(PlaySync.MaxPlaysPerPush, plays.Count - i)), Array.Empty<RemovedPlay>(), devices, ct).ConfigureAwait(false);
+            sent += plays.Count + removed.Count;
+            after = page.Days.Max();
+            if (!page.More) break;
+        }
+        if (received > 0 || sent > 0) DebugLog.Write("ComputerLink", $"plays: {received} taken, {sent} sent");
+        return (received, sent);
     }
 
     /// <summary>

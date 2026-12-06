@@ -167,6 +167,9 @@ public sealed class LibraryServerAdapter : IServerLibrary
     public (bool LastFm, bool ListenBrainz)? ScrobbleServices => _scrobbleServices?.Invoke();
 
     public Task ScrobbleAsync(Guid trackId, DateTime playedUtc, bool forward)
+        => ScrobbleAsync(trackId, playedUtc, forward, null, null);
+
+    public Task ScrobbleAsync(Guid trackId, DateTime playedUtc, bool forward, string? device, string? deviceName)
         => Run(async () =>
         {
             // Same bookkeeping as PlayerViewModel when a track starts on the desktop.
@@ -176,7 +179,10 @@ public sealed class LibraryServerAdapter : IServerLibrary
             // An offline play reported late must not move "last played" backwards.
             if (track.LastPlayed is null || playedUtc > track.LastPlayed) track.LastPlayed = playedUtc;
             // At the phone's time, in its place: an offline play lands on the day it was played.
-            _playHistory.RecordPlay(track, playedUtc);
+            // Logged as the phone's, so Statistics can show it alone.
+            _playHistory.RecordPlay(track, playedUtc, device);
+            if (device is not null && deviceName is not null)
+                _playHistory.NameDevices(new Dictionary<string, string> { [device] = deviceName });
             if (forward && _forwardScrobble is { } send) _ = Forward(send, track, playedUtc);
             await _library.SaveTrackUserStateAsync(new[] { track });
         });
@@ -257,6 +263,27 @@ public sealed class LibraryServerAdapter : IServerLibrary
             });
             if (favoriteChanged) _library.NotifyFavoritesChanged(new[] { track });
         });
+
+    public IPlayHistoryService PlayHistory => _playHistory;
+
+    /// <summary>A linked computer's plays into the log, on the library's thread like every other
+    /// write; a removed play comes off its song's count and the songs changed are saved.</summary>
+    public async Task<Sync.PlayMergeResult> MergePlaysAsync(IReadOnlyList<PlayHistoryEvent> plays, IReadOnlyList<Sync.RemovedPlay> removed,
+        IReadOnlyDictionary<string, string> devices, string? ownDevice)
+    {
+        var result = Sync.PlayMergeResult.None;
+        await Run(async () =>
+        {
+            if (devices.Count > 0) _playHistory.NameDevices(devices);
+            result = _playHistory.MergePlays(plays, removed, ownDevice);
+            if (result.Removed.Count == 0) return;
+            var changed = Sync.PlaySync.Uncount(_library.GetTrackById, result.Removed, _playHistory.Events);
+            if (changed.Count > 0) await _library.SaveTrackUserStateAsync(changed);
+        }).ConfigureAwait(false);
+        if (result.Changes > 0)
+            DebugLogger.Info(DebugLogger.Category.State, "Sync.Plays", $"added={result.Added}, updated={result.Updated}, removed={result.Removed.Count}");
+        return result;
+    }
 
     public string PlaylistCoverStagingDirectory => Sync.PlaylistCovers.StagingDirectory(_persistence.DataDirectory);
 

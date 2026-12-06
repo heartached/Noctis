@@ -347,6 +347,17 @@ public class NoctisServerAccountTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Scrobble_LogsThePlay_AsThePhonesOwn()
+    {
+        var key = await SignInKey("phone-0042");
+        await GetWithHeader("scrobble", key, $"submission=true&id=tr-{_track.Id:N}&time={DateTimeOffset.UtcNow.AddMinutes(-5).ToUnixTimeMilliseconds()}");
+
+        var (device, name) = Assert.Single(_lib.ScrobbleDevices);
+        Assert.Equal("phone-0042", device);
+        Assert.False(string.IsNullOrEmpty(name));
+    }
+
+    [Fact]
     public async Task Scrobble_Time_SetsWhenItWasPlayed_ClampsTheFuture_AndCountsRetriesOnce()
     {
         var key = await SignInKey();
@@ -643,6 +654,13 @@ public class NoctisServerAccountTests : IAsyncLifetime
         {
             if (forward) lock (Scrobbles) Forwarded.Add((trackId, playedUtc));
             return ScrobbleAsync(trackId, playedUtc);
+        }
+        /// <summary>The device each play was logged as (its id and name).</summary>
+        public List<(string? Device, string? Name)> ScrobbleDevices { get; } = new();
+        public Task ScrobbleAsync(Guid trackId, DateTime playedUtc, bool forward, string? device, string? deviceName)
+        {
+            lock (Scrobbles) ScrobbleDevices.Add((device, deviceName));
+            return ScrobbleAsync(trackId, playedUtc, forward);
         }
         public (bool LastFm, bool ListenBrainz)? ScrobbleServices { get; set; }
         public Task<Playlist> CreatePlaylistAsync(string name, IReadOnlyList<Guid> trackIds) => Task.FromResult(new Playlist { Name = name });
