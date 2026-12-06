@@ -830,6 +830,16 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="AddSongs.Showing" xml:space="preserve"><value>نمایش {0:N0} از {1:N0} نتیجه</value><comment>Add Songs: over a capped result list</comment></data>
   <data name="AddSongs.LibraryEmpty" xml:space="preserve"><value>کتابخانهٔ شما خالی است</value><comment>Add Songs empty state</comment></data>
   <data name="AddSongs.LibraryEmptyBody" xml:space="preserve"><value>آهنگ‌هایی که به کتابخانه اضافه می‌کنید اینجا نمایش داده می‌شوند.</value><comment>Add Songs empty state</comment></data>
+  <data name="AlbumAddSongs.TitleFor" xml:space="preserve"><value>افزودن آهنگ به {0}</value><comment>Add Songs picker title on the album page ({0} = album name)</comment></data>
+  <data name="AlbumAddSongs.AlbumOneSong" xml:space="preserve"><value>1 آهنگ در این آلبوم</value><comment>Add Songs picker subtitle (album page)</comment></data>
+  <data name="AlbumAddSongs.AlbumSongCount" xml:space="preserve"><value>{0:N0} آهنگ در این آلبوم</value><comment>Add Songs picker subtitle (album page; {0} = count)</comment></data>
+  <data name="AlbumAddSongs.Suggested" xml:space="preserve"><value>پیشنهادی: آهنگ‌ها و آلبوم‌هایی با نام مشابه</value><comment>Label over the suggested songs (titles or album names sharing at least half their words)</comment></data>
+  <data name="AlbumAddSongs.Finding" xml:space="preserve"><value>در حال یافتن آهنگ‌های مشابه…</value><comment>Label while the suggestions are worked out</comment></data>
+  <data name="AlbumAddSongs.NoSuggestions" xml:space="preserve"><value>آهنگ مشابهی پیدا نشد</value><comment>Empty state: no song has a similar name</comment></data>
+  <data name="AlbumAddSongs.NoSuggestionsBody" xml:space="preserve"><value>برای افزودن هر آهنگی، در کتابخانه جستجو کنید.</value><comment>Empty state body under AlbumAddSongs.NoSuggestions</comment></data>
+  <data name="AlbumAddSongs.AddOne" xml:space="preserve"><value>افزودن 1 آهنگ</value><comment>Confirm button, one song ticked</comment></data>
+  <data name="AlbumAddSongs.AddCount" xml:space="preserve"><value>افزودن {0:N0} آهنگ</value><comment>Confirm button ({0} = ticked songs, more than one)</comment></data>
+  <data name="AlbumAddSongs.MoveNote" xml:space="preserve"><value>آهنگ‌ها به این آلبوم منتقل می‌شوند و از آلبوم فعلی‌شان برداشته می‌شوند. تگ آلبوم فایل‌هایشان تغییر می‌کند.</value><comment>Footer line: what adding does (the songs move, as Move to Album)</comment></data>
 
   <!-- AddToPlaylistDialog.axaml (auto-migrated) -->
   <data name="AddToPlaylist.AddPlaylist" xml:space="preserve"><value>افزودن به لیست پخش</value><comment>Title in AddToPlaylistDialog.axaml</comment></data>
@@ -876,6 +886,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="AlbumDetail.ShuffleTip" xml:space="preserve"><value>پخش تصادفی</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.AddWholeAlbumEndTip" xml:space="preserve"><value>افزودن کل آلبوم به انتهای صف پخش</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.AddQueue" xml:space="preserve"><value>افزودن به صف پخش</value><comment>Text in AlbumDetailView.axaml</comment></data>
+  <data name="AlbumDetail.AddSongs" xml:space="preserve"><value>افزودن آهنگ</value><comment>Album page pill and ⋯ menu row: songs from the library moved into this album (GitHub #282)</comment></data>
+  <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>افزودن آهنگ‌های کتابخانه به این آلبوم</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve"><value>به صف پخش افزوده شد</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve"><value>افزودن همهٔ آهنگ‌های این آلبوم به علاقه‌مندی‌ها</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve"><value>گزینه‌ها</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
@@ -2359,6 +2371,9 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Stats.Yesterday" xml:space="preserve"><value>دیروز</value><comment>Play History day heading</comment></data>
   <data name="Stats.NoHistoryTitle" xml:space="preserve"><value>هنوز تاریخچهٔ گوش دادنی وجود ندارد</value><comment>Statistics empty state title</comment></data>
   <data name="Stats.Formats" xml:space="preserve"><value>قالب‌ها</value><comment>Library section: format bars title</comment></data>
+  <data name="Stats.FormatRowTip" xml:space="preserve"><value>نمایش آهنگ‌های {0}</value><comment>Statistics, Formats row tooltip: a click lists the songs of that format (GitHub #281); {0} = format name like MP3</comment></data>
+  <data name="Stats.LossySongs" xml:space="preserve"><value>آهنگ‌های با افت کیفیت</value><comment>Statistics, Formats: row that lists every lossy (compressed) song, and that list's title (GitHub #281)</comment></data>
+  <data name="Stats.LossySongsTip" xml:space="preserve"><value>آهنگ‌هایی با قالب فشرده مانند MP3، AAC یا Opus، از کمترین نرخ بیت. فقط یک فهرست است: هیچ فایلی تغییر نمی‌کند.</value><comment>Statistics, tooltip of the Lossy songs row (GitHub #281)</comment></data>
   <data name="Stats.SourceLibrary" xml:space="preserve"><value>این کتابخانه</value><comment>Statistics source pill: plays counted in Noctis</comment></data>
   <data name="Stats.SourceLastFm" xml:space="preserve"><value>Last.fm</value><comment>Statistics source pill: the connected Last.fm account</comment></data>
   <data name="Stats.SourceTip" xml:space="preserve"><value>منبع آمار گوش دادن. Last.fm همهٔ پخش‌کننده‌ها و دستگاه‌هایی را که به حساب شما اسکرابل می‌کنند می‌شمارد؛ «این کتابخانه» پخش‌های انجام‌شده در Noctis را می‌شمارد.</value><comment>Statistics source (GitHub #222)</comment></data>
