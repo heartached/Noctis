@@ -851,10 +851,11 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         // during the wheel-scroll pause window left the view parked while every visible
         // line dimmed to opacity 0 (outside the ±9 window around the new active line).
         // The views re-anchor on the resulting IsAutoFollowPaused change.
-        _player.Seeked += (_, _) =>
+        _player.Seeked += (_, target) =>
         {
             IsAutoFollowPaused = false;
             _windowHeldUntil = 0;
+            _seekFloorMs = target.TotalMilliseconds;
         };
 
         // React to accent colour changes so the artist/album text recolours live.
@@ -3331,7 +3332,10 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     private void OnPlayerPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack))
+        {
             RefreshHeaderCredits();
+            _seekFloorMs = double.NaN; // the last seek was in another song
+        }
 
         if (e.PropertyName is nameof(PlayerViewModel.CurrentTrack) or nameof(PlayerViewModel.LyricsCenterWhenNoLyrics))
             UpdateNoLyricsCentered();
@@ -4576,9 +4580,29 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
 
         var nowMs = System.Diagnostics.Stopwatch.GetTimestamp() * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         _clock.Rate = _player.PlaybackRate;
-        var estimate = _clock.Sample(raw.TotalMilliseconds, nowMs) - _player.OutputLatency.TotalMilliseconds;
+        var latencyMs = _player.OutputLatency.TotalMilliseconds;
+        var estimate = _clock.Sample(raw.TotalMilliseconds, nowMs) - latencyMs;
+        // Right after a seek (or Play after one made while paused) the clock starts at the
+        // target, so with the latency taken off its first samples fell before it: a clicked
+        // line lit the line above it for a few frames, then itself (owner's log: seek to
+        // 73300 ms, "active 0→2 at 73200ms", 2→3 36 ms later). Nothing before the target plays
+        // after the seek, so hold at it until the clock has passed it, which takes at most the
+        // latency. A floor further ahead than that is not this seek's: the player moved since.
+        if (!double.IsNaN(_seekFloorMs))
+        {
+            if (estimate >= _seekFloorMs || _seekFloorMs - estimate > latencyMs + SeekFloorSlackMs)
+                _seekFloorMs = double.NaN;
+            else
+                estimate = _seekFloorMs;
+        }
         return TimeSpan.FromMilliseconds(Math.Max(0, estimate));
     }
+
+    // Where the last committed seek went (ms), until the clock has passed it; NaN when none.
+    private double _seekFloorMs = double.NaN;
+
+    // A seek can land a frame or so before its target; the floor still holds then.
+    private const double SeekFloorSlackMs = 50;
 
     /// <summary>
     /// Starts a RequestAnimationFrame loop on the main window while a word-synced
@@ -4703,6 +4727,9 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
 
     /// <summary>Test hook: whether the per-frame word clock would run.</summary>
     internal bool WantsWordClockForTests => WantsWordClock;
+
+    /// <summary>Test hook: the position the sync timer's tick would read now.</summary>
+    internal TimeSpan PlaybackPositionForTests => GetPlaybackPosition();
 
     /// <summary>
     /// While playing with every lyrics surface covered: keeps <paramref name="position"/> for later

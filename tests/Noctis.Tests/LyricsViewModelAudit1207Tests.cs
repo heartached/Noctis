@@ -213,4 +213,70 @@ public class LyricsViewModelAudit1207Tests
             try { File.Delete(bLrc); } catch { }
         }
     }
+
+    // ── T3: a clicked line lights at once, never the line above it first ──
+
+    private static int IndexStartingAt(LyricsViewModel vm, TimeSpan at)
+    {
+        for (var i = 0; i < vm.LyricLines.Count; i++)
+            if (vm.LyricLines[i].Timestamp == at) return i;
+        throw new InvalidOperationException($"no line at {at}");
+    }
+
+    [AvaloniaFact]
+    public async Task ClickedLine_WhilePlaying_IsLitOnTheFirstTick_AndNeverTheLineAbove()
+    {
+        var (vm, player, engine) = await MountWordTimed();
+        engine.OutputLatency = TimeSpan.FromMilliseconds(200); // Linux; Windows is 100
+        player.Position = TimeSpan.FromSeconds(2);
+        player.State = PlaybackState.Playing;
+        for (var i = 0; i < 3; i++)
+        {
+            vm.SyncTickForTests(vm.PlaybackPositionForTests);
+            await Task.Delay(20);
+        }
+
+        var target = IndexStartingAt(vm, TimeSpan.FromSeconds(13));
+        vm.SeekToLineCommand.Execute(vm.LyricLines[target]);
+
+        var seen = new List<int>();
+        for (var i = 0; i < 12; i++)
+        {
+            vm.SyncTickForTests(vm.PlaybackPositionForTests);
+            seen.Add(vm.ActiveLineIndex);
+            await Task.Delay(20);
+        }
+        Assert.All(seen, index => Assert.Equal(target, index));
+
+        // The hold lasts at most the latency: the clock runs on past the target.
+        await Task.Delay(300);
+        Assert.True(vm.PlaybackPositionForTests > TimeSpan.FromSeconds(13), "the clock stayed held at the seek target");
+
+        // The song starting over (Repeat One, no seek): nothing holds it at the old target.
+        player.Position = TimeSpan.Zero;
+        Assert.True(vm.PlaybackPositionForTests < TimeSpan.FromSeconds(1), "the old seek target held the restarted song");
+    }
+
+    [AvaloniaFact]
+    public async Task ClickedLine_WhilePaused_StaysLitWhenPlayStarts()
+    {
+        var (vm, player, engine) = await MountWordTimed();
+        engine.OutputLatency = TimeSpan.FromMilliseconds(200);
+        player.State = PlaybackState.Paused;
+
+        var target = IndexStartingAt(vm, TimeSpan.FromSeconds(13));
+        vm.SeekToLineCommand.Execute(vm.LyricLines[target]);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(target, vm.ActiveLineIndex);
+
+        player.State = PlaybackState.Playing;
+        var seen = new List<int>();
+        for (var i = 0; i < 12; i++)
+        {
+            vm.SyncTickForTests(vm.PlaybackPositionForTests);
+            seen.Add(vm.ActiveLineIndex);
+            await Task.Delay(20);
+        }
+        Assert.All(seen, index => Assert.Equal(target, index));
+    }
 }
