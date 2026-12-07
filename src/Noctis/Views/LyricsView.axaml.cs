@@ -85,17 +85,18 @@ public partial class LyricsView : UserControl
         RightPanel.SizeChanged += (_, _) => UpdateFollowPillMargin();
         LyricsContentHost.SizeChanged += (_, _) => UpdateLyricsEdgeMask();
 
-        // Detect manual scroll via mouse wheel to pause auto-follow
+        // Detect manual scroll (scrollbar, keys, touch) to pause auto-follow; the wheel is
+        // seen earlier, in OnLyricsOffsetWheel.
         if (LyricsScrollViewer != null)
         {
-            LyricsScrollViewer.PointerWheelChanged += OnLyricsPointerWheelChanged;
             LyricsScrollViewer.PropertyChanged += OnLyricsScrollViewerPropertyChanged;
             LyricsScrollViewer.PropertyChanged += OnScrollViewerPropertyChanged;
         }
 
-        // Ctrl/⌘+wheel over the lyrics shifts them instead of scrolling (GitHub #102).
-        // Tunnel on the view, an ancestor of the ScrollViewer, so the notch is claimed
-        // before SmoothScrollBehavior's handler there sees it.
+        // Ctrl/⌘+wheel over the lyrics shifts them instead of scrolling (GitHub #102); any
+        // other turn there hands the list to the reader. Tunnel on the view, an ancestor of
+        // the ScrollViewer, so the notch is seen before SmoothScrollBehavior's handler there
+        // claims it (a normal handler on the ScrollViewer never runs for a turn that scrolls).
         AddHandler(PointerWheelChangedEvent, OnLyricsOffsetWheel, RoutingStrategies.Tunnel);
 
         LyricsTimelineThumb.RenderTransform = _lyricsTimelineThumbTransform;
@@ -1344,14 +1345,17 @@ public partial class LyricsView : UserControl
         _scroll.OnOffsetChanged(v);
     }
 
-    private void OnLyricsPointerWheelChanged(object? sender, PointerWheelEventArgs e) => _scroll.OnWheel();
-
     private void OnLyricsOffsetWheel(object? sender, PointerWheelEventArgs e)
     {
         // Over the lyrics only — not the artwork and controls column. Handled: no scroll,
-        // and the bubble handler above never pauses auto-follow.
+        // and following goes on.
         if (LyricsScrollDriver.TryNudgeOffset(DataContext as LyricsViewModel, LyricsScrollViewer, e))
+        {
             e.Handled = true;
+            return;
+        }
+        // A plain turn: stop the glide in flight (it would pull the list back) and pause following.
+        _scroll.OnWheel(LyricsScrollViewer, e);
     }
 
     private void PauseAutoFollow() => _scroll.PauseAutoFollow();

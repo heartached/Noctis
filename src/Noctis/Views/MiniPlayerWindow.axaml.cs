@@ -102,7 +102,6 @@ public partial class MiniPlayerWindow : Window
         _classicMaxSize = new Size(MaxWidth, MaxHeight);
         // The page's manual-scroll detection and Ctrl+wheel timing offset (LyricsScrollDriver).
         LyricsScroll.PropertyChanged += OnLyricsOffsetChanged;
-        LyricsScroll.PointerWheelChanged += OnLyricsWheel;
         LyricsScroll.AddHandler(PointerWheelChangedEvent, OnLyricsOffsetWheel, RoutingStrategies.Tunnel);
         // Plugin API 1.8: a lyrics renderer chosen in Settings draws these lines (none: untouched).
         Controls.PluginLyricLines.Attach(LyricsItems, Noctis.Plugins.LyricsSurface.MiniPlayer, () => (DataContext as MiniPlayerViewModel)?.Lyrics);
@@ -2778,13 +2777,16 @@ public partial class MiniPlayerWindow : Window
             _lyricsScroll.OnOffsetChanged(v);
     }
 
-    private void OnLyricsWheel(object? sender, PointerWheelEventArgs e) => _lyricsScroll.OnWheel();
-
     // Ctrl/⌘+wheel over the lyrics: the page's timing-offset nudge (same step, same store).
+    // Any other turn hands the list to the reader, as on the page (LyricsScrollDriver.OnWheel).
     private void OnLyricsOffsetWheel(object? sender, PointerWheelEventArgs e)
     {
         if (LyricsScrollDriver.TryNudgeOffset(Vm?.Lyrics, LyricsScroll, e))
+        {
             e.Handled = true;
+            return;
+        }
+        _lyricsScroll.OnWheel(LyricsScroll, e);
     }
 
     private void OnPlayerSeeked(object? sender, TimeSpan target) => _lyricsScroll.NoteSeekCommitted();
