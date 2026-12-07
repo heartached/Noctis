@@ -29,7 +29,13 @@ namespace Noctis.Tests;
 [Collection("ArtistCredit global configuration")]
 public class TrackListSelection1205Tests
 {
-    public TrackListSelection1205Tests() => ArtistCredit.ResetToDefaults();
+    private readonly ITestOutputHelper? _output;
+
+    public TrackListSelection1205Tests(ITestOutputHelper output)
+    {
+        _output = output;
+        ArtistCredit.ResetToDefaults();
+    }
 
     private static void EnsureAppStyles()
     {
@@ -116,7 +122,9 @@ public class TrackListSelection1205Tests
         FilePath = TestPaths.Primary("sel1205", $"{i:00}.mp3"), DateAdded = new DateTime(2020, 1, 1),
     };
 
-    private static async Task<Page> Mount(string kind, int count = 6, bool smart = false)
+    /// <param name="playlistOrder">The playlist's songs by index (a song may be listed twice);
+    /// default: each song once, in order.</param>
+    private static async Task<Page> Mount(string kind, int count = 6, bool smart = false, int[]? playlistOrder = null)
     {
         EnsureAppStyles();
         var lib = new FakeLibraryService();
@@ -156,7 +164,7 @@ public class TrackListSelection1205Tests
             }
             default:
             {
-                playlist = new Playlist { Id = Guid.NewGuid(), Name = "P", TrackIds = songs.Select(t => t.Id).ToList() };
+                playlist = new Playlist { Id = Guid.NewGuid(), Name = "P", TrackIds = (playlistOrder ?? Enumerable.Range(0, count).ToArray()).Select(i => songs[i].Id).ToList() };
                 if (smart)
                 {
                     playlist.IsSmartPlaylist = true;
@@ -173,7 +181,8 @@ public class TrackListSelection1205Tests
         }
         var win = new Window { Width = 1400, Height = 900, Content = view };
         win.Show();
-        await PumpUntil(() => view.GetVisualDescendants().OfType<ListBoxItem>().Count(r => r.IsVisible && r.DataContext is Track) >= count);
+        var rows = playlistOrder?.Length ?? count;
+        await PumpUntil(() => view.GetVisualDescendants().OfType<ListBoxItem>().Count(r => r.IsVisible && r.DataContext is Track) >= rows);
         if (kind == "album") order = ((AlbumDetailViewModel)view.DataContext!).Tracks.ToList();
         else if (pvm != null) order = pvm.Tracks.ToList();
         return new Page(kind, win, view, order, player, state, playlist, pvm, persistence, lib, sidebar);
@@ -692,6 +701,295 @@ public class TrackListSelection1205Tests
         s.IsCheckMode = true;
         Assert.True(s.IsBarShown);
         Assert.False(s.HasAny);
+    }
+
+    // ── 12-06 audit (Luwi's post again): the cases the first tests left out ──
+
+    /// <summary>The playlist row at display position <paramref name="index"/> (a song listed
+    /// twice has two rows with the same Track).</summary>
+    private static ListBoxItem RowAt(Page p, int index) =>
+        (ListBoxItem)p.View.FindControl<ListBox>("TrackList")!.ContainerFromIndex(index)!;
+
+    private static void ClickRowAt(Page p, int index, RawInputModifiers mods = RawInputModifiers.None)
+    {
+        var row = RowAt(p, index);
+        Click(p, row.TranslatePoint(new Point(17, row.Bounds.Height - 18), p.Win)!.Value, mods);
+    }
+
+    private static List<Guid> Ids(Page p, params int[] songs) => songs.Select(i => p.Songs[i].Id).ToList();
+
+    /// <summary>Several steps in a row, rows that are not next to each other: each Ctrl+Z puts
+    /// back one step at the old places, each Ctrl+Y takes it out again.</summary>
+    [AvaloniaFact]
+    public async Task UndoRedo_SeveralSteps_NonAdjacentRows_ComeBackInTheirPlaces()
+    {
+        var p = await Mount("playlist");
+        var vm = p.PlaylistVm!;
+        var original = p.Playlist!.TrackIds.ToList();
+        ClickRow(p, 0);
+        ClickRow(p, 2, TestKeys.Primary);
+        ClickRow(p, 5, TestKeys.Primary);
+        Key(p, Avalonia.Input.Key.Delete);
+        await PumpUntil(() => vm.Tracks.Count == 3);
+        var step1 = p.Playlist.TrackIds.ToList();
+        Assert.Equal(Ids(p, 1, 3, 4), step1);
+        ClickRow(p, 3);
+        Key(p, Avalonia.Input.Key.Delete);
+        await PumpUntil(() => vm.Tracks.Count == 2);
+        Assert.Equal(Ids(p, 1, 4), p.Playlist.TrackIds);
+
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
+        await PumpUntil(() => vm.Tracks.Count == 3);
+        Assert.Equal(step1, p.Playlist.TrackIds);
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
+        await PumpUntil(() => vm.Tracks.Count == 6);
+        Assert.Equal(original, p.Playlist.TrackIds);
+        Assert.Equal(original, vm.Tracks.Select(t => t.Id));
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary); // nothing left: nothing happens
+        Pump();
+        Assert.Equal(original, p.Playlist.TrackIds);
+
+        Key(p, Avalonia.Input.Key.Y, TestKeys.Primary);
+        await PumpUntil(() => vm.Tracks.Count == 3);
+        Assert.Equal(step1, p.Playlist.TrackIds);
+        Key(p, Avalonia.Input.Key.Y, TestKeys.Primary);
+        await PumpUntil(() => vm.Tracks.Count == 2);
+        Assert.Equal(Ids(p, 1, 4), p.Playlist.TrackIds);
+        p.Win.Close();
+    }
+
+    /// <summary>A song listed twice: undo puts back exactly the list as it was (both copies,
+    /// each at its own place); redo removes again what Delete removed.</summary>
+    [AvaloniaFact]
+    public async Task Undo_ASongListedTwice_ComesBackAtBothPlaces()
+    {
+        // Song 1 at rows 1 and 4.
+        var p = await Mount("playlist", playlistOrder: new[] { 0, 1, 2, 3, 1, 4 });
+        var vm = p.PlaylistVm!;
+        var original = p.Playlist!.TrackIds.ToList();
+        Assert.Equal(6, vm.Tracks.Count);
+
+        ClickRowAt(p, 4); // the second copy
+        // The selection is kept by song (rows are recycled on scroll), so both copies light up,
+        Assert.Contains("ctrl-selected", RowAt(p, 1).Classes);
+        Assert.Contains("ctrl-selected", RowAt(p, 4).Classes);
+        Key(p, Avalonia.Input.Key.Delete);
+        await PumpUntil(() => vm.Tracks.Count < 6);
+        var afterDelete = p.Playlist.TrackIds.ToList();
+        // and Delete takes out one copy of the song: the first one (the song stays listed once).
+        var s = p.Songs;
+        Assert.Equal(new[] { s[0].Id, s[2].Id, s[3].Id, s[1].Id, s[5].Id }, afterDelete);
+
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
+        await PumpUntil(() => vm.Tracks.Count == 6);
+        Assert.Equal(original, p.Playlist.TrackIds);
+        Assert.Equal(original, vm.Tracks.Select(t => t.Id));
+
+        Key(p, Avalonia.Input.Key.Y, TestKeys.Primary);
+        await PumpUntil(() => vm.Tracks.Count < 6);
+        Assert.Equal(afterDelete, p.Playlist.TrackIds);
+        p.Win.Close();
+    }
+
+    /// <summary>Sorted by Title (not the playlist's own order): Delete removes the selected
+    /// songs; Ctrl+Z puts them back at their places in the saved order.</summary>
+    [AvaloniaFact]
+    public async Task DeleteAndUndo_WhileSortedByTitle_KeepTheSavedOrder()
+    {
+        var p = await Mount("playlist");
+        var vm = p.PlaylistVm!;
+        // The songs' titles run in the saved order: reverse the saved order so the two differ.
+        p.Playlist!.TrackIds.Reverse();
+        var original = p.Playlist.TrackIds.ToList();
+        vm.SetSortCommand.Execute("Title");
+        await PumpUntil(() => vm.Tracks.First() == p.Songs.OrderBy(s => s.Title).First());
+        Assert.Equal(PlaylistSortMode.Title, vm.SortMode);
+        Assert.NotEqual(original, vm.Tracks.Select(t => t.Id));
+
+        var shown = vm.Tracks.ToList();
+        await PumpUntil(() => RowAt(p, 1) != null);
+        ClickRowAt(p, 1);
+        ClickRowAt(p, 3, TestKeys.Primary);
+        Key(p, Avalonia.Input.Key.Delete);
+        await PumpUntil(() => vm.Tracks.Count == 4);
+        Assert.DoesNotContain(shown[1].Id, p.Playlist.TrackIds);
+        Assert.DoesNotContain(shown[3].Id, p.Playlist.TrackIds);
+
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
+        await PumpUntil(() => vm.Tracks.Count == 6);
+        Assert.Equal(original, p.Playlist.TrackIds);
+        Assert.Equal(shown, vm.Tracks.ToList()); // still shown by title
+        p.Win.Close();
+    }
+
+    /// <summary>The page's rename box has the keyboard: Delete and Ctrl+Z / Ctrl+Y are the
+    /// box's (it edits the name), the playlist is not touched.</summary>
+    [AvaloniaFact]
+    public async Task RenameBoxFocused_DeleteAndCtrlZ_BelongToTheBox()
+    {
+        var p = await Mount("playlist");
+        var vm = p.PlaylistVm!;
+        await vm.RemoveTracksAsync(new[] { p.Songs[5] }); // something Ctrl+Z could undo
+        Assert.True(vm.CanUndo);
+        var before = p.Playlist!.TrackIds.ToList();
+        ClickRow(p, 1);
+        vm.StartRenameCommand.Execute(null);
+        var box = p.View.FindControl<TextBox>("RenameBox")!;
+        await PumpUntil(() => box.IsFocused);
+        Assert.True(box.IsFocused);
+
+        Key(p, Avalonia.Input.Key.Delete);
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
+        Key(p, Avalonia.Input.Key.Y, TestKeys.Primary);
+        Pump();
+        Assert.Equal(before, p.Playlist.TrackIds);
+        Assert.True(vm.CanUndo); // the step is still there for when the box is left
+        p.Win.Close();
+    }
+
+    /// <summary>A text box anywhere in the window (the top bar's search box is one): Ctrl+Z is
+    /// the box's own undo, never the playlist's.</summary>
+    [AvaloniaFact]
+    public async Task CtrlZ_WhileATextBoxHasFocus_DoesNotUndoThePlaylist()
+    {
+        var p = await Mount("playlist");
+        var vm = p.PlaylistVm!;
+        await vm.RemoveTracksAsync(new[] { p.Songs[2] });
+        var before = p.Playlist!.TrackIds.ToList();
+        var box = new TextBox();
+        ((Panel)p.View.GetVisualDescendants().OfType<Grid>().First()).Children.Add(box);
+        Pump();
+        box.Focus();
+        Pump();
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
+        Pump();
+        Assert.Equal(before, p.Playlist.TrackIds);
+        Assert.True(vm.CanUndo);
+        p.Win.Close();
+    }
+
+    /// <summary>A dialog (Add to Playlist, Edit Info ... are windows of their own) has the
+    /// keyboard: its Delete / Ctrl+Z never reach the playlist page under it.</summary>
+    [AvaloniaFact]
+    public async Task KeysInADialog_DoNotReachThePlaylist()
+    {
+        var p = await Mount("playlist");
+        var vm = p.PlaylistVm!;
+        await vm.RemoveTracksAsync(new[] { p.Songs[2] });
+        ClickRow(p, 1);
+        var before = p.Playlist!.TrackIds.ToList();
+        var dialog = new Window { Width = 300, Height = 200, Content = new Button { Content = "OK" } };
+        _ = dialog.ShowDialog(p.Win);
+        Pump();
+        dialog.KeyPress(Avalonia.Input.Key.Delete, RawInputModifiers.None, PhysicalKey.None, null);
+        dialog.KeyPress(Avalonia.Input.Key.Z, TestKeys.Primary, PhysicalKey.None, null);
+        Pump();
+        Assert.Equal(before, p.Playlist.TrackIds);
+        Assert.True(vm.CanUndo);
+        dialog.Close();
+        p.Win.Close();
+    }
+
+    /// <summary>Another page in front (the playlist page left for the Songs page, its view
+    /// model kept in Back history): Ctrl+Z there does nothing to the playlist. Back on the
+    /// playlist, the step is still there and Ctrl+Z undoes it.</summary>
+    [AvaloniaFact]
+    public async Task CtrlZ_OnAnotherPage_LeavesThePlaylist_BackOnItUndoes()
+    {
+        var p = await Mount("playlist");
+        var vm = p.PlaylistVm!;
+        var original = p.Playlist!.TrackIds.ToList();
+        await vm.RemoveTracksAsync(new[] { p.Songs[2] });
+        var removed = p.Playlist.TrackIds.ToList();
+
+        var songsVm = new LibrarySongsViewModel(p.Library, p.Player, p.Sidebar, p.Persistence);
+        p.Win.Content = new LibrarySongsView { DataContext = songsVm };
+        songsVm.IsActive = true;
+        Pump();
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
+        Key(p, Avalonia.Input.Key.Y, TestKeys.Primary);
+        Pump();
+        Assert.Equal(removed, p.Playlist.TrackIds);
+
+        p.Win.Content = p.View; // Back: the same page view model
+        Pump();
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
+        await PumpUntil(() => vm.Tracks.Count == 6);
+        Assert.Equal(original, p.Playlist.TrackIds);
+        songsVm.Dispose();
+        p.Win.Close();
+    }
+
+    /// <summary>Opening the playlist again (sidebar row, Playlists grid) makes a new page: it
+    /// starts with no steps, so Ctrl+Z there does not undo what was done on the earlier visit.</summary>
+    [AvaloniaFact]
+    public async Task ReopenedPlaylist_StartsWithNoUndoSteps()
+    {
+        var p = await Mount("playlist");
+        await p.PlaylistVm!.RemoveTracksAsync(new[] { p.Songs[2] });
+        Assert.True(p.PlaylistVm.CanUndo);
+        var reopened = new PlaylistViewModel(p.Playlist!, p.Player, p.Library, p.Persistence, p.Sidebar);
+        Assert.False(reopened.CanUndo);
+        Assert.False(await reopened.UndoAsync());
+        reopened.Dispose();
+        p.Win.Close();
+    }
+
+    /// <summary>Add to Playlist from another page while the playlist page is open: the playlist
+    /// changed under the steps, so Ctrl+Z drops them and touches nothing (the new song stays,
+    /// no song comes back twice).</summary>
+    [AvaloniaFact]
+    public async Task AddToPlaylistFromElsewhere_DropsTheSteps_TheNewSongStays()
+    {
+        var p = await Mount("playlist", count: 7, playlistOrder: new[] { 0, 1, 2, 3, 4, 5 });
+        var vm = p.PlaylistVm!;
+        await vm.RemoveTracksAsync(new[] { p.Songs[1] });
+        await p.Sidebar.AddTracksToPlaylist(p.Playlist!.Id, new[] { p.Library.TrackList[6] });
+        await PumpUntil(() => vm.Tracks.Count == 6);
+        var now = p.Playlist.TrackIds.ToList();
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
+        Pump();
+        Assert.Equal(now, p.Playlist.TrackIds);
+        Assert.False(vm.CanUndo);
+        p.Win.Close();
+    }
+
+    /// <summary>Luwi: "moving a Song's position within a Playlist". A drag of one row, and a
+    /// drag of a selection of rows, are undone by Ctrl+Z and done again by Ctrl+Y.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DragReorder_IsUndoneByCtrlZ_AndRedoneByCtrlY(bool block)
+    {
+        var p = await Mount("playlist");
+        var vm = p.PlaylistVm!;
+        var original = p.Playlist!.TrackIds.ToList();
+        if (block)
+        {
+            ClickRow(p, 0);
+            ClickRow(p, 1, TestKeys.Primary);
+        }
+        var start = Plain(p, 1);
+        var end = Plain(p, 4) + new Point(0, 30);
+        p.Win.MouseMove(start);
+        p.Win.MouseDown(start, MouseButton.Left);
+        Pump();
+        for (var i = 1; i <= 12; i++) { p.Win.MouseMove(start + (end - start) * (i / 12.0), RawInputModifiers.LeftMouseButton); Pump(1); }
+        p.Win.MouseUp(end, MouseButton.Left);
+        await PumpUntil(() => !p.Playlist.TrackIds.SequenceEqual(original));
+        await PumpUntil(() => vm.CanUndo, 1500);
+        var moved = p.Playlist.TrackIds.ToList();
+        Assert.NotEqual(original, moved);
+        _output?.WriteLine($"block={block}: {string.Join(",", moved.Select(id => p.Songs.ToList().FindIndex(s => s.Id == id)))}");
+
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
+        await PumpUntil(() => p.Playlist.TrackIds.SequenceEqual(original));
+        Assert.Equal(original, p.Playlist.TrackIds);
+        Assert.Equal(original, vm.Tracks.Select(t => t.Id));
+        Key(p, Avalonia.Input.Key.Y, TestKeys.Primary);
+        await PumpUntil(() => p.Playlist.TrackIds.SequenceEqual(moved));
+        Assert.Equal(moved, p.Playlist.TrackIds);
+        p.Win.Close();
     }
 
     [Fact]
