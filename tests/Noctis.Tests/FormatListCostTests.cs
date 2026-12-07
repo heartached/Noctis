@@ -50,33 +50,65 @@ public class FormatListCostTests
         return tracks;
     }
 
+    /// <summary>The garbage collector's share of the last <see cref="Drive"/> (pauses stop the UI thread too).</summary>
+    private static string LastGc = "";
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentThread();
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool GetThreadTimes(IntPtr thread, out long creation, out long exit, out long kernel, out long user);
+
+    /// <summary>CPU time this (the UI) thread has used, in ms: unlike wall time it does not count
+    /// the moments the thread waited for a core (other builds share the machine).</summary>
+    private static double UiCpuMs()
+    {
+        if (!OperatingSystem.IsWindows()) return 0;
+        GetThreadTimes(GetCurrentThread(), out _, out _, out var kernel, out var user);
+        return (kernel + user) / 10_000.0;
+    }
+
     private static long Allocated() => GC.GetTotalAllocatedBytes(precise: true);
 
     /// <summary>Runs the dispatcher until <paramref name="done"/>; returns the longest single
     /// pass (UI thread busy in one go) and the total wall time.</summary>
+    /// <summary>The longest single pass in UI-thread CPU time, of the last <see cref="Drive"/>.</summary>
+    private static double LastCpuMs;
+
     private static async Task<(long LongestMs, long TotalMs)> Drive(Func<bool> done, Action start, int budgetMs = 60000)
     {
+        var cpuLongest = 0.0;
+        var gcPause = GC.GetTotalPauseDuration();
+        var gen2 = GC.CollectionCount(2);
         var total = Stopwatch.StartNew();
         var first = Stopwatch.StartNew();
+        var cpu0 = UiCpuMs();
         start();
         var longest = first.ElapsedMilliseconds;
+        cpuLongest = UiCpuMs() - cpu0;
         var deadline = Environment.TickCount64 + budgetMs;
         while (!done() && Environment.TickCount64 < deadline)
         {
             var pass = Stopwatch.StartNew();
+            var cpu = UiCpuMs();
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             longest = Math.Max(longest, pass.ElapsedMilliseconds);
+            cpuLongest = Math.Max(cpuLongest, UiCpuMs() - cpu);
             await Task.Delay(2);
         }
         for (var i = 0; i < 4; i++)
         {
             var pass = Stopwatch.StartNew();
+            var cpu = UiCpuMs();
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             longest = Math.Max(longest, pass.ElapsedMilliseconds);
+            cpuLongest = Math.Max(cpuLongest, UiCpuMs() - cpu);
         }
+        LastCpuMs = cpuLongest;
         Assert.True(done(), "did not finish");
+        LastGc = $"GC pauses {(GC.GetTotalPauseDuration() - gcPause).TotalMilliseconds:0} ms, gen2 {GC.CollectionCount(2) - gen2}";
         return (longest, total.ElapsedMilliseconds);
     }
 
@@ -108,7 +140,7 @@ public class FormatListCostTests
         Task? refresh = null;
         var statsUi = await Drive(() => refresh is { IsCompleted: true } && stats.FormatBreakdown.Count > 0, () => refresh = stats.RefreshAsync());
         Assert.Equal(computed.FormatBreakdown.Count, stats.FormatBreakdown.Count);
-        _output.WriteLine($"{count:N0} songs, Statistics refresh: Compute (background) {computeMs} ms, {computeBytes / 1024 / 1024.0:0.0} MB allocated; UI thread longest pass {statsUi.LongestMs} ms, total {statsUi.TotalMs} ms; {stats.FormatBreakdown.Count} rows");
+        _output.WriteLine($"{count:N0} songs, Statistics refresh: Compute (background) {computeMs} ms, {computeBytes / 1024 / 1024.0:0.0} MB allocated; UI thread longest pass {statsUi.LongestMs} ms ({LastCpuMs:0} ms CPU), total {statsUi.TotalMs} ms; {stats.FormatBreakdown.Count} rows");
         // The rows are counted off the UI thread: the UI thread only snapshots and writes them.
         if (count == 50_000) Assert.True(statsUi.LongestMs < 50, $"Statistics refresh: UI thread {statsUi.LongestMs} ms");
 
@@ -122,12 +154,16 @@ public class FormatListCostTests
             var vm = new FormatSongsViewModel(scope, lib, player, new SidebarViewModel(persistence, lib), persistence, expected);
             var view = new LibrarySongsView { DataContext = vm };
             var window = new Window { Width = 1400, Height = 900, Content = view };
+            // The empty page first (its template, header, column layout), then the songs.
+            var build = Stopwatch.StartNew();
             window.Show();
+            for (var i = 0; i < 4; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+            var buildMs = build.ElapsedMilliseconds;
             var a1 = Allocated();
             var open = await Drive(() => vm.FilteredTracks.Count == expected, () => vm.IsActive = true);
             var openBytes = Allocated() - a1;
             var name = scope.IsLossy ? "Lossy songs" : "MP3 list";
-            _output.WriteLine($"{count:N0} songs, {name} ({expected:N0}): open {open.TotalMs} ms, UI thread longest pass {open.LongestMs} ms, {openBytes / 1024 / 1024.0:0.0} MB allocated, rows made {view.GetVisualDescendants().OfType<ListBoxItem>().Count()}");
+            _output.WriteLine($"{count:N0} songs, {name} ({expected:N0}): empty page {buildMs} ms, then the songs {open.TotalMs} ms, UI thread longest pass {open.LongestMs} ms ({LastCpuMs:0} ms CPU), {openBytes / 1024 / 1024.0:0.0} MB allocated, {LastGc}, rows made {view.GetVisualDescendants().OfType<ListBoxItem>().Count()}");
             // Filter and sort run off the UI thread and the rows are virtualized: what is left on the
             // UI thread is laying out the ~16 rows on screen, the Songs page's own cost (it does not
             // grow with the library; headless figures vary with GC and first-use, hence the margin).
@@ -143,7 +179,7 @@ public class FormatListCostTests
                 var sort = await Drive(() => changed > 0, () => vm.SortCommand.Execute(column));
                 var sortBytes = Allocated() - a2;
                 vm.FilteredTracks.CollectionChanged -= OnChanged;
-                _output.WriteLine($"{count:N0} songs, {name}: sort by {column} {sort.TotalMs} ms, UI thread longest pass {sort.LongestMs} ms, {sortBytes / 1024 / 1024.0:0.0} MB allocated");
+                _output.WriteLine($"{count:N0} songs, {name}: sort by {column} {sort.TotalMs} ms, UI thread longest pass {sort.LongestMs} ms ({LastCpuMs:0} ms CPU), {sortBytes / 1024 / 1024.0:0.0} MB allocated, {LastGc}");
                 Assert.True(sort.LongestMs < 1500, $"{name} sort by {column}: UI thread {sort.LongestMs} ms");
             }
             window.Close();
