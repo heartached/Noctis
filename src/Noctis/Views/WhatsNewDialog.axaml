@@ -108,9 +108,10 @@
 
     <!-- Settings › About › What's new (owner 11-26, "clean and simple and organized"): the
          running version's release notes in the rounded pill pop-up (PillDialogHost: blurred app
-         behind; the X, Done, Esc and a click on the backdrop all close, animated once). Header,
-         one card per group of changes, Open on GitHub / Done. The card's height follows its
-         content up to what the window allows (MaxHeight, FitToWindow); the notes scroll. -->
+         behind; the X, Esc and a click on the backdrop all close, animated once). Header and
+         one card per group of changes; no footer (owner 12-07: no Open on GitHub / Done, "just
+         leave the X"). The card's height follows its content up to what the window allows
+         (MaxHeight, FitToWindow); the notes scroll. -->
     <controls:PillDialogHost>
 
     <DockPanel x:Name="CardRoot" Width="640">
@@ -145,25 +146,6 @@
                     <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="20" Height="20" />
                 </Button>
             </Grid>
-        </Border>
-
-        <!-- Footer: Open on GitHub, Done -->
-        <Border DockPanel.Dock="Bottom"
-                Padding="28,16"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                <Button x:Name="OpenOnGitHubButton"
-                        Classes="pill-secondary"
-                        Content="{loc:T WhatsNew.OpenOnGitHub}"
-                        Command="{Binding OpenOnGitHubCommand}"
-                        MinWidth="108" />
-                <Button x:Name="DoneButton"
-                        Classes="pill-primary"
-                        Content="{loc:T Common.Done}"
-                        Click="OnCloseClick"
-                        MinWidth="108" />
-            </StackPanel>
         </Border>
 
         <!-- Body: loading, unavailable, or the notes -->
