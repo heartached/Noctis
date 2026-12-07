@@ -28,22 +28,47 @@ public class WishlistService
         _items = Load(filePath);
     }
 
+    /// <summary>Reads the list: entries without a title and repeats dropped, missing text read as
+    /// empty. A file that does not parse is renamed aside (wishlist.json.corrupt-…, as the library
+    /// does), so the next add can't overwrite the user's list with an empty one.</summary>
     private static List<WishlistItem> Load(string path)
     {
         try
         {
-            if (File.Exists(path))
+            if (!File.Exists(path)) return new List<WishlistItem>();
+            List<WishlistItem?>? items;
+            try { items = JsonSerializer.Deserialize<List<WishlistItem?>>(File.ReadAllText(path)); }
+            catch (JsonException ex)
             {
-                var items = JsonSerializer.Deserialize<List<WishlistItem>>(File.ReadAllText(path));
-                if (items != null)
-                    return items.Where(i => i != null && !string.IsNullOrWhiteSpace(i.Title)).ToList();
+                System.Diagnostics.Debug.WriteLine($"[Wishlist] Damaged file kept aside: {ex.Message}");
+                File.Move(path, $"{path}.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}", overwrite: true);
+                return new List<WishlistItem>();
             }
+            var result = new List<WishlistItem>();
+            foreach (var item in items ?? new List<WishlistItem?>())
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.Title)) continue;
+                Normalize(item);
+                if (IndexOf(result, item.Artist, item.Title) < 0) result.Add(item);
+            }
+            return result;
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[Wishlist] Load failed: {ex.Message}");
         }
         return new List<WishlistItem>();
+    }
+
+    /// <summary>Null text (a hand-edited file, a caller that left a field unset) reads as empty,
+    /// so matching and the page never meet a null.</summary>
+    private static void Normalize(WishlistItem item)
+    {
+        item.Kind = string.IsNullOrWhiteSpace(item.Kind) ? "album" : item.Kind;
+        item.Artist ??= "";
+        item.Title ??= "";
+        item.ReleaseDate ??= "";
+        item.CoverUrl ??= "";
     }
 
     /// <summary>A copy of the list, newest first.</summary>
@@ -69,6 +94,7 @@ public class WishlistService
         if (item == null || string.IsNullOrWhiteSpace(item.Title)) return false;
         lock (_gate)
         {
+            Normalize(item);
             if (IndexOf(item.Artist, item.Title) >= 0) return false;
             if (item.AddedAtUtc == default) item.AddedAtUtc = DateTime.UtcNow;
             _items.Insert(0, item);
@@ -105,11 +131,13 @@ public class WishlistService
     }
 
     /// <summary>Called under <see cref="_gate"/>.</summary>
-    private int IndexOf(string? artist, string? title)
+    private int IndexOf(string? artist, string? title) => IndexOf(_items, artist, title);
+
+    private static int IndexOf(List<WishlistItem> items, string? artist, string? title)
     {
         var a = (artist ?? string.Empty).Trim();
         var t = (title ?? string.Empty).Trim();
-        return _items.FindIndex(i =>
+        return items.FindIndex(i =>
             string.Equals(i.Title.Trim(), t, StringComparison.OrdinalIgnoreCase)
             && string.Equals(i.Artist.Trim(), a, StringComparison.OrdinalIgnoreCase));
     }
