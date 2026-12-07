@@ -198,4 +198,27 @@ public class LyricsScrollHandoverTests
         Assert.True(Math.Abs(anchor!.Value - rig.Scroller.Offset.Y) <= 2,
             $"the sung line left its anchor: offset {rig.Scroller.Offset.Y:0.0}, anchor {anchor:0.0}");
     }
+
+    [AvaloniaFact]
+    public async Task A_window_activation_leaves_a_glide_in_flight_alone()
+    {
+        using var rig = await Mount(MakeLines(60));
+        rig.Activate(20);
+        await Pump(1600);
+        rig.Activate(21);
+        await Frames(2);
+        Assert.True(rig.Engine.IsAnimating, "the line change did not start a glide");
+        var target = rig.Engine.LastTarget;
+
+        typeof(LyricsView).GetMethod("OnHostWindowActivated", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(rig.View, new object?[] { rig.Win, EventArgs.Empty });
+        Dispatcher.UIThread.RunJobs();
+
+        _out.WriteLine($"after activation: animating {rig.Engine.IsAnimating}, offset {rig.Scroller.Offset.Y:0.0}, target {target:0.0}");
+        Assert.True(rig.Engine.IsAnimating, "the activation stopped the glide");
+        Assert.True(Math.Abs(rig.Scroller.Offset.Y - target) > 2, "the activation jumped the list to the target");
+
+        await Pump(1600);
+        Assert.Equal(target, rig.Scroller.Offset.Y, 1);
+    }
 }

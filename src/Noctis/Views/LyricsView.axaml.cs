@@ -150,11 +150,13 @@ public partial class LyricsView : UserControl
     // visual-tree geometry and is marked done before it runs), leaving the viewport on
     // a region where every line has opacity 0 until the next line change. Jump directly
     // instead of arming _recenterOnNextLayout: plain activation may not trigger a
-    // layout pass, so LayoutUpdated might never fire.
+    // layout pass, so LayoutUpdated might never fire. A glide or chase in flight is already
+    // heading to the sung line: cutting it short here snapped the list on every click back in.
     private void OnHostWindowActivated(object? sender, EventArgs e)
     {
         if (DataContext is not LyricsViewModel vm) return;
         if (!vm.IsSyncTabSelected || vm.IsAutoFollowPaused || vm.ScrollLineIndex < 0) return;
+        if (_scroll.IsAnimating) return;
 
         JumpToActiveLineWhenReady(vm.ScrollLineIndex);
     }
