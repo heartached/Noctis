@@ -4974,6 +4974,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   </data>
   <data name="MiniPlayer.LyricsBelow" xml:space="preserve"><value>الكلمات في الأسفل</value><comment>Mini player "…" menu item: show the synced lyrics in a tall panel below the controls (GitHub #272)</comment></data>
   <data name="MiniPlayer.LyricsBeside" xml:space="preserve"><value>الكلمات بجانبه</value><comment>Mini player "…" menu item while lyrics are below: back to lyrics beside the controls</comment></data>
+  <data name="MiniPlayer.FullArtwork" xml:space="preserve"><value>الغلاف كاملاً</value><comment>Mini player "…" menu item: switch to the tall full-artwork card (hides lyrics, keeps the big cover)</comment></data>
   <data name="MiniPlayer.PinOnTop" xml:space="preserve">
     <value>تثبيت في الأعلى</value>
     <comment>Mini player pin (tooltip + "…" menu item)</comment>

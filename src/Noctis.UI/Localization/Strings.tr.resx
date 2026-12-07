@@ -1919,6 +1919,7 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   </data>
   <data name="MiniPlayer.LyricsBelow" xml:space="preserve"><value>Şarkı sözleri altta</value><comment>Mini player "…" menu item: show the synced lyrics in a tall panel below the controls (GitHub #272)</comment></data>
   <data name="MiniPlayer.LyricsBeside" xml:space="preserve"><value>Şarkı sözleri yanda</value><comment>Mini player "…" menu item while lyrics are below: back to lyrics beside the controls</comment></data>
+  <data name="MiniPlayer.FullArtwork" xml:space="preserve"><value>Tam Kapak</value><comment>Mini player "…" menu item: switch to the tall full-artwork card (hides lyrics, keeps the big cover)</comment></data>
   <data name="MiniPlayer.PinOnTop" xml:space="preserve">
     <value>Üstte sabitle</value>
     <comment>Mini player pin (tooltip + "…" menu item)</comment>
