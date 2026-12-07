@@ -1475,6 +1475,8 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             // genuine miss, with no hint that the providers are disabled in Settings.
             if (tasks.Count == 0 && extraSources.Count == 0)
             {
+                // The settings read is awaited: another song may have loaded its lyrics since.
+                if (generation != _searchGeneration) return;
                 LyricLines.Clear();
                 UnsyncedLines.Clear();
                 SearchFailedMessage = Localization.Loc.T("Lyrics.ProvidersOff");

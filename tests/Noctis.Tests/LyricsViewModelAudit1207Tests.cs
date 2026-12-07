@@ -327,4 +327,42 @@ public class LyricsViewModelAudit1207Tests
             try { Directory.Delete(storeDir, true); } catch { }
         }
     }
+
+    // ── S-a: the "sources off" message only for the song it searched ──
+
+    [AvaloniaFact]
+    public async Task SourcesOffAnswer_ArrivingAfterTheNextSongLoaded_LeavesItsLyrics()
+    {
+        var persistence = new GatedSettingsPersistence();
+        var (vm, player, _) = Create(persistence);
+        vm.ExtraLyricsSources = Array.Empty<Noctis.Services.Lyrics.OnlineLyricsSource>();
+        var bPath = NoSuchFile();
+        var bLrc = Path.ChangeExtension(bPath, ".lrc");
+        File.WriteAllText(bLrc, "[00:01.00]b line\n[00:04.00]b second line");
+        try
+        {
+            player.Duration = TimeSpan.FromSeconds(200);
+            player.CurrentTrack = new Track { Title = "A", Artist = "Test", FilePath = NoSuchFile() };
+            vm.EnsureLyricsForCurrentTrack();
+            await PumpUntil(() => vm.ShowSearchButton);
+            Assert.True(vm.ShowSearchButton);
+
+            var search = vm.SearchLyricsCommand.ExecuteAsync(null); // waits for the settings
+            player.CurrentTrack = new Track { Title = "B", Artist = "Test", FilePath = bPath };
+            vm.EnsureLyricsForCurrentTrack();
+            await PumpUntil(() => vm.LyricLines.Any(l => l.Text == "b line"));
+            Assert.Contains(vm.LyricLines, l => l.Text == "b line");
+
+            persistence.Settings.SetResult(new AppSettings { LrcLibEnabled = false, NetEaseEnabled = false });
+            await search;
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Contains(vm.LyricLines, l => l.Text == "b line");
+            Assert.False(vm.ShowSearchButton, "B has lyrics but shows Search Lyrics");
+        }
+        finally
+        {
+            try { File.Delete(bLrc); } catch { }
+        }
+    }
 }
