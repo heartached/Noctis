@@ -1017,8 +1017,11 @@ public partial class LyricsView : UserControl
                     ? vm2.ScrollLineIndex
                     : MapSyncedToUnsyncedIndex(vm2);
 
+                // A jump once laid out: ActiveLyricLines was raised just before this, so the
+                // other list's lines are not measured yet and a glide now measured nothing and
+                // went to the top.
                 if (targetIndex >= 0)
-                    ScrollToActiveLine(targetIndex);
+                    JumpToActiveLineWhenReady(targetIndex);
                 else if (LyricsScrollViewer != null)
                     ApplyScrollOffset(LyricsScrollViewer, 0);
             }

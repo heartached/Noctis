@@ -144,4 +144,37 @@ public class LyricsScrollHandoverTests
         Assert.False(rig.Vm.IsAutoFollowPaused);
         Assert.Equal(target, rig.Scroller.Offset.Y, 1);
     }
+
+    [AvaloniaFact]
+    public async Task Switching_Synced_and_Plain_lands_on_the_sung_line()
+    {
+        // The plain lines wrap differently, so the two lists put line 30 at different heights.
+        var plain = Enumerable.Range(0, 60)
+            .Select(i => new LyricLine { Text = $"Plain line {i} that is long enough to wrap onto a second row of the page column here", IsActive = true })
+            .ToList();
+        using var rig = await Mount(MakeLines(60), plain);
+        rig.Activate(30);
+        await Pump(1600);
+        var syncedOffset = rig.Scroller.Offset.Y;
+
+        rig.Vm.IsSyncTabSelected = false;
+        rig.Vm.IsUnsyncTabSelected = true;
+        await Pump(1600);
+        var plainIndex = LyricsView.MapSyncedToUnsyncedIndex(rig.Vm);
+        var plainAnchor = rig.Engine.TryComputeAnchorOffset(plainIndex);
+        _out.WriteLine($"synced {syncedOffset:0.0}; plain line {plainIndex}: offset {rig.Scroller.Offset.Y:0.0}, anchor {plainAnchor:0.0}");
+        Assert.NotNull(plainAnchor);
+        Assert.True(plainAnchor > 0);
+        Assert.True(Math.Abs(plainAnchor!.Value - rig.Scroller.Offset.Y) <= 2,
+            $"Plain did not open on the sung line: offset {rig.Scroller.Offset.Y:0.0}, anchor {plainAnchor:0.0}");
+
+        rig.Vm.IsUnsyncTabSelected = false;
+        rig.Vm.IsSyncTabSelected = true;
+        await Pump(1600);
+        var syncedAnchor = rig.Engine.TryComputeAnchorOffset(rig.Vm.ScrollLineIndex);
+        _out.WriteLine($"back to synced line {rig.Vm.ScrollLineIndex}: offset {rig.Scroller.Offset.Y:0.0}, anchor {syncedAnchor:0.0}");
+        Assert.NotNull(syncedAnchor);
+        Assert.True(Math.Abs(syncedAnchor!.Value - rig.Scroller.Offset.Y) <= 2,
+            $"Synced did not open on the sung line: offset {rig.Scroller.Offset.Y:0.0}, anchor {syncedAnchor:0.0}");
+    }
 }
