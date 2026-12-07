@@ -3703,7 +3703,7 @@ public partial class SettingsViewModel : ViewModelBase
                 {
                     Volatile.Write(ref _devLogRefreshQueued, 0);
                     if (DeveloperMode)
-                        DevLogText = ComposeDevLogText();
+                        DevLogText = ComposeDevLogPaneText();
                 }, DispatcherPriority.Background);
             }
             catch
@@ -10509,16 +10509,33 @@ public partial class SettingsViewModel : ViewModelBase
     /// log was preserved; null hides it. Only the Clear button removes it.</summary>
     [ObservableProperty] private string? _preservedCrashBanner;
 
-    /// <summary>The log pane / Copy Logs content: any preserved crash log from a
-    /// previous session first, then the live session log.</summary>
     // 1 while a Developer Mode log refresh is queued on the UI thread (DebugLog.Changed
     // fires on any thread; one pending refresh absorbs a whole burst of writes).
     private int _devLogRefreshQueued;
 
+    /// <summary>The Copy Logs content: any preserved crash log from a previous
+    /// session first, then the whole live session log.</summary>
     private static string ComposeDevLogText()
         => CrashJournal.PreservedBlock is { } preserved
             ? preserved + Environment.NewLine + DebugLog.Snapshot()
             : DebugLog.Snapshot();
+
+    /// <summary>How many of the newest session-log lines the Settings pane shows.</summary>
+    internal const int DevLogPaneLines = 100;
+
+    /// <summary>How many of a preserved crash log's last lines the pane shows (under its two-line banner).</summary>
+    internal const int DevLogPanePreservedLines = 60;
+
+    /// <summary>
+    /// The log pane's text: the newest part of what Copy Logs copies. The pane lays its whole
+    /// text out again on every log line, and that was up to 500 session lines plus 400 of a
+    /// preserved crash log, wrapped, each time (owner 12-07: Settings lagged with the pane open).
+    /// </summary>
+    private static string ComposeDevLogPaneText()
+        => CrashJournal.PreservedBlock is { } preserved
+            ? DebugLog.Tail(preserved, 2, DevLogPanePreservedLines) + Environment.NewLine + DebugLog.Snapshot(DevLogPaneLines)
+            : DebugLog.Snapshot(DevLogPaneLines);
+
     [ObservableProperty] private bool _devLogsCopied;
 
     private CancellationTokenSource? _devCts;
@@ -10546,7 +10563,7 @@ public partial class SettingsViewModel : ViewModelBase
             DebugLogger.MirrorPlaybackToSessionLog = true;
 
             PreservedCrashBanner = CrashJournal.PreservedBanner;
-            DevLogText = ComposeDevLogText();
+            DevLogText = ComposeDevLogPaneText();
             _ = RefreshReleasesAsync();
         }
     }
@@ -10797,7 +10814,7 @@ public partial class SettingsViewModel : ViewModelBase
         CrashJournal.ClearPreserved();
         PreservedCrashBanner = null;
         DebugLog.Clear();
-        DevLogText = ComposeDevLogText();
+        DevLogText = ComposeDevLogPaneText();
     }
 
     /// <summary>Opens the app data folder, which also holds crash.log.</summary>
