@@ -287,8 +287,21 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     public IEnumerable<LyricLine> ActiveLyricLines =>
         IsSyncTabSelected ? (IEnumerable<LyricLine>)LyricLines : UnsyncedLines;
 
-    partial void OnIsSyncTabSelectedChanged(bool value) =>
+    partial void OnIsSyncTabSelectedChanged(bool value)
+    {
         OnPropertyChanged(nameof(ActiveLyricLines));
+        // Only the Synced tab moves lines, so the switch itself starts and stops the sync timer
+        // (and with it the per-frame word clock). The island menu's Synced / Plain only flipped
+        // the tab: back on Synced after a pause on Plain, the timer stayed off and the sweep
+        // stepped with the 10 Hz position updates; on Plain it kept running for lines nobody sees.
+        if (!value)
+            _lyricsSyncTimer.Stop();
+        else if (_hasSyncedLyrics && IsAnyLyricsSurfaceVisible && _player.State == Models.PlaybackState.Playing)
+        {
+            _lyricsSyncTimer.Start();
+            UpdateWordClockSubscription();
+        }
+    }
 
     [RelayCommand]
     private void ToggleLyricsMode()
@@ -4614,7 +4627,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         _visibleLyricsSurfaces = Math.Max(0, _visibleLyricsSurfaces + (visible ? 1 : -1));
         if (_visibleLyricsSurfaces == 0)
             _lyricsSyncTimer.Stop();
-        else if (_hasSyncedLyrics && _player.State == Models.PlaybackState.Playing)
+        else if (_hasSyncedLyrics && IsSyncTabSelected && _player.State == Models.PlaybackState.Playing)
             _lyricsSyncTimer.Start();
         // A lyrics view opening on a song already found to have none (or plain ones only).
         if (visible)

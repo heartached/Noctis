@@ -1,0 +1,173 @@
+using System.Reflection;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Noctis.Models;
+using Noctis.Services;
+using Noctis.ViewModels;
+using Xunit;
+
+namespace Noctis.Tests;
+
+/// <summary>
+/// 12-07 audit of the lyrics view model: the Synced/Plain switch and the sync timer, Remove
+/// Lyrics finishing after the next song loaded, a clicked line lighting the line above it
+/// (the output latency taken off right after a seek), the change-detection baselines written
+/// by a superseded load, and the "sources off" search message clearing a newer song.
+/// </summary>
+public class LyricsViewModelAudit1207Tests
+{
+    private sealed class StubLrcLib : ILrcLibService
+    {
+        public Task<LrcLibResult?> GetLyricsAsync(string artist, string trackName, double durationSeconds, CancellationToken ct = default)
+            => Task.FromResult<LrcLibResult?>(null);
+        public Task<List<LrcLibResult>> SearchLyricsAsync(string artist, string trackName, CancellationToken ct = default)
+            => Task.FromResult(new List<LrcLibResult>());
+    }
+
+    private sealed class StubNetEase : INetEaseService
+    {
+        public Task<LrcLibResult?> SearchLyricsAsync(string artist, string trackName, double durationSeconds, CancellationToken ct = default)
+            => Task.FromResult<LrcLibResult?>(null);
+    }
+
+    private sealed class StubMetadata : IMetadataService
+    {
+        public Track? ReadTrackMetadata(string filePath) => null;
+        public Track? ReadTrackMetadata(string filePath, out byte[]? embeddedArt) { embeddedArt = null; return null; }
+        public byte[]? ExtractAlbumArt(string filePath) => null;
+        public bool WriteTrackMetadata(Track track) => false;
+        public bool WriteTrackMetadata(Track track, string targetFilePath, string? titleOverride = null) => false;
+        public bool WriteAlbumArt(string filePath, byte[]? imageData) => false;
+        public bool WriteRating(string filePath, int rating, bool isDisliked) => false;
+        bool IMetadataService.WriteAdvancedFields(string filePath, AdvancedTagIO.AdvancedFields fields,
+            AdvancedTagIO.AdvancedFields original) => false;
+        public AudioFileInfo? ReadFileInfo(string filePath) => null;
+    }
+
+    /// <summary>Settings answer only when the test says so.</summary>
+    private sealed class GatedSettingsPersistence : TestPersistenceService
+    {
+        public readonly TaskCompletionSource<AppSettings> Settings = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override Task<AppSettings> LoadSettingsAsync() => Settings.Task;
+    }
+
+    /// <summary>Parks the lyrics writer lane; disposing releases it (as in LyricsSearchEndToEndTests).</summary>
+    private sealed class ParkedWriterLane : IDisposable
+    {
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly Task _blocker;
+
+        public ParkedWriterLane() =>
+            _blocker = LyricsViewModel.EnqueueLyricsFileWork(() => _release.Task.Wait());
+
+        public void Dispose()
+        {
+            _release.TrySetResult();
+            try { _blocker.Wait(1000); } catch { }
+        }
+    }
+
+    /// <summary>Word-timed lyrics: <paramref name="lines"/> lines of five words, one every 3 s from 1 s.</summary>
+    private static string WordTimed(int lines)
+    {
+        string Stamp(TimeSpan s) => $"{(int)s.TotalMinutes:00}:{s.Seconds:00}.{s.Milliseconds / 10:00}";
+        var sb = new System.Text.StringBuilder();
+        for (var i = 0; i < lines; i++)
+        {
+            var t = TimeSpan.FromSeconds(1 + i * 3);
+            sb.Append($"[{Stamp(t)}]");
+            for (var w = 0; w < 5; w++)
+                sb.Append($"<{Stamp(t + TimeSpan.FromMilliseconds(w * 500))}>w{i}_{w} ");
+            sb.Append($"<{Stamp(t + TimeSpan.FromMilliseconds(2700))}>").AppendLine();
+        }
+        return sb.ToString();
+    }
+
+    private static string NoSuchFile() =>
+        Path.Combine(Path.GetTempPath(), $"noctis-audit1207-{Guid.NewGuid():N}.mp3");
+
+    private static (LyricsViewModel Vm, PlayerViewModel Player, FakeAudioPlayer Engine) Create(
+        TestPersistenceService? persistence = null, FakeLibraryService? library = null)
+    {
+        var engine = new FakeAudioPlayer();
+        var player = new PlayerViewModel(
+            engine, new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
+        var vm = new LyricsViewModel(
+            player, new StubLrcLib(), new StubNetEase(), new StubMetadata(),
+            persistence ?? new TestPersistenceService(), library ?? new FakeLibraryService());
+        return (vm, player, engine);
+    }
+
+    private static async Task PumpUntil(Func<bool> done, int budgetMs = 5000)
+    {
+        var deadline = Environment.TickCount64 + budgetMs;
+        while (Environment.TickCount64 < deadline && !done())
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(5);
+        }
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static async Task Pump(int ms)
+    {
+        var deadline = Environment.TickCount64 + ms;
+        while (Environment.TickCount64 < deadline)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(5);
+        }
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>A word-timed song loaded, its lyrics page open.</summary>
+    private static async Task<(LyricsViewModel Vm, PlayerViewModel Player, FakeAudioPlayer Engine)> MountWordTimed()
+    {
+        var (vm, player, engine) = Create();
+        player.Duration = TimeSpan.FromSeconds(40);
+        player.CurrentTrack = new Track
+        {
+            Title = "Audit", Artist = "Test", FilePath = NoSuchFile(), SyncedLyrics = WordTimed(12),
+        };
+        vm.EnsureLyricsForCurrentTrack();
+        await PumpUntil(() => vm.IsSynced);
+        Assert.True(vm.IsSynced, "harness failed to load synced lyrics");
+        vm.SetLyricsSurfaceVisible(true);
+        return (vm, player, engine);
+    }
+
+    // ── T1: the Synced/Plain switch starts and stops the sync timer ──
+
+    [AvaloniaFact]
+    public async Task Synced_PickedAfterPlainAndAPauseResume_StartsTheTimerAndTheWordClock()
+    {
+        var (vm, player, _) = await MountWordTimed();
+        player.State = PlaybackState.Playing;
+        vm.SyncTickForTests(TimeSpan.FromSeconds(1.2));
+        Assert.True(vm.WantsWordClockForTests);
+
+        vm.SelectPlainLyricsCommand.Execute(null);
+        player.State = PlaybackState.Paused;
+        player.State = PlaybackState.Playing; // Plain shows: the State handler leaves the timer off
+        vm.SelectSyncedLyricsCommand.Execute(null);
+
+        Assert.True(vm.WantsWordClockForTests, "Synced is back but the sync timer stayed off");
+    }
+
+    [AvaloniaFact]
+    public async Task Plain_PickedWhilePlaying_StopsTheTimerAndTheWordClock()
+    {
+        var (vm, player, _) = await MountWordTimed();
+        player.State = PlaybackState.Playing;
+        vm.SyncTickForTests(TimeSpan.FromSeconds(1.2));
+        Assert.True(vm.WantsWordClockForTests);
+
+        vm.SelectPlainLyricsCommand.Execute(null);
+        Assert.False(vm.WantsWordClockForTests, "Plain shows but the per-frame word clock still runs");
+
+        // A lyrics surface opening while Plain shows does not start it either.
+        vm.SetLyricsSurfaceVisible(false);
+        vm.SetLyricsSurfaceVisible(true);
+        Assert.False(vm.WantsWordClockForTests, "a surface opening on Plain started the sync timer");
+    }
+}
