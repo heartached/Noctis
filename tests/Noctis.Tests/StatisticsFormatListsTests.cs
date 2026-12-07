@@ -228,7 +228,7 @@ public class StatisticsFormatListsTests
         }
     }
 
-    private static void EnsureAppStyles()
+    internal static void EnsureAppStyles()
     {
         var app = Application.Current!;
         if (app.Resources.TryGetResource("HeartFillIcon", null, out _)) return;
