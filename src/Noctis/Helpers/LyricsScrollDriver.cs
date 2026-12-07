@@ -188,19 +188,41 @@ internal sealed class LyricsScrollDriver
         return true;
     }
 
-    /// <summary>A wheel turn over the lyrics (not consumed as Ctrl+wheel offset).</summary>
-    public void OnWheel()
+    /// <summary>A wheel turn over the lyrics (not consumed as Ctrl+wheel offset), seen on its
+    /// way down (Tunnel), before the scroller's smooth wheel claims it. When it will scroll, the
+    /// reader takes the list: the glide or chase in flight stops where it is (left running it
+    /// kept writing the offset and pulled the list back from under the wheel) and following
+    /// pauses. A turn that cannot scroll (past an end, or a list that fits) changes nothing.</summary>
+    public void OnWheel(ScrollViewer? scroller, PointerWheelEventArgs e)
     {
-        if (!IsProgrammaticScroll)
-            PauseAutoFollow();
+        if (scroller == null || !IsOver(scroller, e) || !WheelCanScroll(scroller, e.Delta.Y)) return;
+        if (IsAnimating)
+        {
+            _trace("wheel turn: the reader takes the list");
+            Cancel();
+        }
+        PauseAutoFollow();
     }
+
+    /// <summary>SmoothScrollBehavior's own test: something to scroll, and not already at the
+    /// end the turn points to.</summary>
+    private static bool WheelCanScroll(ScrollViewer scroller, double deltaY)
+    {
+        var maxY = Math.Max(0, scroller.Extent.Height - scroller.Viewport.Height);
+        if (Math.Abs(deltaY) < 0.01 || maxY <= 0) return false;
+        var y = scroller.Offset.Y;
+        return !(y <= 0 && deltaY > 0) && !(y >= maxY && deltaY < 0);
+    }
+
+    private static bool IsOver(ScrollViewer scroller, PointerWheelEventArgs e) =>
+        e.Source is Visual source && (source == scroller || scroller.IsVisualAncestorOf(source));
 
     /// <summary>Ctrl/⌘+wheel over the lyrics nudges the lyrics timing offset (the view
     /// model's step and persistence). Returns true when it was consumed.</summary>
     public static bool TryNudgeOffset(LyricsViewModel? vm, ScrollViewer? scroller, PointerWheelEventArgs e)
     {
         if (vm == null || scroller == null || !SmoothScrollBehavior.HasCommandModifier(e)) return false;
-        if (e.Source is not Visual source || !(source == scroller || scroller.IsVisualAncestorOf(source))) return false;
+        if (!IsOver(scroller, e)) return false;
         return vm.NudgeLyricsOffset(e.Delta.Y);
     }
 
@@ -304,6 +326,10 @@ internal sealed class LyricsScrollDriver
         // starts from exactly what is on screen — offset, cascade translates and their
         // velocities (LineGlide). Every early return below cancels properly instead.
         // Started NOW, on the same frame the line's scale/opacity transitions start.
+        // A seek's chase still on its way ends here and the glide starts from where it got:
+        // left running it kept writing toward the old line and, landing, dropped
+        // IsProgrammaticScroll in the middle of the glide.
+        _chaseRunning = false;
         _generation++;
         var started = false;
         try

@@ -269,6 +269,50 @@ public class MiniPlayerLyricsFlowTests
         }
     }
 
+    /// <summary>The app's ScrollViewer style (SmoothScrollBehavior on every scroller), so the wheel
+    /// reaches the lyrics the way it does in the app.</summary>
+    private static void EnsureSmoothWheel()
+    {
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        var app = Application.Current!;
+        if (app.Styles.OfType<StyleInclude>().Any(s => s.Source?.AbsolutePath.EndsWith("/Assets/Styles.axaml") == true)) return;
+        if (!app.Resources.ContainsKey("InterSemiBold")) app.Resources["InterSemiBold"] = Avalonia.Media.FontFamily.Default;
+        app.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Styles.axaml") });
+    }
+
+    [AvaloniaFact]
+    public async Task A_wheel_turn_during_a_glide_takes_the_list_and_pauses_following()
+    {
+        EnsureSmoothWheel();
+        var (lyrics, player, mini) = await LoadSong();
+        var win = ShowMiniLyrics(mini);
+        try
+        {
+            GoTo(player, lyrics, 20, 1500);
+            var scroller = win.FindControl<ScrollViewer>("LyricsScroll")!;
+            Assert.True(SmoothScrollBehavior.GetIsEnabled(scroller));
+            GoTo(player, lyrics, 21, 30);
+            Assert.True(win.LyricsScrollEngine.IsAnimating, "the line change did not start a glide");
+            Assert.Equal(LyricsScrollDriver.Route.Glide, win.LyricsScrollEngine.LastRoute);
+            var target = win.LyricsScrollEngine.LastTarget;
+
+            // The glide runs down; the reader turns the wheel up over the lines (raised on them, as
+            // the Ctrl+wheel test does: the headless pointer does not hit this window's lines).
+            var items = win.FindControl<ItemsControl>("LyricsItems")!;
+            items.RaiseEvent(Wheel(items, win, +3, KeyModifiers.None));
+            Tick(1500);
+            _out.WriteLine($"offset {scroller.Offset.Y:0.0}, glide target {target:0.0}, paused {lyrics.IsAutoFollowPaused}");
+            Assert.True(lyrics.IsAutoFollowPaused, "the wheel turn did not pause following");
+            Assert.True(Math.Abs(scroller.Offset.Y - target) > 50,
+                $"the glide took the list back to its target ({scroller.Offset.Y:0.0} vs {target:0.0})");
+        }
+        finally
+        {
+            win.Close();
+            lyrics.Dispose();
+        }
+    }
+
     private static PointerWheelEventArgs Wheel(Visual source, Visual root, double deltaY, KeyModifiers modifiers) =>
         new(source,
             new Avalonia.Input.Pointer(0, PointerType.Mouse, true),

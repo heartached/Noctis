@@ -85,17 +85,18 @@ public partial class LyricsView : UserControl
         RightPanel.SizeChanged += (_, _) => UpdateFollowPillMargin();
         LyricsContentHost.SizeChanged += (_, _) => UpdateLyricsEdgeMask();
 
-        // Detect manual scroll via mouse wheel to pause auto-follow
+        // Detect manual scroll (scrollbar, keys, touch) to pause auto-follow; the wheel is
+        // seen earlier, in OnLyricsOffsetWheel.
         if (LyricsScrollViewer != null)
         {
-            LyricsScrollViewer.PointerWheelChanged += OnLyricsPointerWheelChanged;
             LyricsScrollViewer.PropertyChanged += OnLyricsScrollViewerPropertyChanged;
             LyricsScrollViewer.PropertyChanged += OnScrollViewerPropertyChanged;
         }
 
-        // Ctrl/⌘+wheel over the lyrics shifts them instead of scrolling (GitHub #102).
-        // Tunnel on the view, an ancestor of the ScrollViewer, so the notch is claimed
-        // before SmoothScrollBehavior's handler there sees it.
+        // Ctrl/⌘+wheel over the lyrics shifts them instead of scrolling (GitHub #102); any
+        // other turn there hands the list to the reader. Tunnel on the view, an ancestor of
+        // the ScrollViewer, so the notch is seen before SmoothScrollBehavior's handler there
+        // claims it (a normal handler on the ScrollViewer never runs for a turn that scrolls).
         AddHandler(PointerWheelChangedEvent, OnLyricsOffsetWheel, RoutingStrategies.Tunnel);
 
         LyricsTimelineThumb.RenderTransform = _lyricsTimelineThumbTransform;
@@ -149,11 +150,13 @@ public partial class LyricsView : UserControl
     // visual-tree geometry and is marked done before it runs), leaving the viewport on
     // a region where every line has opacity 0 until the next line change. Jump directly
     // instead of arming _recenterOnNextLayout: plain activation may not trigger a
-    // layout pass, so LayoutUpdated might never fire.
+    // layout pass, so LayoutUpdated might never fire. A glide or chase in flight is already
+    // heading to the sung line: cutting it short here snapped the list on every click back in.
     private void OnHostWindowActivated(object? sender, EventArgs e)
     {
         if (DataContext is not LyricsViewModel vm) return;
         if (!vm.IsSyncTabSelected || vm.IsAutoFollowPaused || vm.ScrollLineIndex < 0) return;
+        if (_scroll.IsAnimating) return;
 
         JumpToActiveLineWhenReady(vm.ScrollLineIndex);
     }
@@ -1016,8 +1019,11 @@ public partial class LyricsView : UserControl
                     ? vm2.ScrollLineIndex
                     : MapSyncedToUnsyncedIndex(vm2);
 
+                // A jump once laid out: ActiveLyricLines was raised just before this, so the
+                // other list's lines are not measured yet and a glide now measured nothing and
+                // went to the top.
                 if (targetIndex >= 0)
-                    ScrollToActiveLine(targetIndex);
+                    JumpToActiveLineWhenReady(targetIndex);
                 else if (LyricsScrollViewer != null)
                     ApplyScrollOffset(LyricsScrollViewer, 0);
             }
@@ -1028,6 +1034,15 @@ public partial class LyricsView : UserControl
             // the layout pass the margin change triggers — same guarded path as a
             // min/maximize/restore. If auto-follow is paused, only the padding moves.
             UpdateLyricsCenterPadding();
+            if (DataContext is LyricsViewModel { IsSyncTabSelected: true, IsAutoFollowPaused: false, ScrollLineIndex: >= 0 })
+                _recenterOnNextLayout = true;
+        }
+        else if (e.PropertyName is nameof(LyricsViewModel.ShowTranslations)
+                 or nameof(LyricsViewModel.ShowRomanization) or nameof(LyricsViewModel.ShowBackgroundVocals))
+        {
+            // These rows come and go on every line, so every line above the sung one changes
+            // height and the sung line leaves its anchor: re-anchor on the layout pass that
+            // follows, the same guarded path as focus mode.
             if (DataContext is LyricsViewModel { IsSyncTabSelected: true, IsAutoFollowPaused: false, ScrollLineIndex: >= 0 })
                 _recenterOnNextLayout = true;
         }
@@ -1344,14 +1359,17 @@ public partial class LyricsView : UserControl
         _scroll.OnOffsetChanged(v);
     }
 
-    private void OnLyricsPointerWheelChanged(object? sender, PointerWheelEventArgs e) => _scroll.OnWheel();
-
     private void OnLyricsOffsetWheel(object? sender, PointerWheelEventArgs e)
     {
         // Over the lyrics only — not the artwork and controls column. Handled: no scroll,
-        // and the bubble handler above never pauses auto-follow.
+        // and following goes on.
         if (LyricsScrollDriver.TryNudgeOffset(DataContext as LyricsViewModel, LyricsScrollViewer, e))
+        {
             e.Handled = true;
+            return;
+        }
+        // A plain turn: stop the glide in flight (it would pull the list back) and pause following.
+        _scroll.OnWheel(LyricsScrollViewer, e);
     }
 
     private void PauseAutoFollow() => _scroll.PauseAutoFollow();
