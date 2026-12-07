@@ -901,6 +901,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// <summary>Fires when a new track starts playing.</summary>
     public event EventHandler<Track>? TrackStarted;
 
+    /// <summary>Fires when Previous restarted the playing (or paused) song from its start: a new
+    /// listen of the same song, as a Repeat One restart is (that one raises <see cref="TrackStarted"/>).
+    /// <see cref="Seeked"/> fires too.</summary>
+    public event EventHandler<Track>? TrackRestarted;
+
     /// <summary>Fires when a play is counted (play count, Last Played, play log): at the
     /// start, or once enough of the song was heard (GitHub #101).</summary>
     public event EventHandler<Track>? PlayCounted;
@@ -1140,6 +1145,20 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             PositionText = "0:00";
             RemainingTimeText = FormatTime(Duration);
             Seeked?.Invoke(this, TimeSpan.Zero);
+            // A new listen of the same song, as a Repeat One restart is: the one that ended here
+            // was counted or not by now, this one counts on its own (two full listens were one
+            // play and one scrobble). Not while stopped: nothing is playing to listen to.
+            if (CurrentTrack is { } restarted && State != PlaybackState.Stopped)
+            {
+                _listenedTime = TimeSpan.Zero;
+                _playCountPending = (_settings?.PlayCountThresholdPercent ?? 0) > 0 && restarted.Duration > TimeSpan.Zero;
+                if (!_playCountPending)
+                {
+                    CountPlay(restarted);
+                    ScheduleLibrarySave();
+                }
+                TrackRestarted?.Invoke(this, restarted);
+            }
         }
         else if (PlayedInThisQueue > 0)
         {

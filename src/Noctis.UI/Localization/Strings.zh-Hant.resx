@@ -1673,6 +1673,78 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>啟用播放記錄</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.ScrobbleAfter" xml:space="preserve">
+    <value>記錄時機</value>
+    <comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment>
+  </data>
+  <data name="Settings.ScrobbleAfterHint" xml:space="preserve">
+    <value>歌曲播放到這個程度後才會傳送到 Last.fm 和 ListenBrainz。</value>
+    <comment>Caption under Scrobble after</comment>
+  </data>
+  <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve">
+    <value>歌曲的一半或 4 分鐘</value>
+    <comment>Scrobble after choice: Last.fm's own rule (half the song, or 4 minutes for a long one)</comment>
+  </data>
+  <data name="Settings.ScrobbleAfterPercent" xml:space="preserve">
+    <value>歌曲的 {0}%</value>
+    <comment>Scrobble after choice; {0} = percent of the song</comment>
+  </data>
+  <data name="Settings.ScrobbleNowPlaying" xml:space="preserve">
+    <value>顯示正在播放</value>
+    <comment>Scrobbling card: switch title (tell Last.fm and ListenBrainz the song playing now)</comment>
+  </data>
+  <data name="Settings.ScrobbleNowPlayingHint" xml:space="preserve">
+    <value>在 Last.fm 和 ListenBrainz 上顯示正在播放的歌曲。無論開關與否，播放完成的記錄都會傳送。</value>
+    <comment>Caption under Show Now Playing</comment>
+  </data>
+  <data name="Settings.NotScrobbled" xml:space="preserve">
+    <value>不記錄的項目</value>
+    <comment>Scrobbling card: row title, the songs, albums and artists set to Don't Scrobble</comment>
+  </data>
+  <data name="Settings.NotScrobbledNone" xml:space="preserve">
+    <value>暫無。在歌曲、專輯或藝人選單中選擇「不記錄」即可新增到這裡。</value>
+    <comment>Caption under Not scrobbled when nothing is set</comment>
+  </data>
+  <data name="Settings.NotScrobbledArtists" xml:space="preserve">
+    <value>{0:N0} 位藝人</value>
+    <comment>Caption under Not scrobbled, joined with Count.Songs / Count.Albums. Plural forms, see Mobile.Count.Songs.</comment>
+  </data>
+  <data name="Settings.NotScrobbledJoin" xml:space="preserve">
+    <value>、</value>
+    <comment>Joins the counts under Not scrobbled (keep the spaces)</comment>
+  </data>
+  <data name="Settings.NotScrobbledShow" xml:space="preserve">
+    <value>顯示</value>
+    <comment>Button: open the Not scrobbled list</comment>
+  </data>
+  <data name="Settings.NotScrobbledHide" xml:space="preserve">
+    <value>隱藏</value>
+    <comment>Button: close the Not scrobbled list</comment>
+  </data>
+  <data name="Settings.NotScrobbledResume" xml:space="preserve">
+    <value>重新記錄</value>
+    <comment>Button on a Not scrobbled row: scrobble this song, album or artist again</comment>
+  </data>
+  <data name="Settings.NotScrobbledKindSong" xml:space="preserve">
+    <value>歌曲</value>
+    <comment>Not scrobbled row: the entry is a song</comment>
+  </data>
+  <data name="Settings.NotScrobbledKindAlbum" xml:space="preserve">
+    <value>專輯</value>
+    <comment>Not scrobbled row: the entry is an album</comment>
+  </data>
+  <data name="Settings.NotScrobbledKindArtist" xml:space="preserve">
+    <value>藝人</value>
+    <comment>Not scrobbled row: the entry is an artist</comment>
+  </data>
+  <data name="Settings.NotScrobbledSongGone" xml:space="preserve">
+    <value>歌曲已不在資料庫中</value>
+    <comment>Not scrobbled row: a song that is no longer in the library</comment>
+  </data>
+  <data name="Settings.NotScrobbledAlbumGone" xml:space="preserve">
+    <value>專輯已不在資料庫中</value>
+    <comment>Not scrobbled row: an album that is no longer in the library</comment>
+  </data>
   <data name="Settings.ListenBrainzScrobbling" xml:space="preserve">
     <value>ListenBrainz 播放記錄</value>
     <comment>Text in SettingsView.axaml</comment>

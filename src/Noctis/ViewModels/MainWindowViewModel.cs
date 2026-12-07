@@ -1132,6 +1132,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
         // Wire up Discord RPC and Last.fm integrations
         Player.TrackStarted += OnTrackStartedForIntegrations;
+        Player.TrackRestarted += OnTrackRestartedForIntegrations;
         Player.PropertyChanged += OnPlayerPropertyChangedForIntegrations;
         Player.Seeked += OnPlayerSeekedForIntegrations;
 
@@ -1529,6 +1530,14 @@ public partial class MainWindowViewModel : ViewModelBase
         // exit — so the track audibly kept playing after the app "closed".
         SilencePlaybackForExit();
 
+        // The playing song's scrobble before anything else: TryScrobblePreviousTrack writes the
+        // play to pending_scrobbles.json at once (ScrobbleQueue.Add), before its send starts, so
+        // a send or a step below cut off by App's 4 s exit deadline still leaves it for the next
+        // start. It used to wait behind the server stop and the scan checkpoint (2 + 5 s), and
+        // behind Plugins.UnloadAll, so plugins' OnTrackScrobbled never heard the last song.
+        // FlushPendingScrobblesAsync below still waits for the send.
+        TryScrobblePreviousTrack();
+
         // The small user-state saves go first. App abandons this method after
         // ShutdownSaveDeadline (4 s), and the server stop, scan checkpoint and scrobble
         // flush below can take 2 + 5 + 3 s — saved after them, a quit mid-scan or with a
@@ -1563,10 +1572,9 @@ public partial class MainWindowViewModel : ViewModelBase
         try { await _library.PauseActiveScanForShutdownAsync(TimeSpan.FromSeconds(5)); }
         catch (Exception ex) { Debug.WriteLine($"[MainWindowVM] Scan checkpoint failed: {ex.Message}"); }
 
-        // Scrobble the currently playing track before shutdown, and actually wait for it
-        // to leave the machine — the posts are started fire-and-forget, so without the
-        // flush below they were killed with the process every single time.
-        TryScrobblePreviousTrack();
+        // Wait for the last song's scrobble (queued at the top) to leave the machine: the
+        // posts are started fire-and-forget, so without this they were killed with the
+        // process every single time.
         await FlushPendingScrobblesAsync();
 
         // Edit Info saves still writing behind their closed windows finish first (the
@@ -3969,29 +3977,48 @@ public partial class MainWindowViewModel : ViewModelBase
         // Scrobble the *previous* track if it was played long enough
         TryScrobblePreviousTrack();
 
-        // Record new track start for scrobble tracking
-        _scrobbleTrack = track;
-        _scrobbleClock.Start(DateTime.UtcNow);
-
         // Update Discord presence
         if (_discord.IsConnected)
         {
             _ = UpdateDiscordPresenceAsync(track, TimeSpan.Zero, true);
         }
 
-        // A song, album or artist set to not scrobble doesn't show as Now Playing either.
-        var excluded = Settings.IsScrobbleExcluded(track);
-
-        // Update Last.fm Now Playing
-        if (!excluded && _lastFm.IsAuthenticated && Settings.LastFmScrobblingEnabled)
-            _ = _lastFm.UpdateNowPlayingAsync(track);
-
-        // Update ListenBrainz Now Playing (independent of Last.fm)
-        if (!excluded && _listenBrainz.IsAuthenticated && Settings.ListenBrainzScrobblingEnabled)
-            _ = _listenBrainz.UpdateNowPlayingAsync(track);
+        StartScrobbleListen(track);
 
         // Queue play-state sync for enabled server-backed connections.
         _ = _syncService.PushPlayStateAsync(track);
+    }
+
+    /// <summary>Previous restarted the song: the listen that ended there is judged like a song
+    /// that was left, and a new one starts (new start time, the clock at zero, Now Playing again),
+    /// as a Repeat One restart does through <see cref="OnTrackStartedForIntegrations"/>. Discord
+    /// follows the seek (<see cref="OnPlayerSeekedForIntegrations"/>).</summary>
+    private void OnTrackRestartedForIntegrations(object? sender, Track track)
+    {
+        TryScrobblePreviousTrack();
+        StartScrobbleListen(track);
+    }
+
+    /// <summary>A new listen of <paramref name="track"/> for the scrobble rule, and its Now Playing.</summary>
+    private void StartScrobbleListen(Track track)
+    {
+        var now = DateTime.UtcNow;
+        _scrobbleTrack = track;
+        _scrobbleClock.Start(now);
+        // Restarted while paused: the listen begins when playback does.
+        if (Player.State == PlaybackState.Paused) _scrobbleClock.Pause(now);
+
+        // A song, album or artist set to not scrobble doesn't show as Now Playing either, and
+        // nothing does with Settings' "Show Now Playing" off (GitHub #291; finished plays still go).
+        var nowPlaying = Settings.ScrobbleNowPlaying && !Settings.IsScrobbleExcluded(track);
+
+        // Update Last.fm Now Playing
+        if (nowPlaying && _lastFm.IsAuthenticated && Settings.LastFmScrobblingEnabled)
+            _ = _lastFm.UpdateNowPlayingAsync(track);
+
+        // Update ListenBrainz Now Playing (independent of Last.fm)
+        if (nowPlaying && _listenBrainz.IsAuthenticated && Settings.ListenBrainzScrobblingEnabled)
+            _ = _listenBrainz.UpdateNowPlayingAsync(track);
     }
 
     private void OnPlayerPropertyChangedForIntegrations(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -4121,9 +4148,10 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
-        // Last.fm scrobble rules (ListenBrainz mirrors them), on time actually played.
+        // Last.fm scrobble rules (ListenBrainz mirrors them), on time actually played, and
+        // Settings' "Scrobble after" share when it asks for more (GitHub #291).
         bool shouldScrobble = ScrobblePlayClock.ShouldScrobble(
-            _scrobbleTrack.Duration, _scrobbleClock.Played(DateTime.UtcNow));
+            _scrobbleTrack.Duration, _scrobbleClock.Played(DateTime.UtcNow), Settings.ScrobbleThresholdPercent);
 
         if (shouldScrobble)
         {

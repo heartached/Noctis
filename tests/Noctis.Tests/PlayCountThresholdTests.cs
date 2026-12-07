@@ -310,6 +310,51 @@ public class PlayCountThresholdTests : IDisposable
         Assert.Equal(50, reloaded.PlayCountThresholdPercent);
     }
 
+    /// <summary>
+    /// Previous after 3 s restarts the song (a seek to 0). Two full listens counted one play:
+    /// the second was the same play still (the scrobble had the same bug, GitHub #291 batch). A
+    /// restart is a new listen now, as a Repeat One restart is: the one that ended there was
+    /// counted or not by then, and the new one counts on its own.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(50)]
+    [InlineData(0)]
+    public void Previous_RestartingTheSong_EachFullListenCounts(int percent)
+    {
+        var rig = Create(percent);
+        var a = Trk("a"); // 3 minutes, as the fake engine reports
+        Start(rig, a, Trk("b"));
+        Listen(rig, 0, 100);
+        Assert.Equal(1, a.PlayCount);
+
+        rig.Player.PreviousCommand.Execute(null); // at 100 s: back to the start of the song
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(a, rig.Player.CurrentTrack);
+        SettleSeekGuards(rig.Player);
+        Listen(rig, 0, 100);
+
+        Assert.Equal(2, a.PlayCount);
+        Assert.Equal(2, rig.Log.Log.Count(e => e.TrackId == a.Id));
+    }
+
+    /// <summary>The listen that ended at the restart is judged like a song that was left: 70 s, a
+    /// restart, then 40 s of a 3-minute song are two short listens, not one play of 110 s.</summary>
+    [AvaloniaFact]
+    public void Previous_RestartAfterAShortListen_StartsTheCountOver()
+    {
+        var rig = Create(50);
+        var a = Trk("a");
+        Start(rig, a, Trk("b"));
+        Listen(rig, 0, 70);
+        rig.Player.PreviousCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        SettleSeekGuards(rig.Player);
+        Listen(rig, 0, 40);
+        Assert.Equal(0, a.PlayCount);
+        Listen(rig, 40, 95);
+        Assert.Equal(1, a.PlayCount);
+    }
+
     [Theory]
     [InlineData(0, 0)]
     [InlineData(60, 50)]

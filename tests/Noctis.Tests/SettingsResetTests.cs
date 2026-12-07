@@ -153,6 +153,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.PlaylistsSortMode)] = _ => "name", // GitHub #285: unknown names load as "default"
         [nameof(AppSettings.AppIcon)] = _ => "ruby",
         [nameof(AppSettings.PlayCountThresholdPercent)] = _ => 75,
+        [nameof(AppSettings.ScrobbleThresholdPercent)] = _ => 75, // GitHub #291: 51 snaps back to the default 50
         [nameof(AppSettings.QueuePanelWidth)] = _ => 400.0,
         [nameof(AppSettings.SidebarExpandedWidth)] = _ => 300.0, // the default * 0.9 + 0.01 is not on a whole pixel
         [nameof(AppSettings.QueueRowLine1)] = _ => nameof(QueueRowField.Album),
