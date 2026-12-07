@@ -294,6 +294,65 @@ public sealed class ScrobbleSettingsTests : IDisposable
         Assert.Equal(new[] { "Exit Song" }, pluginsHeard);
     }
 
+    /// <summary>
+    /// Bug next to #291: Previous after 3 s restarts the song with a seek to 0 and nothing else,
+    /// so two full listens gave one scrobble with the first start time. The listen that ended at
+    /// the restart is judged now like a song that was left, and a new one starts there (new start
+    /// time, the clock at zero, Now Playing sent again), as a Repeat One restart does.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Previous_AfterThreeSeconds_TwoFullListens_AreTwoScrobbles()
+    {
+        using var shell = BuildShell();
+        var song = Song("Twice", TimeSpan.FromSeconds(200));
+        shell.Vm.Player.ReplaceQueueAndPlay(new[] { song, Song("After", TimeSpan.FromSeconds(200)) }, 0);
+        Dispatcher.UIThread.RunJobs();
+        shell.Played(TimeSpan.FromSeconds(190));
+        shell.Vm.Player.Position = TimeSpan.FromSeconds(190);
+
+        var restartedAt = DateTime.UtcNow;
+        shell.Vm.Player.PreviousCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(song, shell.Vm.Player.CurrentTrack);
+        var clock = (ScrobblePlayClock)typeof(MainWindowViewModel).GetField("_scrobbleClock", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(shell.Vm)!;
+        Assert.True(clock.StartedAt >= restartedAt, "a new listen starts at the restart");
+        Assert.True(clock.Played(DateTime.UtcNow) < TimeSpan.FromSeconds(2), "the clock is back at zero");
+        await shell.Pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Single(shell.LastFm.Sent, p => p.Title == "Twice");           // the first listen, at the restart
+        Assert.Equal(2, shell.LastFm.NowPlaying.Count(t => t.Id == song.Id)); // and Now Playing again
+
+        shell.Played(TimeSpan.FromSeconds(110)); // the second listen started 80 s after the first
+        shell.Vm.Player.NextCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        await shell.Pending.WaitAsync(TimeSpan.FromSeconds(5));
+
+        var plays = shell.LastFm.Sent.Where(p => p.Title == "Twice").ToList();
+        Assert.Equal(2, plays.Count);
+        Assert.InRange(plays[1].Timestamp - plays[0].Timestamp, 78, 82);
+        Assert.Equal(2, shell.ListenBrainz.Sent.Count(p => p.Title == "Twice"));
+    }
+
+    /// <summary>A restart while paused starts the new listen paused: the paused time is not played time.</summary>
+    [AvaloniaFact]
+    public async Task Previous_WhilePaused_TheNewListenWaitsForPlay()
+    {
+        using var shell = BuildShell();
+        var song = Song("Paused", TimeSpan.FromSeconds(200));
+        shell.Vm.Player.ReplaceQueueAndPlay(new[] { song, Song("After", TimeSpan.FromSeconds(200)) }, 0);
+        Dispatcher.UIThread.RunJobs();
+        shell.Vm.Player.Position = TimeSpan.FromSeconds(20);
+        shell.Vm.Player.PlayPauseCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(PlaybackState.Paused, shell.Vm.Player.State);
+
+        shell.Vm.Player.PreviousCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        var clock = (ScrobblePlayClock)typeof(MainWindowViewModel).GetField("_scrobbleClock", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(shell.Vm)!;
+        await Task.Delay(300);
+        Assert.Equal(TimeSpan.Zero, clock.Played(DateTime.UtcNow));
+        Assert.Empty(shell.LastFm.Sent);
+    }
+
     private sealed class Plays(params PlayHistoryEvent[] events) : IPlayHistoryService
     {
         public IReadOnlyList<PlayHistoryEvent> Events { get; } = events;

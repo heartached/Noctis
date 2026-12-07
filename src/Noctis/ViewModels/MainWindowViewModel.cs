@@ -1132,6 +1132,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
         // Wire up Discord RPC and Last.fm integrations
         Player.TrackStarted += OnTrackStartedForIntegrations;
+        Player.TrackRestarted += OnTrackRestartedForIntegrations;
         Player.PropertyChanged += OnPlayerPropertyChangedForIntegrations;
         Player.Seeked += OnPlayerSeekedForIntegrations;
 
@@ -3976,15 +3977,36 @@ public partial class MainWindowViewModel : ViewModelBase
         // Scrobble the *previous* track if it was played long enough
         TryScrobblePreviousTrack();
 
-        // Record new track start for scrobble tracking
-        _scrobbleTrack = track;
-        _scrobbleClock.Start(DateTime.UtcNow);
-
         // Update Discord presence
         if (_discord.IsConnected)
         {
             _ = UpdateDiscordPresenceAsync(track, TimeSpan.Zero, true);
         }
+
+        StartScrobbleListen(track);
+
+        // Queue play-state sync for enabled server-backed connections.
+        _ = _syncService.PushPlayStateAsync(track);
+    }
+
+    /// <summary>Previous restarted the song: the listen that ended there is judged like a song
+    /// that was left, and a new one starts (new start time, the clock at zero, Now Playing again),
+    /// as a Repeat One restart does through <see cref="OnTrackStartedForIntegrations"/>. Discord
+    /// follows the seek (<see cref="OnPlayerSeekedForIntegrations"/>).</summary>
+    private void OnTrackRestartedForIntegrations(object? sender, Track track)
+    {
+        TryScrobblePreviousTrack();
+        StartScrobbleListen(track);
+    }
+
+    /// <summary>A new listen of <paramref name="track"/> for the scrobble rule, and its Now Playing.</summary>
+    private void StartScrobbleListen(Track track)
+    {
+        var now = DateTime.UtcNow;
+        _scrobbleTrack = track;
+        _scrobbleClock.Start(now);
+        // Restarted while paused: the listen begins when playback does.
+        if (Player.State == PlaybackState.Paused) _scrobbleClock.Pause(now);
 
         // A song, album or artist set to not scrobble doesn't show as Now Playing either, and
         // nothing does with Settings' "Show Now Playing" off (GitHub #291; finished plays still go).
@@ -3997,9 +4019,6 @@ public partial class MainWindowViewModel : ViewModelBase
         // Update ListenBrainz Now Playing (independent of Last.fm)
         if (nowPlaying && _listenBrainz.IsAuthenticated && Settings.ListenBrainzScrobblingEnabled)
             _ = _listenBrainz.UpdateNowPlayingAsync(track);
-
-        // Queue play-state sync for enabled server-backed connections.
-        _ = _syncService.PushPlayStateAsync(track);
     }
 
     private void OnPlayerPropertyChangedForIntegrations(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
