@@ -9840,7 +9840,6 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="ArtistDetail.HeroPicture" xml:space="preserve"><value>图片</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
   <data name="ArtistDetail.HeroPictureTip" xml:space="preserve"><value>显示艺人图片</value><comment>Tooltip and accessible name of the Picture segment on the artist page header</comment></data>
   <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>阅读更多</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
-  <data name="ArtistDetail.AboutOpenTip" xml:space="preserve"><value>查看此艺人的全部介绍</value><comment>Tooltip on the About card title of the artist page; it opens the About pop-up</comment></data>
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>出生</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
   <data name="ArtistDetail.FORMED" xml:space="preserve"><value>成立</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
   <data name="ArtistDetail.Source" xml:space="preserve"><value>来源：</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>

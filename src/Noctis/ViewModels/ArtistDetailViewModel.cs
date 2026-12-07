@@ -435,6 +435,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAbout))]
     [NotifyPropertyChangedFor(nameof(HasAboutFacts))]
+    [NotifyPropertyChangedFor(nameof(HasCardFacts))]
     [NotifyPropertyChangedFor(nameof(GenreFact))]
     [NotifyPropertyChangedFor(nameof(HasGenreFact))]
     [NotifyPropertyChangedFor(nameof(GenreFactLinks))]
@@ -452,6 +453,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>FROM / BORN (FORMED) / GENRE, Apple Music style; GENRE alone can come from
     /// the library, so the block shows even before (or without) the web lookup.</summary>
     public bool HasAboutFacts => (About is { } a && (a.HasFrom || a.HasBegin)) || HasGenreFact;
+    /// <summary>FROM / BORN (FORMED): the facts the page's About card previews. The genres
+    /// and the links are in the About pop-up only (owner 12-06).</summary>
+    public bool HasCardFacts => About is { } a && (a.HasFrom || a.HasBegin);
     /// <summary>Set by the view from the text layout: true when the seven-line bio in the card
     /// was actually cut off. "Read more" only shows when there is more to read.</summary>
     [ObservableProperty] private bool _bioOverflows;

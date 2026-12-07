@@ -238,9 +238,9 @@ public class ArtistDetailViewMountTests
         Assert.Contains("Top Songs", texts);
         Assert.DoesNotContain("Popular", texts);
         Assert.Contains("Latest Release", texts);
-        // GENRE fact from the library tag even before any web lookup.
-        Assert.Contains("GENRE", texts);
-        Assert.Contains("Alternative", texts);
+        // The About card is a preview (owner 12-06): the GENRE fact is in the About pop-up
+        // only, the library's genre stays the kicker over the name.
+        Assert.DoesNotContain("GENRE", texts);
         // Tab strip (09-13 redesign, design 4): Overview selected, the rest plain.
         foreach (var tab in new[] { "Overview", "Albums", "Singles & EPs", "Songs", "Similar Artists" })
             Assert.Contains(tab, texts);

@@ -3,7 +3,6 @@
              xmlns:loc="using:Noctis.Localization"
              xmlns:vm="using:Noctis.ViewModels"
              xmlns:m="using:Noctis.Models"
-             xmlns:svc="using:Noctis.Services"
              xmlns:ctrl="using:Noctis.Controls"
              xmlns:conv="using:Noctis.Converters"
              xmlns:helpers="using:Noctis.Helpers"
@@ -210,12 +209,19 @@
             <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
             <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
         </Style>
-        <!-- Tab strip under the hero (owner 11-26): pills in the "See all" family instead of
-             labels over an underline. The selected tab is a solid accent pill exactly like
-             See all (fill, text, border, size); the others are quiet chip pills that brighten
-             under the pointer. The fill and text colour glide between states. -->
-        <Style Selector="Button.page-tab">
+        <!-- Tab strip under the hero: one bubble (owner 12-06: "connected", like a segmented
+             control) on the chip surface, the tabs side by side inside it. The selected tab
+             is a solid accent pill exactly like See all (fill, text, border, size; owner
+             11-26); the others are plain text on the bubble that lights up under the
+             pointer. The fill and text colour glide between states. -->
+        <Style Selector="Border.tab-bubble">
             <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Button.page-tab">
+            <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="14,5" />
@@ -234,10 +240,13 @@
         </Style>
         <Style Selector="Button.page-tab:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)" />
-            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
         </Style>
+        <!-- The fill under the pointer is set on the template part itself, not glided through the
+             button's Background: a glide that starts as the pointer enters never reached its end
+             (ArtistDetailTabPills1126Tests: the fill stayed at its start colour for as long as
+             the pointer was over the tab), so a tab did not light up. -->
         <Style Selector="Button.page-tab:pointerover /template/ ContentPresenter, Button.page-tab:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
             <Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}" />
             <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
         </Style>
@@ -246,7 +255,7 @@
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
         </Style>
-        <Style Selector="Button.page-tab.selected:pointerover, Button.page-tab.selected:pressed">
+        <Style Selector="Button.page-tab.selected:pointerover /template/ ContentPresenter, Button.page-tab.selected:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource AccentColorBrushDark1}" />
         </Style>
         <!-- Tab pages: incoming page fades in with a short upward glide (Settings recipe). -->
@@ -450,18 +459,22 @@
             <Setter Property="Grid.Column" Value="0" />
             <Setter Property="Margin" Value="0,9,0,0" />
         </Style>
-        <!-- The About card's title opens the About pop-up: a quiet link, the chevron says so.
-             Nothing to show (no text, facts or links yet): a plain title, not clickable. -->
-        <Style Selector="Button.about-title">
+        <!-- The whole About card opens the About pop-up (owner 12-06: no arrow by the title,
+             the card itself is the button). The title underlines under the pointer and on
+             keyboard focus. Nothing to show (no text, facts or links yet): a plain card. -->
+        <Style Selector="Button.about-open">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
+            <Setter Property="Padding" Value="20,16,20,18" />
             <Setter Property="MinHeight" Value="0" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
-        <Style Selector="Button.about-title" x:DataType="vm:ArtistDetailViewModel">
+        <Style Selector="Button.about-open" x:DataType="vm:ArtistDetailViewModel">
             <Setter Property="AutomationProperties.Name">
                 <MultiBinding StringFormat="{}{0}{1}">
                     <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.AboutTitle]" />
@@ -469,31 +482,21 @@
                 </MultiBinding>
             </Setter>
         </Style>
-        <Style Selector="Button.about-title:pointerover, Button.about-title:pressed">
+        <Style Selector="Button.about-open:pointerover, Button.about-open:pressed">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
-        <Style Selector="Button.about-title /template/ ContentPresenter, Button.about-title:pointerover /template/ ContentPresenter, Button.about-title:pressed /template/ ContentPresenter, Button.about-title:disabled /template/ ContentPresenter">
+        <Style Selector="Button.about-open /template/ ContentPresenter, Button.about-open:pointerover /template/ ContentPresenter, Button.about-open:pressed /template/ ContentPresenter, Button.about-open:disabled /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
         </Style>
-        <Style Selector="Button.about-title:pointerover TextBlock.about-title-text">
+        <Style Selector="Button.about-open:pointerover TextBlock.about-title-text">
             <Setter Property="TextDecorations" Value="Underline" />
         </Style>
-        <Style Selector="Button.about-title:focus-visible TextBlock.about-title-text">
+        <Style Selector="Button.about-open:focus-visible TextBlock.about-title-text">
             <Setter Property="TextDecorations" Value="Underline" />
         </Style>
-        <Style Selector="Button.about-title Path.about-chevron">
-            <Setter Property="Stroke" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-            <Setter Property="Opacity" Value="0.55" />
-        </Style>
-        <Style Selector="Button.about-title:pointerover Path.about-chevron">
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-        <Style Selector="Button.about-title:disabled">
+        <Style Selector="Button.about-open:disabled">
             <Setter Property="Cursor" Value="Arrow" />
-        </Style>
-        <Style Selector="Button.about-title:disabled Path.about-chevron">
-            <Setter Property="IsVisible" Value="False" />
         </Style>
         <!-- Not in Library tile (GitHub #277): nothing opens on a click; a release on the
              Wishlist keeps its check on the cover, hovered or not. -->
@@ -510,27 +513,6 @@
         <Style Selector="Button.similar-tile:disabled /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Opacity" Value="1" />
-        </Style>
-        <!-- Round link chips on the About card (Spotify, Instagram, …). -->
-        <Style Selector="Button.link-circle">
-            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
-            <!-- 32 px, 6 apart (the row's ItemSpacing): all eight kinds (ArtistLink.KindOrder) fit
-                 the side card's 300 px (340 less its padding) on one row, 8 * 32 + 7 * 6 = 298.
-                 34 px + an 8 px trailing margin fit seven, the eighth (the site) wrapped alone (Discord). -->
-            <Setter Property="Width" Value="32" />
-            <Setter Property="Height" Value="32" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="CornerRadius" Value="16" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.link-circle:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.link-circle:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource HomeCardHoverBackground}" />
         </Style>
         <Style Selector="Border.library-stat">
             <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
@@ -800,31 +782,6 @@
                     </StackPanel>
                 </Border>
             </Grid>
-        </DataTemplate>
-
-        <!-- One name in the GENRE fact (GitHub #220): a link when the library has the genre. -->
-        <DataTemplate x:Key="GenreFactLink" x:DataType="vm:GenreLink">
-            <StackPanel Orientation="Horizontal">
-                <Button Classes="genre-link"
-                        IsHitTestVisible="{Binding CanOpen}"
-                        ToolTip.Tip="{loc:T Genres.ShowGenreTip}"
-                        Command="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).OpenGenreCommand, FallbackValue={x:Null}}"
-                        CommandParameter="{Binding Genre}">
-                    <TextBlock Classes="fact-value" Text="{Binding Text}" />
-                </Button>
-                <TextBlock Classes="fact-value" Text=" · " IsVisible="{Binding !IsLast}" />
-            </StackPanel>
-        </DataTemplate>
-
-        <!-- About-card link chip: brand glyph in a round chip, opens the URL. -->
-        <DataTemplate x:Key="LinkChip" x:DataType="svc:ArtistLink">
-            <Button Classes="link-circle"
-                    Command="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).OpenLinkCommand}"
-                    CommandParameter="{Binding Url}"
-                    ToolTip.Tip="{Binding Label}">
-                <PathIcon Data="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.Instance}}"
-                          Width="15" Height="15" />
-            </Button>
         </DataTemplate>
 
         <!-- Not in Library tile (GitHub #277): the AlbumTile's look (cover, title, kind · year)
@@ -1380,7 +1337,8 @@
 
             <!-- ── Tabs ─────────────────────────────────────────────── -->
             <StackPanel Margin="32,2,32,0">
-                <StackPanel Orientation="Horizontal" Spacing="6">
+                <Border x:Name="TabBubble" Classes="tab-bubble">
+                <StackPanel Orientation="Horizontal" Spacing="2">
                     <Button Classes="page-tab" Classes.selected="{Binding IsTabOverview}"
                             Command="{Binding SelectTabCommand}" CommandParameter="overview"
                             AutomationProperties.Name="{loc:T ArtistDetail.Overview}">
@@ -1427,6 +1385,7 @@
                         <TextBlock Text="{loc:T ArtistDetail.NotInLibraryTab}" />
                     </Button>
                 </StackPanel>
+                </Border>
             </StackPanel>
 
             <!-- ── Overview ─────────────────────────────────────────── -->
@@ -1539,99 +1498,70 @@
                         </Grid>
                     </Grid>
 
-                    <!-- About card: bio, facts, links. Shown even when the web lookup found nothing.
-                         Its top is the song rows' top (code-behind: the header row's height + the
-                         rows' margin), beside the cover's. The title opens the About pop-up. -->
+                    <!-- About card: a preview (bio, FROM, BORN). Shown even when the web lookup
+                         found nothing. Its top is the song rows' top (code-behind: the header
+                         row's height + the rows' margin), beside the cover's. The whole card is
+                         one button that opens the About pop-up, which also has the genres and
+                         the links (owner 12-06). -->
                     <Border x:Name="AboutCard" Classes="about-card"
                             Background="{DynamicResource HomeCardBackground}"
                             CornerRadius="12"
-                            Padding="20,16,20,18"
                             VerticalAlignment="Top">
-                        <StackPanel Spacing="12">
-                            <Button x:Name="AboutTitleButton" Classes="about-title"
-                                    Command="{Binding OpenAboutCommand}"
-                                    ToolTip.Tip="{loc:T ArtistDetail.AboutOpenTip}">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="about-title-text"
-                                               FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" MaxLines="1">
-                                        <Run Text="{loc:T ArtistDetail.AboutTitle}" /><Run Text="{Binding ArtistName}" />
-                                    </TextBlock>
-                                    <Path Grid.Column="1" Classes="about-chevron"
-                                          Width="16" Height="16" Margin="4,1,0,0" VerticalAlignment="Center"
-                                          Data="M 6,3.5 L 10.5,8 L 6,12.5"
-                                          StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
-                                </Grid>
-                            </Button>
-                            <StackPanel Spacing="4" IsVisible="{Binding About.HasBio, FallbackValue=False}">
-                                <TextBlock x:Name="BioText"
-                                           Text="{Binding About.Bio, FallbackValue=''}"
-                                           FlowDirection="{Binding About.Bio, Converter={x:Static views:TextFlowConverter.Instance}, FallbackValue=LeftToRight}"
-                                           FontSize="13"
-                                           LineHeight="20"
-                                           Opacity="0.85"
-                                           TextWrapping="Wrap"
-                                           TextTrimming="CharacterEllipsis"
-                                           MaxLines="7" />
-                                <!-- Only when the seven lines really cut the text (code-behind reads the
-                                     text layout); opens the whole text in the pop-up. -->
-                                <Button Classes="text-link" Margin="-8,0,0,0"
-                                        HorizontalAlignment="Left"
-                                        Content="{loc:T ArtistDetail.ReadMore}"
-                                        Command="{Binding OpenAboutCommand}"
-                                        IsVisible="{Binding BioOverflows}" />
-                            </StackPanel>
-                            <TextBlock Text="{loc:T ArtistDetail.LookingUp}"
-                                       FontSize="13" Opacity="0.5" TextWrapping="Wrap"
-                                       IsVisible="{Binding IsAboutLoading}" />
-                            <TextBlock Text="{loc:T ArtistDetail.NoBiographyFoundArtist}"
-                                       FontSize="13" Opacity="0.5" TextWrapping="Wrap"
-                                       IsVisible="{Binding ShowNoBiography}" />
+                        <Button x:Name="AboutCardButton" Classes="about-open"
+                                Command="{Binding OpenAboutCommand}">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="about-title-text" HorizontalAlignment="Left"
+                                           FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" MaxLines="1">
+                                    <Run Text="{loc:T ArtistDetail.AboutTitle}" /><Run Text="{Binding ArtistName}" />
+                                </TextBlock>
+                                <StackPanel Spacing="4" IsVisible="{Binding About.HasBio, FallbackValue=False}">
+                                    <TextBlock x:Name="BioText"
+                                               Text="{Binding About.Bio, FallbackValue=''}"
+                                               FlowDirection="{Binding About.Bio, Converter={x:Static views:TextFlowConverter.Instance}, FallbackValue=LeftToRight}"
+                                               FontSize="13"
+                                               LineHeight="20"
+                                               Opacity="0.85"
+                                               TextWrapping="Wrap"
+                                               TextTrimming="CharacterEllipsis"
+                                               MaxLines="7" />
+                                    <!-- Only when the seven lines really cut the text (code-behind reads the
+                                         text layout). Plain text: the card around it is the button. -->
+                                    <TextBlock x:Name="ReadMoreText" Margin="0,4,0,4"
+                                               HorizontalAlignment="Left"
+                                               Text="{loc:T ArtistDetail.ReadMore}"
+                                               FontSize="13" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentTextExactBrush}"
+                                               IsVisible="{Binding BioOverflows}" />
+                                </StackPanel>
+                                <TextBlock Text="{loc:T ArtistDetail.LookingUp}"
+                                           FontSize="13" Opacity="0.5" TextWrapping="Wrap"
+                                           IsVisible="{Binding IsAboutLoading}" />
+                                <TextBlock Text="{loc:T ArtistDetail.NoBiographyFoundArtist}"
+                                           FontSize="13" Opacity="0.5" TextWrapping="Wrap"
+                                           IsVisible="{Binding ShowNoBiography}" />
 
-                            <!-- Facts, Apple Music style: FROM / BORN (FORMED for a group) / GENRE
-                                 as label-over-value pairs; each hidden when the source lacks it. -->
-                            <StackPanel Spacing="10" Margin="0,2,0,0" IsVisible="{Binding HasAboutFacts}">
-                                <StackPanel Spacing="2" IsVisible="{Binding About.HasFrom, FallbackValue=False}">
-                                    <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.FROM}" />
-                                    <TextBlock Classes="fact-value" Text="{Binding About.FromDisplay, FallbackValue=''}" />
-                                </StackPanel>
-                                <StackPanel Spacing="2" IsVisible="{Binding About.HasBegin, FallbackValue=False}">
-                                    <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.BORN}" IsVisible="{Binding !About.IsGroup, FallbackValue=True}" />
-                                    <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.FORMED}" IsVisible="{Binding About.IsGroup, FallbackValue=False}" />
-                                    <TextBlock FlowDirection="{Binding $self.Text, Converter={x:Static views:TextFlowConverter.Instance}}" HorizontalAlignment="Left" Classes="fact-value">
-                                        <TextBlock.Text>
-                                            <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="partial" FallbackValue=''>
-                                                <Binding Path="About.Begin" />
-                                                <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
-                                            </MultiBinding>
-                                        </TextBlock.Text>
-                                    </TextBlock>
-                                </StackPanel>
-                                <StackPanel Spacing="2" IsVisible="{Binding HasGenreFact}">
-                                    <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.GENRE}" />
-                                    <!-- One link per genre the library has (GitHub #220); the rest stay plain. -->
-                                    <ItemsControl ItemsSource="{Binding GenreFactLinks}" ItemTemplate="{StaticResource GenreFactLink}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel Orientation="Horizontal" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                    </ItemsControl>
+                                <!-- Facts, Apple Music style: FROM / BORN (FORMED for a group) as
+                                     label-over-value pairs; each hidden when the source lacks it. -->
+                                <StackPanel Spacing="10" Margin="0,2,0,0" IsVisible="{Binding HasCardFacts}">
+                                    <StackPanel Spacing="2" IsVisible="{Binding About.HasFrom, FallbackValue=False}">
+                                        <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.FROM}" />
+                                        <TextBlock Classes="fact-value" Text="{Binding About.FromDisplay, FallbackValue=''}" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="2" IsVisible="{Binding About.HasBegin, FallbackValue=False}">
+                                        <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.BORN}" IsVisible="{Binding !About.IsGroup, FallbackValue=True}" />
+                                        <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.FORMED}" IsVisible="{Binding About.IsGroup, FallbackValue=False}" />
+                                        <TextBlock FlowDirection="{Binding $self.Text, Converter={x:Static views:TextFlowConverter.Instance}}" HorizontalAlignment="Left" Classes="fact-value">
+                                            <TextBlock.Text>
+                                                <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="partial" FallbackValue=''>
+                                                    <Binding Path="About.Begin" />
+                                                    <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                    </StackPanel>
                                 </StackPanel>
                             </StackPanel>
-
-                            <!-- Links: brand chips -->
-                            <StackPanel Spacing="8" IsVisible="{Binding About.HasLinks, FallbackValue=False}">
-                                <TextBlock Text="{loc:T ArtistDetail.Links}" FontSize="13" FontWeight="Bold" />
-                                <ItemsControl x:Name="AboutLinks" ItemsSource="{Binding About.Links, FallbackValue={x:Null}}" ItemTemplate="{StaticResource LinkChip}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                            </StackPanel>
-
-                        </StackPanel>
+                        </Button>
                     </Border>
                 </Grid>
 

@@ -95,7 +95,7 @@ public class ArtistAboutSheetTests
     }
 
     [AvaloniaFact]
-    public void Card_TitleIsALink_OnlyWhenItCanOpen_AndBornFollowsTheLanguage()
+    public void Card_IsOneButton_OnlyWhenItCanOpen_AndBornFollowsTheLanguage()
     {
         ArtistOverviewShotsTests.EnsureAppStyles();
         var page = Page();
@@ -105,7 +105,7 @@ public class ArtistAboutSheetTests
         try
         {
             Dispatcher.UIThread.RunJobs();
-            var title = view.FindControl<Button>("AboutTitleButton")!;
+            var title = view.FindControl<Button>("AboutCardButton")!;
             Assert.False(title.IsEffectivelyEnabled);
             Assert.Equal("About Gracie Abrams", Avalonia.Automation.AutomationProperties.GetName(title));
 
@@ -119,6 +119,18 @@ public class ArtistAboutSheetTests
             // Enter / Space on a focused Button run its command; the click path is the same.
             title.Command!.Execute(title.CommandParameter);
             Assert.Equal(1, raised);
+
+            // Owner 12-06: the card is a preview and one button. No arrow by the title, no
+            // genres and no links on it (the pop-up has them), so nothing inside it takes a click.
+            var card = view.FindControl<Border>("AboutCard")!;
+            Assert.Same(title, Assert.Single(card.GetVisualDescendants().OfType<Button>()));
+            Assert.Empty(card.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
+            Assert.True(page.HasGenreFact);
+            Assert.True(page.About!.HasLinks);
+            var cardLabels = card.GetVisualDescendants().OfType<TextBlock>()
+                .Where(t => t.Classes.Contains("fact-label") && t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+            Assert.Equal(new[] { "FROM", "BORN" }, cardLabels);
+            Assert.DoesNotContain(card.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "Links");
 
             // "BORN" was the model's English label in every language.
             Loc.Instance.SetCulture("de");
@@ -269,10 +281,10 @@ public class ArtistAboutSheetTests
     internal static Point CentreOf(Boot b, Visual v) =>
         v.TranslatePoint(new Point(v.Bounds.Width / 2, v.Bounds.Height / 2), b.Window)!.Value;
 
-    /// <summary>The card's title on the page, clicked the way a user does.</summary>
+    /// <summary>The About card on the page, clicked in its middle the way a user does.</summary>
     internal static void ClickTitle(Boot b)
     {
-        var title = b.Window.GetVisualDescendants().OfType<Button>().Single(x => x.Name == "AboutTitleButton" && x.IsEffectivelyVisible);
+        var title = b.Window.GetVisualDescendants().OfType<Button>().Single(x => x.Name == "AboutCardButton" && x.IsEffectivelyVisible);
         Assert.True(title.IsEffectivelyEnabled);
         title.BringIntoView();
         Pump();
