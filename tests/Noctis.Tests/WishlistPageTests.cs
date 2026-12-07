@@ -3,7 +3,9 @@ using System.Net.Http;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input.Platform;
+using System.Windows.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Noctis.Helpers;
 using Noctis.Localization;
 using Noctis.Models;
@@ -260,6 +262,47 @@ public sealed class WishlistPageTests : IDisposable
         Assert.Equal(1, handler.Cancelled);
         Assert.Single(handler.Requests);
         Assert.False(Directory.Exists(Path.Combine(_dir, "covers")) && Directory.GetFiles(Path.Combine(_dir, "covers")).Length > 0);
+    }
+
+    /// <summary>The view's row buttons and row menu reach the page's commands (bindings through
+    /// $parent[UserControl], as the other pages' menus), and Go to Artist shows only for an
+    /// artist in the library.</summary>
+    [AvaloniaFact]
+    public void TheView_RowButtonsAndMenu_ReachThePageCommands()
+    {
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        var library = new FakeLibraryService();
+        library.ArtistList.Add(new Artist { Id = Guid.NewGuid(), Name = "Lorde" });
+        var service = NewService();
+        service.Add(Item("Other", "Elsewhere"));
+        service.Add(Item("Lorde", "Melodrama"));
+        using var vm = new WishlistViewModel(service, library);
+        var window = new Window { Width = 900, Height = 600, Content = new Noctis.Views.WishlistView { DataContext = vm } };
+        window.Show();
+        try
+        {
+            Pump(100);
+            var rows = window.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("row-body")).ToList();
+            Assert.Equal(2, rows.Count);
+            var lordeRow = rows.Single(b => b.DataContext == vm.Albums[0]);
+            var copy = lordeRow.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("wishlist-copy"));
+            var remove = lordeRow.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("row-icon"));
+            Assert.Same(vm.CopyCommand, copy.Command);
+            Assert.Same(vm.Albums[0], copy.CommandParameter);
+            Assert.Same(vm.RemoveCommand, remove.Command);
+
+            foreach (var (row, goToArtist) in new[] { (lordeRow, true), (rows.Single(b => b != lordeRow), false) })
+            {
+                row.ContextMenu!.Open(row);
+                Pump(50);
+                var items = row.ContextMenu.Items.OfType<MenuItem>().ToList();
+                Assert.Equal(new ICommand?[] { vm.CopyCommand, vm.GoToArtistCommand, vm.RemoveCommand }, items.Select(i => i.Command));
+                Assert.Equal(goToArtist, items[1].IsVisible);
+                row.ContextMenu.Close();
+                Pump(50);
+            }
+        }
+        finally { window.Close(); }
     }
 
     // ── Sidebar ──

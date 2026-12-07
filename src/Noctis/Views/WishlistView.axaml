@@ -78,7 +78,8 @@
                             VerticalAlignment="Center"
                             Background="{DynamicResource ArtworkPlaceholderBackground}">
                         <Panel>
-                            <controls:LineIcon Width="20" Height="20" Opacity="0.45"
+                            <controls:LineIcon Width="20" Height="20"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                Data="{StaticResource MenuLineAlbum}"
                                                IsVisible="{Binding !HasCover}" />
