@@ -341,6 +341,12 @@ public static partial class EnhancedLrcParser
         List<WordTiming>? main = null;
         List<WordTiming>? bg = null;
         var inRun = false;
+        // The main word before a run took the run's first tag as its end. A background vocal
+        // that starts while the main one still sings is tagged EARLIER than that word, so the
+        // word ended before it began and snapped to lit instead of sweeping (Human Nature,
+        // 12-07). It ends at the next main word instead, or is left open for the sweep to
+        // bound by the next line (KaraokeSweep.ResolveOpenLastWordEnd).
+        var endedByRun = -1;
 
         for (int i = 0; i < words.Count; i++)
         {
@@ -354,6 +360,8 @@ public static partial class EnhancedLrcParser
                     bg = new List<WordTiming>();
                 }
                 inRun = true;
+                if (main.Count > 0 && main[^1].End is { } end && end <= main[^1].Start)
+                    endedByRun = main.Count - 1;
             }
 
             if (inRun)
@@ -362,9 +370,14 @@ public static partial class EnhancedLrcParser
                 if (visible.Length > 0 && visible[^1] is ')' or '）')
                     inRun = false;
             }
-            else
+            else if (main != null)
             {
-                main?.Add(w);
+                if (endedByRun >= 0)
+                {
+                    main[endedByRun] = WithEnd(main[endedByRun], w.Start > main[endedByRun].Start ? w.Start : null);
+                    endedByRun = -1;
+                }
+                main.Add(w);
             }
         }
 
@@ -372,8 +385,24 @@ public static partial class EnhancedLrcParser
         if (main == null || inRun || main.Count == 0 || bg!.Count == 0)
             return;
 
+        if (endedByRun >= 0)
+            main[endedByRun] = WithEnd(main[endedByRun], null);
+
         line.Words = main;
         AppendBackground(line, bg, bg[^1].End ?? line.EndTimestamp);
+    }
+
+    /// <summary><paramref name="word"/> with another end (its last syllable's too).</summary>
+    private static WordTiming WithEnd(WordTiming word, TimeSpan? end)
+    {
+        IReadOnlyList<WordSyllable>? syllables = word.Syllables;
+        if (syllables is { Count: > 0 })
+        {
+            var copy = syllables.ToList();
+            copy[^1] = copy[^1] with { End = end };
+            syllables = copy;
+        }
+        return new WordTiming { Text = word.Text, Start = word.Start, End = end, Syllables = syllables };
     }
 
     /// <summary>A word-timed, fully parenthesized line: an adlib <see cref="FoldBackgroundLines"/> folds into the line before it.</summary>
