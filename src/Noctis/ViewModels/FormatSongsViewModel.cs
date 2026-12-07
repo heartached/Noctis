@@ -33,12 +33,25 @@ public sealed record FormatSongsScope
 /// selection, double-click to play), with the Format and Bitrate columns shown. It follows
 /// library changes while shown, as the Songs page does. Read-only: it only lists the songs.
 /// </summary>
-public sealed partial class FormatSongsViewModel : LibrarySongsViewModel
+public sealed partial class FormatSongsViewModel : LibrarySongsViewModel, Helpers.LibraryColumns.IOwnColumns
 {
     private readonly PlayerViewModel _player;
 
-    /// <summary>The columns these lists always show, whatever the Songs page shows.</summary>
+    /// <summary>The columns these lists show, whatever the Songs page shows. The header menu
+    /// hides or shows them for this list only.</summary>
     public static IReadOnlyList<string> ShownColumns { get; } = ["Format", "Bitrate"];
+
+    private readonly HashSet<string> _hiddenColumns = new(StringComparer.Ordinal);
+
+    public bool Owns(string key) => ShownColumns.Contains(key);
+
+    public bool IsShown(string key) => !_hiddenColumns.Contains(key);
+
+    public void SetShown(string key, bool shown)
+    {
+        if (shown) _hiddenColumns.Remove(key);
+        else _hiddenColumns.Add(key);
+    }
 
     public FormatSongsScope ScopeInfo { get; }
 

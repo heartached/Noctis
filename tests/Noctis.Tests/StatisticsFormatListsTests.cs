@@ -335,6 +335,72 @@ public class StatisticsFormatListsTests
         vm.Dispose();
     }
 
+    /// <summary>
+    /// 12-06 audit, known bug 1: in a format list the column menu's Format and Bitrate ticks
+    /// did nothing. The list shows both on its own, while the menu wrote the Songs page's
+    /// Show…Column setting: off already, so no change came back; on, it hid the column on the
+    /// Songs page too. These two belong to the list: the menu shows / hides them here only,
+    /// the list keeps the choice when it is shown again, and the Songs page is not touched.
+    /// </summary>
+    [AvaloniaFact]
+    public void FormatList_ColumnMenu_HidesFormatAndBitrate_HereOnly()
+    {
+        EnsureAppStyles();
+        var shell = BuildShell();
+        try
+        {
+            shell.Settings.ShowBitrateColumn = true; // the Songs page shows Bitrate
+            Assert.False(shell.Settings.ShowFormatColumn);
+            var lib = new FakeLibraryService();
+            lib.TrackList.AddRange(MixedLibrary());
+            var vm = ListVm(lib, FormatSongsScope.ForFormat("MP3"));
+            var view = new LibrarySongsView { DataContext = vm };
+            var window = new Window { Width = 1400, Height = 900, DataContext = shell, Content = view };
+            window.Show();
+            Pump();
+            Assert.True(view.Columns.IsVisible("Format"));
+            Assert.True(view.Columns.IsVisible("Bitrate"));
+
+            // What the header menu's ticks do (ColumnHeaderPanel).
+            view.Columns.RequestVisibility("Format", false);
+            view.Columns.RequestVisibility("Bitrate", false);
+            Assert.False(view.Columns.IsVisible("Format"));
+            Assert.False(view.Columns.IsVisible("Bitrate"));
+            Assert.True(shell.Settings.ShowBitrateColumn); // the Songs page keeps its Bitrate column
+            Assert.False(shell.Settings.ShowFormatColumn);
+
+            // Left (an album opened from the list) and shown again: still hidden.
+            window.Content = null;
+            Pump();
+            window.Content = view;
+            Pump();
+            Assert.False(view.Columns.IsVisible("Format"));
+            Assert.False(view.Columns.IsVisible("Bitrate"));
+
+            // A Settings change for the Songs page does not reach the list's own two columns.
+            shell.Settings.ShowFormatColumn = true;
+            Assert.False(view.Columns.IsVisible("Format"));
+            shell.Settings.ShowFormatColumn = false;
+
+            view.Columns.RequestVisibility("Format", true);
+            Assert.True(view.Columns.IsVisible("Format"));
+            Assert.False(shell.Settings.ShowFormatColumn);
+
+            // Any other column is the Songs page's, as before (one set of columns).
+            view.Columns.RequestVisibility("Genre", false);
+            Assert.False(shell.Settings.ShowGenreColumn);
+            Assert.False(view.Columns.IsVisible("Genre"));
+            shell.Settings.ShowGenreColumn = true;
+            window.Close();
+            vm.Dispose();
+        }
+        finally
+        {
+            (App.Services as IDisposable)?.Dispose();
+            App.Services = null;
+        }
+    }
+
     /// <summary>Back from a list shows Statistics where it was: the page's view is a kept
     /// section (PageDeck), so its scroll position stays.</summary>
     [AvaloniaFact]
