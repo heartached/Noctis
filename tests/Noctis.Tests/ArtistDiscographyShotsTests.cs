@@ -21,6 +21,11 @@ namespace Noctis.Tests;
 /// 200 %, Light). Real rendering only: NOCTIS_TEST_SKIA=1 and NOCTIS_DISCO_SHOTS_DIR set. Also
 /// checks, in any run, that the tab mounts and its tiles lay out inside the page.
 /// </summary>
+file static class MissingRowShots
+{
+    public static bool IsSingleOrEpRow(this MissingReleaseRow row) => row.Release.IsSingleOrEp;
+}
+
 public class ArtistDiscographyShotsTests : IDisposable
 {
     private readonly TestPersistenceService _persistence = new();
@@ -117,7 +122,8 @@ public class ArtistDiscographyShotsTests : IDisposable
         var view = new ArtistDetailView { DataContext = vm };
         var win = new Window
         {
-            Width = width - ArtistOverviewShotsTests.SidebarInset, Height = 1400, Content = view,
+            // Tall enough for every tile (the page scrolls in the app).
+            Width = width - ArtistOverviewShotsTests.SidebarInset, Height = 1000 + 1100 * UiScale.Factor, Content = view,
             RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark,
             Background = new SolidColorBrush(Color.Parse(light ? "#F4F4F6" : "#141414")),
             FontFamily = new FontFamily("fonts:Inter#Inter"),
@@ -177,6 +183,15 @@ public class ArtistDiscographyShotsTests : IDisposable
             {
                 // From the tab strip down: the hero is the Overview's subject, not this one's.
                 var panel = view.FindControl<StackPanel>("MissingPanel")!;
+                // The first single drawn as when the pointer is over it (no pointer headless).
+                var hovered = panel.GetVisualDescendants().OfType<Button>()
+                    .First(b => b.Classes.Contains("missing-tile") && (b.DataContext as MissingReleaseRow)?.IsSingleOrEpRow() == true);
+                foreach (var part in hovered.GetVisualDescendants().OfType<Control>()
+                             .Where(c => c.Classes.Contains("tile-play") || c.Classes.Contains("tile-more")))
+                    part.Opacity = 1;
+                foreach (var dim in hovered.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("tile-dim")))
+                    dim.Opacity = 0.3;
+                ArtistOverviewShotsTests.Pump(300);
                 var top = panel.TranslatePoint(new Point(0, 0), win)!.Value;
                 var bottom = panel.TranslatePoint(new Point(0, panel.Bounds.Height), win)!.Value;
                 var full = Path.Combine(dir, $"_{name}-full.png");
