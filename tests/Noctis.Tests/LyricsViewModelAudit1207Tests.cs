@@ -365,4 +365,51 @@ public class LyricsViewModelAudit1207Tests
             try { File.Delete(bLrc); } catch { }
         }
     }
+
+    // ── S-b: Repeat One keeps the lyrics on the page ──
+
+    [AvaloniaFact]
+    public async Task RepeatOne_StartingTheSongOver_KeepsItsLyrics_NoFadeAndTheSourceStays()
+    {
+        var library = new FakeLibraryService();
+        var engine = new FakeAudioPlayer();
+        var player = new PlayerViewModel(engine, library, new TestPersistenceService(), new FakeAnimatedCoverService());
+        var vm = new LyricsViewModel(
+            player, new StubLrcLib(), new StubNetEase(), new StubMetadata(), new TestPersistenceService(), library);
+        var song = new Track
+        {
+            Title = "Loop", Artist = "Test", FilePath = NoSuchFile(), Duration = TimeSpan.FromSeconds(40),
+            SyncedLyrics = WordTimed(12),
+        };
+        library.TrackList.Add(song);
+        player.RepeatMode = RepeatMode.One;
+        player.ReplaceQueueAndPlay(new List<Track> { song }, 0);
+        await PumpUntil(() => vm.IsSynced);
+        Assert.True(vm.IsSynced, "harness failed to load synced lyrics");
+        vm.SetLyricsSurfaceVisible(true);
+        vm.LyricsSourceName = "LRCLIB"; // as an online search found them
+        var lines = vm.LyricLines.ToList();
+
+        // Played to the end: the last line is lit.
+        player.Position = TimeSpan.FromSeconds(36);
+        vm.SyncTickForTests(TimeSpan.FromSeconds(36));
+        Assert.True(vm.ActiveLineIndex > 5);
+
+        var swaps = 0;
+        vm.LyricsSwapPending += (_, _) => swaps++;
+        vm.LyricsSwapped += (_, _) => swaps++;
+        engine.RaisePositionChanged(TimeSpan.FromSeconds(36));
+        Dispatcher.UIThread.RunJobs();
+        engine.RaiseTrackEnded();
+        await Pump(500);
+
+        Assert.Same(song, player.CurrentTrack);
+        Assert.Equal(0, swaps);
+        Assert.Equal(lines, vm.LyricLines.ToList());
+        Assert.Equal("LRCLIB", vm.LyricsSourceName);
+        // Back at the top of the song.
+        player.Position = TimeSpan.Zero;
+        vm.SyncTickForTests(TimeSpan.FromMilliseconds(1200));
+        Assert.True(vm.ActiveLineIndex <= 1, $"active line {vm.ActiveLineIndex} after the restart");
+    }
 }

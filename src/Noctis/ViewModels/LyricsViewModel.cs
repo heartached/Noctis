@@ -3224,7 +3224,18 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             if (_currentTrack != null)
                 _currentTrack.PropertyChanged -= OnCurrentTrackPropertyChanged;
 
-            LoadLyricsForTrack(track);
+            // Repeat One (or the playing song picked again) starts the same song over: its
+            // lyrics are already on the page, so they stay (no fade out and in, the source
+            // and the alternate stay offered) and only go back to where the song is.
+            if (ReferenceEquals(track, _currentTrack) && _localProbeTask.IsCompleted && !IsSearching
+                && (LyricLines.Count > 0 || UnsyncedLines.Count > 0))
+            {
+                IsAutoFollowPaused = false;
+                _windowHeldUntil = 0;
+                RefreshActiveLyricPosition();
+            }
+            else
+                LoadLyricsForTrack(track);
             RequestAdaptiveBackground();
 
             // Subscribe to new track's IsFavorite changes for metadata heart
