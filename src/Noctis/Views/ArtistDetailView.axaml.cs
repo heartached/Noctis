@@ -833,6 +833,58 @@ public partial class ArtistDetailView : UserControl
         }
     }
 
+    // ── Not in Library tiles (GitHub #277): one shared menu, Add to / Remove from Wishlist and
+    // Copy Name, bound to the tile on open ──
+
+    private ContextMenu? _missingMenu;
+    private MenuItem? _missingAddWish, _missingRemoveWish, _missingCopy;
+    private string? _missingMenuCulture;
+
+    private void OnMissingTileContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (sender is Button tile && OpenMissingMenu(tile, PlacementMode.Pointer))
+            e.Handled = true;
+    }
+
+    private void OnMissingTileMoreClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control dots && dots.FindAncestorOfType<Button>() is { } tile && tile.Classes.Contains("missing-tile"))
+            OpenMissingMenu(tile, PlacementMode.Pointer);
+        e.Handled = true;
+    }
+
+    internal bool OpenMissingMenu(Button tile, PlacementMode placement)
+    {
+        if (tile.DataContext is not MissingReleaseRow row) return false;
+        if (DataContext is not ArtistDetailViewModel vm) return false;
+
+        if (_missingMenu == null || _missingMenuCulture != Loc.Instance.Culture.Name)
+        {
+            _missingMenuCulture = Loc.Instance.Culture.Name;
+            _missingMenu = new ContextMenu();
+            _missingMenu.Classes.Add(MenuV2.MenuClass);
+            _missingAddWish = MenuV2.Row(this, Loc.T("ArtistDetail.AddToWishlist"), "MenuLinePlaylistAdd");
+            _missingRemoveWish = MenuV2.Row(this, Loc.T("ArtistDetail.RemoveFromWishlist"), "MenuLineClose");
+            _missingCopy = MenuV2.Row(this, Loc.T("ArtistDetail.CopyName"), "MenuLineText");
+            _missingMenu.Items.Add(_missingAddWish);
+            _missingMenu.Items.Add(_missingRemoveWish);
+            _missingMenu.Items.Add(_missingCopy);
+        }
+
+        foreach (var item in new[] { _missingAddWish!, _missingRemoveWish! })
+        {
+            item.Command = vm.ToggleWishlistCommand;
+            item.CommandParameter = row;
+        }
+        _missingAddWish!.IsVisible = vm.CanWishlist && !row.IsWishlisted;
+        _missingRemoveWish!.IsVisible = vm.CanWishlist && row.IsWishlisted;
+        _missingCopy!.Command = vm.CopyReleaseNameCommand;
+        _missingCopy.CommandParameter = row;
+
+        OpenMenu(_missingMenu, tile, placement);
+        return true;
+    }
+
     /// <summary>Tile hover dots: the same menu a right-click on the tile opens, bound
     /// afresh (the tile may still hold the shared menu from an older language or album).</summary>
     private void OnTileMoreClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

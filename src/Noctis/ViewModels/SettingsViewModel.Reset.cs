@@ -22,7 +22,7 @@ namespace Noctis.ViewModels;
 ///   play_history.json + play_history.recent.json + play_history.sync.json (Stats, Wrapped, Home), wrap_archive.json
 ///   favorite_artists.json, phone_handoff.json, wishlist.json (the Wishlist, GitHub #279; its
 ///     covers are in artwork/wishlist/)
-///   artwork/ (artists/, similar/), animated_covers/, playlist_covers/, artist_info/ (incl.
+///   artwork/ (artists/, similar/, discography/), animated_covers/, playlist_covers/, artist_info/ (incl.
 ///     pinned MusicBrainz ids), artist_bios/ (legacy), cache/ (artwork_thumbs/, waveforms/,
 ///     lastfm_album_descriptions.json with the user's description overrides,
 ///     lastfm_taste.json, the Last.fm mixes' account charts, lastfm_stats.json, Statistics' Last.fm source)
@@ -109,7 +109,7 @@ public partial class SettingsViewModel
     /// artwork/ holds every album cover (taken from the songs' tags or folder images, or
     /// downloaded / picked in Noctis), the covers of songs that differ from their album
     /// (tracks/), the artist photos with the user's picks and "no photo" choices (artists/) and
-    /// the similar artists' photos (similar/). Each is made again empty: the services that write
+    /// the similar artists' photos (similar/) and the Not in Library covers (discography/). Each is made again empty: the services that write
     /// into them created them once, at startup.
     /// Not artwork caches, so kept by Clear Artwork Cache: animated_covers/ (its own Clear sits
     /// under Settings › Artwork, and the saved ones are the user's picks), playlist_covers/ (the
@@ -119,6 +119,8 @@ public partial class SettingsViewModel
     internal static readonly string[] ArtworkCacheFolders =
     {
         "artwork", Path.Combine("artwork", "artists"), Path.Combine("artwork", "similar"),
+        // GitHub #277: the artist page's Not in Library covers.
+        Path.Combine("artwork", "discography"),
     };
 
     /// <summary>Folders deleted; <c>Recreate</c> when a service made it once at startup and
@@ -126,7 +128,7 @@ public partial class SettingsViewModel
     internal static readonly (string Path, bool Recreate)[] ResetClearedFolders =
     {
         // Clear Artwork Cache's folders (ArtworkCacheFolders).
-        (ArtworkCacheFolders[0], true), (ArtworkCacheFolders[1], true), (ArtworkCacheFolders[2], true),
+        (ArtworkCacheFolders[0], true), (ArtworkCacheFolders[1], true), (ArtworkCacheFolders[2], true), (ArtworkCacheFolders[3], true),
         ("animated_covers", true), ("lyrics_cache", true), ("playlist_covers", true), ("cache", true),
         ("audit", true), ("artist_info", true), ("artist_bios", false), ("lyrics_store", false),
         ("lyrics_studio_drafts", false), ("organize_undo", false),

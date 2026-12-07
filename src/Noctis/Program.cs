@@ -539,6 +539,7 @@ internal class Program
         });
         services.AddSingleton<ArtistInfoService>();
         services.AddSingleton<SimilarArtistsService>();
+        services.AddSingleton<ArtistDiscographyService>(); // GitHub #277: Not in Library tab
         // GitHub #279: the Wishlist (wishlist.json under the data root, read when first asked for:
         // at MainWindowViewModel's start, off the UI thread) and its rows' covers (only while its page is open).
         services.AddSingleton(_ => new WishlistService());

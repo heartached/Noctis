@@ -958,6 +958,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="ArtistDetail.Overview" xml:space="preserve"><value>Обзор</value><comment>Tab in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.Songs" xml:space="preserve"><value>Песни</value><comment>Tab in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.SimilarArtists" xml:space="preserve"><value>Похожие исполнители</value><comment>Tab in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.NotInLibraryTab" xml:space="preserve"><value>Нет в медиатеке</value><comment>Tab in ArtistDetailView.axaml: the artist's releases on Deezer that the library does not have (GitHub #277)</comment></data>
   <data name="ArtistDetail.SeeAll" xml:space="preserve"><value>Все</value><comment>Content in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.HideShowSectionTip" xml:space="preserve"><value>Скрыть или показать этот раздел</value><comment>ToolTip.Tip on the Overview's Similar Artists header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.NoSongsMatch" xml:space="preserve"><value>Нет подходящих песен.</value><comment>Text in ArtistDetailView.axaml</comment></data>
@@ -974,6 +975,16 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="ArtistDetail.FansCount" xml:space="preserve"><value>Поклонников: {0}</value><comment>Hero line under the artist name; {0} = Deezer fan count</comment></data>
   <data name="ArtistDetail.FindingSimilar" xml:space="preserve"><value>Поиск похожих исполнителей…</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.NoSimilar" xml:space="preserve"><value>Похожие исполнители не найдены.</value><comment>Text in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.FindingReleases" xml:space="preserve"><value>Поиск релизов…</value><comment>Not in Library tab, while the list loads (GitHub #277)</comment></data>
+  <data name="ArtistDetail.HaveEveryRelease" xml:space="preserve"><value>У вас есть все найденные релизы этого исполнителя.</value><comment>Not in Library tab, when every release Deezer lists is in the library (GitHub #277)</comment></data>
+  <data name="ArtistDetail.NoReleasesFound" xml:space="preserve"><value>Релизы этого исполнителя не найдены.</value><comment>Not in Library tab, when Deezer lists no releases for the artist (GitHub #277)</comment></data>
+  <data name="ArtistDetail.ReleasesLoadFailed" xml:space="preserve"><value>Не удалось загрузить релизы. Откройте эту вкладку снова, чтобы повторить попытку.</value><comment>Not in Library tab, when the list could not be loaded (offline) (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddToWishlist" xml:space="preserve"><value>Добавить в список желаний</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.RemoveFromWishlist" xml:space="preserve"><value>Удалить из списка желаний</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.CopyName" xml:space="preserve"><value>Копировать название</value><comment>Not in Library tile menu item: copies "Artist - Title" (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>Добавлено в список желаний</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>Удалено из списка желаний</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>Название скопировано</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.LookingUp" xml:space="preserve"><value>Поиск сведений об исполнителе…</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve"><value>Биография этого исполнителя пока не найдена.</value><comment>Text in ArtistDetailView.axaml</comment></data>
 

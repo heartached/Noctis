@@ -46,7 +46,7 @@ public class DetailPageRetentionTests
     /// <summary>Artist A, then artist B over it, Back to A, then Albums: B is dropped from the
     /// forward history and disposed, A stays in the back history.</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static WeakReference LeaveArtistPage(ArtistAboutSheetTests.Boot b)
+    private static WeakReference LeaveArtistPage(ArtistAboutSheetTests.Boot b, string? tab = null)
     {
         Invoke(b.Vm, "OpenArtistDiscography", "Gracie Abrams");
         ArtistAboutSheetTests.PumpFor(300);
@@ -54,6 +54,11 @@ public class DetailPageRetentionTests
         ArtistAboutSheetTests.PumpUntil(() => b.Window.GetVisualDescendants().OfType<ArtistDetailView>()
             .Any(v => v.IsEffectivelyVisible && (v.DataContext as ArtistDetailViewModel)?.ArtistName == "Other Artist"));
         var page = (ArtistDetailViewModel)b.Vm.CurrentView!;
+        if (tab != null)
+        {
+            page.SelectTabCommand.Execute(tab);
+            ArtistAboutSheetTests.PumpFor(300);
+        }
         b.Vm.GoBackInHistoryCommand.Execute(null);
         ArtistAboutSheetTests.PumpFor(300);
         Invoke(b.Vm, "Navigate", "albums");
@@ -66,6 +71,19 @@ public class DetailPageRetentionTests
     {
         using var b = ArtistAboutSheetTests.Start();
         var weak = LeaveArtistPage(b);
+        Collect();
+        PauseForDump();
+        Assert.False(weak.IsAlive, "the artist page that left the history is still alive");
+    }
+
+    /// <summary>GitHub #277: the same walk with the Not in Library tab opened on the page that is
+    /// left (its Deezer lookup, the Wishlist subscription, the cover downloads).</summary>
+    [AvaloniaFact]
+    public void ALeftArtistPage_WithNotInLibraryOpened_IsCollected()
+    {
+        using var b = ArtistAboutSheetTests.Start();
+        Assert.NotNull(App.Services?.GetService(typeof(Noctis.Services.ArtistDiscographyService)));
+        var weak = LeaveArtistPage(b, "missing");
         Collect();
         PauseForDump();
         Assert.False(weak.IsAlive, "the artist page that left the history is still alive");

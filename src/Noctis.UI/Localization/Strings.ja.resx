@@ -2543,6 +2543,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>類似のアーティスト</value>
     <comment>Tab in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.NotInLibraryTab" xml:space="preserve"><value>ライブラリにないもの</value><comment>Tab in ArtistDetailView.axaml: the artist's releases on Deezer that the library does not have (GitHub #277)</comment></data>
   <data name="ArtistDetail.SeeAll" xml:space="preserve">
     <value>すべて見る</value>
     <comment>Content in ArtistDetailView.axaml</comment>
@@ -2604,6 +2605,16 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>類似したアーティストが見つかりませんでした。</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.FindingReleases" xml:space="preserve"><value>リリースを検索中…</value><comment>Not in Library tab, while the list loads (GitHub #277)</comment></data>
+  <data name="ArtistDetail.HaveEveryRelease" xml:space="preserve"><value>このアーティストで見つかったリリースはすべてライブラリにあります。</value><comment>Not in Library tab, when every release Deezer lists is in the library (GitHub #277)</comment></data>
+  <data name="ArtistDetail.NoReleasesFound" xml:space="preserve"><value>このアーティストのリリースが見つかりませんでした。</value><comment>Not in Library tab, when Deezer lists no releases for the artist (GitHub #277)</comment></data>
+  <data name="ArtistDetail.ReleasesLoadFailed" xml:space="preserve"><value>リリースを読み込めませんでした。このタブをもう一度開くと再試行します。</value><comment>Not in Library tab, when the list could not be loaded (offline) (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddToWishlist" xml:space="preserve"><value>ウィッシュリストに追加</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.RemoveFromWishlist" xml:space="preserve"><value>ウィッシュリストから削除</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.CopyName" xml:space="preserve"><value>名前をコピー</value><comment>Not in Library tile menu item: copies "Artist - Title" (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>ウィッシュリストに追加しました</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>ウィッシュリストから削除しました</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>名前をコピーしました</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.LookingUp" xml:space="preserve">
     <value>アーティストを検索中…</value>
     <comment>Text in ArtistDetailView.axaml</comment>
