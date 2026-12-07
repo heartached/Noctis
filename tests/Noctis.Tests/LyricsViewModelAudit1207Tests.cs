@@ -412,4 +412,49 @@ public class LyricsViewModelAudit1207Tests
         vm.SyncTickForTests(TimeSpan.FromMilliseconds(1200));
         Assert.True(vm.ActiveLineIndex <= 1, $"active line {vm.ActiveLineIndex} after the restart");
     }
+
+    // ── The scroll target of a line that starts while the one before is still sung ──
+
+    /// <summary>A line starting while the line before it is still being sung (a duet, an
+    /// overlap) keeps the list on the earlier line until that one is done. The new line
+    /// becoming active first set the scroll target to itself and then back in the same tick:
+    /// the views started a glide to the new line and pulled the list back a millisecond later
+    /// (test build log 12-07: "scroll→8 glide", then "scroll→7 chase", 1 ms apart).</summary>
+    [AvaloniaFact]
+    public async Task ALineStartingOverTheOneStillSung_NeverPointsTheScrollAtItselfFirst()
+    {
+        var (vm, player, _) = Create();
+        player.Duration = TimeSpan.FromSeconds(40);
+        player.CurrentTrack = new Track
+        {
+            Title = "Overlap", Artist = "Test", FilePath = NoSuchFile(),
+            SyncedLyrics =
+                "[00:01.00]<00:01.00>one <00:02.00>two <00:03.00>three <00:04.50>\n" +
+                "[00:03.50]<00:03.50>four <00:05.00>five <00:06.00>six <00:07.00>\n" +
+                "[00:10.00]<00:10.00>seven <00:11.00>eight <00:12.00>\n",
+        };
+        vm.EnsureLyricsForCurrentTrack();
+        await PumpUntil(() => vm.IsSynced);
+        vm.SetLyricsSurfaceVisible(true);
+        player.State = PlaybackState.Playing;
+        var first = IndexStartingAt(vm, TimeSpan.FromSeconds(1));
+        var second = IndexStartingAt(vm, TimeSpan.FromSeconds(3.5));
+        vm.SyncTickForTests(TimeSpan.FromSeconds(1.2));
+        Assert.Equal(first, vm.ScrollLineIndex);
+
+        var targets = new List<int>();
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(LyricsViewModel.ScrollLineIndex)) targets.Add(vm.ScrollLineIndex);
+        };
+        vm.SyncTickForTests(TimeSpan.FromSeconds(3.6));
+
+        Assert.Equal(second, vm.ActiveLineIndex);
+        Assert.Equal(first, vm.ScrollLineIndex);
+        Assert.Empty(targets);
+
+        // The earlier line is done: now the list moves on.
+        vm.SyncTickForTests(TimeSpan.FromSeconds(4.6));
+        Assert.Equal(new[] { second }, targets);
+    }
 }

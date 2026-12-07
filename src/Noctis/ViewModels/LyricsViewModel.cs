@@ -346,7 +346,14 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
 
     // Every reset/seek of the active line resets the scroll target with it; the early
     // lead is re-derived by the next UpdateActiveLine.
-    partial void OnActiveLineIndexChanged(int value) => ScrollLineIndex = value;
+    partial void OnActiveLineIndexChanged(int value)
+    {
+        if (_scrollFollowsActiveLine) ScrollLineIndex = value;
+    }
+
+    // Off while UpdateActiveLineCore sets the active line: it sets the scroll target itself,
+    // once, right after.
+    private bool _scrollFollowsActiveLine = true;
 
     // Apple Music brightens and un-blurs the incoming line as the list sets off toward
     // it, not when its first word starts — measured: incoming sharpness and brightness
@@ -4537,7 +4544,13 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                 : $"lit set [{string.Join(",", _timeline.ActiveIndices)}] at {position.TotalMilliseconds:0}ms (active {step.ActiveIndex})");
         }
         if (step.LineChanged) _lastLineChangeTicks = System.Diagnostics.Stopwatch.GetTimestamp();
-        ActiveLineIndex = step.ActiveIndex;
+        // The scroll target is set once. Set through the active line first, a line starting
+        // while the one before it is still sung pointed the list at itself and then back at
+        // the earlier line in the same tick: the views started a glide and pulled the list
+        // back a millisecond later.
+        _scrollFollowsActiveLine = false;
+        try { ActiveLineIndex = step.ActiveIndex; }
+        finally { _scrollFollowsActiveLine = true; }
         ScrollLineIndex = _timeline.Lead(position, ScrollLead);
         UpdateLineOpacities(step.ActiveIndex);
         UpdateWordClockSubscription();
