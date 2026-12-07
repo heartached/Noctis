@@ -2542,6 +2542,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>비슷한 아티스트</value>
     <comment>Tab in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.NotInLibraryTab" xml:space="preserve"><value>라이브러리에 없음</value><comment>Tab in ArtistDetailView.axaml: the artist's releases on Deezer that the library does not have (GitHub #277)</comment></data>
   <data name="ArtistDetail.SeeAll" xml:space="preserve">
     <value>모두 보기</value>
     <comment>Content in ArtistDetailView.axaml</comment>
@@ -2603,6 +2604,16 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>비슷한 아티스트를 찾지 못했습니다.</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.FindingReleases" xml:space="preserve"><value>발매작을 찾는 중…</value><comment>Not in Library tab, while the list loads (GitHub #277)</comment></data>
+  <data name="ArtistDetail.HaveEveryRelease" xml:space="preserve"><value>이 아티스트에서 찾은 발매작이 모두 라이브러리에 있습니다.</value><comment>Not in Library tab, when every release Deezer lists is in the library (GitHub #277)</comment></data>
+  <data name="ArtistDetail.NoReleasesFound" xml:space="preserve"><value>이 아티스트의 발매작을 찾지 못했습니다.</value><comment>Not in Library tab, when Deezer lists no releases for the artist (GitHub #277)</comment></data>
+  <data name="ArtistDetail.ReleasesLoadFailed" xml:space="preserve"><value>발매작을 불러오지 못했습니다. 다시 시도하려면 이 탭을 다시 여세요.</value><comment>Not in Library tab, when the list could not be loaded (offline) (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddToWishlist" xml:space="preserve"><value>위시리스트에 추가</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.RemoveFromWishlist" xml:space="preserve"><value>위시리스트에서 제거</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.CopyName" xml:space="preserve"><value>이름 복사</value><comment>Not in Library tile menu item: copies "Artist - Title" (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>위시리스트에 추가됨</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>위시리스트에서 제거됨</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>이름을 복사했습니다</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.LookingUp" xml:space="preserve">
     <value>아티스트 조회 중…</value>
     <comment>Text in ArtistDetailView.axaml</comment>

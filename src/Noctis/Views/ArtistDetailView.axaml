@@ -495,6 +495,14 @@
         <Style Selector="Button.about-title:disabled Path.about-chevron">
             <Setter Property="IsVisible" Value="False" />
         </Style>
+        <!-- Not in Library tile (GitHub #277): nothing opens on a click; a release on the
+             Wishlist keeps its check on the cover, hovered or not. -->
+        <Style Selector="Button.album-tile.missing-tile">
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+        <Style Selector="Button.album-tile.missing-tile Button.tile-play.wished">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
         <!-- A related artist the library lacks: inert and dimmed, portrait still shown. -->
         <Style Selector="Button.similar-tile:disabled">
             <Setter Property="Opacity" Value="0.5" />
@@ -816,6 +824,85 @@
                     ToolTip.Tip="{Binding Label}">
                 <PathIcon Data="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.Instance}}"
                           Width="15" Height="15" />
+            </Button>
+        </DataTemplate>
+
+        <!-- Not in Library tile (GitHub #277): the AlbumTile's look (cover, title, kind · year)
+             without Play. The hover buttons are Add to / Remove from Wishlist (where Play sits)
+             and the dots, which open the tile's menu (OnMissingTileContextRequested). -->
+        <DataTemplate x:Key="MissingTile" x:DataType="vm:MissingReleaseRow">
+            <Button Classes="album-tile missing-tile"
+                    AutomationProperties.Name="{Binding Title}"
+                    Focusable="False"
+                    MinHeight="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TileMinHeight}"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    ContextRequested="OnMissingTileContextRequested">
+                <Grid RowDefinitions="Auto,Auto"
+                      Width="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TileArtworkSize}"
+                      Height="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TileHeight}">
+                    <Border Width="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TileArtworkSize}"
+                            Height="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TileArtworkSize}"
+                            CornerRadius="6"
+                            ClipToBounds="True"
+                            Background="{DynamicResource ChipBackground}">
+                        <Panel>
+                            <TextBlock Text="{loc:T ArtistDetail.Text}"
+                                       FontSize="40"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Opacity="0.15"
+                                       IsVisible="{Binding !HasCover}" />
+                            <ctrl:CachedImage SourcePath="{Binding CoverPath}"
+                                              Stretch="UniformToFill"
+                                              RenderOptions.BitmapInterpolationMode="HighQuality"
+                                              IsVisible="{Binding HasCover}" />
+                            <Border Classes="tile-dim" />
+                            <Button Classes="tile-play"
+                                    Classes.wished="{Binding IsWishlisted}"
+                                    IsVisible="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).CanWishlist}"
+                                    ToolTip.Tip="{Binding WishlistActionText}"
+                                    AutomationProperties.Name="{Binding WishlistActionText}"
+                                    Command="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).ToggleWishlistCommand}"
+                                    CommandParameter="{Binding}">
+                                <Panel>
+                                    <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !IsWishlisted}"><Path Data="{StaticResource AddIcon}" /></Viewbox>
+                                    <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsWishlisted}"><Path Data="{StaticResource CheckmarkIcon}" /></Viewbox>
+                                </Panel>
+                            </Button>
+                            <Button Classes="tile-more" Click="OnMissingTileMoreClick">
+                                <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"><Path Data="{StaticResource MoreDotsIcon}" /></Viewbox>
+                            </Button>
+                        </Panel>
+                    </Border>
+                    <StackPanel Grid.Row="1" Spacing="0">
+                        <TextBlock Margin="0,6,0,0"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxLines="2">
+                            <Run Text="{Binding Title}" />
+                            <InlineUIContainer BaselineAlignment="Center">
+                                <Border Classes="explicit-badge compact"
+                                        Margin="4,0,0,0"
+                                        IsVisible="{Binding IsExplicit}"
+                                        ToolTip.Tip="{loc:T ArtistDetail.ExplicitTip}">
+                                    <TextBlock Text="E"
+                                               Classes="explicit-badge-text compact"
+                                               FontSize="8"
+                                               Opacity="0.9" />
+                                </Border>
+                            </InlineUIContainer>
+                        </TextBlock>
+                        <TextBlock Margin="0,1,0,0"
+                                   FontSize="12"
+                                   Opacity="0.55"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxLines="1"
+                                   Text="{Binding Caption}" />
+                    </StackPanel>
+                </Grid>
             </Button>
         </DataTemplate>
 
@@ -1331,6 +1418,13 @@
                             Command="{Binding SelectTabCommand}" CommandParameter="similar"
                             AutomationProperties.Name="{loc:T ArtistDetail.SimilarArtists}">
                         <TextBlock Text="{loc:T ArtistDetail.SimilarArtists}" />
+                    </Button>
+                    <!-- GitHub #277: the artist's releases the library lacks (Deezer), loaded on open. -->
+                    <Button Classes="page-tab" Classes.selected="{Binding IsTabMissing}"
+                            Command="{Binding SelectTabCommand}" CommandParameter="missing"
+                            IsVisible="{Binding ShowMissingTab}"
+                            AutomationProperties.Name="{loc:T ArtistDetail.NotInLibraryTab}">
+                        <TextBlock Text="{loc:T ArtistDetail.NotInLibraryTab}" />
                     </Button>
                 </StackPanel>
             </StackPanel>
@@ -2045,6 +2139,38 @@
                 </ItemsControl>
                 <TextBlock Text="{loc:T ArtistDetail.FindingSimilar}" FontSize="13" Opacity="0.5" Margin="2,4,0,0" IsVisible="{Binding IsSimilarLoading}" />
                 <TextBlock Text="{loc:T ArtistDetail.NoSimilar}" FontSize="13" Opacity="0.5" Margin="2,4,0,0" IsVisible="{Binding ShowNoSimilar}" />
+            </StackPanel>
+
+            <!-- ── Not in Library tab (GitHub #277): Deezer's releases the library lacks ── -->
+            <StackPanel x:Name="MissingPanel" Classes="tab-page" Margin="32,22,32,0" Spacing="8" IsVisible="{Binding IsTabMissing}">
+                <StackPanel Spacing="8" Margin="0,0,0,18" IsVisible="{Binding HasMissingAlbums}">
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,0,0,2">
+                        <TextBlock Text="{loc:T ArtistDetail.Albums}" Classes="section-title" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding MissingAlbumCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding MissingAlbums}" ItemTemplate="{StaticResource MissingTile}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).GridColumns}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+                <StackPanel Spacing="8" IsVisible="{Binding HasMissingSingles}">
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,0,0,2">
+                        <TextBlock Text="{loc:T ArtistDetail.SinglesEPs}" Classes="section-title" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding MissingSingleCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding MissingSingles}" ItemTemplate="{StaticResource MissingTile}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).GridColumns}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+                <TextBlock Text="{Binding MissingStatusText}" FontSize="13" Opacity="0.5" Margin="2,4,0,0" TextWrapping="Wrap"
+                           IsVisible="{Binding HasMissingStatus}" />
             </StackPanel>
 
         </StackPanel>

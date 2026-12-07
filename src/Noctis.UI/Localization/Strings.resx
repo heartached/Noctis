@@ -957,6 +957,7 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="ArtistDetail.Overview" xml:space="preserve"><value>Overview</value><comment>Tab in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.Songs" xml:space="preserve"><value>Songs</value><comment>Tab in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.SimilarArtists" xml:space="preserve"><value>Similar Artists</value><comment>Tab in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.NotInLibraryTab" xml:space="preserve"><value>Not in Library</value><comment>Tab in ArtistDetailView.axaml: the artist's releases on Deezer that the library does not have (GitHub #277)</comment></data>
   <data name="ArtistDetail.SeeAll" xml:space="preserve"><value>See all</value><comment>Content in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.HideShowSectionTip" xml:space="preserve"><value>Hide or show this section</value><comment>ToolTip.Tip on the Overview's Similar Artists header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.NoSongsMatch" xml:space="preserve"><value>No songs match.</value><comment>Text in ArtistDetailView.axaml</comment></data>
@@ -973,6 +974,16 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="ArtistDetail.FansCount" xml:space="preserve"><value>{0} fans</value><comment>Hero line under the artist name; {0} = Deezer fan count</comment></data>
   <data name="ArtistDetail.FindingSimilar" xml:space="preserve"><value>Finding similar artists…</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.NoSimilar" xml:space="preserve"><value>No similar artists found.</value><comment>Text in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.FindingReleases" xml:space="preserve"><value>Finding releases…</value><comment>Not in Library tab, while the list loads (GitHub #277)</comment></data>
+  <data name="ArtistDetail.HaveEveryRelease" xml:space="preserve"><value>You have every release found for this artist.</value><comment>Not in Library tab, when every release Deezer lists is in the library (GitHub #277)</comment></data>
+  <data name="ArtistDetail.NoReleasesFound" xml:space="preserve"><value>No releases found for this artist.</value><comment>Not in Library tab, when Deezer lists no releases for the artist (GitHub #277)</comment></data>
+  <data name="ArtistDetail.ReleasesLoadFailed" xml:space="preserve"><value>Couldn't load the releases. Open this tab again to retry.</value><comment>Not in Library tab, when the list could not be loaded (offline) (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddToWishlist" xml:space="preserve"><value>Add to Wishlist</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.RemoveFromWishlist" xml:space="preserve"><value>Remove from Wishlist</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.CopyName" xml:space="preserve"><value>Copy Name</value><comment>Not in Library tile menu item: copies "Artist - Title" (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>Added to Wishlist</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>Removed from Wishlist</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>Name Copied</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.LookingUp" xml:space="preserve"><value>Looking up the artist…</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve"><value>No biography found for this artist yet.</value><comment>Text in ArtistDetailView.axaml</comment></data>
 

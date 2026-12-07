@@ -50,7 +50,7 @@ public class ResetEverythingTests : IDisposable
         "artist_video_no_autofetch.json", "artist_video_autofetch_ledger.json", "artist_video_index.json",
         "artist_video_shrink_tried.json", "artist_video_picture.json", "artist_video_logo.json", "artist_page_index.json", "artist_no_match.json", "music_video_choices.json", "artwork_none.json", "bpm_key_settled.json", "lyrics_bulk_ledger.json.journal", "musixmatch_token", "computers.json", "replaygain-backfill.progress", "label-backfill.progress",
         "genre-backfill.progress", "library.json.corrupt-20261101-120000", "settings.json.bak",
-        "artwork/album.jpg", "artwork/tracks/t.jpg", "artwork/tracks/shared_covers.json", "artwork/artists/a.jpg", "artwork/similar/s.jpg", "animated_covers/a.mp4",
+        "artwork/album.jpg", "artwork/tracks/t.jpg", "artwork/tracks/shared_covers.json", "artwork/artists/a.jpg", "artwork/similar/s.jpg", "artwork/discography/d.jpg", "animated_covers/a.mp4",
         "playlist_covers/p.jpg", "cache/artwork_thumbs/t.png", "cache/waveforms/w.bin",
         "cache/lastfm_album_descriptions.json", "audit/2026-11.jsonl", "artist_info/a.json",
         "artist_info/a.mbid", "artist_bios/a.json", "lyrics_cache/a.lrc", "lyrics_store/a.json",
@@ -134,7 +134,7 @@ public class ResetEverythingTests : IDisposable
         Assert.Empty(KeptFiles.Except(left));
 
         // Folders services wrote into without re-creating are back, empty.
-        foreach (var dir in new[] { "artwork/artists", "artwork/similar", "artist_info", "animated_covers", "lyrics_cache", "cache" })
+        foreach (var dir in new[] { "artwork/artists", "artwork/similar", "artwork/discography", "artist_info", "animated_covers", "lyrics_cache", "cache" })
             Assert.True(Directory.Exists(Path.Combine(_root, dir)), dir);
     }
 

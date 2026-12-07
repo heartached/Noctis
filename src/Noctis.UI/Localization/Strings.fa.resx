@@ -957,6 +957,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="ArtistDetail.Overview" xml:space="preserve"><value>نمای کلی</value><comment>Tab in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.Songs" xml:space="preserve"><value>آهنگ‌ها</value><comment>Tab in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.SimilarArtists" xml:space="preserve"><value>هنرمندان مشابه</value><comment>Tab in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.NotInLibraryTab" xml:space="preserve"><value>در کتابخانه نیست</value><comment>Tab in ArtistDetailView.axaml: the artist's releases on Deezer that the library does not have (GitHub #277)</comment></data>
   <data name="ArtistDetail.SeeAll" xml:space="preserve"><value>دیدن همه</value><comment>Content in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.HideShowSectionTip" xml:space="preserve"><value>پنهان یا نمایش دادن این بخش</value><comment>ToolTip.Tip on the Overview's Similar Artists header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.NoSongsMatch" xml:space="preserve"><value>هیچ آهنگی مطابقت ندارد.</value><comment>Text in ArtistDetailView.axaml</comment></data>
@@ -973,6 +974,16 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="ArtistDetail.FansCount" xml:space="preserve"><value>{0} طرفدار</value><comment>Hero line under the artist name; {0} = Deezer fan count</comment></data>
   <data name="ArtistDetail.FindingSimilar" xml:space="preserve"><value>در حال یافتن هنرمندان مشابه…</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.NoSimilar" xml:space="preserve"><value>هیچ هنرمند مشابهی پیدا نشد.</value><comment>Text in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.FindingReleases" xml:space="preserve"><value>در حال یافتن آثار…</value><comment>Not in Library tab, while the list loads (GitHub #277)</comment></data>
+  <data name="ArtistDetail.HaveEveryRelease" xml:space="preserve"><value>همهٔ آثار پیداشدهٔ این هنرمند را دارید.</value><comment>Not in Library tab, when every release Deezer lists is in the library (GitHub #277)</comment></data>
+  <data name="ArtistDetail.NoReleasesFound" xml:space="preserve"><value>هیچ اثری از این هنرمند پیدا نشد.</value><comment>Not in Library tab, when Deezer lists no releases for the artist (GitHub #277)</comment></data>
+  <data name="ArtistDetail.ReleasesLoadFailed" xml:space="preserve"><value>بارگیری آثار ممکن نشد. برای تلاش دوباره، این زبانه را دوباره باز کنید.</value><comment>Not in Library tab, when the list could not be loaded (offline) (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddToWishlist" xml:space="preserve"><value>افزودن به لیست آرزوها</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.RemoveFromWishlist" xml:space="preserve"><value>برداشتن از لیست آرزوها</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.CopyName" xml:space="preserve"><value>کپی نام</value><comment>Not in Library tile menu item: copies "Artist - Title" (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>به لیست آرزوها اضافه شد</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>از لیست آرزوها برداشته شد</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>نام کپی شد</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.LookingUp" xml:space="preserve"><value>در حال جستجوی اطلاعات هنرمند…</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve"><value>هنوز زندگی‌نامه‌ای برای این هنرمند پیدا نشده است.</value><comment>Text in ArtistDetailView.axaml</comment></data>
 

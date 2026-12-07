@@ -2542,6 +2542,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>相似艺人</value>
     <comment>Tab in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.NotInLibraryTab" xml:space="preserve"><value>不在资料库中</value><comment>Tab in ArtistDetailView.axaml: the artist's releases on Deezer that the library does not have (GitHub #277)</comment></data>
   <data name="ArtistDetail.SeeAll" xml:space="preserve">
     <value>查看全部</value>
     <comment>Content in ArtistDetailView.axaml</comment>
@@ -2603,6 +2604,16 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>未找到相似艺人。</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.FindingReleases" xml:space="preserve"><value>正在查找作品…</value><comment>Not in Library tab, while the list loads (GitHub #277)</comment></data>
+  <data name="ArtistDetail.HaveEveryRelease" xml:space="preserve"><value>找到的该艺人作品都已在你的资料库中。</value><comment>Not in Library tab, when every release Deezer lists is in the library (GitHub #277)</comment></data>
+  <data name="ArtistDetail.NoReleasesFound" xml:space="preserve"><value>未找到该艺人的作品。</value><comment>Not in Library tab, when Deezer lists no releases for the artist (GitHub #277)</comment></data>
+  <data name="ArtistDetail.ReleasesLoadFailed" xml:space="preserve"><value>无法加载作品。重新打开此标签页即可重试。</value><comment>Not in Library tab, when the list could not be loaded (offline) (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddToWishlist" xml:space="preserve"><value>添加到愿望清单</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.RemoveFromWishlist" xml:space="preserve"><value>从愿望清单移除</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.CopyName" xml:space="preserve"><value>复制名称</value><comment>Not in Library tile menu item: copies "Artist - Title" (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>已添加到愿望清单</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>已从愿望清单移除</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>已复制名称</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.LookingUp" xml:space="preserve">
     <value>正在查找艺人…</value>
     <comment>Text in ArtistDetailView.axaml</comment>

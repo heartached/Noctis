@@ -192,6 +192,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [NotifyPropertyChangedFor(nameof(IsTabCompilations))]
     [NotifyPropertyChangedFor(nameof(IsTabSongs))]
     [NotifyPropertyChangedFor(nameof(IsTabSimilar))]
+    [NotifyPropertyChangedFor(nameof(IsTabMissing))]
     private string _selectedTab = "overview";
     public bool IsTabOverview => SelectedTab == "overview";
     public bool IsTabAlbums => SelectedTab == "albums";
@@ -557,7 +558,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         SidebarViewModel? sidebar = null,
         ArtistInfoService? info = null,
         SimilarArtistsService? similar = null,
-        SettingsViewModel? settings = null)
+        SettingsViewModel? settings = null,
+        ArtistDiscographyService? discography = null,
+        WishlistService? wishlist = null)
     {
         ArtistName = (artistName ?? string.Empty).Trim();
         _settings = settings;
@@ -570,6 +573,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         _sidebar = sidebar;
         _info = info;
         _similar = similar;
+        InitDiscography(discography, wishlist); // Not in Library tab (GitHub #277)
         IsOverviewSimilarExpanded = settings?.ArtistSimilarExpanded ?? true;
         AdoptAlbumsView();
 
@@ -832,6 +836,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
             HeroArtPath = LatestRelease?.ArtworkPath;
         // A library rescan can add or drop artists the Similar tab marks "in your library".
         if (SimilarLoaded) RefreshSimilarLibraryFlags();
+        // An album that arrives leaves the Not in Library tab, from the list already loaded.
+        if (_deezerReleases != null) RefilterMissing();
     }
 
     /// <summary>Same albums in the same order (reference equality: Album objects are stable).</summary>
@@ -1032,6 +1038,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         if (IsTabCompilations) FillTabCompilations();
         if (IsTabSongs && AllSongs.Count == 0) FillAllSongs();
         if (IsTabSimilar) _ = LoadSimilarAsync();
+        if (IsTabMissing) _ = LoadMissingAsync();
         TabChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -1270,6 +1277,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// a section nobody opened yet fetches for the new account when it opens.</summary>
     private void ReloadSimilar()
     {
+        // The Not in Library tab follows the same account and its covers the same cache.
+        ReloadMissing();
         if (!_similarRequested) return;
         _similarRequested = false;
         _ = LoadSimilarAsync();
@@ -1461,7 +1470,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
 
     [RelayCommand]
     private void SelectTab(string? tab)
-        => SelectedTab = tab is "albums" or "singles" or "live" or "compilations" or "songs" or "similar" ? tab : "overview";
+        => SelectedTab = tab is "albums" or "singles" or "live" or "compilations" or "songs" or "similar" or "missing" ? tab : "overview";
 
     [RelayCommand]
     private void ToggleFavorite()
@@ -1645,6 +1654,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         _cts.Cancel();
         _cts.Dispose();
         _songsGeneration++; // stops an in-flight Songs-tab slice fill
+        DisposeDiscography();
         _library.LibraryUpdated -= _libraryUpdatedHandler;
         _library.FavoritesChanged -= _favoritesChangedHandler;
         if (_images != null) _images.CacheCleared -= OnArtworkCacheCleared;

@@ -74,7 +74,7 @@ public class ClearArtworkCacheTests : IDisposable
         var cleared = new[]
         {
             "artwork/album.jpg", "artwork/tracks/song.jpg", "artwork/artists/a.jpg", "artwork/artists/a.custom",
-            "artwork/artists/b.removed", "artwork/similar/s.jpg",
+            "artwork/artists/b.removed", "artwork/similar/s.jpg", "artwork/discography/d.jpg",
         };
         // Not artwork caches (SettingsViewModel.ArtworkCacheFolders): kept.
         var kept = new[]

@@ -539,6 +539,7 @@ internal class Program
         });
         services.AddSingleton<ArtistInfoService>();
         services.AddSingleton<SimilarArtistsService>();
+        services.AddSingleton<ArtistDiscographyService>(); // GitHub #277: Not in Library tab
         services.AddSingleton<ITunesArtworkService>();
         // GitHub #267: one Discogs client for the app, so every genre lookup shares its pacing.
         services.AddSingleton(sp => new DiscogsGenreService(sp.GetRequiredService<HttpClient>()));

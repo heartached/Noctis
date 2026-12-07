@@ -3232,7 +3232,9 @@ public partial class MainWindowViewModel : ViewModelBase
         // long-lived shell constructor doesn't grow another parameter.
         var artistInfo = App.Services?.GetService(typeof(ArtistInfoService)) as ArtistInfoService;
         var similarArtists = App.Services?.GetService(typeof(SimilarArtistsService)) as SimilarArtistsService;
-        var page = new ArtistDetailViewModel(artistName, _library, Player, _albumsVm, _artistsVm, _artistImageService, Sidebar, artistInfo, similarArtists, Settings);
+        var page = new ArtistDetailViewModel(artistName, _library, Player, _albumsVm, _artistsVm, _artistImageService, Sidebar, artistInfo, similarArtists, Settings,
+            App.Services?.GetService(typeof(ArtistDiscographyService)) as ArtistDiscographyService,
+            App.Services?.GetService(typeof(WishlistService)) as WishlistService);
         page.BackRequested += (_, _) =>
         {
             if (ReferenceEquals(CurrentView, page))
