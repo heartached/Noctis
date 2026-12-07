@@ -56,7 +56,7 @@ public sealed partial class ScrobblingSettingsViewModel : ObservableObject
     public string Summary { get; private set; } = Loc.T("Mobile.Off");
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsThroughComputer), nameof(RouteFootnote), nameof(LastFmSubtitle), nameof(ListenBrainzSubtitle),
-        nameof(LastFmStatus), nameof(ListenBrainzStatus), nameof(LastFmConnected), nameof(ListenBrainzConnected), nameof(PhoneControlsEnabled))]
+        nameof(LastFmStatus), nameof(ListenBrainzStatus), nameof(LastFmConnected), nameof(ListenBrainzConnected), nameof(PhoneControlsEnabled), nameof(Footnote))]
     private bool _isFromPhone;
 
     [ObservableProperty] private bool _sendPlays = true;
@@ -119,13 +119,15 @@ public sealed partial class ScrobblingSettingsViewModel : ObservableObject
 
     private static string ComputerSubtitle(bool connected) => connected ? Loc.T("Mobile.Scrobbling.OnYourComputer") : Loc.T("Mobile.Scrobbling.SetUpOnComputer");
 
-    /// <summary>The rule (the Scrobble After choice) and when offline plays go out.</summary>
+    /// <summary>The rule (the Scrobble After choice) and when offline plays go out: Through Computer
+    /// with the next sync; From This Phone (also with no computer route) the phone's own queue
+    /// sends them as soon as it is online, not at a sync.</summary>
     public string Footnote
     {
         get
         {
             var percent = _scrobbler.ScrobbleAfterPercent;
-            var key = HasComputerRoute ? "Mobile.Scrobbling.FootnoteSync" : "Mobile.Scrobbling.FootnoteOnline";
+            var key = IsFromPhone ? "Mobile.Scrobbling.FootnoteOnline" : "Mobile.Scrobbling.FootnoteSync";
             return percent <= ScrobblePlayClock.LastFmPercent ? Loc.T(key) : Loc.T(key + "Share", percent);
         }
     }

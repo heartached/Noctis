@@ -729,7 +729,10 @@ public sealed class PhoneScrobblingTests : IDisposable
             Assert.Equal("50%", MobileFixtures.Named<Avalonia.Controls.TextBlock>(pane, "ScrobbleAfterValueLabel").Text);
             var card = Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(row).OfType<Avalonia.Controls.Border>().First(b => b.Name == "ListeningCard");
             Assert.NotNull(card);
-            Assert.Equal("Counts after half the song or 4 minutes and sends offline plays at the next sync", vm.Footnote);
+            // When offline plays go out: Through Computer with the account's next sync; From This Phone
+            // the phone sends them itself as soon as it is online (its own queue, not the sync).
+            var when = fromPhone ? "once you're back online" : "at the next sync";
+            Assert.Equal("Counts after half the song or 4 minutes and sends offline plays " + when, vm.Footnote);
 
             row.Command!.Execute(null);
             var prompt = Assert.IsType<PromptViewModel>(shell.Prompt);
@@ -740,7 +743,7 @@ public sealed class PhoneScrobblingTests : IDisposable
 
             Assert.Equal(75, scrobbler.ScrobbleAfterPercent);
             Assert.Equal("75%", MobileFixtures.Named<Avalonia.Controls.TextBlock>(pane, "ScrobbleAfterValueLabel").Text);
-            Assert.Equal("Counts after 75% of the song and sends offline plays at the next sync", MobileFixtures.Named<Avalonia.Controls.TextBlock>(pane, "FootnoteLabel").Text);
+            Assert.Equal("Counts after 75% of the song and sends offline plays " + when, MobileFixtures.Named<Avalonia.Controls.TextBlock>(pane, "FootnoteLabel").Text);
             for (var i = 0; i < 40 && (await NewPersistence().LoadSettingsAsync()).ScrobbleThresholdPercent != 75; i++) await Task.Delay(50);
             Assert.Equal(75, (await NewPersistence().LoadSettingsAsync()).ScrobbleThresholdPercent);
         }
