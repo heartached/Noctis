@@ -8768,6 +8768,10 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Mobile.Scrobbling.WhileListening" xml:space="preserve"><value>再生中</value></data>
   <data name="Mobile.Scrobbling.SendPlays" xml:space="preserve"><value>再生を送信</value></data>
   <data name="Mobile.Scrobbling.ShowNowPlaying" xml:space="preserve"><value>再生中の曲を表示</value></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfter" xml:space="preserve"><value>スクロブルのタイミング</value></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfterDetail" xml:space="preserve"><value>曲をどれだけ聴いたらLast.fmとListenBrainzに送信するかを設定します。</value></data>
+  <data name="Mobile.Scrobbling.AfterHalf" xml:space="preserve"><value>曲の半分または4分</value></data>
+  <data name="Mobile.Scrobbling.AfterShare" xml:space="preserve"><value>曲の{0}%</value></data>
   <data name="Mobile.Scrobbling.Waiting" xml:space="preserve"><value>送信待ち</value></data>
   <data name="Mobile.Settings.OnPhone" xml:space="preserve"><value>スマートフォンのみ</value></data>
   <data name="Mobile.Settings.Appearance" xml:space="preserve"><value>外観</value></data>
@@ -8987,7 +8991,9 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Mobile.Scrobbling.OnYourComputer" xml:space="preserve"><value>コンピューターで接続済み</value></data>
   <data name="Mobile.Scrobbling.SetUpOnComputer" xml:space="preserve"><value>コンピューターで設定</value></data>
   <data name="Mobile.Scrobbling.FootnoteSync" xml:space="preserve"><value>曲の半分か4分で記録しオフラインの再生は次の同期で送信</value></data>
+  <data name="Mobile.Scrobbling.FootnoteSyncShare" xml:space="preserve"><value>曲の{0}%で記録しオフラインの再生は次の同期で送信</value></data>
   <data name="Mobile.Scrobbling.FootnoteOnline" xml:space="preserve"><value>曲の半分か4分で記録しオフラインの再生はオンラインに戻ったら送信</value></data>
+  <data name="Mobile.Scrobbling.FootnoteOnlineShare" xml:space="preserve"><value>曲の{0}%で記録しオフラインの再生はオンラインに戻ったら送信</value></data>
   <data name="Mobile.Scrobbling.LastFmUnreachable" xml:space="preserve"><value>Last.fmに接続できませんでした。もう一度お試しください。</value></data>
   <data name="Mobile.Scrobbling.ApproveTitle" xml:space="preserve"><value>Last.fmでNoctisを承認</value></data>
   <data name="Mobile.Scrobbling.ApproveDetail" xml:space="preserve"><value>Last.fmにサインインして「Allow」をタップし、ここに戻って「完了」をタップしてください。</value></data>

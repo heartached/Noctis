@@ -3787,6 +3787,10 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Mobile.Scrobbling.WhileListening" xml:space="preserve"><value>Dinlerken</value></data>
   <data name="Mobile.Scrobbling.SendPlays" xml:space="preserve"><value>Çalmaları Gönder</value></data>
   <data name="Mobile.Scrobbling.ShowNowPlaying" xml:space="preserve"><value>Şimdi Çalanı Göster</value></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfter" xml:space="preserve"><value>Scrobble Süresi</value></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfterDetail" xml:space="preserve"><value>Bir şarkının Last.fm ve ListenBrainz’e gönderilmesi için ne kadarını dinlemen gerektiği.</value></data>
+  <data name="Mobile.Scrobbling.AfterHalf" xml:space="preserve"><value>Şarkının Yarısı veya 4 Dakika</value></data>
+  <data name="Mobile.Scrobbling.AfterShare" xml:space="preserve"><value>Şarkının %{0} kadarı</value></data>
   <data name="Mobile.Scrobbling.Waiting" xml:space="preserve"><value>Gönderilmeyi Bekleyen</value></data>
   <data name="Mobile.Settings.OnPhone" xml:space="preserve"><value>Telefonda</value></data>
   <data name="Mobile.Settings.Appearance" xml:space="preserve"><value>Görünüm</value></data>
@@ -4006,7 +4010,9 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Mobile.Scrobbling.OnYourComputer" xml:space="preserve"><value>Bilgisayarında</value></data>
   <data name="Mobile.Scrobbling.SetUpOnComputer" xml:space="preserve"><value>Bilgisayarında ayarla</value></data>
   <data name="Mobile.Scrobbling.FootnoteSync" xml:space="preserve"><value>Şarkının yarısından ya da 4 dakikadan sonra sayılır ve çevrimdışı çalmalar sonraki eşitlemede gönderilir</value></data>
+  <data name="Mobile.Scrobbling.FootnoteSyncShare" xml:space="preserve"><value>Şarkının %{0} kadarından sonra sayılır ve çevrimdışı çalmalar sonraki eşitlemede gönderilir</value></data>
   <data name="Mobile.Scrobbling.FootnoteOnline" xml:space="preserve"><value>Şarkının yarısından ya da 4 dakikadan sonra sayılır ve çevrimdışı çalmalar tekrar çevrimiçi olunca gönderilir</value></data>
+  <data name="Mobile.Scrobbling.FootnoteOnlineShare" xml:space="preserve"><value>Şarkının %{0} kadarından sonra sayılır ve çevrimdışı çalmalar tekrar çevrimiçi olunca gönderilir</value></data>
   <data name="Mobile.Scrobbling.LastFmUnreachable" xml:space="preserve"><value>Last.fm’e ulaşılamadı. Yeniden dene.</value></data>
   <data name="Mobile.Scrobbling.ApproveTitle" xml:space="preserve"><value>Last.fm’de Noctis’e izin ver</value></data>
   <data name="Mobile.Scrobbling.ApproveDetail" xml:space="preserve"><value>Last.fm’de oturum aç, Allow’a dokun, sonra buraya dönüp Bitti’ye dokun.</value></data>

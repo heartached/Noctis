@@ -8768,6 +8768,10 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Mobile.Scrobbling.WhileListening" xml:space="preserve"><value>أثناء الاستماع</value></data>
   <data name="Mobile.Scrobbling.SendPlays" xml:space="preserve"><value>إرسال مرات التشغيل</value></data>
   <data name="Mobile.Scrobbling.ShowNowPlaying" xml:space="preserve"><value>عرض ما يتم تشغيله الآن</value></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfter" xml:space="preserve"><value>تسجيل الاستماع بعد</value></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfterDetail" xml:space="preserve"><value>المدة التي يجب أن تستمع فيها إلى الأغنية قبل إرسالها إلى Last.fm وListenBrainz.</value></data>
+  <data name="Mobile.Scrobbling.AfterHalf" xml:space="preserve"><value>نصف الأغنية أو 4 دقائق</value></data>
+  <data name="Mobile.Scrobbling.AfterShare" xml:space="preserve"><value>{0}% من الأغنية</value></data>
   <data name="Mobile.Scrobbling.Waiting" xml:space="preserve"><value>بانتظار الإرسال</value></data>
   <data name="Mobile.Settings.OnPhone" xml:space="preserve"><value>على الهاتف</value></data>
   <data name="Mobile.Settings.Appearance" xml:space="preserve"><value>المظهر</value></data>
@@ -8987,7 +8991,9 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Mobile.Scrobbling.OnYourComputer" xml:space="preserve"><value>على الكمبيوتر</value></data>
   <data name="Mobile.Scrobbling.SetUpOnComputer" xml:space="preserve"><value>الإعداد على الكمبيوتر</value></data>
   <data name="Mobile.Scrobbling.FootnoteSync" xml:space="preserve"><value>يُحتسب بعد نصف الأغنية أو 4 دقائق ويُرسل التشغيل دون اتصال في المزامنة التالية</value></data>
+  <data name="Mobile.Scrobbling.FootnoteSyncShare" xml:space="preserve"><value>يُحتسب بعد {0}% من الأغنية ويُرسل التشغيل دون اتصال في المزامنة التالية</value></data>
   <data name="Mobile.Scrobbling.FootnoteOnline" xml:space="preserve"><value>يُحتسب بعد نصف الأغنية أو 4 دقائق ويُرسل التشغيل دون اتصال عند عودتك للاتصال</value></data>
+  <data name="Mobile.Scrobbling.FootnoteOnlineShare" xml:space="preserve"><value>يُحتسب بعد {0}% من الأغنية ويُرسل التشغيل دون اتصال عند عودتك للاتصال</value></data>
   <data name="Mobile.Scrobbling.LastFmUnreachable" xml:space="preserve"><value>تعذّر الوصول إلى Last.fm. حاول مرة أخرى.</value></data>
   <data name="Mobile.Scrobbling.ApproveTitle" xml:space="preserve"><value>وافق على Noctis في Last.fm</value></data>
   <data name="Mobile.Scrobbling.ApproveDetail" xml:space="preserve"><value>سجّل الدخول إلى Last.fm واضغط على Allow، ثم عُد إلى هنا واضغط على تم.</value></data>

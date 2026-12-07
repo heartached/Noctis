@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:Noctis.Localization"
              xmlns:vm="using:Noctis.Mobile.ViewModels"
+             xmlns:views="using:Noctis.Mobile.Views"
              x:Class="Noctis.Mobile.Views.ScrobblingPane"
              x:DataType="vm:ScrobblingSettingsViewModel">
 
@@ -158,6 +159,8 @@
             <TextBlock Name="RouteFootnoteLabel" Classes="group-footnote" Text="{Binding RouteFootnote}" />
         </StackPanel>
 
+        <!-- A service's name shrinks to fit rather than wrap: beside German's "Nicht verbunden" pill on
+             a 360 dp phone, "ListenBrainz" broke mid-word. -->
         <StackPanel>
             <TextBlock Classes="group-caption" Text="{loc:T Mobile.Scrobbling.Services}" />
             <Border Name="ServicesCard" Classes="group-card">
@@ -166,7 +169,9 @@
                         <Grid Classes="setting-row" ColumnDefinitions="Auto,*,Auto" Margin="16,10">
                             <Border Classes="svc-mark" Background="#D51007"><TextBlock Text="last" /></Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Classes="row-label" Text="Last.fm" />
+                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                    <TextBlock Classes="row-label" Text="Last.fm" />
+                                </Viewbox>
                                 <TextBlock Name="LastFmSubtitleLabel" Classes="row-sub" Text="{Binding LastFmSubtitle}" />
                             </StackPanel>
                             <Border Name="LastFmPill" Grid.Column="2" Classes="status-pill" Classes.on="{Binding LastFmConnected}">
@@ -179,7 +184,9 @@
                         <Grid Classes="setting-row" ColumnDefinitions="Auto,*,Auto" Margin="16,10">
                             <Border Classes="svc-mark" Background="#353070"><TextBlock Text="LB" /></Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Classes="row-label" Text="ListenBrainz" />
+                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                    <TextBlock Classes="row-label" Text="ListenBrainz" />
+                                </Viewbox>
                                 <TextBlock Name="ListenBrainzSubtitleLabel" Classes="row-sub" Text="{Binding ListenBrainzSubtitle}" />
                             </StackPanel>
                             <Border Name="ListenBrainzPill" Grid.Column="2" Classes="status-pill" Classes.on="{Binding ListenBrainzConnected}">
@@ -222,6 +229,17 @@
                         </ToggleButton>
                         <Border Classes="row-separator plain" />
                     </StackPanel>
+                    <!-- Scrobble After (GitHub #291): in both routes, the phone judges the play in both
+                         (Through Computer, the computer sends on what the phone marked). As Listening
+                         History's Count a Play After: the value, then the choices on a sheet. -->
+                    <Button Name="ScrobbleAfterRow" Classes="row" Command="{Binding ChooseScrobbleAfterCommand}" AutomationProperties.Name="{Binding ScrobbleAfterRowName}">
+                        <Grid Classes="setting-row" ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock Classes="row-label" Text="{loc:T Mobile.Scrobbling.ScrobbleAfter}" />
+                            <TextBlock Grid.Column="1" Name="ScrobbleAfterValueLabel" Classes="row-value" HorizontalAlignment="Right" Text="{Binding ScrobbleAfterText}" />
+                            <views:GridIcon Grid.Column="2" Classes="row-trailing" StrokeThickness="2" Data="{DynamicResource SetIconUpDown}" />
+                        </Grid>
+                    </Button>
+                    <Border Classes="row-separator plain" />
                     <Grid Classes="setting-row" ColumnDefinitions="*,Auto">
                         <TextBlock Classes="row-label" Text="{loc:T Mobile.Scrobbling.Waiting}" />
                         <TextBlock Name="WaitingLabel" Grid.Column="1" Classes="row-value" Text="{Binding WaitingText}" />
