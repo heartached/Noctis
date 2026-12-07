@@ -142,8 +142,11 @@ public class TrackListSelection1205Tests
         switch (kind)
         {
             case "songs":
+            case "format": // GitHub #281: a Statistics format list is the Songs list narrowed
             {
-                var vm = new LibrarySongsViewModel(lib, player, sidebar, persistence);
+                LibrarySongsViewModel vm = kind == "format"
+                    ? new FormatSongsViewModel(FormatSongsScope.ForFormat("MP3"), lib, player, sidebar, persistence)
+                    : new LibrarySongsViewModel(lib, player, sidebar, persistence);
                 view = new LibrarySongsView { DataContext = vm };
                 state = vm.Selection;
                 var win0 = new Window { Width = 1400, Height = 900, Content = view };
@@ -192,7 +195,7 @@ public class TrackListSelection1205Tests
     private static Point Plain(Page p, int i)
     {
         var row = p.Row(i);
-        var x = p.Kind == "songs" ? 200 : 17;
+        var x = p.Kind is "songs" or "format" ? 200 : 17;
         return row.TranslatePoint(new Point(x, row.Bounds.Height - 18), p.Win)!.Value;
     }
 
@@ -213,7 +216,7 @@ public class TrackListSelection1205Tests
         Pump();
     }
 
-    public static IEnumerable<object[]> Lists => new[] { new object[] { "songs" }, new object[] { "album" }, new object[] { "playlist" } };
+    public static IEnumerable<object[]> Lists => new[] { new object[] { "songs" }, new object[] { "album" }, new object[] { "playlist" }, new object[] { "format" } };
 
     // ── Luwi point 3: a single click selects a song ──
 
@@ -291,6 +294,7 @@ public class TrackListSelection1205Tests
     [AvaloniaTheory]
     [InlineData("songs")]
     [InlineData("playlist")]
+    [InlineData("format")]
     public async Task ClickBesideTheRows_ClearsTheSelection(string kind)
     {
         var p = await Mount(kind);
@@ -374,6 +378,7 @@ public class TrackListSelection1205Tests
     [AvaloniaTheory]
     [InlineData("songs")]
     [InlineData("album")]
+    [InlineData("format")]
     public async Task Delete_OnTheSongsAndAlbumPages_RemovesNothing(string kind)
     {
         var p = await Mount(kind);
@@ -654,7 +659,7 @@ public class TrackListSelection1205Tests
         Assert.Equal(p.Songs.Skip(1).Take(4).Select(t => t.Id), p.Playlist!.TrackIds);
         p.Win.Close();
 
-        foreach (var kind in new[] { "songs", "album" })
+        foreach (var kind in new[] { "songs", "album", "format" })
         {
             var other = await Mount(kind);
             var otherBar = other.View.GetVisualDescendants().OfType<TrackSelectionBar>().Single();
