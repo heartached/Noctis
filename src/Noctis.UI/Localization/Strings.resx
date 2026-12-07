@@ -659,6 +659,24 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.Connect" xml:space="preserve"><value>Connect</value><comment>Content in SettingsView.axaml</comment></data>
   <data name="Settings.Logout" xml:space="preserve"><value>Logout</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.EnableScrobbling" xml:space="preserve"><value>Enable Scrobbling</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ScrobbleAfter" xml:space="preserve"><value>Scrobble after</value><comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment></data>
+  <data name="Settings.ScrobbleAfterHint" xml:space="preserve"><value>A song is sent to Last.fm and ListenBrainz only after this much of it has played.</value><comment>Caption under Scrobble after</comment></data>
+  <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve"><value>Half the song or 4 minutes</value><comment>Scrobble after choice: Last.fm's own rule (half the song, or 4 minutes for a long one)</comment></data>
+  <data name="Settings.ScrobbleAfterPercent" xml:space="preserve"><value>{0}% of the song</value><comment>Scrobble after choice; {0} = percent of the song</comment></data>
+  <data name="Settings.ScrobbleNowPlaying" xml:space="preserve"><value>Show Now Playing</value><comment>Scrobbling card: switch title (tell Last.fm and ListenBrainz the song playing now)</comment></data>
+  <data name="Settings.ScrobbleNowPlayingHint" xml:space="preserve"><value>Shows the song playing now on Last.fm and ListenBrainz. Finished plays are sent either way.</value><comment>Caption under Show Now Playing</comment></data>
+  <data name="Settings.NotScrobbled" xml:space="preserve"><value>Not scrobbled</value><comment>Scrobbling card: row title, the songs, albums and artists set to Don't Scrobble</comment></data>
+  <data name="Settings.NotScrobbledNone" xml:space="preserve"><value>None yet. Don't Scrobble in a song, album or artist menu adds it here.</value><comment>Caption under Not scrobbled when nothing is set</comment></data>
+  <data name="Settings.NotScrobbledArtists" xml:space="preserve"><value>{0:N0} artist|{0:N0} artists</value><comment>Caption under Not scrobbled, joined with Count.Songs / Count.Albums. Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Settings.NotScrobbledJoin" xml:space="preserve"><value>, </value><comment>Joins the counts under Not scrobbled (keep the spaces)</comment></data>
+  <data name="Settings.NotScrobbledShow" xml:space="preserve"><value>Show</value><comment>Button: open the Not scrobbled list</comment></data>
+  <data name="Settings.NotScrobbledHide" xml:space="preserve"><value>Hide</value><comment>Button: close the Not scrobbled list</comment></data>
+  <data name="Settings.NotScrobbledResume" xml:space="preserve"><value>Scrobble Again</value><comment>Button on a Not scrobbled row: scrobble this song, album or artist again</comment></data>
+  <data name="Settings.NotScrobbledKindSong" xml:space="preserve"><value>Song</value><comment>Not scrobbled row: the entry is a song</comment></data>
+  <data name="Settings.NotScrobbledKindAlbum" xml:space="preserve"><value>Album</value><comment>Not scrobbled row: the entry is an album</comment></data>
+  <data name="Settings.NotScrobbledKindArtist" xml:space="preserve"><value>Artist</value><comment>Not scrobbled row: the entry is an artist</comment></data>
+  <data name="Settings.NotScrobbledSongGone" xml:space="preserve"><value>Song no longer in the library</value><comment>Not scrobbled row: a song that is no longer in the library</comment></data>
+  <data name="Settings.NotScrobbledAlbumGone" xml:space="preserve"><value>Album no longer in the library</value><comment>Not scrobbled row: an album that is no longer in the library</comment></data>
   <data name="Settings.ListenBrainzScrobbling" xml:space="preserve"><value>ListenBrainz Scrobbling</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SendPlaysListenBrainz" xml:space="preserve"><value>Send plays to ListenBrainz.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ListenBrainzUserToken" xml:space="preserve"><value>ListenBrainz user token</value><comment>Watermark in SettingsView.axaml</comment></data>

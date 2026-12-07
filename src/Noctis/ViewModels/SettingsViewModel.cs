@@ -1554,6 +1554,7 @@ public partial class SettingsViewModel : ViewModelBase
         RefreshLyricsRendererOptions(); // "Noctis", "<name> (plugin off)"
         PlayCountThresholdOptions = BuildPlayCountThresholdOptions();
         OnPropertyChanged(nameof(SelectedPlayCountThresholdOption));
+        RelabelScrobbleRules();
         MissingSongsOptions = BuildMissingSongsOptions();
         OnPropertyChanged(nameof(SelectedMissingSongsOption));
         NewPlaylistPositionOptions = BuildNewPlaylistPositionOptions();
@@ -4270,6 +4271,7 @@ public partial class SettingsViewModel : ViewModelBase
             LastFmTasteEnabled = _settings.LastFmTasteEnabled;
             StatisticsSource = _settings.StatisticsSource ?? "Library";
             LoadPlayCountImportSettings(_settings);
+            LoadScrobbleRuleSettings(_settings);
 
             if (_lastFm != null && !string.IsNullOrEmpty(_settings.LastFmSessionKey))
             {
@@ -4897,6 +4899,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LastFmTasteEnabled = LastFmTasteEnabled;
         _settings.StatisticsSource = StatisticsSource;
         SavePlayCountImportSettings(_settings);
+        SaveScrobbleRuleSettings(_settings);
         if (_lastFm is LastFmService lfm)
             _settings.LastFmSessionKey = lfm.GetSessionKey() ?? "";
 
@@ -6850,7 +6853,9 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(key)) return;
         var changed = excluded ? _scrobbleExclusions.Add(key) : _scrobbleExclusions.Remove(key);
-        if (changed && _settingsLoaded) _ = SaveAsync();
+        if (!changed) return;
+        OnScrobbleExclusionsChanged();
+        if (_settingsLoaded) _ = SaveAsync();
     }
 
     partial void OnDiscScratchingChanged(bool value)
@@ -9776,6 +9781,7 @@ public partial class SettingsViewModel : ViewModelBase
             LastFmTasteEnabled = defaultSettings.LastFmTasteEnabled;
             StatisticsSource = defaultSettings.StatisticsSource;
             ResetPlayCountImportSettings(defaultSettings);
+            ResetScrobbleRuleSettings(defaultSettings);
             IsLastFmConnected = false;
             LastFmError = "";
             // Without this the session key survived in the service and SyncToSettings

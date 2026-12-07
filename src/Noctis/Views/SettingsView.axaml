@@ -9207,6 +9207,106 @@
             </StackPanel>
             </Border>
 
+            <!-- GitHub #291: what both services share, under them: its lines speak of Last.fm and
+                 ListenBrainz, named just above; Connect stays the first thing of the section, and an
+                 open Not scrobbled list grows down without pushing the service rows away. -->
+            <Border x:Name="ScrobbleRulesCard" Classes="setting-card group-card" Margin="0,10,0,0">
+            <StackPanel>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Settings.ScrobbleAfter}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ScrobbleAfterHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox x:Name="ScrobbleAfterBox" Grid.Column="1"
+                              AutomationProperties.Name="{loc:T Settings.ScrobbleAfter}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding ScrobbleThresholdOptions}"
+                              SelectedItem="{Binding SelectedScrobbleThresholdOption}"
+                              MinWidth="140"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Settings.ScrobbleNowPlaying}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ScrobbleNowPlayingHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle x:Name="ScrobbleNowPlayingToggle" Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.ScrobbleNowPlaying}"
+                                          IsChecked="{Binding ScrobbleNowPlaying}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- The menus' Don't Scrobble This Song / Album / Artist, seen and undone in one place. -->
+            <Border Classes="setting-row">
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.NotScrobbled}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="NotScrobbledSummaryText" Text="{Binding NotScrobbledSummary}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button x:Name="NotScrobbledToggleButton" Grid.Column="1"
+                                AutomationProperties.Name="{Binding NotScrobbledToggleLabel}"
+                                IsVisible="{Binding HasNotScrobbled}"
+                                Command="{Binding ToggleNotScrobbledListCommand}"
+                                Classes="pill-action"
+                                Padding="14,8"
+                                CornerRadius="999"
+                                Cursor="Hand"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding NotScrobbledToggleLabel}" FontSize="13" VerticalAlignment="Center"/>
+                        </Button>
+                    </Grid>
+                    <controls:CollapsibleContent IsOpen="{Binding IsNotScrobbledListOpen}" Lift="10" Motion="Glide">
+                    <ItemsControl x:Name="NotScrobbledList" ItemsSource="{Binding NotScrobbledEntries}" Margin="0,12,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:NotScrobbledEntry">
+                                <Border Padding="14,8" Margin="0,2" CornerRadius="12"
+                                        Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                        <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}"
+                                                       FontSize="13" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Subtitle}" IsVisible="{Binding HasSubtitle}"
+                                                       FontSize="12" Opacity="0.55"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Kind}"
+                                                   FontSize="12" Opacity="0.5"
+                                                   VerticalAlignment="Center"
+                                                   Margin="12,0"/>
+                                        <Button Grid.Column="2"
+                                                AutomationProperties.Name="{loc:T Settings.NotScrobbledResume}"
+                                                Classes="pill-action"
+                                                Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).ResumeScrobblingCommand}"
+                                                CommandParameter="{Binding}"
+                                                Padding="12,6"
+                                                CornerRadius="14"
+                                                Cursor="Hand"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{loc:T Settings.NotScrobbledResume}" FontSize="12"
+                                                       VerticalAlignment="Center"/>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </controls:CollapsibleContent>
+                </StackPanel>
+            </Border>
+            </StackPanel>
+            </Border>
+
             <Border Classes="setting-card group-card" Margin="0,14,0,10">
             <StackPanel>
             <Border Classes="setting-row" IsVisible="{Binding IsTidalAvailable}">

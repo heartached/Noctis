@@ -3979,15 +3979,16 @@ public partial class MainWindowViewModel : ViewModelBase
             _ = UpdateDiscordPresenceAsync(track, TimeSpan.Zero, true);
         }
 
-        // A song, album or artist set to not scrobble doesn't show as Now Playing either.
-        var excluded = Settings.IsScrobbleExcluded(track);
+        // A song, album or artist set to not scrobble doesn't show as Now Playing either, and
+        // nothing does with Settings' "Show Now Playing" off (GitHub #291; finished plays still go).
+        var nowPlaying = Settings.ScrobbleNowPlaying && !Settings.IsScrobbleExcluded(track);
 
         // Update Last.fm Now Playing
-        if (!excluded && _lastFm.IsAuthenticated && Settings.LastFmScrobblingEnabled)
+        if (nowPlaying && _lastFm.IsAuthenticated && Settings.LastFmScrobblingEnabled)
             _ = _lastFm.UpdateNowPlayingAsync(track);
 
         // Update ListenBrainz Now Playing (independent of Last.fm)
-        if (!excluded && _listenBrainz.IsAuthenticated && Settings.ListenBrainzScrobblingEnabled)
+        if (nowPlaying && _listenBrainz.IsAuthenticated && Settings.ListenBrainzScrobblingEnabled)
             _ = _listenBrainz.UpdateNowPlayingAsync(track);
 
         // Queue play-state sync for enabled server-backed connections.
@@ -4121,9 +4122,10 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
-        // Last.fm scrobble rules (ListenBrainz mirrors them), on time actually played.
+        // Last.fm scrobble rules (ListenBrainz mirrors them), on time actually played, and
+        // Settings' "Scrobble after" share when it asks for more (GitHub #291).
         bool shouldScrobble = ScrobblePlayClock.ShouldScrobble(
-            _scrobbleTrack.Duration, _scrobbleClock.Played(DateTime.UtcNow));
+            _scrobbleTrack.Duration, _scrobbleClock.Played(DateTime.UtcNow), Settings.ScrobbleThresholdPercent);
 
         if (shouldScrobble)
         {

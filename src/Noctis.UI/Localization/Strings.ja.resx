@@ -1673,6 +1673,78 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>スクロブリングを有効にする</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.ScrobbleAfter" xml:space="preserve">
+    <value>スクロブルするタイミング</value>
+    <comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment>
+  </data>
+  <data name="Settings.ScrobbleAfterHint" xml:space="preserve">
+    <value>曲がここで選んだ分だけ再生されてから Last.fm と ListenBrainz に送信されます。</value>
+    <comment>Caption under Scrobble after</comment>
+  </data>
+  <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve">
+    <value>曲の半分または 4 分</value>
+    <comment>Scrobble after choice: Last.fm's own rule (half the song, or 4 minutes for a long one)</comment>
+  </data>
+  <data name="Settings.ScrobbleAfterPercent" xml:space="preserve">
+    <value>曲の {0}%</value>
+    <comment>Scrobble after choice; {0} = percent of the song</comment>
+  </data>
+  <data name="Settings.ScrobbleNowPlaying" xml:space="preserve">
+    <value>再生中の曲を表示</value>
+    <comment>Scrobbling card: switch title (tell Last.fm and ListenBrainz the song playing now)</comment>
+  </data>
+  <data name="Settings.ScrobbleNowPlayingHint" xml:space="preserve">
+    <value>今再生中の曲を Last.fm と ListenBrainz に表示します。再生し終えた曲はどちらの場合も送信されます。</value>
+    <comment>Caption under Show Now Playing</comment>
+  </data>
+  <data name="Settings.NotScrobbled" xml:space="preserve">
+    <value>スクロブルしない項目</value>
+    <comment>Scrobbling card: row title, the songs, albums and artists set to Don't Scrobble</comment>
+  </data>
+  <data name="Settings.NotScrobbledNone" xml:space="preserve">
+    <value>まだありません。曲、アルバム、アーティストのメニューで「スクロブルしない」を選ぶとここに追加されます。</value>
+    <comment>Caption under Not scrobbled when nothing is set</comment>
+  </data>
+  <data name="Settings.NotScrobbledArtists" xml:space="preserve">
+    <value>{0:N0} 人のアーティスト</value>
+    <comment>Caption under Not scrobbled, joined with Count.Songs / Count.Albums. Plural forms, see Mobile.Count.Songs.</comment>
+  </data>
+  <data name="Settings.NotScrobbledJoin" xml:space="preserve">
+    <value>、</value>
+    <comment>Joins the counts under Not scrobbled (keep the spaces)</comment>
+  </data>
+  <data name="Settings.NotScrobbledShow" xml:space="preserve">
+    <value>表示</value>
+    <comment>Button: open the Not scrobbled list</comment>
+  </data>
+  <data name="Settings.NotScrobbledHide" xml:space="preserve">
+    <value>隠す</value>
+    <comment>Button: close the Not scrobbled list</comment>
+  </data>
+  <data name="Settings.NotScrobbledResume" xml:space="preserve">
+    <value>スクロブルを再開</value>
+    <comment>Button on a Not scrobbled row: scrobble this song, album or artist again</comment>
+  </data>
+  <data name="Settings.NotScrobbledKindSong" xml:space="preserve">
+    <value>曲</value>
+    <comment>Not scrobbled row: the entry is a song</comment>
+  </data>
+  <data name="Settings.NotScrobbledKindAlbum" xml:space="preserve">
+    <value>アルバム</value>
+    <comment>Not scrobbled row: the entry is an album</comment>
+  </data>
+  <data name="Settings.NotScrobbledKindArtist" xml:space="preserve">
+    <value>アーティスト</value>
+    <comment>Not scrobbled row: the entry is an artist</comment>
+  </data>
+  <data name="Settings.NotScrobbledSongGone" xml:space="preserve">
+    <value>ライブラリにない曲</value>
+    <comment>Not scrobbled row: a song that is no longer in the library</comment>
+  </data>
+  <data name="Settings.NotScrobbledAlbumGone" xml:space="preserve">
+    <value>ライブラリにないアルバム</value>
+    <comment>Not scrobbled row: an album that is no longer in the library</comment>
+  </data>
   <data name="Settings.ListenBrainzScrobbling" xml:space="preserve">
     <value>ListenBrainz スクロブリング</value>
     <comment>Text in SettingsView.axaml</comment>

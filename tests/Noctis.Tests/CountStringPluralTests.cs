@@ -45,6 +45,7 @@ public class CountStringPluralTests
         ("Settings.ArtistCreditsUpdated", Array.Empty<object>()),
         ("Metadata.WriteFailedMany", new object[] { "a.flac" }),
         ("Wishlist.Count", Array.Empty<object>()), // GitHub #279
+        ("Settings.NotScrobbledArtists", Array.Empty<object>()), // GitHub #291
     };
 
     private static void AssertClean(string text, string what)
