@@ -481,7 +481,7 @@ public class ArtistVideoFetchTests : IDisposable
         Assert.Equal(1, Target(stills));
         Assert.Equal(0, Target(video));
         // A cached video about to play: the sharp portrait is held back, the glow stays.
-        var portrait = stills.Children.OfType<CachedImage>().Last();
+        var portrait = view.FindControl<CachedImage>("HeroPortrait")!;
         vm.ImagePath = Path.Combine(Path.GetTempPath(), "NoctisTests", "no-such-portrait.jpg");
         Dispatcher.UIThread.RunJobs();
         Assert.True(portrait.IsVisible);

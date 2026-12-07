@@ -537,9 +537,13 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// (NaN / 0, GitHub #259). The Overview rows share the template.</summary>
     public double TileFixedHeight => UseMasonry ? double.NaN : TileHeight;
     public double TileMinHeight => UseMasonry ? 0 : TileHeight;
+    /// <summary>A Not in Library tile: one more line under the caption ("Not in your library").</summary>
+    public double MissingTileHeight => TileHeight + MissingNoteHeight;
+    private const double MissingNoteHeight = 16;
     partial void OnTileArtworkSizeChanged(double value)
     {
         OnPropertyChanged(nameof(TileHeight));
+        OnPropertyChanged(nameof(MissingTileHeight));
         OnPropertyChanged(nameof(TileFixedHeight));
         OnPropertyChanged(nameof(TileMinHeight));
     }

@@ -778,12 +778,12 @@ public class ArtistApplePictureTests : IDisposable
 
     // ── The hero ──
 
-    private (ArtistDetailView View, Window Win, ArtistDetailViewModel Vm) Mount(int width, ThemeVariant? theme = null)
+    private (ArtistDetailView View, Window Win, ArtistDetailViewModel Vm) Mount(int width, ThemeVariant? theme = null, string artist = "The Weeknd")
     {
         ArtistOverviewShotsTests.EnsureAppStyles();
         var lib = new FakeLibraryService();
         var player = new PlayerViewModel(new FakeAudioPlayer(), lib, new TestPersistenceService(), new FakeAnimatedCoverService());
-        var vm = new ArtistDetailViewModel("The Weeknd", lib, player) { ArtistVideoFetcherProvider = () => null };
+        var vm = new ArtistDetailViewModel(artist, lib, player) { ArtistVideoFetcherProvider = () => null };
         var view = new ArtistDetailView { DataContext = vm };
         var win = new Window { Width = width, Height = 900, Content = view, RequestedThemeVariant = theme ?? ThemeVariant.Dark };
         win.Show();
@@ -818,13 +818,19 @@ public class ArtistApplePictureTests : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
+    /// <summary>Owner 12-07: "make the artist profile center/middle". In the centre and the middle
+    /// of the band; where the name runs under the centre, in the middle and right of the name.</summary>
     [AvaloniaTheory]
-    [InlineData(780)]
-    [InlineData(1280)]
-    [InlineData(3400)]
-    public void Hero_ThePicture_IsARoundProfileInTheMiddle_ClearOfTheName(int width)
+    [InlineData(560, "The Weeknd", false)]  // the window at its least width with the sidebar open
+    [InlineData(780, "The Weeknd", false)]
+    [InlineData(1280, "The Weeknd", true)]
+    [InlineData(3400, "The Weeknd", true)]
+    [InlineData(560, "Florence and the Machine", false)]
+    [InlineData(1280, "Florence and the Machine", false)]
+    [InlineData(3400, "Florence and the Machine", true)]
+    public void Hero_ThePicture_IsARoundProfile_InTheCentreAndMiddle_ClearOfTheName(int width, string artist, bool centred)
     {
-        var (view, win, vm) = Mount(width);
+        var (view, win, vm) = Mount(width, artist: artist);
         try
         {
             vm.ImagePath = HeroFile("portrait.jpg");
@@ -832,18 +838,41 @@ public class ArtistApplePictureTests : IDisposable
             Layout(win, portrait);
             var hero = view.FindControl<Grid>("Hero")!;
             Assert.True(portrait.IsVisible);
-            Assert.Equal(HorizontalAlignment.Center, portrait.HorizontalAlignment);
+            Assert.Same(hero, portrait.Parent);
+            var box = portrait.Bounds;
+            const double size = ArtistDetailView.HeroPortraitSize;
             // Owner 12-06: a round profile like Apple Music's, not the square photo with soft sides.
-            Assert.Equal((160.0, 160.0), (portrait.Bounds.Width, portrait.Bounds.Height));
+            Assert.Equal(new Size(size, size), box.Size);
             Assert.Equal(Stretch.UniformToFill, portrait.Stretch);
-            Assert.Equal(new Rect(0, 0, 160, 160), Assert.IsType<EllipseGeometry>(portrait.Clip).Rect);
+            Assert.Equal(new Rect(0, 0, size, size), Assert.IsType<EllipseGeometry>(portrait.Clip).Rect);
             Assert.Null(portrait.OpacityMask);
-            Assert.Equal(hero.Bounds.Width / 2, portrait.Bounds.X + 80, 0.5);
-            // Clear of the name under it, and of the hero's top edge.
+            // Never over the genre line, the name or the fans line, nor past the band's edges.
+            var text = view.FindControl<StackPanel>("HeroText")!;
             var name = view.FindControl<TextBlock>("HeroName")!;
-            var nameTop = name.TranslatePoint(default, hero)!.Value.Y;
-            Assert.True(portrait.Bounds.Y >= 12, $"portrait top {portrait.Bounds.Y}");
-            Assert.True(portrait.Bounds.Bottom <= nameTop, $"portrait ends {portrait.Bounds.Bottom}, name starts {nameTop}");
+            var nameBox = new Rect(name.TranslatePoint(default, hero)!.Value, new Size(name.DesiredSize.Width, name.Bounds.Height));
+            Assert.True(nameBox.Width > 60, $"name {nameBox}");
+            foreach (var line in text.Children.Where(c => c.IsVisible))
+            {
+                var lineBox = new Rect(line.TranslatePoint(default, hero)!.Value, new Size(line.DesiredSize.Width, line.Bounds.Height));
+                Assert.False(box.Intersects(lineBox), $"portrait {box} over {line.Name ?? line.GetType().Name} {lineBox} at {width}px");
+            }
+            Assert.True(box.X >= 0 && box.Right <= hero.Bounds.Width - ArtistDetailView.HeroPortraitRightMargin + 0.5, $"portrait {box}");
+            // In the middle, and in the centre unless the name runs under it.
+            Assert.Equal((hero.Bounds.Height - size) / 2, box.Y, 0.5);
+            Assert.Equal(ArtistDetailView.HeroPortraitPlace(hero.Bounds.Width, hero.Bounds.Height, nameBox.Width), (box.X, box.Y));
+            if (centred) Assert.Equal(hero.Bounds.Width / 2, box.Center.X, 0.5);
+            else Assert.True(box.Center.X > hero.Bounds.Width / 2 && box.X >= nameBox.Right + ArtistDetailView.HeroPortraitGap - 0.5, $"portrait {box}, name {nameBox}");
+            // Over the scrim and the fade into the page (they washed its lower half out), and it
+            // goes with the stills while a video plays.
+            var layers = hero.Children.ToList();
+            Assert.True(layers.IndexOf(portrait) > layers.IndexOf(view.FindControl<Border>("HeroPageFade")!));
+            Assert.False(portrait.IsHitTestVisible);
+            var stills = view.FindControl<Panel>("HeroStills")!;
+            stills.Transitions = null;
+            stills.Opacity = 0;
+            Assert.Equal(0, portrait.Opacity);
+            stills.Opacity = 1;
+            Assert.Equal(1, portrait.Opacity);
             Assert.False(view.FindControl<CachedImage>("HeroWide")!.IsVisible);
         }
         finally
@@ -853,6 +882,17 @@ public class ArtistApplePictureTests : IDisposable
             ArtworkCache.ClearForTests();
         }
     }
+
+    [Theory]
+    [InlineData(3400, 300, 1605, 105)] // centre and middle
+    [InlineData(1280, 380, 545, 105)]
+    [InlineData(1280, 0, 545, 105)]    // nothing beside it
+    [InlineData(1000, 400, 464, 105)]  // right of the name: 32 + 400 + 32
+    [InlineData(690, 358, 422, 105)]   // the name's column at its widest (690 - 332): room still
+    [InlineData(560, 228, 292, 105)]
+    [InlineData(250, 0, 30, 105)]      // a band narrower than the window can be: the centre
+    public void HeroPortraitPlace_CentreAndMiddle_OrRightOfTheName(double width, double text, double left, double top)
+        => Assert.Equal((left, top), ArtistDetailView.HeroPortraitPlace(width, 400, text));
 
     [AvaloniaTheory]
     [InlineData(780)]

@@ -339,18 +339,32 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         var page = await OpenAsync();
         var changes = new List<string?>();
         page.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
-        Assert.True(page.HasArtistLogo);       // cream on dark
+        Assert.True(page.HasArtistLogo);       // cream on dark: as it is
+        Assert.Null(page.ArtistLogoTint);
+        // Owner 12-07: a light theme keeps the lettering (it showed the plain name), in a dark ink.
         page.HeroSurfaceColor = LightPage;
-        Assert.False(page.HasArtistLogo);      // cream on light: the name
+        Assert.True(page.HasArtistLogo);
+        Assert.Equal(ArtistDetailViewModel.LogoInkOnLight, page.ArtistLogoTint);
         Assert.Contains(nameof(ArtistDetailViewModel.HasArtistLogo), changes);
+        Assert.Contains(nameof(ArtistDetailViewModel.ArtistLogoTint), changes);
         page.HeroSurfaceColor = DarkPage;
         Assert.True(page.HasArtistLogo);
+        Assert.Null(page.ArtistLogoTint);
+        // A surface that is not known (a page that is not one colour): the name.
+        page.HeroSurfaceColor = null;
+        Assert.False(page.HasArtistLogo);
+        Assert.Null(page.ArtistLogoTint);
 
         _answer = () => Found(CreamLogo with { Color = "101010" });
         var other = await OpenAsync(Fetcher2(), LightPage);
-        Assert.True(other.HasArtistLogo);      // dark on light
+        Assert.True(other.HasArtistLogo);      // dark on light: as it is
+        Assert.Null(other.ArtistLogoTint);
         other.HeroSurfaceColor = DarkPage;
-        Assert.False(other.HasArtistLogo);     // dark on dark: the name
+        Assert.True(other.HasArtistLogo);      // dark on dark: in white
+        Assert.Equal(Avalonia.Media.Colors.White, other.ArtistLogoTint);
+        // A colour Apple did not give: drawn in the ink that reads.
+        other.ArtistLogoColor = null;
+        Assert.Equal(Avalonia.Media.Colors.White, other.ArtistLogoTint);
     }
 
     /// <summary>A second artist's fetcher on its own data folder (no logo on record yet).</summary>
@@ -441,16 +455,35 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
             WaitForLogo(() => logo.Source != null);
             Assert.False(name.IsVisible);
 
-            // The theme turns Light: cream on the light page does not read, the name is back;
-            // and Dark again.
+            // The theme turns Light: cream on the light page does not read, so the lettering is
+            // shown in a dark ink (owner 12-07; it was the plain name), a copy drawn once over the
+            // logo, which keeps its place; and Dark again, the logo as it is.
+            var tinted = view.FindControl<Image>("HeroLogoTinted")!;
+            Assert.False(tinted.IsVisible);
+            Assert.Equal(1, logo.Opacity);
             win.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
             Dispatcher.UIThread.RunJobs();
-            Assert.False(vm.HasArtistLogo);
-            Assert.True(name.IsVisible);
+            Assert.True(vm.HasArtistLogo);
+            Assert.Equal(ArtistDetailViewModel.LogoInkOnLight, vm.ArtistLogoTint);
+            Assert.False(name.IsVisible);
+            Assert.True(tinted.IsVisible);
+            var copy = Assert.IsType<Avalonia.Media.Imaging.RenderTargetBitmap>(tinted.Source);
+            Assert.Equal(((Avalonia.Media.Imaging.Bitmap)logo.Source!).PixelSize, copy.PixelSize);
+            Assert.Equal(0, logo.Opacity);
+            win.UpdateLayout();
+            Assert.Equal(logo.Bounds, tinted.Bounds);
+            Assert.True(tinted.Bounds.Width > 0);
+            // Asked again with nothing changed: the same copy.
+            view.UpdateHeroName();
+            Assert.Same(copy, tinted.Source);
             win.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
             Dispatcher.UIThread.RunJobs();
             Assert.True(vm.HasArtistLogo);
+            Assert.Null(vm.ArtistLogoTint);
             Assert.False(name.IsVisible);
+            Assert.False(tinted.IsVisible);
+            Assert.Null(tinted.Source);
+            Assert.Equal(1, logo.Opacity);
 
             // A logo file that is gone, or does not decode: the name at once.
             vm.ArtistLogoPath = Path.Combine(_dir, "no-such-logo.png");

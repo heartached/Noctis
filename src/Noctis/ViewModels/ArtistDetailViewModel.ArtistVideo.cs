@@ -240,22 +240,37 @@ public partial class ArtistDetailViewModel
     /// <summary>The artist's logo image (Apple Music's artistLogo), with both switches on and the
     /// artist not blocked: over the video and on the still header alike (no video, the video
     /// loading, Picture picked). Null shows the name.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasArtistLogo))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasArtistLogo)), NotifyPropertyChangedFor(nameof(ArtistLogoTint))]
     private string? _artistLogoPath;
 
     /// <summary>The lettering's colour ("rrggbb", the logo's bgColor on the page).</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasArtistLogo))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ArtistLogoTint))]
     private string? _artistLogoColor;
 
     /// <summary>The colour under the name: the page colour the hero fades into (the view sets it
     /// from AppMainBackground and again on every theme change). Null: not known, the name shows.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasArtistLogo))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasArtistLogo)), NotifyPropertyChangedFor(nameof(ArtistLogoTint))]
     private Avalonia.Media.Color? _heroSurfaceColor;
 
-    /// <summary>The logo stands in for the name: there is one and its colour reads on the surface
-    /// under the name (<see cref="LogoReadsOn"/>). A cream logo on the Light page, or a black one
-    /// on a dark page, leaves the name.</summary>
-    public bool HasArtistLogo => !string.IsNullOrEmpty(ArtistLogoPath) && LogoReadsOn(ArtistLogoColor, HeroSurfaceColor);
+    /// <summary>The logo stands in for the name: there is one and the surface under the name is
+    /// known. Where its own colour does not read there it is drawn in <see cref="ArtistLogoTint"/>
+    /// (owner 12-07: a white lettering left the plain name on a light theme, so the same artist's
+    /// page looked different there).</summary>
+    public bool HasArtistLogo => !string.IsNullOrEmpty(ArtistLogoPath) && HeroSurfaceColor != null;
+
+    /// <summary>
+    /// The colour the lettering is drawn in instead of its own, or null to leave it as it is: its
+    /// own colour (or one that is not known) does not read on the surface under the name
+    /// (<see cref="LogoReadsOn"/>), a cream logo on the Light page or a black one on a dark page.
+    /// White on a dark surface, near black on a light one. The lettering is one flat colour on a
+    /// clear ground, so only the colour changes.
+    /// </summary>
+    public Avalonia.Media.Color? ArtistLogoTint
+        => !HasArtistLogo || LogoReadsOn(ArtistLogoColor, HeroSurfaceColor) ? null
+            : ThemeDerivation.IsDarkSurface(HeroSurfaceColor!.Value) ? Avalonia.Media.Colors.White : LogoInkOnLight;
+
+    /// <summary>The lettering on a light surface, when its own colour does not read there.</summary>
+    internal static readonly Avalonia.Media.Color LogoInkOnLight = Avalonia.Media.Color.FromRgb(0x14, 0x14, 0x14);
 
     /// <summary>The contrast a logo needs against the surface under it (WCAG's 3:1 for large text).</summary>
     internal const double LogoMinContrast = 3.0;

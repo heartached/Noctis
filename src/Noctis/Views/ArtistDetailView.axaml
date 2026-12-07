@@ -102,28 +102,32 @@
         <Style Selector="Button.album-header-action:pointerover">
             <Setter Property="RenderTransform" Value="scale(1.045)" />
         </Style>
-        <!-- The hero's Video | Picture pill: the Wrap pop-up's segmented pill (wr-seg) on the
-             island surface (dark in every theme, so it reads over any video), the picked
-             segment in the accent like the selected tab pill. -->
+        <!-- The hero's Video | Picture pill (owner 12-07: "the same as the Overview/Albums/
+             Singles"): the tab strip's bubble, the chip surface with the picked segment the
+             accent pill and the other plain text, in the tabs' size and weight. It sits over a
+             picture or a video, so the chip surface is laid on the page colour made opaque
+             (code-behind, HeroSwitchUnderBrush): it then has the tab strip's exact colour and
+             reads over anything. It was the island's black pill in every theme. -->
         <Style Selector="Border.hero-switch">
-            <Setter Property="Background" Value="{DynamicResource IslandBackground}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource IslandBorder}" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="999" />
         </Style>
         <Style Selector="RadioButton.hero-seg">
-            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="MinHeight" Value="0" />
             <Setter Property="MinWidth" Value="56" />
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="FontSize" Value="12.5" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="14,5" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource IslandForeground}" />
-            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
             <Setter Property="Template">
                 <ControlTemplate>
                     <Border x:Name="SegFill"
                             Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="999"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter x:Name="PART_ContentPresenter"
@@ -136,19 +140,37 @@
                 </ControlTemplate>
             </Setter>
         </Style>
-        <Style Selector="RadioButton.hero-seg:pointerover">
-            <Setter Property="Opacity" Value="0.9" />
+        <Style Selector="RadioButton.hero-seg:pointerover /template/ Border#SegFill">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
         </Style>
         <Style Selector="RadioButton.hero-seg:checked">
-            <Setter Property="Opacity" Value="1" />
             <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+        </Style>
+        <Style Selector="RadioButton.hero-seg:checked:pointerover /template/ Border#SegFill">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrushDark1}" />
         </Style>
         <Style Selector="RadioButton.hero-seg:focus-visible /template/ Border#SegFill">
-            <Setter Property="BorderBrush" Value="{DynamicResource IslandForeground}" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
         </Style>
-        <!-- Bare glyph buttons (favourite star, options, row "…"): no hover box, no scale. -->
+        <!-- The favourite star and the options dots beside Play and Shuffle (owner 12-07: "we can
+             make this cleaner"): two round buttons of one size on the chip surface, the tab
+             strip's, with the glyph in the text colour (the star gold once lit). They were bare
+             glyphs of two sizes and two colours, a grey star and accent dots. -->
+        <Style Selector="Button.hero-chip">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="19" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <!-- Bare glyph buttons (the song rows' "…"): no hover box, no scale. -->
         <Style Selector="Button.header-icon-btn:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
@@ -158,6 +180,11 @@
         <Style Selector="Button.header-icon-btn:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <!-- After the bare buttons' rules, which clear the fill: the round ones light up. -->
+        <Style Selector="Button.header-icon-btn.hero-chip:pointerover /template/ ContentPresenter, Button.header-icon-btn.hero-chip:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
         </Style>
         <!-- "See all": a small accent pill like Play / Shuffle (user ask 10-05), with their hover zoom. -->
         <Style Selector="Button.see-all-pill">
@@ -460,8 +487,9 @@
             <Setter Property="Margin" Value="0,9,0,0" />
         </Style>
         <!-- The whole About card opens the About pop-up (owner 12-06: no arrow by the title,
-             the card itself is the button). The title underlines under the pointer and on
-             keyboard focus. Nothing to show (no text, facts or links yet): a plain card. -->
+             the card itself is the button). The title underlines on keyboard focus only
+             (owner 12-07: no underline under the pointer, the hand cursor says it opens).
+             Nothing to show (no text, facts or links yet): a plain card. -->
         <Style Selector="Button.about-open">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -489,9 +517,6 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
         </Style>
-        <Style Selector="Button.about-open:pointerover TextBlock.about-title-text">
-            <Setter Property="TextDecorations" Value="Underline" />
-        </Style>
         <Style Selector="Button.about-open:focus-visible TextBlock.about-title-text">
             <Setter Property="TextDecorations" Value="Underline" />
         </Style>
@@ -504,6 +529,20 @@
             <Setter Property="Cursor" Value="Arrow" />
         </Style>
         <Style Selector="Button.album-tile.missing-tile Button.tile-play.wished">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <!-- Owner 12-07: greyed like a Similar Artists portrait the library lacks, with the same
+             "Not in your library" under it. Only the cover is dimmed (the Wishlist tick and the
+             hover buttons on it stay at full strength), and it clears under the pointer. -->
+        <Style Selector="Button.album-tile.missing-tile ctrl|CachedImage.missing-cover">
+            <Setter Property="Opacity" Value="0.5" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.album-tile.missing-tile:pointerover ctrl|CachedImage.missing-cover">
             <Setter Property="Opacity" Value="1" />
         </Style>
         <!-- A related artist the library lacks: inert and dimmed, portrait still shown. -->
@@ -791,13 +830,13 @@
             <Button Classes="album-tile missing-tile"
                     AutomationProperties.Name="{Binding Title}"
                     Focusable="False"
-                    MinHeight="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TileMinHeight}"
+                    MinHeight="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).MissingTileHeight}"
                     HorizontalAlignment="Left"
                     VerticalAlignment="Top"
                     ContextRequested="OnMissingTileContextRequested">
                 <Grid RowDefinitions="Auto,Auto"
                       Width="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TileArtworkSize}"
-                      Height="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TileHeight}">
+                      Height="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).MissingTileHeight}">
                     <Border Width="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TileArtworkSize}"
                             Height="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TileArtworkSize}"
                             CornerRadius="6"
@@ -810,7 +849,8 @@
                                        VerticalAlignment="Center"
                                        Opacity="0.15"
                                        IsVisible="{Binding !HasCover}" />
-                            <ctrl:CachedImage SourcePath="{Binding CoverPath}"
+                            <ctrl:CachedImage Classes="missing-cover"
+                                              SourcePath="{Binding CoverPath}"
                                               Stretch="UniformToFill"
                                               RenderOptions.BitmapInterpolationMode="HighQuality"
                                               IsVisible="{Binding HasCover}" />
@@ -858,6 +898,14 @@
                                    TextTrimming="CharacterEllipsis"
                                    MaxLines="1"
                                    Text="{Binding Caption}" />
+                        <!-- The Similar Artists tiles' note, same size and strength. -->
+                        <TextBlock Classes="missing-note"
+                                   Margin="0,1,0,0"
+                                   FontSize="11"
+                                   Opacity="0.45"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxLines="1"
+                                   Text="{loc:T ArtistDetail.NotInLibrary}" />
                     </StackPanel>
                 </Grid>
             </Button>
@@ -967,34 +1015,6 @@
                             </MultiBinding>
                         </ctrl:CachedImage.IsVisible>
                     </ctrl:CachedImage>
-                    <!-- Portrait (owner 12-06, like Apple Music's page of an artist without a wide
-                         image): the picture as a round profile in the middle of the band, over the
-                         blurred copy of it behind. 160 px from the top edge down, so it stays clear
-                         of a name that takes two lines (the name block's top is then ~178). Cropped
-                         to fill the circle from its centre (Apple's pictures are square). Not under
-                         a wide image. -->
-                    <ctrl:CachedImage x:Name="HeroPortrait"
-                                      SourcePath="{Binding ImagePath}"
-                                      DecodeWidth="1024"
-                                      Stretch="UniformToFill"
-                                      Width="160" Height="160"
-                                      Margin="0,18,0,0"
-                                      HorizontalAlignment="Center"
-                                      VerticalAlignment="Top"
-                                      RenderOptions.BitmapInterpolationMode="HighQuality">
-                        <ctrl:CachedImage.Clip>
-                            <EllipseGeometry Rect="0,0,160,160" />
-                        </ctrl:CachedImage.Clip>
-                        <!-- Held back while a cached video is about to play (ArtistVideoPending):
-                             the portrait showed for a moment before the video's first frame. -->
-                        <ctrl:CachedImage.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding Path="HasImage" />
-                                <Binding Path="!ArtistVideoPending" />
-                                <Binding Path="!HasHeroWide" />
-                            </MultiBinding>
-                        </ctrl:CachedImage.IsVisible>
-                    </ctrl:CachedImage>
                 </Panel>
                 <!-- The artist's Apple Music motion video, muted and looping, across the whole
                      band under the darkening gradients and the fade below. Paused while the hero
@@ -1054,6 +1074,40 @@
                 <!-- Fade into the page: the page colour as a gradient (code-behind, HeroFadeBrush),
                      not an OpacityMask, which redrew an offscreen layer with every video frame. -->
                 <Border x:Name="HeroPageFade" IsHitTestVisible="False" />
+                <!-- Portrait (owner 12-06, like Apple Music's page of an artist without a wide
+                     image): the picture as a round profile over the blurred copy of it behind.
+                     Owner 12-07: in the centre and the middle of the band (the values below).
+                     Where the name runs under the centre, code-behind moves it right of the
+                     name (UpdateHeroPortrait, HeroPortraitPlace). Cropped to fill the circle
+                     from its centre (Apple's pictures are square). Not under a wide image. Over
+                     the scrim and the fade into
+                     the page, which would wash the lower half of it out into the page colour
+                     (it sits in the middle of the band now), and gone with the stills while
+                     the video plays (their opacity, which the code-behind glides). -->
+                <ctrl:CachedImage x:Name="HeroPortrait"
+                                  SourcePath="{Binding ImagePath}"
+                                  DecodeWidth="1024"
+                                  Stretch="UniformToFill"
+                                  Width="190" Height="190"
+                                  Margin="0,105,0,0"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Top"
+                                  IsHitTestVisible="False"
+                                  Opacity="{Binding #HeroStills.Opacity}"
+                                  RenderOptions.BitmapInterpolationMode="HighQuality">
+                    <ctrl:CachedImage.Clip>
+                        <EllipseGeometry Rect="0,0,190,190" />
+                    </ctrl:CachedImage.Clip>
+                    <!-- Held back while a cached video is about to play (ArtistVideoPending):
+                         the portrait showed for a moment before the video's first frame. -->
+                    <ctrl:CachedImage.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="HasImage" />
+                            <Binding Path="!ArtistVideoPending" />
+                            <Binding Path="!HasHeroWide" />
+                        </MultiBinding>
+                    </ctrl:CachedImage.IsVisible>
+                </ctrl:CachedImage>
                 <!-- The hero's top right corner: the loading mark, then the Video / Picture pill.
                      Clear of the name and buttons (bottom left) and of the page's scroll bar,
                      which the hero runs under (its 16px column, the -16 margin above). -->
@@ -1078,12 +1132,12 @@
                     </Border>
                     <!-- Video | Picture (Discord 12-03): this artist's hero shows the video or the
                          normal picture; remembered per artist (ArtistVideoAutoFetcher.ShowsPicture).
-                         The Wrap pop-up's segmented pill on the island surface, which stays
-                         readable over a bright or a dark video in every theme. -->
+                         The tab strip's bubble (hero-switch above) on the opaque page colour,
+                         which stays readable over a bright or a dark video in every theme. -->
                     <Border x:Name="HeroVideoSwitch" Classes="hero-switch"
-                            CornerRadius="999" Padding="4"
                             VerticalAlignment="Center"
                             IsVisible="{Binding CanSwitchArtistVideo}">
+                        <Border Classes="tab-bubble">
                         <StackPanel Orientation="Horizontal" Spacing="2">
                             <RadioButton x:Name="HeroVideoSegment" Classes="hero-seg" GroupName="HeroVideoOrPicture"
                                          Content="{loc:T ArtistDetail.HeroVideo}"
@@ -1096,13 +1150,16 @@
                                          AutomationProperties.Name="{loc:T ArtistDetail.HeroPictureTip}"
                                          IsChecked="{Binding ShowsArtistPicture, Mode=TwoWay}" />
                         </StackPanel>
+                        </Border>
                     </Border>
                 </StackPanel>
 
                 <Grid ColumnDefinitions="*"
                       VerticalAlignment="Bottom"
                       Margin="32,0,300,22">
-                    <StackPanel Grid.Column="0" VerticalAlignment="Bottom" Spacing="4">
+                    <!-- As wide as its widest line (the name, the logo or the buttons), so the
+                         round picture can tell where the block ends (UpdateHeroPortrait). -->
+                    <StackPanel x:Name="HeroText" Grid.Column="0" VerticalAlignment="Bottom" HorizontalAlignment="Left" Spacing="4">
                         <!-- Genre kicker ("HIP HOP"): dominant library genre, else MusicBrainz.
                              A library genre opens its page (GitHub #220); a MusicBrainz one is plain text. -->
                         <Button Classes="genre-link"
@@ -1135,18 +1192,32 @@
                              colour under it (HasArtistLogo). The name hides only once the image is
                              decoded, so a missing or broken file leaves the name (code-behind
                              UpdateHeroName); it stays the logo's accessible name. About the name's
-                             height, never wider than the column. -->
-                        <ctrl:CachedImage x:Name="HeroLogo"
-                                          SourcePath="{Binding ArtistLogoPath}"
-                                          DecodeWidth="1200"
-                                          Stretch="Uniform"
-                                          StretchDirection="DownOnly"
-                                          MaxHeight="64" MaxWidth="460"
-                                          HorizontalAlignment="Left"
-                                          Margin="0,4,0,4"
-                                          RenderOptions.BitmapInterpolationMode="HighQuality"
-                                          AutomationProperties.Name="{Binding ArtistName}"
-                                          IsVisible="{Binding HasArtistLogo}" />
+                             height, never wider than the column. A lettering whose own colour
+                             does not read on the page (white on a light theme) is shown as
+                             HeroLogoTinted, the same image in the text colour, drawn once
+                             (code-behind UpdateHeroLogoTint); the logo keeps its place under it. -->
+                        <Panel HorizontalAlignment="Left">
+                            <ctrl:CachedImage x:Name="HeroLogo"
+                                              SourcePath="{Binding ArtistLogoPath}"
+                                              DecodeWidth="1200"
+                                              Stretch="Uniform"
+                                              StretchDirection="DownOnly"
+                                              MaxHeight="64" MaxWidth="460"
+                                              HorizontalAlignment="Left"
+                                              Margin="0,8,0,4"
+                                              RenderOptions.BitmapInterpolationMode="HighQuality"
+                                              AutomationProperties.Name="{Binding ArtistName}"
+                                              IsVisible="{Binding HasArtistLogo}" />
+                            <Image x:Name="HeroLogoTinted"
+                                   Stretch="Uniform"
+                                   StretchDirection="DownOnly"
+                                   MaxHeight="64" MaxWidth="460"
+                                   HorizontalAlignment="Left"
+                                   Margin="0,8,0,4"
+                                   RenderOptions.BitmapInterpolationMode="HighQuality"
+                                   IsHitTestVisible="False"
+                                   IsVisible="False" />
+                        </Panel>
                         <!-- Deezer fan count (09-15), the way Deezer's own artist page shows it. -->
                         <TextBlock Text="{Binding FansDisplay}"
                                    FontSize="13"
@@ -1154,7 +1225,7 @@
                                    Opacity="0.62"
                                    Margin="1,4,0,0"
                                    IsVisible="{Binding HasFans}" />
-                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,14,0,0" VerticalAlignment="Center">
+                        <StackPanel x:Name="HeroActions" Orientation="Horizontal" Spacing="10" Margin="0,14,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
                             <Button Command="{Binding PlayAllCommand}"
                                     Classes="accent-btn album-header-action"
                                     Padding="26,8"
@@ -1196,35 +1267,29 @@
                             </Button>
 
                             <!-- Favourite artist (GitHub #41 star) -->
-                            <Button Classes="header-icon-btn"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    Padding="0"
-                                    Width="34" Height="34"
-                                    Cursor="Hand"
+                            <Button x:Name="HeroFavoriteButton" Classes="header-icon-btn hero-chip"
+                                    Margin="4,0,0,0"
                                     Command="{Binding ToggleFavoriteCommand}"
+                                    AutomationProperties.Name="{loc:T ArtistDetail.FavoriteArtistTip}"
                                     ToolTip.Tip="{loc:T ArtistDetail.FavoriteArtistTip}">
                                 <!-- Zooms in on favourite, out on unfavourite, colours crossfading (HeartIcon.ZoomOnToggle). -->
                                 <ctrl:HeartIcon IsFavorite="{Binding IsFavorite}"
                                                     Glyph="{StaticResource StarIcon}"
-                                                    Size="18"
+                                                    Size="17"
                                                     OnBrush="{DynamicResource StarGoldBrush}"
-                                                    OffOpacity="0.7"
+                                                    OffOpacity="0.85"
                                                     OutlineWhenOff="False"
                                                     ZoomOnToggle="True" />
                             </Button>
 
                             <!-- Options -->
-                            <Button Classes="header-icon-btn"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    Padding="0"
-                                    Width="34" Height="34"
-                                    Cursor="Hand"
+                            <Button x:Name="HeroOptionsButton" Classes="header-icon-btn hero-chip"
+                                    AutomationProperties.Name="{loc:T ArtistDetail.OptionsTip}"
                                     ToolTip.Tip="{loc:T ArtistDetail.OptionsTip}">
                                 <PathIcon Data="{StaticResource MoreDotsIcon}"
-                                          Width="14" Height="14"
-                                          Foreground="{DynamicResource AccentTextExactBrush}" />
+                                          Width="15" Height="15"
+                                          Opacity="0.85"
+                                          Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
                                 <Button.Flyout>
                                     <!-- Plugin entries (API 1.7 library commands) are added at the end on open. -->
                                     <MenuFlyout Placement="BottomEdgeAlignedLeft"

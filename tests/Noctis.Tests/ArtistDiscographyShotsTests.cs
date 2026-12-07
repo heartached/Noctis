@@ -159,6 +159,20 @@ public class ArtistDiscographyShotsTests : IDisposable
                 .GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("tile-play"));
             Assert.True(wished.Classes.Contains("wished"));
             Assert.Equal(1, wished.Opacity);
+            // Owner 12-07: greyed like a Similar Artists portrait the library lacks, with the same
+            // note under the caption, inside the tile (the tile is one line taller for it).
+            var similarNote = Loc.Instance["ArtistDetail.NotInLibrary"];
+            Assert.Equal(vm.TileHeight + 16, vm.MissingTileHeight);
+            foreach (var t in tiles)
+            {
+                var cover = t.GetVisualDescendants().OfType<Noctis.Controls.CachedImage>().Single(c => c.Classes.Contains("missing-cover"));
+                Assert.Equal(0.5, cover.GetBaseValue(Visual.OpacityProperty).GetValueOrDefault(1.0));
+                var note = t.GetVisualDescendants().OfType<TextBlock>().Single(b => b.Classes.Contains("missing-note"));
+                Assert.Equal(similarNote, note.Text);
+                Assert.Equal((11.0, 0.45), (note.FontSize, note.Opacity));
+                var noteEnd = note.TranslatePoint(new Point(0, note.Bounds.Height), t)!.Value.Y;
+                Assert.True(note.Bounds.Height > 8 && noteEnd <= t.Bounds.Height + 0.5, $"note ends {noteEnd} in a tile {t.Bounds.Height} high");
+            }
         }
         finally { win.Close(); }
     }

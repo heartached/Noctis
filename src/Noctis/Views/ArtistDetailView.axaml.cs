@@ -65,8 +65,84 @@ public partial class ArtistDetailView : UserControl
         var sideScrim = new PageColourBrushCache(HeroSideScrimBrush);
         HeroSideScrim.Bind(Avalonia.Controls.Shapes.Shape.FillProperty,
             this.GetResourceObservable("AppMainBackground", o => sideScrim.For(o as IBrush)));
+        // The Video | Picture pill: the tab strip's chip surface on the page colour made opaque.
+        var switchUnder = new PageColourBrushCache(HeroSwitchUnderBrush);
+        HeroVideoSwitch.Bind(Border.BackgroundProperty,
+            this.GetResourceObservable("AppMainBackground", o => switchUnder.For(o as IBrush)));
         // The wide header image keeps its 2:1 shape across the band's width (UpdateHeroWide).
-        Hero.SizeChanged += (_, _) => UpdateHeroWide();
+        Hero.SizeChanged += (_, _) => { UpdateHeroWide(); UpdateHeroPortrait(); };
+        // The round picture stays clear of the name, whatever its width and its number of lines
+        // (a few reads per layout pass, and nothing is set unless the place changed).
+        HeroText.LayoutUpdated += (_, _) => UpdateHeroPortrait();
+        DetachedFromVisualTree += (_, _) => ClearHeroLogoTint();
+    }
+
+    // ── The Video | Picture pill ──
+
+    /// <summary>What the pill's chip surface lies on: the page colour without its transparency
+    /// (a see-through page, Liquid Glass or Smoke, would let the video through the pill). With
+    /// the chip surface over it the pill has the colour of the tab strip under the hero.</summary>
+    internal static IBrush? HeroSwitchUnderBrush(IBrush? page)
+        => page is ISolidColorBrush solid
+            ? new SolidColorBrush(Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B))
+            : page;
+
+    // ── The round picture (an artist without a wide header image) ──
+
+    /// <summary>The round picture's side.</summary>
+    internal const double HeroPortraitSize = 190;
+    /// <summary>The name block's left margin, the room kept between it and the picture, and the
+    /// room kept to the band's right edge (the scroll bar's column and the pill's margin).</summary>
+    internal const double HeroTextLeft = 32, HeroPortraitGap = 32, HeroPortraitRightMargin = 36;
+    /// <summary>A line of the name block this close above or below the picture counts as beside it.</summary>
+    internal const double HeroPortraitClear = 12;
+
+    /// <summary>
+    /// Where the round picture goes in a band <paramref name="width"/> by <paramref name="height"/>
+    /// whose name block is <paramref name="textWidth"/> wide, from its left margin, at the
+    /// picture's height (the genre line, the name or logo, the fans line; the buttons are under
+    /// the picture). In the centre and the middle (owner 12-07); where the name runs under the
+    /// centre, in the middle still and as far right of the name as it has to go. The name's
+    /// column ends 300 px before the band does, so there is always room right of it; a band too
+    /// narrow for that (narrower than the window can be) keeps the centre.
+    /// </summary>
+    internal static (double Left, double Top) HeroPortraitPlace(double width, double height, double textWidth)
+    {
+        const double size = HeroPortraitSize;
+        var centred = (width - size) / 2;
+        var least = HeroTextLeft + Math.Max(0, textWidth) + HeroPortraitGap;
+        var most = width - HeroPortraitRightMargin - size;
+        var left = most >= least ? Math.Max(centred, least) : centred;
+        return (Math.Round(Math.Max(0, left)), Math.Round(Math.Max(0, (height - size) / 2)));
+    }
+
+    /// <summary>The widest line of the name block that is level with the picture in the middle
+    /// of the band: its own width (the lines are laid out at the block's), never the column's.</summary>
+    private double HeroTextWidthBesidePortrait(double band)
+    {
+        var top = (band - HeroPortraitSize) / 2 - HeroPortraitClear;
+        var bottom = top + HeroPortraitSize + 2 * HeroPortraitClear;
+        double widest = 0;
+        foreach (var line in HeroText.Children)
+        {
+            if (!line.IsVisible || line.Bounds.Height <= 0 || line.TranslatePoint(default, Hero) is not { } at) continue;
+            if (at.Y < bottom && at.Y + line.Bounds.Height > top)
+                widest = Math.Max(widest, Math.Min(line.DesiredSize.Width, HeroText.Bounds.Width));
+        }
+        return widest;
+    }
+
+    internal void UpdateHeroPortrait()
+    {
+        var width = Hero.Bounds.Width;
+        var band = Hero.Bounds.Height > 0 ? Hero.Bounds.Height : Hero.Height;
+        if (width <= 0 || band <= 0) return;
+        if (!HeroPortrait.IsVisible) return;
+        var (left, top) = HeroPortraitPlace(width, band, HeroTextWidthBesidePortrait(band));
+        var margin = new Thickness(left, top, 0, 0);
+        if (HeroPortrait.Margin == margin && HeroPortrait.HorizontalAlignment == Avalonia.Layout.HorizontalAlignment.Left) return;
+        HeroPortrait.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+        HeroPortrait.Margin = margin;
     }
 
     // ── Apple Music header: the wide image, the side scrim ──
@@ -125,7 +201,54 @@ public partial class ArtistDetailView : UserControl
     {
         var logoShown = _trackedVm?.HasArtistLogo == true && HeroLogo.Source != null;
         HeroName.IsVisible = !logoShown;
-        HeroLogo.Margin = logoShown ? new Thickness(0, 4) : default;
+        // A lettering can fill its image to the edge (Jack Harlow's heavy capitals touched the genre
+        // line above): more room over it than under.
+        HeroLogo.Margin = HeroLogoTinted.Margin = logoShown ? new Thickness(0, 8, 0, 4) : default;
+        UpdateHeroLogoTint(logoShown ? _trackedVm?.ArtistLogoTint : null);
+    }
+
+    /// <summary>The logo drawn in one colour, and what it was drawn from.</summary>
+    private Avalonia.Media.Imaging.RenderTargetBitmap? _heroLogoTinted;
+    private (IImage Source, Color Tint)? _heroLogoTintedFor;
+
+    /// <summary>
+    /// The logo in <paramref name="tint"/> instead of its own colour (ArtistDetailViewModel.
+    /// ArtistLogoTint: the lettering does not read on this theme's page), or as it is for null.
+    /// The tinted copy is drawn once, the tint through the logo's own transparency, and shown
+    /// over the logo, which keeps its place (its size is the copy's) but is not painted. Not a
+    /// live mask: that would be composed again with every frame of the video behind.
+    /// </summary>
+    internal void UpdateHeroLogoTint(Color? tint)
+    {
+        if (tint is not { } ink || HeroLogo.Source is not Avalonia.Media.Imaging.Bitmap source
+            || source.PixelSize.Width <= 0 || source.PixelSize.Height <= 0)
+        {
+            ClearHeroLogoTint();
+            return;
+        }
+        if (_heroLogoTintedFor is { } made && ReferenceEquals(made.Source, source) && made.Tint == ink) return;
+        var copy = new Avalonia.Media.Imaging.RenderTargetBitmap(source.PixelSize, source.Dpi);
+        var area = new Rect(source.Size);
+        using (var context = copy.CreateDrawingContext())
+        using (context.PushOpacityMask(new ImageBrush(source) { Stretch = Stretch.Fill }, area))
+            context.FillRectangle(new SolidColorBrush(ink), area);
+        var old = _heroLogoTinted;
+        _heroLogoTinted = copy;
+        _heroLogoTintedFor = (source, ink);
+        HeroLogoTinted.Source = copy;
+        HeroLogoTinted.IsVisible = true;
+        HeroLogo.Opacity = 0;
+        old?.Dispose();
+    }
+
+    private void ClearHeroLogoTint()
+    {
+        HeroLogoTinted.IsVisible = false;
+        HeroLogoTinted.Source = null;
+        HeroLogo.Opacity = 1;
+        _heroLogoTinted?.Dispose();
+        _heroLogoTinted = null;
+        _heroLogoTintedFor = null;
     }
 
     // ── Artist video in the hero ──
@@ -230,7 +353,7 @@ public partial class ArtistDetailView : UserControl
     {
         if (e.PropertyName == nameof(ArtistDetailViewModel.IsCovered)) UpdateHeroVideoPause();
         else if (e.PropertyName == nameof(ArtistDetailViewModel.HeroWideAspect)) UpdateHeroWide();
-        else if (e.PropertyName == nameof(ArtistDetailViewModel.HasArtistLogo)) UpdateHeroName();
+        else if (e.PropertyName is nameof(ArtistDetailViewModel.HasArtistLogo) or nameof(ArtistDetailViewModel.ArtistLogoTint)) UpdateHeroName();
         else if (e.PropertyName == nameof(ArtistDetailViewModel.HasLatestRelease)) UpdateLatestRelease();
         // Set before the video's path, which is when the hero reads them.
         else if (e.PropertyName is nameof(ArtistDetailViewModel.ArtistVideoDecodeSide) or nameof(ArtistDetailViewModel.ArtistVideoDecoderThreads))
@@ -436,6 +559,7 @@ public partial class ArtistDetailView : UserControl
         UpdateHeroVideoPause();
         UpdateHeroName();
         UpdateHeroWide();
+        UpdateHeroPortrait();
     }
 
     /// <summary>A tab switch lands at the top of the tab strip: the hero stays above,
