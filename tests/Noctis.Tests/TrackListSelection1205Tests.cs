@@ -798,27 +798,62 @@ public class TrackListSelection1205Tests
         p.Win.Close();
     }
 
-    /// <summary>A song listed twice: undo puts back exactly the list as it was (both copies,
-    /// each at its own place); redo removes again what Delete removed.</summary>
+    // ── A song listed twice (12-06 lead follow-up): a playlist row is a place, not a song ──
+    //
+    // Song 1 sits at rows 1 and 4 of [0, 1, 2, 3, 1, 4]. p.Songs is that display order, so
+    // p.Songs[1] and p.Songs[4] are the same Track.
+
+    private static readonly int[] Twice = { 0, 1, 2, 3, 1, 4 };
+
+    private static int[] PaintedAt(Page p) => Enumerable.Range(0, p.PlaylistVm!.Tracks.Count)
+        .Where(i => RowAt(p, i).Classes.Contains("ctrl-selected")).ToArray();
+
+    private static List<Guid> IdsAt(Page p, params int[] rows) => rows.Select(i => p.Songs[i].Id).ToList();
+
     [AvaloniaFact]
-    public async Task Undo_ASongListedTwice_ComesBackAtBothPlaces()
+    public async Task ASongListedTwice_AClickSelectsThatCopyOnly_CtrlAndShiftWorkPerRow()
     {
-        // Song 1 at rows 1 and 4.
-        var p = await Mount("playlist", playlistOrder: new[] { 0, 1, 2, 3, 1, 4 });
+        var p = await Mount("playlist", playlistOrder: Twice);
+        ClickRowAt(p, 4);
+        Assert.Equal(new[] { 4 }, PaintedAt(p));
+        Assert.Equal(1, p.State.Count);
+
+        ClickRowAt(p, 1, TestKeys.Primary); // the other copy joins
+        Assert.Equal(new[] { 1, 4 }, PaintedAt(p));
+        Assert.Equal(2, p.State.Count); // the bar counts rows
+        Assert.True(p.State.IsBarShown);
+        ClickRowAt(p, 4, TestKeys.Primary); // and leaves alone
+        Assert.Equal(new[] { 1 }, PaintedAt(p));
+        Assert.Equal(1, p.State.Count);
+
+        ClickRowAt(p, 0);
+        ClickRowAt(p, 4, RawInputModifiers.Shift); // a range across both copies
+        Assert.Equal(new[] { 0, 1, 2, 3, 4 }, PaintedAt(p));
+        Assert.Equal(5, p.State.Count);
+        ClickRowAt(p, 5);
+        ClickRowAt(p, 3, RawInputModifiers.Shift); // from below, ending past the second copy
+        Assert.Equal(new[] { 3, 4, 5 }, PaintedAt(p));
+        Assert.Equal(3, p.State.Count);
+        p.Win.Close();
+    }
+
+    /// <summary>Delete on the second copy removes the second copy; Ctrl+Z puts it back at its
+    /// place, Ctrl+Y removes that same copy again. The same for the first copy.</summary>
+    [AvaloniaTheory]
+    [InlineData(4)]
+    [InlineData(1)]
+    public async Task ASongListedTwice_DeleteRemovesTheSelectedCopy_UndoAndRedoThatCopy(int row)
+    {
+        var p = await Mount("playlist", playlistOrder: Twice);
         var vm = p.PlaylistVm!;
         var original = p.Playlist!.TrackIds.ToList();
-        Assert.Equal(6, vm.Tracks.Count);
+        var expected = IdsAt(p, Enumerable.Range(0, 6).Where(i => i != row).ToArray());
 
-        ClickRowAt(p, 4); // the second copy
-        // The selection is kept by song (rows are recycled on scroll), so both copies light up,
-        Assert.Contains("ctrl-selected", RowAt(p, 1).Classes);
-        Assert.Contains("ctrl-selected", RowAt(p, 4).Classes);
+        ClickRowAt(p, row);
         Key(p, Avalonia.Input.Key.Delete);
-        await PumpUntil(() => vm.Tracks.Count < 6);
-        var afterDelete = p.Playlist.TrackIds.ToList();
-        // and Delete takes out one copy of the song: the first one (the song stays listed once).
-        var s = p.Songs;
-        Assert.Equal(new[] { s[0].Id, s[2].Id, s[3].Id, s[1].Id, s[5].Id }, afterDelete);
+        await PumpUntil(() => vm.Tracks.Count == 5);
+        Assert.Equal(expected, p.Playlist.TrackIds);
+        Assert.Equal(expected, vm.Tracks.Select(t => t.Id));
 
         Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
         await PumpUntil(() => vm.Tracks.Count == 6);
@@ -826,8 +861,101 @@ public class TrackListSelection1205Tests
         Assert.Equal(original, vm.Tracks.Select(t => t.Id));
 
         Key(p, Avalonia.Input.Key.Y, TestKeys.Primary);
-        await PumpUntil(() => vm.Tracks.Count < 6);
-        Assert.Equal(afterDelete, p.Playlist.TrackIds);
+        await PumpUntil(() => vm.Tracks.Count == 5);
+        Assert.Equal(expected, p.Playlist.TrackIds);
+        p.Win.Close();
+    }
+
+    /// <summary>Both copies selected: Delete removes both (the song leaves the playlist);
+    /// Ctrl+Z puts both back.</summary>
+    [AvaloniaFact]
+    public async Task ASongListedTwice_BothCopiesSelected_DeleteRemovesBoth()
+    {
+        var p = await Mount("playlist", playlistOrder: Twice);
+        var vm = p.PlaylistVm!;
+        var original = p.Playlist!.TrackIds.ToList();
+        ClickRowAt(p, 1);
+        ClickRowAt(p, 4, TestKeys.Primary);
+        Key(p, Avalonia.Input.Key.Delete);
+        await PumpUntil(() => vm.Tracks.Count == 4);
+        Assert.Equal(IdsAt(p, 0, 2, 3, 5), p.Playlist.TrackIds);
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
+        await PumpUntil(() => vm.Tracks.Count == 6);
+        Assert.Equal(original, p.Playlist.TrackIds);
+        p.Win.Close();
+    }
+
+    /// <summary>The row menu's Remove on the second copy removes the second copy.</summary>
+    [AvaloniaFact]
+    public async Task ASongListedTwice_MenuRemoveOnTheSecondCopy_RemovesThatCopy()
+    {
+        var p = await Mount("playlist", playlistOrder: Twice);
+        var vm = p.PlaylistVm!;
+        var item = RowAt(p, 4);
+        item.RaiseEvent(new ContextRequestedEventArgs());
+        Pump();
+        var menu = item.ContextMenu!;
+        vm.RemoveTrackCommand.Execute(p.Songs[4]); // what the menu's Remove runs
+        menu.Close();
+        await PumpUntil(() => vm.Tracks.Count == 5);
+        Assert.Equal(IdsAt(p, 0, 1, 2, 3, 5), p.Playlist!.TrackIds);
+        p.Win.Close();
+    }
+
+    /// <summary>A drag of the second copy moves the second copy (it moved the first one);
+    /// Ctrl+Z puts it back, Ctrl+Y moves it again.</summary>
+    [AvaloniaFact]
+    public async Task ASongListedTwice_DragOfTheSecondCopy_MovesThatCopy_UndoRedo()
+    {
+        var p = await Mount("playlist", playlistOrder: Twice);
+        var vm = p.PlaylistVm!;
+        var original = p.Playlist!.TrackIds.ToList();
+        var row = RowAt(p, 4);
+        var start = row.TranslatePoint(new Point(17, row.Bounds.Height - 18), p.Win)!.Value;
+        var top = RowAt(p, 0);
+        var end = top.TranslatePoint(new Point(17, 4), p.Win)!.Value;
+        p.Win.MouseMove(start);
+        p.Win.MouseDown(start, MouseButton.Left);
+        Pump();
+        for (var i = 1; i <= 12; i++) { p.Win.MouseMove(start + (end - start) * (i / 12.0), RawInputModifiers.LeftMouseButton); Pump(1); }
+        p.Win.MouseUp(end, MouseButton.Left);
+        await PumpUntil(() => !p.Playlist.TrackIds.SequenceEqual(original));
+        await PumpUntil(() => vm.CanUndo, 1500);
+        var moved = IdsAt(p, 4, 0, 1, 2, 3, 5); // the second copy on top, the first still at its place
+        Assert.Equal(moved, p.Playlist.TrackIds);
+
+        Key(p, Avalonia.Input.Key.Z, TestKeys.Primary);
+        await PumpUntil(() => p.Playlist.TrackIds.SequenceEqual(original));
+        Assert.Equal(original, p.Playlist.TrackIds);
+        Key(p, Avalonia.Input.Key.Y, TestKeys.Primary);
+        await PumpUntil(() => p.Playlist.TrackIds.SequenceEqual(moved));
+        Assert.Equal(moved, p.Playlist.TrackIds);
+        p.Win.Close();
+    }
+
+    /// <summary>A selected block that holds one copy: the drag moves that copy with the block,
+    /// the other copy stays; the selection stays on the moved rows.</summary>
+    [AvaloniaFact]
+    public async Task ASongListedTwice_DragOfABlockWithOneCopy_MovesThatCopy()
+    {
+        var p = await Mount("playlist", playlistOrder: Twice);
+        var vm = p.PlaylistVm!;
+        ClickRowAt(p, 4);
+        ClickRowAt(p, 5, TestKeys.Primary);
+        var row = RowAt(p, 5);
+        var start = row.TranslatePoint(new Point(17, row.Bounds.Height - 18), p.Win)!.Value;
+        var top = RowAt(p, 0);
+        var end = top.TranslatePoint(new Point(17, 4), p.Win)!.Value;
+        p.Win.MouseMove(start);
+        p.Win.MouseDown(start, MouseButton.Left);
+        Pump();
+        for (var i = 1; i <= 12; i++) { p.Win.MouseMove(start + (end - start) * (i / 12.0), RawInputModifiers.LeftMouseButton); Pump(1); }
+        p.Win.MouseUp(end, MouseButton.Left);
+        await PumpUntil(() => vm.CanUndo, 3000);
+        Assert.Equal(IdsAt(p, 4, 5, 0, 1, 2, 3), p.Playlist!.TrackIds);
+        await PumpUntil(() => PaintedAt(p).Length == 2);
+        Assert.Equal(new[] { 0, 1 }, PaintedAt(p));
+        Assert.Equal(2, p.State.Count);
         p.Win.Close();
     }
 

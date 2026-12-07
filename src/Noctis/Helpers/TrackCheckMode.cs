@@ -16,7 +16,26 @@ namespace Noctis.Helpers;
 /// end the mode and clear the checks. A plain click checks or unchecks a row (the page asks
 /// <see cref="IsOn"/>). Nothing here runs per row while the mode is off.
 /// </summary>
-public sealed class TrackCheckMode
+public sealed class TrackCheckMode : TrackCheckMode<Track>
+{
+    /// <param name="lists">The page's song list(s) (an album has one per disc); they carry <see cref="TrackCheckMode{T}.HostClass"/>.</param>
+    /// <param name="selected">The page's selection.</param>
+    /// <param name="ordered">The rows' songs in list order.</param>
+    /// <param name="rows">The realized row containers.</param>
+    /// <param name="bringIntoView">Scrolls a song's row into view (the cursor moved to it).</param>
+    /// <param name="changed">The selection or the mode changed: repaint the bar.</param>
+    public TrackCheckMode(Func<IEnumerable<StyledElement>> lists, HashSet<Track> selected, Func<IReadOnlyList<Track>> ordered,
+        Func<IEnumerable<ListBoxItem>> rows, Action<Track> bringIntoView, Action changed)
+        : base(lists, selected, ordered, rows, row => row.DataContext as Track, bringIntoView, changed)
+    {
+    }
+}
+
+/// <summary>
+/// <see cref="TrackCheckMode"/> over any row key: a song list's rows are its songs (Track), but a
+/// playlist can list a song twice, so its page keys a row by the place (PlaylistRow).
+/// </summary>
+public class TrackCheckMode<T> where T : class
 {
     /// <summary>On the list while the mode is on: shows the rows' checkboxes.</summary>
     public const string HostClass = "check-mode";
@@ -34,25 +53,22 @@ public sealed class TrackCheckMode
         IsOn ? new Thickness(normal.Left + RowInset, normal.Top, normal.Right, normal.Bottom) : normal;
 
     private readonly Func<IEnumerable<StyledElement>> _lists;
-    private readonly HashSet<Track> _selected;
-    private readonly Func<IReadOnlyList<Track>> _ordered;
+    private readonly HashSet<T> _selected;
+    private readonly Func<IReadOnlyList<T>> _ordered;
     private readonly Func<IEnumerable<ListBoxItem>> _rows;
-    private readonly Action<Track> _bringIntoView;
+    private readonly Func<ListBoxItem, T?> _keyOf;
+    private readonly Action<T> _bringIntoView;
     private readonly Action _changed;
 
-    /// <param name="lists">The page's song list(s) (an album has one per disc); they carry <see cref="HostClass"/>.</param>
-    /// <param name="selected">The page's selection.</param>
-    /// <param name="ordered">The rows' songs in list order.</param>
-    /// <param name="rows">The realized row containers.</param>
-    /// <param name="bringIntoView">Scrolls a song's row into view (the cursor moved to it).</param>
-    /// <param name="changed">The selection or the mode changed: repaint the bar.</param>
-    public TrackCheckMode(Func<IEnumerable<StyledElement>> lists, HashSet<Track> selected, Func<IReadOnlyList<Track>> ordered,
-        Func<IEnumerable<ListBoxItem>> rows, Action<Track> bringIntoView, Action changed)
+    /// <param name="keyOf">The row key a realized container shows.</param>
+    public TrackCheckMode(Func<IEnumerable<StyledElement>> lists, HashSet<T> selected, Func<IReadOnlyList<T>> ordered,
+        Func<IEnumerable<ListBoxItem>> rows, Func<ListBoxItem, T?> keyOf, Action<T> bringIntoView, Action changed)
     {
         _lists = lists;
         _selected = selected;
         _ordered = ordered;
         _rows = rows;
+        _keyOf = keyOf;
         _bringIntoView = bringIntoView;
         _changed = changed;
     }
@@ -60,11 +76,11 @@ public sealed class TrackCheckMode
     public bool IsOn { get; private set; }
 
     /// <summary>The row Up / Down / Space act on.</summary>
-    public Track? Cursor { get; private set; }
+    public T? Cursor { get; private set; }
 
     /// <summary>Starts the mode with <paramref name="row"/> checked. A selection the row is
     /// part of stays checked; any other selection is replaced by the row.</summary>
-    public void Start(Track row)
+    public void Start(T row)
     {
         if (!_selected.Contains(row))
         {
@@ -91,7 +107,7 @@ public sealed class TrackCheckMode
     }
 
     /// <summary>Checks or unchecks <paramref name="row"/>; the cursor follows it.</summary>
-    public void Toggle(Track row)
+    public void Toggle(T row)
     {
         if (!_selected.Remove(row)) _selected.Add(row);
         Cursor = row;
@@ -100,7 +116,7 @@ public sealed class TrackCheckMode
     }
 
     /// <summary>A click (or a range) changed the checks: the cursor follows the clicked row.</summary>
-    public void Clicked(Track row)
+    public void Clicked(T row)
     {
         if (!IsOn) return;
         Cursor = row;
@@ -141,7 +157,7 @@ public sealed class TrackCheckMode
         var at = -1;
         if (Cursor != null)
             for (var i = 0; i < ordered.Count; i++)
-                if (ReferenceEquals(ordered[i], Cursor)) { at = i; break; }
+                if (EqualityComparer<T>.Default.Equals(ordered[i], Cursor)) { at = i; break; }
         var next = at < 0 ? 0 : Math.Clamp(at + delta, 0, ordered.Count - 1);
         Cursor = ordered[next];
         _bringIntoView(Cursor);
@@ -153,22 +169,27 @@ public sealed class TrackCheckMode
     {
         foreach (var row in _rows())
         {
-            MultiSelectHelper.SetSelectedVisual(row, row.DataContext is Track t && _selected.Contains(t));
-            SyncCursor(row);
+            var key = _keyOf(row);
+            MultiSelectHelper.SetSelectedVisual(row, key != null && _selected.Contains(key));
+            SyncCursor(row, key);
         }
     }
 
     /// <summary>A row was realized or recycled: give it the cursor's mark, or take it away.
     /// With the mode off only a row that still carries the mark is touched.</summary>
-    public void SyncCursor(ListBoxItem row)
+    public void SyncCursor(ListBoxItem row) => SyncCursor(row, _keyOf(row));
+
+    /// <summary><see cref="SyncCursor(ListBoxItem)"/> with the row's key given (a container being
+    /// prepared does not know its index yet).</summary>
+    public void SyncCursor(ListBoxItem row, T? key)
     {
-        var on = IsOn && Cursor != null && ReferenceEquals(row.DataContext, Cursor);
+        var on = IsOn && Cursor != null && key != null && EqualityComparer<T>.Default.Equals(key, Cursor);
         if (on || row.Classes.Contains(CursorClass))
             row.Classes.Set(CursorClass, on);
     }
 
-    /// <summary>The list was refilled with new Track objects: the cursor follows its song (null: gone).</summary>
-    public void Remap(Func<Track, Track?> map)
+    /// <summary>The list was refilled with new row objects: the cursor follows its row (null: gone).</summary>
+    public void Remap(Func<T, T?> map)
     {
         if (Cursor != null) Cursor = map(Cursor);
     }
