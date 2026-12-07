@@ -1910,16 +1910,9 @@ public class MetadataService : IMetadataService
 
     private static string[] SplitArtistList(string value) => ArtistCredit.SplitForTag(value);
 
-    private static bool IsLosslessFormat(string codec, string ext)
-    {
-        var codecLower = codec.ToLowerInvariant();
-        if (codecLower.Contains("flac") || codecLower.Contains("alac") ||
-            codecLower.Contains("lossless") || codecLower.Contains("pcm") ||
-            codecLower.Contains("wavpack") || codecLower.Contains("monkey"))
-            return true;
-
-        return ext is ".flac" or ".alac" or ".wav" or ".aiff" or ".aif" or ".aifc" or ".ape" or ".wv" or ".dsf" or ".dff";
-    }
+    /// <summary>The library's rule (<see cref="Track.IsLosslessCodec"/>): an ADPCM or MP3 stream
+    /// in a WAV file is lossy here too.</summary>
+    private static bool IsLosslessFormat(string codec, string ext) => Track.IsLosslessCodec(codec, ext);
 
     private static string GetFileFormat(string ext)
     {

@@ -1049,30 +1049,44 @@ public partial class Track : ObservableObject
     /// (ALAC = lossless, AAC = lossy), with file extension as fallback.
     /// </summary>
     [JsonIgnore]
-    public bool IsLossless
-    {
-        get
-        {
-            // Check codec string first (most reliable for container formats like M4A)
-            var codecLower = (Codec ?? string.Empty).ToLowerInvariant();
-            if (codecLower.Contains("flac") || codecLower.Contains("alac") ||
-                codecLower.Contains("lossless") || codecLower.Contains("pcm") ||
-                codecLower.Contains("wavpack") || codecLower.Contains("monkey"))
-                return true;
-            // DSD is the 1-bit master format SACDs carry: lossless by definition.
-            if (IsDsd)
-                return true;
+    public bool IsLossless =>
+        // DSD is the 1-bit master format SACDs carry: lossless by definition.
+        IsDsd || IsLosslessCodec(Codec, Path.GetExtension(FilePath));
 
-            // Fall back to file extension for explicitly lossless formats
-            var ext = Path.GetExtension(FilePath).ToLowerInvariant();
-            return ext switch
-            {
-                ".flac" or ".wav" or ".aiff" or ".aif" or ".aifc" or ".ape" or ".wv" or ".alac" => true,
-                // M4A/MP4 should only be considered lossless when codec parsing identifies ALAC.
-                ".m4a" or ".m4b" or ".mp4" => codecLower.Contains("alac") || codecLower.Contains("lossless"),
-                _ => false
-            };
-        }
+    /// <summary>
+    /// Lossless or not, from the codec the scan stored (TagLib's description, e.g. "Flac Audio",
+    /// "MPEG-4 Audio (alac)") and the file's extension when the codec says nothing. The scan
+    /// (MetadataService) and the library share this rule.
+    /// </summary>
+    public static bool IsLosslessCodec(string? codec, string? extension)
+    {
+        var codecLower = (codec ?? string.Empty).ToLowerInvariant();
+        // Lossy codecs a WAV or AIFF file can carry. ADPCM's names hold "pcm" ("Intel ADPCM
+        // Audio", "Microsoft Adaptive PCM Audio"); G.711 A-law / mu-law keep 8 companded bits
+        // (GitHub #281: these counted as lossless and stayed out of the Lossy songs list).
+        if (codecLower.Contains("adpcm") || codecLower.Contains("adaptive pcm") ||
+            codecLower.Contains("alaw") || codecLower.Contains("mulaw"))
+            return false;
+        // Check codec string first (most reliable for container formats like M4A)
+        if (codecLower.Contains("flac") || codecLower.Contains("alac") ||
+            codecLower.Contains("lossless") || codecLower.Contains("pcm") ||
+            codecLower.Contains("wavpack") || codecLower.Contains("monkey"))
+            return true;
+        // A lossy stream named by its codec wins over a lossless container's extension: an MP3
+        // inside a WAV file ("ISO/MPEG Layer 3 Audio") showed under MP3 but counted as lossless.
+        if (codecLower.Contains("mpeg") || codecLower.Contains("layer") || codecLower.Contains("mp3") ||
+            codecLower.Contains("aac") || codecLower.Contains("mp4a") || codecLower.Contains("opus") ||
+            codecLower.Contains("vorbis") || codecLower.Contains("wma") || codecLower.Contains("windows media"))
+            return false;
+
+        // Fall back to file extension for explicitly lossless formats
+        return (extension ?? string.Empty).ToLowerInvariant() switch
+        {
+            ".flac" or ".wav" or ".aiff" or ".aif" or ".aifc" or ".ape" or ".wv" or ".alac" or ".dsf" or ".dff" => true,
+            // M4A/MP4 should only be considered lossless when codec parsing identifies ALAC
+            // (checked above).
+            _ => false
+        };
     }
 
     /// <summary>
