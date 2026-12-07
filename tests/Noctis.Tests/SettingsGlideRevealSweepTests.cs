@@ -27,7 +27,7 @@ public class SettingsGlideRevealSweepTests
         "LyricsPresetStatus", "LyricsVisualizerEnabled", "IsDriftStyle", "IsKawarpStyle",
         "MusicVideoUseBrowserCookies", "ShowMusicVideoToolInstall", "HasMusicVideoProblem",
         // Audio
-        "ExclusiveAudioEnabled", "IsCrossfadeStyle", "PlayPauseFadeEnabled", "OutputDeviceMissing",
+        "ExclusiveAudioEnabled", "SongTransitionsEnabled", "IsCrossfadeStyle", "PlayPauseFadeEnabled", "OutputDeviceMissing",
         "ExclusiveAudioStatus", "MultichannelOutputNeedsRestart", "HeadphoneSurroundNeedsRestart", "ChannelMixNote",
         // Library
         "HasHiddenLibraryFolders", "IgnoreLeadingWordsInArtistSort", "HideSmallArtists",

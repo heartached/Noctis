@@ -5567,7 +5567,10 @@
             <Border Classes="setting-row"
                     IsEnabled="{Binding CanUseSongTransitions}"
                     Opacity="{Binding SongTransitionsOpacity}">
-                <StackPanel Spacing="14">
+                <!-- Spacing-free: the Transition Style block folds (below), and a StackPanel's Spacing
+                     would snap the rows under it up on the fold's last frame. Its 14 px gap lives
+                     on the block's margin, inside the animated height. -->
+                <StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{loc:T Settings.SongTransitions}" FontSize="15" FontWeight="SemiBold"/>
@@ -5588,8 +5591,10 @@
                                               VerticalAlignment="Center"/>
                     </Grid>
 
-                    <!-- Transition Style picker -->
-                    <StackPanel Spacing="6" IsEnabled="{Binding SongTransitionsEnabled}">
+                    <!-- Transition Style picker. Owner 12-07: it folds away while Song Transitions is
+                         off (it used to stay, greyed out), the same glide as Skip Silence's level. -->
+                    <controls:CollapsibleContent IsOpen="{Binding SongTransitionsEnabled}" Lift="10" Motion="Glide">
+                    <StackPanel Spacing="6" Margin="0,14,0,0">
                         <TextBlock Text="{loc:T Settings.TRANSITIONSTYLE}" FontSize="10" Opacity="0.45" Margin="2,4,0,2"/>
 
                         <RadioButton Classes="transition-card"
@@ -5655,6 +5660,7 @@
                         </controls:CollapsibleContent>
                         </StackPanel>
                     </StackPanel>
+                    </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
             <Border Classes="setting-row">
