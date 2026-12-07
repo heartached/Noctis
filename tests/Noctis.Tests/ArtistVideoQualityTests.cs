@@ -514,6 +514,122 @@ public class ArtistVideoQualityTests : IDisposable
     }
 
     /// <summary>
+    /// Owner 12-07 ("it still shows the video and after that it glitches the profile"): the round
+    /// picture lies over the hero's layers (since 12-07), so it has to stay out of sight under the
+    /// video and under the still of a parked video's last frame. It showed on top of that still
+    /// for as long as the video was parked (Settings open 30 s, the window in the background) and
+    /// until the restarted clip's first frame. Picture, picked at any point, leaves no frame behind.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task TheRoundPicture_IsNeverOverTheVideoOrItsStill_AndPictureLeavesNoFrame()
+    {
+        var was = ArtistDetailViewModel.ArtistVideoParkDelay;
+        ArtistDetailViewModel.ArtistVideoParkDelay = TimeSpan.FromMilliseconds(100);
+        try
+        {
+            EnsureAppStyles();
+            var (page, _, _) = await OpenAsync(ArtistVideoQualities.P1080);
+            var view = new ArtistDetailView { DataContext = page };
+            var win = new Window { Width = 1280, Height = 500, Content = view };
+            win.Show();
+            Dispatcher.UIThread.RunJobs();
+            view.OnHeroWindowActiveChanged(true);
+            page.ImagePath = Path.Combine(_dir, "no-such-portrait.jpg");
+            page.StartArtistVideo();
+            await page.ArtistVideoTask;
+            Dispatcher.UIThread.RunJobs();
+            var video = view.FindControl<VideoBackdrop>("HeroVideo")!;
+            var still = view.FindControl<Image>("HeroVideoStill")!;
+            var stills = view.FindControl<Panel>("HeroStills")!;
+            var portrait = view.FindControl<Noctis.Controls.CachedImage>("HeroPortrait")!;
+            var frames = ArtistVideoPerfProbeTests.Frames(64, 36);
+            bool PortraitShown() => portrait.IsVisible && portrait.Opacity > 0.01;
+            bool FrameShown() => (still.Source != null && still.Opacity > 0.01) || (video.IsVisible && video.HasFrame && video.Opacity > 0.01);
+            void VideoOnly(string step)
+            {
+                Assert.True(FrameShown(), step + ": a frame of the video is up");
+                Assert.False(PortraitShown(), step + ": the round picture is over the video");
+            }
+            void PictureOnly(string step)
+            {
+                Assert.True(page.ShowsArtistPicture, step);
+                Assert.False(page.HasArtistVideo, step);
+                Assert.Null(still.Source);
+                Assert.False(video.IsVisible, step);
+                Assert.False(FrameShown(), step + ": a frame of the video stayed");
+                Assert.Equal(1, stills.Opacity);
+                Assert.True(PortraitShown(), step + ": the round picture is back");
+                Assert.Equal(1, portrait.Opacity);
+            }
+            async Task PlayAgain(int frame)
+            {
+                page.ShowsArtistVideo = true;
+                await page.ArtistVideoTask;
+                await Settle(100);
+                video.PresentForTests(frames[frame]);
+                await Settle(500);
+                VideoOnly("playing");
+            }
+
+            video.PresentForTests(frames[0]);
+            await Settle(500);
+            VideoOnly("playing");
+
+            // Held past the delay: the player goes, the still of its last frame is up, alone.
+            view.OnHeroWindowActiveChanged(false);
+            await Settle(500);
+            Assert.True(page.IsArtistVideoParked);
+            Assert.Equal(1, still.Opacity);
+            VideoOnly("parked");
+            // Shown again, before the restarted clip has a frame: still the still, alone.
+            view.OnHeroWindowActiveChanged(true);
+            await Settle(100);
+            Assert.False(video.HasFrame);
+            VideoOnly("shown again, no frame yet");
+            // Picture at that moment.
+            page.ShowsArtistPicture = true;
+            await Settle(600);
+            PictureOnly("Picture before the first frame");
+
+            // Picture while parked, and the window coming back after it.
+            await PlayAgain(1);
+            view.OnHeroWindowActiveChanged(false);
+            await Settle(500);
+            VideoOnly("parked again");
+            page.ShowsArtistPicture = true;
+            await Settle(600);
+            PictureOnly("Picture while parked");
+            view.OnHeroWindowActiveChanged(true);
+            await Settle(300);
+            PictureOnly("shown again after that");
+
+            // Picture while the still fades out over the restarted clip.
+            await PlayAgain(2);
+            view.OnHeroWindowActiveChanged(false);
+            await Settle(500);
+            view.OnHeroWindowActiveChanged(true);
+            await Settle(50);
+            video.PresentForTests(frames[0]);
+            await Settle(100);
+            VideoOnly("the still fading over the clip");
+            page.ShowsArtistPicture = true;
+            await Settle(700);
+            PictureOnly("Picture during the still's fade");
+
+            // And a plain switch while it plays.
+            await PlayAgain(1);
+            page.ShowsArtistPicture = true;
+            await Settle(600);
+            PictureOnly("Picture while playing");
+            win.Close();
+        }
+        finally
+        {
+            ArtistDetailViewModel.ArtistVideoParkDelay = was;
+        }
+    }
+
+    /// <summary>
     /// The hero yields its player to any other video backdrop (the lyrics page's video over the
     /// artist page): that hold went through VideoBackdrop's own priority list, which the page never
     /// saw, so a 2160p decoder (~1 GB) stayed for as long as the lyrics page was open. The About

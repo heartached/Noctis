@@ -71,6 +71,10 @@ public partial class ArtistDetailView : UserControl
             this.GetResourceObservable("AppMainBackground", o => switchUnder.For(o as IBrush)));
         // The wide header image keeps its 2:1 shape across the band's width (UpdateHeroWide).
         Hero.SizeChanged += (_, _) => { UpdateHeroWide(); UpdateHeroPortrait(); };
+        // The round picture lies over the video's layers and shows as if it lay under them.
+        HeroStills.PropertyChanged += (_, e) => { if (e.Property == OpacityProperty) UpdateHeroPortraitOpacity(); };
+        HeroVideoStill.PropertyChanged += (_, e) => { if (e.Property == OpacityProperty) UpdateHeroPortraitOpacity(); };
+        HeroVideo.PropertyChanged += (_, e) => { if (e.Property == OpacityProperty || e.Property == IsVisibleProperty) UpdateHeroPortraitOpacity(); };
         // The round picture stays clear of the name, whatever its width and its number of lines
         // (a few reads per layout pass, and nothing is set unless the place changed).
         HeroText.LayoutUpdated += (_, _) => UpdateHeroPortrait();
@@ -113,6 +117,20 @@ public partial class ArtistDetailView : UserControl
         var most = width - HeroPortraitRightMargin - size;
         var left = most >= least ? Math.Max(centred, least) : centred;
         return (Math.Round(Math.Max(0, left)), Math.Round(Math.Max(0, (height - size) / 2)));
+    }
+
+    /// <summary>
+    /// The round picture is drawn over the scrim, the page fade and so over the video and the
+    /// still of a parked video's last frame; it is as strong as it would be under them: with the
+    /// stills (gone while the video plays), and through the video and that still only as far as
+    /// they are see-through (a cross-fade). Without that a video held for 30 s (Settings open,
+    /// the window in the background) showed its frozen frame with the picture on top of it, and
+    /// so did the moment before the restarted clip's first frame (owner 12-07).
+    /// </summary>
+    private void UpdateHeroPortraitOpacity()
+    {
+        var video = HeroVideo.IsVisible ? Math.Clamp(HeroVideo.Opacity, 0, 1) : 0;
+        HeroPortrait.Opacity = HeroStills.Opacity * (1 - video) * (1 - Math.Clamp(HeroVideoStill.Opacity, 0, 1));
     }
 
     /// <summary>The widest line of the name block that is level with the picture in the middle

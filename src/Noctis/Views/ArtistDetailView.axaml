@@ -1082,8 +1082,10 @@
                      from its centre (Apple's pictures are square). Not under a wide image. Over
                      the scrim and the fade into
                      the page, which would wash the lower half of it out into the page colour
-                     (it sits in the middle of the band now), and gone with the stills while
-                     the video plays (their opacity, which the code-behind glides). -->
+                     (it sits in the middle of the band now). Being over the video's layers too,
+                     it follows them in code-behind (UpdateHeroPortraitOpacity): gone with the
+                     stills while the video plays, and under the still of a parked video's
+                     last frame, as it was when it lay among the stills. -->
                 <ctrl:CachedImage x:Name="HeroPortrait"
                                   SourcePath="{Binding ImagePath}"
                                   DecodeWidth="1024"
@@ -1093,7 +1095,6 @@
                                   HorizontalAlignment="Center"
                                   VerticalAlignment="Top"
                                   IsHitTestVisible="False"
-                                  Opacity="{Binding #HeroStills.Opacity}"
                                   RenderOptions.BitmapInterpolationMode="HighQuality">
                     <ctrl:CachedImage.Clip>
                         <EllipseGeometry Rect="0,0,190,190" />
