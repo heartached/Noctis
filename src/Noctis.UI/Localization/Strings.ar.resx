@@ -521,20 +521,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>الموقع الرسمي</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.About.GitHubCaption" xml:space="preserve">
-    <value>أضف نجمة للمستودع</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.DiscordCaption" xml:space="preserve">
-    <value>المساعدة والتحديثات</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.WebsiteCaption" xml:space="preserve">
   <data name="Settings.BecomeSupporter" xml:space="preserve"><value>كن داعمًا</value><comment>About tile title in SettingsView.axaml (opens Buy Me a Coffee)</comment></data>
-  <data name="Settings.About.SupporterCaption" xml:space="preserve"><value>اشترِ لي قهوة</value><comment>About tile caption in SettingsView.axaml</comment></data>
-    <value>التوثيق والتنزيلات</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.IncludePreReleaseUpdates" xml:space="preserve">
     <value>تضمين تحديثات الإصدارات المسبقة</value>
     <comment>Text in SettingsView.axaml</comment>

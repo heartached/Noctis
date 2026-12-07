@@ -231,11 +231,7 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="Settings.StarGitHub" xml:space="preserve"><value>Dar una estrella en GitHub</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.JoinDiscord" xml:space="preserve"><value>Unirse al Discord</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.OfficialWebsite" xml:space="preserve"><value>Sitio web oficial</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.About.GitHubCaption" xml:space="preserve"><value>Dale una estrella al repositorio</value><comment>About tile caption in SettingsView.axaml</comment></data>
-  <data name="Settings.About.DiscordCaption" xml:space="preserve"><value>Ayuda y novedades</value><comment>About tile caption in SettingsView.axaml</comment></data>
-  <data name="Settings.About.WebsiteCaption" xml:space="preserve"><value>Documentación y descargas</value><comment>About tile caption in SettingsView.axaml</comment></data>
   <data name="Settings.BecomeSupporter" xml:space="preserve"><value>Hazte colaborador</value><comment>About tile title in SettingsView.axaml (opens Buy Me a Coffee)</comment></data>
-  <data name="Settings.About.SupporterCaption" xml:space="preserve"><value>Invítame a un café</value><comment>About tile caption in SettingsView.axaml</comment></data>
   <data name="Settings.IncludePreReleaseUpdates" xml:space="preserve"><value>Incluir actualizaciones preliminares</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.OfferBetaBuildsUpdater" xml:space="preserve"><value>Ofrecer versiones beta en el actualizador.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.YoursTrulyHeartached" xml:space="preserve"><value>Atentamente, heartached.</value><comment>Text in SettingsView.axaml</comment></data>

@@ -922,7 +922,7 @@
         </Style>
 
 
-        <!-- About: three equal-width brand tiles (GitHub / Discord / Website). The tile
+        <!-- About: four equal brand tiles, two by two (GitHub / Discord / Website / Supporter). The tile
              is a Button whose chrome is fully transparent; the wash Border underneath
              carries the colour. Hover lifts the wash with a faint white layer, press
              dips opacity (no scale, per the app's press convention). -->
@@ -972,6 +972,10 @@
         </Style>
         <Style Selector="StackPanel#AboutTabPanel Button.brand-tile:pointerover Border.tile-lift">
             <Setter Property="Opacity" Value="0.07"/>
+        </Style>
+        <!-- A pale tile (Become a supporter): a white layer would not show, so it darkens. -->
+        <Style Selector="StackPanel#AboutTabPanel Button.brand-tile Border.tile-lift.on-light">
+            <Setter Property="Background" Value="Black"/>
         </Style>
 
         <!-- Library > Tools: one row per tool, a monochrome line icon in front of the title —
@@ -10114,87 +10118,76 @@
                                               VerticalAlignment="Center"/>
                     </Grid>
 
-                    <!-- Row 2: four equal-width brand tiles (GitHub / Discord / Website /
-                         Supporter), each a solid brand fill (star yellow, Discord blurple,
-                         Noctis red, heart pink) with the glyph and text in a contrasting colour. -->
-                    <!-- Margins: an 8 px gap between tiles, and the same width for all four. -->
-                    <UniformGrid x:Name="AboutBrandTiles" Columns="4" Margin="0,6,0,2">
-                        <Button Classes="brand-tile" Command="{Binding OpenGitHubCommand}" Margin="0,0,6,0" AutomationProperties.Name="{loc:T Settings.StarGitHub}">
+                    <!-- Four brand tiles, two by two (owner 12-06: "2 on top and 2 below", and no second
+                         line of text): GitHub / Discord over Website / Supporter. Each is a solid
+                         fill (star yellow, Discord blurple, Noctis red, a pale pink under the pink
+                         heart) with the glyph and its one line of text in a contrasting colour. -->
+                    <!-- Margins: an 8 px gap between tiles, and the same size for all four. -->
+                    <UniformGrid x:Name="AboutBrandTiles" Columns="2" Margin="0,6,0,2">
+                        <Button Classes="brand-tile" Command="{Binding OpenGitHubCommand}" Margin="0,0,4,4" AutomationProperties.Name="{loc:T Settings.StarGitHub}">
                             <Grid>
                                 <Border CornerRadius="16" Background="#F1C40F"/>
                                 <Border Classes="tile-lift" CornerRadius="16"/>
-                                <StackPanel Margin="16,16,16,14">
-                                    <!-- GitHub-gold star on the star-yellow tile (user ask 2026-09-07). The
-                                         two hues are a near match, so a tight dark shadow lifts the star off
-                                         the tile the way a sticker sits on paper. -->
+                                <StackPanel Margin="18,18,18,16">
+                                    <!-- The star in the tile's text colour, flat (owner 12-06). It was
+                                         GitHub gold on the star-yellow fill with a dark shadow to lift
+                                         it, and the shadow read as a dirty, pressed-in outline. -->
                                     <PathIcon Data="{StaticResource StarIcon}"
-                                              Width="24" Height="24"
-                                              Foreground="#F5C518"
-                                              Effect="drop-shadow(0 1 3 #B0000000)"
+                                              Width="28" Height="28"
+                                              Foreground="#1B1B1B"
                                               HorizontalAlignment="Left"/>
                                     <TextBlock Text="{loc:T Settings.StarGitHub}"
-                                               FontSize="13" FontWeight="SemiBold" Foreground="#1B1B1B"
-                                               TextWrapping="Wrap" Margin="0,10,0,0"/>
-                                    <TextBlock Text="{loc:T Settings.About.GitHubCaption}"
-                                               FontSize="12" Foreground="#1B1B1B" Opacity="0.78"
-                                               TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                               FontSize="15" FontWeight="SemiBold" Foreground="#1B1B1B"
+                                               TextWrapping="Wrap" Margin="0,12,0,0"/>
                                 </StackPanel>
                             </Grid>
                         </Button>
-                        <Button Classes="brand-tile" Command="{Binding OpenDiscordCommand}" Margin="2,0,4,0" AutomationProperties.Name="{loc:T Settings.JoinDiscord}">
+                        <Button Classes="brand-tile" Command="{Binding OpenDiscordCommand}" Margin="4,0,0,4" AutomationProperties.Name="{loc:T Settings.JoinDiscord}">
                             <Grid>
                                 <Border CornerRadius="16" Background="#5865F2"/>
                                 <Border Classes="tile-lift" CornerRadius="16"/>
-                                <StackPanel Margin="16,16,16,14">
+                                <StackPanel Margin="18,18,18,16">
                                     <PathIcon Data="{StaticResource DiscordIcon}"
-                                              Width="24" Height="24"
+                                              Width="28" Height="28"
                                               Foreground="White"
                                               HorizontalAlignment="Left"/>
                                     <TextBlock Text="{loc:T Settings.JoinDiscord}"
-                                               FontSize="13" FontWeight="SemiBold" Foreground="White"
-                                               TextWrapping="Wrap" Margin="0,10,0,0"/>
-                                    <TextBlock Text="{loc:T Settings.About.DiscordCaption}"
-                                               FontSize="12" Foreground="White" Opacity="0.78"
-                                               TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                               FontSize="15" FontWeight="SemiBold" Foreground="White"
+                                               TextWrapping="Wrap" Margin="0,12,0,0"/>
                                 </StackPanel>
                             </Grid>
                         </Button>
-                        <Button Classes="brand-tile" Command="{Binding OpenWebsiteCommand}" Margin="4,0,2,0" AutomationProperties.Name="{loc:T Settings.OfficialWebsite}">
+                        <Button Classes="brand-tile" Command="{Binding OpenWebsiteCommand}" Margin="0,4,4,0" AutomationProperties.Name="{loc:T Settings.OfficialWebsite}">
                             <Grid>
                                 <Border CornerRadius="16" Background="#E74856"/>
                                 <Border Classes="tile-lift" CornerRadius="16"/>
-                                <StackPanel Margin="16,16,16,14">
+                                <StackPanel Margin="18,18,18,16">
                                     <!-- The real logo (red disc, white double note): on the red tile the
                                          disc merges with the fill and the note reads as the glyph. -->
                                     <Image Source="avares://Noctis.UI/Assets/Icons/Noctis%20Logo%20Padded%20256.png"
-                                           Width="28" Height="28" Margin="-2,-2,0,-2"
+                                           Width="32" Height="32" Margin="-2,-2,0,-2"
                                            Stretch="Uniform" HorizontalAlignment="Left"
                                            RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                     <TextBlock Text="{loc:T Settings.OfficialWebsite}"
-                                               FontSize="13" FontWeight="SemiBold" Foreground="White"
-                                               TextWrapping="Wrap" Margin="0,10,0,0"/>
-                                    <TextBlock Text="{loc:T Settings.About.WebsiteCaption}"
-                                               FontSize="12" Foreground="White" Opacity="0.78"
-                                               TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                               FontSize="15" FontWeight="SemiBold" Foreground="White"
+                                               TextWrapping="Wrap" Margin="0,12,0,0"/>
                                 </StackPanel>
                             </Grid>
                         </Button>
-                        <!-- Owner 12-05: "Become a supporter" opens the Buy Me a Coffee page. -->
-                        <Button Classes="brand-tile" Command="{Binding OpenSupporterCommand}" Margin="6,0,0,0" AutomationProperties.Name="{loc:T Settings.BecomeSupporter}">
+                        <!-- Owner 12-05: "Become a supporter" opens the Buy Me a Coffee page. A pale
+                             fill (12-06), so the heart is pink on it, not white on pink. -->
+                        <Button Classes="brand-tile" Command="{Binding OpenSupporterCommand}" Margin="4,4,0,0" AutomationProperties.Name="{loc:T Settings.BecomeSupporter}">
                             <Grid>
-                                <Border CornerRadius="16" Background="#D6336C"/>
-                                <Border Classes="tile-lift" CornerRadius="16"/>
-                                <StackPanel Margin="16,16,16,14">
+                                <Border CornerRadius="16" Background="#FFEAF3"/>
+                                <Border Classes="tile-lift on-light" CornerRadius="16"/>
+                                <StackPanel Margin="18,18,18,16">
                                     <PathIcon Data="{StaticResource HeartFillIcon}"
-                                              Width="24" Height="24"
-                                              Foreground="White"
+                                              Width="28" Height="28"
+                                              Foreground="#FF2E93"
                                               HorizontalAlignment="Left"/>
                                     <TextBlock Text="{loc:T Settings.BecomeSupporter}"
-                                               FontSize="13" FontWeight="SemiBold" Foreground="White"
-                                               TextWrapping="Wrap" Margin="0,10,0,0"/>
-                                    <TextBlock Text="{loc:T Settings.About.SupporterCaption}"
-                                               FontSize="12" Foreground="White" Opacity="0.78"
-                                               TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                               FontSize="15" FontWeight="SemiBold" Foreground="#1B1B1B"
+                                               TextWrapping="Wrap" Margin="0,12,0,0"/>
                                 </StackPanel>
                             </Grid>
                         </Button>

@@ -235,11 +235,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.StarGitHub" xml:space="preserve"><value>ستاره در GitHub</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.JoinDiscord" xml:space="preserve"><value>پیوستن به Discord</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.OfficialWebsite" xml:space="preserve"><value>وب‌سایت رسمی</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.About.GitHubCaption" xml:space="preserve"><value>به مخزن ستاره بدهید</value><comment>About tile caption in SettingsView.axaml</comment></data>
-  <data name="Settings.About.DiscordCaption" xml:space="preserve"><value>راهنمایی و خبرهای به‌روزرسانی</value><comment>About tile caption in SettingsView.axaml</comment></data>
-  <data name="Settings.About.WebsiteCaption" xml:space="preserve"><value>مستندات و دانلودها</value><comment>About tile caption in SettingsView.axaml</comment></data>
   <data name="Settings.BecomeSupporter" xml:space="preserve"><value>حامی شوید</value><comment>About tile title in SettingsView.axaml (opens Buy Me a Coffee)</comment></data>
-  <data name="Settings.About.SupporterCaption" xml:space="preserve"><value>برایم یک قهوه بخرید</value><comment>About tile caption in SettingsView.axaml</comment></data>
   <data name="Settings.IncludePreReleaseUpdates" xml:space="preserve"><value>شامل به‌روزرسانی‌های پیش‌انتشار</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.OfferBetaBuildsUpdater" xml:space="preserve"><value>نسخه‌های بتا هم در به‌روزرسان پیشنهاد می‌شوند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.YoursTrulyHeartached" xml:space="preserve"><value>ارادتمند شما، heartached.</value><comment>Text in SettingsView.axaml</comment></data>

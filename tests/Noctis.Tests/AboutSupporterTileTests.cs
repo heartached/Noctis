@@ -13,7 +13,8 @@ namespace Noctis.Tests;
 
 /// <summary>
 /// Owner 12-05: Settings › About gets a "Become a supporter" option that opens the
-/// Buy Me a Coffee page. It is the fourth brand tile, next to GitHub, Discord and Website.
+/// Buy Me a Coffee page. It is the fourth brand tile, after GitHub, Discord and Website.
+/// Owner 12-06: the four tiles sit two by two, each with one line of text.
 /// </summary>
 public class AboutSupporterTileTests
 {
@@ -39,7 +40,7 @@ public class AboutSupporterTileTests
             var tiles = view.GetVisualDescendants().OfType<UniformGrid>().Single(g => g.Name == "AboutBrandTiles");
             var buttons = tiles.Children.OfType<Button>().ToList();
             Assert.Equal(4, buttons.Count);
-            Assert.Equal(4, tiles.Columns); // one row: no tile wraps under the others
+            Assert.Equal(2, tiles.Columns); // owner 12-06: two on top, two below
             Assert.All(buttons, b => Assert.Contains("brand-tile", b.Classes));
 
             var supporter = Assert.Single(buttons, b => ReferenceEquals(b.Command, vm.OpenSupporterCommand));
@@ -50,6 +51,15 @@ public class AboutSupporterTileTests
             // All four tiles share one height and one width.
             Assert.All(buttons, b => Assert.Equal(buttons[0].Bounds.Height, b.Bounds.Height));
             Assert.All(buttons, b => Assert.Equal(buttons[0].Bounds.Width, b.Bounds.Width, 0.5));
+            Assert.Equal(buttons[0].Bounds.Top, buttons[1].Bounds.Top);
+            Assert.Equal(buttons[2].Bounds.Top, buttons[3].Bounds.Top);
+            Assert.True(buttons[2].Bounds.Top >= buttons[0].Bounds.Bottom, "the second pair sits under the first");
+            Assert.Equal(buttons[0].Bounds.Left, buttons[2].Bounds.Left);
+            // One line of text per tile: its name, no caption under it (owner 12-06).
+            Assert.All(buttons, b => Assert.Equal(AutomationProperties.GetName(b),
+                Assert.Single(b.GetVisualDescendants().OfType<TextBlock>()).Text));
+            // The star is flat: no shadow under it.
+            Assert.Null(buttons[0].GetVisualDescendants().OfType<PathIcon>().Single().Effect);
 
             // Explicit only (NOCTIS_TEST_SKIA=1 and NOCTIS_ABOUT_SHOTS=<folder>): a picture of the tab.
             var dir = Environment.GetEnvironmentVariable("NOCTIS_ABOUT_SHOTS");

@@ -521,20 +521,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>公式サイト</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.About.GitHubCaption" xml:space="preserve">
-    <value>リポジトリにスターを付ける</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.DiscordCaption" xml:space="preserve">
-    <value>ヘルプと最新情報</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.WebsiteCaption" xml:space="preserve">
   <data name="Settings.BecomeSupporter" xml:space="preserve"><value>サポーターになる</value><comment>About tile title in SettingsView.axaml (opens Buy Me a Coffee)</comment></data>
-  <data name="Settings.About.SupporterCaption" xml:space="preserve"><value>コーヒーをおごる</value><comment>About tile caption in SettingsView.axaml</comment></data>
-    <value>ドキュメントとダウンロード</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.IncludePreReleaseUpdates" xml:space="preserve">
     <value>プレリリース版の更新を含める</value>
     <comment>Text in SettingsView.axaml</comment>

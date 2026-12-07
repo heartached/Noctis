@@ -521,20 +521,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>공식 웹사이트</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.About.GitHubCaption" xml:space="preserve">
-    <value>저장소에 별표 주기</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.DiscordCaption" xml:space="preserve">
-    <value>도움말 및 업데이트</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.WebsiteCaption" xml:space="preserve">
   <data name="Settings.BecomeSupporter" xml:space="preserve"><value>후원자 되기</value><comment>About tile title in SettingsView.axaml (opens Buy Me a Coffee)</comment></data>
-  <data name="Settings.About.SupporterCaption" xml:space="preserve"><value>커피 한 잔 사주기</value><comment>About tile caption in SettingsView.axaml</comment></data>
-    <value>문서 및 다운로드</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.IncludePreReleaseUpdates" xml:space="preserve">
     <value>프리릴리스 업데이트 포함</value>
     <comment>Text in SettingsView.axaml</comment>

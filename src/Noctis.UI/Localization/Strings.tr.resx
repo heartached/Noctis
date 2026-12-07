@@ -228,11 +228,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.StarGitHub" xml:space="preserve"><value>GitHub'da Yıldızla</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.JoinDiscord" xml:space="preserve"><value>Discord'a Katıl</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.OfficialWebsite" xml:space="preserve"><value>Resmi Web Sitesi</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.About.GitHubCaption" xml:space="preserve"><value>Depoyu yıldızla</value><comment>About tile caption in SettingsView.axaml</comment></data>
-  <data name="Settings.About.DiscordCaption" xml:space="preserve"><value>Yardım ve güncellemeler</value><comment>About tile caption in SettingsView.axaml</comment></data>
-  <data name="Settings.About.WebsiteCaption" xml:space="preserve"><value>Belgeler ve indirmeler</value><comment>About tile caption in SettingsView.axaml</comment></data>
   <data name="Settings.BecomeSupporter" xml:space="preserve"><value>Destekçi ol</value><comment>About tile title in SettingsView.axaml (opens Buy Me a Coffee)</comment></data>
-  <data name="Settings.About.SupporterCaption" xml:space="preserve"><value>Bana bir kahve ısmarla</value><comment>About tile caption in SettingsView.axaml</comment></data>
   <data name="Settings.IncludePreReleaseUpdates" xml:space="preserve"><value>Ön sürüm güncellemelerini dahil et</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.OfferBetaBuildsUpdater" xml:space="preserve"><value>Güncelleyicide beta sürümleri sun.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.YoursTrulyHeartached" xml:space="preserve"><value>Saygılarımla, heartached.</value><comment>Text in SettingsView.axaml</comment></data>
