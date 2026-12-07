@@ -1034,8 +1034,10 @@ public class ArtistImageService
         if (!IsAppleSourced(artist.Id) || IsPicked(artist.Id)) return null;
         var wide = GetWideImagePath(artist.Id);
         if (!File.Exists(wide)) return null;
-        var aspect = AppleProvider()?.KnownPage(artist.Id)?.Wide?.Aspect ?? 2;
-        return new AppleHeader(null, wide, aspect);
+        // A file saved from a "wide" image that is not one (AppleArtistPage.WideHeader) is not shown.
+        var page = AppleProvider()?.KnownPage(artist.Id);
+        if (page is { Wide: not null, WideHeader: null }) return null;
+        return new AppleHeader(null, wide, page?.WideHeader?.Aspect ?? 2);
     }
 
     /// <summary>
@@ -1075,7 +1077,7 @@ public class ArtistImageService
                 portrait = GetCachedImagePath(artist.Id);
 
             string? widePath = null;
-            if (page.Wide is { } wide && IsAppleSourced(artist.Id) && !IsPicked(artist.Id))
+            if (page.WideHeader is { } wide && IsAppleSourced(artist.Id) && !IsPicked(artist.Id))
             {
                 widePath = GetWideImagePath(artist.Id);
                 var url = wide.UrlFor(AppleWideWidth);
@@ -1091,12 +1093,12 @@ public class ArtistImageService
                     else if (!File.Exists(widePath)) widePath = null;
                 }
             }
-            else if (page.Wide == null)
+            else if (page.WideHeader == null)
             {
                 TryDelete(GetWideImagePath(artist.Id));
                 TryDelete(GetWideImagePath(artist.Id) + ".src");
             }
-            return new AppleHeader(portrait, widePath, page.Wide?.Aspect ?? 2);
+            return new AppleHeader(portrait, widePath, page.WideHeader?.Aspect ?? 2);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)

@@ -655,6 +655,49 @@ public class ArtistApplePictureTests : IDisposable
         Assert.False(System.IO.File.Exists(service.GetWideImagePath(artist.Id)));
     }
 
+    // Recorded 12-07, cut down to the keys that are read: his wideArtwork is his circleArtwork again.
+    private const string JackHarlowPage = """{"storeAdamID":"1047679432","circleArtwork":{"dictionary":{"bgColor":"393939","height":3339,"url":"https://is1-ssl.mzstatic.com/image/thumb/AMCArtistImages221/v4/d5/c3/06/d5c30602-ffe1-48a5-054f-31d05b4a9fca/x_cropped.png/{w}x{h}{c}.{f}","width":3339}},"videoArtwork":null,"wideArtwork":{"dictionary":{"bgColor":"393939","height":3339,"url":"https://is1-ssl.mzstatic.com/image/thumb/AMCArtistImages221/v4/d5/c3/06/d5c30602-ffe1-48a5-054f-31d05b4a9fca/x_cropped.png/{w}x{h}{c}.{f}","width":3339}},"wideVideoArtwork":null}""";
+
+    /// <summary>Owner 12-07 (Jack Harlow's page showed a strip of his hair): a "wide" image that is
+    /// the artist's square picture again is not a wide header image.</summary>
+    [Fact]
+    public void AWideImage_ThatIsThePictureAgain_OrIsNotWide_IsNoWideHeader()
+    {
+        var jack = ArtistMotionPage.Parse(JackHarlowPage, 1047679432).Header!;
+        Assert.NotNull(jack.Picture);
+        Assert.Equal(jack.Picture!.Template, jack.Wide!.Template);
+        Assert.Null(jack.WideHeader);
+
+        Assert.Same(Wide, new AppleArtistPage(null, Picture("aaa"), Wide).WideHeader);
+        Assert.Same(Wide, new AppleArtistPage(null, null, Wide).WideHeader);
+        // Another square file, a size that is not known, and the picture's own file at a wide size.
+        Assert.Null(new AppleArtistPage(null, Picture("aaa"), Picture("bbb")).WideHeader);
+        Assert.Null(new AppleArtistPage(null, Picture("aaa"), Wide with { Width = 0, Height = 0 }).WideHeader);
+        Assert.Null(new AppleArtistPage(null, Wide with { Color = null }, Wide).WideHeader);
+        Assert.Null(new AppleArtistPage(null, Picture("aaa"), null).WideHeader);
+    }
+
+    [Fact]
+    public async Task ASquareWideImage_IsNotSaved_AndOneSavedBefore_Goes()
+    {
+        _page = new AppleArtistPage(null, Picture("aaa"), Picture("aaa"));
+        var service = Service(Apple());
+        var artist = Weeknd();
+        var header = await service.FetchAppleHeaderAsync(artist, CancellationToken.None);
+        Assert.NotNull(header!.NewPortraitPath);
+        Assert.Null(header.WidePath);
+        Assert.False(System.IO.File.Exists(service.GetWideImagePath(artist.Id)));
+        Assert.Equal(1, _imageDownloads);
+
+        // The file an earlier build saved from that square: not shown, and removed on the next visit.
+        Directory.CreateDirectory(Path.GetDirectoryName(service.GetWideImagePath(artist.Id))!);
+        System.IO.File.WriteAllBytes(service.GetWideImagePath(artist.Id), Enumerable.Repeat((byte)7, 9000).ToArray());
+        Assert.Null(service.CachedAppleHeader(Weeknd()));
+        Assert.Null((await service.FetchAppleHeaderAsync(Weeknd(), CancellationToken.None))!.WidePath);
+        Assert.False(System.IO.File.Exists(service.GetWideImagePath(artist.Id)));
+        Assert.Equal(1, _imageDownloads);
+    }
+
     /// <summary>The page header says when it took the automatic portrait away (Apple has no
     /// picture of the artist, or no artist of that name), so the page drops it too.</summary>
     [Fact]

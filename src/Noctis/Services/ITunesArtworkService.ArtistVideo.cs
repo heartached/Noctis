@@ -53,7 +53,21 @@ public sealed record AppleArtistImage(string Template, string? Color, int Width,
 /// have none). Recorded 12-05: Billie Eilish 1181 px and Jhené Aiko 2688 px pictures, no wide
 /// image; The Weeknd a 3237 px picture and a 4320x2160 wide image.
 /// </summary>
-public sealed record AppleArtistPage(ArtistLogoRef? Logo, AppleArtistImage? Picture, AppleArtistImage? Wide);
+public sealed record AppleArtistPage(ArtistLogoRef? Logo, AppleArtistImage? Picture, AppleArtistImage? Wide)
+{
+    /// <summary>The least width over height of an image that can fill the header band.</summary>
+    public const double MinWideAspect = 1.5;
+
+    /// <summary>
+    /// <see cref="Wide"/> when it is a wide header image: wider than tall by
+    /// <see cref="MinWideAspect"/> and not the picture again. Recorded 12-07: Jack Harlow's
+    /// <c>wideArtwork</c> is his <c>circleArtwork</c> (the same file, 3339x3339); across the band
+    /// that square showed a strip of his hair. Such an artist has no wide image (the round picture).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public AppleArtistImage? WideHeader
+        => Wide is { } wide && wide.Aspect >= MinWideAspect && wide.Template != Picture?.Template ? wide : null;
+}
 
 /// <summary>An artist's logo on Apple Music: the PNG's address and the lettering's own colour
 /// ("rrggbb", the logo's <c>bgColor</c>; null when the page gives none). Whether it reads is
@@ -449,7 +463,7 @@ public sealed partial class ITunesArtworkService
             if (html == null) continue;
             var page = ArtistMotionPage.Parse(html, artistId);
             DebugLog.Write(LogSource, $"artist page {artistId} ({sf}): logo {(page.Logo != null ? "yes" : "no")}, " +
-                $"picture {(page.Picture != null ? "yes" : "no")}, wide image {(page.Wide != null ? "yes" : "no")}");
+                $"picture {(page.Picture != null ? "yes" : "no")}, wide image {(page.Header?.WideHeader != null ? "yes" : "no")}");
             return (true, page.Header);
         }
         return (false, null);
