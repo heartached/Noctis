@@ -415,6 +415,10 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly QueueViewModel _queueVm;
     private readonly LyricsViewModel _lyricsVm;
     private readonly StatisticsViewModel _statisticsVm;
+    /// <summary>Statistics was opened from Settings (View All Stats): its Back returns there,
+    /// also after a format list or an artist / album opened from it (12-06: that Back was set
+    /// once, on the way in, and lost on the way back). A section switch ends it.</summary>
+    private bool _statisticsBackToSettings;
     private readonly CoverFlowViewModel _coverFlowVm;
     /// <summary>True when the global Cover Flow overlay is active. Survives sidebar navigation between toggle-eligible sections; auto-exits when navigating to an ineligible section.</summary>
     private bool _isCoverFlowMode;
@@ -975,6 +979,7 @@ public partial class MainWindowViewModel : ViewModelBase
             // dark backdrop covers it. History restore (not Navigate(_currentSectionKey))
             // brings back non-section views too: from the lyrics page, Navigate landed
             // on the underlying section instead.
+            _statisticsBackToSettings = false;
             if (_navigationHistory.Count > 0)
                 GoBackInHistory();
             else
@@ -989,7 +994,8 @@ public partial class MainWindowViewModel : ViewModelBase
             Navigate("statistics");
             // Repurpose the sidebar Back arrow to return to Settings. Using the standard
             // back-button path also hides the redundant "Statistics" page title.
-            TopBar.ShowBackButton("Back", _statisticsVm.GoBackCommand);
+            _statisticsBackToSettings = true;
+            RefreshBackButton();
             CloseSettings();
         };
         _coverFlowVm = new CoverFlowViewModel(Player);
@@ -2208,6 +2214,12 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
+        if (_statisticsBackToSettings && ReferenceEquals(CurrentView, _statisticsVm))
+        {
+            TopBar.ShowBackButton("Back", _statisticsVm.GoBackCommand);
+            return;
+        }
+
         if (CurrentView is MoreByArtistViewModel mbaVm)
         {
             TopBar.ShowBackButton("Back", GoBackInHistoryCommand, mbaVm.Title);
@@ -2714,6 +2726,8 @@ public partial class MainWindowViewModel : ViewModelBase
             OpenSettings();
             return;
         }
+        // A section chosen: Statistics, shown from here on, is no longer Settings' page.
+        _statisticsBackToSettings = false;
         // Audio Visualizer switched off (Built-in Features): its page is gone with its entry.
         if (key == "visualizer" && !Settings.VisualizerEnabled) key = "home";
         var navigateStart = Stopwatch.GetTimestamp();

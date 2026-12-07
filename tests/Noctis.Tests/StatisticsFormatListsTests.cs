@@ -336,6 +336,51 @@ public class StatisticsFormatListsTests
     }
 
     /// <summary>
+    /// 12-06 audit, known bug 2: Statistics opened from Settings (View All Stats) has a Back
+    /// that returns to Settings. Opening a format list (or an artist / album from the Last.fm
+    /// rows) and coming back lost it: the Back was set once, on the way in, and every later
+    /// top-bar refresh hid it. Now Statistics keeps it until the user leaves for a section.
+    /// </summary>
+    [AvaloniaFact]
+    public void StatisticsFromSettings_KeepsBackToSettings_AfterAFormatList()
+    {
+        var shell = BuildShell();
+        try
+        {
+            shell.NavigateCommand.Execute("albums");
+            Dispatcher.UIThread.RunJobs();
+            shell.Settings.OpenStatisticsPageCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            var stats = Assert.IsType<StatisticsViewModel>(shell.CurrentView);
+            Assert.True(shell.TopBar.IsBackButtonVisible);
+            Assert.Same(stats.GoBackCommand, shell.TopBar.BackCommand);
+
+            stats.OpenFormatCommand.Execute(new StatsFormatRow { Label = "MP3", Count = 0 });
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsType<FormatSongsViewModel>(shell.CurrentView);
+            shell.GoBackInHistoryCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Same(stats, shell.CurrentView);
+            Assert.True(shell.TopBar.IsBackButtonVisible);
+            Assert.Same(stats.GoBackCommand, shell.TopBar.BackCommand);
+
+            // Statistics opened from the sidebar has no Back to Settings.
+            shell.NavigateCommand.Execute("songs");
+            Dispatcher.UIThread.RunJobs();
+            shell.NavigateCommand.Execute("statistics");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(stats, shell.CurrentView);
+            Assert.NotSame(stats.GoBackCommand, shell.TopBar.BackCommand);
+        }
+        finally
+        {
+            (App.Services as IDisposable)?.Dispose();
+            App.Services = null;
+        }
+    }
+
+    /// <summary>
     /// 12-06 audit, known bug 1: in a format list the column menu's Format and Bitrate ticks
     /// did nothing. The list shows both on its own, while the menu wrote the Songs page's
     /// Show…Column setting: off already, so no change came back; on, it hid the column on the
