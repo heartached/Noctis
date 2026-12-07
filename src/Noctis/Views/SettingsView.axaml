@@ -3542,11 +3542,6 @@
             <StackPanel>
             <Border Classes="setting-row">
                 <StackPanel Spacing="12">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="{loc:T Settings.PlayerIslandButtons}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.AddExtraControlsPlayer}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
                     <!-- Discord (Major D ark): Stop after Play/Pause, which also lets go of the Exclusive
                          Mode device; optionally shown only while Exclusive Mode is on. -->
                     <StackPanel>
