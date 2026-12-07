@@ -85,7 +85,7 @@ public class VolumePillShadowTests
                 var shown = shadow.Translate(layoutOffset);
                 if (!room.Contains(shown))
                     clippers.Add($"shown: {v.GetType().Name} {room} cuts shadow {shown}");
-                // Whatever pose the reveal transform holds right now (the hidden pose drops 6px).
+                // Whatever pose the reveal transform holds right now (the hidden pose sits 10px right).
                 var tl = content.TranslatePoint(shadow.TopLeft, v)!.Value;
                 var br = content.TranslatePoint(shadow.BottomRight, v)!.Value;
                 var now = new Rect(tl, br);
@@ -98,41 +98,51 @@ public class VolumePillShadowTests
         rig.Window.Close();
     }
 
-    /// <summary>The shadow room must not move the pill: it still rests 6px above the speaker
-    /// button, centred on it.</summary>
+    /// <summary>Owner 12-07: the pill opens to the LEFT of the speaker button, on the island's
+    /// own line (it used to rest 6px above the button). Its right end meets the button's left
+    /// edge and the two share a centre line; the shadow room must not move it.</summary>
     [AvaloniaFact]
-    public void Pill_StillRestsJustAboveTheSpeakerButton()
+    public void Pill_RestsLeftOfTheSpeakerButton_OnTheIslandsLine()
     {
         var rig = Open();
         var button = rig.Button;
         var content = rig.Content;
-        var buttonTop = button.TranslatePoint(new Point(0, 0), rig.Window)!.Value;
+        var buttonAt = button.TranslatePoint(new Point(0, 0), rig.Window)!.Value;
         // Layout position only (the reveal transform may still be mid-flight in a stub run).
         var host = content.GetVisualParent()!;
         var hostAt = host.TranslatePoint(new Point(0, 0), rig.Window)!.Value;
-        var pillTop = hostAt + content.Bounds.Position;
-        var pillBottom = pillTop.Y + content.Bounds.Height;
-        var gap = buttonTop.Y - pillBottom;
-        Assert.True(Math.Abs(gap - 6) <= 1,
-            $"pill bottom {pillBottom}, button top {buttonTop.Y} (gap {gap}); host {host.GetType().Name} at {hostAt} {host.Bounds.Size}, pill {content.Bounds}");
-        var pillMid = pillTop.X + content.Bounds.Width / 2;
-        var buttonMid = buttonTop.X + button.Bounds.Width / 2;
-        Assert.True(Math.Abs(pillMid - buttonMid) <= 1, $"pill centre {pillMid}, button centre {buttonMid}");
+        var pillAt = hostAt + content.Bounds.Position;
+        var pillRight = pillAt.X + content.Bounds.Width;
+        Assert.True(Math.Abs(buttonAt.X - pillRight) <= 1,
+            $"pill right {pillRight}, button left {buttonAt.X}; host {host.GetType().Name} at {hostAt} {host.Bounds.Size}, pill {content.Bounds}");
+        var pillMid = pillAt.Y + content.Bounds.Height / 2;
+        var buttonMid = buttonAt.Y + button.Bounds.Height / 2;
+        Assert.True(Math.Abs(pillMid - buttonMid) <= 1, $"pill centre line {pillMid}, button centre line {buttonMid}");
+
+        // It lies inside the island, over the other right-hand buttons.
+        var island = rig.Bar.FindControl<Border>("IslandBorder")!;
+        var islandAt = island.TranslatePoint(new Point(0, 0), rig.Window)!.Value;
+        Assert.True(pillAt.Y >= islandAt.Y && pillAt.Y + content.Bounds.Height <= islandAt.Y + island.Bounds.Height,
+            $"pill {pillAt.Y}..{pillAt.Y + content.Bounds.Height} outside the island {islandAt.Y}..{islandAt.Y + island.Bounds.Height}");
         rig.Window.Close();
     }
 
     /// <summary>The pop-up grew around the pill to hold the shadow; the margin must not catch
-    /// clicks meant for the speaker button below the pill (the click that mutes).</summary>
+    /// clicks meant for the speaker button beside the pill (the click that mutes).</summary>
     [AvaloniaFact]
     public void ShadowRoom_DoesNotCoverTheSpeakerButton()
     {
         var rig = Open();
         var button = rig.Button;
-        var center = button.TranslatePoint(new Point(button.Bounds.Width / 2, 3), rig.Window)!.Value;
-        var hit = rig.Window.InputHitTest(center) as Visual;
-        Assert.NotNull(hit);
-        Assert.True(ReferenceEquals(hit, button) || hit!.GetVisualAncestors().Contains(button),
-            $"hit {hit!.GetType().Name}, not the speaker button");
+        // Its left edge is where the pill's shadow room lies now, its top where it used to.
+        foreach (var local in new[] { new Point(3, button.Bounds.Height / 2), new Point(button.Bounds.Width / 2, 3) })
+        {
+            var at = button.TranslatePoint(local, rig.Window)!.Value;
+            var hit = rig.Window.InputHitTest(at) as Visual;
+            Assert.NotNull(hit);
+            Assert.True(ReferenceEquals(hit, button) || hit!.GetVisualAncestors().Contains(button),
+                $"at {local}: hit {hit!.GetType().Name}, not the speaker button");
+        }
         rig.Window.Close();
     }
 
@@ -192,9 +202,10 @@ public class VolumePillShadowTests
         return Color.FromArgb(px[i + 3], px[i + 2], px[i + 1], px[i]);
     }
 
-    /// <summary>Real Skia (NOCTIS_TEST_SKIA=1): beyond the pill's round ends and above it the
-    /// shadow falls off softly into the window colour — before the fix those pixels were the
-    /// bare background, cut at the pill's bounding box.</summary>
+    /// <summary>Real Skia (NOCTIS_TEST_SKIA=1): above and below the pill the shadow falls off
+    /// softly — before the fix those pixels were bare, cut at the pill's bounding box. The pill
+    /// lies on the island now (owner 12-07), so what the shadow fades into is the island's fill,
+    /// and past its two ends are the track box's edge and the speaker glyph: those are not sampled.</summary>
     [AvaloniaFact]
     public void Shadow_FallsOffSoftlyPastThePillsBoundingBox()
     {
@@ -226,29 +237,27 @@ public class VolumePillShadowTests
 
         var c = rig.Content;
         var tl = c.TranslatePoint(new Point(0, 0), rig.Window)!.Value;
-        int left = (int)Math.Floor(tl.X), top = (int)Math.Floor(tl.Y);
-        int right = (int)Math.Ceiling(tl.X + c.Bounds.Width), midY = (int)Math.Round(tl.Y + c.Bounds.Height / 2);
+        int top = (int)Math.Floor(tl.Y);
         int midX = (int)Math.Round(tl.X + c.Bounds.Width / 2);
-        var bgL = Luma(bg);
+        int bottom = (int)Math.Ceiling(tl.Y + c.Bounds.Height);
 
-        // Past each round end, and above the middle: darker than the window, easing back to it.
-        foreach (var (name, x0, y0, dx, dy) in new[]
+        // Above and below the middle: darker right at the pill than further out, easing off.
+        foreach (var (name, x0, y0, dx, dy, reach) in new[]
                  {
-                     ("left end", left - 2, midY, -1, 0),
-                     ("right end", right + 1, midY, 1, 0),
-                     ("top", midX, top - 2, 0, -1),
+                     ("top", midX, top - 2, 0, -1, 8),
+                     ("bottom", midX, bottom + 1, 0, 1, 10),
                  })
         {
             var first = Luma(PixelAt(px, w, x0, y0));
-            Assert.True(bgL - first >= 1, $"{name}: no shadow past the pill at ({x0},{y0}) (luma {first:F1} vs window {bgL:F1})");
             var prev = first;
-            for (var i = 1; i < 10; i++)
+            for (var i = 1; i < reach; i++)
             {
                 var l = Luma(PixelAt(px, w, x0 + dx * i, y0 + dy * i));
                 Assert.True(l >= prev - 0.6, $"{name}: shadow darkens again {i}px out");
                 Assert.True(l - prev <= 4, $"{name}: hard step {l - prev:F1} at {i}px out");
                 prev = l;
             }
+            Assert.True(prev - first >= 1, $"{name}: no shadow past the pill at ({x0},{y0}) (luma {first:F1}, {reach}px out {prev:F1})");
         }
         rig.Window.Close();
     }

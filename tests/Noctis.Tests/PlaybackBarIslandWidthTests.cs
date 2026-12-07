@@ -253,7 +253,8 @@ public class PlaybackBarIslandWidthTests
 
             // The content row (transport … volume) fits inside the island's chrome (12px
             // padding each side + the 1.5px ring); wider would overflow the rounded ends.
-            var row = Assert.IsType<Grid>(button.Parent!.Parent);
+            // (The button sits in the right-hand buttons group, inside the right cluster.)
+            var row = Assert.IsType<Grid>(button.Parent!.Parent!.Parent);
             var inner = Island(bar).Width - 24 - 3;
             Assert.True(row.DesiredSize.Width <= inner + 0.5,
                 $"row needs {row.DesiredSize.Width:F1}px, the island has {inner:F1}");

@@ -125,7 +125,9 @@
     <!-- Playback Island -->
     <SolidColorBrush x:Key="IslandBackground" Color="#F5161616" />
     <Color x:Key="IslandBackgroundColor">#161616</Color>
-    <SolidColorBrush x:Key="IslandOutlineBrush" Color="#40FFFFFF" />
+    <!-- No ring on the dark themes (owner 12-07): see IslandLiftBrush in Styles.axaml. -->
+    <SolidColorBrush x:Key="IslandOutlineBrush" Color="#00FFFFFF" />
+    <SolidColorBrush x:Key="IslandLiftBrush" Color="#12FFFFFF" />
     <Color x:Key="IslandTrackBoxColor">#FFFFFF</Color>
     <SolidColorBrush x:Key="IslandBorder" Color="#33FFFFFF" />
     <SolidColorBrush x:Key="IslandForeground" Color="#F2F2F2" />

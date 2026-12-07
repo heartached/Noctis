@@ -158,7 +158,12 @@
                          user's Track Box Opacity). Built-ins keep the white literals; derived
                          themes flip them to the text polarity so a light pill still shows both
                          (Discord, Mistery 2026-10-10). -->
-                    <SolidColorBrush x:Key="IslandOutlineBrush" Color="#40FFFFFF" />
+                    <!-- Owner 12-07: no ring on the dark themes (it read as an outline drawn
+                         around the bar). The pill is told from a dark page by IslandLiftBrush
+                         instead: a faint white wash over its fill, so it sits a shade lighter
+                         than the page at any Glass Opacity, as the reference player's dark bar does. -->
+                    <SolidColorBrush x:Key="IslandOutlineBrush" Color="#00FFFFFF" />
+                    <SolidColorBrush x:Key="IslandLiftBrush" Color="#12FFFFFF" />
                     <Color x:Key="IslandTrackBoxColor">#FFFFFF</Color>
                     <SolidColorBrush x:Key="PrimaryTextBrush" Color="White" />
                     <SolidColorBrush x:Key="SecondaryTextBrush" Color="#80FFFFFF" />
@@ -331,6 +336,8 @@
                     <SolidColorBrush x:Key="AppWindowBackgroundBrush" Color="#FFFFFF" />
                     <Color x:Key="IslandBackgroundColor">#202020</Color>
                     <SolidColorBrush x:Key="IslandOutlineBrush" Color="#40FFFFFF" />
+                    <!-- No wash here: on a light page the pill already stands out (see the Dark block). -->
+                    <SolidColorBrush x:Key="IslandLiftBrush" Color="#00FFFFFF" />
                     <Color x:Key="IslandTrackBoxColor">#FFFFFF</Color>
                     <SolidColorBrush x:Key="PrimaryTextBrush" Color="Black" />
                     <SolidColorBrush x:Key="SecondaryTextBrush" Color="#80FFFFFF" />

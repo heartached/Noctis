@@ -160,6 +160,16 @@ public partial class PlaybackBarView : UserControl
         SeekSlider.PropertyChanged += OnSeekSliderPropertyChanged;
         SeekSlider.SizeChanged += (_, _) => UpdateSeekSliderVisual();
         DispatcherTimer.RunOnce(UpdateSeekSliderVisual, TimeSpan.FromMilliseconds(10));
+        // Seek hover: the times' Opacity is the one animated value; every frame of it moves
+        // the bar, the blur and the fade with it (ApplySeekHover).
+        SeekHoverTimes.Transitions = new Avalonia.Animation.Transitions
+        {
+            new Avalonia.Animation.DoubleTransition { Property = Visual.OpacityProperty, Duration = SeekHoverDuration, Easing = new CubicBezierEase(0.2, 0.8, 0.2, 1) },
+        };
+        SeekHoverTimes.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Visual.OpacityProperty) ApplySeekHover(SeekHoverTimes.Opacity);
+        };
 
         // Volume slider: our own drag (Tunnel, ahead of the Slider's internals), as the seek bar.
         VolumeSlider.AddHandler(InputElement.PointerPressedEvent, OnVolumeSliderPressed, RoutingStrategies.Tunnel);
@@ -346,6 +356,8 @@ public partial class PlaybackBarView : UserControl
         AppGlass.Changed -= OnSurfaceInputsChanged;
         ActualThemeVariantChanged -= OnSurfaceInputsChanged;
         ResourcesChanged -= OnSurfaceResourcesChanged;
+        CancelVolumeHoverOpen();
+        CancelSeekHoverIntent();
 
         // Safety: ensure seek drag state is fully cleared on detach
         if (_isSeekDragging)
@@ -1081,11 +1093,107 @@ public partial class PlaybackBarView : UserControl
         }
     }
 
-    /// <summary>The thumb fades in while the pointer is over the seek hit strip or a seek drag
-    /// runs. The strip reaches below the card, outside the seek row, so the row's own
-    /// :pointerover no longer sees it.</summary>
-    private void UpdateSeekHover() =>
-        SeekRow.Classes.Set("seek-hover", _isSeekDragging || SeekSlider.IsPointerOver);
+    // ── Seek hover (owner 12-07: the reference web player's timeline) ──
+    // At rest the seek line is 3px along the card's bottom edge. With the pointer on the seek
+    // hit strip, or during a drag, it grows into a 7px bar pulled in from the card's sides (so
+    // its own round ends show instead of the card's corner clip), the art / title / artist blur
+    // and fade behind it, and the elapsed / remaining times fade in above its ends.
+    private const double SeekRestThickness = 3;
+    private const double SeekHoverThickness = 7;
+    /// <summary>The line's bottom edge in the 6px seek row: 1px above the card's bottom.</summary>
+    private const double SeekTrackBottom = 5;
+    /// <summary>How far the hover bar is pulled in from each side of the card.</summary>
+    private const double SeekHoverInset = 5;
+    private const double SeekHoverContentOpacity = 0.16;
+    private const double SeekHoverBlurRadius = 6;
+    private static readonly TimeSpan SeekHoverDuration = TimeSpan.FromMilliseconds(220);
+    // The strip covers the card's lower third, which the pointer crosses on its way to the
+    // title, the artist or the buttons beside the box: the hover starts once it has rested there.
+    private static readonly TimeSpan SeekHoverIntentDelay = TimeSpan.FromMilliseconds(70);
+    private DispatcherTimer? _seekHoverIntentTimer;
+    private bool _seekHoverShown;
+    private double _seekHoverProgress;
+    private readonly BlurEffect _seekHoverBlur = new();
+
+    /// <summary>Test hooks (InternalsVisibleTo Noctis.Tests): the hover pose is the target /
+    /// how far the pose has got (0 rest .. 1 hover).</summary>
+    internal bool IsSeekHoverShown => _seekHoverShown;
+    internal double SeekHoverProgress => _seekHoverProgress;
+
+    /// <summary>The seek hover follows the pointer on the seek hit strip (after a short rest)
+    /// and a seek drag (at once). The strip reaches below the card, outside the seek row, so
+    /// the row's own :pointerover does not see it.</summary>
+    private void UpdateSeekHover()
+    {
+        var over = SeekSlider.IsPointerOver;
+        SeekRow.Classes.Set("seek-hover", _isSeekDragging || over);
+
+        if (_isSeekDragging)
+        {
+            CancelSeekHoverIntent();
+            SetSeekHoverShown(true);
+        }
+        else if (!over)
+        {
+            CancelSeekHoverIntent();
+            SetSeekHoverShown(false);
+        }
+        else if (!_seekHoverShown && _seekHoverIntentTimer == null)
+        {
+            _seekHoverIntentTimer = new DispatcherTimer { Interval = SeekHoverIntentDelay };
+            _seekHoverIntentTimer.Tick += (_, _) =>
+            {
+                CancelSeekHoverIntent();
+                if (_isSeekDragging || SeekSlider.IsPointerOver) SetSeekHoverShown(true);
+            };
+            _seekHoverIntentTimer.Start();
+        }
+    }
+
+    private void CancelSeekHoverIntent()
+    {
+        _seekHoverIntentTimer?.Stop();
+        _seekHoverIntentTimer = null;
+    }
+
+    private void SetSeekHoverShown(bool shown)
+    {
+        if (_seekHoverShown == shown) return;
+        _seekHoverShown = shown;
+        // Its transition walks the value; each step lands in ApplySeekHover.
+        SeekHoverTimes.Opacity = shown ? 1 : 0;
+    }
+
+    /// <summary>Lays the whole hover out for <paramref name="progress"/> (0 rest .. 1 hover).</summary>
+    internal void ApplySeekHover(double progress)
+    {
+        var p = double.IsNaN(progress) ? 0 : Math.Clamp(progress, 0, 1);
+        _seekHoverProgress = p;
+
+        // The bar grows upward from the line's bottom edge.
+        var thickness = SeekRestThickness + (SeekHoverThickness - SeekRestThickness) * p;
+        SeekTrackBackground.Height = thickness;
+        SeekTrackFill.Height = thickness;
+        Canvas.SetTop(SeekTrackBackground, SeekTrackBottom - thickness);
+        Canvas.SetTop(SeekTrackFill, SeekTrackBottom - thickness);
+
+        TrackBoxContent.Opacity = 1 - (1 - SeekHoverContentOpacity) * p;
+        if (p > 0.01)
+        {
+            _seekHoverBlur.Radius = SeekHoverBlurRadius * p;
+            if (!ReferenceEquals(TrackBoxContent.Effect, _seekHoverBlur)) TrackBoxContent.Effect = _seekHoverBlur;
+        }
+        else if (TrackBoxContent.Effect != null)
+        {
+            TrackBoxContent.Effect = null;
+        }
+
+        UpdateSeekSliderVisual();
+    }
+
+    /// <summary>The waveform seek bar draws itself and keeps its own inset: only the plain
+    /// line is pulled in from the card's sides on hover.</summary>
+    private bool SeekLineInsetApplies => _observedPlayerViewModel?.WaveformSeekBarEnabled != true;
 
     private void UpdateSeekSliderVisual()
     {
@@ -1107,11 +1215,31 @@ public partial class PlaybackBarView : UserControl
         // centre (the volume slider uses it as-is). Shaving another half-thumb off
         // left a visible dark gap between the fill's rounded end and the thumb, and
         // an unfilled sliver at the track's right end even at 100%.
+
+        // Hover: the bar is pulled in from both sides, the fill keeping its share of what is left.
+        var inset = SeekHoverInset * _seekHoverProgress;
+        if (inset <= 0 || !SeekSlider.IsEnabled || !SeekLineInsetApplies) return;
+        var range = SeekSlider.Maximum - SeekSlider.Minimum;
+        var fraction = range <= 0 ? 0 : Math.Clamp((SeekSlider.Value - SeekSlider.Minimum) / range, 0, 1);
+        var inner = Math.Max(0, SeekTrackBackground.Width - 2 * inset);
+        var left = SeekThumbSize / 2 + inset;
+        SeekTrackBackground.Width = inner;
+        Canvas.SetLeft(SeekTrackBackground, left);
+        SeekTrackFill.Width = inner * fraction;
+        Canvas.SetLeft(SeekTrackFill, left);
     }
 
-    private static double GetPercentageFromPointer(Slider slider, Point position)
+    /// <summary>Pointer → position. While the hover bar shows (or is on its way: a press always
+    /// brings it) the pointer is read against the pulled-in bar, so the fill ends under it.</summary>
+    private double GetPercentageFromPointer(Slider slider, Point position)
     {
-        return PillSliderVisualHelper.GetValueFromPointer(slider, position, SeekThumbSize);
+        if (!(_seekHoverShown || _isSeekDragging) || !SeekLineInsetApplies)
+            return PillSliderVisualHelper.GetValueFromPointer(slider, position, SeekThumbSize);
+        if (slider.Bounds.Width <= 0) return slider.Minimum;
+        var left = SeekThumbSize / 2 + SeekHoverInset;
+        var width = Math.Max(1, slider.Bounds.Width - 2 * left);
+        var fraction = Math.Clamp((position.X - left) / width, 0, 1);
+        return slider.Minimum + fraction * (slider.Maximum - slider.Minimum);
     }
 
     // Clicking the album-art thumbnail toggles the compact always-on-top mini player window.
@@ -1484,16 +1612,22 @@ public partial class PlaybackBarView : UserControl
     // Constant literals, so no culture can format them (GitHub #79 was a culture-formatted
     // translateX). Same operation list in both, so the transition interpolates each part.
     private static readonly Avalonia.Media.Transformation.TransformOperations VolumeFlyoutShownTransform =
-        Avalonia.Media.Transformation.TransformOperations.Parse("translateY(0px) scale(1)");
+        Avalonia.Media.Transformation.TransformOperations.Parse("translateX(0px) scale(1)");
     private static readonly Avalonia.Media.Transformation.TransformOperations VolumeFlyoutHiddenTransform =
-        Avalonia.Media.Transformation.TransformOperations.Parse("translateY(6px) scale(0.92)");
+        Avalonia.Media.Transformation.TransformOperations.Parse("translateX(10px) scale(0.92)");
+    // Owner 12-07: resting the pointer on the speaker opens the pill (the reference web player
+    // opens on hover). A short rest, not the first touch: the pill covers the buttons to the
+    // speaker's left, so a pointer only crossing the speaker on its way to one must not open it.
+    private static readonly TimeSpan VolumeHoverOpenDelay = TimeSpan.FromMilliseconds(110);
+    private DispatcherTimer? _volumeHoverOpenTimer;
 
     private DispatcherTimer? _volumeFlyoutCloseTimer;
     private DispatcherTimer? _volumeFlyoutExitTimer;
 
     private void OnVolumeIconClick(object? sender, RoutedEventArgs e)
     {
-        // First click opens the popup without muting; subsequent clicks while it's open
+        // A click on a closed pill (keyboard, touch, or faster than the hover-open) opens it
+        // without muting; clicks while it's open
         // toggle mute and keep the popup visible so the user can keep adjusting.
         // A click during the close animation (still IsOpen, but fading out) re-opens it.
         // With the slider on the island there is no pop-up: a click mutes / unmutes.
@@ -1542,15 +1676,41 @@ public partial class PlaybackBarView : UserControl
         Dispatcher.UIThread.Post(() => ReevaluateVolumeFlyoutHover(), DispatcherPriority.Input);
     }
 
-    /// <summary>Shown: full strength, resting on its anchor. Hidden: faded out, 6px lower and
-    /// at 92 %, scaled about its bottom edge (toward the speaker button). The frost fades on
-    /// GlassPanel.Fade, not Opacity — the GPU backend does not apply an opacity layer to the
-    /// custom blur — and the content fades on its own Opacity.</summary>
+    /// <summary>Shown: full strength, resting on its anchor (left of the speaker button, on the
+    /// island's line). Hidden: faded out, 10px to the right and at 92 %, scaled about its right
+    /// edge (toward the speaker button). The frost fades on GlassPanel.Fade, not Opacity — the
+    /// GPU backend does not apply an opacity layer to the custom blur — and the content fades on
+    /// its own Opacity. What the pill lies over fades the other way: the right-hand buttons
+    /// always (they also stop taking clicks: the part of the group the pill does not cover would
+    /// be an invisible button), the track box's bars and dots only when the pill reaches them.</summary>
     private void SetVolumeFlyoutRevealed(bool shown)
     {
         VolumeFlyoutContent.Fade = shown ? 1 : 0;
         VolumePill.Opacity = shown ? 1 : 0;
         VolumeFlyoutContent.RenderTransform = shown ? VolumeFlyoutShownTransform : VolumeFlyoutHiddenTransform;
+        SetVolumeNeighboursHidden(shown);
+    }
+
+    private void SetVolumeNeighboursHidden(bool hidden)
+    {
+        RightButtons.Opacity = hidden ? 0 : 1;
+        RightButtons.IsHitTestVisible = !hidden;
+        var overBox = hidden && VolumePillReachesTrackBox();
+        TrackBoxTrailing.Opacity = overBox ? 0 : 1;
+        TrackBoxTrailing.IsHitTestVisible = !overBox;
+    }
+
+    /// <summary>Whether the open pill's left end lies over the track box's trailing bars and
+    /// dots: the pill's right edge sits on the speaker button's left edge, so this is plain
+    /// geometry on the island and needs no popup to be mapped.</summary>
+    private bool VolumePillReachesTrackBox()
+    {
+        if (!TrackInfoPanel.IsVisible) return false;
+        var pillWidth = VolumeFlyoutContent.Bounds.Width > 0
+            ? VolumeFlyoutContent.Bounds.Width
+            : VolumePill.Margin.Left + VolumeTrackHost.Width + VolumeReadout.Margin.Left + VolumeReadout.Width + VolumePill.Margin.Right;
+        if (VolumeButton.TranslatePoint(new Point(-pillWidth, 0), TrackBoxTrailing) is not { } pillLeft) return false;
+        return pillLeft.X < TrackBoxTrailing.Bounds.Width;
     }
 
     private void CloseVolumeFlyout()
@@ -1584,6 +1744,7 @@ public partial class PlaybackBarView : UserControl
     // The pointer arriving means the mouse has taken over from the keyboard.
     private void OnVolumeButtonPointerExited(object? sender, PointerEventArgs e)
     {
+        CancelVolumeHoverOpen();
         if (VolumeFlyout.IsOpen)
             ScheduleVolumeFlyoutClose();
     }
@@ -1592,7 +1753,29 @@ public partial class PlaybackBarView : UserControl
     {
         _volumeKeyboardHold = false;
         CancelVolumeFlyoutClose();
+        // With the slider on the island there is no pill to open. Touch has no hover: a tap opens it.
+        if (_volumeInline || e.Pointer.Type == PointerType.Touch) return;
+        // Closed, or on its way out: open once the pointer has rested here.
+        if (VolumeFlyout.IsOpen && _volumeFlyoutExitTimer == null) return;
+        CancelVolumeHoverOpen();
+        _volumeHoverOpenTimer = new DispatcherTimer { Interval = VolumeHoverOpenDelay };
+        _volumeHoverOpenTimer.Tick += (_, _) =>
+        {
+            CancelVolumeHoverOpen();
+            if (_volumeInline || !VolumeButton.IsPointerOver) return;
+            if (!VolumeFlyout.IsOpen || _volumeFlyoutExitTimer != null) OpenVolumeFlyout();
+        };
+        _volumeHoverOpenTimer.Start();
     }
+
+    private void CancelVolumeHoverOpen()
+    {
+        _volumeHoverOpenTimer?.Stop();
+        _volumeHoverOpenTimer = null;
+    }
+
+    /// <summary>Test hook (InternalsVisibleTo Noctis.Tests): a hover-open is pending.</summary>
+    internal bool IsVolumeHoverOpenArmed => _volumeHoverOpenTimer != null;
 
     private void OnVolumeFlyoutPointerExited(object? sender, PointerEventArgs e) =>
         ScheduleVolumeFlyoutClose();
@@ -1728,9 +1911,11 @@ public partial class PlaybackBarView : UserControl
         if (inline)
         {
             // The pop-up is about to lose its content: shut it at once.
+            CancelVolumeHoverOpen();
             CancelVolumeFlyoutClose();
             CancelVolumeFlyoutExit();
             VolumeFlyout.IsOpen = false;
+            SetVolumeNeighboursHidden(false); // it shut without its hide pose: the buttons come back
             if (!ReferenceEquals(VolumePill.Parent, InlineVolumeCanvas))
             {
                 VolumeFlyoutContent.Child = null;

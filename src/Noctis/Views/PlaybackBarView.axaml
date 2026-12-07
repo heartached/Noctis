@@ -408,18 +408,20 @@
             </Setter>
         </Style>
 
-        <!-- Seek row hover: the track keeps its 3px height and there are no time labels
-             (the thicker-on-hover track and the side times were dropped — the card's
-             bottom-edge line stays exactly as it rests). Only a small thumb fades in so
-             there is still a handle to grab. CornerRadius 999 keeps the track ends round. -->
+        <!-- Seek row at rest: a 3px line along the card's bottom edge. Hovering it (or
+             dragging) is the reference web player's timeline (owner 12-07): the line grows
+             into a 7px bar with its own round ends, the art / title / artist blur and fade
+             behind it, and the elapsed and remaining times show above its two ends. All of
+             that is one progress value in code-behind (ApplySeekHover), so it moves as one
+             piece; these heights are only the rest pose. -->
         <Style Selector="Grid.seek-row Border.seek-track">
             <Setter Property="Height" Value="3"/>
         </Style>
 
-        <!-- Thumb: hidden at rest, fades in on hover at a fixed 6px (any larger and the
-             card's rounded clip would shave its bottom). The host Panel carries the fade
-             because PillSliderVisualHelper writes SeekThumb.Opacity (enabled state) on
-             every position tick, which would clobber a style on the thumb itself. -->
+        <!-- Thumb: always hidden now — the hover bar has none, its filled part is the
+             handle (owner 12-07). The host Panel carries the Opacity because
+             PillSliderVisualHelper writes SeekThumb.Opacity (enabled state) on every position
+             tick, which would clobber a style on the thumb itself. -->
         <Style Selector="Grid.seek-row Panel.seek-thumb-host">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="Transitions">
@@ -428,11 +430,8 @@
                 </Transitions>
             </Setter>
         </Style>
-        <!-- .seek-hover: code-behind sets it while the pointer is over the seek hit strip
-             (SeekSlider, outside this row since it reaches below the card) or a seek drag runs. -->
-        <Style Selector="Grid.seek-row.seek-hover Panel.seek-thumb-host">
-            <Setter Property="Opacity" Value="1"/>
-        </Style>
+        <!-- (.seek-hover is still set by code-behind while the pointer is over the seek hit
+             strip or a seek drag runs; nothing styles it now.) -->
         <Style Selector="Grid.seek-row Border.seek-thumb">
             <Setter Property="Width" Value="6"/>
             <Setter Property="Height" Value="6"/>
@@ -534,6 +533,14 @@
                 <SolidColorBrush Color="{DynamicResource IslandBackgroundColor}" Opacity="{Binding IslandBackgroundOpacity}"/>
               </controls:GlassPanel.Background>
             <Panel>
+            <!-- Dark themes: a faint white wash over the fill instead of a ring (owner 12-07),
+                 so the pill reads a shade lighter than the page at any Glass Opacity. Transparent
+                 on the Light theme. The margin reaches back across the glass's 12px padding. -->
+            <Border x:Name="IslandLift"
+                    Margin="-12,0"
+                    CornerRadius="999"
+                    Background="{DynamicResource IslandLiftBrush}"
+                    IsHitTestVisible="False"/>
             <Grid HorizontalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/> <!-- Playback controls -->
@@ -926,7 +933,7 @@
                        left) like the reference LCD. Its corner radius is the card's minus
                        the inset (10 − 3 = 7) so the two corners run concentric — a smaller
                        radius left a bright sliver of card fill inside the card's corner. -->
-                  <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" Margin="3,0,3,0">
+                  <Grid x:Name="TrackBoxContent" Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" Margin="3,0,3,0">
 
                     <!-- Album art thumbnail (a click opens the Mini Player by default, or the lyrics
                          page / full-screen lyrics: Settings → Player → Clicking the artwork, GitHub
@@ -1214,7 +1221,14 @@
                          box's right edge. The MenuFlyout itself stays declared on the right
                          cluster's OptionsButton — the fallback shown only while this box is
                          hidden — and this button opens that same flyout anchored here. -->
-                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Fades out while the volume pill lies over it (few right-hand buttons:
+                         the pill then reaches into the box; SetVolumeFlyoutRevealed). -->
+                    <StackPanel x:Name="TrackBoxTrailing" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel.Transitions>
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.16"/>
+                            </Transitions>
+                        </StackPanel.Transitions>
                         <controls:EqVisualizer Width="22" Height="18"
                                                VerticalAlignment="Center"
                                                IsPlaying="{Binding IsPlaying}" />
@@ -1300,6 +1314,42 @@
                           </Canvas>
                       </Grid>
                   </Grid>
+
+                  <!-- Seek hover times (owner 12-07): elapsed on the left, time left on the right
+                       (the song's length instead while the island's time is set to show it), just
+                       above the two ends of the hover bar. Opacity 0 at rest; code-behind fades it
+                       in and drives the rest of the hover from that same value (ApplySeekHover).
+                       Never hit-testable: the art and title under it keep their clicks. -->
+                  <Grid x:Name="SeekHoverTimes"
+                        Grid.Row="0"
+                        ColumnDefinitions="Auto,*,Auto"
+                        VerticalAlignment="Bottom"
+                        Margin="8,0,8,4"
+                        Opacity="0"
+                        IsHitTestVisible="False">
+                      <TextBlock Grid.Column="0"
+                                 Text="{Binding PositionText}"
+                                 FontSize="10.5"
+                                 FontWeight="SemiBold"
+                                 FontFeatures="+tnum"
+                                 Foreground="{DynamicResource IslandForeground}" />
+                      <Panel Grid.Column="2">
+                          <TextBlock Text="{Binding RemainingTimeText, StringFormat='-{0}'}"
+                                     IsVisible="{Binding !IslandTimeShowsTotal}"
+                                     FontSize="10.5"
+                                     FontWeight="SemiBold"
+                                     FontFeatures="+tnum"
+                                     TextAlignment="Right"
+                                     Foreground="{DynamicResource IslandForeground}" />
+                          <TextBlock Text="{Binding DurationText}"
+                                     IsVisible="{Binding IslandTimeShowsTotal}"
+                                     FontSize="10.5"
+                                     FontWeight="SemiBold"
+                                     FontFeatures="+tnum"
+                                     TextAlignment="Right"
+                                     Foreground="{DynamicResource IslandForeground}" />
+                      </Panel>
+                  </Grid>
                   </Grid>
                   </Border>
 
@@ -1335,6 +1385,20 @@
                             Orientation="Horizontal"
                             Spacing="2"
                             VerticalAlignment="Center">
+
+                    <!-- Every right-hand button but the speaker, as one group: the volume pill
+                         opens to the left of the speaker, over these (owner 12-07, as the
+                         reference web player does), and the group fades out under it so nothing
+                         shows through the pill or peeks past it (SetVolumeFlyoutRevealed). -->
+                    <StackPanel x:Name="RightButtons"
+                                Orientation="Horizontal"
+                                Spacing="2"
+                                VerticalAlignment="Center">
+                        <StackPanel.Transitions>
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.16"/>
+                            </Transitions>
+                        </StackPanel.Transitions>
 
                     <!-- Favorite (Discord, Reuben Strides 2026-08-25): one click instead of
                          "… → Favorites". Opt-in like the other island extras (Settings →
@@ -1873,9 +1937,12 @@
                         </Panel>
                     </Button>
 
-                    <!-- Volume control: clicking the icon opens a small slider popup above it.
-                         Click 1 opens the popup; click 2 (while open) toggles mute and keeps the
-                         popup visible. Moving the cursor off both the icon and the popup closes it. -->
+                    </StackPanel>
+
+                    <!-- Volume control: resting the pointer on the icon (or clicking it) opens a
+                         small slider pill to its left, over the other buttons. A click while it
+                         is open toggles mute and keeps it visible. Moving the cursor off both the
+                         icon and the pill closes it. -->
                     <StackPanel x:Name="VolumeContainer" Orientation="Horizontal" Spacing="5"
                                 VerticalAlignment="Center"
                                 PointerWheelChanged="OnVolumeWheelChanged">
@@ -1934,35 +2001,35 @@
                              frost tinted at Glass Opacity exactly like the island menus. Inside:
                              a compact slider (owner 10-08/10-10 "make it smaller": 4px track,
                              10px thumb, 22px tall) and a live % readout, so the old floating
-                             drag-only bubble is gone. Reveal and hide (fade + 6px rise +
-                             0.92→1 scale from the bottom edge) are code-built transitions — see
+                             drag-only bubble is gone. Reveal and hide (fade + 10px slide out of the
+                             speaker + 0.92→1 scale from the right edge) are code-built transitions — see
                              SetVolumeFlyoutRevealed.
                              Shadow room: the overlay popup host and its LayoutTransformControl
                              clip to the popup's content, and the pill used to BE the content, so
                              its shadow was cut at the pill's bounding box (only the four box
                              corners outside the round caps showed it, ending on straight edges).
                              The Margin gives the shadow its whole reach (12 sideways, 8 up, 16
-                             down, + the hidden pose's 6px drop). Popup placement leaves a child's
-                             Margin out (measured: the pill still rests 6px above the button with
-                             the same VerticalOffset), and the margin is transparent, so clicks
-                             still reach the button under it. -->
+                             down, + the hidden pose's 10px slide to the right). Popup placement leaves
+                             a child's Margin out, and the margin is transparent, so clicks still
+                             reach the speaker button under it.
+                             Owner 12-07: it opens to the LEFT of the speaker, on the island's own
+                             line and over the buttons there, not above the bar. -->
                         <Popup x:Name="VolumeFlyout"
                                PlacementTarget="{Binding #VolumeButton}"
-                               Placement="Top"
-                               PlacementAnchor="Bottom"
-                               PlacementGravity="Top"
-                               VerticalOffset="-6"
+                               Placement="AnchorAndGravity"
+                               PlacementAnchor="Left"
+                               PlacementGravity="Left"
                                IsLightDismissEnabled="False"
                                ShouldUseOverlayLayer="True"
                                WindowManagerAddShadowHint="False">
                             <controls:GlassPanel x:Name="VolumeFlyoutContent"
-                                                 Margin="14,10,14,22"
+                                                 Margin="14,10,24,22"
                                                  CornerRadius="999"
                                                  Background="{DynamicResource IslandBackground}"
                                                  GlassTintOpacity="{Binding IslandBackgroundOpacity}"
                                                  BlurRadius="14"
                                                  BoxShadow="0 4 12 0 #4D000000, 0 1 3 0 #33000000"
-                                                 RenderTransformOrigin="50%,100%"
+                                                 RenderTransformOrigin="100%,50%"
                                                  PointerEntered="OnVolumeFlyoutPointerEntered"
                                                  PointerExited="OnVolumeFlyoutPointerExited"
                                                  PointerWheelChanged="OnVolumeWheelChanged">
