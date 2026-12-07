@@ -326,6 +326,10 @@ internal sealed class LyricsScrollDriver
         // starts from exactly what is on screen — offset, cascade translates and their
         // velocities (LineGlide). Every early return below cancels properly instead.
         // Started NOW, on the same frame the line's scale/opacity transitions start.
+        // A seek's chase still on its way ends here and the glide starts from where it got:
+        // left running it kept writing toward the old line and, landing, dropped
+        // IsProgrammaticScroll in the middle of the glide.
+        _chaseRunning = false;
         _generation++;
         var started = false;
         try

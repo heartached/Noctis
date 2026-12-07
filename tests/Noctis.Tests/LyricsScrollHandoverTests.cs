@@ -221,4 +221,41 @@ public class LyricsScrollHandoverTests
         await Pump(1600);
         Assert.Equal(target, rig.Scroller.Offset.Y, 1);
     }
+
+    [AvaloniaFact]
+    public async Task A_glide_started_while_a_seek_chase_runs_is_the_only_writer()
+    {
+        using var rig = await Mount(MakeLines(60));
+        rig.Activate(5);
+        await Pump(1600);
+
+        // A far seek: the line change right after it chases.
+        rig.Engine.NoteSeekCommitted();
+        rig.Activate(50);
+        Assert.Equal(LyricsScrollDriver.Route.Chase, rig.Engine.LastRoute);
+        // Past the seek window (a glide next), while the long chase is still on its way.
+        await Pump((int)LyricsScrollDriver.SeekFollowWindowMs + 30);
+        var chaseRunning = typeof(LyricsScrollDriver).GetField("_chaseRunning", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var glideField = typeof(LyricsScrollDriver).GetField("_glide", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        Assert.True((bool)chaseRunning.GetValue(rig.Engine)!, "precondition: the chase already landed");
+
+        rig.Activate(51);
+        Assert.Equal(LyricsScrollDriver.Route.Glide, rig.Engine.LastRoute);
+        var target = rig.Engine.LastTarget;
+        var flagDropped = 0;
+        var bothRunning = 0;
+        for (var frame = 0; frame < 120 && glideField.GetValue(rig.Engine) != null; frame++)
+        {
+            Tick();
+            await Task.Delay(12);
+            var gliding = glideField.GetValue(rig.Engine) != null;
+            if (gliding && (bool)chaseRunning.GetValue(rig.Engine)!) bothRunning++;
+            if (gliding && !rig.Engine.IsProgrammaticScroll) flagDropped++;
+        }
+        _out.WriteLine($"frames with chase + glide both running: {bothRunning}; glide frames with the programmatic flag down: {flagDropped}");
+        Assert.Equal(0, bothRunning);
+        Assert.Equal(0, flagDropped);
+        await Pump(1600);
+        Assert.Equal(target, rig.Scroller.Offset.Y, 1);
+    }
 }
