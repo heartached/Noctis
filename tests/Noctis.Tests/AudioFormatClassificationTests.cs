@@ -62,6 +62,7 @@ public class AudioFormatClassificationTests
         ("a.wma", "Microsoft WMA2 Audio", false, "WMA"),
         ("a.asf", "Microsoft WMA2 Audio", false, "WMA"),
         ("a.wv", "WavPack Version 1040 Audio", true, "WV"),
+        ("a.wv", "WavPack Version 1040 Audio (hybrid, lossy)", false, "WV"), // marked by the scan
         // TagLib's wording for formats ffmpeg cannot write (TagLibSharp 2.3.0 strings).
         ("a.wma", "Microsoft Lossless WMA Audio", true, "WMA"),
         ("a.wma", "Microsoft Multichannel WMA Audio", false, "WMA"), // WMA Pro
@@ -120,5 +121,38 @@ public class AudioFormatClassificationTests
         var covered = Table.Select(row => Path.GetExtension(row.File)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var missing = MetadataService.SupportedExtensions.Where(e => !covered.Contains(e)).ToList();
         Assert.Empty(missing);
+    }
+    /// <summary>20 ms of a 440 Hz tone as WavPack (ffmpeg -c:a wavpack, 387 bytes): a lossless
+    /// stream. Its first block header's flags sit at byte 24.</summary>
+    private const string TinyWavPack =
+        "d3Zwax4BAAAQBAAAoAAAAAAAAACgAAAABRi8ANrRggsCAVdWAwEiJwQCHPcI9gUD8w76DkoMinYAAMGqCoWQvBZ96pyU/Z4Q/TFvN2hNrbPl3a5rL8RE4CniOYd6W0RJ4WXEqIKwTLanZMxK9PdNbIpyYIWgHPndJcTQHRl3Iy+oLotV3hNTjq/v410siZuRMLVzItiIdZyci5DhrPQ1dAex/yX/0zuxHumkWMFeJ4AQHlPjIY5wqEF7bv5PZ/ZaeoRt0hyUJLZ7IIPzMBmBmCKYFIrZ5i8leDHW4ep4BxwRTfqBw31E9zKgKtRKVVv/AcU/2iqVrW3ISewuAA7r0bqmweVKMQ997vcR/nYvVrQagSbUFR8h6uM4dGHLjw7WbeyF1PwAQVBFVEFHRVjQBwAAPQAAAAEAAAAAAACgAAAAAAAAAAANAAAAAAAAAGVuY29kZXIATGF2ZjYyLjEyLjEwMEFQRVRBR0VY0AcAAD0AAAABAAAAAAAAgAAAAAAAAAAA";
+
+    /// <summary>
+    /// WavPack's hybrid mode keeps a lossy .wv (and a .wvc correction file that VLC and ffmpeg
+    /// do not read, so it plays lossy here too). TagLib names both kinds "WavPack Version N
+    /// Audio", so a hybrid file counted as lossless and stayed out of the Lossy songs list. The
+    /// scan reads the block header's hybrid flag (0x8) now.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WavPack_HybridFile_IsLossy_ALosslessOneIsNot(bool hybrid)
+    {
+        var bytes = Convert.FromBase64String(TinyWavPack);
+        if (hybrid) bytes[24] |= 0x8;
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-wv-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, hybrid ? "hybrid.wv" : "lossless.wv");
+            File.WriteAllBytes(path, bytes);
+            var track = new MetadataService().ReadTrackMetadata(path);
+            Assert.NotNull(track);
+            Assert.StartsWith("WavPack", track!.Codec);
+            Assert.Equal(!hybrid, track.IsLossless);
+            Assert.Equal("WV", StatisticsViewModel.FormatLabel(track));
+            Assert.Equal(hybrid, FormatSongsScope.Lossy.Contains(track));
+        }
+        finally { try { Directory.Delete(dir, recursive: true); } catch (IOException) { } }
     }
 }

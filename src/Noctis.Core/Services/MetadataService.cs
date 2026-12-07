@@ -1380,6 +1380,37 @@ public class MetadataService : IMetadataService
         };
     }
 
+    /// <summary>Marks a hybrid WavPack file's codec; <see cref="Track.IsLosslessCodec"/> reads it as lossy.</summary>
+    internal const string WavPackHybridSuffix = " (hybrid, lossy)";
+
+    /// <summary>
+    /// WavPack's hybrid mode writes a lossy .wv and puts the rest in a .wvc correction file,
+    /// which VLC and ffmpeg do not read: such a file plays lossy. TagLib names both kinds
+    /// "WavPack Version N Audio", so the first block header's HYBRID_FLAG (0x8 of the flags at
+    /// byte 24, WavPack 4 file format) decides (GitHub #281: hybrid files counted as lossless).
+    /// </summary>
+    private static bool IsWavPackHybrid(TagLib.File file)
+    {
+        try
+        {
+            var mode = file.Mode;
+            file.Mode = TagLib.File.AccessMode.Read;
+            try
+            {
+                file.Seek(0);
+                var head = file.ReadBlock(4096);
+                var at = head.Find(TagLib.ByteVector.FromString("wvpk", TagLib.StringType.Latin1));
+                if (at < 0 || at + 28 > head.Count) return false;
+                return (head.Mid(at + 24, 4).ToUInt(false) & 0x8) != 0;
+            }
+            finally { file.Mode = mode; }
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     /// <summary>An MP4-family file whose codec reads as Apple Lossless.</summary>
     internal static bool IsAlacContainer(string ext, string? codec)
     {
@@ -1708,7 +1739,7 @@ public class MetadataService : IMetadataService
             {
                 var desc = audioCodec.Description;
                 if (!string.IsNullOrWhiteSpace(desc))
-                    return desc;
+                    return ext == ".wv" && IsWavPackHybrid(file) ? desc + WavPackHybridSuffix : desc;
             }
         }
 

@@ -1067,6 +1067,10 @@ public partial class Track : ObservableObject
         if (codecLower.Contains("adpcm") || codecLower.Contains("adaptive pcm") ||
             codecLower.Contains("alaw") || codecLower.Contains("mulaw"))
             return false;
+        // A hybrid WavPack file without its correction file (the scan marks it, see
+        // MetadataService.IsWavPackHybrid).
+        if (codecLower.Contains("hybrid"))
+            return false;
         // Check codec string first (most reliable for container formats like M4A)
         if (codecLower.Contains("flac") || codecLower.Contains("alac") ||
             codecLower.Contains("lossless") || codecLower.Contains("pcm") ||
