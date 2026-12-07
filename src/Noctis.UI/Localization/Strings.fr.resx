@@ -971,11 +971,11 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="ArtistDetail.HaveEveryRelease" xml:space="preserve"><value>Vous avez toutes les sorties trouvées pour cet artiste.</value><comment>Not in Library tab, when every release Deezer lists is in the library (GitHub #277)</comment></data>
   <data name="ArtistDetail.NoReleasesFound" xml:space="preserve"><value>Aucune sortie trouvée pour cet artiste.</value><comment>Not in Library tab, when Deezer lists no releases for the artist (GitHub #277)</comment></data>
   <data name="ArtistDetail.ReleasesLoadFailed" xml:space="preserve"><value>Impossible de charger les sorties. Rouvrez cet onglet pour réessayer.</value><comment>Not in Library tab, when the list could not be loaded (offline) (GitHub #277)</comment></data>
-  <data name="ArtistDetail.AddToWishlist" xml:space="preserve"><value>Ajouter à la liste d'envies</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
-  <data name="ArtistDetail.RemoveFromWishlist" xml:space="preserve"><value>Retirer de la liste d'envies</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.AddToWishlist" xml:space="preserve"><value>Ajouter à la liste d’envies</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.RemoveFromWishlist" xml:space="preserve"><value>Retirer de la liste d’envies</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
   <data name="ArtistDetail.CopyName" xml:space="preserve"><value>Copier le nom</value><comment>Not in Library tile menu item: copies "Artist - Title" (GitHub #277)</comment></data>
-  <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>Ajouté à la liste d'envies</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
-  <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>Retiré de la liste d'envies</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>Ajouté à la liste d’envies</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>Retiré de la liste d’envies</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>Nom copié</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.LookingUp" xml:space="preserve"><value>Recherche de l'artiste…</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve"><value>Aucune biographie trouvée pour cet artiste pour l'instant.</value><comment>Text in ArtistDetailView.axaml</comment></data>
@@ -1276,7 +1276,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Wishlist.CopyName" xml:space="preserve"><value>Copier le nom</value><comment>WishlistView.axaml row menu</comment></data>
   <data name="Wishlist.GoToArtist" xml:space="preserve"><value>Afficher l’artiste</value><comment>WishlistView.axaml row menu (artist in the library)</comment></data>
   <data name="Wishlist.Remove" xml:space="preserve"><value>Retirer de la liste d’envies</value><comment>WishlistView.axaml row menu and button tooltip</comment></data>
-  <data name="Wishlist.Empty" xml:space="preserve"><value>Rien pour l’instant. Sur la page d’un artiste, ouvrez Absent de la bibliothèque et choisissez Ajouter à la liste d’envies sur une sortie qui vous intéresse.</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
+  <data name="Wishlist.Empty" xml:space="preserve"><value>Rien pour l’instant. Sur la page d’un artiste, ouvrez Pas dans la bibliothèque et choisissez Ajouter à la liste d’envies sur une sortie qui vous intéresse.</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
 
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve"><value>Lire</value><comment>Text in LibraryPlaylistsView.axaml</comment></data>

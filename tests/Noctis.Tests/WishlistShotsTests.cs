@@ -62,7 +62,7 @@ public class WishlistShotsTests : IDisposable
             var i = 0;
             foreach (var s in Seeds)
             {
-                var url = s.Cover ? $"https://cdn.example.org/cover/{i}.jpg" : "";
+                var url = s.Cover ? $"https://cdn-images.dzcdn.net/cover/{i}.jpg" : "";
                 if (s.Cover && covers.CachedPath(url) == null)
                     File.Copy(ArtistOverviewShotsTests.Art(_root, $"art{i}", s.A, s.B), covers.PathFor(url));
                 service.Add(new WishlistItem { Artist = s.Artist, Title = s.Title, Kind = s.Kind, ReleaseDate = s.Date, CoverUrl = url });

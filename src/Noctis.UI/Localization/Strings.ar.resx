@@ -3323,7 +3323,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Wishlist.CopyName" xml:space="preserve"><value>نسخ الاسم</value><comment>WishlistView.axaml row menu</comment></data>
   <data name="Wishlist.GoToArtist" xml:space="preserve"><value>الانتقال إلى الفنان</value><comment>WishlistView.axaml row menu (artist in the library)</comment></data>
   <data name="Wishlist.Remove" xml:space="preserve"><value>إزالة من قائمة الأمنيات</value><comment>WishlistView.axaml row menu and button tooltip</comment></data>
-  <data name="Wishlist.Empty" xml:space="preserve"><value>لا شيء هنا بعد. في صفحة الفنان، افتح «ليس في المكتبة» واختر «إضافة إلى قائمة الأمنيات» على الإصدار الذي تريده.</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
+  <data name="Wishlist.Empty" xml:space="preserve"><value>لا شيء هنا بعد. في صفحة الفنان، افتح «ليست في المكتبة» واختر «إضافة إلى قائمة الأمنيات» على الإصدار الذي تريده.</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve">
     <value>تشغيل</value>

@@ -2609,11 +2609,11 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="ArtistDetail.HaveEveryRelease" xml:space="preserve"><value>このアーティストで見つかったリリースはすべてライブラリにあります。</value><comment>Not in Library tab, when every release Deezer lists is in the library (GitHub #277)</comment></data>
   <data name="ArtistDetail.NoReleasesFound" xml:space="preserve"><value>このアーティストのリリースが見つかりませんでした。</value><comment>Not in Library tab, when Deezer lists no releases for the artist (GitHub #277)</comment></data>
   <data name="ArtistDetail.ReleasesLoadFailed" xml:space="preserve"><value>リリースを読み込めませんでした。このタブをもう一度開くと再試行します。</value><comment>Not in Library tab, when the list could not be loaded (offline) (GitHub #277)</comment></data>
-  <data name="ArtistDetail.AddToWishlist" xml:space="preserve"><value>ウィッシュリストに追加</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
-  <data name="ArtistDetail.RemoveFromWishlist" xml:space="preserve"><value>ウィッシュリストから削除</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.AddToWishlist" xml:space="preserve"><value>ほしいものリストに追加</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
+  <data name="ArtistDetail.RemoveFromWishlist" xml:space="preserve"><value>ほしいものリストから削除</value><comment>Not in Library tile button tooltip and menu item (GitHub #277/#279)</comment></data>
   <data name="ArtistDetail.CopyName" xml:space="preserve"><value>名前をコピー</value><comment>Not in Library tile menu item: copies "Artist - Title" (GitHub #277)</comment></data>
-  <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>ウィッシュリストに追加しました</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
-  <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>ウィッシュリストから削除しました</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>ほしいものリストに追加しました</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
+  <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>ほしいものリストから削除しました</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>名前をコピーしました</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.LookingUp" xml:space="preserve">
     <value>アーティストを検索中…</value>
@@ -3323,7 +3323,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Wishlist.CopyName" xml:space="preserve"><value>名前をコピー</value><comment>WishlistView.axaml row menu</comment></data>
   <data name="Wishlist.GoToArtist" xml:space="preserve"><value>アーティストへ移動</value><comment>WishlistView.axaml row menu (artist in the library)</comment></data>
   <data name="Wishlist.Remove" xml:space="preserve"><value>ほしいものリストから削除</value><comment>WishlistView.axaml row menu and button tooltip</comment></data>
-  <data name="Wishlist.Empty" xml:space="preserve"><value>まだ何もありません。アーティストのページで「ライブラリにない作品」を開き、欲しいリリースで「ほしいものリストに追加」を選んでください。</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
+  <data name="Wishlist.Empty" xml:space="preserve"><value>まだ何もありません。アーティストのページで「ライブラリにないもの」を開き、欲しいリリースで「ほしいものリストに追加」を選んでください。</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve">
     <value>再生</value>

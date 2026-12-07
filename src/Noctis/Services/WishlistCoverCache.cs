@@ -27,9 +27,9 @@ public sealed class WishlistCoverCache
         _dir = dir;
     }
 
-    /// <summary>Only https addresses are fetched (a hand-edited wishlist.json can hold anything).</summary>
-    public static bool IsFetchable(string? url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
+    /// <summary>Only Deezer's picture servers over https are fetched, the one place the artist
+    /// page takes a cover from (a hand-edited or handed-over wishlist.json can hold anything).</summary>
+    public static bool IsFetchable(string? url) => ArtistDiscographyService.IsCoverUrl(url);
 
     /// <summary>Where the cover of <paramref name="url"/> is kept (a hash of the address).</summary>
     internal string PathFor(string url) =>

@@ -174,5 +174,6 @@ public sealed class WishlistItem
     public DateTime AddedAtUtc { get; set; }
 
     /// <summary>The text the copy button puts on the clipboard: "Artist - Title".</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public string CopyText => string.IsNullOrWhiteSpace(Artist) ? Title.Trim() : $"{Artist.Trim()} - {Title.Trim()}";
 }

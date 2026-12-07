@@ -153,7 +153,7 @@ public sealed class WishlistPageTests : IDisposable
     {
         var service = NewService();
         var covers = new WishlistCoverCache(new HttpClient(new CountingHandler()), Path.Combine(_dir, "covers"));
-        const string url = "https://cdn.example.org/cover/a.jpg";
+        const string url = "https://cdn-images.dzcdn.net/cover/a.jpg";
         Directory.CreateDirectory(Path.Combine(_dir, "covers"));
         File.WriteAllBytes(covers.PathFor(url), CountingHandler.Png);
         service.Add(Item("Lorde", "Melodrama", cover: url));
@@ -220,10 +220,11 @@ public sealed class WishlistPageTests : IDisposable
         var handler = new CountingHandler();
         var covers = new WishlistCoverCache(new HttpClient(handler), Path.Combine(_dir, "covers"));
         var service = NewService();
-        service.Add(Item("A", "One", cover: "https://cdn.example.org/1.jpg"));
-        service.Add(Item("B", "Two", cover: "http://cdn.example.org/2.jpg"));
-        service.Add(Item("C", "Three", cover: "https://cdn.example.org/not-a-picture.jpg"));
+        service.Add(Item("A", "One", cover: "https://cdn-images.dzcdn.net/1.jpg"));
+        service.Add(Item("B", "Two", cover: "http://cdn-images.dzcdn.net/2.jpg"));
+        service.Add(Item("C", "Three", cover: "https://cdn-images.dzcdn.net/not-a-picture.jpg"));
         service.Add(Item("D", "Four"));
+        service.Add(Item("E", "Five", cover: "https://elsewhere.example.org/5.jpg")); // not Deezer's picture servers
 
         using (var first = new WishlistViewModel(service, new FakeLibraryService(), covers))
         {
@@ -233,15 +234,16 @@ public sealed class WishlistPageTests : IDisposable
             Assert.False(first.Albums.Single(r => r.Title == "Two").HasCover);
             Assert.False(first.Albums.Single(r => r.Title == "Three").HasCover);
             Assert.False(first.Albums.Single(r => r.Title == "Four").HasCover);
+            Assert.False(first.Albums.Single(r => r.Title == "Five").HasCover);
         }
-        Assert.Equal(new[] { "https://cdn.example.org/not-a-picture.jpg", "https://cdn.example.org/1.jpg" }.Order(), handler.Requests.Order());
+        Assert.Equal(new[] { "https://cdn-images.dzcdn.net/not-a-picture.jpg", "https://cdn-images.dzcdn.net/1.jpg" }.Order(), handler.Requests.Order());
         Assert.Single(Directory.GetFiles(Path.Combine(_dir, "covers")));
 
         handler.Requests.Clear();
         using var second = new WishlistViewModel(service, new FakeLibraryService(), covers);
         Assert.True(second.Albums.Single(r => r.Title == "One").HasCover); // straight from disk
         Pump(400);
-        Assert.Equal(new[] { "https://cdn.example.org/not-a-picture.jpg" }, handler.Requests); // only the one that failed
+        Assert.Equal(new[] { "https://cdn-images.dzcdn.net/not-a-picture.jpg" }, handler.Requests); // only the one that failed
     }
 
     [AvaloniaFact]
@@ -250,8 +252,8 @@ public sealed class WishlistPageTests : IDisposable
         var handler = new CountingHandler { Delay = TimeSpan.FromSeconds(10) };
         var covers = new WishlistCoverCache(new HttpClient(handler), Path.Combine(_dir, "covers"));
         var service = NewService();
-        service.Add(Item("A", "One", cover: "https://cdn.example.org/1.jpg"));
-        service.Add(Item("B", "Two", cover: "https://cdn.example.org/2.jpg"));
+        service.Add(Item("A", "One", cover: "https://cdn-images.dzcdn.net/1.jpg"));
+        service.Add(Item("B", "Two", cover: "https://cdn-images.dzcdn.net/2.jpg"));
         var vm = new WishlistViewModel(service, new FakeLibraryService(), covers);
         await PumpUntil(() => handler.Requests.Count == 1);
 
