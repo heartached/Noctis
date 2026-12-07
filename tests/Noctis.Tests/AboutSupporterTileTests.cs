@@ -60,6 +60,13 @@ public class AboutSupporterTileTests
                 Assert.Single(b.GetVisualDescendants().OfType<TextBlock>()).Text));
             // The star is flat: no shadow under it.
             Assert.Null(buttons[0].GetVisualDescendants().OfType<PathIcon>().Single().Effect);
+            // Owner 12-07: the GitHub tile is the app's star gold (the dark-theme StarGoldBrush),
+            // so it matches every lit star. A fixed colour like the other brand tiles.
+            var gitHubFill = buttons[0].GetVisualDescendants().OfType<Border>()
+                .First(b => b.Background is Avalonia.Media.ISolidColorBrush && !b.Classes.Contains("tile-lift"));
+            Assert.True(Avalonia.Application.Current!.TryGetResource("StarGoldBrush", Avalonia.Styling.ThemeVariant.Dark, out var gold));
+            Assert.Equal(((Avalonia.Media.ISolidColorBrush)gold!).Color, ((Avalonia.Media.ISolidColorBrush)gitHubFill.Background!).Color);
+            Assert.Equal(Avalonia.Media.Color.Parse("#F5C518"), ((Avalonia.Media.ISolidColorBrush)gitHubFill.Background!).Color);
 
             // Explicit only (NOCTIS_TEST_SKIA=1 and NOCTIS_ABOUT_SHOTS=<folder>): a picture of the tab.
             var dir = Environment.GetEnvironmentVariable("NOCTIS_ABOUT_SHOTS");

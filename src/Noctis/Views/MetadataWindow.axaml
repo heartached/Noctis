@@ -281,6 +281,36 @@
             <Setter Property="MaxHeight" Value="740"/>
         </Style>
 
+        <!-- Owner 12-07: File › Copy path says "Copied!" in its own label for a moment. Both
+             labels share one cell (the button keeps the wider one's width); on the class change
+             the old one fades out rising, the new one fades in from below, and back. -->
+        <Style Selector="Button.copy-path TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.copy-path TextBlock.copy-label">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="RenderTransform" Value="translateY(0px)"/>
+        </Style>
+        <Style Selector="Button.copy-path TextBlock.copied-label">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="RenderTransform" Value="translateY(6px)"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}"/>
+        </Style>
+        <Style Selector="Button.copy-path.copied TextBlock.copy-label">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="RenderTransform" Value="translateY(-6px)"/>
+        </Style>
+        <Style Selector="Button.copy-path.copied TextBlock.copied-label">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="RenderTransform" Value="translateY(0px)"/>
+        </Style>
+
     </Window.Styles>
 
     <!-- Rounded pill pop-up (owner 10-08: rounded pill design from their reference,
@@ -1982,10 +2012,16 @@
                             <Button Content="{loc:T Metadata.ShowInFolder}"
                                     Command="{Binding ShowInFolderCommand}"
                                     Padding="14,6" CornerRadius="999" FontWeight="SemiBold" FontSize="12" Cursor="Hand" />
-                            <Button Content="{loc:T Metadata.CopyPath}"
+                            <Button Classes="copy-path" Classes.copied="{Binding IsPathCopied}"
+                                    AutomationProperties.Name="{loc:T Metadata.CopyPath}"
                                     Command="{Binding CopyPathCommand}"
                                     CommandParameter="{Binding $parent[Window]}"
-                                    Padding="14,6" CornerRadius="999" FontWeight="SemiBold" FontSize="12" Cursor="Hand" />
+                                    Padding="14,6" CornerRadius="999" FontWeight="SemiBold" FontSize="12" Cursor="Hand">
+                                <Grid>
+                                    <TextBlock Classes="copy-label" Text="{loc:T Metadata.CopyPath}" />
+                                    <TextBlock Classes="copied-label" Text="{loc:T Metadata.Copied}" />
+                                </Grid>
+                            </Button>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>

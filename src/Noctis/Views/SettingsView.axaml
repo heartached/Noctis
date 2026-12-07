@@ -5567,7 +5567,10 @@
             <Border Classes="setting-row"
                     IsEnabled="{Binding CanUseSongTransitions}"
                     Opacity="{Binding SongTransitionsOpacity}">
-                <StackPanel Spacing="14">
+                <!-- Spacing-free: the Transition Style block folds (below), and a StackPanel's Spacing
+                     would snap the rows under it up on the fold's last frame. Its 14 px gap lives
+                     on the block's margin, inside the animated height. -->
+                <StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{loc:T Settings.SongTransitions}" FontSize="15" FontWeight="SemiBold"/>
@@ -5588,8 +5591,10 @@
                                               VerticalAlignment="Center"/>
                     </Grid>
 
-                    <!-- Transition Style picker -->
-                    <StackPanel Spacing="6" IsEnabled="{Binding SongTransitionsEnabled}">
+                    <!-- Transition Style picker. Owner 12-07: it folds away while Song Transitions is
+                         off (it used to stay, greyed out), the same glide as Skip Silence's level. -->
+                    <controls:CollapsibleContent IsOpen="{Binding SongTransitionsEnabled}" Lift="10" Motion="Glide">
+                    <StackPanel Spacing="6" Margin="0,14,0,0">
                         <TextBlock Text="{loc:T Settings.TRANSITIONSTYLE}" FontSize="10" Opacity="0.45" Margin="2,4,0,2"/>
 
                         <RadioButton Classes="transition-card"
@@ -5655,6 +5660,7 @@
                         </controls:CollapsibleContent>
                         </StackPanel>
                     </StackPanel>
+                    </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
             <Border Classes="setting-row">
@@ -10120,17 +10126,19 @@
 
                     <!-- Four brand tiles, two by two (owner 12-06: "2 on top and 2 below", and no second
                          line of text): GitHub / Discord over Website / Supporter. Each is a solid
-                         fill (star yellow, Discord blurple, Noctis red, a pale pink under the pink
-                         heart) with the glyph and its one line of text in a contrasting colour. -->
+                         fill (the app's star gold, Discord blurple, Noctis red, a pale pink under the
+                         pink heart) with the glyph and its one line of text in a contrasting colour.
+                         Owner 12-07: the GitHub tile is the gold every lit star uses (StarGoldBrush as
+                         on the dark themes), fixed on every theme like the other brand colours. -->
                     <!-- Margins: an 8 px gap between tiles, and the same size for all four. -->
                     <UniformGrid x:Name="AboutBrandTiles" Columns="2" Margin="0,6,0,2">
                         <Button Classes="brand-tile" Command="{Binding OpenGitHubCommand}" Margin="0,0,4,4" AutomationProperties.Name="{loc:T Settings.StarGitHub}">
                             <Grid>
-                                <Border CornerRadius="16" Background="#F1C40F"/>
+                                <Border CornerRadius="16" Background="#F5C518"/>
                                 <Border Classes="tile-lift" CornerRadius="16"/>
                                 <StackPanel Margin="18,18,18,16">
                                     <!-- The star in the tile's text colour, flat (owner 12-06). It was
-                                         GitHub gold on the star-yellow fill with a dark shadow to lift
+                                         GitHub gold on the yellow fill with a dark shadow to lift
                                          it, and the shadow read as a dirty, pressed-in outline. -->
                                     <PathIcon Data="{StaticResource StarIcon}"
                                               Width="28" Height="28"

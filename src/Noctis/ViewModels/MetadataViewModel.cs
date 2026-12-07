@@ -1323,12 +1323,43 @@ public partial class MetadataViewModel : ViewModelBase
     [RelayCommand]
     private void ShowInFolder() => PlatformHelper.ShowInFileManager(_track.FilePath);
 
-    [RelayCommand]
+    /// <summary>Owner 12-07: Copy path's own label says "Copied!" for a moment after a copy
+    /// (as the Wishlist row and Settings' copy buttons; the button animates the swap).</summary>
+    [ObservableProperty] private bool _isPathCopied;
+    private CancellationTokenSource? _pathCopiedCts;
+
+    /// <summary>How long "Copied!" shows; tests end it by hand.</summary>
+    internal Func<CancellationToken, Task> PathCopiedHold { get; set; } = ct => Task.Delay(1500, ct);
+
+    /// <summary>Puts the path on the window's clipboard; false when there is none or the copy
+    /// failed. Tests replace it.</summary>
+    internal Func<Avalonia.Controls.Window?, string, Task<bool>> SetPathClipboardText { get; set; } =
+        (window, text) => AppClipboard.SetTextAsync(window?.Clipboard, text);
+
+    // Concurrent: the button stays clickable while it says "Copied!", and a second click
+    // restarts the hold (the first one's is cancelled, so it cannot clear the label early).
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task CopyPath(Avalonia.Controls.Window? window)
     {
-        var clipboard = window?.Clipboard ?? Avalonia.Controls.TopLevel.GetTopLevel(window)?.Clipboard;
-        if (clipboard != null)
-            await clipboard.SetTextAsync(_track.FilePath);
+        if (!await SetPathClipboardText(window, _track.FilePath)) return;
+        _pathCopiedCts?.Cancel();
+        var cts = _pathCopiedCts = new CancellationTokenSource();
+        IsPathCopied = true;
+        try { await PathCopiedHold(cts.Token); }
+        catch (OperationCanceledException) { return; }
+        finally { cts.Dispose(); }
+        if (!ReferenceEquals(_pathCopiedCts, cts)) return;
+        _pathCopiedCts = null;
+        IsPathCopied = false;
+    }
+
+    /// <summary>The window closed: stop the "Copied!" hold.</summary>
+    public void EndPathCopied()
+    {
+        var cts = _pathCopiedCts;
+        _pathCopiedCts = null;
+        cts?.Cancel();
+        IsPathCopied = false;
     }
     public string MixedHint => ShowMixedHint ? Localization.Loc.T("Metadata.MixedHint", _albumTracks!.Count) : string.Empty;
 

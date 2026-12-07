@@ -150,7 +150,11 @@ public partial class MetadataWindow : Window
         // A panel opened before this window existed never raised the change above: show it.
         if (viewModel.SearchPanel.IsOpen)
             OnSearchPanelOpenChanged(true);
-        Closed += (_, _) => viewModel.DisposeSearch();
+        Closed += (_, _) =>
+        {
+            viewModel.DisposeSearch();
+            viewModel.EndPathCopied(); // Copy path's "Copied!" hold
+        };
 
         // Both search flyouts are AttachedFlyouts anchored on the preview borders
         // (so they open centered over the artwork, not at the Search buttons) and
