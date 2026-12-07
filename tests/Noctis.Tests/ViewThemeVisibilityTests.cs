@@ -304,7 +304,9 @@ public class ViewThemeVisibilityTests
             ("src/Noctis/Views/LibraryAlbumsView.axaml", "Width=\"{Binding $parent[UserControl].((vm:LibraryAlbumsViewModel)DataContext).TileArtworkSize}\""),
             ("src/Noctis/Views/AlbumDetailView.axaml", "CornerRadius=\"6\"\n                                            ClipToBounds=\"True\"\n                                            Background=@1"),
             ("src/Noctis/Views/AlbumDetailView.axaml", "CornerRadius=\"6\"\n                                            ClipToBounds=\"True\"\n                                            Background=@2"),
-            ("src/Noctis/Views/ArtistDetailView.axaml", "CornerRadius=\"6\"\n                            ClipToBounds=\"True\"\n                            Background="),
+            // Two wells with these lines: the album tile's and the Not in Library tile's (GitHub #277).
+            ("src/Noctis/Views/ArtistDetailView.axaml", "CornerRadius=\"6\"\n                            ClipToBounds=\"True\"\n                            Background=@1"),
+            ("src/Noctis/Views/ArtistDetailView.axaml", "CornerRadius=\"6\"\n                            ClipToBounds=\"True\"\n                            Background=@2"),
             ("src/Noctis/Views/ArtistDetailView.axaml", "<Border CornerRadius=\"8\" ClipToBounds=\"True\" Background="),
             ("src/Noctis/Views/FavoritesView.axaml", "CornerRadius=\"6\"\n                                                    ClipToBounds=\"True\"\n                                                    Background="),
             ("src/Noctis/Views/MoreByArtistView.axaml", "CornerRadius=\"6\"\n                                        ClipToBounds=\"True\"\n                                        Background="),

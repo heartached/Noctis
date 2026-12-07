@@ -74,7 +74,6 @@ public partial class ArtistDetailView : UserControl
         // The round picture stays clear of the name, whatever its width and its number of lines
         // (a few reads per layout pass, and nothing is set unless the place changed).
         HeroText.LayoutUpdated += (_, _) => UpdateHeroPortrait();
-        DetachedFromVisualTree += (_, _) => ClearHeroLogoTint();
     }
 
     // ── The Video | Picture pill ──
@@ -241,6 +240,8 @@ public partial class ArtistDetailView : UserControl
         old?.Dispose();
     }
 
+    /// <summary>Also when the page is left: the view model is let go then (TrackViewModel), which
+    /// comes through UpdateHeroName with no logo.</summary>
     private void ClearHeroLogoTint()
     {
         HeroLogoTinted.IsVisible = false;
