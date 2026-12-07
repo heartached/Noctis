@@ -3733,6 +3733,10 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Mobile.Scrobbling.WhileListening" xml:space="preserve"><value>Pendant l’écoute</value><comment>Group header</comment></data>
   <data name="Mobile.Scrobbling.SendPlays" xml:space="preserve"><value>Envoyer les écoutes</value><comment>Setting switch</comment></data>
   <data name="Mobile.Scrobbling.ShowNowPlaying" xml:space="preserve"><value>Afficher l’écoute en cours</value><comment>Setting switch</comment></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfter" xml:space="preserve"><value>Scrobbler après</value><comment>Setting row and sheet title (GitHub #291): how much of a song is heard before it is scrobbled</comment></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfterDetail" xml:space="preserve"><value>La part d’un morceau à écouter avant qu’il soit envoyé à Last.fm et ListenBrainz.</value><comment>Scrobble After sheet</comment></data>
+  <data name="Mobile.Scrobbling.AfterHalf" xml:space="preserve"><value>Moitié du titre ou 4 minutes</value><comment>Scrobble After choice: Last.fm's own rule</comment></data>
+  <data name="Mobile.Scrobbling.AfterShare" xml:space="preserve"><value>{0}% du titre</value><comment>Scrobble After choice. {0} = 75 or 90</comment></data>
   <data name="Mobile.Scrobbling.Waiting" xml:space="preserve"><value>En attente d’envoi</value><comment>Row: plays not yet sent</comment></data>
   <data name="Mobile.Settings.OnPhone" xml:space="preserve"><value>Sur le téléphone</value><comment>Stats strip: songs only on this phone</comment></data>
   <data name="Mobile.Settings.Appearance" xml:space="preserve"><value>Apparence</value><comment>Settings group</comment></data>
@@ -3952,7 +3956,9 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Mobile.Scrobbling.OnYourComputer" xml:space="preserve"><value>Sur votre ordinateur</value><comment>Under a service connected on the computer</comment></data>
   <data name="Mobile.Scrobbling.SetUpOnComputer" xml:space="preserve"><value>Configurer sur votre ordinateur</value><comment>Under a service; also a prompt title</comment></data>
   <data name="Mobile.Scrobbling.FootnoteSync" xml:space="preserve"><value>Compte après la moitié du titre ou 4 minutes et envoie les écoutes hors ligne à la prochaine synchro</value><comment>Scrobbling footnote</comment></data>
+  <data name="Mobile.Scrobbling.FootnoteSyncShare" xml:space="preserve"><value>Compte après {0}% du titre et envoie les écoutes hors ligne à la prochaine synchro</value><comment>Scrobbling footnote with Scrobble After at 75 or 90 ({0})</comment></data>
   <data name="Mobile.Scrobbling.FootnoteOnline" xml:space="preserve"><value>Compte après la moitié du titre ou 4 minutes et envoie les écoutes hors ligne dès votre retour en ligne</value><comment>Scrobbling footnote</comment></data>
+  <data name="Mobile.Scrobbling.FootnoteOnlineShare" xml:space="preserve"><value>Compte après {0}% du titre et envoie les écoutes hors ligne dès votre retour en ligne</value><comment>Scrobbling footnote with Scrobble After at 75 or 90 ({0})</comment></data>
   <data name="Mobile.Scrobbling.LastFmUnreachable" xml:space="preserve"><value>Impossible de joindre Last.fm. Réessayez.</value><comment>Error</comment></data>
   <data name="Mobile.Scrobbling.ApproveTitle" xml:space="preserve"><value>Autoriser Noctis sur Last.fm</value><comment>Prompt title</comment></data>
   <data name="Mobile.Scrobbling.ApproveDetail" xml:space="preserve"><value>Connectez-vous sur Last.fm, touchez Allow, puis revenez ici et touchez Terminé.</value><comment>Prompt. "Allow" is Last.fm’s button; "Done" is this prompt’s button</comment></data>

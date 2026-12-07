@@ -1,9 +1,11 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Noctis.Helpers;
 using Noctis.Mobile.Services.Account;
 using Noctis.Mobile.Services.Scrobbling;
 using Noctis.Localization;
+using Noctis.Models;
 
 namespace Noctis.Mobile.ViewModels;
 
@@ -117,9 +119,39 @@ public sealed partial class ScrobblingSettingsViewModel : ObservableObject
 
     private static string ComputerSubtitle(bool connected) => connected ? Loc.T("Mobile.Scrobbling.OnYourComputer") : Loc.T("Mobile.Scrobbling.SetUpOnComputer");
 
-    public string Footnote => HasComputerRoute
-        ? Loc.T("Mobile.Scrobbling.FootnoteSync")
-        : Loc.T("Mobile.Scrobbling.FootnoteOnline");
+    /// <summary>The rule (the Scrobble After choice) and when offline plays go out.</summary>
+    public string Footnote
+    {
+        get
+        {
+            var percent = _scrobbler.ScrobbleAfterPercent;
+            var key = HasComputerRoute ? "Mobile.Scrobbling.FootnoteSync" : "Mobile.Scrobbling.FootnoteOnline";
+            return percent <= ScrobblePlayClock.LastFmPercent ? Loc.T(key) : Loc.T(key + "Share", percent);
+        }
+    }
+
+    /// <summary>Scrobble After (GitHub #291): how much of a song is heard before a play counts.
+    /// Shown in both routes: the phone judges the play in both.</summary>
+    public string ScrobbleAfterText => $"{_scrobbler.ScrobbleAfterPercent}%";
+
+    public string ScrobbleAfterRowName => $"{Loc.T("Mobile.Scrobbling.ScrobbleAfter")}, {ScrobbleAfterText}";
+
+    /// <summary>A choice as the sheet lists it: Last.fm's own rule, or a share of the song.</summary>
+    internal static string ScrobbleAfterChoice(int percent) => percent <= ScrobblePlayClock.LastFmPercent
+        ? Loc.T("Mobile.Scrobbling.AfterHalf")
+        : Loc.T("Mobile.Scrobbling.AfterShare", percent);
+
+    /// <summary>Scrobble After: a glass action sheet with the three choices, as Listening History's
+    /// Count a Play After.</summary>
+    [RelayCommand]
+    private void ChooseScrobbleAfter()
+    {
+        var actions = AppSettings.ScrobbleThresholdChoices
+            .Select(p => new PromptAction(ScrobbleAfterChoice(p), () => _ = _scrobbler.SetScrobbleAfterAsync(p)))
+            .ToList();
+        _shell.ShowPrompt(new PromptViewModel(_shell, Loc.T("Mobile.Scrobbling.ScrobbleAfter"),
+            Loc.T("Mobile.Scrobbling.ScrobbleAfterDetail"), actions));
+    }
 
     partial void OnIsFromPhoneChanged(bool value)
     {

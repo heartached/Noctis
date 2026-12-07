@@ -219,6 +219,76 @@ public sealed class PhoneScrobblingTests : IDisposable
         Assert.Equal(1, s.PendingCount);
     }
 
+    // ── Scrobble After (GitHub #291) ──
+
+    /// <summary>The phone judges the play in both routes (Through Computer, the computer sends on
+    /// what the phone marked and does not judge again), so its own Scrobble After applies in both.</summary>
+    [Theory]
+    [InlineData(true, 50, true)]
+    [InlineData(true, 75, false)]
+    [InlineData(false, 50, true)]
+    [InlineData(false, 75, false)]
+    public async Task ScrobbleAfter_ASixtyPercentListen_CountsAt50_NotAt75_InBothRoutes(bool fromPhone, int percent, bool counts)
+    {
+        var persistence = NewPersistence();
+        await persistence.UpdateSettingsAsync(x => x.ScrobbleThresholdPercent = percent);
+        var s = await Connected(fromPhone: fromPhone, persistence: persistence);
+        Assert.Equal(percent, s.ScrobbleAfterPercent);
+        var verdicts = new List<(string Title, PlayScrobble Verdict)>();
+        s.PlayDecided += (t, v) => verdicts.Add((t.Title, v));
+
+        Play(s, Song("Sixty", seconds: 200), 120);                     // 60 % heard
+        Play(s, Song("Next", seconds: 200), 1);                         // the next song starts: Sixty is decided
+
+        var counted = fromPhone ? PlayScrobble.Phone : PlayScrobble.Computer;
+        Assert.Equal(("Sixty", counts ? counted : PlayScrobble.No), verdicts[0]);
+        Assert.Equal(counts && fromPhone ? 1 : 0, s.PendingCount);
+    }
+
+    [Fact]
+    public async Task ScrobbleAfter_Default_IsLastFmsRule_And75AsksForTheShareEvenPastFourMinutes()
+    {
+        var s = await Connected();
+        Assert.Equal(50, s.ScrobbleAfterPercent);                       // a new install: Last.fm's own rule
+        Play(s, Song("Epic", seconds: 900), 240);                       // 4 minutes of 15
+        Assert.Equal(1, s.PendingCount);
+
+        await s.SetScrobbleAfterAsync(75);
+        Play(s, Song("Epic 2", seconds: 900), 600);                     // 10 minutes of 15: not 75 %
+        Assert.Equal(1, s.PendingCount);
+        Play(s, Song("Epic 3", seconds: 900), 675);                     // 75 %
+        Assert.Equal(2, s.PendingCount);
+    }
+
+    /// <summary>A play already decided keeps its verdict; the song playing when the choice changes is
+    /// judged by the value in force when it reaches the share; the choice is saved (snapped to 50 / 75 / 90).</summary>
+    [Fact]
+    public async Task ScrobbleAfter_AChange_AppliesToThePlaysJudgedAfterIt_AndIsSaved()
+    {
+        var persistence = NewPersistence();
+        var s = await Connected(persistence: persistence);
+        var verdicts = new List<(string Title, PlayScrobble Verdict)>();
+        s.PlayDecided += (t, v) => verdicts.Add((t.Title, v));
+
+        Play(s, Song("A", seconds: 200), 120);                          // 60 % at 50: counted now
+        await s.SetScrobbleAfterAsync(90);                              // A is still playing
+        for (var i = 0; i < 20; i++) { _time.Advance(TimeSpan.FromSeconds(1)); s.Tick(true); }
+        Play(s, Song("B", seconds: 200), 60);                           // 30 % heard, then the choice drops to 75
+        await s.SetScrobbleAfterAsync(75);
+        for (var i = 0; i < 60; i++) { _time.Advance(TimeSpan.FromSeconds(1)); s.Tick(true); }   // 60 %
+        Assert.Single(verdicts);                                         // B is not counted at 60 %
+        for (var i = 0; i < 30; i++) { _time.Advance(TimeSpan.FromSeconds(1)); s.Tick(true); }   // 75 %
+        Play(s, Song("C", seconds: 200), 1);
+
+        Assert.Equal(new[] { ("A", PlayScrobble.Phone), ("B", PlayScrobble.Phone) }, verdicts);
+        Assert.Equal(2, s.PendingCount);
+        Assert.Equal(75, (await NewPersistence().LoadSettingsAsync()).ScrobbleThresholdPercent);
+
+        await s.SetScrobbleAfterAsync(83);                               // not a choice: the nearest
+        Assert.Equal(90, s.ScrobbleAfterPercent);
+        Assert.Equal(90, (await NewPersistence().LoadSettingsAsync()).ScrobbleThresholdPercent);
+    }
+
     [Fact]
     public async Task ExcludedSongsAreNeverQueued()
     {
@@ -633,6 +703,51 @@ public sealed class PhoneScrobblingTests : IDisposable
         Assert.True(MobileFixtures.Named<Avalonia.Controls.StackPanel>(pane, "PhoneControls").IsVisible);
         Assert.Equal("Off", vm.Summary);                                   // the phone itself is connected to nothing
         window.Close();
+    }
+
+    /// <summary>GitHub #291: Scrobble After is a row in While Listening in both routes (the phone
+    /// judges the play in both), opens a sheet with the three choices, and the footnote under the
+    /// card says the rule chosen.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Page_ScrobbleAfter_IsARowInBothRoutes_ThePickSavesAndTheFootnoteFollows(bool fromPhone)
+    {
+        var (shell, scrobbler) = NewShell(await Connected(fromPhone: fromPhone));
+        var vm = new ScrobblingSettingsViewModel(shell);
+        var pane = new Noctis.Mobile.Views.ScrobblingPane { DataContext = vm };
+        MobileFixtures.EnsurePhonePalette();
+        var window = new Avalonia.Controls.Window { Width = 412, Height = 1400, Content = pane };
+        window.Show();
+        window.UpdateLayout();
+        try
+        {
+            var row = MobileFixtures.Named<Avalonia.Controls.Button>(pane, "ScrobbleAfterRow");
+            Assert.True(row.IsEffectivelyVisible);
+            Assert.True(row.Bounds.Height >= 52, $"row is {row.Bounds.Height} tall");
+            Assert.Equal("Scrobble After, 50%", Avalonia.Automation.AutomationProperties.GetName(row));
+            Assert.Equal("50%", MobileFixtures.Named<Avalonia.Controls.TextBlock>(pane, "ScrobbleAfterValueLabel").Text);
+            var card = Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(row).OfType<Avalonia.Controls.Border>().First(b => b.Name == "ListeningCard");
+            Assert.NotNull(card);
+            Assert.Equal("Counts after half the song or 4 minutes and sends offline plays at the next sync", vm.Footnote);
+
+            row.Command!.Execute(null);
+            var prompt = Assert.IsType<PromptViewModel>(shell.Prompt);
+            Assert.Equal("Scrobble After", prompt.Title);
+            Assert.Equal(new[] { "Half the Song or 4 Minutes", "75% of the Song", "90% of the Song" }, prompt.Actions.Select(a => a.Label));
+            await prompt.Actions[1].RunCommand.ExecuteAsync(null);
+            window.UpdateLayout();
+
+            Assert.Equal(75, scrobbler.ScrobbleAfterPercent);
+            Assert.Equal("75%", MobileFixtures.Named<Avalonia.Controls.TextBlock>(pane, "ScrobbleAfterValueLabel").Text);
+            Assert.Equal("Counts after 75% of the song and sends offline plays at the next sync", MobileFixtures.Named<Avalonia.Controls.TextBlock>(pane, "FootnoteLabel").Text);
+            for (var i = 0; i < 40 && (await NewPersistence().LoadSettingsAsync()).ScrobbleThresholdPercent != 75; i++) await Task.Delay(50);
+            Assert.Equal(75, (await NewPersistence().LoadSettingsAsync()).ScrobbleThresholdPercent);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>S23 (360 dp; the phone font is wider than the test font, so a 250 window stands in): "Through Computer"

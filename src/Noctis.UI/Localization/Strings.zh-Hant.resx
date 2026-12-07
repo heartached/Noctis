@@ -8768,6 +8768,10 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Mobile.Scrobbling.WhileListening" xml:space="preserve"><value>聆聽時</value></data>
   <data name="Mobile.Scrobbling.SendPlays" xml:space="preserve"><value>傳送播放記錄</value></data>
   <data name="Mobile.Scrobbling.ShowNowPlaying" xml:space="preserve"><value>顯示正在播放</value></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfter" xml:space="preserve"><value>提交記錄的時間</value></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfterDetail" xml:space="preserve"><value>一首歌需要聽多久才會傳送到 Last.fm 和 ListenBrainz。</value></data>
+  <data name="Mobile.Scrobbling.AfterHalf" xml:space="preserve"><value>一半或 4 分鐘</value></data>
+  <data name="Mobile.Scrobbling.AfterShare" xml:space="preserve"><value>歌曲的 {0}%</value></data>
   <data name="Mobile.Scrobbling.Waiting" xml:space="preserve"><value>等待傳送</value></data>
   <data name="Mobile.Settings.OnPhone" xml:space="preserve"><value>僅在手機上</value></data>
   <data name="Mobile.Settings.Appearance" xml:space="preserve"><value>外觀</value></data>
@@ -8987,7 +8991,9 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Mobile.Scrobbling.OnYourComputer" xml:space="preserve"><value>在你的電腦上</value></data>
   <data name="Mobile.Scrobbling.SetUpOnComputer" xml:space="preserve"><value>在電腦上設定</value></data>
   <data name="Mobile.Scrobbling.FootnoteSync" xml:space="preserve"><value>播放一半或 4 分鐘後計為播放，離線播放會在下次同步時傳送</value></data>
+  <data name="Mobile.Scrobbling.FootnoteSyncShare" xml:space="preserve"><value>播放 {0}% 後計為播放，離線播放會在下次同步時傳送</value></data>
   <data name="Mobile.Scrobbling.FootnoteOnline" xml:space="preserve"><value>播放一半或 4 分鐘後計為播放，離線播放會在恢復連線後傳送</value></data>
+  <data name="Mobile.Scrobbling.FootnoteOnlineShare" xml:space="preserve"><value>播放 {0}% 後計為播放，離線播放會在恢復連線後傳送</value></data>
   <data name="Mobile.Scrobbling.LastFmUnreachable" xml:space="preserve"><value>無法連線到 Last.fm。請再試一次。</value></data>
   <data name="Mobile.Scrobbling.ApproveTitle" xml:space="preserve"><value>在 Last.fm 上授權 Noctis</value></data>
   <data name="Mobile.Scrobbling.ApproveDetail" xml:space="preserve"><value>在 Last.fm 上登入並點一下「Allow」，然後回到這裡點一下「完成」。</value></data>

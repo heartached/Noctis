@@ -3743,6 +3743,10 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Mobile.Scrobbling.WhileListening" xml:space="preserve"><value>Во время прослушивания</value></data>
   <data name="Mobile.Scrobbling.SendPlays" xml:space="preserve"><value>Отправлять прослушивания</value></data>
   <data name="Mobile.Scrobbling.ShowNowPlaying" xml:space="preserve"><value>Показывать «Сейчас играет»</value></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfter" xml:space="preserve"><value>Скробблить после</value></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfterDetail" xml:space="preserve"><value>Сколько песни нужно прослушать, чтобы она ушла в Last.fm и ListenBrainz.</value></data>
+  <data name="Mobile.Scrobbling.AfterHalf" xml:space="preserve"><value>Половина песни или 4 минуты</value></data>
+  <data name="Mobile.Scrobbling.AfterShare" xml:space="preserve"><value>{0}% песни</value></data>
   <data name="Mobile.Scrobbling.Waiting" xml:space="preserve"><value>Ожидают отправки</value></data>
   <data name="Mobile.Settings.OnPhone" xml:space="preserve"><value>На телефоне</value></data>
   <data name="Mobile.Settings.Appearance" xml:space="preserve"><value>Оформление</value></data>
@@ -3962,7 +3966,9 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Mobile.Scrobbling.OnYourComputer" xml:space="preserve"><value>На вашем компьютере</value></data>
   <data name="Mobile.Scrobbling.SetUpOnComputer" xml:space="preserve"><value>Настройте на компьютере</value></data>
   <data name="Mobile.Scrobbling.FootnoteSync" xml:space="preserve"><value>Засчитывается после половины песни или 4 минут а офлайн-прослушивания уходят при следующей синхронизации</value></data>
+  <data name="Mobile.Scrobbling.FootnoteSyncShare" xml:space="preserve"><value>Засчитывается после {0}% песни, а офлайн-прослушивания уходят при следующей синхронизации</value></data>
   <data name="Mobile.Scrobbling.FootnoteOnline" xml:space="preserve"><value>Засчитывается после половины песни или 4 минут а офлайн-прослушивания уходят когда вы снова в сети</value></data>
+  <data name="Mobile.Scrobbling.FootnoteOnlineShare" xml:space="preserve"><value>Засчитывается после {0}% песни, а офлайн-прослушивания уходят, когда вы снова в сети</value></data>
   <data name="Mobile.Scrobbling.LastFmUnreachable" xml:space="preserve"><value>Не удалось связаться с Last.fm. Повторите попытку.</value></data>
   <data name="Mobile.Scrobbling.ApproveTitle" xml:space="preserve"><value>Разрешите Noctis в Last.fm</value></data>
   <data name="Mobile.Scrobbling.ApproveDetail" xml:space="preserve"><value>Войдите в Last.fm, нажмите «Allow», затем вернитесь сюда и нажмите «Готово».</value></data>

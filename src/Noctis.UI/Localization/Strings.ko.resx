@@ -8768,6 +8768,10 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Mobile.Scrobbling.WhileListening" xml:space="preserve"><value>듣는 동안</value></data>
   <data name="Mobile.Scrobbling.SendPlays" xml:space="preserve"><value>재생 기록 보내기</value></data>
   <data name="Mobile.Scrobbling.ShowNowPlaying" xml:space="preserve"><value>지금 재생 중 표시</value></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfter" xml:space="preserve"><value>스크로블 기준</value></data>
+  <data name="Mobile.Scrobbling.ScrobbleAfterDetail" xml:space="preserve"><value>노래를 얼마나 들어야 Last.fm과 ListenBrainz로 전송할지 정합니다.</value></data>
+  <data name="Mobile.Scrobbling.AfterHalf" xml:space="preserve"><value>노래의 절반 또는 4분</value></data>
+  <data name="Mobile.Scrobbling.AfterShare" xml:space="preserve"><value>노래의 {0}%</value></data>
   <data name="Mobile.Scrobbling.Waiting" xml:space="preserve"><value>전송 대기 중</value></data>
   <data name="Mobile.Settings.OnPhone" xml:space="preserve"><value>휴대폰에만</value></data>
   <data name="Mobile.Settings.Appearance" xml:space="preserve"><value>모양</value></data>
@@ -8987,7 +8991,9 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Mobile.Scrobbling.OnYourComputer" xml:space="preserve"><value>컴퓨터에서 관리</value></data>
   <data name="Mobile.Scrobbling.SetUpOnComputer" xml:space="preserve"><value>컴퓨터에서 설정</value></data>
   <data name="Mobile.Scrobbling.FootnoteSync" xml:space="preserve"><value>노래의 절반이나 4분 후에 기록되고 오프라인 재생은 다음 동기화 때 전송됩니다</value></data>
+  <data name="Mobile.Scrobbling.FootnoteSyncShare" xml:space="preserve"><value>노래의 {0}%를 들은 후에 기록되고 오프라인 재생은 다음 동기화 때 전송됩니다</value></data>
   <data name="Mobile.Scrobbling.FootnoteOnline" xml:space="preserve"><value>노래의 절반이나 4분 후에 기록되고 오프라인 재생은 다시 온라인이 되면 전송됩니다</value></data>
+  <data name="Mobile.Scrobbling.FootnoteOnlineShare" xml:space="preserve"><value>노래의 {0}%를 들은 후에 기록되고 오프라인 재생은 다시 온라인이 되면 전송됩니다</value></data>
   <data name="Mobile.Scrobbling.LastFmUnreachable" xml:space="preserve"><value>Last.fm에 연결할 수 없습니다. 다시 시도하세요.</value></data>
   <data name="Mobile.Scrobbling.ApproveTitle" xml:space="preserve"><value>Last.fm에서 Noctis 승인</value></data>
   <data name="Mobile.Scrobbling.ApproveDetail" xml:space="preserve"><value>Last.fm에 로그인해 Allow를 탭한 다음, 여기로 돌아와 완료를 탭하세요.</value></data>
