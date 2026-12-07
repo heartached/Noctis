@@ -60,13 +60,22 @@ public class AboutSupporterTileTests
                 Assert.Single(b.GetVisualDescendants().OfType<TextBlock>()).Text));
             // The star is flat: no shadow under it.
             Assert.Null(buttons[0].GetVisualDescendants().OfType<PathIcon>().Single().Effect);
-            // Owner 12-07: the GitHub tile is the app's star gold (the dark-theme StarGoldBrush),
-            // so it matches every lit star. A fixed colour like the other brand tiles.
-            var gitHubFill = buttons[0].GetVisualDescendants().OfType<Border>()
-                .First(b => b.Background is Avalonia.Media.ISolidColorBrush && !b.Classes.Contains("tile-lift"));
+            // Owner 12-07 ("the star is still black"): the star itself is the app's star gold (the
+            // dark-theme StarGoldBrush), on a pale gold fill, as the pink heart is on a pale pink
+            // one. Fixed colours like the other brand tiles; a pale tile darkens under the pointer.
+            static Avalonia.Media.Color Fill(Button tile) => ((Avalonia.Media.ISolidColorBrush)tile.GetVisualDescendants().OfType<Border>()
+                .First(b => b.Background is Avalonia.Media.ISolidColorBrush && !b.Classes.Contains("tile-lift")).Background!).Color;
+            var star = buttons[0].GetVisualDescendants().OfType<PathIcon>().Single();
             Assert.True(Avalonia.Application.Current!.TryGetResource("StarGoldBrush", Avalonia.Styling.ThemeVariant.Dark, out var gold));
-            Assert.Equal(((Avalonia.Media.ISolidColorBrush)gold!).Color, ((Avalonia.Media.ISolidColorBrush)gitHubFill.Background!).Color);
-            Assert.Equal(Avalonia.Media.Color.Parse("#F5C518"), ((Avalonia.Media.ISolidColorBrush)gitHubFill.Background!).Color);
+            Assert.Equal(((Avalonia.Media.ISolidColorBrush)gold!).Color, ((Avalonia.Media.ISolidColorBrush)star.Foreground!).Color);
+            Assert.Equal(Avalonia.Media.Color.Parse("#F5C518"), ((Avalonia.Media.ISolidColorBrush)star.Foreground!).Color);
+            Assert.Equal(Avalonia.Media.Color.Parse("#FFF3C4"), Fill(buttons[0]));
+            Assert.NotEqual(((Avalonia.Media.ISolidColorBrush)star.Foreground!).Color, Fill(buttons[0]));
+            foreach (var pale in new[] { buttons[0], buttons[3] })
+                Assert.Contains("on-light", pale.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("tile-lift")).Classes);
+            // The name on a pale tile stays dark.
+            Assert.Equal(Avalonia.Media.Color.Parse("#1B1B1B"),
+                ((Avalonia.Media.ISolidColorBrush)buttons[0].GetVisualDescendants().OfType<TextBlock>().Single().Foreground!).Color);
 
             // Explicit only (NOCTIS_TEST_SKIA=1 and NOCTIS_ABOUT_SHOTS=<folder>): a picture of the tab.
             var dir = Environment.GetEnvironmentVariable("NOCTIS_ABOUT_SHOTS");

@@ -973,7 +973,7 @@
         <Style Selector="StackPanel#AboutTabPanel Button.brand-tile:pointerover Border.tile-lift">
             <Setter Property="Opacity" Value="0.07"/>
         </Style>
-        <!-- A pale tile (Become a supporter): a white layer would not show, so it darkens. -->
+        <!-- A pale tile (Star on GitHub, Become a supporter): a white layer would not show, so it darkens. -->
         <Style Selector="StackPanel#AboutTabPanel Button.brand-tile Border.tile-lift.on-light">
             <Setter Property="Background" Value="Black"/>
         </Style>
@@ -10126,23 +10126,27 @@
 
                     <!-- Four brand tiles, two by two (owner 12-06: "2 on top and 2 below", and no second
                          line of text): GitHub / Discord over Website / Supporter. Each is a solid
-                         fill (the app's star gold, Discord blurple, Noctis red, a pale pink under the
-                         pink heart) with the glyph and its one line of text in a contrasting colour.
-                         Owner 12-07: the GitHub tile is the gold every lit star uses (StarGoldBrush as
-                         on the dark themes), fixed on every theme like the other brand colours. -->
+                         fill (a pale gold under the gold star, Discord blurple, Noctis red, a pale
+                         red under the red heart) with its one line of text in a contrasting colour.
+                         Owner 12-07 ("the star is still black"): the GitHub tile is the supporter
+                         tile's kind, a pale fill of its glyph's colour, so the star itself is the
+                         gold every lit star uses (StarGoldBrush as on the dark themes), and the
+                         supporter's heart is the red of a favourite's heart (HeartIcon's #E74856;
+                         it was pink). Fixed on every theme like the other brand colours. -->
                     <!-- Margins: an 8 px gap between tiles, and the same size for all four. -->
                     <UniformGrid x:Name="AboutBrandTiles" Columns="2" Margin="0,6,0,2">
                         <Button Classes="brand-tile" Command="{Binding OpenGitHubCommand}" Margin="0,0,4,4" AutomationProperties.Name="{loc:T Settings.StarGitHub}">
                             <Grid>
-                                <Border CornerRadius="16" Background="#F5C518"/>
-                                <Border Classes="tile-lift" CornerRadius="16"/>
+                                <Border CornerRadius="16" Background="#FFF3C4"/>
+                                <Border Classes="tile-lift on-light" CornerRadius="16"/>
                                 <StackPanel Margin="18,18,18,16">
-                                    <!-- The star in the tile's text colour, flat (owner 12-06). It was
-                                         GitHub gold on the yellow fill with a dark shadow to lift
-                                         it, and the shadow read as a dirty, pressed-in outline. -->
+                                    <!-- The star in the app's star gold, flat, on the pale gold fill
+                                         (owner 12-07). On the yellow fill it was gold with a dark
+                                         shadow to lift it (the shadow read as a dirty, pressed-in
+                                         outline), then black (12-06). -->
                                     <PathIcon Data="{StaticResource StarIcon}"
                                               Width="28" Height="28"
-                                              Foreground="#1B1B1B"
+                                              Foreground="#F5C518"
                                               HorizontalAlignment="Left"/>
                                     <TextBlock Text="{loc:T Settings.StarGitHub}"
                                                FontSize="15" FontWeight="SemiBold" Foreground="#1B1B1B"
@@ -10183,15 +10187,15 @@
                             </Grid>
                         </Button>
                         <!-- Owner 12-05: "Become a supporter" opens the Buy Me a Coffee page. A pale
-                             fill (12-06), so the heart is pink on it, not white on pink. -->
+                             fill (12-06), so the heart is coloured on it, not white on pink; red since 12-07. -->
                         <Button Classes="brand-tile" Command="{Binding OpenSupporterCommand}" Margin="4,4,0,0" AutomationProperties.Name="{loc:T Settings.BecomeSupporter}">
                             <Grid>
-                                <Border CornerRadius="16" Background="#FFEAF3"/>
+                                <Border CornerRadius="16" Background="#FFE9EB"/>
                                 <Border Classes="tile-lift on-light" CornerRadius="16"/>
                                 <StackPanel Margin="18,18,18,16">
                                     <PathIcon Data="{StaticResource HeartFillIcon}"
                                               Width="28" Height="28"
-                                              Foreground="#FF2E93"
+                                              Foreground="#E74856"
                                               HorizontalAlignment="Left"/>
                                     <TextBlock Text="{loc:T Settings.BecomeSupporter}"
                                                FontSize="15" FontWeight="SemiBold" Foreground="#1B1B1B"
