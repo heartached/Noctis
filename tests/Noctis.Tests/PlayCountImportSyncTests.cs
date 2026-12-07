@@ -228,6 +228,56 @@ public class PlayCountImportSyncTests : IDisposable
         Assert.Fail(what);
     }
 
+    /// <summary>Owner 12-07: an error under Import Play Counts goes away after 3 seconds. The reply
+    /// is the one Last.fm gave on 12-07 for every user.* read with the app's key (HTTP 403).</summary>
+    [AvaloniaFact]
+    public async Task An_error_line_goes_away_after_its_hold_and_never_wipes_a_newer_line()
+    {
+        const string proRequired = "{\"message\":\"Pro Required - The owner of this API key must have an active Pro subscription to call this method\",\"error\":33}";
+        var lib = new FakeLibraryService();
+        var vm = new SettingsViewModel(new PersistenceService(Path.Combine(_root, "data-error")), lib, new NoOpPlayHistoryService());
+        await vm.LoadAsync();
+        vm.PlayCountSyncDataRoot = Path.Combine(_root, "data-error");
+        vm.PlayCountImportHttp = Http(_ => new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden)
+            { Content = new StringContent(proRequired, System.Text.Encoding.UTF8, "application/json") });
+        vm.LastFmUsername = "tester";
+        vm.IsLastFmConnected = true;
+        var error = Loc.T("Settings.PlayCountImport.Error.BadReply", "Last.fm");
+
+        // The line stays for the hold, then goes.
+        var hold = new TaskCompletionSource();
+        vm.PlayCountImportErrorHold = () => hold.Task;
+        await vm.ImportPlayCountsAsync(PlayCountImportSource.LastFm);
+        Assert.Equal(error, vm.LastFmImportStatus);
+        Assert.False(vm.IsPlayCountImportRunning);
+        hold.SetResult();
+        await Until(() => vm.LastFmImportStatus == "", "the error line went away");
+
+        // A second error while the first still waits: the first one's end does not clear it.
+        var first = new TaskCompletionSource();
+        var second = new TaskCompletionSource();
+        var holds = new Queue<TaskCompletionSource>(new[] { first, second });
+        vm.PlayCountImportErrorHold = () => holds.Dequeue().Task;
+        await vm.ImportPlayCountsAsync(PlayCountImportSource.LastFm);
+        await vm.ImportPlayCountsAsync(PlayCountImportSource.LastFm);
+        Assert.Empty(holds);
+        first.SetResult();
+        await Task.Delay(50);
+        Assert.Equal(error, vm.LastFmImportStatus);
+        second.SetResult();
+        await Until(() => vm.LastFmImportStatus == "", "the second error line went away");
+
+        // Not connected is an error line too, and ListenBrainz has its own line.
+        var third = new TaskCompletionSource();
+        vm.PlayCountImportErrorHold = () => third.Task;
+        vm.ListenBrainzUsername = "";
+        await vm.ImportPlayCountsAsync(PlayCountImportSource.ListenBrainz);
+        Assert.Equal(Loc.T("Settings.PlayCountImport.NotConnected", "ListenBrainz"), vm.ListenBrainzImportStatus);
+        third.SetResult();
+        await Until(() => vm.ListenBrainzImportStatus == "", "the not connected line went away");
+        Assert.Equal("", vm.LastFmImportStatus);
+    }
+
     [AvaloniaFact]
     public async Task Turning_sync_on_imports_then_later_syncs_add_only_new_plays_and_keep_local_counts()
     {

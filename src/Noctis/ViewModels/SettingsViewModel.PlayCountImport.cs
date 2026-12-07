@@ -162,8 +162,28 @@ public partial class SettingsViewModel
 
     private void SetPlayCountImportStatus(PlayCountImportSource source, string text)
     {
-        if (source == PlayCountImportSource.LastFm) LastFmImportStatus = text;
-        else ListenBrainzImportStatus = text;
+        // Any new line ends an error line's wait to be cleared (ShowPlayCountImportError).
+        if (source == PlayCountImportSource.LastFm) { _lastFmImportStatusTurn++; LastFmImportStatus = text; }
+        else { _listenBrainzImportStatusTurn++; ListenBrainzImportStatus = text; }
+    }
+
+    private int _lastFmImportStatusTurn, _listenBrainzImportStatusTurn;
+
+    /// <summary>How long an error line stays under Import Play Counts (owner 12-07: 3 seconds);
+    /// tests end it by hand.</summary>
+    internal Func<Task> PlayCountImportErrorHold { get; set; } = () => Task.Delay(3000);
+
+    /// <summary>An error line: shown, then cleared after <see cref="PlayCountImportErrorHold"/>
+    /// unless another line took its place meanwhile (a new import started). UI thread.</summary>
+    private async void ShowPlayCountImportError(PlayCountImportSource source, string text)
+    {
+        SetPlayCountImportStatus(source, text);
+        var lastFm = source == PlayCountImportSource.LastFm;
+        var turn = lastFm ? _lastFmImportStatusTurn : _listenBrainzImportStatusTurn;
+        try { await PlayCountImportErrorHold(); }
+        catch (Exception) { return; }
+        if (turn == (lastFm ? _lastFmImportStatusTurn : _listenBrainzImportStatusTurn))
+            SetPlayCountImportStatus(source, "");
     }
 
     private static string N(int n) => n.ToString("N0", CultureInfo.CurrentCulture);
@@ -222,7 +242,7 @@ public partial class SettingsViewModel
         var http = PlayCountImportHttp ?? App.Services?.GetService<HttpClient>();
         if (string.IsNullOrWhiteSpace(user) || http == null)
         {
-            SetPlayCountImportStatus(source, Loc.T("Settings.PlayCountImport.NotConnected", service));
+            ShowPlayCountImportError(source, Loc.T("Settings.PlayCountImport.NotConnected", service));
             return;
         }
 
@@ -280,12 +300,12 @@ public partial class SettingsViewModel
         catch (PlayCountImportException ex)
         {
             DebugLog.Write("PlayCountImport", $"{service}: {ex.Kind} {ex.Message}");
-            SetPlayCountImportStatus(source, Loc.T($"Settings.PlayCountImport.Error.{ex.Kind}", service));
+            ShowPlayCountImportError(source, Loc.T($"Settings.PlayCountImport.Error.{ex.Kind}", service));
         }
         catch (Exception ex)
         {
             DebugLog.Write("PlayCountImport", $"{service}: failed: {ex.GetType().Name}: {ex.Message}");
-            SetPlayCountImportStatus(source, Loc.T("Settings.PlayCountImport.Error.BadReply", service));
+            ShowPlayCountImportError(source, Loc.T("Settings.PlayCountImport.Error.BadReply", service));
         }
         finally
         {
