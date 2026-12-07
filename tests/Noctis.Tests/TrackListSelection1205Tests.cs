@@ -329,6 +329,7 @@ public class TrackListSelection1205Tests
     [InlineData("songs")]
     [InlineData("playlist")]
     [InlineData("format")]
+    [InlineData("album")]
     public async Task ClickBesideTheRows_ClearsTheSelection(string kind)
     {
         var p = await Mount(kind);
