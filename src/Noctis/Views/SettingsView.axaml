@@ -10120,17 +10120,19 @@
 
                     <!-- Four brand tiles, two by two (owner 12-06: "2 on top and 2 below", and no second
                          line of text): GitHub / Discord over Website / Supporter. Each is a solid
-                         fill (star yellow, Discord blurple, Noctis red, a pale pink under the pink
-                         heart) with the glyph and its one line of text in a contrasting colour. -->
+                         fill (the app's star gold, Discord blurple, Noctis red, a pale pink under the
+                         pink heart) with the glyph and its one line of text in a contrasting colour.
+                         Owner 12-07: the GitHub tile is the gold every lit star uses (StarGoldBrush as
+                         on the dark themes), fixed on every theme like the other brand colours. -->
                     <!-- Margins: an 8 px gap between tiles, and the same size for all four. -->
                     <UniformGrid x:Name="AboutBrandTiles" Columns="2" Margin="0,6,0,2">
                         <Button Classes="brand-tile" Command="{Binding OpenGitHubCommand}" Margin="0,0,4,4" AutomationProperties.Name="{loc:T Settings.StarGitHub}">
                             <Grid>
-                                <Border CornerRadius="16" Background="#F1C40F"/>
+                                <Border CornerRadius="16" Background="#F5C518"/>
                                 <Border Classes="tile-lift" CornerRadius="16"/>
                                 <StackPanel Margin="18,18,18,16">
                                     <!-- The star in the tile's text colour, flat (owner 12-06). It was
-                                         GitHub gold on the star-yellow fill with a dark shadow to lift
+                                         GitHub gold on the yellow fill with a dark shadow to lift
                                          it, and the shadow read as a dirty, pressed-in outline. -->
                                     <PathIcon Data="{StaticResource StarIcon}"
                                               Width="28" Height="28"
