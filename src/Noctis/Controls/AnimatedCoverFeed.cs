@@ -41,6 +41,18 @@ internal sealed class AnimatedCoverFeed
     // same ~1 core of CPU and full frame rate. 4 still leaves ~4x decode headroom there.
     private const string DecoderThreads = ":avcodec-threads=4";
 
+    // Apple's covers are fragmented MP4 (brand hlsf), one fragment per keyframe. Read by
+    // LibVLC's own MP4 reader, a 2160 px cover fell behind at every fragment and LibVLC threw
+    // away the three late pictures: the loop stood still for a moment every 2.8 s (measured
+    // 12-07 on a 24 fps cover: 15 pictures lost in 16 s; the same video read by libavformat,
+    // or remuxed unfragmented, lost none). "any" keeps LibVLC's reader for a build without
+    // the libavformat plugin.
+    private const string Demuxer = ":demux=avformat,any";
+
+    /// <summary>The media options a cover loop opens with (tests pin them).</summary>
+    internal static string[] MediaOptions() =>
+        [":no-audio", ":input-repeat=65535", DecoderThreads, Demuxer];
+
     // A consumer that stops being visible releases its lease, but the decoder outlives
     // the last lease by this long so a hand-off (main window hidden as the mini player
     // opens, a form switch, a tab re-attach) keeps the running loop instead of restarting.
@@ -350,8 +362,7 @@ internal sealed class AnimatedCoverFeed
                     _player = player;
                     player.SetVideoFormat("RV32", RenderSize, RenderSize, Stride);
                     player.SetVideoCallbacks(_lockCb, null, _displayCb);
-                    using var media = new Media(SharedLibVlc.Instance, source, FromType.FromPath,
-                        ":no-audio", ":input-repeat=65535", DecoderThreads);
+                    using var media = new Media(SharedLibVlc.Instance, source, FromType.FromPath, MediaOptions());
                     player.Play(media);
                     DebugLogger.Info(DebugLogger.Category.Playback, "Cover.Play",
                         $"src={Path.GetFileName(source)} | consumers={consumers}");

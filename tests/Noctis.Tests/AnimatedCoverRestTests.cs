@@ -33,6 +33,20 @@ public class AnimatedCoverRestTests
         Assert.False(AnimatedCoverPolicy.ShouldRest(new[] { true, false }));
     }
 
+    /// <summary>A 2160 px Apple cover (fragmented MP4, one fragment per keyframe) lost three
+    /// pictures at every keyframe through LibVLC's own MP4 reader, so the loop stood still for a
+    /// moment every 2.8 s; read by libavformat it loses none (measured 12-07). The reader stays
+    /// a preference: a build without that plugin still opens the cover.</summary>
+    [Fact]
+    public void ACover_IsReadByLibavformat_WithLibVlcsReaderAsTheFallback()
+    {
+        var feedType = typeof(AnimatedCoverImage).Assembly.GetType("Noctis.Controls.AnimatedCoverFeed")!;
+        var options = (string[])feedType.GetMethod("MediaOptions",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.Invoke(null, null)!;
+
+        Assert.Equal(new[] { ":no-audio", ":input-repeat=65535", ":avcodec-threads=4", ":demux=avformat,any" }, options);
+    }
+
     /// <summary>Resting, LibVLC goes on redrawing its paused picture through the display
     /// callback: each of those used to be copied into a bitmap and drawn again, though it is the
     /// frame already on screen. A resting session drops them; resumed, frames go through again.</summary>
