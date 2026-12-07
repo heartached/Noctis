@@ -29,6 +29,20 @@ public class LyricsCascadeStaggerTests
         Assert.Equal(100 - Hard, LineMotion.CascadeStep(50, 100, Hard), 6);
     }
 
+    /// <summary>The desktop lyric surfaces: lines spreading on a forward advance keep their
+    /// own delayed course, as Apple Music's do whatever the distance (12-07: every line fits
+    /// the same spring with a pure 50 ms delay, up to a two-line move); closing stays bounded.</summary>
+    [Fact]
+    public void OpenStep_LeavesSpreadingLinesAlone_AndStillKeepsThemFromCrossing()
+    {
+        Assert.Equal(10, LineMotion.CascadeStepOpen(10, 0, Hard), 6);
+        Assert.Equal(Hard + 0.5, LineMotion.CascadeStepOpen(Hard + 0.5, 0, Hard), 6);
+        Assert.Equal(1000, LineMotion.CascadeStepOpen(1000, 0, Hard), 6);
+        Assert.Equal(-Hard, LineMotion.CascadeStepOpen(-40, 0, Hard), 6);
+        Assert.Equal(-10, LineMotion.CascadeStepOpen(-10, 0, Hard), 6);
+        Assert.Equal(100 - Hard, LineMotion.CascadeStepOpen(50, 100, Hard), 6);
+    }
+
     [Fact]
     public void OpeningDirection_IsIdentityUpToTheBound_ThenSaturatesSmoothly()
     {

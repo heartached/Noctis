@@ -138,7 +138,7 @@ public sealed class LyricsTimeline
 
     /// <summary>
     /// How long line <paramref name="index"/> stays the scroll target: its start to the next
-    /// synced line's start, in ms (the tempo the line glide adapts to). NaN when either start
+    /// synced line's start, in ms. NaN when either start
     /// is unknown or the order is not forward.
     /// </summary>
     public static double HoldMs(IReadOnlyList<LyricLine> lines, int index)
@@ -149,6 +149,32 @@ public sealed class LyricsTimeline
             if (lines[i].Timestamp is not { } next) continue;
             var ms = (next - start).TotalMilliseconds;
             return ms > 0 ? ms : double.NaN;
+        }
+        return double.NaN;
+    }
+
+    /// <summary>
+    /// The room before line <paramref name="index"/>: from where the synced line before it
+    /// stops being sung (<see cref="SungEnd"/>) to this line's start, in ms, never below 0.
+    /// The line glide adapts to it (LineMotion.ForRoom). NaN when this line has no start,
+    /// there is no line before it, or that line has no end (a line-timed line lasts until
+    /// the next). A word-timed line whose last word has no end is sung until that word's
+    /// sweep ends (<see cref="KaraokeSweep.ResolveOpenLastWordEnd"/>).
+    /// </summary>
+    public static double RoomMs(IReadOnlyList<LyricLine> lines, int index)
+    {
+        if (index <= 0 || index >= lines.Count || lines[index].Timestamp is not { } start) return double.NaN;
+        for (int i = index - 1; i >= 0; i--)
+        {
+            var before = lines[i];
+            if (before.Timestamp is null) continue;
+            var end = SungEnd(before);
+            if (before.HasWords && before.Words![^1].End is null)
+            {
+                var open = KaraokeSweep.ResolveOpenLastWordEnd(before.Words[^1].Start, start);
+                if (end is null || open > end) end = open;
+            }
+            return end is { } e ? Math.Max(0, (start - e).TotalMilliseconds) : double.NaN;
         }
         return double.NaN;
     }

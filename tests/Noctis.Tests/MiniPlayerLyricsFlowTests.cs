@@ -162,13 +162,13 @@ public class MiniPlayerLyricsFlowTests
                 GoTo(player, lyrics, index);      // a line advance, seconds after the last one
                 Assert.Equal(LyricsScrollDriver.Route.Glide, pageEngine.LastRoute);
                 Assert.Equal(LyricsScrollDriver.Route.Glide, miniEngine.LastRoute);
-                var expected = LineMotion.ForHold(LyricsTimeline.HoldMs(lyrics.LyricLines, index));
+                var expected = LineMotion.ForRoom(LyricsTimeline.RoomMs(lyrics.LyricLines, index));
                 Assert.Equal(expected, pageEngine.LastSpring);
                 Assert.Equal(expected, miniEngine.LastSpring);
                 Tick(1500); // let both glides land
                 var pageShare = AnchorShare(pageScroller, pageItems, index);
                 var miniShare = AnchorShare(miniScroller, miniItems, index);
-                _out.WriteLine($"line {index}: hold {LyricsTimeline.HoldMs(lyrics.LyricLines, index):0} ms, spring ζ{expected.Zeta:0.00} ωn{expected.NaturalFrequency:0.0}; " +
+                _out.WriteLine($"line {index}: room {LyricsTimeline.RoomMs(lyrics.LyricLines, index):0} ms, spring ζ{expected.Zeta:0.00} ωn{expected.NaturalFrequency:0.0}; " +
                                $"anchor page {pageShare:0.000} mini {miniShare:0.000}");
                 Assert.Equal(LyricsScrollDriver.PageAnchorRatio, pageShare, 2);
                 Assert.Equal(LyricsScrollDriver.PageAnchorRatio, miniShare, 2);
@@ -198,9 +198,17 @@ public class MiniPlayerLyricsFlowTests
         Assert.Equal(LyricsScrollDriver.Route.Glide, LyricsScrollDriver.ChooseRoute(LyricsScrollDriver.ScrubWindowMs + 1, double.MaxValue));
         Assert.Equal(LyricsScrollDriver.Route.Chase, LyricsScrollDriver.ChooseRoute(double.MaxValue, LyricsScrollDriver.SeekFollowWindowMs - 1));
         Assert.Equal(LineMotion.CascadeDelayPerLineMs, LyricsScrollDriver.CascadeDelayPerLineMs);
-        var lines = Enumerable.Range(0, 5).Select(i => new LyricLine { Timestamp = TimeSpan.FromSeconds(TimeOf(i)), Text = "x" }).ToList();
-        for (var i = 0; i < 4; i++)
-            Assert.Equal(LineMotion.ForHold(Gaps[i] * 1000), LyricsScrollDriver.SpringFor(lines, i));
+        // The spring follows the room before the line: each line here is sung for 1 s, so the
+        // room is the gap to the next line less that second.
+        var lines = Enumerable.Range(0, 5).Select(i => new LyricLine
+        {
+            Timestamp = TimeSpan.FromSeconds(TimeOf(i)), EndTimestamp = TimeSpan.FromSeconds(TimeOf(i) + 1), Text = "x",
+        }).ToList();
+        Assert.Equal(LineMotion.QuickSpring, LyricsScrollDriver.SpringFor(lines, 0));
+        for (var i = 1; i < 5; i++)
+            Assert.Equal(LineMotion.ForRoom((Gaps[i - 1] - 1) * 1000), LyricsScrollDriver.SpringFor(lines, i));
+        Assert.Equal(LineMotion.BaseSpring, LyricsScrollDriver.SpringFor(lines, 2));    // 3.5 s of room
+        Assert.Equal(LineMotion.QuickSpring, LyricsScrollDriver.SpringFor(lines, 3));   // 0.2 s of room
     }
 
     [AvaloniaTheory]

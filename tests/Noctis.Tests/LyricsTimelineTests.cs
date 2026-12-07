@@ -671,6 +671,46 @@ public class LyricsTimelineTests
         Assert.True(double.IsNaN(dots.InterludeProgress));
     }
 
+    /// <summary>The room before a line: from where the line before it stops being sung to
+    /// its own start. The line glide follows it (Apple Music, 12-07: a quick glide into a
+    /// line that follows closely, a soft one into a line with a second or more before it).</summary>
+    [Fact]
+    public void RoomMs_is_from_where_the_line_before_stops_being_sung_to_this_lines_start()
+    {
+        var a = WordLine(1, ("a", 1, 2));
+        var close = WordLine(2.3, ("b", 2.3, 6));        // 0.3 s after a
+        var over = WordLine(5, ("c", 5, 7));             // starts while b is still sung
+        var later = WordLine(9, ("d", 9, 10));           // 2 s after c
+        var lines = new List<LyricLine> { a, close, over, later };
+        Assert.True(double.IsNaN(LyricsTimeline.RoomMs(lines, 0)));   // nothing before it
+        Assert.Equal(300, LyricsTimeline.RoomMs(lines, 1), 6);
+        Assert.Equal(0, LyricsTimeline.RoomMs(lines, 2), 6);
+        Assert.Equal(2000, LyricsTimeline.RoomMs(lines, 3), 6);
+
+        // A last word with no end is sung until its sweep ends: the next line, at most 2 s on.
+        var open = new LyricLine
+        {
+            Timestamp = TimeSpan.FromSeconds(20), Text = "e f",
+            Words = new List<WordTiming>
+            {
+                new() { Text = "e ", Start = TimeSpan.FromSeconds(20), End = TimeSpan.FromSeconds(21) },
+                new() { Text = "f", Start = TimeSpan.FromSeconds(21) },
+            },
+        };
+        var soon = WordLine(22.5, ("g", 22.5, 23));
+        var late = WordLine(24.5, ("g", 24.5, 25));
+        Assert.Equal(0, LyricsTimeline.RoomMs(new List<LyricLine> { open, soon }, 1), 6);
+        Assert.Equal(1500, LyricsTimeline.RoomMs(new List<LyricLine> { open, late }, 1), 6);
+
+        // Line-timed lyrics: each line lasts until the next, so no room is known.
+        var plain = new List<LyricLine>
+        {
+            new() { Timestamp = TimeSpan.FromSeconds(1), Text = "x" },
+            new() { Timestamp = TimeSpan.FromSeconds(6), Text = "y" },
+        };
+        Assert.True(double.IsNaN(LyricsTimeline.RoomMs(plain, 1)));
+    }
+
     [Fact]
     public void HoldMs_is_the_time_to_the_next_synced_line()
     {

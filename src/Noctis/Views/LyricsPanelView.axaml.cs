@@ -474,8 +474,8 @@ public partial class LyricsPanelView : UserControl
                 return;
             }
 
-            var hold = _vm != null ? LyricsTimeline.HoldMs(_vm.LyricLines, index) : double.NaN;
-            AnimateScroll(current, target, LineMotion.ForHold(hold), GetLinesPanel(), index);
+            var room = _vm != null ? LyricsTimeline.RoomMs(_vm.LyricLines, index) : double.NaN;
+            AnimateScroll(current, target, LineMotion.ForRoom(room), GetLinesPanel(), index);
             started = true;
         }
         catch { }
@@ -532,9 +532,9 @@ public partial class LyricsPanelView : UserControl
                 for (var i = 0; i < n; i++)
                 {
                     var lag = glide.LineLag(i, now);
-                    if (i > activeIndex)
+                    if (i >= activeIndex)
                     {
-                        lag = LineMotion.CascadeStep(lag, prevLag, MaxCascadeLagStepPx);
+                        lag = LineMotion.CascadeStepOpen(lag, prevLag, MaxCascadeLagStepPx);
                         prevLag = lag;
                     }
                     var control = lines[i];

@@ -19,7 +19,7 @@ namespace Noctis.Helpers;
 /// panel (owner 11-27: "lyrics flowing should be the same as the lyrics page"). Moved out
 /// of LyricsView unchanged:
 /// <list type="bullet">
-/// <item>a line advance glides on a tempo spring (<see cref="LineMotion.ForHold"/> of the
+/// <item>a line advance glides on a spring (<see cref="LineMotion.ForRoom"/> of the
 /// line's hold) with the lines below the active one setting off a stagger later each
 /// (<see cref="LineGlide"/> cascade, capped per-step lag), handing velocities on;</item>
 /// <item>line changes arriving on top of each other (a scrub) or right after a committed
@@ -68,9 +68,9 @@ internal sealed class LyricsScrollDriver
     public static Route ChooseRoute(double sinceLastMs, double sinceSeekMs) =>
         sinceLastMs < ScrubWindowMs || sinceSeekMs < SeekFollowWindowMs ? Route.Chase : Route.Glide;
 
-    /// <summary>The glide spring for line <paramref name="index"/>: follows its hold.</summary>
+    /// <summary>The glide spring for line <paramref name="index"/>: follows the room before it.</summary>
     public static LineSpring SpringFor(IReadOnlyList<LyricLine> lines, int index) =>
-        LineMotion.ForHold(Noctis.Services.LyricsTimeline.HoldMs(lines, index));
+        LineMotion.ForRoom(Noctis.Services.LyricsTimeline.RoomMs(lines, index));
 
     // ── Host ──
 
@@ -354,7 +354,7 @@ internal sealed class LyricsScrollDriver
             // The spring follows the tempo: how long this line stays the target (its start
             // to the next line's start). Fast rap lines land quickly, slow lines glide.
             var lines = _vm()?.LyricLines;
-            var spring = lines != null ? SpringFor(lines, index) : LineMotion.ForHold(double.NaN);
+            var spring = lines != null ? SpringFor(lines, index) : LineMotion.ForRoom(double.NaN);
             LastSpring = spring;
             LastRoute = Route.Glide;
             _trace($"scroll→{index} glide {currentOffset:0}→{targetOffset:0} ({diff:+0;-0}px) " +
@@ -536,9 +536,9 @@ internal sealed class LyricsScrollDriver
                 for (var i = 0; i < n; i++)
                 {
                     var lag = glide.LineLag(i, now);
-                    if (i > activeIndex)
+                    if (i >= activeIndex)
                     {
-                        lag = LineMotion.CascadeStep(lag, prevLag, MaxCascadeLagStepPx);
+                        lag = LineMotion.CascadeStepOpen(lag, prevLag, MaxCascadeLagStepPx);
                         prevLag = lag;
                     }
                     var control = lines[i];
