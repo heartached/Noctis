@@ -159,6 +159,8 @@
             <TextBlock Name="RouteFootnoteLabel" Classes="group-footnote" Text="{Binding RouteFootnote}" />
         </StackPanel>
 
+        <!-- A service's name shrinks to fit rather than wrap: beside German's "Nicht verbunden" pill on
+             a 360 dp phone, "ListenBrainz" broke mid-word. -->
         <StackPanel>
             <TextBlock Classes="group-caption" Text="{loc:T Mobile.Scrobbling.Services}" />
             <Border Name="ServicesCard" Classes="group-card">
@@ -167,7 +169,9 @@
                         <Grid Classes="setting-row" ColumnDefinitions="Auto,*,Auto" Margin="16,10">
                             <Border Classes="svc-mark" Background="#D51007"><TextBlock Text="last" /></Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Classes="row-label" Text="Last.fm" />
+                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                    <TextBlock Classes="row-label" Text="Last.fm" />
+                                </Viewbox>
                                 <TextBlock Name="LastFmSubtitleLabel" Classes="row-sub" Text="{Binding LastFmSubtitle}" />
                             </StackPanel>
                             <Border Name="LastFmPill" Grid.Column="2" Classes="status-pill" Classes.on="{Binding LastFmConnected}">
@@ -180,7 +184,9 @@
                         <Grid Classes="setting-row" ColumnDefinitions="Auto,*,Auto" Margin="16,10">
                             <Border Classes="svc-mark" Background="#353070"><TextBlock Text="LB" /></Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Classes="row-label" Text="ListenBrainz" />
+                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                    <TextBlock Classes="row-label" Text="ListenBrainz" />
+                                </Viewbox>
                                 <TextBlock Name="ListenBrainzSubtitleLabel" Classes="row-sub" Text="{Binding ListenBrainzSubtitle}" />
                             </StackPanel>
                             <Border Name="ListenBrainzPill" Grid.Column="2" Classes="status-pill" Classes.on="{Binding ListenBrainzConnected}">

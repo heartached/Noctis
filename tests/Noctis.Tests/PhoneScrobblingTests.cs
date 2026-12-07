@@ -779,6 +779,43 @@ public sealed class PhoneScrobblingTests : IDisposable
         window.Close();
     }
 
+    /// <summary>German on a 360 dp phone: the "Nicht verbunden" pill left "ListenBrainz" too little
+    /// room and it broke mid-word ("ListenBrain" / "z"). A service's name stays on one line and
+    /// shrinks to fit beside its pill instead (as the route switch's labels do). Bites with real text
+    /// (NOCTIS_TEST_SKIA=1): the plain headless font never breaks inside a word.</summary>
+    [AvaloniaFact]
+    public async Task Page_ServiceNames_StayOnOneLine_BesideALongPill()
+    {
+        var (shell, _) = NewShell(await Connected(lastFm: false));
+        Noctis.Localization.Loc.Instance.SetCulture("de");
+        var window = new Avalonia.Controls.Window { Width = 360, Height = 1400 };
+        try
+        {
+            var vm = new ScrobblingSettingsViewModel(shell);
+            var pane = new Noctis.Mobile.Views.ScrobblingPane { DataContext = vm };
+            MobileFixtures.EnsurePhonePalette();
+            window.Content = pane;
+            window.Show();
+            window.UpdateLayout();
+            foreach (var (name, pill) in new[] { ("Last.fm", "LastFmPill"), ("ListenBrainz", "ListenBrainzPill") })
+            {
+                var text = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(pane).OfType<Avalonia.Controls.TextBlock>().First(t => t.Text == name);
+                Assert.Equal(1, text.TextLayout.TextLines.Count);
+                var pillBox = MobileFixtures.Named<Avalonia.Controls.Border>(pane, pill);
+                var row = (Avalonia.Controls.Grid)Avalonia.VisualTree.VisualExtensions.GetVisualParent(pillBox)!;
+                // The name's box (its Viewbox when it has one): it ends before the pill starts.
+                var box = Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(text).OfType<Avalonia.Controls.Viewbox>().FirstOrDefault() ?? (Avalonia.Controls.Control)text;
+                var right = Avalonia.VisualExtensions.TranslatePoint(box, new Avalonia.Point(box.Bounds.Width, 0), row)!.Value.X;
+                Assert.True(right <= pillBox.Bounds.X + 0.5, $"{name} ends at {right:0.0}, its pill starts at {pillBox.Bounds.X:0.0}");
+            }
+        }
+        finally
+        {
+            window.Close();
+            Noctis.Localization.Loc.Instance.SetCulture("en");
+        }
+    }
+
     [AvaloniaFact]
     public async Task Page_ConnectsListenBrainzWithAPastedToken_AndShowsWaitingPlays()
     {
