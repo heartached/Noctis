@@ -1110,8 +1110,8 @@ public partial class Track : ObservableObject
     {
         get
         {
-            if (IsHiResLossless) return "Hi-Res Lossless";
-            if (IsLossless) return "Lossless";
+            if (IsHiResLossless) return QualityText("Statistics.HiResLossless");
+            if (IsLossless) return QualityText("Statistics.Lossless");
             return CodecShortName;
         }
     }
@@ -1122,11 +1122,38 @@ public partial class Track : ObservableObject
     {
         get
         {
-            if (IsLossless) return LosslessDescription;
-            if (CodecShortName.Length > 0) return LossyDescription;
+            if (IsLossless) return QualityText("Statistics.LosslessMeaning");
+            if (CodecShortName.Length > 0) return QualityText("Statistics.LossyMeaning");
             return string.Empty;
         }
     }
+
+    private static readonly Dictionary<string, string> EnglishQualityTexts = new()
+    {
+        ["Statistics.Lossless"] = "Lossless",
+        ["Statistics.HiResLossless"] = "Hi-Res Lossless",
+        ["Statistics.LosslessMeaning"] = LosslessDescription,
+        ["Statistics.LossyMeaning"] = LossyDescription,
+        ["Statistics.MixedQuality"] = Noctis.Models.Album.MixedQualityBadge,
+        ["Statistics.MixedMeaning"] = Noctis.Models.Album.MixedQualityDescription,
+        ["Statistics.MixedQualityDetail"] = "{0} lossless · {1} lossy ({2})",
+    };
+
+    private static string EnglishQualityText(string key, object[] args) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, EnglishQualityTexts[key], args);
+
+    private static Func<string, object[], string> s_qualityText = EnglishQualityText;
+
+    /// <summary>
+    /// How the quality badge and its tooltip read ("Lossless", "Mixed", the sentences under
+    /// them): the app passes its string lookup, as Album.SetDurationText (they were English in
+    /// every language, 12-06). The lookup reads the current language each time, so a switch
+    /// only needs Album.NotifyCaptionChanged. Null restores English.
+    /// </summary>
+    public static void SetQualityText(Func<string, object[], string>? text) =>
+        s_qualityText = text ?? EnglishQualityText;
+
+    internal static string QualityText(string key, params object[] args) => s_qualityText(key, args);
 
     public const string LosslessDescription =
         "Lossless audio preserves more detail from the original recording.";

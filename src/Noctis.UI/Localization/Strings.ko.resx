@@ -6083,6 +6083,26 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>고해상도 무손실</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
+  <data name="Statistics.MixedQuality" xml:space="preserve">
+    <value>혼합</value>
+    <comment>Audio quality badge of an album that has lossless and lossy songs (album page header, Edit Info)</comment>
+  </data>
+  <data name="Statistics.LosslessMeaning" xml:space="preserve">
+    <value>무손실 오디오는 원본 녹음의 디테일을 더 많이 보존합니다.</value>
+    <comment>Tooltip under the Lossless / Hi-Res Lossless quality badge</comment>
+  </data>
+  <data name="Statistics.LossyMeaning" xml:space="preserve">
+    <value>음질과 작은 파일 크기 사이의 균형을 맞춘 압축 오디오입니다.</value>
+    <comment>Tooltip under a lossy quality badge (MP3, AAC ...)</comment>
+  </data>
+  <data name="Statistics.MixedMeaning" xml:space="preserve">
+    <value>이 앨범에는 무손실 트랙과 압축 트랙이 섞여 있습니다.</value>
+    <comment>Tooltip under the Mixed quality badge of an album</comment>
+  </data>
+  <data name="Statistics.MixedQualityDetail" xml:space="preserve">
+    <value>무손실 {0} · 손실 {1} ({2})</value>
+    <comment>Tooltip line of the Mixed badge. {0} = lossless song count, {1} = lossy song count, {2} = codecs like "MP3, AAC"</comment>
+  </data>
   <data name="Statistics.AvgSampleRate" xml:space="preserve">
     <value>평균 샘플레이트</value>
     <comment>Text in StatisticsView.axaml</comment>

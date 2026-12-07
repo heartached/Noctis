@@ -672,6 +672,8 @@ public partial class MainWindowViewModel : ViewModelBase
         // And the album lengths ("1h 10m", "55m 51s"); the lookup reads the current language,
         // so the switch below only re-raises them (RefreshAlbumCardCaptions).
         Album.SetDurationText(Loc.T);
+        // The quality badge ("Lossless", "Mixed") and its tooltip sentences.
+        Track.SetQualityText(Loc.T);
         Loc.Instance.CultureChanged += (_, _) =>
         {
             TopBar.RefreshLocalizedTitles();

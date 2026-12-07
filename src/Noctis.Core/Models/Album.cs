@@ -179,12 +179,12 @@ public class Album : ObservableObject
     /// "Lossless"/"Hi-Res Lossless", the best lossy track's codec (e.g. "AAC"), or
     /// "Mixed" when lossless and lossy tracks sit on the same album.</summary>
     public string AudioQualityBadge => IsMixedQuality
-        ? MixedQualityBadge
+        ? Track.QualityText("Statistics.MixedQuality")
         : GetRepresentativeQualityTrack()?.AudioQualityBadge ?? string.Empty;
 
     /// <summary>Tooltip sentence explaining the badge kind; empty when no badge.</summary>
     public string AudioQualityDescription => IsMixedQuality
-        ? MixedQualityDescription
+        ? Track.QualityText("Statistics.MixedMeaning")
         : GetRepresentativeQualityTrack()?.AudioQualityDescription ?? string.Empty;
 
     /// <summary>
@@ -224,7 +224,7 @@ public class Album : ObservableObject
         var losslessCount = Tracks.Count(t => t.IsLossless);
         var lossy = Tracks.Where(t => !t.IsLossless && t.CodecShortName.Length > 0).ToList();
         var codecs = string.Join(", ", lossy.Select(t => t.CodecShortName).Distinct());
-        return $"{losslessCount} lossless · {lossy.Count} lossy ({codecs})";
+        return Track.QualityText("Statistics.MixedQualityDetail", losslessCount, lossy.Count, codecs);
     }
 
     /// <summary>Gets the representative track for quality display:
@@ -501,6 +501,9 @@ public class Album : ObservableObject
         OnPropertyChanged(nameof(TrackCountText));
         OnPropertyChanged(nameof(TotalDurationFormatted));
         OnPropertyChanged(nameof(HeaderDurationFormatted));
+        OnPropertyChanged(nameof(AudioQualityBadge));
+        OnPropertyChanged(nameof(AudioQualityDescription));
+        OnPropertyChanged(nameof(AudioQualityDetailedInfo));
     }
 
     /// <summary>

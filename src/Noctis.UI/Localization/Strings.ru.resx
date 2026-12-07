@@ -2313,6 +2313,11 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Statistics.AudioQuality" xml:space="preserve"><value>Качество звука</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.Lossless" xml:space="preserve"><value>Без потерь</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.HiResLossless" xml:space="preserve"><value>Hi-Res без потерь</value><comment>Text in StatisticsView.axaml</comment></data>
+  <data name="Statistics.MixedQuality" xml:space="preserve"><value>Смешанное</value><comment>Audio quality badge of an album that has lossless and lossy songs (album page header, Edit Info)</comment></data>
+  <data name="Statistics.LosslessMeaning" xml:space="preserve"><value>Звук без потерь сохраняет больше деталей исходной записи.</value><comment>Tooltip under the Lossless / Hi-Res Lossless quality badge</comment></data>
+  <data name="Statistics.LossyMeaning" xml:space="preserve"><value>Сжатый звук: баланс между качеством звучания и меньшим размером файла.</value><comment>Tooltip under a lossy quality badge (MP3, AAC ...)</comment></data>
+  <data name="Statistics.MixedMeaning" xml:space="preserve"><value>В этом альбоме есть треки без потерь и сжатые.</value><comment>Tooltip under the Mixed quality badge of an album</comment></data>
+  <data name="Statistics.MixedQualityDetail" xml:space="preserve"><value>{0} без потерь · {1} с потерями ({2})</value><comment>Tooltip line of the Mixed badge. {0} = lossless song count, {1} = lossy song count, {2} = codecs like "MP3, AAC"</comment></data>
   <data name="Statistics.AvgSampleRate" xml:space="preserve"><value>Средняя частота дискретизации</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.AvgBitDepth" xml:space="preserve"><value>Средняя разрядность</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.FormatBreakdown" xml:space="preserve"><value>Распределение по форматам</value><comment>Text in StatisticsView.axaml</comment></data>
