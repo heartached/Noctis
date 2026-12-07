@@ -755,8 +755,9 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
             {
                 Dispatcher.UIThread.Post(() =>
                 {
+                    // An empty path: the picture was taken away.
                     if (itemsByName.TryGetValue(artist.Name, out var item))
-                        item.ImagePath = path;
+                        item.ImagePath = string.IsNullOrEmpty(path) ? null : path;
                 });
             });
         }

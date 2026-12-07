@@ -318,32 +318,6 @@ public class ClearArtworkCacheLibraryTests : IDisposable
         Assert.All(library.Tracks.Where(t => t.Album == "Plain Album"), t => Assert.Null(t.AlbumArtworkPath));
     }
 
-    /// <summary>Deezer stand-in: every artist search finds one account whose photo downloads.</summary>
-    private sealed class PortraitDeezer : HttpMessageHandler
-    {
-        public int PhotoDownloads;
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
-        {
-            var url = request.RequestUri!.ToString();
-            if (url.StartsWith("https://api.deezer.com/search/artist", StringComparison.Ordinal))
-                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
-                {
-                    Content = new StringContent("""{ "data": [ { "id": 7, "name": "Nova", "nb_fan": 5, "picture_xl": "https://images.example/nova.jpg" } ] }""",
-                        System.Text.Encoding.UTF8, "application/json")
-                });
-            if (request.RequestUri.Host == "images.example")
-            {
-                Interlocked.Increment(ref PhotoDownloads);
-                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
-                {
-                    Content = new ByteArrayContent(PortraitBytes) { Headers = { ContentType = new("image/jpeg") } }
-                });
-            }
-            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
-        }
-    }
-
     // JPEG magic (the download's image check), and over the 5 KB placeholder purge.
     private static readonly byte[] PortraitBytes =
         new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }.Concat(Enumerable.Repeat((byte)0x42, 8000)).ToArray();
@@ -366,16 +340,31 @@ public class ClearArtworkCacheLibraryTests : IDisposable
         // Cache left the hero on the placeholder until the page was closed and opened again:
         // the page held the deleted file's path and nothing told it to look the photo up again.
         var persistence = new PersistenceService(_root);
-        var handler = new PortraitDeezer();
-        var images = new ArtistImageService(new HttpClient(handler), persistence);
+        // Apple Music with Nova on it, and a picture of her (owner 12-06: the only automatic source).
+        var photoDownloads = 0;
+        var apple = AppleArtistFake.Create(persistence, Path.Combine(_root, "apple-fake"), imageDownload: async (url, part, ct) =>
+        {
+            Interlocked.Increment(ref photoDownloads);
+            await File.WriteAllBytesAsync(part, PortraitBytes, ct);
+            return true;
+        });
+        var images = new ArtistImageService(AppleArtistFake.NoDeezer(), persistence) { AppleProvider = () => apple };
         await images.PlaceholderPurge;
         var portrait = images.GetCachedImagePath(LibraryService.ComputeArtistId("Nova"));
         File.WriteAllBytes(portrait, PortraitBytes);
+        // Apple's picture of her, saved today.
+        var appleUrl = AppleArtistFake.Picture(AppleArtistFake.IdOf("Nova").ToString()).UrlFor(ArtistImageService.ApplePictureSize);
+        File.WriteAllText(Path.ChangeExtension(portrait, ".apple"), "a2\n" + appleUrl + "\n");
 
         var lib = new FakeLibraryService();
         var player = new PlayerViewModel(new FakeAudioPlayer(), lib, new TestPersistenceService(), new FakeAnimatedCoverService());
         var page = new ArtistDetailViewModel("Nova", lib, player, images: images);
         Assert.Equal(portrait, page.ImagePath);
+        // The page's Apple header check finds the same picture: nothing downloaded.
+        PumpUntil(() => page.AppleHeaderTask.IsCompleted, 10);
+        Assert.True(page.AppleHeaderTask.IsCompletedSuccessfully);
+        Assert.Equal(portrait, page.ImagePath);
+        Assert.Equal(0, photoDownloads);
 
         var shown = new List<string?>();
         page.PropertyChanged += (_, e) =>
@@ -390,7 +379,7 @@ public class ClearArtworkCacheLibraryTests : IDisposable
         PumpUntil(() => File.Exists(portrait) && shown.LastOrDefault() == portrait);
 
         Assert.True(File.Exists(portrait), "the open artist page never fetched its photo again");
-        Assert.Equal(1, handler.PhotoDownloads);
+        Assert.Equal(1, photoDownloads);
         // Bounced through null: the image control reloads the same path only on a change.
         Assert.Equal(new string?[] { null, portrait }, shown);
         page.Dispose();

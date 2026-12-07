@@ -967,20 +967,24 @@
                             </MultiBinding>
                         </ctrl:CachedImage.IsVisible>
                     </ctrl:CachedImage>
-                    <!-- Portrait (owner 12-05, like Apple Music): the whole photo, sharp and
-                         uncropped, at the band's height in the middle (1800px source scaled DOWN
-                         to 400 logical px, so it stays crisp at any DPI). Both sides dissolve into
-                         the blurred copy of it behind; the page-background fade below dissolves
-                         its bottom into the sections. Not under a wide image. -->
+                    <!-- Portrait (owner 12-06, like Apple Music's page of an artist without a wide
+                         image): the picture as a round profile in the middle of the band, over the
+                         blurred copy of it behind. 160 px from the top edge down, so it stays clear
+                         of a name that takes two lines (the name block's top is then ~178). Cropped
+                         to fill the circle from its centre (Apple's pictures are square). Not under
+                         a wide image. -->
                     <ctrl:CachedImage x:Name="HeroPortrait"
                                       SourcePath="{Binding ImagePath}"
                                       DecodeWidth="1024"
-                                      PixelExact="True"
-                                      Stretch="Uniform"
-                                      Width="400" Height="400"
+                                      Stretch="UniformToFill"
+                                      Width="160" Height="160"
+                                      Margin="0,18,0,0"
                                       HorizontalAlignment="Center"
                                       VerticalAlignment="Top"
                                       RenderOptions.BitmapInterpolationMode="HighQuality">
+                        <ctrl:CachedImage.Clip>
+                            <EllipseGeometry Rect="0,0,160,160" />
+                        </ctrl:CachedImage.Clip>
                         <!-- Held back while a cached video is about to play (ArtistVideoPending):
                              the portrait showed for a moment before the video's first frame. -->
                         <ctrl:CachedImage.IsVisible>
@@ -990,14 +994,6 @@
                                 <Binding Path="!HasHeroWide" />
                             </MultiBinding>
                         </ctrl:CachedImage.IsVisible>
-                        <ctrl:CachedImage.OpacityMask>
-                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                                <GradientStop Color="#00000000" Offset="0" />
-                                <GradientStop Color="#FF000000" Offset="0.22" />
-                                <GradientStop Color="#FF000000" Offset="0.78" />
-                                <GradientStop Color="#00000000" Offset="1" />
-                            </LinearGradientBrush>
-                        </ctrl:CachedImage.OpacityMask>
                     </ctrl:CachedImage>
                 </Panel>
                 <!-- The artist's Apple Music motion video, muted and looping, across the whole

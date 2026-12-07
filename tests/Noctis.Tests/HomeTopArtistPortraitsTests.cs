@@ -1,6 +1,4 @@
 using System.Collections.Specialized;
-using System.Net;
-using System.Text;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Noctis.Models;
@@ -18,42 +16,29 @@ namespace Noctis.Tests;
 /// </summary>
 public class HomeTopArtistPortraitsTests
 {
-    /// <summary>Deezer stand-in: requests for the hang name wait until released; "Xavi" is
-    /// found and his photo downloads; nobody else is on Deezer.</summary>
-    private sealed class DeezerStub : HttpMessageHandler
+    /// <summary>Apple Music stand-in: requests for the hang name wait until released; "Xavi" is
+    /// found and his picture downloads; nobody else is on Apple Music.</summary>
+    private sealed class AppleStub
     {
-        private readonly string _hangName;
         private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public ArtistVideoAutoFetcher Fetcher { get; }
 
-        public DeezerStub(string hangName) => _hangName = hangName;
-
-        public void Release() => _release.TrySetResult();
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
-        {
-            var url = request.RequestUri!.ToString();
-            if (url.StartsWith("https://api.deezer.com/search/artist", StringComparison.Ordinal))
+        public AppleStub(TestPersistenceService persistence, string hangName)
+            => Fetcher = AppleArtistFake.Create(persistence, idLookup: async (name, _, _, _) =>
             {
-                var query = Uri.UnescapeDataString(request.RequestUri.Query);
-                if (query.Contains(_hangName, StringComparison.OrdinalIgnoreCase))
+                if (name.Contains(hangName, StringComparison.OrdinalIgnoreCase))
                 {
                     Reached.TrySetResult();
                     await _release.Task;
-                    return Json("""{ "data": [] }""");
+                    return (ArtistVideoOutcome.Failed, 0L);
                 }
-                return query.Contains("Xavi", StringComparison.OrdinalIgnoreCase)
-                    ? Json("""{ "data": [ { "name": "Xavi", "picture_xl": "https://images.example/Xavi.jpg" } ] }""")
-                    : Json("""{ "data": [] }""");
-            }
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new ByteArrayContent(Jpeg(0x44)) { Headers = { ContentType = new("image/jpeg") } }
-            };
-        }
+                return name.Contains("Xavi", StringComparison.OrdinalIgnoreCase)
+                    ? (ArtistVideoOutcome.Found, 7L)
+                    : (ArtistVideoOutcome.NoArtist, 0L);
+            });
 
-        private static HttpResponseMessage Json(string json)
-            => new(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+        public void Release() => _release.TrySetResult();
     }
 
     private static byte[] Jpeg(byte fill)
@@ -74,7 +59,7 @@ public class HomeTopArtistPortraitsTests
         AlbumId = Guid.NewGuid(), Duration = TimeSpan.FromSeconds(180), FilePath = $"C:/m/{artist}.mp3", PlayCount = 5,
     };
 
-    private sealed record Setup(HomeViewModel Vm, FakeLibraryService Lib, ArtistImageService Images, DeezerStub Deezer,
+    private sealed record Setup(HomeViewModel Vm, FakeLibraryService Lib, ArtistImageService Images, AppleStub Apple,
         TestPersistenceService Persistence, Task BusySweep) : IDisposable
     {
         public string ArtworkDir => Path.Combine(Persistence.DataDirectory, "artwork", "artists");
@@ -82,34 +67,35 @@ public class HomeTopArtistPortraitsTests
     }
 
     /// <summary>Home over a library that played <paramref name="played"/>, while the Artists
-    /// tab's sweep is stuck on the network (a day-old portrait of "Busy" being re-checked)
-    /// and so holds the service's fetch gate.</summary>
+    /// tab's sweep is stuck on the network (a month-old picture of "Busy" being checked again
+    /// with Apple Music) and so holds the service's fetch gate.</summary>
     private static async Task<Setup> Build(string played, params Artist[] sweepAlsoCovers)
     {
         var persistence = new TestPersistenceService();
-        var deezer = new DeezerStub("Busy");
-        var images = new ArtistImageService(new HttpClient(deezer), persistence);
+        var apple = new AppleStub(persistence, "Busy");
+        var images = new ArtistImageService(AppleArtistFake.NoDeezer(), persistence) { AppleProvider = () => apple.Fetcher };
         var dir = Path.Combine(persistence.DataDirectory, "artwork", "artists");
 
         var busy = LibraryArtist("Busy");
         File.WriteAllBytes(images.GetCachedImagePath(busy.Id), Jpeg(0x11));
-        var src = Path.Combine(dir, $"{busy.Id}.src");
-        File.WriteAllText(src, "v3\nhttps://images.example/busy.jpg\n");
-        File.SetLastWriteTimeUtc(src, DateTime.UtcNow - ArtistImageService.RefreshInterval - TimeSpan.FromHours(1));
+        var marker = Path.Combine(dir, $"{busy.Id}.apple");
+        File.WriteAllText(marker, "a2\nhttps://is1-ssl.mzstatic.com/image/thumb/AMCArtistImages/v4/busy.jpg/1800x1800bb.jpg\n");
+        File.SetLastWriteTimeUtc(marker, DateTime.UtcNow - ArtistImageService.AppleCheckInterval - TimeSpan.FromDays(1));
         var busySweep = images.FetchAndCacheAsync(new[] { busy }.Concat(sweepAlsoCovers).ToList());
-        await deezer.Reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await apple.Reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         var lib = new FakeLibraryService();
         lib.TrackList.Add(PlayedTrack(played));
         var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
         var vm = new HomeViewModel(player, lib, new SidebarViewModel(persistence, lib), artistImages: images);
-        return new Setup(vm, lib, images, deezer, persistence, busySweep);
+        return new Setup(vm, lib, images, apple, persistence, busySweep);
     }
 
+    /// <summary>Apple's picture of the artist, saved today.</summary>
     private static void FreshPortrait(Setup s, Guid id)
     {
         File.WriteAllBytes(s.Images.GetCachedImagePath(id), Jpeg(0x22));
-        File.WriteAllText(Path.Combine(s.ArtworkDir, $"{id}.src"), "v3\nhttps://images.example/fresh.jpg\n");
+        File.WriteAllText(Path.Combine(s.ArtworkDir, $"{id}.apple"), "a2\nhttps://is1-ssl.mzstatic.com/image/thumb/AMCArtistImages/v4/fresh.jpg/1800x1800bb.jpg\n");
     }
 
     private static async Task PumpUntil(Func<bool> condition, int budgetMs = 5000)
@@ -125,7 +111,7 @@ public class HomeTopArtistPortraitsTests
 
     private static async Task Finish(Setup s)
     {
-        s.Deezer.Release();
+        s.Apple.Release();
         await s.BusySweep;
         s.Dispose();
     }
@@ -169,9 +155,9 @@ public class HomeTopArtistPortraitsTests
             s.Lib.ArtistList.Add(before);
             await s.Vm.RefreshAsync();
             Assert.Null(Assert.Single(s.Vm.TopArtists).ImagePath); // nothing on disk yet
-            // Let that fetch finish empty-handed (Deezer has no "Andre"). The gate is
+            // Let that fetch finish empty-handed (Apple Music has no "Andre"). The gate is
             // first come, first served, so an empty sweep queued now ends after it.
-            s.Deezer.Release();
+            s.Apple.Release();
             await s.BusySweep;
             await s.Images.FetchAndCacheAsync(Array.Empty<Artist>());
             Assert.Null(Assert.Single(s.Vm.TopArtists).ImagePath);
@@ -218,7 +204,7 @@ public class HomeTopArtistPortraitsTests
                 repaintedWith = s.Vm.TopArtists.FirstOrDefault()?.ImagePath;
             };
 
-            s.Deezer.Release(); // the Artists sweep moves on and downloads Xavi
+            s.Apple.Release(); // the Artists sweep moves on and downloads Xavi's picture
             await s.BusySweep;
             Assert.Equal(expected, xavi.ImagePath);
 

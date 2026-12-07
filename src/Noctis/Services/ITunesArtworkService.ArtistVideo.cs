@@ -49,10 +49,9 @@ public sealed record AppleArtistImage(string Template, string? Color, int Width,
 
 /// <summary>
 /// An Apple Music artist page's header, besides the video: the artist's logo, their own picture
-/// (<c>circleArtwork</c>, square, on Apple's artist image store) and the wide header image
-/// (<c>wideArtwork</c>, most artists have none). Recorded 12-05: Billie Eilish 1181 px and
-/// Jhené Aiko 2688 px pictures, no wide image; The Weeknd a 3237 px picture and a 4320x2160
-/// wide image.
+/// (<c>circleArtwork</c>, square) and the wide header image (<c>wideArtwork</c>, many artists
+/// have none). Recorded 12-05: Billie Eilish 1181 px and Jhené Aiko 2688 px pictures, no wide
+/// image; The Weeknd a 3237 px picture and a 4320x2160 wide image.
 /// </summary>
 public sealed record AppleArtistPage(ArtistLogoRef? Logo, AppleArtistImage? Picture, AppleArtistImage? Wide);
 
@@ -82,14 +81,39 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
     /// <summary>The header's images, null for a page that is not the artist's.</summary>
     internal AppleArtistPage? Header => IsArtistPage ? new AppleArtistPage(Logo, Picture, Wide) : null;
 
-    /// <summary>Where Apple keeps artists' own pictures; album covers (the page's
-    /// <c>fallbackArtwork</c>, Apple's stand-in for an artist without one) live under "/Music".</summary>
-    internal const string ArtistImageStore = "/AMCArtistImages";
+    /// <summary>
+    /// The folders of Apple's image host that hold artists' own pictures and nothing else: a
+    /// page head's <c>og:image</c> under one of them is the artist's picture. Recorded 12-06 on
+    /// 21 artist pages: the picture (<c>circleArtwork</c>) is under "AMCArtistImages…" (Drake,
+    /// Daft Punk, The Weeknd), under "Features…" (Juice WRLD, Eminem, Nirvana, Lil Peep, Mac
+    /// Miller) or under "Music…" (Kanye West, Duster, Sewerslvt: <c>pr_source.png</c>). Album
+    /// covers are under "Music…" too, and an artist without a picture (<c>circleArtwork</c> is
+    /// null: Whirr) can have one as <c>og:image</c>, so a "Music…" image is not decided by the
+    /// head (<see cref="HeadLeavesPictureOpen"/>).
+    /// </summary>
+    private static readonly string[] ArtistOnlyStores = { "AMCArtistImages", "Features" };
+
+    /// <summary>The image host's folder of an address ("…/image/thumb/Features115/v4/…" gives
+    /// "Features115"); empty when the address has none.</summary>
+    internal static string ImageStore(string? url)
+    {
+        const string marker = "/image/thumb/";
+        var at = url?.IndexOf(marker, StringComparison.Ordinal) ?? -1;
+        if (at < 0) return string.Empty;
+        var start = at + marker.Length;
+        var end = url!.IndexOf('/', start);
+        return end > start ? url[start..end] : string.Empty;
+    }
+
+    private static bool IsArtistOnlyStore(string? url)
+    {
+        var store = ImageStore(url);
+        return ArtistOnlyStores.Any(s => store.StartsWith(s, StringComparison.Ordinal));
+    }
 
     /// <summary>The first <c>"<paramref name="key"/>":{"dictionary":{…}}</c> (the header's) as an
-    /// image on Apple's host, null for <c>null</c>, a missing template or another host; a picture
-    /// (<paramref name="artistStoreOnly"/>) only from the artist image store.</summary>
-    internal static AppleArtistImage? ParseImage(string html, string key, bool artistStoreOnly)
+    /// image on Apple's host, null for <c>null</c>, a missing template or another host.</summary>
+    internal static AppleArtistImage? ParseImage(string html, string key)
     {
         var m = Regex.Match(html, "\"" + key + "\"\\s*:\\s*(?<v>null|\\{)");
         if (!m.Success || m.Groups["v"].Value == "null") return null;
@@ -104,7 +128,7 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
             var width = dict.TryGetProperty("width", out var w) && w.TryGetInt32(out var wv) ? wv : 0;
             var height = dict.TryGetProperty("height", out var h) && h.TryGetInt32(out var hv) ? hv : 0;
             var color = dict.TryGetProperty("bgColor", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
-            return Image(template, IsHexColor(color) ? color!.ToLowerInvariant() : null, width, height, artistStoreOnly);
+            return Image(template, IsHexColor(color) ? color!.ToLowerInvariant() : null, width, height);
         }
         catch (Exception)
         {
@@ -112,15 +136,29 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
         }
     }
 
-    private static AppleArtistImage? Image(string? template, string? color, int width, int height, bool artistStoreOnly)
+    private static AppleArtistImage? Image(string? template, string? color, int width, int height)
     {
         if (string.IsNullOrWhiteSpace(template)
             || !template.Contains("{w}", StringComparison.Ordinal) || !template.Contains("{h}", StringComparison.Ordinal)
             || !template.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-            || !ITunesArtworkService.IsAppleMediaHost(template)
-            || (artistStoreOnly && !template.Contains(ArtistImageStore, StringComparison.Ordinal)))
+            || !ITunesArtworkService.IsAppleMediaHost(template))
             return null;
         return new AppleArtistImage(template, color, Math.Max(0, width), Math.Max(0, height));
+    }
+
+    /// <summary>
+    /// The artist's own picture: the header's <c>circleArtwork</c>, whatever folder of Apple's
+    /// image host it is in (owner 12-06: Juice WRLD kept Deezer's picture and lost Apple's wide
+    /// header image, because his picture is under "Features115" and only "AMCArtistImages" was
+    /// taken). Apple's stand-in for an artist without a picture is a separate key
+    /// (<c>fallbackArtwork</c>, an album cover) and <c>circleArtwork</c> is then null; a
+    /// <c>circleArtwork</c> that is that same cover is not a picture either.
+    /// </summary>
+    internal static AppleArtistImage? ParsePicture(string html)
+    {
+        var picture = ParseImage(html, "circleArtwork");
+        if (picture == null) return null;
+        return ParseImage(html, "fallbackArtwork") is { } cover && cover.Template == picture.Template ? null : picture;
     }
 
     private static readonly Regex OgImageRegex = new(
@@ -134,10 +172,22 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
     /// <c>og:image</c> is the header's <c>circleArtwork</c> as a 1200x630 crop
     /// (<c>…/file_cropped.png/1200x630cw.png</c>, recorded 12-05 on all three pages), so its last
     /// segment becomes the template again. Only a head whose <c>apple:content_id</c> is
-    /// <paramref name="artistId"/>, and only a picture from the artist image store. Its size and
-    /// colour are not in the head (0, null).
+    /// <paramref name="artistId"/>, and only an image under a folder that holds nothing but
+    /// artists' pictures (<see cref="ArtistOnlyStores"/>). Its size and colour are not in the
+    /// head (0, null).
     /// </summary>
     internal static AppleArtistImage? ParseHeadPicture(string head, long artistId)
+        => HeadImage(head, artistId) is { } image && IsArtistOnlyStore(image.Template) ? image : null;
+
+    /// <summary>
+    /// The head's <c>og:image</c> is on Apple's image host but under a folder that also holds
+    /// album covers: it is the artist's picture (Kanye West) or a cover standing in for one
+    /// (Whirr), and only the page itself says which (<see cref="ParsePicture"/>).
+    /// </summary>
+    internal static bool HeadLeavesPictureOpen(string head, long artistId)
+        => HeadImage(head, artistId) is { } image && !IsArtistOnlyStore(image.Template);
+
+    private static AppleArtistImage? HeadImage(string head, long artistId)
     {
         var id = ContentIdRegex.Match(head);
         if (!id.Success || id.Groups["id"].Value != artistId.ToString(System.Globalization.CultureInfo.InvariantCulture)) return null;
@@ -146,7 +196,7 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
         var url = System.Net.WebUtility.HtmlDecode(og.Groups["u"].Value);
         var slash = url.LastIndexOf('/');
         if (slash <= 0) return null;
-        return Image(url[..(slash + 1)] + "{w}x{h}{c}.{f}", null, 0, 0, artistStoreOnly: true);
+        return Image(url[..(slash + 1)] + "{w}x{h}{c}.{f}", null, 0, 0);
     }
 
     private static readonly Regex WideBlockRegex = new(
@@ -170,8 +220,8 @@ internal sealed record ArtistMotionPage(string? WideVideoUrl, string? WidePoster
             return new ArtistMotionPage(null, null, false);
 
         var logo = ParseLogo(html);
-        var picture = ParseImage(html, "circleArtwork", artistStoreOnly: true);
-        var wideImage = ParseImage(html, "wideArtwork", artistStoreOnly: false);
+        var picture = ParsePicture(html);
+        var wideImage = ParseImage(html, "wideArtwork");
         var block = WideBlockRegex.Match(html);
         if (!block.Success || block.Groups["v"].Value == "null")
             return new ArtistMotionPage(null, null, true, logo, picture, wideImage);
@@ -412,8 +462,9 @@ public sealed partial class ITunesArtworkService
     /// <summary>
     /// The artist's picture from the head of their page only (<see cref="ArtistMotionPage.ParseHeadPicture"/>):
     /// the artist picture check of the library's picture sweep, a few KB instead of the whole
-    /// page. Answered false when no page answered (offline); a page without a picture of the
-    /// artist store answers null.
+    /// page. A head that cannot say whether its image is the artist's picture or an album cover
+    /// (<see cref="ArtistMotionPage.HeadLeavesPictureOpen"/>) has the whole page read for it.
+    /// Answered false when no page answered (offline); a page without a picture answers null.
     /// </summary>
     internal async Task<(bool Answered, AppleArtistImage? Picture)> FindArtistPictureAsync(long artistId, PoliteGate? gate, CancellationToken ct)
     {
@@ -424,6 +475,15 @@ public sealed partial class ITunesArtworkService
             var head = await GetPageHeadAsync(ArtistPageUrl(sf, null, artistId), ct).ConfigureAwait(false);
             if (head == null) continue;
             var picture = ArtistMotionPage.ParseHeadPicture(head, artistId);
+            if (picture == null && ArtistMotionPage.HeadLeavesPictureOpen(head, artistId))
+            {
+                if (gate != null) await gate.WaitTurnAsync(ct).ConfigureAwait(false);
+                var html = await GetPageAsync(ArtistPageUrl(sf, null, artistId), ct).ConfigureAwait(false);
+                if (html == null) continue;
+                picture = ArtistMotionPage.Parse(html, artistId).Picture;
+                DebugLog.Write(LogSource, $"artist picture {artistId} ({sf}): {(picture != null ? "found" : "none")} (whole page)");
+                return (true, picture);
+            }
             DebugLog.Write(LogSource, $"artist picture {artistId} ({sf}): {(picture != null ? "found" : "none")}");
             return (true, picture);
         }

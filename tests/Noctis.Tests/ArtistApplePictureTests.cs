@@ -17,10 +17,11 @@ namespace Noctis.Tests;
 
 /// <summary>
 /// Owner 12-05 ("fetch the artist profile images from apple music, and have the same like in the
-/// middle"): Apple Music's picture of the artist (the page header's circleArtwork) is the first
-/// choice, Deezer's the fall-back; a picked picture is never replaced; the library's sweep moves
-/// existing pictures over a few at a time; the artist page reads the page once for the picture,
-/// the wide header image (wideArtwork), the logo and the video. Pages recorded 12-05, trimmed.
+/// middle"): Apple Music's picture of the artist (the page header's circleArtwork). Owner 12-06:
+/// Apple is the only automatic source; with no artist of that name or no picture the artist keeps
+/// the placeholder and a picture Deezer supplied before is taken away. A picked picture (a file, an
+/// album cover, a Deezer account) is never replaced; the artist page reads the page once for the
+/// picture, the wide header image (wideArtwork), the logo and the video. Pages recorded 12-05, trimmed.
 /// </summary>
 public class ArtistApplePictureTests : IDisposable
 {
@@ -30,10 +31,10 @@ public class ArtistApplePictureTests : IDisposable
     private int _searches, _heads, _pages, _imageDownloads, _deezer, _videoLookups;
     private Func<string, (ArtistVideoOutcome, long)> _match = _ => (ArtistVideoOutcome.Found, 479756766);
     private AppleArtistImage? _headPicture = Picture("aaa");
+    private bool _headAnswered = true;
     private AppleArtistPage? _page = new(null, Picture("aaa"), Wide);
 
-    private static AppleArtistImage Picture(string tag) => new(
-        $"https://is1-ssl.mzstatic.com/image/thumb/AMCArtistImages211/v4/{tag}/x_cropped.png/{{w}}x{{h}}{{c}}.{{f}}", "efebf2", 3237, 3237);
+    private static AppleArtistImage Picture(string tag) => AppleArtistFake.Picture(tag);
 
     private static readonly AppleArtistImage Wide = new(
         "https://is1-ssl.mzstatic.com/image/thumb/Features/v4/f6/wide.png/{w}x{h}{c}.{f}", "f1ecf3", 4320, 2160);
@@ -51,33 +52,29 @@ public class ArtistApplePictureTests : IDisposable
         System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "AppleMusic", "ArtistVideo", name));
 
     /// <summary>Image bytes that say which address they came from (a JPEG start, then the address).</summary>
-    private static byte[] Jpeg(string from)
-    {
-        var tail = System.Text.Encoding.UTF8.GetBytes(from);
-        var bytes = new byte[6000 + tail.Length];
-        bytes[0] = 0xFF; bytes[1] = 0xD8; bytes[2] = 0xFF; bytes[3] = 0xE0;
-        tail.CopyTo(bytes, 6000);
-        return bytes;
-    }
+    private static byte[] Jpeg(string from) => AppleArtistFake.Jpeg(from);
 
-    private ArtistVideoAutoFetcher Apple() => new(
-        (_, _, _, _, _, _) => { _videoLookups++; return Task.FromResult(new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, 479756766)); },
-        (_, _, _) => Task.FromResult(false),
-        new AnimatedArtworkCache(_persistence, Path.Combine(_dir, ArtistVideoAutoFetcher.BlockListFile), () => _clock),
-        null, Path.Combine(_dir, ArtistVideoAutoFetcher.IndexFile), new PoliteGate(TimeSpan.Zero), new SemaphoreSlim(1, 1), () => _clock,
+    private ArtistVideoAutoFetcher Apple() => AppleArtistFake.Create(_persistence, _dir, () => _clock,
+        videoLookup: (_, _, _, _, _, _) => { _videoLookups++; return Task.FromResult(new ArtistVideoLookup(ArtistVideoOutcome.NoVideo, 479756766)); },
         pageLookup: (_, _, _) => { _pages++; return Task.FromResult((true, _page)); },
-        pageIndexPath: Path.Combine(_dir, ArtistVideoAutoFetcher.PageIndexFile),
         idLookup: (name, _, _, _) => { _searches++; return Task.FromResult(_match(name)); },
-        pictureLookup: (_, _, _) => { _heads++; return Task.FromResult((true, _headPicture)); },
-        imageDownload: async (url, part, ct) => { _imageDownloads++; await System.IO.File.WriteAllBytesAsync(part, Jpeg(url), ct); return true; },
-        noMatchPath: Path.Combine(_dir, ArtistVideoAutoFetcher.NoMatchFile));
+        pictureLookup: (_, _, _) => { _heads++; return Task.FromResult((_headAnswered, _headAnswered ? _headPicture : null)); },
+        imageDownload: async (url, part, ct) => { _imageDownloads++; await System.IO.File.WriteAllBytesAsync(part, Jpeg(url), ct); return true; });
 
+    /// <summary>Deezer: a name search finds the artist asked for by that very name (account 7), and
+    /// account 7 asked by its id (a picked account) answers with its photo. Only a picked account
+    /// may be asked now.</summary>
     private sealed class DeezerHttp(Action count) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             count();
             var url = request.RequestUri!.ToString();
+            if (url == "https://api.deezer.com/artist/7")
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("{\"id\":7,\"name\":\"The Weeknd\",\"nb_fan\":5,\"picture_xl\":\"https://images.example/deezer.jpg\"}"),
+                });
             if (url.Contains("api.deezer.com/search/artist", StringComparison.Ordinal))
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                 {
@@ -101,7 +98,19 @@ public class ArtistApplePictureTests : IDisposable
 
     private static Artist Weeknd() => new() { Id = LibraryService.ComputeArtistId("The Weeknd"), Name = "The Weeknd" };
 
-    private static string Source(string path) => System.Text.Encoding.UTF8.GetString(System.IO.File.ReadAllBytes(path)[6000..]);
+    private static string Source(string path) => AppleArtistFake.Source(path);
+
+    private string ArtworkFile(Artist artist, string extension) =>
+        Path.Combine(_persistence.DataDirectory, "artwork", "artists", $"{artist.Id}.{extension}");
+
+    /// <summary>A picture Deezer supplied before 12-06: the portrait and its Deezer source record.</summary>
+    private string DeezerPictureOnDisk(ArtistImageService service, Artist artist)
+    {
+        var path = service.GetCachedImagePath(artist.Id);
+        System.IO.File.WriteAllBytes(path, Jpeg("deezer"));
+        System.IO.File.WriteAllText(ArtworkFile(artist, "src"), "v3\nhttps://images.example/deezer.jpg\n");
+        return path;
+    }
 
     // ── The page ──
 
@@ -143,10 +152,143 @@ public class ArtistApplePictureTests : IDisposable
         // Apple's stand-in for an artist without a picture is an album cover (fallbackArtwork, "/Music…").
         const string page = """{"storeAdamID":"42","artistLogo":null,"circleArtwork":null,"fallbackArtwork":{"dictionary":{"url":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a/b.jpg/{w}x{h}{c}.{f}","width":3000,"height":3000}}}""";
         Assert.Null(ArtistMotionPage.Parse(page, 42).Picture);
-        const string cover = """{"storeAdamID":"42","circleArtwork":{"dictionary":{"url":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a/b.jpg/{w}x{h}{c}.{f}","width":3000,"height":3000}}}""";
+        // A picture that is that very cover is the stand-in too.
+        const string cover = """{"storeAdamID":"42","circleArtwork":{"dictionary":{"url":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a/b.jpg/{w}x{h}{c}.{f}","width":3000,"height":3000}},"fallbackArtwork":{"dictionary":{"url":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a/b.jpg/{w}x{h}{c}.{f}","width":3000,"height":3000}}}""";
         Assert.Null(ArtistMotionPage.Parse(cover, 42).Picture);
+        // The head of a page whose image is under "Music…" does not say which it is: no picture
+        // from the head, and the page is asked.
         const string head = """<meta name="apple:content_id" content="42"><meta property="og:image" content="https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a/b.jpg/1200x630cw.png">""";
         Assert.Null(ArtistMotionPage.ParseHeadPicture(head, 42));
+        Assert.True(ArtistMotionPage.HeadLeavesPictureOpen(head, 42));
+        Assert.False(ArtistMotionPage.HeadLeavesPictureOpen(head, 43)); // another artist's page
+    }
+
+    // ── Pictures outside "AMCArtistImages" (owner 12-06: Juice WRLD showed Deezer's picture, not
+    // Apple's wide header image). The header keys and heads of music.apple.com/us/artist/<id> as
+    // recorded 12-06, cut down to the keys that are read. ──
+
+    private const string JuiceWrldPage = """{"storeAdamID":"1368733420","circleArtwork":{"dictionary":{"bgColor":"454545","height":2400,"url":"https://is1-ssl.mzstatic.com/image/thumb/Features115/v4/42/04/ae/4204ae87-e800-6b47-d95c-068e3bd52995/mzl.gwhtpegi.jpg/{w}x{h}{c}.{f}","width":2400}},"videoArtwork":null,"wideArtwork":{"dictionary":{"bgColor":"0c0c0c","height":2160,"url":"https://is1-ssl.mzstatic.com/image/thumb/Features128/v4/c7/49/12/c74912cd-e9b5-c327-1436-710cc6a1de30/pr_source.png/{w}x{h}{c}.{f}","width":4320}},"wideVideoArtwork":null,"fallbackArtwork":{"dictionary":{"bgColor":"a4aca5","height":3000,"url":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/bb/79/3d/bb793d2e-ff8e-576c-1ce7-1dd1ae82bd95/24UM1IM10947.rgb.jpg/{w}x{h}{c}.{f}","width":3000}}}""";
+    private const string JuiceWrldHead = """<meta name="apple:content_id" content="1368733420"><meta property="og:image" content="https://is1-ssl.mzstatic.com/image/thumb/Features115/v4/42/04/ae/4204ae87-e800-6b47-d95c-068e3bd52995/mzl.gwhtpegi.jpg/1200x630cw.png">""";
+
+    // His own picture (a black square) sits beside album covers, under "Music115".
+    private const string KanyeWestPage = """{"storeAdamID":"2715720","circleArtwork":{"dictionary":{"bgColor":"000000","height":1158,"url":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/6b/ca/47/6bca47fd-8a58-0652-8de8-475394e8159d/pr_source.png/{w}x{h}{c}.{f}","width":1158}},"wideArtwork":{"dictionary":{"bgColor":"111111","height":2160,"url":"https://is1-ssl.mzstatic.com/image/thumb/Features115/v4/91/30/5f/91305f22-6853-bdbe-5caf-93dd8d2abd67/pr_source.png/{w}x{h}{c}.{f}","width":4320}},"fallbackArtwork":{"dictionary":{"bgColor":"020202","height":3072,"url":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a4/ef/33/a4ef3370-c56d-97bc-efbf-34f3684b0884/712132042055_cover.jpg/{w}x{h}{c}.{f}","width":3072}}}""";
+    private const string KanyeWestHead = """<meta name="apple:content_id" content="2715720"><meta property="og:image" content="https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/6b/ca/47/6bca47fd-8a58-0652-8de8-475394e8159d/pr_source.png/1200x630cw.png">""";
+
+    // No picture of the band: the head's image is one of their album covers.
+    private const string WhirrPage = """{"storeAdamID":"463980313","circleArtwork":null,"wideArtwork":null,"fallbackArtwork":{"dictionary":{"bgColor":"000004","height":3000,"url":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/91/f8/19/91f819b0-6574-e869-6903-02ed6d98c494/199079905726.jpg/{w}x{h}{c}.{f}","width":3000}}}""";
+    private const string WhirrHead = """<meta name="apple:content_id" content="463980313"><meta property="og:image" content="https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/26/ec/db/26ecdb44-e5d1-898d-33af-bfa50b7b5009/199066773178.jpg/1200x630cw.png">""";
+
+    // No picture, and the head's image is Apple Music's own badge.
+    private const string GardenGnomesHead = """<meta name="apple:content_id" content="1329195717"><meta property="og:image" content="https://music.apple.com/assets/meta/apple-music.png">""";
+
+    [Fact]
+    public void ThePicture_CountsInAnyFolderOfApplesImageHost()
+    {
+        var juice = ArtistMotionPage.Parse(JuiceWrldPage, 1368733420);
+        Assert.Equal("Features115", ArtistMotionPage.ImageStore(juice.Picture!.Template));
+        Assert.Equal((2400, 2400, "454545"), (juice.Picture.Width, juice.Picture.Height, juice.Picture.Color));
+        Assert.EndsWith("/mzl.gwhtpegi.jpg/1800x1800bb.jpg", juice.Picture.UrlFor(ArtistImageService.ApplePictureSize));
+        // The wide header image Apple Music shows behind his name.
+        Assert.Equal(2.0, juice.Wide!.Aspect);
+        Assert.EndsWith("/pr_source.png/2048x1024bb.jpg", juice.Wide.UrlFor(ArtistImageService.AppleWideWidth));
+
+        var kanye = ArtistMotionPage.Parse(KanyeWestPage, 2715720);
+        Assert.Equal("Music115", ArtistMotionPage.ImageStore(kanye.Picture!.Template));
+        Assert.NotNull(kanye.Wide);
+
+        var whirr = ArtistMotionPage.Parse(WhirrPage, 463980313);
+        Assert.Null(whirr.Picture);
+        Assert.Null(whirr.Wide);
+    }
+
+    [Fact]
+    public void TheHead_NamesThePicture_OnlyUnderAFolderOfArtistPictures()
+    {
+        // "Features…": the picture, from the head alone.
+        var juice = ArtistMotionPage.ParseHeadPicture(JuiceWrldHead, 1368733420);
+        Assert.Equal(ArtistMotionPage.Parse(JuiceWrldPage, 1368733420).Picture!.Template, juice!.Template);
+        Assert.False(ArtistMotionPage.HeadLeavesPictureOpen(JuiceWrldHead, 1368733420));
+
+        // "Music…": a picture (Kanye West) or a cover (Whirr). The head leaves it open, the page says.
+        Assert.Null(ArtistMotionPage.ParseHeadPicture(KanyeWestHead, 2715720));
+        Assert.True(ArtistMotionPage.HeadLeavesPictureOpen(KanyeWestHead, 2715720));
+        Assert.Null(ArtistMotionPage.ParseHeadPicture(WhirrHead, 463980313));
+        Assert.True(ArtistMotionPage.HeadLeavesPictureOpen(WhirrHead, 463980313));
+
+        // Not on Apple's image host at all: no picture, nothing to ask the page.
+        Assert.Null(ArtistMotionPage.ParseHeadPicture(GardenGnomesHead, 1329195717));
+        Assert.False(ArtistMotionPage.HeadLeavesPictureOpen(GardenGnomesHead, 1329195717));
+    }
+
+    private string AppleMarker(Artist artist) =>
+        Path.Combine(_persistence.DataDirectory, "artwork", "artists", $"{artist.Id}.apple");
+
+    [Fact]
+    public async Task ANoneFromTheOldRule_IsCheckedAgain_AndAPictureItFoundStands()
+    {
+        _headPicture = null;
+        var service = Service(Apple());
+        var artist = Weeknd();
+        DeezerPictureOnDisk(service, artist);
+        await service.FetchAndCacheAsync(new[] { artist });
+        Assert.False(service.IsAppleSourced(artist.Id));
+        Assert.Equal(1, _heads);
+        // Apple has no picture: the one Deezer supplied goes, and Deezer is not asked.
+        Assert.Null(artist.ImagePath);
+        Assert.False(System.IO.File.Exists(service.GetCachedImagePath(artist.Id)));
+        Assert.Equal(0, _deezer);
+
+        // Today's "none" stands for a month.
+        await service.FetchAndCacheAsync(new[] { Weeknd() });
+        Assert.Equal(1, _heads);
+
+        // The same "none" written before 12-06 (only "AMCArtistImages" counted then): asked again.
+        System.IO.File.WriteAllText(AppleMarker(artist), "a1" + Environment.NewLine + Environment.NewLine);
+        _headPicture = Picture("bbb");
+        var again = Weeknd();
+        await service.FetchAndCacheAsync(new[] { again });
+        Assert.Equal(2, _heads);
+        Assert.True(service.IsAppleSourced(artist.Id));
+        Assert.EndsWith("/bbb/x_cropped.png/1800x1800bb.jpg", Source(service.GetCachedImagePath(artist.Id)));
+
+        // A picture an old marker names is still Apple's, and is not fetched again.
+        var url = System.IO.File.ReadAllLines(AppleMarker(artist))[1];
+        System.IO.File.WriteAllText(AppleMarker(artist), "a1" + Environment.NewLine + url + Environment.NewLine);
+        Assert.True(service.IsAppleSourced(artist.Id));
+        await service.FetchAndCacheAsync(new[] { Weeknd() });
+        Assert.Equal((2, 1), (_heads, _imageDownloads));
+    }
+
+    [Fact]
+    public async Task APageRecordWithoutAPicture_FromTheOldRule_IsReadAgainOnce()
+    {
+        // The page as the old rule recorded Juice WRLD's: a wide image, no picture.
+        _page = new AppleArtistPage(null, null, Wide);
+        var service = Service(Apple());
+        Assert.NotNull(await service.FetchAppleHeaderAsync(Weeknd(), CancellationToken.None));
+        Assert.Equal(1, _pages);
+        var index = Path.Combine(_dir, ArtistVideoAutoFetcher.PageIndexFile);
+        var saved = System.IO.File.ReadAllText(index);
+        Assert.Contains($"\"Rule\":{ArtistVideoAutoFetcher.PictureRule}", saved);
+
+        // Recorded by today's rule: a new session trusts it.
+        Assert.NotNull(await Service(Apple()).FetchAppleHeaderAsync(Weeknd(), CancellationToken.None));
+        Assert.Equal(1, _pages);
+
+        // The same record from before the rules were numbered: read again, and the picture is taken.
+        System.IO.File.WriteAllText(index, saved.Replace($",\"Rule\":{ArtistVideoAutoFetcher.PictureRule}", string.Empty));
+        _page = new AppleArtistPage(null, Picture("ccc"), Wide);
+        var next = Service(Apple());
+        var artist = Weeknd();
+        var header = await next.FetchAppleHeaderAsync(artist, CancellationToken.None);
+        Assert.Equal(2, _pages);
+        Assert.True(next.IsAppleSourced(artist.Id));
+        Assert.NotNull(header!.WidePath);
+
+        // An old record that has a picture needs no second read.
+        System.IO.File.WriteAllText(index, System.IO.File.ReadAllText(index).Replace($",\"Rule\":{ArtistVideoAutoFetcher.PictureRule}", string.Empty));
+        Assert.NotNull(await Service(Apple()).FetchAppleHeaderAsync(Weeknd(), CancellationToken.None));
+        Assert.Equal(2, _pages);
     }
 
     // ── The picture sweep (Artists tab, Home, a new artist page) ──
@@ -170,22 +312,62 @@ public class ArtistApplePictureTests : IDisposable
         Assert.Equal((1, 1, 1, 0), (_searches, _heads, _imageDownloads, _deezer));
     }
 
-    [Theory]
-    [InlineData(ArtistVideoOutcome.NoArtist)] // no artist of exactly that name, or namesakes nothing tells apart
-    [InlineData(ArtistVideoOutcome.Failed)]   // Apple did not answer
-    public async Task NoCertainMatch_KeepsDeezer(ArtistVideoOutcome outcome)
+    /// <summary>Owner 12-06: no artist of exactly that name on Apple Music (or namesakes nothing
+    /// tells apart) leaves the placeholder, and a picture Deezer supplied before is deleted; the
+    /// sweep reports it with an empty path, so a shown tile lets go of it.</summary>
+    [Fact]
+    public async Task NoCertainMatch_LeavesThePlaceholder_AndDeletesTheDeezerPicture()
     {
-        _match = _ => (outcome, 0);
+        _match = _ => (ArtistVideoOutcome.NoArtist, 0);
         var service = Service(Apple());
         var artist = Weeknd();
-        await service.FetchAndCacheAsync(new[] { artist });
-        Assert.Equal("deezer", Source(artist.ImagePath!));
-        Assert.False(service.IsAppleSourced(artist.Id));
-        Assert.Equal((1, 0, 0), (_searches, _heads, _imageDownloads));
+        var path = DeezerPictureOnDisk(service, artist);
+        var reported = new List<string>();
+        await service.FetchAndCacheAsync(new[] { artist }, (_, p) => reported.Add(p));
 
-        // A "no such artist" is not asked again for a month; Apple not answering is asked next time.
+        Assert.Null(artist.ImagePath);
+        Assert.False(System.IO.File.Exists(path));
+        Assert.False(System.IO.File.Exists(ArtworkFile(artist, "src")));
+        Assert.False(service.IsAppleSourced(artist.Id));
+        // Shown until Apple answered, then reported taken away (an empty path).
+        Assert.Equal(new[] { path, string.Empty }, reported);
+        Assert.Equal((1, 0, 0, 0), (_searches, _heads, _imageDownloads, _deezer));
+
+        // A "no such artist" is not asked again for a month, and nothing comes back.
+        var again = Weeknd();
+        await service.FetchAndCacheAsync(new[] { again });
+        Assert.Equal(1, _searches);
+        Assert.Null(again.ImagePath);
+        Assert.False(System.IO.File.Exists(path));
+    }
+
+    /// <summary>Apple not answering (offline, an error) is no answer: the picture on disk stays,
+    /// and Apple is asked again on the next sweep.</summary>
+    [Fact]
+    public async Task AppleNotAnswering_KeepsThePicture_AndIsAskedAgain()
+    {
+        _match = _ => (ArtistVideoOutcome.Failed, 0);
+        var service = Service(Apple());
+        var artist = Weeknd();
+        var path = DeezerPictureOnDisk(service, artist);
+        await service.FetchAndCacheAsync(new[] { artist });
+        Assert.Equal(path, artist.ImagePath);
+        Assert.Equal("deezer", Source(path));
+        Assert.False(System.IO.File.Exists(ArtworkFile(artist, "apple")));
+        Assert.Equal((1, 0, 0, 0), (_searches, _heads, _imageDownloads, _deezer));
+
         await service.FetchAndCacheAsync(new[] { Weeknd() });
-        Assert.Equal(outcome == ArtistVideoOutcome.NoArtist ? 1 : 2, _searches);
+        Assert.Equal(2, _searches);
+
+        // Matched, but the page head is not answered: the same.
+        _match = _ => (ArtistVideoOutcome.Found, 479756766);
+        _headAnswered = false;
+        var matched = Weeknd();
+        await service.FetchAndCacheAsync(new[] { matched });
+        Assert.Equal((3, 1, 0), (_searches, _heads, _imageDownloads));
+        Assert.Equal(path, matched.ImagePath);
+        Assert.Equal("deezer", Source(path));
+        Assert.False(System.IO.File.Exists(ArtworkFile(artist, "apple")));
     }
 
     /// <summary>Lead 12-05: "3 artists named "The Weeknd" ... none stands out" was logged twice in a
@@ -238,31 +420,105 @@ public class ArtistApplePictureTests : IDisposable
     }
 
     [Fact]
-    public async Task AppleWithoutAPicture_KeepsDeezer()
+    public async Task AppleWithoutAPicture_LeavesThePlaceholder_AndDeletesTheDeezerPicture()
     {
         _headPicture = null;
         var service = Service(Apple());
         var artist = Weeknd();
-        await service.FetchAndCacheAsync(new[] { artist });
-        Assert.Equal("deezer", Source(artist.ImagePath!));
-        Assert.Equal((1, 1, 0), (_searches, _heads, _imageDownloads));
+        var path = DeezerPictureOnDisk(service, artist);
+        string? reported = null;
+        await service.FetchAndCacheAsync(new[] { artist }, (_, p) => reported = p);
+        Assert.Null(artist.ImagePath);
+        Assert.False(System.IO.File.Exists(path));
+        Assert.Equal(string.Empty, reported);
+        Assert.Equal((1, 1, 0, 0), (_searches, _heads, _imageDownloads, _deezer));
+
+        // A new artist Apple has no picture of: the placeholder, nothing downloaded.
+        var newcomer = new Artist { Id = Guid.NewGuid(), Name = "Nobody Pictured" };
+        await service.FetchAndCacheAsync(new[] { newcomer });
+        Assert.Null(newcomer.ImagePath);
+        Assert.False(System.IO.File.Exists(service.GetCachedImagePath(newcomer.Id)));
+        Assert.Equal((0, 0), (_imageDownloads, _deezer));
+    }
+
+    /// <summary>A picture Deezer supplied before, with Apple's "none" already on record (written
+    /// by the artist page, or by a sweep that was stopped): never shown, and deleted by the next
+    /// sweep, even one with no Apple Music at hand.</summary>
+    [Fact]
+    public async Task ALeftoverDeezerPicture_WithApplesNoneOnRecord_IsNotShown_AndTheSweepDeletesIt()
+    {
+        var service = Service(null);
+        var artist = Weeknd();
+        var path = DeezerPictureOnDisk(service, artist);
+        System.IO.File.WriteAllText(ArtworkFile(artist, "apple"), "a2\n\n");
+        var reported = new List<string>();
+        await service.FetchAndCacheAsync(new[] { artist }, (_, p) => reported.Add(p));
+        Assert.Equal(new[] { string.Empty }, reported);
+        Assert.Null(artist.ImagePath);
+        Assert.False(System.IO.File.Exists(path));
+        Assert.False(System.IO.File.Exists(ArtworkFile(artist, "src")));
+
+        // One with no Deezer source record is deleted by the sweep too.
+        var other = new Artist { Id = Guid.NewGuid(), Name = "Other" };
+        var otherPath = service.GetCachedImagePath(other.Id);
+        System.IO.File.WriteAllBytes(otherPath, Jpeg("deezer"));
+        System.IO.File.WriteAllText(ArtworkFile(other, "apple"), "a2\n\n");
+        string? last = null;
+        await service.FetchAndCacheAsync(new[] { other }, (_, p) => last = p);
+        Assert.Equal(string.Empty, last);
+        Assert.Null(other.ImagePath);
+        Assert.False(System.IO.File.Exists(otherPath));
+        Assert.Equal(0, _deezer);
     }
 
     [Fact]
     public async Task AnExistingDeezerPicture_MovesToApples_OnTheSweep()
     {
-        // Today's library: a Deezer portrait with its source sidecar (checked an hour ago).
-        var noApple = Service(null);
-        var artist = Weeknd();
-        await noApple.FetchAndCacheAsync(new[] { artist });
-        Assert.Equal("deezer", Source(artist.ImagePath!));
-        var deezerRequests = _deezer;
-
+        // Today's library: a Deezer portrait with its source sidecar.
         var service = Service(Apple());
-        await service.FetchAndCacheAsync(new[] { Weeknd() });
-        Assert.EndsWith("1800x1800bb.jpg", Source(service.GetCachedImagePath(artist.Id)));
-        Assert.Equal(deezerRequests, _deezer); // Apple's replaced it; Deezer was not asked
+        var artist = Weeknd();
+        var path = DeezerPictureOnDisk(service, artist);
+
+        var shown = Weeknd();
+        await service.FetchAndCacheAsync(new[] { shown });
+        Assert.EndsWith("1800x1800bb.jpg", Source(path));
+        Assert.Equal(path, shown.ImagePath);
+        Assert.Equal(0, _deezer); // Apple's replaced it; Deezer was not asked
         Assert.True(service.IsAppleSourced(artist.Id));
+        Assert.False(System.IO.File.Exists(ArtworkFile(artist, "src")));
+    }
+
+    /// <summary>A picked Deezer account (Search Artist Info) is the user's: Apple is never asked
+    /// about it and never takes it away, and its photo still follows Deezer (asked again while the
+    /// account has no saved photo).</summary>
+    [Fact]
+    public async Task APinnedDeezerAccount_IsNeverAskedOfApple_NorRemoved()
+    {
+        _match = _ => (ArtistVideoOutcome.NoArtist, 0);
+        _headPicture = null;
+        var service = Service(Apple());
+        var artist = Weeknd();
+        var path = DeezerPictureOnDisk(service, artist);
+        System.IO.File.WriteAllText(ArtworkFile(artist, "deezer"), "7");
+
+        await service.FetchAndCacheAsync(new[] { artist });
+        Assert.Null(await service.FetchAppleHeaderAsync(Weeknd(), CancellationToken.None));
+        Assert.Equal(path, artist.ImagePath);
+        Assert.Equal("deezer", Source(path));
+        Assert.Equal((0, 0, 0, 0), (_searches, _pages, _heads, _imageDownloads));
+        Assert.Equal(0, _deezer); // its record is fresh
+
+        // The account's photo was never saved: the sweep asks Deezer for it by the account's id.
+        System.IO.File.Delete(path);
+        System.IO.File.Delete(ArtworkFile(artist, "src"));
+        var again = Weeknd();
+        string? reported = null;
+        await service.FetchAndCacheAsync(new[] { again }, (_, p) => reported = p);
+        Assert.Equal(path, again.ImagePath);
+        Assert.Equal(path, reported);
+        Assert.Equal("deezer", Source(path));
+        Assert.Equal(2, _deezer); // the account, then its photo
+        Assert.Equal(0, _searches);
     }
 
     [Fact]
@@ -280,30 +536,83 @@ public class ArtistApplePictureTests : IDisposable
         Assert.Equal((0, 0, 0, 0), (_searches, _pages, _heads, _imageDownloads));
     }
 
+    /// <summary>Owner 12-06: with no other source, an artist's first Apple check is never held
+    /// back (a new library gets every picture in one sweep); checks made again (a month-old
+    /// picture or "none") are limited per sweep, so a large library is gone over a little at a
+    /// time. A "none" written by the old rule ("a1") counts as never checked.</summary>
     [Fact]
-    public async Task TheSweep_ChecksAFewArtistsWithApple_TheRestStayOnDeezer()
+    public async Task TheSweep_FirstChecksAreNotLimited_ChecksMadeAgainAre()
     {
         ArtistImageService.AppleChecksPerSweep = 3;
         var service = Service(Apple());
         var artists = Enumerable.Range(0, 5).Select(i => new Artist { Id = Guid.NewGuid(), Name = $"Artist {i}" }).ToList();
         await service.FetchAndCacheAsync(artists);
-        Assert.Equal(3, artists.Count(a => service.IsAppleSourced(a.Id)));
-        Assert.Equal(2, artists.Count(a => Source(a.ImagePath!) == "deezer"));
-        Assert.Equal((3, 3, 3), (_searches, _heads, _imageDownloads));
-
-        // The next sweep moves the other two.
-        await service.FetchAndCacheAsync(artists);
         Assert.Equal(5, artists.Count(a => service.IsAppleSourced(a.Id)));
+        Assert.All(artists, a => Assert.EndsWith("/aaa/x_cropped.png/1800x1800bb.jpg", Source(a.ImagePath!)));
+        Assert.Equal((5, 5, 5), (_searches, _heads, _imageDownloads));
+
+        // A month later Apple has new pictures: three are looked at again per sweep.
+        foreach (var a in artists)
+            System.IO.File.SetLastWriteTimeUtc(ArtworkFile(a, "apple"), DateTime.UtcNow.AddDays(-31));
+        _headPicture = Picture("bbb");
+        await service.FetchAndCacheAsync(artists);
+        Assert.Equal(8, _heads);
+        Assert.Equal(3, artists.Count(a => Source(a.ImagePath!).Contains("/bbb/", StringComparison.Ordinal)));
+        Assert.Equal(2, artists.Count(a => Source(a.ImagePath!).Contains("/aaa/", StringComparison.Ordinal)));
+
+        // The next sweep looks at the other two.
+        await service.FetchAndCacheAsync(artists);
+        Assert.Equal(10, _heads);
+        Assert.All(artists, a => Assert.Contains("/bbb/", Source(a.ImagePath!)));
+        Assert.Equal(5, _searches); // matched once, remembered
+
+        // Old "none" answers are first checks: four in one sweep.
+        var old = Enumerable.Range(0, 4).Select(i => new Artist { Id = Guid.NewGuid(), Name = $"Old {i}" }).ToList();
+        foreach (var a in old)
+            System.IO.File.WriteAllText(ArtworkFile(a, "apple"), "a1\n\n");
+        await service.FetchAndCacheAsync(old);
+        Assert.Equal(4, old.Count(a => service.IsAppleSourced(a.Id)));
     }
 
     [Fact]
-    public async Task FindPictureOnline_AsksAppleFirst()
+    public async Task FindPictureOnline_ReplacesACustomPicture_WithApples()
     {
         var service = Service(Apple());
         var artist = Weeknd();
         await service.SetCustomImageAsync(artist, Enumerable.Repeat((byte)7, 9000).ToArray());
         var path = await service.RefetchImageAsync(artist);
         Assert.EndsWith("1800x1800bb.jpg", Source(path!));
+        Assert.True(service.IsAppleSourced(artist.Id));
+        Assert.False(System.IO.File.Exists(ArtworkFile(artist, "custom")));
+        Assert.Equal(0, _deezer);
+    }
+
+    /// <summary>Find Picture Online gives a custom picture (a file, an album cover) up only for a
+    /// picture that was found: with none on Apple Music it stays, and null says nothing was found.
+    /// An automatic picture Apple has none for (one Deezer supplied before) is taken away.</summary>
+    [Theory]
+    [InlineData(ArtistVideoOutcome.NoArtist)]
+    [InlineData(ArtistVideoOutcome.Found)] // the artist, without a picture
+    public async Task FindPictureOnline_AppleHasNone_KeepsACustomPicture_TakesAnAutomaticOneAway(ArtistVideoOutcome outcome)
+    {
+        _match = _ => (outcome, outcome == ArtistVideoOutcome.Found ? 479756766 : 0);
+        _headPicture = null;
+        var service = Service(Apple());
+        var artist = Weeknd();
+        var mine = Enumerable.Repeat((byte)7, 9000).ToArray();
+        var path = await service.SetCustomImageAsync(artist, mine);
+
+        Assert.Null(await service.RefetchImageAsync(artist));
+        Assert.Equal(mine, System.IO.File.ReadAllBytes(path!));
+        Assert.True(System.IO.File.Exists(ArtworkFile(artist, "custom")));
+        Assert.Equal(path, artist.ImagePath);
+
+        var automatic = new Artist { Id = Guid.NewGuid(), Name = "Automatic" };
+        var deezerPath = DeezerPictureOnDisk(service, automatic);
+        automatic.ImagePath = deezerPath;
+        Assert.Null(await service.RefetchImageAsync(automatic));
+        Assert.False(System.IO.File.Exists(deezerPath));
+        Assert.Null(automatic.ImagePath);
         Assert.Equal(0, _deezer);
     }
 
@@ -344,6 +653,72 @@ public class ArtistApplePictureTests : IDisposable
         Assert.Null(service.CachedAppleHeader(Weeknd()));
         Assert.Null((await service.FetchAppleHeaderAsync(Weeknd(), CancellationToken.None))?.WidePath);
         Assert.False(System.IO.File.Exists(service.GetWideImagePath(artist.Id)));
+    }
+
+    /// <summary>The page header says when it took the automatic portrait away (Apple has no
+    /// picture of the artist, or no artist of that name), so the page drops it too.</summary>
+    [Fact]
+    public async Task TheArtistPage_AppleHasNoPicture_ReportsThePortraitRemoved()
+    {
+        _page = new AppleArtistPage(null, null, Wide);
+        var service = Service(Apple());
+        var artist = Weeknd();
+        var path = DeezerPictureOnDisk(service, artist);
+        artist.ImagePath = path;
+        var header = await service.FetchAppleHeaderAsync(artist, CancellationToken.None);
+        Assert.True(header!.PortraitRemoved);
+        Assert.Null(header.NewPortraitPath);
+        Assert.Null(header.WidePath);
+        Assert.Null(artist.ImagePath);
+        Assert.False(System.IO.File.Exists(path));
+
+        // Nothing left to take away on the next visit.
+        Assert.False((await service.FetchAppleHeaderAsync(Weeknd(), CancellationToken.None))?.PortraitRemoved ?? false);
+
+        // No artist of that name: the same.
+        _match = _ => (ArtistVideoOutcome.NoArtist, 0);
+        var stranger = new Artist { Id = Guid.NewGuid(), Name = "Stranger" };
+        var strangerPath = DeezerPictureOnDisk(service, stranger);
+        Assert.True((await service.FetchAppleHeaderAsync(stranger, CancellationToken.None))!.PortraitRemoved);
+        Assert.False(System.IO.File.Exists(strangerPath));
+
+        // Apple not answering takes nothing away.
+        _match = _ => (ArtistVideoOutcome.Failed, 0);
+        var offline = new Artist { Id = Guid.NewGuid(), Name = "Offline" };
+        var offlinePath = DeezerPictureOnDisk(service, offline);
+        Assert.Null(await service.FetchAppleHeaderAsync(offline, CancellationToken.None));
+        Assert.True(System.IO.File.Exists(offlinePath));
+        Assert.Equal(0, _deezer);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(ArtistVideoOutcome.Found)]    // the artist, without a picture
+    [InlineData(ArtistVideoOutcome.NoArtist)] // no artist of that name
+    public void TheArtistPage_DropsThePortrait_WhenTheHeaderSaysItWasRemoved(ArtistVideoOutcome outcome)
+    {
+        _match = _ => (outcome, outcome == ArtistVideoOutcome.Found ? 479756766 : 0);
+        _page = new AppleArtistPage(null, null, Wide);
+        var service = Service(Apple());
+        var path = DeezerPictureOnDisk(service, Weeknd());
+        var lib = new FakeLibraryService();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, _persistence, new FakeAnimatedCoverService());
+        var vm = new ArtistDetailViewModel("The Weeknd", lib, player, images: service) { ArtistVideoFetcherProvider = () => null };
+        try
+        {
+            Assert.Equal(path, vm.ImagePath);
+            var end = Environment.TickCount64 + 5000;
+            while (!(vm.AppleHeaderTask.IsCompleted && vm.ImagePath == null) && Environment.TickCount64 < end)
+            {
+                Dispatcher.UIThread.RunJobs();
+                Thread.Sleep(5);
+            }
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.AppleHeaderTask.IsCompletedSuccessfully);
+            Assert.Null(vm.ImagePath);
+            Assert.False(vm.HasHeroWide);
+            Assert.False(System.IO.File.Exists(path));
+        }
+        finally { vm.Dispose(); }
     }
 
     [Fact]
@@ -404,7 +779,7 @@ public class ArtistApplePictureTests : IDisposable
     [InlineData(780)]
     [InlineData(1280)]
     [InlineData(3400)]
-    public void Hero_ThePicture_StandsInTheMiddle_WholeInHeight(int width)
+    public void Hero_ThePicture_IsARoundProfileInTheMiddle_ClearOfTheName(int width)
     {
         var (view, win, vm) = Mount(width);
         try
@@ -415,9 +790,17 @@ public class ArtistApplePictureTests : IDisposable
             var hero = view.FindControl<Grid>("Hero")!;
             Assert.True(portrait.IsVisible);
             Assert.Equal(HorizontalAlignment.Center, portrait.HorizontalAlignment);
-            Assert.Equal((400.0, 400.0), (portrait.Bounds.Width, portrait.Bounds.Height));
-            Assert.Equal(Stretch.Uniform, portrait.Stretch);
-            Assert.Equal(hero.Bounds.Width / 2, portrait.Bounds.X + 200, 0.5);
+            // Owner 12-06: a round profile like Apple Music's, not the square photo with soft sides.
+            Assert.Equal((160.0, 160.0), (portrait.Bounds.Width, portrait.Bounds.Height));
+            Assert.Equal(Stretch.UniformToFill, portrait.Stretch);
+            Assert.Equal(new Rect(0, 0, 160, 160), Assert.IsType<EllipseGeometry>(portrait.Clip).Rect);
+            Assert.Null(portrait.OpacityMask);
+            Assert.Equal(hero.Bounds.Width / 2, portrait.Bounds.X + 80, 0.5);
+            // Clear of the name under it, and of the hero's top edge.
+            var name = view.FindControl<TextBlock>("HeroName")!;
+            var nameTop = name.TranslatePoint(default, hero)!.Value.Y;
+            Assert.True(portrait.Bounds.Y >= 12, $"portrait top {portrait.Bounds.Y}");
+            Assert.True(portrait.Bounds.Bottom <= nameTop, $"portrait ends {portrait.Bounds.Bottom}, name starts {nameTop}");
             Assert.False(view.FindControl<CachedImage>("HeroWide")!.IsVisible);
         }
         finally

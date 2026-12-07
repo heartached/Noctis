@@ -93,7 +93,13 @@ public class ArtistAlbumCoverPictureTests : IDisposable
     {
         using var persistence = new TestPersistenceService();
         var http = new Http();
-        var service = new ArtistImageService(new HttpClient(http), persistence);
+        var appleRequests = 0;
+        var apple = AppleArtistFake.Create(persistence, idLookup: (name, _, _, _) =>
+        {
+            Interlocked.Increment(ref appleRequests);
+            return Task.FromResult((ArtistVideoOutcome.Found, AppleArtistFake.IdOf(name)));
+        });
+        var service = new ArtistImageService(new HttpClient(http), persistence) { AppleProvider = () => apple };
         await service.PlaceholderPurge;
         var artist = new Artist { Id = Guid.NewGuid(), Name = "Nova" };
         var cover = Cover("cover", 5);
@@ -105,14 +111,18 @@ public class ArtistAlbumCoverPictureTests : IDisposable
 
         // The background sweep (every start, Artists tab, Home) leaves it alone: no request at all.
         var again = new Artist { Id = artist.Id, Name = "Nova" };
-        await new ArtistImageService(new HttpClient(http), persistence).FetchAndCacheAsync(new[] { again });
+        await new ArtistImageService(new HttpClient(http), persistence) { AppleProvider = () => apple }.FetchAndCacheAsync(new[] { again });
         Assert.Equal(0, http.Requests);
+        Assert.Equal(0, appleRequests);
         Assert.Equal(path, again.ImagePath);
         Assert.Equal(File.ReadAllBytes(cover), File.ReadAllBytes(path!));
 
-        // Find Picture Online: the downloaded photo again.
+        // Find Picture Online: Apple Music's picture of the artist.
         Assert.Equal(path, await service.RefetchImageAsync(artist));
         Assert.NotEqual(File.ReadAllBytes(cover), File.ReadAllBytes(path!));
+        Assert.Contains("1800x1800bb.jpg", AppleArtistFake.Source(path!));
+        Assert.True(service.IsAppleSourced(artist.Id));
+        Assert.Equal(0, http.Requests);
     }
 
     [AvaloniaFact]

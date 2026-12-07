@@ -1,6 +1,4 @@
 using System.Collections.Specialized;
-using System.Net;
-using System.Text;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Noctis.Models;
@@ -12,29 +10,26 @@ namespace Noctis.Tests;
 
 /// <summary>
 /// GitHub #137 on the Artists grid: every portrait is on disk, but the first one in name
-/// order is a day old, so the sweep re-asks Deezer for it and the request hangs. The tiles
-/// must still paint every cached portrait, also across scan publishes (every 1.5 s each
-/// one hands the grid fresh Artist objects and queues another sweep behind the first).
+/// order was checked a month ago, so the sweep asks Apple Music again and the request hangs.
+/// The tiles must still paint every cached portrait, also across scan publishes (every 1.5 s
+/// each one hands the grid fresh Artist objects and queues another sweep behind the first).
 /// </summary>
 public class ArtistsGridPortraitsTests
 {
     private readonly ITestOutputHelper _out;
     public ArtistsGridPortraitsTests(ITestOutputHelper output) => _out = output;
 
-    /// <summary>Every Deezer request waits until the test releases it.</summary>
-    private sealed class HungNetwork : HttpMessageHandler
+    /// <summary>Apple Music whose every request waits until the test releases it (then answers
+    /// as if it were offline, which changes nothing).</summary>
+    private static (ArtistVideoAutoFetcher Apple, Action Release) HungApple(TestPersistenceService persistence)
     {
-        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public void Release() => _release.TrySetResult();
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var apple = AppleArtistFake.Create(persistence, idLookup: async (_, _, _, _) =>
         {
-            await _release.Task;
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent("""{ "data": [] }""", Encoding.UTF8, "application/json")
-            };
-        }
+            await release.Task;
+            return (ArtistVideoOutcome.Failed, 0L);
+        });
+        return (apple, () => release.TrySetResult());
     }
 
     private static byte[] Jpeg()
@@ -62,18 +57,19 @@ public class ArtistsGridPortraitsTests
     public async Task CachedPortraitsPaint_WhileTheSweepWaitsOnTheNetwork_AndAcrossScanPublishes()
     {
         using var persistence = new TestPersistenceService();
-        var network = new HungNetwork();
-        var images = new ArtistImageService(new HttpClient(network), persistence);
+        var (apple, release) = HungApple(persistence);
+        var images = new ArtistImageService(AppleArtistFake.NoDeezer(), persistence) { AppleProvider = () => apple };
         var dir = Path.Combine(persistence.DataDirectory, "artwork", "artists");
         var names = Enumerable.Range(0, 300).Select(i => $"Artist {i:D3}").ToList();
         var jpeg = Jpeg();
         foreach (var a in Instances(names))
         {
             File.WriteAllBytes(images.GetCachedImagePath(a.Id), jpeg);
-            var src = Path.Combine(dir, $"{a.Id}.src");
-            File.WriteAllText(src, "v3\nhttps://images.example/a.jpg\n");
-            if (a.Name == names[0]) // a day old: re-checked, and that request hangs
-                File.SetLastWriteTimeUtc(src, DateTime.UtcNow - ArtistImageService.RefreshInterval - TimeSpan.FromHours(1));
+            // Apple's picture, checked today.
+            var marker = Path.Combine(dir, $"{a.Id}.apple");
+            File.WriteAllText(marker, "a2\nhttps://is1-ssl.mzstatic.com/image/thumb/AMCArtistImages/v4/a.jpg/1800x1800bb.jpg\n");
+            if (a.Name == names[0]) // a month old: checked again, and that request hangs
+                File.SetLastWriteTimeUtc(marker, DateTime.UtcNow - ArtistImageService.AppleCheckInterval - TimeSpan.FromDays(1));
         }
 
         var lib = new FakeLibraryService();
@@ -114,47 +110,26 @@ public class ArtistsGridPortraitsTests
         }
         finally
         {
-            network.Release();
-        }
-    }
-
-    /// <summary>Deezer with every artist on it: each search finds the asked-for name.</summary>
-    private sealed class EveryoneFound : HttpMessageHandler
-    {
-        private readonly IReadOnlyList<string> _names;
-        public EveryoneFound(IReadOnlyList<string> names) => _names = names;
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
-        {
-            var url = request.RequestUri!.ToString();
-            if (url.StartsWith("https://api.deezer.com/search/artist", StringComparison.Ordinal))
-            {
-                var query = Uri.UnescapeDataString(request.RequestUri.Query);
-                var name = _names.FirstOrDefault(n => query.Contains(n, StringComparison.OrdinalIgnoreCase));
-                var json = name == null
-                    ? """{ "data": [] }"""
-                    : $$"""{ "data": [ { "name": "{{name}}", "picture_xl": "https://images.example/{{Uri.EscapeDataString(name)}}.jpg" } ] }""";
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = new StringContent(json, Encoding.UTF8, "application/json")
-                });
-            }
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new ByteArrayContent(Jpeg()) { Headers = { ContentType = new("image/jpeg") } }
-            });
+            release();
         }
     }
 
     [AvaloniaFact]
     public async Task FirstDownloads_ReachTheGridWhileTheSweepIsStillRunning()
     {
-        // A first sweep downloads a portrait every ~150 ms (paced). The grid's 2 s batch
-        // was restarted by every one of them, so no tile repainted until the whole
-        // sweep was over: minutes on a real library.
+        // A first sweep downloads a picture every ~150 ms (paced; Apple's turns are 2 s apart).
+        // The grid's 2 s batch was restarted by every one of them, so no tile repainted until
+        // the whole sweep was over: minutes on a real library.
         using var persistence = new TestPersistenceService();
         var names = Enumerable.Range(0, 40).Select(i => $"Singer {i:D2}").ToList();
-        var images = new ArtistImageService(new HttpClient(new EveryoneFound(names)), persistence);
+        // Apple Music with every artist on it, a picture each.
+        var apple = AppleArtistFake.Create(persistence, imageDownload: async (url, part, ct) =>
+        {
+            await Task.Delay(150, ct);
+            await File.WriteAllBytesAsync(part, AppleArtistFake.Jpeg(url), ct);
+            return true;
+        });
+        var images = new ArtistImageService(AppleArtistFake.NoDeezer(), persistence) { AppleProvider = () => apple };
         var lib = new FakeLibraryService();
         lib.ArtistList.AddRange(Instances(names));
         var vm = new LibraryArtistsViewModel(lib);

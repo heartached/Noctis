@@ -519,8 +519,17 @@ public sealed class ArtistVideoAutoFetcher
 
     // ── The artist page's header: logo, picture, wide image (one page read serves them all) ──
 
-    /// <summary>One artist page as read: its header and when.</summary>
-    internal sealed record PageEntry(AppleArtistPage Header, DateTime ReadAt);
+    /// <summary>One artist page as read: its header, when, and by which picture rule
+    /// (<see cref="PictureRule"/>; 0 for a record saved before rules were numbered).</summary>
+    internal sealed record PageEntry(AppleArtistPage Header, DateTime ReadAt, int Rule = 0);
+
+    /// <summary>
+    /// The rule a page's picture was read by. 2 (12-06): the header's picture counts whatever
+    /// folder of Apple's image host it is in; before, only "AMCArtistImages" did, and a page
+    /// like Juice WRLD's was recorded as having no picture. A record without a picture made by
+    /// an older rule is not trusted: the page is read again once.
+    /// </summary>
+    internal const int PictureRule = 2;
 
     /// <summary>How long a page read stands before the artist page reads it again (Apple changes
     /// an artist's pictures now and then; a month keeps it to one request a month per artist).</summary>
@@ -797,7 +806,7 @@ public sealed class ArtistVideoAutoFetcher
         lock (_indexLock)
         {
             var index = PageIndex();
-            index[appleId] = new PageEntry(header ?? NoHeader, _now());
+            index[appleId] = new PageEntry(header ?? NoHeader, _now(), PictureRule);
             if (_pageIndexPath == null) return;
             try
             {
@@ -830,7 +839,9 @@ public sealed class ArtistVideoAutoFetcher
                         if (!long.TryParse(p.Name, out var id) || p.Value.ValueKind != JsonValueKind.Object) continue;
                         try
                         {
-                            if (p.Value.Deserialize<PageEntry>() is { Header: not null } entry) _pageIndex[id] = entry;
+                            if (p.Value.Deserialize<PageEntry>() is { Header: not null } entry
+                                && (entry.Header.Picture != null || entry.Rule >= PictureRule))
+                                _pageIndex[id] = entry;
                         }
                         catch (JsonException) { }
                     }

@@ -1082,13 +1082,14 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         ImagePath = Artist.ImagePath;
         if (!string.IsNullOrEmpty(ImagePath) || _images.IsImageRemoved(Artist.Id)) return;
 
-        // Background fetch (Apple Music, else Deezer); the service paces itself and never throws.
+        // Background fetch (Apple Music); the service paces itself and never throws.
         // Cancelled with the page (Dispose): an Apple check waits its turn behind other lookups,
         // and the callback would keep the left page alive until then (DetailPageRetentionTests).
+        // An empty path: the picture was taken away (Apple has none of the artist).
         _ = _images.FetchAndCacheAsync(new[] { Artist }, (artist, path) =>
             Dispatcher.UIThread.Post(() =>
             {
-                if (artist.Id == Artist.Id) ImagePath = path;
+                if (artist.Id == Artist.Id) ImagePath = string.IsNullOrEmpty(path) ? null : path;
             }), _cts.Token);
     }
 
@@ -1127,6 +1128,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
             var header = await Task.Run(() => images.FetchAppleHeaderAsync(artist, ct), ct);
             if (ct.IsCancellationRequested || header == null) return;
             if (header.NewPortraitPath is { } portrait) ShowPortrait(ImagePath, portrait);
+            // Apple has no picture of the artist: a picture Deezer supplied before is gone.
+            else if (header.PortraitRemoved) ShowPortrait(ImagePath, null);
             HeroWideAspect = header.WideAspect;
             HeroWidePath = header.WidePath;
         }
@@ -1508,8 +1511,15 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     public async Task SearchPictureAsync()
     {
         if (_images == null) return;
+        var old = ImagePath;
         var path = await _images.RefetchImageAsync(Artist);
-        if (string.IsNullOrEmpty(path)) return;
+        if (string.IsNullOrEmpty(path))
+        {
+            // Nothing found. A custom picture stays; an automatic one Apple has no picture
+            // for was taken away with the answer.
+            if (!_images.HasCachedImage(Artist.Id) && !string.IsNullOrEmpty(old)) ShowPortrait(old, null);
+            return;
+        }
         ShowPortrait(null, path);
         // Apple's picture again: its wide header image comes back with it.
         if (_images.IsAppleSourced(Artist.Id)) AppleHeaderTask = LoadAppleHeaderAsync();
@@ -1574,7 +1584,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         _info?.SetPinnedMusicBrainzId(Artist.Id, null);
         var path = await _images.ClearDeezerPinAsync(Artist);
         HasArtistInfoPick = false;
-        if (path != null) ShowPortrait(old, path);
+        // Apple's picture, or none: the picked account's photo goes either way.
+        ShowPortrait(old, path);
         _ = LoadFansAsync();
         ReloadSimilar();
         if (pinnedFacts)
@@ -1595,7 +1606,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         }
         ImagePath = null; // bounce so CachedImage reloads the same path
         ImagePath = path;
-        // The wide header image belongs with Apple's picture only (a picked one, a Deezer one).
+        // The wide header image belongs with Apple's picture only (not a picked one).
         if (_images?.IsAppleSourced(Artist.Id) != true) HeroWidePath = null;
         _artistsVm?.MarkDirty();
     }

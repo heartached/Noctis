@@ -18,9 +18,11 @@ public class ArtistInfoPickTests
 
     /// <summary>Deezer lacks "Low" under that exact name and answers with whoever shares the
     /// word: the first hit was taken (rank "starts with" for "Lower Than Atlantis", rank
-    /// "otherwise" for "Glow"), so a stranger's photo landed on the page.</summary>
+    /// "otherwise" for "Glow"), so a stranger's photo landed on the page. Owner 12-06: pictures
+    /// come from Apple Music now; the name match still picks the account the fan count is read
+    /// from, and takes no stranger's.</summary>
     [Fact]
-    public async Task FetchAndCacheAsync_NoRelatedName_TakesNoStrangersPhoto()
+    public async Task GetFanCountAsync_NoRelatedName_TakesNoStrangersAccount()
     {
         using var persistence = new TestPersistenceService();
         var handler = new Handler(r => r.RequestUri!.ToString().StartsWith(Search, StringComparison.Ordinal)
@@ -36,10 +38,10 @@ public class ArtistInfoPickTests
         var service = new ArtistImageService(new HttpClient(handler), persistence);
         var artist = new Artist { Id = Guid.NewGuid(), Name = "Low" };
 
-        await service.FetchAndCacheAsync(new[] { artist });
+        Assert.Null(await service.GetFanCountAsync(artist.Id, artist.Name));
 
+        Assert.Null(service.TryGetCachedFanCount(artist.Id));
         Assert.Empty(handler.Images);
-        Assert.Null(artist.ImagePath);
     }
 
     [Theory]
@@ -53,7 +55,9 @@ public class ArtistInfoPickTests
         => Assert.Equal(expected, DeezerArtistPhotos.RankMatch(result, query));
 
     /// <summary>A pinned artist's photo, its refresh and its fan count come from the picked
-    /// account, never the name search; resetting goes back to the name search.</summary>
+    /// account, never the name search. Owner 12-06: resetting asks Apple Music for the picture;
+    /// with nothing there the picked account's photo goes and the artist keeps the placeholder
+    /// (no Deezer name search for a photo).</summary>
     [Fact]
     public async Task PinnedAccount_DrivesPhotoRefreshAndFans_UntilReset()
     {
@@ -95,14 +99,59 @@ public class ArtistInfoPickTests
         Assert.Single(handler.Images);
 
         // Survives a restart (a new service over the same data).
-        var again = new ArtistImageService(new HttpClient(handler), persistence);
+        var appleSearches = 0;
+        var apple = AppleArtistFake.Create(persistence, idLookup: (_, _, _, _) =>
+        {
+            appleSearches++;
+            return Task.FromResult((ArtistVideoOutcome.NoArtist, 0L));
+        });
+        var again = new ArtistImageService(new HttpClient(handler), persistence) { AppleProvider = () => apple };
         Assert.Equal(2, again.GetPinnedDeezerId(artist.Id));
+        // Apple is never asked about a picked account.
+        await again.FetchAndCacheAsync(new[] { artist });
+        Assert.Equal(0, appleSearches);
 
-        await again.ClearDeezerPinAsync(artist);
+        // Reset, and Apple Music has no artist of that name.
+        Assert.Null(await again.ClearDeezerPinAsync(artist));
         Assert.Null(again.GetPinnedDeezerId(artist.Id));
-        Assert.Equal(1, searches);
-        Assert.Equal("https://images.example/popstar.jpg", handler.Images.Last());
-        Assert.Equal(900000, again.TryGetCachedFanCount(artist.Id));
+        Assert.Equal(1, appleSearches);
+        Assert.False(File.Exists(path));
+        Assert.Null(artist.ImagePath);
+        Assert.Equal(0, searches);
+        Assert.Single(handler.Images);
+        Assert.Null(again.TryGetCachedFanCount(artist.Id));
+    }
+
+    /// <summary>"Use Automatic Artist Info" with Apple Music's picture of the artist: that picture
+    /// replaces the picked account's photo. A picture the user chose from a file while the
+    /// account was pinned stays when Apple has none.</summary>
+    [Fact]
+    public async Task ResetPin_TakesApplesPicture_AndKeepsACustomPictureWhenAppleHasNone()
+    {
+        using var persistence = new TestPersistenceService();
+        var handler = new Handler(_ => Image());
+        var hasPicture = true;
+        var apple = AppleArtistFake.Create(persistence,
+            pictureLookup: (id, _, _) => Task.FromResult<(bool, AppleArtistImage?)>((true, hasPicture ? AppleArtistFake.Picture(id.ToString()) : null)));
+        var service = new ArtistImageService(new HttpClient(handler), persistence) { AppleProvider = () => apple };
+        var pick = new DeezerArtistPhotos.SearchHit(2, "Nova", null, "https://images.example/indie.jpg", 4000, 3);
+
+        var artist = new Artist { Id = Guid.NewGuid(), Name = "Nova" };
+        var pinnedPath = await service.PinDeezerArtistAsync(artist, pick);
+        var path = await service.ClearDeezerPinAsync(artist);
+        Assert.Equal(pinnedPath, path);
+        Assert.Contains("1800x1800bb.jpg", AppleArtistFake.Source(path!));
+        Assert.True(service.IsAppleSourced(artist.Id));
+        Assert.Null(service.GetPinnedDeezerId(artist.Id));
+
+        hasPicture = false;
+        var custom = new Artist { Id = Guid.NewGuid(), Name = "Custom" };
+        await service.PinDeezerArtistAsync(custom, pick);
+        var mine = Enumerable.Repeat((byte)7, 9000).ToArray();
+        var customPath = await service.SetCustomImageAsync(custom, mine);
+        Assert.Equal(customPath, await service.ClearDeezerPinAsync(custom));
+        Assert.Equal(mine, File.ReadAllBytes(customPath!));
+        Assert.Null(service.GetPinnedDeezerId(custom.Id));
     }
 
     [Fact]

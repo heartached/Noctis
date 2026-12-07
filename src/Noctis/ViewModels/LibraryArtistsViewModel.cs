@@ -750,8 +750,9 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
     }
 
     /// <summary>
-    /// Re-downloads the artist's portrait from the online services (clearing any prior
-    /// removal), restoring the auto-fetched photo. No-op if nothing is found.
+    /// Find Picture Online: looks the artist's picture up again (clearing any prior removal).
+    /// The row is rebuilt either way: with nothing found, an automatic picture Apple Music has
+    /// none for is taken away, and a custom one stays.
     /// </summary>
     public async Task SearchArtistImageAsync(Artist artist)
     {
@@ -759,10 +760,8 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
             return;
 
         var newPath = await _artistImageService.RefetchImageAsync(artist);
-        if (string.IsNullOrEmpty(newPath))
-            return;
-
-        ArtworkCache.Invalidate(newPath);
+        if (!string.IsNullOrEmpty(newPath))
+            ArtworkCache.Invalidate(newPath);
         ApplyFilter(_currentFilter);
     }
 

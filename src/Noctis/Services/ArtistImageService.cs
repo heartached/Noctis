@@ -10,13 +10,10 @@ public class ArtistImageService
     private readonly DeezerArtistPhotos _deezer;
     private readonly string _artistArtworkDir;
     private readonly SemaphoreSlim _fetchGate = new(1, 1);
-    private readonly Dictionary<string, DateTime> _failedArtistCooldownUntil = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly TimeSpan FailedArtistCooldown = TimeSpan.FromMinutes(15);
 
     /// <summary>
-    /// Delay before each artist's network work. Deezer allows 50 requests per 5 seconds
-    /// and every artist costs up to two (search + image), so 120ms keeps a full-library
-    /// sweep comfortably inside the budget.
+    /// Delay before each Deezer request (a picked account's photo check, the fan count). Deezer
+    /// allows 50 requests per 5 seconds and an artist costs up to two (search + image).
     /// </summary>
     private const int RequestPacingMs = 120;
 
@@ -256,11 +253,14 @@ public class ArtistImageService
     }
 
     /// <summary>
-    /// Fetches and caches artist images in the background, and keeps cached ones current:
-    /// a service-fetched portrait whose last check is older than <see cref="RefreshInterval"/>
-    /// is looked up again and replaced when the service now serves a different photo.
-    /// Calls onImageReady for each artist that gets a new (or replaced) image; the shared
-    /// bitmap cache is invalidated for a replaced file so live tiles repaint it.
+    /// Fetches and caches artist pictures in the background and keeps cached ones current.
+    /// The automatic source is Apple Music alone (owner 12-06; see the Apple section below):
+    /// an artist Apple has no picture of keeps the placeholder, and a picture Deezer supplied
+    /// before goes once Apple has answered. A picked Deezer account's photo (Search Artist
+    /// Info) is still checked with Deezer every <see cref="RefreshInterval"/>. Calls
+    /// onImageReady for each artist whose picture is new or replaced, and with an empty path
+    /// for one whose picture was taken away; the shared bitmap cache is invalidated for a
+    /// replaced file so live tiles repaint it.
     /// </summary>
     // Bumped by StopFetchesAsync: a sweep started before it (or still queued for the gate) ends.
     private int _sweepGeneration;
@@ -274,7 +274,6 @@ public class ArtistImageService
     {
         Interlocked.Increment(ref _sweepGeneration);
         await _fetchGate.WaitAsync().ConfigureAwait(false);
-        _failedArtistCooldownUntil.Clear();
         _fetchGate.Release();
     }
 
@@ -335,9 +334,11 @@ public class ArtistImageService
                 .GroupBy(a => a.Name.Trim(), StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-            // Apple Music pictures (12-05): at most this many artists are checked with Apple per
-            // sweep, so a large library moves over a little at a time instead of in one long burst.
-            var appleBudget = AppleChecksPerSweep;
+            // Checks that were made before (a picture to look at again, a "none" that is a
+            // month old): at most this many per sweep, so a large library is gone over a little
+            // at a time. An artist never asked about is not counted: with no other source, a
+            // new library would otherwise get twenty pictures per visit.
+            var recheckBudget = AppleChecksPerSweep;
 
             foreach (var artist in artists)
             {
@@ -355,30 +356,17 @@ public class ArtistImageService
                     continue;
                 }
 
-                // Already cached: surface it, then re-check it against the service if due.
-                if (File.Exists(cachedPath))
+                var cached = File.Exists(cachedPath);
+
+                // A picked picture (a file, an album cover, a Deezer account) is the user's.
+                if (IsPicked(artist.Id))
                 {
-                    if (artist.ImagePath != cachedPath)
-                    {
-                        artist.ImagePath = cachedPath;
-                        onImageReady?.Invoke(artist, cachedPath);
-                    }
-
-                    if (appleBudget > 0 && IsAppleCheckDue(artist))
-                    {
-                        appleBudget--;
-                        if (await TryApplePictureAsync(artist, ct).ConfigureAwait(false))
-                        {
-                            ArtworkCache.Invalidate(cachedPath);
-                            artist.ImagePath = cachedPath;
-                            onImageReady?.Invoke(artist, cachedPath);
-                            continue;
-                        }
-                    }
-
+                    if (cached) Surface(artist, cachedPath, onImageReady);
+                    // A picked Deezer account's photo is kept current with Deezer (and asked
+                    // for again while the account has none).
                     if (IsRefreshDue(artist))
                     {
-                        await Task.Delay(RequestPacingMs).ConfigureAwait(false);
+                        await Task.Delay(RequestPacingMs, ct).ConfigureAwait(false);
                         try
                         {
                             if (await TryRefreshCachedImageAsync(artist.Name.Trim(), artist.Id, cachedPath).ConfigureAwait(false))
@@ -396,68 +384,40 @@ public class ArtistImageService
                     continue;
                 }
 
-                // Skip unknown artists
+                // A picture Deezer supplied before, with Apple's "none" on record: it goes.
+                if (cached && IsLeftoverDeezerPicture(artist.Id))
+                {
+                    DropAutomaticPicture(artist);
+                    onImageReady?.Invoke(artist, string.Empty);
+                    cached = false;
+                }
+
+                if (cached) Surface(artist, cachedPath, onImageReady);
+
                 if (string.IsNullOrWhiteSpace(artist.Name) || artist.Name == "Unknown Artist")
                     continue;
 
-                // Apple Music's picture first, within the sweep's budget; Deezer below otherwise.
-                if (appleBudget > 0 && IsAppleCheckDue(artist))
+                // Apple Music's picture: asked for the first time, or again when the last
+                // answer is a month old.
+                if (IsAppleCheckDue(artist) && (ReadAppleMarker(artist.Id) == null || recheckBudget-- > 0))
                 {
-                    appleBudget--;
-                    if (await TryApplePictureAsync(artist, ct).ConfigureAwait(false))
+                    switch (await TryApplePictureAsync(artist, ct).ConfigureAwait(false))
                     {
-                        artist.ImagePath = cachedPath;
-                        onImageReady?.Invoke(artist, cachedPath);
-                        continue;
+                        case PictureChange.Saved:
+                            ArtworkCache.Invalidate(cachedPath);
+                            artist.ImagePath = cachedPath;
+                            onImageReady?.Invoke(artist, cachedPath);
+                            continue;
+                        case PictureChange.Removed:
+                            onImageReady?.Invoke(artist, string.Empty);
+                            cached = false;
+                            break;
                     }
                 }
 
-                var artistName = artist.Name.Trim();
-                if (_failedArtistCooldownUntil.TryGetValue(artistName, out var retryAt) &&
-                    DateTime.UtcNow < retryAt)
-                {
+                // "A feat. B" with no picture of its own shows A's.
+                if (!cached && !File.Exists(cachedPath))
                     TryUsePrimaryArtistImageFallback(artist, artistsByName, onImageReady);
-                    continue;
-                }
-
-                // Rate limit: Deezer allows 50 requests per 5 seconds. Paced BEFORE the
-                // request, so it applies to every network call. It used to sit at the
-                // very bottom of the loop, after the `continue`s for both success and
-                // fallback — i.e. only on outright failure. On a first scan each
-                // *successful* artist costs at least two requests (search + image) with
-                // zero pacing, so a few hundred artists burst far past the limit, Deezer
-                // started 429-ing, and that poisoned the whole sweep into the 15-minute
-                // cooldown.
-                await Task.Delay(RequestPacingMs).ConfigureAwait(false);
-
-                try
-                {
-                    if (await TryDownloadAndSaveAsync(artistName, artist.Id, cachedPath).ConfigureAwait(false))
-                    {
-                        artist.ImagePath = cachedPath;
-                        onImageReady?.Invoke(artist, cachedPath);
-                        _failedArtistCooldownUntil.Remove(artistName);
-                        continue;
-                    }
-                }
-                catch (OperationCanceledException)
-                {
-                    // Download watchdog fired (or shutdown) — don't burn the cooldown.
-                    Debug.WriteLine($"[ArtistImage] Timed out for '{artist.Name}'");
-                    continue;
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"[ArtistImage] Failed for '{artist.Name}': {ex.Message}");
-                }
-
-                if (TryUsePrimaryArtistImageFallback(artist, artistsByName, onImageReady))
-                {
-                    _failedArtistCooldownUntil.Remove(artistName);
-                    continue;
-                }
-
-                _failedArtistCooldownUntil[artistName] = DateTime.UtcNow.Add(FailedArtistCooldown);
             }
         }
         finally
@@ -484,19 +444,30 @@ public class ArtistImageService
             }
 
             var cachedPath = GetCachedImagePath(artist.Id);
-            if (artist.ImagePath != cachedPath && File.Exists(cachedPath))
-            {
-                artist.ImagePath = cachedPath;
-                onImageReady?.Invoke(artist, cachedPath);
-            }
+            if (!File.Exists(cachedPath)) continue;
+            // A leftover Deezer picture is not shown first and taken away a moment later. Only
+            // a picture with a Deezer source record is looked at here (one more stat, and the
+            // marker read only for those): Apple's pictures have none, and this runs for the
+            // whole library before anything shows.
+            if (File.Exists(GetSourceMarkerPath(artist.Id)) && IsLeftoverDeezerPicture(artist.Id)) continue;
+            Surface(artist, cachedPath, onImageReady);
         }
     }
 
+    private static void Surface(Artist artist, string cachedPath, Action<Artist, string>? onImageReady)
+    {
+        if (artist.ImagePath == cachedPath) return;
+        artist.ImagePath = cachedPath;
+        onImageReady?.Invoke(artist, cachedPath);
+    }
+
     /// <summary>
-    /// Looks the artist up online and re-downloads their photo, clearing any prior
-    /// "removed" marker so the restored image isn't suppressed on the next refresh.
-    /// Use to bring a portrait back after Remove, or to refresh a custom one.
-    /// Returns the cached path, or null if nothing was found.
+    /// Find Picture Online: looks the artist up again and downloads their picture, clearing a
+    /// prior "removed" marker so it is not suppressed on the next sweep. Apple Music's picture
+    /// for an automatic or a custom picture; the picked Deezer account's photo for an artist
+    /// pinned to one (Search Artist Info). A custom picture (a file, an album cover) is only
+    /// given up for a picture that was found: with none online it stays. Returns the cached
+    /// path, or null when nothing was found.
     /// </summary>
     public async Task<string?> RefetchImageAsync(Artist artist)
     {
@@ -505,19 +476,33 @@ public class ArtistImageService
 
         var artistName = artist.Name.Trim();
         var cachedPath = GetCachedImagePath(artist.Id);
-
-        // Explicit "find online" hands the portrait back to the service, so a custom
-        // marker is cleared too and the refresh sweep resumes tracking it.
         TryDelete(GetRemovedMarkerPath(artist.Id));
-        TryDelete(GetCustomMarkerPath(artist.Id));
+
+        if (GetPinnedDeezerId(artist.Id) != null)
+        {
+            TryDelete(GetCustomMarkerPath(artist.Id));
+            try
+            {
+                if (await TryDownloadAndSaveAsync(artistName, artist.Id, cachedPath).ConfigureAwait(false))
+                {
+                    ArtworkCache.Invalidate(cachedPath);
+                    artist.ImagePath = cachedPath;
+                    return cachedPath;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[ArtistImage] Refetch failed for '{artist.Name}': {ex.Message}");
+            }
+            return null;
+        }
+
         ForgetApplePicture(artist.Id);
         // An uncertain match is asked about again: the user asked for a fresh look.
         AppleProvider()?.ForgetNoMatch(artist.Id);
-
-        // Apple Music's picture first (a matched artist only), then Deezer's.
         try
         {
-            if (await TryApplePictureAsync(artist, CancellationToken.None).ConfigureAwait(false))
+            if (await TryApplePictureAsync(artist, CancellationToken.None, overCustom: true).ConfigureAwait(false) == PictureChange.Saved)
             {
                 ArtworkCache.Invalidate(cachedPath);
                 artist.ImagePath = cachedPath;
@@ -529,20 +514,6 @@ public class ArtistImageService
             Debug.WriteLine($"[ArtistImage] Apple picture failed for '{artist.Name}': {ex.Message}");
         }
 
-        try
-        {
-            if (await TryDownloadAndSaveAsync(artistName, artist.Id, cachedPath))
-            {
-                ArtworkCache.Invalidate(cachedPath);
-                artist.ImagePath = cachedPath;
-                return cachedPath;
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"[ArtistImage] Refetch failed for '{artist.Name}': {ex.Message}");
-        }
-
         return null;
     }
 
@@ -550,8 +521,10 @@ public class ArtistImageService
     private static readonly TimeSpan DownloadTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Resolves the artist's Deezer photo and writes it to <paramref name="cachedPath"/>,
-    /// recording the source URL beside it. Returns true if an image was downloaded and saved.
+    /// Downloads the photo of the Deezer account the artist is pinned to (Search Artist Info;
+    /// the only caller is Find Picture Online on a pinned artist) and writes it to
+    /// <paramref name="cachedPath"/>, recording the source URL beside it. Returns true if an
+    /// image was downloaded and saved.
     /// </summary>
     private async Task<bool> TryDownloadAndSaveAsync(string artistName, Guid artistId, string cachedPath,
         CancellationToken ct = default)
@@ -581,9 +554,9 @@ public class ArtistImageService
     }
 
     /// <summary>
-    /// A service-fetched portrait is due for a check once its source sidecar is older
-    /// than <see cref="RefreshInterval"/> (or missing: a cache written before the sidecar
-    /// existed). Custom portraits and unknown artists never are.
+    /// The photo of a picked Deezer account is due for a check with Deezer once its source
+    /// sidecar is older than <see cref="RefreshInterval"/> (or missing). Only a pinned account's:
+    /// every other picture is Apple's (its own check), a file or an album cover.
     /// </summary>
     private bool IsRefreshDue(Artist artist)
     {
@@ -591,8 +564,7 @@ public class ArtistImageService
             return false;
         if (File.Exists(GetCustomMarkerPath(artist.Id)))
             return false;
-        // An Apple Music picture is Apple's to replace (its own check), never Deezer's.
-        if (IsAppleSourced(artist.Id))
+        if (GetPinnedDeezerId(artist.Id) == null)
             return false;
 
         var src = GetSourceMarkerPath(artist.Id);
@@ -816,44 +788,60 @@ public class ArtistImageService
         return null;
     }
 
-    /// <summary>Back to automatic: drops the pin and looks the artist up by name again.
-    /// Returns the cached path, or null when the name search finds nothing.</summary>
-    public Task<string?> ClearDeezerPinAsync(Artist artist)
+    /// <summary>Back to automatic: drops the pin and asks Apple Music for the artist's picture.
+    /// The picked account's photo goes either way. Returns the portrait's path (Apple's, or a
+    /// custom picture that was in place), or null when there is none: Apple has no picture of
+    /// the artist, or did not answer (the next sweep asks again).</summary>
+    public async Task<string?> ClearDeezerPinAsync(Artist artist)
     {
         TryDelete(GetPinMarkerPath(artist.Id));
         TryDelete(GetFanCountPath(artist.Id));
-        return RefetchImageAsync(artist);
+        var path = await RefetchImageAsync(artist).ConfigureAwait(false);
+        if (path != null) return path;
+        DropAutomaticPicture(artist);
+        // A custom picture (a file, an album cover) picked while the account was pinned stays.
+        var cachedPath = GetCachedImagePath(artist.Id);
+        return File.Exists(cachedPath) ? cachedPath : null;
     }
 
     // ── Apple Music pictures (owner 12-05: "fetch the artist profile images from apple music") ──
     //
-    // Apple's picture of the artist (circleArtwork) is the first choice, Deezer's the fall-back
-    // when Apple has no artist of exactly that name or no picture of them. A picked picture
-    // (.custom: Choose from File, Use Album Cover) and a picked Deezer account (.deezer) are never
-    // replaced. The Apple side goes through the artist video fetcher: the same match (the video
+    // Apple's picture of the artist (circleArtwork) is the only automatic one (owner 12-06:
+    // "remove the other service"; Deezer was the fall-back until then). With no artist of exactly
+    // that name on Apple Music, or no picture of them, the artist keeps the placeholder, and a
+    // picture Deezer supplied before is taken away once Apple has answered (not while Apple does
+    // not answer). A picked picture (.custom: Choose from File, Use Album Cover) and a picked
+    // Deezer account (.deezer: Search Artist Info) are never replaced or removed.
+    // The Apple side goes through the artist video fetcher: the same match (the video
     // lookup's: exact name, namesakes told apart by the library's albums, else none), the Apple
     // artist id it remembers, the page record it keeps, and its one-at-a-time turn and 2 s spacing.
 
     /// <summary>The Apple side (the shared artist fetcher, wired by the app's services in
-    /// Program.ConfigureServices); null leaves Deezer alone (a service built by a test or a tool).</summary>
+    /// Program.ConfigureServices); null fetches nothing (a service built by a test or a tool).</summary>
     internal Func<ArtistVideoAutoFetcher?> AppleProvider { get; set; } = () => null;
 
-    /// <summary>Apple checks per sweep (each at most a search and a page head, ~2 s apart): a
-    /// 2,000-artist library moves over a little at a time, never in one long burst.</summary>
+    /// <summary>Apple checks made AGAIN per sweep (each at most a search and a page head, ~2 s
+    /// apart): pictures and "none" answers a month old are gone over a little at a time. An
+    /// artist's first check is not counted (see the sweep).</summary>
     internal static int AppleChecksPerSweep { get; set; } = 20;
 
     /// <summary>How long an Apple check stands (found, or none) before it is made again.</summary>
     internal static readonly TimeSpan AppleCheckInterval = TimeSpan.FromDays(30);
 
-    /// <summary>The saved size of an Apple picture (Deezer's are 1800 px too): sharp in the 400 px
-    /// header up to 200 % on a 225 % screen, the grids decode it smaller.</summary>
+    /// <summary>The saved size of an Apple picture (a picked Deezer account's is 1800 px too):
+    /// sharp in the header and the Artists grid at any scale, the grids decode it smaller.</summary>
     internal const int ApplePictureSize = 1800;
 
     /// <summary>The saved width of the wide header image (Apple's are 4320x2160): the widest the
     /// artwork cache decodes (ArtworkCache.NormalizeDecodeWidth).</summary>
     internal const int AppleWideWidth = 2048;
 
-    private const string AppleMarkerVersion = "a1";
+    private const string AppleMarkerVersion = "a2";
+
+    /// <summary>Markers written before 12-06, when only pictures under Apple's "AMCArtistImages"
+    /// folder counted: a picture one of them names is still Apple's, a "none" is checked again
+    /// (Juice WRLD's picture is under "Features115" and was recorded as none).</summary>
+    private const string AppleMarkerOldVersion = "a1";
 
     /// <summary>Sidecar of the Apple check: the picture's address when the portrait is Apple's,
     /// empty when Apple has none (or no artist of that name). Its write time is the check's.</summary>
@@ -871,9 +859,14 @@ public class ArtistImageService
             var path = GetAppleMarkerPath(artistId);
             if (!File.Exists(path)) return null;
             var lines = File.ReadAllLines(path);
-            return lines.Length >= 1 && lines[0].Trim() == AppleMarkerVersion
-                ? (lines.Length >= 2 ? lines[1].Trim() : string.Empty)
-                : null;
+            if (lines.Length == 0) return null;
+            var url = lines.Length >= 2 ? lines[1].Trim() : string.Empty;
+            return lines[0].Trim() switch
+            {
+                AppleMarkerVersion => url,
+                AppleMarkerOldVersion when url.Length > 0 => url,
+                _ => null,
+            };
         }
         catch
         {
@@ -929,52 +922,91 @@ public class ArtistImageService
                .Select(a => a.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList()
            ?? (IReadOnlyList<string>)Array.Empty<string>();
 
+    /// <summary>What an Apple check did to the artist's portrait file.</summary>
+    internal enum PictureChange
+    {
+        /// <summary>Nothing on disk changed.</summary>
+        None,
+        /// <summary>Apple's picture was saved as the portrait.</summary>
+        Saved,
+        /// <summary>The automatic portrait was taken away: Apple has no picture of the artist.</summary>
+        Removed,
+    }
+
+    /// <summary>A cached portrait that is nobody's any more: not picked, not Apple's, and Apple
+    /// has answered that it has none (a picture Deezer supplied before 12-06).</summary>
+    private bool IsLeftoverDeezerPicture(Guid artistId)
+        => !IsPicked(artistId) && ReadAppleMarker(artistId) is { Length: 0 };
+
+    /// <summary>Takes the automatic portrait away (the file, its Deezer source record, the wide
+    /// header image). Never a picked one. True when a portrait file was deleted.</summary>
+    private bool DropAutomaticPicture(Artist artist)
+    {
+        if (IsPicked(artist.Id)) return false;
+        var cachedPath = GetCachedImagePath(artist.Id);
+        var had = File.Exists(cachedPath);
+        TryDelete(cachedPath);
+        TryDelete(GetSourceMarkerPath(artist.Id));
+        TryDelete(GetWideImagePath(artist.Id));
+        TryDelete(GetWideImagePath(artist.Id) + ".src");
+        if (had)
+        {
+            ArtworkCache.Invalidate(cachedPath);
+            DominantColorExtractor.InvalidateEdgeColor(cachedPath);
+        }
+        if (artist.ImagePath != null) artist.ImagePath = null;
+        return had;
+    }
+
+    /// <summary>Records Apple's "none" (no artist of that name, or no picture of them) and takes
+    /// the automatic portrait away with it.</summary>
+    private PictureChange RecordNoApplePicture(Artist artist)
+    {
+        var removed = DropAutomaticPicture(artist);
+        if (!IsPicked(artist.Id)) WriteAppleMarker(artist.Id, string.Empty);
+        return removed ? PictureChange.Removed : PictureChange.None;
+    }
+
     /// <summary>
     /// One Apple check of the artist's picture: match the artist (no request when matched before),
     /// read their picture (the page on record, else the page head), and save it when it is new.
-    /// True when the portrait was replaced. A picked or removed picture is never touched. With no
-    /// artist of exactly that name, or no picture, "none" is recorded and Deezer stays the source;
-    /// Apple not answering records nothing. Never throws except for cancellation.
+    /// A picked or removed picture is never touched (<paramref name="overCustom"/>: Find Picture
+    /// Online may replace a custom one, with a picture that was found). With no artist of exactly
+    /// that name, or no picture, "none" is recorded and the automatic portrait goes; Apple not
+    /// answering records nothing and changes nothing. Never throws except for cancellation.
     /// </summary>
-    internal async Task<bool> TryApplePictureAsync(Artist artist, CancellationToken ct)
+    internal async Task<PictureChange> TryApplePictureAsync(Artist artist, CancellationToken ct, bool overCustom = false)
     {
-        if (IsPicked(artist.Id) || File.Exists(GetRemovedMarkerPath(artist.Id))) return false;
-        if (AppleProvider() is not { } apple) return false;
+        if (File.Exists(GetRemovedMarkerPath(artist.Id))) return PictureChange.None;
+        var custom = File.Exists(GetCustomMarkerPath(artist.Id));
+        if (GetPinnedDeezerId(artist.Id) != null || (custom && !overCustom)) return PictureChange.None;
+        if (AppleProvider() is not { } apple) return PictureChange.None;
         try
         {
             var (outcome, _) = await apple.MatchAsync(artist.Id, artist.Name.Trim(), LibraryAlbumTitles(artist.Name), ct).ConfigureAwait(false);
-            if (outcome == ArtistVideoOutcome.Failed) return false;
-            if (outcome != ArtistVideoOutcome.Found)
-            {
-                WriteAppleMarker(artist.Id, string.Empty);
-                return false;
-            }
+            if (outcome == ArtistVideoOutcome.Failed) return PictureChange.None;
+            // A custom picture stays when nothing was found for it.
+            if (outcome != ArtistVideoOutcome.Found) return custom ? PictureChange.None : RecordNoApplePicture(artist);
             var (answered, picture) = await apple.FetchPictureAsync(artist.Id, ct).ConfigureAwait(false);
-            if (!answered) return false;
-            return await SaveApplePictureAsync(apple, artist, picture, ct).ConfigureAwait(false);
+            if (!answered) return PictureChange.None;
+            if (picture == null) return custom ? PictureChange.None : RecordNoApplePicture(artist);
+            if (!await SaveApplePictureAsync(apple, artist, picture, ct).ConfigureAwait(false)) return PictureChange.None;
+            if (custom) TryDelete(GetCustomMarkerPath(artist.Id));
+            return PictureChange.Saved;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
             Debug.WriteLine($"[ArtistImage] Apple picture failed for '{artist.Name}': {ex.Message}");
-            return false;
+            return PictureChange.None;
         }
     }
 
     /// <summary>Saves Apple's <paramref name="picture"/> as the portrait when it is not the one
-    /// saved already; null records "none". True when the portrait file changed.</summary>
-    private async Task<bool> SaveApplePictureAsync(ArtistVideoAutoFetcher apple, Artist artist, AppleArtistImage? picture, CancellationToken ct)
+    /// saved already. True when the portrait file changed. The caller has ruled out a picture
+    /// that must stay (removed, pinned, custom).</summary>
+    private async Task<bool> SaveApplePictureAsync(ArtistVideoAutoFetcher apple, Artist artist, AppleArtistImage picture, CancellationToken ct)
     {
-        if (IsPicked(artist.Id) || File.Exists(GetRemovedMarkerPath(artist.Id))) return false;
-        if (picture == null)
-        {
-            // An Apple picture that is gone hands the portrait back to Deezer's refresh (no .src:
-            // it is due at once).
-            if (IsAppleSourced(artist.Id)) TryDelete(GetSourceMarkerPath(artist.Id));
-            ForgetApplePicture(artist.Id);
-            WriteAppleMarker(artist.Id, string.Empty);
-            return false;
-        }
         var url = picture.UrlFor(ApplePictureSize);
         var cachedPath = GetCachedImagePath(artist.Id);
         if (ReadAppleMarker(artist.Id) == url && File.Exists(cachedPath))
@@ -992,8 +1024,9 @@ public class ArtistImageService
     }
 
     /// <summary>What the artist page's header gets from Apple: a portrait that changed (null when
-    /// it did not), and the wide header image with its width over height (null when none).</summary>
-    public sealed record AppleHeader(string? NewPortraitPath, string? WidePath, double WideAspect);
+    /// it did not), the wide header image with its width over height (null when none), and
+    /// whether the automatic portrait was taken away (Apple has no picture of the artist).</summary>
+    public sealed record AppleHeader(string? NewPortraitPath, string? WidePath, double WideAspect, bool PortraitRemoved = false);
 
     /// <summary>The wide header image saved before, when the portrait is Apple's; no network.</summary>
     public AppleHeader? CachedAppleHeader(Artist artist)
@@ -1010,8 +1043,9 @@ public class ArtistImageService
     /// their page when it was not read in the last <see cref="ArtistVideoAutoFetcher.PageLifetime"/>
     /// (the video lookup's read counts), saves Apple's picture as the portrait when it is new (an
     /// automatic picture only), and the wide header image when Apple has one and the portrait is
-    /// Apple's. Null when the artist is not matched, the picture was removed, or Apple did not
-    /// answer. Never throws except for cancellation.
+    /// Apple's. With no artist of that name, or no picture of them, the automatic portrait goes
+    /// (<see cref="AppleHeader.PortraitRemoved"/>). Null when the picture was removed or picked,
+    /// or Apple did not answer. Never throws except for cancellation.
     /// </summary>
     public async Task<AppleHeader?> FetchAppleHeaderAsync(Artist artist, CancellationToken ct)
     {
@@ -1022,18 +1056,22 @@ public class ArtistImageService
         try
         {
             // A recent "none" (no artist of that name, or no picture) is not asked about again.
-            if (!apple.IsMatched(artist.Id) && ReadAppleMarker(artist.Id) is { Length: 0 } && !IsAppleCheckDue(artist)) return null;
+            if (!apple.IsMatched(artist.Id) && ReadAppleMarker(artist.Id) is { Length: 0 } && !IsAppleCheckDue(artist))
+                return DropAutomaticPicture(artist) ? new AppleHeader(null, null, 2, PortraitRemoved: true) : null;
             var (outcome, _) = await apple.MatchAsync(artist.Id, artist.Name.Trim(), LibraryAlbumTitles(artist.Name), ct).ConfigureAwait(false);
             if (outcome != ArtistVideoOutcome.Found)
             {
-                if (outcome == ArtistVideoOutcome.NoArtist && !IsPicked(artist.Id)) WriteAppleMarker(artist.Id, string.Empty);
-                return null;
+                if (outcome != ArtistVideoOutcome.NoArtist || IsPicked(artist.Id)) return null;
+                return RecordNoApplePicture(artist) == PictureChange.Removed ? new AppleHeader(null, null, 2, PortraitRemoved: true) : null;
             }
             var page = await apple.FetchPageAsync(artist.Id, ct).ConfigureAwait(false);
-            if (page == null) return null;
+            if (page == null || IsPicked(artist.Id)) return null;
+
+            if (page.Picture == null)
+                return new AppleHeader(null, null, 2, PortraitRemoved: RecordNoApplePicture(artist) == PictureChange.Removed);
 
             string? portrait = null;
-            if (!IsPicked(artist.Id) && await SaveApplePictureAsync(apple, artist, page.Picture, ct).ConfigureAwait(false))
+            if (await SaveApplePictureAsync(apple, artist, page.Picture, ct).ConfigureAwait(false))
                 portrait = GetCachedImagePath(artist.Id);
 
             string? widePath = null;
