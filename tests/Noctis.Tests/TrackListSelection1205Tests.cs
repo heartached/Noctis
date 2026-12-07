@@ -277,6 +277,40 @@ public class TrackListSelection1205Tests
         p.Win.Close();
     }
 
+    /// <summary>12-06 audit: the row's heart still does what it did (favorites the song) and
+    /// leaves the selection alone; on the playlist page the album link still opens the album.</summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(Lists))]
+    public async Task RowHeartAndAlbumLink_StillWork_AndKeepTheSelection(string kind)
+    {
+        var p = await Mount(kind);
+        ClickRow(p, 1);
+        ClickRow(p, 2, TestKeys.Primary);
+        // The album page's row heart is a setting (Heart on every song), off without one.
+        var heart = p.Row(4).GetVisualDescendants().OfType<Button>()
+            .FirstOrDefault(b => (b.Classes.Contains("row-heart") || b.Classes.Contains("heart-btn")) && b.IsEffectivelyVisible);
+        Assert.True(heart != null || kind == "album", "no heart on the row");
+        if (heart != null)
+        {
+            Assert.False(p.Songs[4].IsFavorite);
+            Click(p, heart.TranslatePoint(new Point(heart.Bounds.Width / 2, heart.Bounds.Height / 2), p.Win)!.Value);
+            await PumpUntil(() => p.Songs[4].IsFavorite);
+            Assert.True(p.Songs[4].IsFavorite);
+            Assert.Equal(new[] { 1, 2 }, p.SelectedIndices());
+        }
+
+        if (p.PlaylistVm is { } pvm)
+        {
+            Track? opened = null;
+            pvm.ViewAlbumRequested += (_, t) => opened = t;
+            var album = p.Row(3).GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("album-btn"));
+            Click(p, album.TranslatePoint(new Point(Math.Min(10, album.Bounds.Width / 2), album.Bounds.Height / 2), p.Win)!.Value);
+            Assert.Same(p.Songs[3], opened);
+            Assert.Equal(new[] { 1, 2 }, p.SelectedIndices());
+        }
+        p.Win.Close();
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(Lists))]
     public async Task Escape_ClearsTheSelection(string kind)
