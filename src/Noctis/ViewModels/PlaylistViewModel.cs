@@ -831,6 +831,36 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         return rows;
     }
 
+    /// <summary>
+    /// Where each of <paramref name="rows"/> is shown, in list order (a place that is not shown
+    /// is left out). One pass over the list whatever the selection's size: asking
+    /// <see cref="IndexOf"/> per place walked the whole list for each one, which a Select All in
+    /// a long playlist paid on every selection change.
+    /// </summary>
+    public List<(PlaylistRow Row, int Index)> PlacesOf(IReadOnlyCollection<PlaylistRow> rows)
+    {
+        var places = new List<(PlaylistRow Row, int Index)>(rows.Count);
+        if (rows.Count == 0) return places;
+        var wanted = new Dictionary<Track, List<PlaylistRow>>(ReferenceEqualityComparer.Instance);
+        foreach (var row in rows)
+        {
+            if (!wanted.TryGetValue(row.Track, out var copiesWanted)) wanted[row.Track] = copiesWanted = new List<PlaylistRow>(1);
+            copiesWanted.Add(row);
+        }
+        var copies = Copies();
+        for (var i = 0; i < Tracks.Count; i++)
+        {
+            if (!wanted.TryGetValue(Tracks[i], out var copiesWanted)) continue;
+            foreach (var row in copiesWanted)
+            {
+                if (row.Copy != copies[i]) continue;
+                places.Add((row, i));
+                break;
+            }
+        }
+        return places;
+    }
+
     private static int NthIndexOf(IReadOnlyList<Track> list, Track track, int n)
     {
         for (var i = 0; i < list.Count; i++)

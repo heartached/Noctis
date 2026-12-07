@@ -837,6 +837,23 @@ public class TrackListSelection1205Tests
         p.Win.Close();
     }
 
+    /// <summary>The selection's places are found in one pass over the list, in list order, and
+    /// agree with asking for each place alone; a place that is not listed is left out.</summary>
+    [AvaloniaFact]
+    public async Task ASongListedTwice_PlacesOfTheSelection_AreFoundInListOrder()
+    {
+        var p = await Mount("playlist", playlistOrder: Twice);
+        var vm = p.PlaylistVm!;
+        var all = vm.Rows();
+        var places = vm.PlacesOf(new[] { all[4], all[0], all[1] }); // not in list order
+        Assert.Equal(new[] { 0, 1, 4 }, places.Select(x => x.Index));
+        Assert.Equal(new[] { all[0], all[1], all[4] }, places.Select(x => x.Row));
+        Assert.All(places, x => Assert.Equal(vm.IndexOf(x.Row), x.Index));
+        Assert.Empty(vm.PlacesOf(new[] { new PlaylistRow(p.Songs[1], 2) })); // no third copy
+        Assert.Empty(vm.PlacesOf(Array.Empty<PlaylistRow>()));
+        p.Win.Close();
+    }
+
     /// <summary>Delete on the second copy removes the second copy; Ctrl+Z puts it back at its
     /// place, Ctrl+Y removes that same copy again. The same for the first copy.</summary>
     [AvaloniaTheory]

@@ -174,9 +174,12 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         // here change which container shows which place: paint again once they are laid out.
         if (e.Action == NotifyCollectionChangedAction.Reset && _selectedRows.Count > 0 && DataContext is PlaylistViewModel vm)
         {
-            var gone = _selectedRows.Where(r => vm.IndexOf(r) < 0).ToList();
-            foreach (var r in gone) _selectedRows.Remove(r);
-            if (gone.Count > 0) SyncSelectionToViewModel();
+            var listed = vm.PlacesOf(_selectedRows);
+            if (listed.Count < _selectedRows.Count)
+            {
+                _selectedRows.IntersectWith(listed.Select(p => p.Row).ToList());
+                SyncSelectionToViewModel();
+            }
         }
         if (_selectedRows.Count > 0 || _checkMode.IsOn)
             Dispatcher.UIThread.Post(PaintRows, DispatcherPriority.Loaded);
@@ -369,8 +372,14 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     private List<PlaylistRow> RowsInOrder()
     {
         if (DataContext is not PlaylistViewModel vm) return _selectedRows.ToList();
-        return _selectedRows.Select(r => (Row: r, At: vm.IndexOf(r)))
-            .OrderBy(x => x.At < 0 ? int.MaxValue : x.At).Select(x => x.Row).ToList();
+        // One pass over the list (PlacesOf); a place not shown right now goes last, as before.
+        var rows = vm.PlacesOf(_selectedRows).Select(p => p.Row).ToList();
+        if (rows.Count < _selectedRows.Count)
+        {
+            var listed = new HashSet<PlaylistRow>(rows);
+            rows.AddRange(_selectedRows.Where(r => !listed.Contains(r)));
+        }
+        return rows;
     }
 
     /// <summary>The selected songs in list order, each once (Add to Playlist, Play Next, Favorites).</summary>
@@ -383,8 +392,10 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     private void SyncSelectionToViewModel()
     {
         if (DataContext is not PlaylistViewModel vm) return;
-        vm.CtrlSelectedTracks = SelectionInOrder();
-        vm.CtrlSelectedRows = RowsInOrder();
+        var rows = RowsInOrder();
+        var seen = new HashSet<Track>(ReferenceEqualityComparer.Instance);
+        vm.CtrlSelectedTracks = rows.Select(r => r.Track).Where(seen.Add).ToList();
+        vm.CtrlSelectedRows = rows;
         vm.Selection.Count = _selectedRows.Count;
         vm.Selection.IsCheckMode = _checkMode.IsOn;
         ColumnHeaderRow.Margin = _checkMode.HeaderMargin(new Thickness(1, 0, 9, 6));
@@ -1030,7 +1041,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         // is one further down once the block is lifted out.
         var dragged = vm.RowAt(from);
         List<int>? block = dragged != null && _selectedRows.Count > 1 && _selectedRows.Contains(dragged)
-            ? _selectedRows.Select(vm.IndexOf).Where(i => i >= 0).ToList()
+            ? vm.PlacesOf(_selectedRows).Select(p => p.Index).ToList()
             : null;
         var insertIndex = to > from ? to + 1 : to;
 
@@ -1048,7 +1059,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         {
             // The selected places by position before the move, to follow them after it (a copy
             // of a song listed twice may pass the other copy, which renumbers the copies).
-            var selectedAt = _selectedRows.Select(vm.IndexOf).Where(i => i >= 0).ToList();
+            var selectedAt = vm.PlacesOf(_selectedRows).Select(p => p.Index).ToList();
             Func<int, int>? moved = null;
             if (block != null)
             {
