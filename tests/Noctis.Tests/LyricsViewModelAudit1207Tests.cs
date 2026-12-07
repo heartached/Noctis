@@ -279,4 +279,52 @@ public class LyricsViewModelAudit1207Tests
         }
         Assert.All(seen, index => Assert.Equal(target, index));
     }
+
+    // ── T4: a superseded load does not write the change-detection baselines ──
+
+    private static string Field(LyricsViewModel vm, string name) =>
+        (string)typeof(LyricsViewModel).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(vm)!;
+
+    [AvaloniaFact]
+    public async Task ASlowLoadOvertaken_DoesNotLeaveItsBaselines_AndNoReloadFollows()
+    {
+        var library = new FakeLibraryService();
+        var (vm, player, _) = Create(library: library);
+        var storeDir = Path.Combine(Path.GetTempPath(), $"noctis-audit1207-store-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(storeDir);
+        var store = new LyricsStore(storeDir);
+        // A's lyrics live in the store: its read waits on the store's lock, held here.
+        var a = new Track { Title = "A", Artist = "Test", FilePath = NoSuchFile(), LegacyLyricsFromJson = "a plain words" };
+        a.MigrateLegacyLyricsToStore(store);
+        var b = new Track { Title = "B", Artist = "Test", FilePath = NoSuchFile(), Lyrics = "b plain words" };
+        var gate = typeof(LyricsStore).GetField("_gate", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(store)!;
+        var locked = false;
+        try
+        {
+            Monitor.Enter(gate, ref locked);
+            player.CurrentTrack = a;
+            vm.EnsureLyricsForCurrentTrack();
+            player.CurrentTrack = b;
+            vm.EnsureLyricsForCurrentTrack();
+            await PumpUntil(() => vm.UnsyncedLines.Any(l => l.Text.Contains("b plain")));
+            Assert.Contains(vm.UnsyncedLines, l => l.Text.Contains("b plain"));
+
+            // A's read finishes last.
+            Monitor.Exit(gate);
+            locked = false;
+            await Pump(300);
+
+            Assert.Equal("b plain words", Field(vm, "_loadedLyrics"));
+            var swaps = 0;
+            vm.LyricsSwapped += (_, _) => swaps++;
+            library.RaiseLibraryUpdated();
+            await Pump(500);
+            Assert.Equal(0, swaps);
+        }
+        finally
+        {
+            if (locked) Monitor.Exit(gate);
+            try { Directory.Delete(storeDir, true); } catch { }
+        }
+    }
 }

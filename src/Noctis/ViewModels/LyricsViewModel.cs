@@ -3546,14 +3546,18 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         }
 
         var probeClock = System.Diagnostics.Stopwatch.StartNew();
+        string loadedLyrics = string.Empty, loadedSyncedLyrics = string.Empty;
         var probe = await Task.Run(() =>
         {
             // Track lyrics are store-backed and lazy: the first touch is a small
-            // disk read, so capture the change-detection baselines here, off the
+            // disk read, so read the change-detection baselines here, off the
             // UI thread, instead of in LoadLyricsForTrack (this also warms the
             // store's LRU for the UI-thread reads in ApplyLocalLyricsResult).
-            _loadedLyrics = track.Lyrics;
-            _loadedSyncedLyrics = track.SyncedLyrics;
+            // They are taken on the UI thread with the result, by the current load only:
+            // a slow read for the previous song finishing last left its text as the
+            // baseline, and the next library update "saw a change" and reloaded.
+            loadedLyrics = track.Lyrics;
+            loadedSyncedLyrics = track.SyncedLyrics;
             // A Lyrics Studio preview outranks every real source; it goes through the
             // same parser as an .elrc/.lrc sidecar, so it renders exactly as saved would.
             if (previewText != null)
@@ -3583,6 +3587,8 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             {
                 if (generation == _searchGeneration)
                 {
+                    _loadedLyrics = loadedLyrics;
+                    _loadedSyncedLyrics = loadedSyncedLyrics;
                     // Developer Mode timing (same channel as LocalProbe above): the
                     // synchronous swap, then the wait until the layout pass that
                     // realizes the new line controls has run — Loaded-priority work
