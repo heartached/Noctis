@@ -1817,7 +1817,10 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="Metadata.Quality" xml:space="preserve"><value>kalite</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.DateModified" xml:space="preserve"><value>değiştirilme tarihi</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.DateAdded" xml:space="preserve"><value>eklenme tarihi</value><comment>Text in MetadataWindow.axaml</comment></data>
-  <data name="Metadata.FolderName" xml:space="preserve"><value>klasör adı</value><comment>Text in MetadataWindow.axaml</comment></data>
+  <data name="Metadata.FolderName" xml:space="preserve"><value>klasör</value><comment>Text in MetadataWindow.axaml</comment></data>
+  <data name="Metadata.FileName" xml:space="preserve"><value>dosya adı</value><comment>Edit Info, File page: label above the file's name</comment></data>
+  <data name="Metadata.TagFormat" xml:space="preserve"><value>etiket biçimi</value><comment>Edit Info, File page: label above the kinds of tag the file holds (ID3v2.4, Vorbis Comments)</comment></data>
+  <data name="Metadata.FileMissing" xml:space="preserve"><value>Dosya diskte bulunamadı.</value><comment>Edit Info, File page: shown when the song's file is not where the library has it</comment></data>
   <data name="MetadataSearch.FindMetadata" xml:space="preserve"><value>Meta Veri Bul</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.FindMetadataTip" xml:space="preserve"><value>Çevrimiçi kaynaklarla karşılaştır</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve"><value>Başlık</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

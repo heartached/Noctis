@@ -1902,7 +1902,7 @@
                             <TextBlock Text="{loc:T Metadata.SecAudio}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.45" VerticalAlignment="Center" />
                             <Border Grid.Column="1" Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </Grid>
-                        <Grid ColumnDefinitions="*,20,*" RowDefinitions="Auto,Auto,Auto" Margin="0,10,0,0">
+                        <Grid ColumnDefinitions="*,20,*" RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,10,0,0">
                             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2" Margin="0,0,0,12">
                                 <TextBlock Text="{loc:T Metadata.Format}" FontSize="12" Opacity="0.5" />
                                 <TextBlock Text="{Binding FileFormat}" FontSize="14" />
@@ -1921,7 +1921,10 @@
                                      owner 12-05); a lossy file has none, so no "N/A" in its place. -->
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock FontSize="14" IsVisible="{Binding BitsPerSample, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="{Binding BitsPerSample}" /><Run Text=" · " Foreground="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" /></TextBlock>
-                                    <TextBlock FontSize="14"><Run Text="{Binding SampleRate}" /><Run Text=" · " Foreground="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" /><Run Text="{Binding Channels}" /></TextBlock>
+                                    <TextBlock FontSize="14" Text="{Binding SampleRate}" />
+                                    <!-- Channels come from the file alone: none while it is read, or when
+                                         it is missing, and then no lone dot either. -->
+                                    <TextBlock FontSize="14" IsVisible="{Binding Channels, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text=" · " Foreground="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" /><Run Text="{Binding Channels}" /></TextBlock>
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="0" Spacing="2" Margin="0,0,0,12">
@@ -1930,7 +1933,12 @@
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="2" Spacing="2" Margin="0,0,0,12">
                                 <TextBlock Text="{loc:T Metadata.Size}" FontSize="12" Opacity="0.5" />
-                                <TextBlock FontSize="14"><Run Text="{Binding FileSize}" /><Run Text=" · " Foreground="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" /><Run Text="{Binding LosslessOrLossy}" /></TextBlock>
+                                <TextBlock Text="{Binding FileSize}" FontSize="14" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Spacing="2" Margin="0,0,0,12"
+                                        IsVisible="{Binding TagFormat, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <TextBlock Text="{loc:T Metadata.TagFormat}" FontSize="12" Opacity="0.5" />
+                                <TextBlock Text="{Binding TagFormat}" FontSize="14" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>
 
@@ -1953,8 +1961,11 @@
                             <TextBlock Text="{loc:T Metadata.SecLocation}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.45" VerticalAlignment="Center" />
                             <Border Grid.Column="1" Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </Grid>
+                        <TextBlock Text="{loc:T Metadata.FileMissing}" IsVisible="{Binding IsFileMissing}"
+                                   FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0"
+                                   Foreground="{DynamicResource ErrorTextBrush}" />
                         <StackPanel Spacing="2" Margin="0,10,0,12">
-                            <TextBlock Text="{loc:T Metadata.File}" FontSize="12" Opacity="0.5" />
+                            <TextBlock Text="{loc:T Metadata.FileName}" FontSize="12" Opacity="0.5" />
                             <TextBlock Text="{Binding FileName}" FontSize="14" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel Spacing="2" Margin="0,0,0,12">

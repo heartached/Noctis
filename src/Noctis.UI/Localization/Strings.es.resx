@@ -1826,7 +1826,10 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="Metadata.Quality" xml:space="preserve"><value>calidad</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.DateModified" xml:space="preserve"><value>fecha de modificación</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.DateAdded" xml:space="preserve"><value>fecha de adición</value><comment>Text in MetadataWindow.axaml</comment></data>
-  <data name="Metadata.FolderName" xml:space="preserve"><value>nombre de la carpeta</value><comment>Text in MetadataWindow.axaml</comment></data>
+  <data name="Metadata.FolderName" xml:space="preserve"><value>carpeta</value><comment>Text in MetadataWindow.axaml</comment></data>
+  <data name="Metadata.FileName" xml:space="preserve"><value>nombre del archivo</value><comment>Edit Info, File page: label above the file's name</comment></data>
+  <data name="Metadata.TagFormat" xml:space="preserve"><value>formato de etiquetas</value><comment>Edit Info, File page: label above the kinds of tag the file holds (ID3v2.4, Vorbis Comments)</comment></data>
+  <data name="Metadata.FileMissing" xml:space="preserve"><value>No se encontró el archivo en el disco.</value><comment>Edit Info, File page: shown when the song's file is not where the library has it</comment></data>
   <data name="MetadataSearch.FindMetadata" xml:space="preserve"><value>Buscar metadatos</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.FindMetadataTip" xml:space="preserve"><value>Comparar con fuentes en línea</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve"><value>Título</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

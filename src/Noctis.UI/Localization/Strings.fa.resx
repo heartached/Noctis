@@ -1834,7 +1834,10 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Metadata.Quality" xml:space="preserve"><value>کیفیت</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.DateModified" xml:space="preserve"><value>تاریخ تغییر</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.DateAdded" xml:space="preserve"><value>تاریخ افزودن</value><comment>Text in MetadataWindow.axaml</comment></data>
-  <data name="Metadata.FolderName" xml:space="preserve"><value>نام پوشه</value><comment>Text in MetadataWindow.axaml</comment></data>
+  <data name="Metadata.FolderName" xml:space="preserve"><value>پوشه</value><comment>Text in MetadataWindow.axaml</comment></data>
+  <data name="Metadata.FileName" xml:space="preserve"><value>نام فایل</value><comment>Edit Info, File page: label above the file's name</comment></data>
+  <data name="Metadata.TagFormat" xml:space="preserve"><value>قالب تگ</value><comment>Edit Info, File page: label above the kinds of tag the file holds (ID3v2.4, Vorbis Comments)</comment></data>
+  <data name="Metadata.FileMissing" xml:space="preserve"><value>فایل روی دیسک پیدا نشد.</value><comment>Edit Info, File page: shown when the song's file is not where the library has it</comment></data>
   <data name="MetadataSearch.FindMetadata" xml:space="preserve"><value>یافتن متادیتا</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.FindMetadataTip" xml:space="preserve"><value>مقایسه با منابع آنلاین</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve"><value>عنوان</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

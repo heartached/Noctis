@@ -21,6 +21,9 @@ public class AudioFileInfo
     public DateTime DateModified { get; set; }
     /// <summary>The file's genres as <see cref="Track.Genre"/> holds them; null when not read.</summary>
     public string? Genre { get; set; }
+    /// <summary>The kinds of tag the file holds, as tag editors name them ("ID3v2.4, ID3v1",
+    /// "Vorbis Comments"); empty when it holds none.</summary>
+    public string TagFormat { get; set; } = string.Empty;
 
     public string FileSizeFormatted
     {

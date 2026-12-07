@@ -4862,9 +4862,12 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.FolderName" xml:space="preserve">
-    <value>اسم المجلد</value>
+    <value>المجلد</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
+  <data name="Metadata.FileName" xml:space="preserve"><value>اسم الملف</value><comment>Edit Info, File page: label above the file's name</comment></data>
+  <data name="Metadata.TagFormat" xml:space="preserve"><value>صيغة الوسوم</value><comment>Edit Info, File page: label above the kinds of tag the file holds (ID3v2.4, Vorbis Comments)</comment></data>
+  <data name="Metadata.FileMissing" xml:space="preserve"><value>تعذّر العثور على الملف على القرص.</value><comment>Edit Info, File page: shown when the song's file is not where the library has it</comment></data>
   <data name="MetadataSearch.FindMetadata" xml:space="preserve"><value>البحث عن البيانات الوصفية</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.FindMetadataTip" xml:space="preserve"><value>المقارنة مع مصادر عبر الإنترنت</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve"><value>العنوان</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

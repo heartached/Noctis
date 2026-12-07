@@ -1339,12 +1339,35 @@ public class MetadataService : IMetadataService
                 DateModified = fileInfo.LastWriteTime,
                 DateAdded = fileInfo.CreationTime,
                 Genre = Track.JoinGenres(file.Tag.Genres),
+                TagFormat = DescribeTagFormats(file),
             };
         }
         catch
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// The tags the file holds on disk, by the names tag editors use, the format's own kind
+    /// first: "ID3v2.4, ID3v1" (MP3), "Vorbis Comments" (FLAC, Ogg, Opus), "MP4" (M4A),
+    /// "APEv2", "ASF" (WMA), "RIFF INFO" (WAV). Empty for a file with no tag. A FLAC file's
+    /// picture blocks are not a tag of their own and are left out.
+    /// </summary>
+    internal static string DescribeTagFormats(TagLib.File file)
+    {
+        var onDisk = file.TagTypesOnDisk;
+        var names = new List<string>();
+        if (onDisk.HasFlag(TagLib.TagTypes.Xiph)) names.Add("Vorbis Comments");
+        if (onDisk.HasFlag(TagLib.TagTypes.Apple)) names.Add("MP4");
+        if (onDisk.HasFlag(TagLib.TagTypes.Asf)) names.Add("ASF");
+        if (onDisk.HasFlag(TagLib.TagTypes.Id3v2))
+            names.Add(file.GetTag(TagLib.TagTypes.Id3v2, false) is TagLib.Id3v2.Tag { Version: > 0 } id3
+                ? $"ID3v2.{id3.Version}" : "ID3v2");
+        if (onDisk.HasFlag(TagLib.TagTypes.Ape)) names.Add("APEv2");
+        if (onDisk.HasFlag(TagLib.TagTypes.RiffInfo)) names.Add("RIFF INFO");
+        if (onDisk.HasFlag(TagLib.TagTypes.Id3v1)) names.Add("ID3v1");
+        return string.Join(", ", names);
     }
 
     private static int NormalizeSampleRate(int sampleRate)
@@ -1945,7 +1968,8 @@ public class MetadataService : IMetadataService
     /// in a WAV file is lossy here too.</summary>
     private static bool IsLosslessFormat(string codec, string ext) => Track.IsLosslessCodec(codec, ext);
 
-    private static string GetFileFormat(string ext)
+    /// <summary>The container's name for a file extension (".m4a" gives "Apple Audio (M4A)").</summary>
+    public static string GetFileFormat(string ext)
     {
         return ext switch
         {

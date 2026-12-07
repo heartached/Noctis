@@ -4862,9 +4862,12 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.FolderName" xml:space="preserve">
-    <value>文件夹名</value>
+    <value>文件夹</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
+  <data name="Metadata.FileName" xml:space="preserve"><value>文件名</value><comment>Edit Info, File page: label above the file's name</comment></data>
+  <data name="Metadata.TagFormat" xml:space="preserve"><value>标签格式</value><comment>Edit Info, File page: label above the kinds of tag the file holds (ID3v2.4, Vorbis Comments)</comment></data>
+  <data name="Metadata.FileMissing" xml:space="preserve"><value>在磁盘上找不到该文件。</value><comment>Edit Info, File page: shown when the song's file is not where the library has it</comment></data>
   <data name="MetadataSearch.FindMetadata" xml:space="preserve"><value>查找元数据</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.FindMetadataTip" xml:space="preserve"><value>与在线来源比较</value><comment>Text in MetadataSearchPanel.axaml</comment></data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve"><value>标题</value><comment>Text in MetadataSearchPanel.axaml</comment></data>

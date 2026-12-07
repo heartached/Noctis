@@ -319,7 +319,10 @@ public partial class MetadataViewModel : ViewModelBase
     [ObservableProperty] private string _fileName = string.Empty;
     [ObservableProperty] private string _fileFormat = string.Empty;
     [ObservableProperty] private string _codec = string.Empty;
-    [ObservableProperty] private string _losslessOrLossy = string.Empty;
+    [ObservableProperty] private string _tagFormat = string.Empty;
+    /// <summary>The song's file is not where the library has it (deleted, moved, or its
+    /// drive is unplugged): the page says so instead of only showing empty values.</summary>
+    [ObservableProperty] private bool _isFileMissing;
     [ObservableProperty] private string _bitrate = string.Empty;
     [ObservableProperty] private string _sampleRate = string.Empty;
     [ObservableProperty] private string _bitsPerSample = string.Empty;
@@ -592,6 +595,7 @@ public partial class MetadataViewModel : ViewModelBase
         FileLocation = _track.FilePath;
         FullFilePath = _track.FilePath;
         FolderName = Path.GetDirectoryName(_track.FilePath) ?? string.Empty;
+        SeedFileInfoFromLibrary();
         Copyright = _track.Copyright;
         // The animated cover, the lyric sidecars and the rename-preview conflict checks all
         // probe the track's folder; InitializeAsync does them off the UI thread (owner 10-08:
@@ -660,6 +664,9 @@ public partial class MetadataViewModel : ViewModelBase
         var load = Task.Run(() =>
         {
             var fileInfo = _metadata.ReadFileInfo(_track.FilePath);
+            // Asked of the disk here, off the UI thread (an unplugged or sleeping drive
+            // answers slowly), not taken from the library's flag, which only the player sets.
+            var fileMissing = fileInfo == null && !File.Exists(_track.FilePath);
 
             AdvancedTagIO.AdvancedFields? advancedFields = null;
             if (!_albumScoped)
@@ -683,7 +690,7 @@ public partial class MetadataViewModel : ViewModelBase
                 catch { }
             }
 
-            return (fileInfo, advancedFields, lrc, txt, animated, renamePreviews);
+            return (fileInfo, fileMissing, advancedFields, lrc, txt, animated, renamePreviews);
         });
         var coverApplied = false;
         try
@@ -704,6 +711,7 @@ public partial class MetadataViewModel : ViewModelBase
             _editedWhileLoading = edited;
 
             ApplyFileInfo(loaded.fileInfo);
+            IsFileMissing = loaded.fileMissing;
             ApplyFileGenre(loaded.fileInfo?.Genre, edited);
             if (loaded.advancedFields != null)
             {
@@ -1615,15 +1623,44 @@ public partial class MetadataViewModel : ViewModelBase
         SelectedEqPreset = string.IsNullOrEmpty(_track.EqPreset) ? "None" : _track.EqPreset;
     }
 
+    /// <summary>
+    /// The File page from the library's record of the song: what it shows while the file is
+    /// read, and what stays when the file cannot be (owner 12-06: a missing file showed bare
+    /// labels). Only what the record holds: a value it lacks stays empty, never "N/A" or zero.
+    /// </summary>
+    private void SeedFileInfoFromLibrary()
+    {
+        var culture = Localization.Loc.Instance.Culture;
+        var known = new AudioFileInfo
+        {
+            FilePath = _track.FilePath,
+            Codec = _track.Codec ?? string.Empty,
+            Bitrate = _track.Bitrate,
+            SampleRate = _track.SampleRate,
+            BitsPerSample = _track.BitsPerSample,
+            FileSize = _track.FileSize,
+            Duration = _track.Duration,
+        };
+        FileFormat = MetadataService.GetFileFormat(Path.GetExtension(_track.FilePath).ToLowerInvariant());
+        Codec = known.CodecName;
+        if (known.Bitrate > 0) Bitrate = known.BitrateFormatted;
+        if (known.SampleRate > 0) SampleRate = known.SampleRateFormatted;
+        BitsPerSample = known.BitsPerSampleFormatted;
+        if (known.FileSize > 0) FileSize = known.FileSizeFormatted;
+        if (known.Duration > TimeSpan.Zero) Duration = known.DurationFormatted;
+        if (_track.DateAdded != default) DateAdded = _track.DateAdded.ToLocalTime().ToString("g", culture);
+        if (_track.LastModified != default) DateModified = _track.LastModified.ToLocalTime().ToString("g", culture);
+    }
+
     private void ApplyFileInfo(AudioFileInfo? info)
     {
         if (info == null)
-            return; // ctor already seeded the path-derived fallback fields
+            return; // the ctor seeded the path and what the library knows of the file
 
         FileName = info.FileName;
         FileFormat = info.FileFormat;
         Codec = info.CodecName;
-        LosslessOrLossy = info.IsLossless ? "Lossless" : "Lossy";
+        TagFormat = info.TagFormat;
         Bitrate = info.BitrateFormatted;
         SampleRate = info.SampleRateFormatted;
         BitsPerSample = info.BitsPerSampleFormatted;
