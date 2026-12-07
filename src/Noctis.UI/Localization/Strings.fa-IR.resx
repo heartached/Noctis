@@ -14818,5 +14818,3372 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>اتصال {0} قطع شود؟</value>
     <comment>Prompt title. {0} = Last.fm or ListenBrainz</comment>
   </data>
+  <data name="Mobile.Scrobbling.DisconnectDetail" xml:space="preserve">
+    <value>پخش‌هایی که در انتظار ارسال به آن هستند کنار گذاشته می‌شوند. اسکرابل‌های شما در سایت باقی می‌مانند.</value>
+    <comment>Prompt</comment>
+  </data>
+  <data name="Mobile.Scrobbling.Disconnect" xml:space="preserve">
+    <value>قطع اتصال</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Graphite" xml:space="preserve">
+    <value>گرافیت</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Ash" xml:space="preserve">
+    <value>خاکستر</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.PlumInk" xml:space="preserve">
+    <value>جوهر آلویی</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Olive" xml:space="preserve">
+    <value>زیتون</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Slate" xml:space="preserve">
+    <value>سنگ‌لوح</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Pine" xml:space="preserve">
+    <value>کاج</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Sand" xml:space="preserve">
+    <value>شن</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Mist" xml:space="preserve">
+    <value>مه</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Ember" xml:space="preserve">
+    <value>اخگر</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Harbour" xml:space="preserve">
+    <value>بندر</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Amber" xml:space="preserve">
+    <value>کهربا</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Dusk" xml:space="preserve">
+    <value>شامگاه</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Rose" xml:space="preserve">
+    <value>رز</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Lagoon" xml:space="preserve">
+    <value>تالاب</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Orchid" xml:space="preserve">
+    <value>ارکیده</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Forest" xml:space="preserve">
+    <value>جنگل</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Coral" xml:space="preserve">
+    <value>مرجان</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Iris" xml:space="preserve">
+    <value>زنبق</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Cobalt" xml:space="preserve">
+    <value>کبالت</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.BackgroundName.Mint" xml:space="preserve">
+    <value>نعناع</value>
+    <comment>Background colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Crimson" xml:space="preserve">
+    <value>زرشکی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Tangerine" xml:space="preserve">
+    <value>نارنگی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Gold" xml:space="preserve">
+    <value>طلایی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Emerald" xml:space="preserve">
+    <value>زمردی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Teal" xml:space="preserve">
+    <value>سبزآبی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Cerulean" xml:space="preserve">
+    <value>لاجوردی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Indigo" xml:space="preserve">
+    <value>نیلی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Orchid" xml:space="preserve">
+    <value>ارکیده‌ای</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Rose" xml:space="preserve">
+    <value>صورتی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Peach" xml:space="preserve">
+    <value>هلویی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Lime" xml:space="preserve">
+    <value>لیمویی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Forest" xml:space="preserve">
+    <value>سبز جنگلی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Mint" xml:space="preserve">
+    <value>نعنایی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Sky" xml:space="preserve">
+    <value>آسمانی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Lilac" xml:space="preserve">
+    <value>یاسی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Silver" xml:space="preserve">
+    <value>نقره‌ای</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.Slate" xml:space="preserve">
+    <value>سنگی</value>
+    <comment>Accent colour name</comment>
+  </data>
+  <data name="Mobile.Accent.MatchArtwork" xml:space="preserve">
+    <value>هماهنگ با کاور</value>
+    <comment>Accent page swatch: the accent follows the playing song’s artwork</comment>
+  </data>
+  <data name="Mobile.Accent.Custom" xml:space="preserve">
+    <value>سفارشی</value>
+    <comment>Accent value: a colour that is not one of the presets</comment>
+  </data>
+  <data name="Mobile.Theme.System" xml:space="preserve">
+    <value>سیستم</value>
+    <comment>Theme choice: follow the phone</comment>
+  </data>
+  <data name="Mobile.Theme.Light" xml:space="preserve">
+    <value>روشن</value>
+    <comment>Theme choice</comment>
+  </data>
+  <data name="Mobile.Theme.Dark" xml:space="preserve">
+    <value>تیره</value>
+    <comment>Theme choice; also a dark style</comment>
+  </data>
+  <data name="Mobile.Theme.Ink" xml:space="preserve">
+    <value>جوهر</value>
+    <comment>Dark style name (near-black)</comment>
+  </data>
+  <data name="Mobile.Theme.Smoke" xml:space="preserve">
+    <value>دود</value>
+    <comment>Dark style name (grey)</comment>
+  </data>
+  <data name="Mobile.Theme.Midnight" xml:space="preserve">
+    <value>نیمه‌شب</value>
+    <comment>Dark style name (deep blue)</comment>
+  </data>
+  <data name="Mobile.Theme.SystemWith" xml:space="preserve">
+    <value>سیستم، {0}</value>
+    <comment>Theme row value with Match Device on. {0} = the dark theme</comment>
+  </data>
+  <data name="Mobile.Theme.MatchDevice" xml:space="preserve">
+    <value>هماهنگ با دستگاه</value>
+    <comment>Theme page switch: follow the phone's light/dark mode</comment>
+  </data>
+  <data name="Mobile.Theme.MatchDeviceFootnote" xml:space="preserve">
+    <value>روشن در حالت روشن و {0} در حالت تیره</value>
+    <comment>Under Match Device. {0} = the dark theme</comment>
+  </data>
+  <data name="Mobile.Theme.LightAndDark" xml:space="preserve">
+    <value>روشن و تیره</value>
+    <comment>Theme page group header</comment>
+  </data>
+  <data name="Mobile.Theme.ColourFootnote" xml:space="preserve">
+    <value>پوسته‌های رنگی کل برنامه را رنگ می‌زنند</value>
+    <comment>Theme page footnote under the colour themes</comment>
+  </data>
+  <data name="Mobile.Accent.MatchTheme" xml:space="preserve">
+    <value>هماهنگ با پوسته</value>
+    <comment>Accent page switch: use the colour theme's own accent</comment>
+  </data>
+  <data name="Mobile.Accent.MatchThemeFootnote" xml:space="preserve">
+    <value>انتخاب یک رنگ از پایین، این گزینه را خاموش می‌کند</value>
+    <comment>Under Match Theme</comment>
+  </data>
+  <data name="Mobile.Folders.RemoveQuestionLong" xml:space="preserve">
+    <value>«{0}» برداشته شود؟ آهنگ‌هایش از کتابخانهٔ این گوشی خارج می‌شوند. فایل‌ها سر جای خود می‌مانند.</value>
+    <comment>Screen reader. {0} = folder</comment>
+  </data>
+  <data name="Mobile.Folders.RemoveQuestion" xml:space="preserve">
+    <value>«{0}» برداشته شود؟</value>
+    <comment>Prompt title. {0} = folder</comment>
+  </data>
+  <data name="Mobile.Folders.RemoveDetail" xml:space="preserve">
+    <value>آهنگ‌هایش از کتابخانهٔ این گوشی خارج می‌شوند. فایل‌ها سر جای خود می‌مانند.</value>
+    <comment>Prompt</comment>
+  </data>
+  <data name="Mobile.Folders.Remove" xml:space="preserve">
+    <value>برداشتن پوشه</value>
+    <comment>Prompt button</comment>
+  </data>
+  <data name="Mobile.Folders.ReadOnlyChosen" xml:space="preserve">
+    <value>Noctis فقط می‌تواند پوشه‌هایی را بخواند که اینجا انتخاب می‌کنید.</value>
+    <comment>Footnote</comment>
+  </data>
+  <data name="Mobile.Folders.NoneValue" xml:space="preserve">
+    <value>هیچ‌کدام</value>
+    <comment>Music Folders row value: no folders</comment>
+  </data>
+  <data name="Mobile.Folders.RowNameWarning" xml:space="preserve">
+    <value>{0}، {1}، دسترسی به یک پوشه از دست رفته یا در دسترس نیست</value>
+    <comment>Screen reader. {0} = Music Folders, {1} = count</comment>
+  </data>
+  <data name="Mobile.Settings.LastScan" xml:space="preserve">
+    <value>آخرین اسکن {0}</value>
+    <comment>Rescan row subtitle. {0} = "today, 10:42" etc.</comment>
+  </data>
+  <data name="Mobile.Settings.RescanHint" xml:space="preserve">
+    <value>آهنگ‌های جدید را در پوشه‌های شما جستجو می‌کند</value>
+    <comment>Rescan row subtitle</comment>
+  </data>
+  <data name="Mobile.Settings.ScanToday" xml:space="preserve">
+    <value>امروز، {0}</value>
+    <comment>Last scan time. {0} = time</comment>
+  </data>
+  <data name="Mobile.Settings.ScanYesterday" xml:space="preserve">
+    <value>دیروز، {0}</value>
+    <comment>Last scan time. {0} = time</comment>
+  </data>
+  <data name="Mobile.Settings.ScanOnDay" xml:space="preserve">
+    <value>{0}، {1}</value>
+    <comment>Last scan time. {0} = date ("4 Oct"), {1} = time</comment>
+  </data>
+  <data name="Mobile.Settings.AddFolderToScan" xml:space="preserve">
+    <value>برای اسکن، یک پوشهٔ موسیقی اضافه کنید.</value>
+    <comment>Footnote</comment>
+  </data>
+  <data name="Mobile.Settings.ColourAndLine" xml:space="preserve">
+    <value>رنگ و خط</value>
+    <comment>Player Bar row value</comment>
+  </data>
+  <data name="Mobile.Settings.Plain" xml:space="preserve">
+    <value>ساده</value>
+    <comment>Player Bar row value: no progress shown</comment>
+  </data>
+  <data name="Mobile.Lyrics.BothOn" xml:space="preserve">
+    <value>هر دو روشن</value>
+    <comment>Lyrics row value: translations and romanization on</comment>
+  </data>
+  <data name="Mobile.Lyrics.TranslationsOn" xml:space="preserve">
+    <value>ترجمه‌ها روشن</value>
+    <comment>Lyrics row value</comment>
+  </data>
+  <data name="Mobile.Lyrics.RomanizationOn" xml:space="preserve">
+    <value>آوانویسی لاتین روشن</value>
+    <comment>Lyrics row value</comment>
+  </data>
+  <data name="Mobile.Settings.PickUpFootnote" xml:space="preserve">
+    <value>وقتی Noctis را روی {0} باز می‌کنید، از همین آهنگ ادامه دهید</value>
+    <comment>Footnote. {0} = computer name</comment>
+  </data>
+  <data name="Mobile.Settings.PickUpFootnoteGeneric" xml:space="preserve">
+    <value>وقتی Noctis را روی رایانهٔ خود باز می‌کنید، از همین آهنگ ادامه دهید</value>
+    <comment>Footnote</comment>
+  </data>
+  <data name="Mobile.Settings.WifiOnlyValue" xml:space="preserve">
+    <value>فقط Wi-Fi</value>
+    <comment>Downloads row value</comment>
+  </data>
+  <data name="Mobile.Settings.AnyNetwork" xml:space="preserve">
+    <value>هر شبکه‌ای</value>
+    <comment>Downloads row value</comment>
+  </data>
+  <data name="Mobile.Downloads.RemoveQuestion" xml:space="preserve">
+    <value>همهٔ دانلودها برداشته شوند؟</value>
+    <comment>Prompt title</comment>
+  </data>
+  <data name="Mobile.Downloads.RemoveDetail" xml:space="preserve">
+    <value>{0} از این گوشی پاک می‌شوند. روی رایانهٔ شما باقی می‌مانند و همچنان به‌صورت آنلاین پخش می‌شوند.</value>
+    <comment>Prompt. {0} = "312 songs · 4.2 GB"</comment>
+  </data>
+  <data name="Mobile.Downloads.RemoveAction" xml:space="preserve">
+    <value>برداشتن دانلودها</value>
+    <comment>Prompt button</comment>
+  </data>
+  <data name="Mobile.Count.SongsN0" xml:space="preserve">
+    <value>{0:N0} آهنگ|{0:N0} آهنگ</value>
+    <comment>Count with digit grouping. Plural forms, see Mobile.Count.Songs</comment>
+  </data>
+  <data name="Mobile.Count.Playlists" xml:space="preserve">
+    <value>{0} لیست پخش|{0} لیست پخش</value>
+    <comment>Plural forms, see Mobile.Count.Songs</comment>
+  </data>
+  <data name="Mobile.WhatsNew.RemoteHome" xml:space="preserve">
+    <value>دکمهٔ کنترل از راه دور در خانه، کنار تصویر نمایهٔ شما.</value>
+    <comment>What's New</comment>
+  </data>
+  <data name="Mobile.WhatsNew.Downloads" xml:space="preserve">
+    <value>دانلودها در پس‌زمینه ادامه پیدا می‌کنند، پیشرفتشان را نشان می‌دهند و به‌جای ناموفق شدن، منتظر رایانه یا Wi-Fi می‌مانند.</value>
+    <comment>What's New</comment>
+  </data>
+  <data name="Mobile.WhatsNew.Deluxe" xml:space="preserve">
+    <value>آلبوم‌های دلوکس، مثل روی رایانه، آهنگ‌های پیوندشده‌شان را پخش می‌کنند.</value>
+    <comment>What's New</comment>
+  </data>
+  <data name="Mobile.WhatsNew.Looks" xml:space="preserve">
+    <value>پس‌زمینهٔ رنگ‌آمیزی، کاهش شیشه و کاورهای متحرک در صفحهٔ در حال پخش.</value>
+    <comment>What's New</comment>
+  </data>
+  <data name="Mobile.WhatsNew.Listening" xml:space="preserve">
+    <value>ReplayGain و «روشن ماندن پخش تصادفی» در تنظیمات، بخش گوش دادن.</value>
+    <comment>What's New</comment>
+  </data>
+  <data name="Mobile.WhatsNew.Library" xml:space="preserve">
+    <value>مرتب‌سازی صفحهٔ آلبوم‌ها و تعیین جداکننده‌های دلخواه برای هنرمند و ژانر.</value>
+    <comment>What's New</comment>
+  </data>
+  <data name="Mobile.WhatsNew.History" xml:space="preserve">
+    <value>تاریخچهٔ گوش دادن: روی یک روز بزنید تا پخش‌هایش را ببینید، به‌همراه مجموع کل.</value>
+    <comment>What's New</comment>
+  </data>
+  <data name="Mobile.WhatsNew.HomeSearch" xml:space="preserve">
+    <value>هنرمندان برتر در خانه و جستجوهای اخیر در جستجو.</value>
+    <comment>What's New</comment>
+  </data>
+  <data name="Mobile.WhatsNew.Arabic" xml:space="preserve">
+    <value>عربی اکنون در سراسر برنامه از راست به چپ نمایش داده می‌شود.</value>
+    <comment>What's New</comment>
+  </data>
+  <data name="Mobile.WhatsNew.Fixes" xml:space="preserve">
+    <value>خرابی نوار زبانه‌ها برطرف شد، فهرست‌ها و شروع برنامه سریع‌تر و متن آهنگ روان‌تر شد.</value>
+    <comment>What's New</comment>
+  </data>
+  <data name="Mobile.License.FFmpeg" xml:space="preserve">
+    <value>رمزگشای ALAC همراه برنامه، ساخته‌شده از کد منبع دست‌نخوردهٔ FFmpeg 6.0 بدون بخش‌های GPL یا غیرآزاد: git.ffmpeg.org/ffmpeg.git</value>
+    <comment>Open-source licenses</comment>
+  </data>
+  <data name="Mobile.License.Media3" xml:space="preserve">
+    <value>پخش، جلسهٔ رسانه و پوشش JNI رمزگشا.</value>
+    <comment>Open-source licenses</comment>
+  </data>
+  <data name="Mobile.License.Avalonia" xml:space="preserve">
+    <value>چارچوب رابط کاربری.</value>
+    <comment>Open-source licenses</comment>
+  </data>
+  <data name="Mobile.License.Inter" xml:space="preserve">
+    <value>قلم، از طریق Avalonia.Fonts.Inter.</value>
+    <comment>Open-source licenses</comment>
+  </data>
+  <data name="Mobile.License.Mvvm" xml:space="preserve">
+    <value>زیرساخت مدل‌های نما.</value>
+    <comment>Open-source licenses</comment>
+  </data>
+  <data name="Mobile.License.TagLib" xml:space="preserve">
+    <value>تگ‌ها و کاورهای آهنگ‌ها را می‌خواند.</value>
+    <comment>Open-source licenses</comment>
+  </data>
+  <data name="Mobile.License.Sqlite" xml:space="preserve">
+    <value>پایگاه دادهٔ کتابخانه؛ خود SQLite مالکیت عمومی دارد.</value>
+    <comment>Open-source licenses</comment>
+  </data>
+  <data name="Mobile.License.Skia" xml:space="preserve">
+    <value>ترسیم.</value>
+    <comment>Open-source licenses</comment>
+  </data>
+  <data name="Mobile.License.AndroidX" xml:space="preserve">
+    <value>کتابخانه‌های پشتیبانی Android برای .NET.</value>
+    <comment>Open-source licenses</comment>
+  </data>
+  <data name="Mobile.License.CodeScanner" xml:space="preserve">
+    <value>اسکن کد QR در صفحهٔ حساب. سرویس‌های Google Play دوربین را اجرا می‌کنند و فقط متن کد را برمی‌گردانند.</value>
+    <comment>Open-source licenses</comment>
+  </data>
+  <data name="Mobile.Settings.ExportHint" xml:space="preserve">
+    <value>کلیدها و گذرواژه‌ها حذف شده‌اند</value>
+    <comment>Export Logs subtitle</comment>
+  </data>
+  <data name="Mobile.Settings.SignedInAs" xml:space="preserve">
+    <value>وارد شده به‌عنوان {0} · {1}</value>
+    <comment>Profile row. {0} = name, {1} = computer</comment>
+  </data>
+  <data name="Mobile.Settings.SyncedWith" xml:space="preserve">
+    <value>همگام با {0}</value>
+    <comment>Profile card. {0} = computer</comment>
+  </data>
+  <data name="Mobile.Settings.SyncPitch" xml:space="preserve">
+    <value>کتابخانهٔ خود را با Noctis روی رایانه همگام کنید</value>
+    <comment>Profile card before signing in</comment>
+  </data>
+  <data name="Mobile.Settings.ExportUnavailable" xml:space="preserve">
+    <value>خروجی گرفتن اینجا در دسترس نیست</value>
+    <comment>Export Logs subtitle</comment>
+  </data>
+  <data name="Mobile.Settings.LogSaved" xml:space="preserve">
+    <value>گزارش ذخیره شد</value>
+    <comment>Export Logs subtitle</comment>
+  </data>
+  <data name="Mobile.Settings.ExportCancelled" xml:space="preserve">
+    <value>خروجی گرفتن لغو شد</value>
+    <comment>Export Logs subtitle</comment>
+  </data>
+  <data name="Mobile.Settings.LogFailed" xml:space="preserve">
+    <value>ذخیرهٔ گزارش ممکن نشد</value>
+    <comment>Export Logs subtitle</comment>
+  </data>
+  <data name="Mobile.Account.Title" xml:space="preserve">
+    <value>حساب</value>
+    <comment>Page title</comment>
+  </data>
+  <data name="Mobile.Account.SignOutQuestion" xml:space="preserve">
+    <value>از {0} خارج می‌شوید؟</value>
+    <comment>Prompt title. {0} = computer</comment>
+  </data>
+  <data name="Mobile.Account.StopSending" xml:space="preserve">
+    <value>توقف ارسال</value>
+    <comment>Account button while sending songs</comment>
+  </data>
+  <data name="Mobile.Account.SendSongs" xml:space="preserve">
+    <value>ارسال آهنگ‌های گوشی به رایانه</value>
+    <comment>Account button</comment>
+  </data>
+  <data name="Mobile.Account.SendTile" xml:space="preserve">
+    <value>ارسال به رایانه</value>
+    <comment>Account tile (short)</comment>
+  </data>
+  <data name="Mobile.Account.EnterCredentials" xml:space="preserve">
+    <value>ایمیل یا نام کاربری و گذرواژهٔ خود را وارد کنید.</value>
+    <comment>Sign-in error</comment>
+  </data>
+  <data name="Mobile.Account.Connecting" xml:space="preserve">
+    <value>در حال اتصال به رایانهٔ شما…</value>
+    <comment>Sign-in status</comment>
+  </data>
+  <data name="Mobile.Account.SigningIn" xml:space="preserve">
+    <value>در حال ورود…</value>
+    <comment>Sign-in status</comment>
+  </data>
+  <data name="Mobile.Account.ScannerUnavailable" xml:space="preserve">
+    <value>اسکنر روی این گوشی آماده نیست. یک دقیقهٔ دیگر دوباره تلاش کنید یا با نشانی رایانهٔ خود در پایین وارد شوید.</value>
+    <comment>QR error</comment>
+  </data>
+  <data name="Mobile.Account.NotAPairingCode" xml:space="preserve">
+    <value>این کد ورود Noctis نیست. کدی را که زیر «اتصال گوشی» روی رایانهٔ شماست اسکن کنید.</value>
+    <comment>QR error</comment>
+  </data>
+  <data name="Mobile.Account.Syncing" xml:space="preserve">
+    <value>در حال همگام‌سازی…</value>
+    <comment>Sync status</comment>
+  </data>
+  <data name="Mobile.Account.SyncedCounts" xml:space="preserve">
+    <value>{0} و {1} همگام شد</value>
+    <comment>Sync result. {0} = "12 songs", {1} = "3 playlists"</comment>
+  </data>
+  <data name="Mobile.Account.SongsUpdatedSyncOff" xml:space="preserve">
+    <value>آهنگ‌ها به‌روز شدند. همگام‌سازی روی رایانهٔ شما خاموش است.</value>
+    <comment>Sync result</comment>
+  </data>
+  <data name="Mobile.Account.StartingDownloads" xml:space="preserve">
+    <value>در حال شروع دانلودها…</value>
+    <comment>Download status</comment>
+  </data>
+  <data name="Mobile.Account.DownloadsFinished" xml:space="preserve">
+    <value>دانلودها تمام شد{0}</value>
+    <comment>Download status. {0} = "" or " · 2 failed"</comment>
+  </data>
+  <data name="Mobile.Account.Checking" xml:space="preserve">
+    <value>در حال بررسی محتوای رایانهٔ شما…</value>
+    <comment>Send status</comment>
+  </data>
+  <data name="Mobile.Account.SendStopped" xml:space="preserve">
+    <value>متوقف شد. برای ارسال باقی‌مانده دوباره بزنید.</value>
+    <comment>Send status</comment>
+  </data>
+  <data name="Mobile.Account.RemovingDownloads" xml:space="preserve">
+    <value>در حال برداشتن دانلودها…</value>
+    <comment>Status</comment>
+  </data>
+  <data name="Mobile.Account.SignOutAction" xml:space="preserve">
+    <value>خروج</value>
+    <comment>Prompt button</comment>
+  </data>
+  <data name="Mobile.Account.SignOutAndRemove" xml:space="preserve">
+    <value>خروج و برداشتن دانلودها</value>
+    <comment>Prompt button</comment>
+  </data>
+  <data name="Mobile.Account.SignOutDetail" xml:space="preserve">
+    <value>آهنگ‌های آن از کتابخانهٔ این گوشی خارج می‌شوند. هر زمان بخواهید می‌توانید دوباره وارد شوید.</value>
+    <comment>Prompt</comment>
+  </data>
+  <data name="Mobile.Account.SignOutDetailKeep" xml:space="preserve">
+    <value>آهنگ‌های آن از کتابخانهٔ این گوشی خارج می‌شوند، به‌جز آهنگ‌های دانلودشده: آن‌ها می‌مانند و تا وقتی برشان ندارید پخش می‌شوند. هر زمان بخواهید می‌توانید دوباره وارد شوید.</value>
+    <comment>Prompt, with downloads on the phone</comment>
+  </data>
+  <data name="Mobile.Account.NotOnComputer" xml:space="preserve">
+    <value>دیگر روی رایانهٔ شما نیست</value>
+    <comment>Account page row and its page's title: downloads whose song the computer no longer has</comment>
+  </data>
+  <data name="Mobile.Account.NotOnComputerStorage" xml:space="preserve">
+    <value>دیگر روی رایانهٔ شما نیست: {0}</value>
+    <comment>Account page row's spoken name. {0} = "3 songs · 40 MB"</comment>
+  </data>
+  <data name="Mobile.NotOnComputer.Hint" xml:space="preserve">
+    <value>رایانهٔ شما دیگر این آهنگ‌ها را ندارد. روی این گوشی می‌مانند و تا وقتی برشان ندارید پخش می‌شوند.</value>
+    <comment>Footnote on the No longer on your computer page</comment>
+  </data>
+  <data name="Mobile.NotOnComputer.Remove" xml:space="preserve">
+    <value>حذف</value>
+    <comment>Row button: deletes this song's file from the phone</comment>
+  </data>
+  <data name="Mobile.NotOnComputer.RemoveAll" xml:space="preserve">
+    <value>حذف همه</value>
+    <comment>Page button</comment>
+  </data>
+  <data name="Mobile.NotOnComputer.RemoveQuestion" xml:space="preserve">
+    <value>این آهنگ‌ها حذف شوند؟</value>
+    <comment>Prompt title</comment>
+  </data>
+  <data name="Mobile.NotOnComputer.RemoveDetail" xml:space="preserve">
+    <value>{0} از این گوشی حذف می‌شود. رایانهٔ شما دیگر آن‌ها را ندارد، پس نمی‌توان دوباره دانلودشان کرد.</value>
+    <comment>Prompt. {0} = "3 songs"</comment>
+  </data>
+  <data name="Mobile.Account.SigningOut" xml:space="preserve">
+    <value>در حال خروج…</value>
+    <comment>Status</comment>
+  </data>
+  <data name="Mobile.Account.SomethingWrong" xml:space="preserve">
+    <value>مشکلی پیش آمد. دوباره تلاش کنید.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.SyncFinished" xml:space="preserve">
+    <value>همگام‌سازی تمام شد</value>
+    <comment>Sync status</comment>
+  </data>
+  <data name="Mobile.Account.LastSyncFailed" xml:space="preserve">
+    <value>آخرین همگام‌سازی تمام نشد. برای تلاش دوباره، «همگام‌سازی اکنون» را بزنید.</value>
+    <comment>Sync status</comment>
+  </data>
+  <data name="Mobile.Account.NameOnServer" xml:space="preserve">
+    <value>{0} روی {1}</value>
+    <comment>Screen reader. {0} = account name, {1} = computer</comment>
+  </data>
+  <data name="Mobile.Account.OnServer" xml:space="preserve">
+    <value>روی {0}</value>
+    <comment>Under the account name. {0} = computer</comment>
+  </data>
+  <data name="Mobile.Account.DownloadedStorage" xml:space="preserve">
+    <value>دانلودشده: {0}</value>
+    <comment>Account page. {0} = "312 songs · 4.2 GB"</comment>
+  </data>
+  <data name="Mobile.Account.MissingOnComputer" xml:space="preserve">
+    <value>{0} روی رایانهٔ شما موجود نیست</value>
+    <comment>Download status part</comment>
+  </data>
+  <data name="Mobile.Account.Failed" xml:space="preserve">
+    <value>{0} ناموفق</value>
+    <comment>Status part</comment>
+  </data>
+  <data name="Mobile.Account.Downloading" xml:space="preserve">
+    <value>در حال دانلود {0} از {1}{2}</value>
+    <comment>Download status. {2} = "" or " · 2 failed"</comment>
+  </data>
+  <data name="Mobile.Download.FromComputer" xml:space="preserve">
+    <value>در حال دانلود از رایانهٔ شما</value>
+    <comment>Download notification title while several downloads run (Android)</comment>
+  </data>
+  <data name="Mobile.Download.WaitingForComputer" xml:space="preserve">
+    <value>در انتظار رایانهٔ شما</value>
+    <comment>Download notification title and banner: downloads wait until the computer can be reached (away from home, computer off); they go on by themselves (Android)</comment>
+  </data>
+  <data name="Mobile.Download.WaitingForWifi" xml:space="preserve">
+    <value>در انتظار Wi-Fi</value>
+    <comment>Download notification title: downloads wait for Wi-Fi (Downloads set to Wi-Fi only); they go on by themselves (Android)</comment>
+  </data>
+  <data name="Mobile.Download.Done" xml:space="preserve">
+    <value>{0} آهنگ دانلود شد|{0} آهنگ دانلود شد</value>
+    <comment>Download notification once downloads end (Android). Plural forms, see Mobile.Count.Songs</comment>
+  </data>
+  <data name="Mobile.Account.Error.Unreachable" xml:space="preserve">
+    <value>دسترسی به رایانهٔ شما ممکن نیست. بررسی کنید که Noctis روی آن باز باشد، «Noctis روی گوشی شما» روشن باشد و هر دو به یک Wi-Fi وصل باشند.</value>
+    <comment>Error. "Noctis on your phone" is a desktop setting</comment>
+  </data>
+  <data name="Mobile.Account.Error.CertificateChanged" xml:space="preserve">
+    <value>کد امنیتی رایانهٔ شما تغییر کرده است. برای اعتماد به کد جدید، خارج شوید و دوباره وارد شوید.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.CertificateChangedSigningIn" xml:space="preserve">
+    <value>کد امنیتی رایانهٔ شما هنگام ورود تغییر کرد. دوباره تلاش کنید و کد را بررسی کنید.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.BadCredentials" xml:space="preserve">
+    <value>ایمیل، نام کاربری یا گذرواژه اشتباه است.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.LockedOut" xml:space="preserve">
+    <value>تلاش‌های ناموفق برای ورود بیش از حد بوده است. چند دقیقه صبر کنید و دوباره تلاش کنید.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.SyncDisabled" xml:space="preserve">
+    <value>همگام‌سازی روی رایانهٔ شما خاموش است. «همگام‌سازی با گوشی» را در تنظیمات، بخش حساب و دستگاه‌ها روشن کنید.</value>
+    <comment>Error. Names desktop settings</comment>
+  </data>
+  <data name="Mobile.Account.Error.SignedOut" xml:space="preserve">
+    <value>رایانهٔ شما این گوشی را از حساب خارج کرد. دوباره وارد شوید.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.InvalidAddress" xml:space="preserve">
+    <value>نشانی رایانهٔ خود را همان‌طور که زیر «اتصال گوشی» نشان داده شده وارد کنید، مثلاً 192.168.1.20 یا https://192.168.1.20:4747.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.StorageFull" xml:space="preserve">
+    <value>حافظهٔ گوشی شما تقریباً پر است، به همین دلیل دانلودها متوقف شدند (همیشه 1.5 GB آزاد نگه داشته می‌شود). چند دانلود را بردارید یا فضا آزاد کنید.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.FileMissing" xml:space="preserve">
+    <value>فایل این آهنگ روی رایانهٔ شما وجود ندارد.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.NotNoctis" xml:space="preserve">
+    <value>چیزی در آن نشانی پاسخ داد، اما Noctis نیست. نشانی و پورتی را که زیر «اتصال گوشی» نشان داده شده بررسی کنید.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.UnknownHost" xml:space="preserve">
+    <value>هیچ رایانه‌ای با این نام پاسخ نمی‌دهد. نشانی نمایش‌داده‌شده زیر «اتصال گوشی» را وارد کنید، مثلاً 192.168.1.20.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.Outdated" xml:space="preserve">
+    <value>نسخهٔ Noctis روی رایانهٔ شما برای اتصال گوشی خیلی قدیمی است. آن را به‌روزرسانی کنید و دوباره تلاش کنید.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.WifiRequired" xml:space="preserve">
+    <value>دانلودها روی «فقط Wi-Fi» تنظیم شده‌اند. به Wi-Fi وصل شوید یا این را در تنظیمات، بخش دانلودها تغییر دهید.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.Other" xml:space="preserve">
+    <value>رایانهٔ شما نتوانست این کار را تمام کند. کمی بعد دوباره تلاش کنید.</value>
+    <comment>Error</comment>
+  </data>
+  <data name="Mobile.Account.Error.PairingExpired" xml:space="preserve">
+    <value>این کد منقضی شده یا قبلاً استفاده شده است. کد جدیدی را که اکنون روی رایانهٔ شما نمایش داده می‌شود اسکن کنید.</value>
+    <comment>QR error</comment>
+  </data>
+  <data name="Mobile.Account.Error.QrWrongComputer" xml:space="preserve">
+    <value>رایانهٔ موجود در آن نشانی همان رایانه‌ای نیست که کد را نشان می‌دهد، بنابراین چیزی ارسال نشد. بررسی کنید که گوشی شما به همان Wi-Fi وصل باشد و دوباره اسکن کنید.</value>
+    <comment>QR error</comment>
+  </data>
+  <data name="Mobile.Account.Error.QrUnreachable" xml:space="preserve">
+    <value>دسترسی به رایانهٔ شما ممکن نیست. بررسی کنید که گوشی و رایانهٔ شما به یک Wi-Fi وصل باشند و دوباره اسکن کنید.</value>
+    <comment>QR error</comment>
+  </data>
+  <data name="Mobile.Account.CountOf" xml:space="preserve">
+    <value>{0} از {1}</value>
+    <comment>Progress count</comment>
+  </data>
+  <data name="Mobile.Account.GettingLibrary" xml:space="preserve">
+    <value>در حال دریافت کتابخانهٔ شما…</value>
+    <comment>Sync stage</comment>
+  </data>
+  <data name="Mobile.Account.GettingCovers" xml:space="preserve">
+    <value>در حال دریافت کاورها…</value>
+    <comment>Sync stage</comment>
+  </data>
+  <data name="Mobile.Account.SyncingFavorites" xml:space="preserve">
+    <value>در حال همگام‌سازی علاقه‌مندی‌ها و امتیازها…</value>
+    <comment>Sync stage</comment>
+  </data>
+  <data name="Mobile.Account.SyncingPlaylists" xml:space="preserve">
+    <value>در حال همگام‌سازی لیست‌های پخش…</value>
+    <comment>Sync stage</comment>
+  </data>
+  <data name="Mobile.Account.SendingPlays" xml:space="preserve">
+    <value>در حال ارسال پخش‌ها…</value>
+    <comment>Sync stage</comment>
+  </data>
+  <data name="Mobile.Account.SentOf" xml:space="preserve">
+    <value>{0} از {1} ارسال شد</value>
+    <comment>Send status</comment>
+  </data>
+  <data name="Mobile.Account.SendingOf" xml:space="preserve">
+    <value>در حال ارسال {0} از {1}</value>
+    <comment>Send status</comment>
+  </data>
+  <data name="Mobile.Account.AllOnComputer" xml:space="preserve">
+    <value>همه‌چیز از قبل روی رایانهٔ شما هست</value>
+    <comment>Send result</comment>
+  </data>
+  <data name="Mobile.Account.NothingToSend" xml:space="preserve">
+    <value>آهنگی روی این گوشی برای ارسال نیست</value>
+    <comment>Send result</comment>
+  </data>
+  <data name="Mobile.Account.Sent" xml:space="preserve">
+    <value>{0} ارسال شد</value>
+    <comment>Send result</comment>
+  </data>
+  <data name="Mobile.Account.AlreadyOnComputer" xml:space="preserve">
+    <value>{0} از قبل روی رایانهٔ شما هست</value>
+    <comment>Send result part</comment>
+  </data>
+  <data name="Mobile.Size.GB" xml:space="preserve">
+    <value>{0} GB</value>
+    <comment>Storage size</comment>
+  </data>
+  <data name="Mobile.Size.MB" xml:space="preserve">
+    <value>{0} MB</value>
+    <comment>Storage size</comment>
+  </data>
+  <data name="Mobile.Account.NotSynced" xml:space="preserve">
+    <value>هنوز همگام نشده</value>
+    <comment>Sync time</comment>
+  </data>
+  <data name="Mobile.Account.SyncedNow" xml:space="preserve">
+    <value>همین الان همگام شد</value>
+    <comment>Sync time</comment>
+  </data>
+  <data name="Mobile.Account.SyncedMinutes" xml:space="preserve">
+    <value>{0} دقیقه پیش همگام شد</value>
+    <comment>Sync time</comment>
+  </data>
+  <data name="Mobile.Account.SyncedHours" xml:space="preserve">
+    <value>{0} ساعت پیش همگام شد</value>
+    <comment>Sync time</comment>
+  </data>
+  <data name="Mobile.Account.SyncedYesterday" xml:space="preserve">
+    <value>دیروز همگام شد</value>
+    <comment>Sync time</comment>
+  </data>
+  <data name="Mobile.Account.SyncedDays" xml:space="preserve">
+    <value>{0} روز پیش همگام شد|{0} روز پیش همگام شد</value>
+    <comment>Sync time. Plural forms, see Mobile.Count.Songs</comment>
+  </data>
+  <data name="Mobile.Account.SyncedOn" xml:space="preserve">
+    <value>همگام‌شده در {0}</value>
+    <comment>Sync time. {0} = date ("2 Oct")</comment>
+  </data>
+  <data name="Mobile.Remote.Title" xml:space="preserve">
+    <value>کنترل از راه دور</value>
+    <comment>Account page row and page title: control the computer's player from the phone</comment>
+  </data>
+  <data name="Mobile.Remote.Connecting" xml:space="preserve">
+    <value>در حال اتصال به {0}…</value>
+    <comment>Remote page while connecting. {0} = computer name</comment>
+  </data>
+  <data name="Mobile.Remote.CantReach" xml:space="preserve">
+    <value>دسترسی به {0} ممکن نیست</value>
+    <comment>Remote page title when the computer cannot be used. {0} = computer name</comment>
+  </data>
+  <data name="Mobile.Remote.NotAllowed" xml:space="preserve">
+    <value>فقط حساب اصلی روی {0} می‌تواند پخش آن را کنترل کند. اینجا خارج شوید، سپس کد QR را در Noctis روی {0} اسکن کنید تا با آن حساب وارد شوید.</value>
+    <comment>Remote page: this phone's account may not control the computer. {0} = computer name</comment>
+  </data>
+  <data name="Mobile.Remote.Outdated" xml:space="preserve">
+    <value>نسخهٔ Noctis روی {0} برای کنترل از راه دور خیلی قدیمی است. آن را به‌روزرسانی کنید و دوباره تلاش کنید.</value>
+    <comment>Remote page: the computer's Noctis has no remote. {0} = computer name</comment>
+  </data>
+  <data name="Mobile.Remote.NothingPlaying" xml:space="preserve">
+    <value>چیزی روی {0} پخش نمی‌شود</value>
+    <comment>Remote page when the computer plays nothing. {0} = computer name</comment>
+  </data>
+  <data name="Mobile.Remote.UpNext" xml:space="preserve">
+    <value>بعدی‌ها روی {0}</value>
+    <comment>Remote page caption over the computer's queue. {0} = computer name</comment>
+  </data>
+  <data name="Mobile.Remote.AndMore" xml:space="preserve">
+    <value>و {0} مورد دیگر</value>
+    <comment>Under the computer's queue when it lists only the first songs. {0} = count</comment>
+  </data>
+  <data name="Mobile.Remote.Retry" xml:space="preserve">
+    <value>تلاش دوباره</value>
+    <comment>Remote page button</comment>
+  </data>
+  <data name="Mobile.Remote.ServerErrorTitle" xml:space="preserve">
+    <value>در ارتباط با {0} مشکلی پیش آمد</value>
+    <comment>Remote page title when the computer answered, but with an error or an unreadable reply (not unreachable). {0} = computer name</comment>
+  </data>
+  <data name="Mobile.Remote.ServerError" xml:space="preserve">
+    <value>{0} با خطا پاسخ داد. Noctis را روی آن به‌روزرسانی کنید و دوباره تلاش کنید.</value>
+    <comment>Remote page under Mobile.Remote.ServerErrorTitle. {0} = computer name</comment>
+  </data>
+  <data name="Mobile.Remote.HintMain" xml:space="preserve">
+    <value>پخش و رد کردن آهنگ روی {0}. فقط برای حساب اصلی.</value>
+    <comment>Account page Remote row's grey line for a signed-in phone: what it does and who may use it. {0} = computer name</comment>
+  </data>
+  <data name="Mobile.Remote.OnHome" xml:space="preserve">
+    <value>نمایش کنترل از راه دور در خانه</value>
+    <comment>Account page switch under the Remote row: a Remote button on the Home page header</comment>
+  </data>
+  <data name="Mobile.Remote.OnHomeHint" xml:space="preserve">
+    <value>دکمه‌ای کنار تصویر نمایهٔ شما</value>
+    <comment>Grey line under Mobile.Remote.OnHome: where the button shows (Home header, next to the profile picture)</comment>
+  </data>
+  <data name="Mobile.Language.System" xml:space="preserve">
+    <value>سیستم</value>
+    <comment>Language row value: follow the phone’s language</comment>
+  </data>
+  <data name="Mobile.Player.LostFolderAccess" xml:space="preserve">
+    <value>دسترسی Noctis به پوشهٔ این آهنگ از دست رفت. پوشه را دوباره در تنظیمات › کتابخانه اضافه کنید.</value>
+    <comment>Playback error</comment>
+  </data>
+  <data name="Mobile.Player.CantDecode" xml:space="preserve">
+    <value>این گوشی نمی‌تواند {0} را رمزگشایی کند، به همین دلیل آهنگ رد شد.</value>
+    <comment>Playback error. {0} = a format ("ALAC (Apple Lossless)", "audio/flac") or Mobile.Player.UnknownFormat</comment>
+  </data>
+  <data name="Mobile.Player.UnknownFormat" xml:space="preserve">
+    <value>قالبی ناشناخته</value>
+    <comment>Fills {0} of Mobile.Player.CantDecode</comment>
+  </data>
+  <data name="Mobile.Player.UnknownTrack" xml:space="preserve">
+    <value>آهنگ ناشناس</value>
+    <comment>Notification title for a song with no title tag</comment>
+  </data>
+  <data name="Mobile.Folders.SdCard" xml:space="preserve">
+    <value>کارت SD</value>
+    <comment>Storage name of a memory card</comment>
+  </data>
+  <data name="Mobile.Tab.Playlists" xml:space="preserve">
+    <value>لیست‌های پخش</value>
+    <comment>Tab bar label (short; the tab is narrow)</comment>
+  </data>
+  <data name="Mobile.Language.Footnote" xml:space="preserve">
+    <value>از زبان گوشی شما پیروی می‌کند، مگر اینکه زبانی انتخاب کنید</value>
+    <comment>Settings › Language footnote</comment>
+  </data>
+  <data name="Mobile.Notice.ScanningFiles" xml:space="preserve">
+    <value>در حال اسکن… {0} فایل|در حال اسکن… {0} فایل</value>
+    <comment>Library scan progress. Plural forms, see Mobile.Count.Songs</comment>
+  </data>
+  <data name="Mobile.MoreFor" xml:space="preserve">
+    <value>گزینه‌های بیشتر برای {0}</value>
+    <comment>Screen reader: a playlist’s … button. {0} = playlist</comment>
+  </data>
+  <data name="Mobile.Folders.RemoveName" xml:space="preserve">
+    <value>برداشتن {0}</value>
+    <comment>Screen reader: a folder’s remove button. {0} = folder</comment>
+  </data>
+  <data name="Mobile.Settings.AccentFootnote" xml:space="preserve">
+    <value>{0} به دکمه‌ها و موارد برجسته رنگ می‌دهد</value>
+    <comment>Accent page footnote. {0} = accent name</comment>
+  </data>
+  <data name="Mobile.Settings.AccentArtworkFootnote" xml:space="preserve">
+    <value>رنگ کاور در حال پخش را می‌گیرد، یا {0} وقتی کاوری نیست</value>
+    <comment>Accent page footnote under Match Artwork. {0} = the chosen accent colour worn when nothing plays</comment>
+  </data>
+  <data name="Mobile.Settings.StorageUsedName" xml:space="preserve">
+    <value>فضای استفاده‌شده، {0}</value>
+    <comment>Screen reader. {0} = "312 songs · 4.2 GB"</comment>
+  </data>
+  <data name="Mobile.Settings.SongRows" xml:space="preserve">
+    <value>نمایش در ردیف آهنگ‌ها</value>
+    <comment>Settings › Library row: what song rows show at the end of the artist line</comment>
+  </data>
+  <data name="Mobile.Settings.SongRows.Off" xml:space="preserve">
+    <value>خاموش</value>
+    <comment>Show in Song Rows choice: nothing</comment>
+  </data>
+  <data name="Mobile.Settings.SongRows.Ratings" xml:space="preserve">
+    <value>امتیازها</value>
+    <comment>Show in Song Rows choice: star ratings</comment>
+  </data>
+  <data name="Mobile.Settings.SongRows.Favorites" xml:space="preserve">
+    <value>علاقه‌مندی‌ها</value>
+    <comment>Show in Song Rows choice: a heart on favorites</comment>
+  </data>
+  <data name="Mobile.Settings.SongRowsHint" xml:space="preserve">
+    <value>ستاره‌ها یا یک قلب در انتهای هر ردیف آهنگ</value>
+    <comment>Library group footnote</comment>
+  </data>
+  <data name="Mobile.Settings.ScanSchedule" xml:space="preserve">
+    <value>اسکن کتابخانه</value>
+    <comment>Settings › Library row: when a start of the app rescans the folders</comment>
+  </data>
+  <data name="Mobile.Settings.ScanSchedule.EveryStart" xml:space="preserve">
+    <value>در هر بار شروع</value>
+    <comment>Scan Library choice: a scan at each start</comment>
+  </data>
+  <data name="Mobile.Settings.ScanSchedule.Daily" xml:space="preserve">
+    <value>روزانه</value>
+    <comment>Scan Library choice: at the first start of a day</comment>
+  </data>
+  <data name="Mobile.Settings.ScanSchedule.Weekly" xml:space="preserve">
+    <value>هفتگی</value>
+    <comment>Scan Library choice: at a start 7+ days after the last scan</comment>
+  </data>
+  <data name="Mobile.Settings.ScanSchedule.Manual" xml:space="preserve">
+    <value>فقط دستی</value>
+    <comment>Scan Library choice: only with Rescan Library</comment>
+  </data>
+  <data name="Mobile.Rate" xml:space="preserve">
+    <value>امتیاز دادن</value>
+    <comment>Song menu row: set the star rating</comment>
+  </data>
+  <data name="Mobile.RateStars" xml:space="preserve">
+    <value>امتیاز {0} از 5</value>
+    <comment>Screen reader for a star in the song menu. {0} = 1-5</comment>
+  </data>
+  <data name="Mobile.ClearRating" xml:space="preserve">
+    <value>پاک کردن امتیاز</value>
+    <comment>Song menu: remove the rating</comment>
+  </data>
+  <data name="Mobile.Albums.Find" xml:space="preserve">
+    <value>جستجو در آلبوم‌ها</value>
+    <comment>Search field placeholder on the Albums page</comment>
+  </data>
+  <data name="Mobile.Albums.NoMatch" xml:space="preserve">
+    <value>آلبوم مطابقی پیدا نشد</value>
+    <comment>Albums page search with no results</comment>
+  </data>
+  <data name="Mobile.ClearSearch" xml:space="preserve">
+    <value>پاک کردن جستجو</value>
+    <comment>Screen reader: the list pages' search field clear button</comment>
+  </data>
+  <data name="Metadata.DffTagsReadOnly" xml:space="preserve">
+    <value>نوشتن تگ‌ها در «{0}» ممکن نشد: تگ‌های فایل‌های DSDIFF (.dff) فقط‌خواندنی هستند. برای ویرایش تگ‌ها، آن را به DSD (.dsf) تبدیل کنید.</value>
+    <comment>Tag editor save error for a .dff file. {0} = file name</comment>
+  </data>
+  <data name="Mobile.Select" xml:space="preserve">
+    <value>انتخاب</value>
+    <comment>Song lists: enters Select mode (tick several songs, then act on them)</comment>
+  </data>
+  <data name="Mobile.Select.Items" xml:space="preserve">
+    <value>انتخاب موارد</value>
+    <comment>Select mode top bar before any song is ticked</comment>
+  </data>
+  <data name="Mobile.Select.Count" xml:space="preserve">
+    <value>{0} انتخاب‌شده</value>
+    <comment>Select mode top bar. {0} = number of ticked songs</comment>
+  </data>
+  <data name="Mobile.Select.All" xml:space="preserve">
+    <value>انتخاب همه</value>
+    <comment>Select mode: tick every song in the list</comment>
+  </data>
+  <data name="Mobile.Select.DeselectAll" xml:space="preserve">
+    <value>لغو انتخاب همه</value>
+    <comment>Select mode: untick every song</comment>
+  </data>
+  <data name="Mobile.Select.Done" xml:space="preserve">
+    <value>تمام</value>
+    <comment>Select mode: leave it; also closes the import result</comment>
+  </data>
+  <data name="Mobile.AddSongs" xml:space="preserve">
+    <value>افزودن آهنگ</value>
+    <comment>Playlist page: the + button, its menu row and the add sheet's title</comment>
+  </data>
+  <data name="Mobile.AddSongs.Find" xml:space="preserve">
+    <value>در کتابخانهٔ خود جستجو کنید</value>
+    <comment>Add Songs sheet: search field placeholder</comment>
+  </data>
+  <data name="Mobile.Import.Playlist" xml:space="preserve">
+    <value>وارد کردن لیست پخش</value>
+    <comment>Playlists page menu: import .m3u/.m3u8 files</comment>
+  </data>
+  <data name="Mobile.Import.Result" xml:space="preserve">
+    <value>{1} از {0} آهنگ وارد شد|{1} از {0} آهنگ وارد شد</value>
+    <comment>Import result title. Plural forms by {0} = songs in the file (see Mobile.Count.Songs); {1} = songs found on the phone</comment>
+  </data>
+  <data name="Mobile.Import.ResultMany" xml:space="preserve">
+    <value>{0} لیست پخش وارد شد|{0} لیست پخش وارد شد</value>
+    <comment>Import result title for several files. Plural forms, see Mobile.Count.Songs</comment>
+  </data>
+  <data name="Mobile.Import.NothingImported" xml:space="preserve">
+    <value>هیچ لیست پخشی وارد نشد</value>
+    <comment>Import result title when no file made a playlist</comment>
+  </data>
+  <data name="Mobile.Import.NoneFound" xml:space="preserve">
+    <value>هیچ‌کدام از آهنگ‌های «{0}» روی این گوشی نیست</value>
+    <comment>Import result title. {0} = playlist file name</comment>
+  </data>
+  <data name="Mobile.Import.SongsFound" xml:space="preserve">
+    <value>{1} از {0} آهنگ پیدا شد.|{1} از {0} آهنگ پیدا شد.</value>
+    <comment>Import result line for several files. Plural forms by {0} = songs in the files; {1} = songs found</comment>
+  </data>
+  <data name="Mobile.Import.NotFoundBelow" xml:space="preserve">
+    <value>این خط‌ها با هیچ آهنگی روی این گوشی مطابقت نداشتند:</value>
+    <comment>Import result: above the list of playlist lines that matched nothing</comment>
+  </data>
+  <data name="Mobile.Import.UnmatchedIn" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>One unmatched line when several files were imported. {0} = playlist name, {1} = line</comment>
+  </data>
+  <data name="Mobile.Import.NotPlaylist" xml:space="preserve">
+    <value>«{0}» لیست پخش M3U نیست</value>
+    <comment>Import result: a picked file that is not .m3u/.m3u8. {0} = file name</comment>
+  </data>
+  <data name="Mobile.Import.Unreadable" xml:space="preserve">
+    <value>خواندن «{0}» ممکن نشد</value>
+    <comment>Import result: a picked file that could not be read. {0} = file name</comment>
+  </data>
+  <data name="Mobile.Import.OpenPlaylist" xml:space="preserve">
+    <value>باز کردن لیست پخش</value>
+    <comment>Import result button: open the new playlist</comment>
+  </data>
+  <data name="Mobile.Folders.AllMusic" xml:space="preserve">
+    <value>یافتن خودکار همهٔ موسیقی‌ها</value>
+    <comment>Setting switch (Music Folders)</comment>
+  </data>
+  <data name="Mobile.Folders.AllMusicHint" xml:space="preserve">
+    <value>همهٔ آهنگ‌های این گوشی و کارت SD را اضافه می‌کند، اما فایل‌های متن آهنگ فقط از پوشه‌های زیر بارگذاری می‌شوند</value>
+    <comment>Footnote under the switch</comment>
+  </data>
+  <data name="Mobile.Folders.AllMusicValue" xml:space="preserve">
+    <value>همهٔ موسیقی‌ها</value>
+    <comment>Music Folders row value: all the phone's music, no folders</comment>
+  </data>
+  <data name="Mobile.Folders.AllMusicDenied" xml:space="preserve">
+    <value>به Noctis اجازهٔ خواندن موسیقی‌های این گوشی داده نشد. برای روشن کردن این گزینه، در تنظیمات Noctis اجازهٔ «موسیقی و صدا» را بدهید.</value>
+    <comment>Shown after the permission was refused</comment>
+  </data>
+  <data name="Mobile.Folders.AllMusicLost" xml:space="preserve">
+    <value>Noctis دیگر نمی‌تواند موسیقی‌های این گوشی را بخواند. آهنگ‌هایش در فهرست می‌مانند، اما تا وقتی در تنظیمات Noctis اجازهٔ «موسیقی و صدا» را ندهید پخش نمی‌شوند.</value>
+    <comment>Shown when the permission was taken away later</comment>
+  </data>
+  <data name="Mobile.Folders.OpenSettings" xml:space="preserve">
+    <value>باز کردن تنظیمات</value>
+    <comment>Button: opens Noctis's page in Android's settings</comment>
+  </data>
+  <data name="Mobile.Folders.WithAllMusic" xml:space="preserve">
+    <value>برای موسیقی‌هایی که گوشی فهرست نمی‌کند (برخی کارت‌های SD و حافظه‌های USB) یا برای خواندن فایل‌های متن آهنگ کنار آهنگ‌ها، یک پوشه اضافه کنید.</value>
+    <comment>Footnote under Add Folder when all music is found</comment>
+  </data>
+  <data name="Mobile.Notice.FindAllMusic" xml:space="preserve">
+    <value>یافتن همهٔ موسیقی‌ها</value>
+    <comment>First-run card button</comment>
+  </data>
+  <data name="Mobile.Notice.AddMusicTextAll" xml:space="preserve">
+    <value>همهٔ آهنگ‌های این گوشی را پیدا کنید یا پوشه‌ای را که موسیقی‌تان در آن است انتخاب کنید. Noctis آن‌ها را در همان‌جا می‌خواند و هرگز چیزی بارگذاری نمی‌کند.</value>
+    <comment>First-run card text when Find All Music is offered</comment>
+  </data>
+  <data name="Mobile.Player.LostMusicAccess" xml:space="preserve">
+    <value>Noctis دیگر نمی‌تواند موسیقی‌های این گوشی را بخواند. در تنظیمات Noctis اجازهٔ «موسیقی و صدا» را بدهید.</value>
+    <comment>Playback error</comment>
+  </data>
+  <data name="Main.DropPreparingImport" xml:space="preserve">
+    <value>در حال آماده‌سازی برای وارد کردن…</value>
+    <comment>Drag-and-drop import status (MainWindowViewModel)</comment>
+  </data>
+  <data name="Main.DropScanningFolders" xml:space="preserve">
+    <value>در حال اسکن پوشه‌های رهاشده…</value>
+    <comment>Drag-and-drop import status (MainWindowViewModel)</comment>
+  </data>
+  <data name="Main.DropImportingFiles" xml:space="preserve">
+    <value>در حال وارد کردن فایل‌ها {0} از {1}</value>
+    <comment>Drag-and-drop import status (MainWindowViewModel)</comment>
+  </data>
+  <data name="Main.DropRefreshingLibrary" xml:space="preserve">
+    <value>در حال تازه‌سازی کتابخانه…</value>
+    <comment>Drag-and-drop import status (MainWindowViewModel)</comment>
+  </data>
+  <data name="Main.DropMovedOne" xml:space="preserve">
+    <value>1 فایل به {0} منتقل شد</value>
+    <comment>Drag-and-drop import status (MainWindowViewModel)</comment>
+  </data>
+  <data name="Main.DropMovedMany" xml:space="preserve">
+    <value>{0} فایل به {1} منتقل شد</value>
+    <comment>Drag-and-drop import status (MainWindowViewModel). Plural forms, see Mobile.Count.Songs.</comment>
+  </data>
+  <data name="Main.DropCreatePlaylistConfirm" xml:space="preserve">
+    <value>«{0}» شامل {1} آهنگ از {2} آلبوم مختلف است.
+
+لیست پخشی با نام «{0}» با این آهنگ‌ها ساخته شود؟</value>
+    <comment>Drag-and-drop import status (MainWindowViewModel)</comment>
+  </data>
+  <data name="Lyrics.ProvidersOff" xml:space="preserve">
+    <value>منابع متن آهنگ در تنظیمات خاموش هستند.</value>
+    <comment>Lyrics page status under the empty lyrics area (LyricsViewModel)</comment>
+  </data>
+  <data name="Lyrics.Instrumental" xml:space="preserve">
+    <value>این آهنگ بی‌کلام است.</value>
+    <comment>Lyrics page status under the empty lyrics area (LyricsViewModel)</comment>
+  </data>
+  <data name="Lyrics.SearchFailedOffline" xml:space="preserve">
+    <value>جستجو ناموفق بود؛ اتصال اینترنت خود را بررسی کنید.</value>
+    <comment>Lyrics page status under the empty lyrics area (LyricsViewModel)</comment>
+  </data>
+  <data name="Lyrics.NoLyricsFound" xml:space="preserve">
+    <value>متن آهنگی پیدا نشد.</value>
+    <comment>Lyrics page status under the empty lyrics area (LyricsViewModel)</comment>
+  </data>
+  <data name="Metadata.LyricsReadFailed" xml:space="preserve">
+    <value>خواندن فایل ممکن نشد: {0}</value>
+    <comment>Metadata window › Lyrics tab status line</comment>
+  </data>
+  <data name="Metadata.LyricsFileEmpty" xml:space="preserve">
+    <value>{0} خالی است.</value>
+    <comment>Metadata window › Lyrics tab status line</comment>
+  </data>
+  <data name="Metadata.LyricsImported" xml:space="preserve">
+    <value>{0} وارد شد</value>
+    <comment>Metadata window › Lyrics tab status line</comment>
+  </data>
+  <data name="Metadata.PastedLyrics" xml:space="preserve">
+    <value>متن چسبانده‌شده</value>
+    <comment>Metadata window › Lyrics tab status line: fills {0} of Metadata.LyricsImported after LRC was pasted into the Plain Lyrics box (GitHub #212)</comment>
+  </data>
+  <data name="Metadata.LyricsImportedPlain" xml:space="preserve">
+    <value>{0} به‌صورت متن ساده وارد شد (زمان‌بندی‌ای پیدا نشد).</value>
+    <comment>Metadata window › Lyrics tab status line</comment>
+  </data>
+  <data name="Metadata.LyricsSearchUnavailable" xml:space="preserve">
+    <value>سرویس جستجو در دسترس نیست.</value>
+    <comment>Metadata window › Lyrics tab status line</comment>
+  </data>
+  <data name="Metadata.LyricsTitleArtistRequired" xml:space="preserve">
+    <value>عنوان و هنرمند لازم است.</value>
+    <comment>Metadata window › Lyrics tab status line</comment>
+  </data>
+  <data name="Metadata.LyricsFound" xml:space="preserve">
+    <value>متن آهنگ پیدا شد</value>
+    <comment>Metadata window › Lyrics tab status line</comment>
+  </data>
+  <data name="Metadata.LyricsNotFound" xml:space="preserve">
+    <value>متن آهنگی پیدا نشد</value>
+    <comment>Metadata window › Lyrics tab status line</comment>
+  </data>
+  <data name="Metadata.LyricsLrclibNoAnswer" xml:space="preserve">
+    <value>جستجو ناموفق بود؛ LRCLIB پاسخ نداد (شلوغ یا آفلاین است). کمی بعد دوباره تلاش کنید.</value>
+    <comment>Metadata window › Lyrics tab status line</comment>
+  </data>
+  <data name="Sidebar.FolderHintExisting" xml:space="preserve">
+    <value>پوشه‌های موجود: {0}. برای ساختن پوشه، نام جدیدی بنویسید.</value>
+    <comment>Sidebar playlist folder prompts</comment>
+  </data>
+  <data name="Sidebar.FolderHint" xml:space="preserve">
+    <value>برای ساختن پوشه، یک نام بنویسید.</value>
+    <comment>Sidebar playlist folder prompts</comment>
+  </data>
+  <data name="Sidebar.MoveToFolderTitle" xml:space="preserve">
+    <value>انتقال به پوشه</value>
+    <comment>Sidebar playlist folder prompts</comment>
+  </data>
+  <data name="Sidebar.RenameFolderTitle" xml:space="preserve">
+    <value>تغییر نام پوشه</value>
+    <comment>Sidebar playlist folder prompts</comment>
+  </data>
+  <data name="Sidebar.RemoveFolderConfirm" xml:space="preserve">
+    <value>پوشهٔ «{0}» برداشته شود؟ لیست‌های پخش داخل آن حفظ می‌شوند.</value>
+    <comment>Sidebar playlist folder prompts</comment>
+  </data>
+  <data name="Playlist.DeleteConfirm" xml:space="preserve">
+    <value>آیا مطمئن هستید که می‌خواهید «{0}» را حذف کنید؟ این کار برگشت‌پذیر نیست.</value>
+    <comment>Delete playlist confirmation</comment>
+  </data>
+  <data name="Main.StartupFailed" xml:space="preserve">
+    <value>Noctis نتوانست به‌طور کامل اجرا شود، بنابراین ممکن است برخی بخش‌های برنامه کار نکنند. جزئیات در گزارش اشکال‌زدایی نوشته شد.</value>
+    <comment>Startup failure notice</comment>
+  </data>
+  <data name="Picker.ChooseLyricsBackground" xml:space="preserve">
+    <value>انتخاب پس‌زمینهٔ متن آهنگ</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.SaveVideo" xml:space="preserve">
+    <value>ذخیرهٔ ویدیو</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.SelectCoverArt" xml:space="preserve">
+    <value>انتخاب کاور</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.SelectArtwork" xml:space="preserve">
+    <value>انتخاب کاور</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.SelectAnimatedArtwork" xml:space="preserve">
+    <value>انتخاب کاور متحرک</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.DownloadAnimatedArtwork" xml:space="preserve">
+    <value>دانلود کاور متحرک</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.ImportLyrics" xml:space="preserve">
+    <value>وارد کردن متن آهنگ</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.DownloadCoverArt" xml:space="preserve">
+    <value>دانلود کاور</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.LocateFfmpeg" xml:space="preserve">
+    <value>یافتن ffmpeg</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.ChooseProgram" xml:space="preserve">
+    <value>انتخاب برنامه</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.SelectMusicFolder" xml:space="preserve">
+    <value>انتخاب پوشهٔ موسیقی</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.SelectArtistPicture" xml:space="preserve">
+    <value>انتخاب تصویر هنرمند</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.ChooseProfilePicture" xml:space="preserve">
+    <value>انتخاب تصویر نمایه</value>
+    <comment>File picker dialog title</comment>
+  </data>
+  <data name="Picker.AllFiles" xml:space="preserve">
+    <value>همهٔ فایل‌ها</value>
+    <comment>File picker file type name</comment>
+  </data>
+  <data name="Picker.Audio" xml:space="preserve">
+    <value>صوتی</value>
+    <comment>File picker file type name</comment>
+  </data>
+  <data name="Picker.Images" xml:space="preserve">
+    <value>تصاویر</value>
+    <comment>File picker file type name</comment>
+  </data>
+  <data name="Picker.JpegImage" xml:space="preserve">
+    <value>تصویر JPEG</value>
+    <comment>File picker file type name</comment>
+  </data>
+  <data name="Picker.PngImage" xml:space="preserve">
+    <value>تصویر PNG</value>
+    <comment>File picker file type name</comment>
+  </data>
+  <data name="Picker.Lyrics" xml:space="preserve">
+    <value>متن آهنگ</value>
+    <comment>File picker file type name</comment>
+  </data>
+  <data name="Picker.M3uPlaylist" xml:space="preserve">
+    <value>لیست پخش M3U</value>
+    <comment>File picker file type name</comment>
+  </data>
+  <data name="Picker.Mp4Video" xml:space="preserve">
+    <value>ویدیوی MP4</value>
+    <comment>File picker file type name</comment>
+  </data>
+  <data name="Picker.PluginZip" xml:space="preserve">
+    <value>افزونهٔ Noctis (.zip)</value>
+    <comment>File picker file type name</comment>
+  </data>
+  <data name="Picker.VideoOrGif" xml:space="preserve">
+    <value>ویدیو یا GIF</value>
+    <comment>File picker file type name</comment>
+  </data>
+  <data name="Picker.Video" xml:space="preserve">
+    <value>ویدیو</value>
+    <comment>File picker file type name</comment>
+  </data>
+  <data name="AudioCd.Tracks" xml:space="preserve">
+    <value>{0} آهنگ|{0} آهنگ</value>
+    <comment>Audio CD page</comment>
+  </data>
+  <data name="AudioCd.NotSupported" xml:space="preserve">
+    <value>CDهای صوتی روی این پلتفرم پشتیبانی نمی‌شوند.</value>
+    <comment>Audio CD page</comment>
+  </data>
+  <data name="AudioCd.NoDrive" xml:space="preserve">
+    <value>هیچ درایو نوری پیدا نشد.</value>
+    <comment>Audio CD page</comment>
+  </data>
+  <data name="AudioCd.Reading" xml:space="preserve">
+    <value>در حال خواندن دیسک…</value>
+    <comment>Audio CD page</comment>
+  </data>
+  <data name="AudioCd.NoDisc" xml:space="preserve">
+    <value>هیچ CD صوتی در درایو نیست.</value>
+    <comment>Audio CD page</comment>
+  </data>
+  <data name="Playlist.SortManual" xml:space="preserve">
+    <value>دستی</value>
+    <comment>Playlist page sort pill</comment>
+  </data>
+  <data name="Home.GoodMorning" xml:space="preserve">
+    <value>صبح بخیر</value>
+    <comment>Home page greeting</comment>
+  </data>
+  <data name="Home.GoodAfternoon" xml:space="preserve">
+    <value>عصر بخیر</value>
+    <comment>Home page greeting</comment>
+  </data>
+  <data name="Home.GoodEvening" xml:space="preserve">
+    <value>شب بخیر</value>
+    <comment>Home page greeting</comment>
+  </data>
+  <data name="Home.GoodNight" xml:space="preserve">
+    <value>شب خوش</value>
+    <comment>Home page greeting</comment>
+  </data>
+  <data name="BulkLyrics.Remove" xml:space="preserve">
+    <value>حذف</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.Fetch" xml:space="preserve">
+    <value>دریافت</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.TitleRemove" xml:space="preserve">
+    <value>حذف متن آهنگ از {0}</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.TitleLibrary" xml:space="preserve">
+    <value>یافتن متن آهنگ برای کتابخانهٔ شما ({0})</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.TitleFetch" xml:space="preserve">
+    <value>دریافت متن آهنگ برای {0}</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SubtitleRemove" xml:space="preserve">
+    <value>متن‌هایی را که Noctis برای این آهنگ‌ها ذخیره کرده است (فایل‌های .lrc و متن‌های ذخیره‌شده در حافظهٔ پنهان) حذف می‌کند. فایل‌های متنی که خودتان ساخته‌اید دست‌نخورده می‌مانند.</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.UpgradeLine" xml:space="preserve">
+    <value>متن‌های همگام خط‌به‌خط هم به کلمه‌به‌کلمه ارتقا یابند</value>
+    <comment>Checkbox in the bulk lyrics dialog, shown when word-synced is the preferred type</comment>
+  </data>
+  <data name="BulkLyrics.FetchWord" xml:space="preserve">
+    <value>متن آهنگ را به‌صورت آنلاین پیدا می‌کند، در صورت امکان کلمه‌به‌کلمه.</value>
+    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
+  </data>
+  <data name="BulkLyrics.FetchLine" xml:space="preserve">
+    <value>متن همگام خط‌به‌خط را به‌صورت آنلاین پیدا می‌کند.</value>
+    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
+  </data>
+  <data name="BulkLyrics.FetchPlain" xml:space="preserve">
+    <value>متن ساده را به‌صورت آنلاین پیدا می‌کند.</value>
+    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
+  </data>
+  <data name="BulkLyrics.SaveSidecar" xml:space="preserve">
+    <value>کنار آهنگ‌هایتان ذخیره می‌شود.</value>
+    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
+  </data>
+  <data name="BulkLyrics.SaveEmbedded" xml:space="preserve">
+    <value>داخل فایل‌های موسیقی‌تان ذخیره می‌شود.</value>
+    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
+  </data>
+  <data name="BulkLyrics.SaveBoth" xml:space="preserve">
+    <value>داخل فایل‌های موسیقی‌تان و کنار آن‌ها ذخیره می‌شود.</value>
+    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
+  </data>
+  <data name="BulkLyrics.FollowsSettings" xml:space="preserve">
+    <value>متن‌های خودتان حفظ می‌شوند.</value>
+    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
+  </data>
+  <data name="BulkLyrics.NothingRemovedYet" xml:space="preserve">
+    <value>هنوز چیزی حذف نشده است.</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.Ready" xml:space="preserve">
+    <value>آماده.</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.Hide" xml:space="preserve">
+    <value>پنهان کردن</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.Removing" xml:space="preserve">
+    <value>در حال حذف</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.Fetching" xml:space="preserve">
+    <value>در حال دریافت</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.RemovingProgress" xml:space="preserve">
+    <value>در حال حذف {0:N0} از {1:N0}</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.LookingUpProgress" xml:space="preserve">
+    <value>در حال جستجوی {0:N0} از {1:N0}</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.NothingToRemove" xml:space="preserve">
+    <value>متنی برای حذف نیست.</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.RemovedFrom" xml:space="preserve">
+    <value>متن {0} آهنگ حذف شد.|متن {0} آهنگ حذف شد.</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.StoppedSummary" xml:space="preserve">
+    <value>متوقف شد · {0}</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.DoneSummary" xml:space="preserve">
+    <value>تمام شد · {0}</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.Stopped" xml:space="preserve">
+    <value>متوقف شد.</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.Failed" xml:space="preserve">
+    <value>ناموفق: {0}</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SumWordSynced" xml:space="preserve">
+    <value>{0:N0} کلمه‌به‌کلمه</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SumLineSynced" xml:space="preserve">
+    <value>{0:N0} همگام خط‌به‌خط</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SumPlainOnly" xml:space="preserve">
+    <value>{0:N0} فقط متن ساده</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SumUpgraded" xml:space="preserve">
+    <value>{0:N0} ارتقایافته</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SumNotFound" xml:space="preserve">
+    <value>{0:N0} پیدا نشد</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SumKept" xml:space="preserve">
+    <value>{0:N0} بدون تغییر ماند</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SumCheckedBefore" xml:space="preserve">
+    <value>{0:N0} قبلاً جستجو شده</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SumFailed" xml:space="preserve">
+    <value>{0:N0} ناموفق</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SumKeptOwnFile" xml:space="preserve">
+    <value>{0:N0} فایل متن خودتان حفظ شد</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SumBusy" xml:space="preserve">
+    <value>{0} مشغول است، بعداً دوباره تلاش کنید</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SearchAsHeader" xml:space="preserve">
+    <value>جستجو با نام دیگری برای هنرمند. تگ‌های شما تغییر نمی‌کنند.</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SearchAsFor" xml:space="preserve">
+    <value>جستجوی {0} با نام</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SearchAsTooMany" xml:space="preserve">
+    <value>جستجو با نام دیگری برای هنرمند فقط برای انتخاب‌هایی با حداکثر {0} هنرمند در دسترس است.</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SumStillBusy" xml:space="preserve">
+    <value>{0} جستجو نشد، منابع مشغول بودند: اجرای بعدی دوباره امتحان می‌کند</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.WaitingForSources" xml:space="preserve">
+    <value>در انتظار منابع مشغول… {0} مورد برای پرسش دوباره باقی مانده</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.RetryingBusy" xml:space="preserve">
+    <value>پرسش دوباره از منابع مشغول… {0} مورد باقی مانده</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.SumNothing" xml:space="preserve">
+    <value>کاری برای انجام نیست</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.StudioOfferOne" xml:space="preserve">
+    <value>1 آهنگ فقط متن ساده دارد. استودیوی متن آهنگ می‌تواند با مدل گفتارش روی همین رایانه آن را زمان‌بندی کند: ممکن است برای هر آهنگ یک دقیقه یا بیشتر طول بکشد (با کارت گرافیک سریع‌تر است) و شما هر کدام را پیش از ذخیره بررسی می‌کنید.</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="BulkLyrics.StudioOfferMany" xml:space="preserve">
+    <value>{0:N0} آهنگ فقط متن ساده دارند. استودیوی متن آهنگ می‌تواند با مدل گفتارش روی همین رایانه آن‌ها را زمان‌بندی کند: ممکن است برای هر آهنگ یک دقیقه یا بیشتر طول بکشد (با کارت گرافیک سریع‌تر است) و شما هر کدام را پیش از ذخیره بررسی می‌کنید.</value>
+    <comment>Fetch / remove lyrics in bulk dialog. Plural forms, see Mobile.Count.Songs.</comment>
+  </data>
+  <data name="BulkLyrics.StudioOfferFirst" xml:space="preserve">
+    <value>{0} مورد اول هم‌زمان باز می‌شوند.</value>
+    <comment>Fetch / remove lyrics in bulk dialog</comment>
+  </data>
+  <data name="Count.Songs" xml:space="preserve">
+    <value>{0:N0} آهنگ|{0:N0} آهنگ</value>
+    <comment>Count with plural forms (one|other; see Loc.Plural)</comment>
+  </data>
+  <data name="Count.Playlists" xml:space="preserve">
+    <value>{0:N0} لیست پخش|{0:N0} لیست پخش</value>
+    <comment>Count with plural forms (one|other; see Loc.Plural)</comment>
+  </data>
+  <data name="Count.Albums" xml:space="preserve">
+    <value>{0:N0} آلبوم|{0:N0} آلبوم</value>
+    <comment>Count with plural forms (one|other; see Loc.Plural)</comment>
+  </data>
+  <data name="Main.AllArtists" xml:space="preserve">
+    <value>همهٔ هنرمندان</value>
+    <comment>Artists page filter menu: show every artist (GitHub #233)</comment>
+  </data>
+  <data name="Main.HideSmallArtists" xml:space="preserve">
+    <value>پنهان کردن هنرمندان کم‌آهنگ</value>
+    <comment>Artists page filter menu: hide artists with few songs (GitHub #233)</comment>
+  </data>
+  <data name="Main.ArtistsFewerThanSongs" xml:space="preserve">
+    <value>کمتر از {0:N0} آهنگ|کمتر از {0:N0} آهنگ</value>
+    <comment>Second line under Hide Small Artists; plural forms (see Loc.Plural), {0} = song count</comment>
+  </data>
+  <data name="LibraryArtists.AllArtistsHidden" xml:space="preserve">
+    <value>همهٔ هنرمندان با فیلتر پنهان شده‌اند</value>
+    <comment>Artists page empty state when Hide Small Artists hides everyone</comment>
+  </data>
+  <data name="LibraryArtists.AllArtistsHiddenHint" xml:space="preserve">
+    <value>در منوی فیلتر «همهٔ هنرمندان» را انتخاب کنید یا نامی را جستجو کنید</value>
+    <comment>Artists page empty state hint when Hide Small Artists hides everyone</comment>
+  </data>
+  <data name="Settings.HideSmallArtists" xml:space="preserve">
+    <value>پنهان کردن هنرمندان کم‌آهنگ</value>
+    <comment>Settings &gt; Library &gt; Artists toggle (GitHub #233)</comment>
+  </data>
+  <data name="Settings.HideSmallArtistsHint" xml:space="preserve">
+    <value>هنرمندانی را که فقط چند آهنگ دارند از صفحهٔ هنرمندان پنهان می‌کند. جستجو همچنان آن‌ها را پیدا می‌کند.</value>
+    <comment>Description under Hide small artists</comment>
+  </data>
+  <data name="Settings.ShowStarRatings" xml:space="preserve">
+    <value>نمایش امتیاز ستاره‌ای</value>
+    <comment>Settings &gt; Library toggle (Discord 11-24)</comment>
+  </data>
+  <data name="Settings.ShowStarRatingsHint" xml:space="preserve">
+    <value>اگر به آهنگ‌ها امتیاز نمی‌دهید خاموشش کنید. ستاره‌ها را در صفحه‌های آلبوم، فهرست آهنگ‌ها و منوها پنهان می‌کند. امتیازهای شما حفظ می‌شوند.</value>
+    <comment>Description under Show star ratings</comment>
+  </data>
+  <data name="Settings.HideArtistsFewerThan" xml:space="preserve">
+    <value>پنهان کردن هنرمندان با کمتر از</value>
+    <comment>Label before the song-count picker ("3 songs")</comment>
+  </data>
+  <data name="Settings.HideSidebarUntilHover" xml:space="preserve">
+    <value>پنهان کردن نوار کناری تا هنگام اشاره</value>
+    <comment>Settings &gt; General &gt; Sidebar toggle (GitHub #233)</comment>
+  </data>
+  <data name="Settings.HideSidebarUntilHoverHint" xml:space="preserve">
+    <value>نوار کناری را پنهان می‌کند. برای نمایش آن، نشانگر را به لبهٔ چپ ببرید.</value>
+    <comment>Description under Hide sidebar until hover</comment>
+  </data>
+  <data name="Count.Tracks" xml:space="preserve">
+    <value>{0:N0} آهنگ|{0:N0} آهنگ</value>
+    <comment>Count with plural forms (one|other; see Loc.Plural)</comment>
+  </data>
+  <data name="Count.Items" xml:space="preserve">
+    <value>{0:N0} مورد|{0:N0} مورد</value>
+    <comment>Count with plural forms (one|other; see Loc.Plural)</comment>
+  </data>
+  <data name="Count.HoursMinutes" xml:space="preserve">
+    <value>{0} ساعت و {1} دقیقه</value>
+    <comment>Short duration (sidebar playlist row)</comment>
+  </data>
+  <data name="Count.MinutesShort" xml:space="preserve">
+    <value>{0} دقیقه</value>
+    <comment>Short duration (sidebar playlist row)</comment>
+  </data>
+  <data name="Tray.OpenNoctis" xml:space="preserve">
+    <value>باز کردن Noctis</value>
+    <comment>Tray icon menu</comment>
+  </data>
+  <data name="Tray.Quit" xml:space="preserve">
+    <value>خروج از برنامه</value>
+    <comment>Tray icon menu</comment>
+  </data>
+  <data name="Settings.NotConnected" xml:space="preserve">
+    <value>متصل نیست</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.ConnectedAs" xml:space="preserve">
+    <value>متصل با نام {0}</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.ConnectedTo" xml:space="preserve">
+    <value>متصل به {0}</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.WindowsOnly" xml:space="preserve">
+    <value>فقط در Windows در دسترس است.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.Scrobble.OtherComputer" xml:space="preserve">
+    <value>روی رایانهٔ دیگری وارد شده‌اید. برای اسکرابل از این رایانه هم، اتصال را برقرار کنید.</value>
+    <comment>Settings › Scrobbling card (Last.fm / ListenBrainz): the saved sign-in belongs to another computer or Windows user and can't be read here (GitHub #197)</comment>
+  </data>
+  <data name="Settings.Scrobble.OneWaiting" xml:space="preserve">
+    <value>1 پخش در انتظار ارسال است.</value>
+    <comment>Settings › Scrobbling card: one play queued while offline or signed out, sent once the service can be reached</comment>
+  </data>
+  <data name="Settings.Scrobble.Waiting" xml:space="preserve">
+    <value>{0:N0} پخش در انتظار ارسال است.</value>
+    <comment>Settings › Scrobbling card: plays queued while offline or signed out; {0} is how many</comment>
+  </data>
+  <data name="Settings.FileTypesRemoved" xml:space="preserve">
+    <value>Noctis از فهرست «باز کردن با» برداشته شد.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.FileTypesRegistered" xml:space="preserve">
+    <value>ثبت شد. Noctis را در تنظیمات › برنامه‌ها › برنامه‌های پیش‌فرض انتخاب کنید، یا روی یک آهنگ راست‌کلیک کنید › باز کردن با.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.FileTypesFailed" xml:space="preserve">
+    <value>به‌روزرسانی انواع فایل ممکن نشد: {0}</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.RegroupingArtists" xml:space="preserve">
+    <value>در حال گروه‌بندی دوبارهٔ هنرمندان…</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.GenreTagSeparators" xml:space="preserve">
+    <value>جداکننده‌های تگ ژانر</value>
+    <comment>Text in SettingsView.axaml</comment>
+  </data>
+  <data name="Settings.GenreTagSeparatorsHint" xml:space="preserve">
+    <value>یک تگ ژانر را به چند ژانر تقسیم می‌کند، تا آهنگی با تگ «Rock, Pop» هم زیر Rock و هم زیر Pop فهرست شود. نقطه‌ویرگول همیشه جدا می‌کند. فایل‌های شما تغییر نمی‌کنند.</value>
+    <comment>Text in SettingsView.axaml</comment>
+  </data>
+  <data name="Settings.AddGenreSeparatorEG" xml:space="preserve">
+    <value>افزودن جداکننده، مثلاً /</value>
+    <comment>Watermark in SettingsView.axaml</comment>
+  </data>
+  <data name="Settings.RegroupingGenres" xml:space="preserve">
+    <value>در حال گروه‌بندی دوبارهٔ ژانرها…</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.RestoringArtistCredits" xml:space="preserve">
+    <value>در حال بازگرداندن نام‌های اصلی هنرمندان…</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.ArtistCreditsFailed" xml:space="preserve">
+    <value>به‌روزرسانی نام هنرمندان ممکن نشد.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.ArtistCreditsUpToDate" xml:space="preserve">
+    <value>نام هنرمندان از قبل به‌روز است.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.ArtistCreditsUpdated" xml:space="preserve">
+    <value>نام هنرمندان در {0:N0} آهنگ به‌روز شد.</value>
+    <comment>Settings status line. Plural forms, see Mobile.Count.Songs.</comment>
+  </data>
+  <data name="Settings.FfmpegNotFound" xml:space="preserve">
+    <value>پیدا نشد؛ مسیری را در پایین تعیین کنید یا ffmpeg را در PATH نصب کنید.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.FfmpegChecking" xml:space="preserve">
+    <value>در حال بررسی {0}…</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.OpeningBrowser" xml:space="preserve">
+    <value>در حال باز کردن مرورگر...</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.LastFmAuthUrlFailed" xml:space="preserve">
+    <value>دریافت URL احراز هویت ناموفق بود. کلید API را بررسی کنید.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.OpenBrowserFailed" xml:space="preserve">
+    <value>باز کردن مرورگر ناموفق بود.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.WaitingForAuth" xml:space="preserve">
+    <value>در انتظار تأیید در مرورگر...</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.TokenRequired" xml:space="preserve">
+    <value>توکن لازم است</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.Validating" xml:space="preserve">
+    <value>در حال اعتبارسنجی...</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.EnterServerAddress" xml:space="preserve">
+    <value>نشانی سرور را وارد کنید.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.EnterUsernamePassword" xml:space="preserve">
+    <value>نام کاربری و گذرواژه را وارد کنید.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.Server.Connected" xml:space="preserve">
+    <value>متصل</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.ConnectedNoMusic" xml:space="preserve">
+    <value>متصل شد؛ هنوز موسیقی‌ای در این کتابخانهٔ Jellyfin پیدا نشده است.</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.ConnectedNoAlbums" xml:space="preserve">
+    <value>متصل شد؛ هنوز آلبومی روی این سرور دیده نمی‌شود.</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.WrongLogin" xml:space="preserve">
+    <value>نام کاربری یا گذرواژه اشتباه است.</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.Http" xml:space="preserve">
+    <value>سرور با HTTP {0} پاسخ داد.</value>
+    <comment>Music Server status line. {0} = HTTP status code</comment>
+  </data>
+  <data name="Settings.Server.NotJellyfin" xml:space="preserve">
+    <value>پاسخ غیرمنتظره؛ آیا این یک سرور Jellyfin است؟</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.NotSubsonic" xml:space="preserve">
+    <value>پاسخ غیرمنتظره؛ آیا این سروری سازگار با Subsonic است؟</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.NameNotFound" xml:space="preserve">
+    <value>نشانی سرور پیدا نشد. URL را بررسی کنید (و اینکه این دستگاه بتواند آن را پیدا کند).</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.Refused" xml:space="preserve">
+    <value>سرور اتصال را رد کرد. پورت را بررسی کنید و مطمئن شوید سرور در حال اجراست.</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.SecureFailed" xml:space="preserve">
+    <value>اتصال امن ناموفق بود. ممکن است سرور از https پشتیبانی نکند یا گواهی آن مورد اعتماد نباشد.</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.NoResponse" xml:space="preserve">
+    <value>سرور پاسخ نداد. نشانی را بررسی کنید و مطمئن شوید سرور در حال اجراست.</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.Unreachable" xml:space="preserve">
+    <value>دسترسی به سرور ممکن نشد. URL را بررسی کنید و مطمئن شوید سرور در حال اجراست.</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.EnterUrl" xml:space="preserve">
+    <value>URL سرور را وارد کنید.</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.InvalidUrl" xml:space="preserve">
+    <value>URL سرور باید یک نشانی http(s) معتبر باشد.</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.PlainHttp" xml:space="preserve">
+    <value>http ساده فقط برای سرورهای محلی/خصوصی مجاز است. برای سرورهای راه دور از https استفاده کنید.</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.Server.Incomplete" xml:space="preserve">
+    <value>سرور درخواست را ناقص دانست و رد کرد</value>
+    <comment>Music Server status line; Subsonic error 10. No final period: the code adds "." or ": server's own message"</comment>
+  </data>
+  <data name="Settings.Server.NeedsNewerNoctis" xml:space="preserve">
+    <value>این سرور به نسخهٔ جدیدتری از Noctis نیاز دارد</value>
+    <comment>Music Server status line; Subsonic error 20. No final period (added by code)</comment>
+  </data>
+  <data name="Settings.Server.ApiTooOld" xml:space="preserve">
+    <value>API Subsonic این سرور برای Noctis خیلی قدیمی است</value>
+    <comment>Music Server status line; Subsonic error 30. No final period (added by code)</comment>
+  </data>
+  <data name="Settings.Server.NoTokenLogin" xml:space="preserve">
+    <value>این سرور اجازهٔ ورود با توکن را به این کاربر نمی‌دهد</value>
+    <comment>Music Server status line; Subsonic error 41. No final period (added by code)</comment>
+  </data>
+  <data name="Settings.Server.NotAllowed" xml:space="preserve">
+    <value>این حساب اجازهٔ انجام این کار را روی سرور ندارد</value>
+    <comment>Music Server status line; Subsonic error 50. No final period (added by code)</comment>
+  </data>
+  <data name="Settings.Server.TrialOver" xml:space="preserve">
+    <value>دورهٔ آزمایشی سرور تمام شده است</value>
+    <comment>Music Server status line; Subsonic error 60. No final period (added by code)</comment>
+  </data>
+  <data name="Settings.Server.NotFound" xml:space="preserve">
+    <value>روی سرور پیدا نشد</value>
+    <comment>Music Server status line; Subsonic error 70. No final period (added by code)</comment>
+  </data>
+  <data name="Settings.Server.ErrorCode" xml:space="preserve">
+    <value>خطای سرور (کد {0}).</value>
+    <comment>Music Server status line. {0} = Subsonic error code</comment>
+  </data>
+  <data name="Settings.Server.UnsupportedType" xml:space="preserve">
+    <value>نوع سرور پشتیبانی نمی‌شود.</value>
+    <comment>Music Server status line</comment>
+  </data>
+  <data name="Settings.FolderMissing" xml:space="preserve">
+    <value>این پوشه وجود ندارد.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.FolderAlreadyCovered" xml:space="preserve">
+    <value>از قبل در «{0}» گنجانده شده است.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.FolderContainsExisting" xml:space="preserve">
+    <value>«{0}» داخل آن پوشه است؛ ابتدا آن را بردارید.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.RemoveFolderTitle" xml:space="preserve">
+    <value>این پوشهٔ موسیقی برداشته شود؟</value>
+    <comment>Settings › Library: confirm title for a media folder's ✕</comment>
+  </data>
+  <data name="Settings.RemoveFolderBody" xml:space="preserve">
+    <value>{0} از «{1}» از کتابخانهٔ شما خارج می‌شود. فایل‌ها سر جای خود می‌مانند.</value>
+    <comment>Remove-folder confirm. {0} = song count (Count.Songs), {1} = folder</comment>
+  </data>
+  <data name="Settings.RemoveFolderNote" xml:space="preserve">
+    <value>برای بازگرداندن آن‌ها همراه با دفعات پخش، امتیازها و علاقه‌مندی‌هایشان، پوشه را دوباره اضافه کنید.</value>
+    <comment>Remove-folder confirm note</comment>
+  </data>
+  <data name="Settings.ScanningLibrary" xml:space="preserve">
+    <value>در حال اسکن کتابخانه</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.ScanningLibraryCount" xml:space="preserve">
+    <value>در حال اسکن کتابخانه {0:N0}</value>
+    <comment>Settings status line; must start with Settings.ScanningLibrary</comment>
+  </data>
+  <data name="Settings.RebuildingIndex" xml:space="preserve">
+    <value>در حال بازسازی فهرست کتابخانه</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.NoTracksFound" xml:space="preserve">
+    <value>هیچ آهنگی پیدا نشد.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.IndexedLibrary" xml:space="preserve">
+    <value>کتابخانه فهرست‌بندی شد.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.ScanError" xml:space="preserve">
+    <value>خطای اسکن: {0}</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.IndexRebuildError" xml:space="preserve">
+    <value>خطای بازسازی فهرست: {0}</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.ResetDone" xml:space="preserve">
+    <value>همهٔ تنظیمات و داده‌ها بازنشانی شدند.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.ResetConfirmOnePlaylist" xml:space="preserve">
+    <value>لیست پخش شما برای همیشه حذف می‌شود.</value>
+    <comment>Reset confirm, one playlist</comment>
+  </data>
+  <data name="Settings.ResetConfirmPlaylists" xml:space="preserve">
+    <value>همهٔ {0} لیست پخش برای همیشه حذف می‌شوند.</value>
+    <comment>Reset confirm; {0} playlist count (2 or more)</comment>
+  </data>
+  <data name="Settings.ResetConfirmClears" xml:space="preserve">
+    <value>بازنشانی کتابخانه، فهرست پوشه‌های موسیقی، صف پخش، تاریخچهٔ گوش دادن و آمار، امتیازها و علاقه‌مندی‌ها، ورودها، و متن‌ها و کاورهای ذخیره‌شده را پاک می‌کند. همهٔ تنظیمات به حالت پیش‌فرض برمی‌گردند.</value>
+    <comment>Reset confirm</comment>
+  </data>
+  <data name="Settings.ResetConfirmKeeps" xml:space="preserve">
+    <value>حفظ می‌شوند: افزونه‌های نصب‌شده همراه با مجوزهایشان، گوشی‌های متصل، موقعیت پنجره‌ها، بلندی صدا و محل پوشهٔ داده‌ها.</value>
+    <comment>Reset confirm</comment>
+  </data>
+  <data name="Settings.LaunchAtLoginRemoveFailed" xml:space="preserve">
+    <value>برداشتن گزینهٔ اجرا هنگام ورود ممکن نشد.</value>
+    <comment>Settings › General launch-at-login error</comment>
+  </data>
+  <data name="Settings.LaunchAtLoginNeedsAppBundle" xml:space="preserve">
+    <value>برای اجرا هنگام ورود، Noctis باید از بستهٔ برنامهٔ خود (Noctis.app) اجرا شود، مثلاً از پوشهٔ Applications.</value>
+    <comment>Settings › General launch-at-login error</comment>
+  </data>
+  <data name="Settings.LaunchAtLoginRegisterFailed" xml:space="preserve">
+    <value>ثبت Noctis برای اجرا هنگام ورود ممکن نشد. بررسی کنید که برنامه اجازهٔ نوشتن گزینهٔ راه‌اندازی خود را داشته باشد.</value>
+    <comment>Settings › General launch-at-login error</comment>
+  </data>
+  <data name="Settings.ArtistCreditsUpdatedOne" xml:space="preserve">
+    <value>نام هنرمندان در 1 آهنگ به‌روز شد.</value>
+    <comment>Settings status line (one track; more use Settings.ArtistCreditsUpdated)</comment>
+  </data>
+  <data name="Settings.FfmpegFound" xml:space="preserve">
+    <value>ffmpeg پیدا شد ✓ - {0}</value>
+    <comment>Settings status line; {0} ffmpeg version</comment>
+  </data>
+  <data name="Settings.FfmpegInvalid" xml:space="preserve">
+    <value>فایل اجرایی معتبر ffmpeg نیست - {0}</value>
+    <comment>Settings status line; {0} file path</comment>
+  </data>
+  <data name="Settings.ListenBrainzTokenOrNetwork" xml:space="preserve">
+    <value>توکن نامعتبر است یا خطای شبکه رخ داد.</value>
+    <comment>ListenBrainz Connect error in SettingsViewModel</comment>
+  </data>
+  <data name="Settings.WebRemoteStartFailed" xml:space="preserve">
+    <value>شروع ناموفق بود: {0}</value>
+    <comment>Web Remote status; {0} error message</comment>
+  </data>
+  <data name="Settings.UpdateDownloadsAfter" xml:space="preserve">
+    <value>{0} در دسترس است. پس از {1:g} به‌طور خودکار دانلود می‌شود و دفعهٔ بعد که Noctis را باز کنید نصب می‌شود.</value>
+    <comment>Settings › About update status; {0} version tag, {1} date and time</comment>
+  </data>
+  <data name="Settings.UpdateInstallerMissing" xml:space="preserve">
+    <value>{0} در دسترس است، اما نصب‌کننده پیدا نشد. به GitHub بروید.</value>
+    <comment>Settings › About update status; {0} version tag</comment>
+  </data>
+  <data name="Settings.UpdateVersionAvailable" xml:space="preserve">
+    <value>{0} در دسترس است.</value>
+    <comment>Settings › About update status; {0} version tag</comment>
+  </data>
+  <data name="Settings.UpdateVersionAvailableHint" xml:space="preserve">
+    <value>{0} در دسترس است. {1}</value>
+    <comment>Settings › About update status; {0} version tag, {1} how to update this copy</comment>
+  </data>
+  <data name="Settings.UpdateInstallsAtLaunch" xml:space="preserve">
+    <value>{0} آماده است. دفعهٔ بعد که Noctis را باز کنید نصب می‌شود.</value>
+    <comment>Settings › About update status; {0} version tag</comment>
+  </data>
+  <data name="Settings.UpdateDownloadedClickInstall" xml:space="preserve">
+    <value>{0} دانلود شد. برای پایان، روی «نصب و راه‌اندازی دوباره» کلیک کنید.</value>
+    <comment>Settings › About update status; {0} version tag</comment>
+  </data>
+  <data name="Settings.UpdateUseButton" xml:space="preserve">
+    <value>از دکمهٔ به‌روزرسانی استفاده کنید.</value>
+    <comment>Settings › About update status, added after a failed automatic download</comment>
+  </data>
+  <data name="Settings.UpdatePostponed" xml:space="preserve">
+    <value>به تعویق افتاد. {0} پیش از {1:g} نصب نمی‌شود. «نصب و راه‌اندازی دوباره» همچنان کار می‌کند.</value>
+    <comment>Settings › About update status; {0} version tag, {1} date and time</comment>
+  </data>
+  <data name="Settings.UpdateHintScoop" xml:space="preserve">
+    <value>به‌روزرسانی با: scoop update noctis</value>
+    <comment>How to update a Scoop install</comment>
+  </data>
+  <data name="Settings.UpdateHintPortable" xml:space="preserve">
+    <value>نسخهٔ جدید را از GitHub دانلود کنید.</value>
+    <comment>How to update a portable copy</comment>
+  </data>
+  <data name="Settings.UpdateHintDeb" xml:space="preserve">
+    <value>فایل .deb جدید را از GitHub دانلود کنید و برای نصب بازش کنید.</value>
+    <comment>How to update a .deb install</comment>
+  </data>
+  <data name="Settings.ScanAbortedUnreachable" xml:space="preserve">
+    <value>دسترسی به {0} ممکن نیست؛ کتابخانه بدون تغییر ماند. درایو را بررسی و سپس تازه‌سازی کنید.</value>
+    <comment>Settings status line; {0} unreachable music folders</comment>
+  </data>
+  <data name="Settings.ArtworkCacheCleared" xml:space="preserve">
+    <value>حافظهٔ پنهان کاورها پاک شد.</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.ClearCacheFailed" xml:space="preserve">
+    <value>پاک کردن حافظهٔ پنهان ناموفق بود: {0}</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.NoFolderSelected" xml:space="preserve">
+    <value>پوشه‌ای انتخاب نشده</value>
+    <comment>Settings status line</comment>
+  </data>
+  <data name="Settings.UpdateCheckTimedOut" xml:space="preserve">
+    <value>زمان بررسی به‌روزرسانی تمام شد. بعداً دوباره تلاش کنید.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.UpdateCheckFailed" xml:space="preserve">
+    <value>بررسی به‌روزرسانی ممکن نشد. بعداً دوباره تلاش کنید.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.DownloadingUpdate" xml:space="preserve">
+    <value>در حال دانلود به‌روزرسانی...</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.UpdateGone" xml:space="preserve">
+    <value>به‌روزرسانی دیگر در دسترس نیست.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.DownloadingInBackground" xml:space="preserve">
+    <value>در حال دانلود {0} در پس‌زمینه.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.UpdateReady" xml:space="preserve">
+    <value>به‌روزرسانی آمادهٔ نصب است.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.DownloadCorrupted" xml:space="preserve">
+    <value>فایل دانلودشده خراب است. دوباره تلاش کنید.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.UpdateVerifyFailed" xml:space="preserve">
+    <value>به‌روزرسانی از بررسی صحت رد شد.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.DownloadCancelled" xml:space="preserve">
+    <value>دانلود لغو شد.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.DownloadFailed" xml:space="preserve">
+    <value>دانلود ناموفق بود. دوباره تلاش کنید.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.InstallerFailed" xml:space="preserve">
+    <value>اجرای نصب‌کننده ممکن نشد. آن را دستی از GitHub دانلود کنید.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.ReleasesLoadFailed" xml:space="preserve">
+    <value>بارگذاری نسخه‌ها ممکن نشد. بعداً دوباره تلاش کنید.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.UpdatedTo" xml:space="preserve">
+    <value>به {0} به‌روزرسانی شد.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.DownloadingTag" xml:space="preserve">
+    <value>در حال دانلود {0}...</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.DownloadingTagPercent" xml:space="preserve">
+    <value>در حال دانلود {0}... {1:F0}%</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.InstallingTag" xml:space="preserve">
+    <value>در حال نصب {0}...</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.SavedToDownloads" xml:space="preserve">
+    <value>{0} در پوشهٔ Downloads ذخیره شد.</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.DownloadStarting" xml:space="preserve">
+    <value>در حال شروع...</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.DownloadVerifying" xml:space="preserve">
+    <value>در حال بررسی صحت...</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.DownloadingPill" xml:space="preserve">
+    <value>در حال دانلود</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.Checking" xml:space="preserve">
+    <value>در حال بررسی...</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.UpToDate" xml:space="preserve">
+    <value>به‌روز است</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.CheckForUpdates" xml:space="preserve">
+    <value>بررسی به‌روزرسانی</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.UpdateAvailable" xml:space="preserve">
+    <value>به‌روزرسانی در دسترس است</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Settings.UpdateTo" xml:space="preserve">
+    <value>به‌روزرسانی به {0}</value>
+    <comment>Settings › About update status</comment>
+  </data>
+  <data name="Palette.GoTo" xml:space="preserve">
+    <value>رفتن به {0}</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.CategoryPage" xml:space="preserve">
+    <value>صفحه</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.CategoryAction" xml:space="preserve">
+    <value>عملیات</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.CategorySong" xml:space="preserve">
+    <value>آهنگ</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.CategoryAlbum" xml:space="preserve">
+    <value>آلبوم</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.CategoryArtist" xml:space="preserve">
+    <value>هنرمند</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.AudioSetting" xml:space="preserve">
+    <value>تنظیم صدا</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.AppearanceSetting" xml:space="preserve">
+    <value>تنظیم ظاهر</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.LyricsStudio" xml:space="preserve">
+    <value>استودیوی متن آهنگ…</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.LyricsStudioSub" xml:space="preserve">
+    <value>زمان‌بندی یا رونویسی متن برای آهنگ‌های بدون متن همگام</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.FindLyrics" xml:space="preserve">
+    <value>یافتن متن آهنگ برای کتابخانه…</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.FindLyricsSub" xml:space="preserve">
+    <value>جستجوی متن برای همهٔ آهنگ‌ها، اول کلمه‌به‌کلمه</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.FindAnimatedArtwork" xml:space="preserve">
+    <value>یافتن کاور متحرک برای کتابخانه…</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.FindAnimatedArtworkSub" xml:space="preserve">
+    <value>افزودن کاورهای متحرک از Apple Music به آلبوم‌ها</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.ToggleShuffle" xml:space="preserve">
+    <value>روشن/خاموش کردن پخش تصادفی</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.CycleRepeat" xml:space="preserve">
+    <value>تغییر حالت تکرار</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.ToggleCrossfade" xml:space="preserve">
+    <value>روشن/خاموش کردن کراس‌فید</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.ToggleTransitions" xml:space="preserve">
+    <value>روشن/خاموش کردن گذار بین آهنگ‌ها</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.ToggleAnimatedCovers" xml:space="preserve">
+    <value>روشن/خاموش کردن کاورهای متحرک</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Menu.OpenFileWith" xml:space="preserve">
+    <value>باز کردن فایل با</value>
+    <comment>Song context menu › Tools</comment>
+  </data>
+  <data name="Menu.OpenIn" xml:space="preserve">
+    <value>باز کردن در {0}</value>
+    <comment>Song context menu › Tools</comment>
+  </data>
+  <data name="Metadata.AlbumIsExplicit" xml:space="preserve">
+    <value>آلبوم دارای محتوای صریح است</value>
+    <comment>Metadata window</comment>
+  </data>
+  <data name="Metadata.ArtistsSelected" xml:space="preserve">
+    <value>{0} هنرمند انتخاب شده|{0} هنرمند انتخاب شده</value>
+    <comment>Metadata window. Plural forms, see Mobile.Count.Songs.</comment>
+  </data>
+  <data name="Metadata.SongsSelected" xml:space="preserve">
+    <value>{0} آهنگ انتخاب شده</value>
+    <comment>Metadata window. Plural forms, see Mobile.Count.Songs.</comment>
+  </data>
+  <data name="Metadata.WriteFailedOne" xml:space="preserve">
+    <value>نوشتن تگ‌ها در «{0}» ممکن نشد. ممکن است برنامهٔ دیگری فایل را باز کرده باشد یا فایل فقط‌خواندنی باشد؛ آن را در آن برنامه ببندید یا فایل را بررسی کنید و دوباره تلاش کنید.</value>
+    <comment>Metadata window</comment>
+  </data>
+  <data name="Metadata.WriteFailedMany" xml:space="preserve">
+    <value>نوشتن تگ‌ها در {0} فایل ممکن نشد (مثلاً «{1}»). ممکن است برنامهٔ دیگری آن‌ها را باز کرده باشد یا فقط‌خواندنی باشند؛ آن‌ها را در آن برنامه ببندید یا فایل‌ها را بررسی کنید و دوباره تلاش کنید.</value>
+    <comment>Metadata window. Plural forms, see Mobile.Count.Songs.</comment>
+  </data>
+  <data name="Metadata.SavingInBackground" xml:space="preserve">
+    <value>در حال ذخیرهٔ تغییرات شما…</value>
+    <comment>Notice pill while an Edit Info save still writes its files after the window closed</comment>
+  </data>
+  <data name="Metadata.SavedInBackground" xml:space="preserve">
+    <value>تغییرات ذخیره شد.</value>
+    <comment>Notice pill when that background Edit Info save has finished</comment>
+  </data>
+  <data name="Metadata.SaveFailed" xml:space="preserve">
+    <value>ذخیرهٔ تغییرات ممکن نشد: {0}</value>
+    <comment>Edit Info save error. {0} = the error message</comment>
+  </data>
+  <data name="BulkArtwork.TitleOne" xml:space="preserve">
+    <value>یافتن کاور متحرک برای 1 آلبوم</value>
+    <comment>Find animated artwork in bulk dialog</comment>
+  </data>
+  <data name="BulkArtwork.TitleMany" xml:space="preserve">
+    <value>یافتن کاور متحرک برای {0:N0} آلبوم</value>
+    <comment>Find animated artwork in bulk dialog. Plural forms, see Mobile.Count.Songs.</comment>
+  </data>
+  <data name="BulkArtwork.NoAlbums" xml:space="preserve">
+    <value>آلبومی برای جستجو نیست.</value>
+    <comment>Find animated artwork in bulk dialog</comment>
+  </data>
+  <data name="BulkArtwork.LookingUp" xml:space="preserve">
+    <value>در حال جستجو</value>
+    <comment>Find animated artwork in bulk dialog</comment>
+  </data>
+  <data name="BulkArtwork.SumSaved" xml:space="preserve">
+    <value>{0:N0} ذخیره شد</value>
+    <comment>Find animated artwork in bulk dialog</comment>
+  </data>
+  <data name="BulkArtwork.SumNoMatch" xml:space="preserve">
+    <value>{0:N0} بدون تطابق قطعی</value>
+    <comment>Find animated artwork in bulk dialog</comment>
+  </data>
+  <data name="BulkArtwork.SumHadOne" xml:space="preserve">
+    <value>{0:N0} از قبل داشتند</value>
+    <comment>Find animated artwork in bulk dialog</comment>
+  </data>
+  <data name="Lyrics.TrySource" xml:space="preserve">
+    <value>امتحان {0}</value>
+    <comment>Lyrics page</comment>
+  </data>
+  <data name="Server.NoAlbums" xml:space="preserve">
+    <value>هنوز آلبومی نیست. کتابخانهٔ موسیقی این سرور خالی است، یا دسترسی به آن ممکن نشد.</value>
+    <comment>Server page</comment>
+  </data>
+  <data name="Server.AlbumLoadFailed" xml:space="preserve">
+    <value>بارگذاری این آلبوم از سرور ممکن نشد.</value>
+    <comment>Server page</comment>
+  </data>
+  <data name="Server.ServerNoAnswer" xml:space="preserve">
+    <value>{0} پاسخ نداد.</value>
+    <comment>Server page, under "Connected to …": a server timed out or could not be reached. {0} = server name</comment>
+  </data>
+  <data name="Server.ServerSignInFailed" xml:space="preserve">
+    <value>{0} ورود را نپذیرفت.</value>
+    <comment>Server page, under "Connected to …": a server rejected the login. {0} = server name</comment>
+  </data>
+  <data name="Server.ServerFailed" xml:space="preserve">
+    <value>{0} با خطا پاسخ داد.</value>
+    <comment>Server page, under "Connected to …": a server answered with an HTTP/protocol error. {0} = server name</comment>
+  </data>
+  <data name="Server.RetryServer" xml:space="preserve">
+    <value>تلاش دوباره</value>
+    <comment>Server page: button beside a server that did not answer; asks only that server again</comment>
+  </data>
+  <data name="LrcEditor.StampingOffVideoAudio" xml:space="preserve">
+    <value>هنگام پخش صدای موزیک‌ویدیو، زمان‌گذاری غیرفعال است؛ صدای موزیک‌ویدیو را خاموش کنید و آهنگ را از اول پخش کنید</value>
+    <comment>Sync lyrics (LRC editor) status</comment>
+  </data>
+  <data name="LrcEditor.NothingToSave" xml:space="preserve">
+    <value>چیزی برای ذخیره نیست؛ دست‌کم برای یک خط زمان بگذارید</value>
+    <comment>Sync lyrics (LRC editor) status</comment>
+  </data>
+  <data name="LrcEditor.SavedEmbedFailed" xml:space="preserve">
+    <value>ذخیره شد · نوشتن متن در فایل صوتی ممکن نشد (در حال استفاده یا فقط‌خواندنی است؟)</value>
+    <comment>Sync lyrics (LRC editor) status</comment>
+  </data>
+  <data name="LrcEditor.SaveFailed" xml:space="preserve">
+    <value>ذخیره ناموفق بود: {0}</value>
+    <comment>Sync lyrics (LRC editor) status</comment>
+  </data>
+  <data name="Home.LastFm.Title" xml:space="preserve">
+    <value>از Last.fm شما</value>
+    <comment>Home section title (GitHub #177)</comment>
+  </data>
+  <data name="Home.LastFm.Subtitle" xml:space="preserve">
+    <value>میکس‌هایی بر اساس گوش دادن شما در Last.fm، ساخته‌شده از آهنگ‌های کتابخانه‌تان</value>
+    <comment>Home Last.fm section: line under the title</comment>
+  </data>
+  <data name="Home.LastFm.Loading" xml:space="preserve">
+    <value>در حال خواندن Last.fm شما…</value>
+    <comment>Home Last.fm section: first read in progress</comment>
+  </data>
+  <data name="Home.LastFm.NoMatches" xml:space="preserve">
+    <value>هنوز هیچ‌کدام از آهنگ‌هایی که در Last.fm گوش می‌دهید در کتابخانهٔ شما نیست.</value>
+    <comment>Home Last.fm section: the account's songs matched nothing in the library</comment>
+  </data>
+  <data name="Home.LastFm.Error.UserNotFound" xml:space="preserve">
+    <value>Last.fm این حساب را نمی‌شناسد.</value>
+    <comment>Home Last.fm section error</comment>
+  </data>
+  <data name="Home.LastFm.Error.Private" xml:space="preserve">
+    <value>این حساب Last.fm تاریخچهٔ گوش دادنش را خصوصی نگه می‌دارد.</value>
+    <comment>Home Last.fm section error</comment>
+  </data>
+  <data name="Home.LastFm.Error.ShowingSaved" xml:space="preserve">
+    <value>دسترسی به Last.fm ممکن نشد. میکس‌های ذخیره‌شدهٔ شما نمایش داده می‌شوند.</value>
+    <comment>Home Last.fm section: refresh failed, older mixes still shown</comment>
+  </data>
+  <data name="Home.LastFm.Error.Unreachable" xml:space="preserve">
+    <value>دسترسی به Last.fm ممکن نشد. بعداً «تازه‌سازی» را امتحان کنید.</value>
+    <comment>Home Last.fm section: refresh failed, nothing saved</comment>
+  </data>
+  <data name="Home.LastFm.Refresh" xml:space="preserve">
+    <value>تازه‌سازی</value>
+    <comment>Home Last.fm section: button that reads Last.fm again</comment>
+  </data>
+  <data name="Home.LastFm.Refreshing" xml:space="preserve">
+    <value>در حال تازه‌سازی…</value>
+    <comment>Home Last.fm section: the Refresh button while reading</comment>
+  </data>
+  <data name="Home.LastFm.RefreshTip" xml:space="preserve">
+    <value>خواندن دوبارهٔ نمودارهای Last.fm شما</value>
+    <comment>Tooltip / screen-reader name of the Home Last.fm Refresh button</comment>
+  </data>
+  <data name="Home.LastFm.TopSongs" xml:space="preserve">
+    <value>آهنگ‌های برتر شما در Last.fm</value>
+    <comment>Home Last.fm mix: the account's top tracks found in the library</comment>
+  </data>
+  <data name="Home.LastFm.Loved" xml:space="preserve">
+    <value>علاقه‌مندی‌های شما در Last.fm</value>
+    <comment>Home Last.fm mix: loved tracks found in the library</comment>
+  </data>
+  <data name="Home.LastFm.TopArtists" xml:space="preserve">
+    <value>از هنرمندانی که بیشتر گوش می‌دهید</value>
+    <comment>Home Last.fm mix: library songs by the account's top artists</comment>
+  </data>
+  <data name="Home.LastFm.Shuffle" xml:space="preserve">
+    <value>پخش تصادفی</value>
+    <comment>Home Last.fm mix: shuffle button label, followed by the mix's song count</comment>
+  </data>
+  <data name="Home.LastFm.ShuffleMix" xml:space="preserve">
+    <value>پخش تصادفی کل این میکس</value>
+    <comment>Tooltip / screen-reader name of a Last.fm mix's shuffle button</comment>
+  </data>
+  <data name="Home.LastFm.Discover" xml:space="preserve">
+    <value>کشف در Last.fm</value>
+    <comment>Home section title: artists/albums from Last.fm not in the library (GitHub #177)</comment>
+  </data>
+  <data name="Home.LastFm.DiscoverLine" xml:space="preserve">
+    <value>هنرمندان و آلبوم‌هایی که هنوز ندارید، برگزیده از Last.fm شما</value>
+    <comment>Home Discover section: line under the title</comment>
+  </data>
+  <data name="Home.LastFm.OpenOnLastFm" xml:space="preserve">
+    <value>باز کردن در Last.fm</value>
+    <comment>Tooltip of a Discover entry: opens its Last.fm page in the browser</comment>
+  </data>
+  <data name="Home.LastFm.SimilarTo" xml:space="preserve">
+    <value>مشابه {0}</value>
+    <comment>Discover entry detail; {0} = one or two of the user's artists</comment>
+  </data>
+  <data name="Home.LastFm.AlbumYouPlay" xml:space="preserve">
+    <value>{0} · در آلبوم‌های برتر Last.fm شما</value>
+    <comment>Discover album entry detail; {0} = the album's artist</comment>
+  </data>
+  <data name="Home.LastFm.ArtistYouPlay" xml:space="preserve">
+    <value>در هنرمندان برتر Last.fm شما</value>
+    <comment>Discover artist entry detail: a top artist with no songs in the library</comment>
+  </data>
+  <data name="Settings.LastFmTaste.Title" xml:space="preserve">
+    <value>میکس‌ها و پیشنهادها</value>
+    <comment>Settings › Integrations › Last.fm toggle (GitHub #177)</comment>
+  </data>
+  <data name="Settings.LastFmTaste.Line" xml:space="preserve">
+    <value>میکس‌ها و هنرمندانی برای کشف را بر اساس Last.fm شما در خانه نشان می‌دهد. هیچ چیزی ارسال نمی‌شود.</value>
+    <comment>Settings › Integrations › Last.fm: what the mixes toggle does</comment>
+  </data>
+  <data name="Mobile.LastFm.Title" xml:space="preserve">
+    <value>از Last.fm شما</value>
+    <comment>Home section title (GitHub #177)</comment>
+  </data>
+  <data name="Mobile.LastFm.TopSongs" xml:space="preserve">
+    <value>آهنگ‌های برتر شما در Last.fm</value>
+    <comment>Home Last.fm mix: the account's top songs found in the library</comment>
+  </data>
+  <data name="Mobile.LastFm.Loved" xml:space="preserve">
+    <value>علاقه‌مندی‌های شما در Last.fm</value>
+    <comment>Home Last.fm mix: loved songs found in the library</comment>
+  </data>
+  <data name="Mobile.LastFm.TopArtists" xml:space="preserve">
+    <value>از هنرمندانی که بیشتر گوش می‌دهید</value>
+    <comment>Home Last.fm mix: library songs by the account's top artists</comment>
+  </data>
+  <data name="Mobile.LastFm.Loading" xml:space="preserve">
+    <value>در حال خواندن Last.fm شما…</value>
+    <comment>Home Last.fm section: first read in progress</comment>
+  </data>
+  <data name="Mobile.LastFm.NoMatches" xml:space="preserve">
+    <value>هنوز هیچ‌کدام از آهنگ‌هایی که در Last.fm گوش می‌دهید در کتابخانهٔ شما نیست.</value>
+    <comment>Home Last.fm section: the account's songs matched nothing in the library</comment>
+  </data>
+  <data name="Mobile.LastFm.UserNotFound" xml:space="preserve">
+    <value>Last.fm این حساب را نمی‌شناسد.</value>
+    <comment>Home Last.fm section error</comment>
+  </data>
+  <data name="Mobile.LastFm.Private" xml:space="preserve">
+    <value>این حساب Last.fm تاریخچهٔ گوش دادنش را خصوصی نگه می‌دارد.</value>
+    <comment>Home Last.fm section error</comment>
+  </data>
+  <data name="Mobile.LastFm.ShowingSaved" xml:space="preserve">
+    <value>دسترسی به Last.fm ممکن نشد. میکس‌های ذخیره‌شدهٔ شما نمایش داده می‌شوند.</value>
+    <comment>Home Last.fm section: a read failed, older mixes still shown</comment>
+  </data>
+  <data name="Mobile.LastFm.Unreachable" xml:space="preserve">
+    <value>دسترسی به Last.fm ممکن نشد. بعداً دوباره تلاش کنید.</value>
+    <comment>Home Last.fm section: a read failed, nothing saved</comment>
+  </data>
+  <data name="Mobile.LastFm.Discover" xml:space="preserve">
+    <value>کشف در Last.fm</value>
+    <comment>Home section title: artists/albums from Last.fm not in the library</comment>
+  </data>
+  <data name="Mobile.LastFm.SimilarTo" xml:space="preserve">
+    <value>مشابه {0}</value>
+    <comment>Discover entry detail; {0} = one or two of the user's artists</comment>
+  </data>
+  <data name="Mobile.LastFm.AlbumYouPlay" xml:space="preserve">
+    <value>{0} · در آلبوم‌های برتر شما</value>
+    <comment>Discover album entry detail; {0} = the album's artist</comment>
+  </data>
+  <data name="Mobile.LastFm.ArtistYouPlay" xml:space="preserve">
+    <value>در هنرمندان برتر شما</value>
+    <comment>Discover artist entry detail: a top artist with no songs in the library</comment>
+  </data>
+  <data name="Mobile.LastFm.OpenOnLastFm" xml:space="preserve">
+    <value>باز کردن {0} در Last.fm</value>
+    <comment>Screen-reader name of a Discover entry; {0} = the artist or album</comment>
+  </data>
+  <data name="Mobile.Scrobbling.Taste" xml:space="preserve">
+    <value>میکس‌ها و پیشنهادها</value>
+    <comment>Settings › Scrobbling switch (GitHub #177)</comment>
+  </data>
+  <data name="Mobile.Scrobbling.TasteFootnote" xml:space="preserve">
+    <value>خانه از روی نمودارهای Last.fm شما میکس می‌سازد و هیچ چیزی ارسال نمی‌شود</value>
+    <comment>Settings › Scrobbling: what the mixes switch does</comment>
+  </data>
+  <data name="GroupAlbums.Menu" xml:space="preserve">
+    <value>گروه‌بندی در یک آلبوم</value>
+    <comment>Album menu row (GitHub #178)</comment>
+  </data>
+  <data name="GroupAlbums.Title" xml:space="preserve">
+    <value>گروه‌بندی در یک آلبوم</value>
+    <comment>Dialog title</comment>
+  </data>
+  <data name="GroupAlbums.AlbumName" xml:space="preserve">
+    <value>آلبوم</value>
+    <comment>Field label</comment>
+  </data>
+  <data name="GroupAlbums.AlbumArtist" xml:space="preserve">
+    <value>هنرمند آلبوم</value>
+    <comment>Field label</comment>
+  </data>
+  <data name="GroupAlbums.Hint" xml:space="preserve">
+    <value>{0} آلبوم با {1} آهنگ به یک آلبوم تبدیل می‌شوند. تگ‌های آلبوم و هنرمند آلبوم در فایل‌ها تغییر می‌کنند. برای برگرداندن، از «لغو گروه‌بندی» در منوی آلبوم استفاده کنید.</value>
+    <comment>{0} album count, {1} song count</comment>
+  </data>
+  <data name="GroupAlbums.HintDiscs" xml:space="preserve">
+    <value>شمارهٔ آهنگ‌هایشان هم‌پوشانی دارد، بنابراین هر آلبوم دیسک جداگانه‌ای می‌شود (دیسک 1، دیسک 2 و غیره) و شمارهٔ دیسک فایل‌ها هم تغییر می‌کند.</value>
+    <comment>Appended to the Group prompt when the albums become discs of their own (their track numbers overlap)</comment>
+  </data>
+  <data name="GroupAlbums.Confirm" xml:space="preserve">
+    <value>گروه‌بندی</value>
+    <comment>Confirm button</comment>
+  </data>
+  <data name="GroupAlbums.SelectHint" xml:space="preserve">
+    <value>آلبوم دیگری با این نام نیست. در شبکهٔ آلبوم‌ها، با Ctrl-کلیک آلبوم‌هایی را که به هم تعلق دارند انتخاب کنید و سپس روی یکی از آن‌ها راست‌کلیک کنید.</value>
+    <comment>Shown when only one album is chosen</comment>
+  </data>
+  <data name="GroupAlbums.SelectHintMac" xml:space="preserve">
+    <value>آلبوم دیگری با این نام نیست. در شبکهٔ آلبوم‌ها، با ⌘-کلیک آلبوم‌هایی را که به هم تعلق دارند انتخاب کنید و سپس روی یکی از آن‌ها راست‌کلیک کنید.</value>
+    <comment>GroupAlbums.SelectHint on macOS, where Ctrl-click is a right-click and ⌘-click adds to the selection</comment>
+  </data>
+  <data name="GroupAlbums.NotWritten" xml:space="preserve">
+    <value>در Noctis گروه‌بندی شد، اما برخی فایل‌ها ({0}) ذخیره نشدند (فقط‌خواندنی یا باز در برنامه‌ای دیگر). اگر چنین فایلی تغییر کند، در اسکن بعدی به آلبوم قبلی‌اش برمی‌گردد.</value>
+    <comment>{0} file count; list of file names follows</comment>
+  </data>
+  <data name="GroupAlbums.Undo" xml:space="preserve">
+    <value>لغو گروه‌بندی</value>
+    <comment>Album menu row and dialog title: puts back what Group into One Album / Move to Album changed</comment>
+  </data>
+  <data name="GroupAlbums.UndoConfirm" xml:space="preserve">
+    <value>{0} آهنگ به آلبومی که پیش از گروه‌بندی در آن بود برمی‌گردد و فایلش تگ‌های قبلی را پس می‌گیرد:|{0} آهنگ به آلبوم‌هایی که پیش از گروه‌بندی در آن‌ها بودند برمی‌گردند و فایل‌هایشان تگ‌های قبلی را پس می‌گیرند:</value>
+    <comment>{0} song count, plural forms (one|other; see Loc.Plural); a list of 'Album — Album Artist' lines follows</comment>
+  </data>
+  <data name="GroupAlbums.UndoButton" xml:space="preserve">
+    <value>لغو</value>
+    <comment>Confirm button of the Undo Grouping dialog</comment>
+  </data>
+  <data name="GroupAlbums.UndoNotWritten" xml:space="preserve">
+    <value>در Noctis لغو شد، اما برخی فایل‌ها ({0}) ذخیره نشدند (فقط‌خواندنی یا باز در برنامه‌ای دیگر). Noctis دفعهٔ بعد که اجرا شود دوباره تلاش می‌کند.</value>
+    <comment>{0} file count; list of file names follows</comment>
+  </data>
   <!-- LyricShareDialog Lyrics Page -->
+  <data name="LyricShare.LyricsPage" xml:space="preserve">
+    <value>صفحهٔ متن آهنگ</value>
+    <comment>Share style option</comment>
+  </data>
+  <data name="LyricShare.LyricsPageTip" xml:space="preserve">
+    <value>متن متحرک تمام‌صفحه، مانند صفحهٔ متن آهنگ</value>
+  </data>
+  <data name="ShareLyrics.PageNeedsSync" xml:space="preserve">
+    <value>صفحهٔ متن آهنگ به متن همگام نیاز دارد</value>
+  </data>
+  <data name="ShareLyrics.PageRangeSummary" xml:space="preserve">
+    <value>{0} خط · {1} ثانیه</value>
+    <comment>{0} line count; {1} clip length in seconds</comment>
+  </data>
+  <data name="ShareLyrics.PageMaxLength" xml:space="preserve">
+    <value>ویدیوی صفحهٔ متن آهنگ حداکثر {0} ثانیه است</value>
+    <comment>{0} maximum length in seconds</comment>
+  </data>
+  <data name="LyricShare.PageBackgroundArtwork" xml:space="preserve">
+    <value>رنگ کاور</value>
+    <comment>Background option</comment>
+  </data>
+  <data name="LyricShare.PageBackgroundAnimated" xml:space="preserve">
+    <value>کاور متحرک</value>
+    <comment>Background option</comment>
+  </data>
+  <data name="LyricShare.PageBackgroundCustom" xml:space="preserve">
+    <value>پس‌زمینهٔ شما</value>
+    <comment>Background option</comment>
+  </data>
+  <data name="LyricShare.ChooseBackground" xml:space="preserve">
+    <value>انتخاب تصویر یا کلیپ</value>
+  </data>
+  <data name="LyricShare.RemoveBackground" xml:space="preserve">
+    <value>برداشتن پس‌زمینه</value>
+  </data>
+  <data name="LyricShare.Readability" xml:space="preserve">
+    <value>خوانایی</value>
+    <comment>Slider label</comment>
+  </data>
+  <data name="LyricShare.ReadabilityTip" xml:space="preserve">
+    <value>پس‌زمینه را تیره‌تر و به سمت رنگ‌های آهنگ متمایل می‌کند تا متن خوانا بماند</value>
+  </data>
+  <data name="LyricShare.SafeZones" xml:space="preserve">
+    <value>ناحیه‌های امن شبکه‌های اجتماعی</value>
+    <comment>Checkbox label</comment>
+  </data>
+  <data name="LyricShare.SafeZonesTip" xml:space="preserve">
+    <value>متن را از دکمه‌ها و توضیحات Instagram Reels و TikTok دور نگه می‌دارد</value>
+  </data>
+  <data name="Picker.ChooseShareBackground" xml:space="preserve">
+    <value>انتخاب تصویر یا کلیپ پس‌زمینه</value>
+    <comment>File picker title</comment>
+  </data>
+  <data name="ShareLyrics.BackgroundNotLocal" xml:space="preserve">
+    <value>باز کردن این فایل ممکن نشد. فایلی را انتخاب کنید که روی همین رایانه ذخیره شده باشد.</value>
+    <comment>Lyrics Page background picker: the picked file has no local path (e.g. a cloud entry)</comment>
+  </data>
+  <data name="Picker.ImageOrVideo" xml:space="preserve">
+    <value>تصاویر و ویدیوها</value>
+    <comment>File picker file type name</comment>
+  </data>
+  <data name="Mobile.SnoozeForMonth" xml:space="preserve">
+    <value>تعویق برای یک ماه</value>
+    <comment>Song menu row: Shuffle and mixes skip the song for 30 days (the desktop's Snooze for a Month)</comment>
+  </data>
+  <data name="Mobile.Unsnooze" xml:space="preserve">
+    <value>لغو تعویق</value>
+    <comment>Song menu row on a snoozed song: ends the snooze now</comment>
+  </data>
+  <data name="Mobile.SnoozedNotice" xml:space="preserve">
+    <value>برای یک ماه به تعویق افتاد</value>
+    <comment>Banner after Snooze for a Month</comment>
+  </data>
+  <data name="Mobile.UnsnoozedNotice" xml:space="preserve">
+    <value>تعویق برداشته شد</value>
+    <comment>Banner after Unsnooze</comment>
+  </data>
+  <data name="Mobile.SleepTimer" xml:space="preserve">
+    <value>زمان‌سنج خواب</value>
+    <comment>Now Playing menu row and the sleep timer menu's title (the desktop's Sleep timer)</comment>
+  </data>
+  <data name="Mobile.SleepTimer.Minutes" xml:space="preserve">
+    <value>{0} دقیقه</value>
+    <comment>Sleep timer choice; {0} is 15, 30 or 45</comment>
+  </data>
+  <data name="Mobile.SleepTimer.OneHour" xml:space="preserve">
+    <value>1 ساعت</value>
+    <comment>Sleep timer choice</comment>
+  </data>
+  <data name="Mobile.SleepTimer.EndOfSong" xml:space="preserve">
+    <value>پایان آهنگ فعلی</value>
+    <comment>Sleep timer choice: pause when the playing song ends</comment>
+  </data>
+  <data name="Mobile.SleepTimer.TurnOff" xml:space="preserve">
+    <value>خاموش کردن زمان‌سنج</value>
+    <comment>Sleep timer menu: cancels the running timer</comment>
+  </data>
+  <data name="Mobile.SleepTimer.Left" xml:space="preserve">
+    <value>مکث پس از {0}</value>
+    <comment>Sleep timer running; {0} is the time left, e.g. 29:54</comment>
+  </data>
+  <data name="Mobile.SleepTimer.AfterSong" xml:space="preserve">
+    <value>پس از این آهنگ مکث می‌شود</value>
+    <comment>Sleep timer set to the end of the playing song</comment>
+  </data>
+  <data name="Mobile.HideSong" xml:space="preserve">
+    <value>پنهان کردن آهنگ</value>
+    <comment>Song menu row: leaves the song out of the library (Settings › Library › Hidden brings it back)</comment>
+  </data>
+  <data name="Mobile.HiddenNotice" xml:space="preserve">
+    <value>پنهان شد. از تنظیمات › کتابخانه › پنهان‌شده‌ها می‌توانید برش گردانید.</value>
+    <comment>Banner after Hide Song</comment>
+  </data>
+  <data name="Mobile.Settings.Hidden" xml:space="preserve">
+    <value>پنهان‌شده‌ها</value>
+    <comment>Settings › Library row and page: hidden songs and folders</comment>
+  </data>
+  <data name="Mobile.Hidden.Hint" xml:space="preserve">
+    <value>آهنگ‌های پنهان‌شده روی گوشی شما می‌مانند، اما در کتابخانه و میکس‌ها نیستند</value>
+    <comment>Settings › Hidden footnote</comment>
+  </data>
+  <data name="Mobile.Hidden.None" xml:space="preserve">
+    <value>چیزی پنهان نشده</value>
+    <comment>Settings › Hidden when nothing is hidden</comment>
+  </data>
+  <data name="Mobile.Hidden.Unhide" xml:space="preserve">
+    <value>نمایش دوباره</value>
+    <comment>Settings › Hidden: the row's button that shows the song again</comment>
+  </data>
+  <data name="Mobile.Hidden.UnhideName" xml:space="preserve">
+    <value>نمایش دوبارهٔ {0}</value>
+    <comment>Screen reader name of a row's Unhide; {0} is the song or folder</comment>
+  </data>
+  <data name="Mobile.Hidden.Folder" xml:space="preserve">
+    <value>پوشه</value>
+    <comment>Settings › Hidden: second line of a hidden folder</comment>
+  </data>
+  <data name="Mobile.Hidden.NotFound" xml:space="preserve">
+    <value>اکنون روی این گوشی نیست</value>
+    <comment>Settings › Hidden: a hidden song the library no longer has</comment>
+  </data>
+  <data name="Mobile.Settings.ArtistSeparators" xml:space="preserve">
+    <value>جداکننده‌های هنرمند</value>
+    <comment>Settings › Library row and page: what splits one artist tag into several artists</comment>
+  </data>
+  <data name="Mobile.Separators.Hint" xml:space="preserve">
+    <value>هر جداکننده یک تگ هنرمند را به چند هنرمند تقسیم می‌کند: با «,» تگ «Boys Noize, ABRA» به Boys Noize و ABRA تبدیل می‌شود. هنرمندان شما بلافاصله دوباره گروه‌بندی می‌شوند.</value>
+    <comment>Footnote under the Artist Separators list; the example names stay as they are</comment>
+  </data>
+  <data name="Mobile.Separators.RemoveName" xml:space="preserve">
+    <value>برداشتن {0}</value>
+    <comment>Screen reader name of a separator's Remove button; {0} = the separator</comment>
+  </data>
+  <data name="Mobile.Settings.GenreSeparators" xml:space="preserve">
+    <value>جداکننده‌های ژانر</value>
+    <comment>Settings › Library row and page: what splits one genre tag into several genres (GitHub #260)</comment>
+  </data>
+  <data name="Mobile.GenreSeparators.Hint" xml:space="preserve">
+    <value>هر جداکننده یک تگ ژانر را به چند ژانر تقسیم می‌کند: با «,» آهنگی با تگ «Rock, Pop» هم Rock و هم Pop حساب می‌شود. نقطه‌ویرگول همیشه جدا می‌کند. فایل‌های شما تغییر نمی‌کنند.</value>
+    <comment>Footnote under the Genre Separators list; the example genres stay as they are</comment>
+  </data>
+  <data name="Mobile.GenreSeparators.None" xml:space="preserve">
+    <value>هیچ‌کدام: فقط نقطه‌ویرگول ژانرها را جدا می‌کند.</value>
+    <comment>Genre Separators list when every separator was removed (';' always splits)</comment>
+  </data>
+  <data name="Menu.OtherVersions" xml:space="preserve">
+    <value>نسخه‌های دیگر</value>
+    <comment>Song right-click menu and the player's … menu: submenu listing the library's other recordings of the song (Instrumental, Remastered, Live …)</comment>
+  </data>
+  <data name="Menu.OriginalVersion" xml:space="preserve">
+    <value>اصلی</value>
+    <comment>Other Versions submenu: label of the version whose title has no suffix like (Live) or (Remastered)</comment>
+  </data>
+  <data name="Search.LyricsTip" xml:space="preserve">
+    <value>جستجو در متن آهنگ‌ها</value>
+    <comment>Search box: tooltip of the lyrics button (Songs page) while lyrics are not searched</comment>
+  </data>
+  <data name="Search.LyricsIncludeOn" xml:space="preserve">
+    <value>جستجو در عنوان‌ها، هنرمندان، آلبوم‌ها و متن آهنگ‌ها</value>
+    <comment>Search box: tooltip of the lyrics button while Include lyrics is on</comment>
+  </data>
+  <data name="Search.LyricsOnlyOn" xml:space="preserve">
+    <value>جستجو فقط در متن آهنگ‌ها</value>
+    <comment>Search box: tooltip of the lyrics button while Lyrics only is on</comment>
+  </data>
+  <data name="Search.LyricsOff" xml:space="preserve">
+    <value>بدون جستجو در متن آهنگ‌ها</value>
+    <comment>Search box lyrics button menu: search titles, artists, albums only</comment>
+  </data>
+  <data name="Search.LyricsInclude" xml:space="preserve">
+    <value>شامل متن آهنگ‌ها</value>
+    <comment>Search box lyrics button menu: also find songs whose lyrics contain the words</comment>
+  </data>
+  <data name="Search.LyricsOnly" xml:space="preserve">
+    <value>فقط متن آهنگ‌ها</value>
+    <comment>Search box lyrics button menu: find songs by their lyrics only</comment>
+  </data>
+  <data name="Settings.DataFolderNewerVersion" xml:space="preserve">
+    <value>این پوشهٔ داده‌ها با Noctis {0} ذخیره شده است. تنظیمات جدیدترش حفظ می‌شوند، اما این نسخه تا وقتی به‌روزرسانی نکنید نمی‌تواند از آن‌ها استفاده کند.</value>
+    <comment>Notice pill at startup, shown once: a data folder shared with another computer was last saved by a newer Noctis; {0} is that version, e.g. 1.7.1 (GitHub #230)</comment>
+  </data>
+  <data name="Settings.LyricsPageHideLyrics" xml:space="preserve">
+    <value>پنهان کردن متن در صفحهٔ متن آهنگ</value>
+    <comment>Text in SettingsView.axaml</comment>
+  </data>
+  <data name="Settings.LyricsPageHideLyricsHint" xml:space="preserve">
+    <value>همیشه به‌جای متن آهنگ، پخش‌کنندهٔ وسط‌چین را نشان می‌دهد.</value>
+    <comment>Text in SettingsView.axaml</comment>
+  </data>
+  <data name="LyricShare.Watermark" xml:space="preserve">
+    <value>واترمارک Noctis</value>
+    <comment>Checkbox above the card preview: draw the Noctis wordmark on the share card, its PNG and its video (LyricShareDialog, owner 11-12)</comment>
+  </data>
+  <data name="LyricShare.WatermarkTip" xml:space="preserve">
+    <value>لوگوی Noctis را روی کارت و ویدیوی آن نشان می‌دهد</value>
+    <comment>ToolTip on the Noctis watermark checkbox (LyricShareDialog)</comment>
+  </data>
+  <data name="MoveToAlbum.Menu" xml:space="preserve">
+    <value>انتقال به آلبوم</value>
+    <comment>Song menu row (GitHub #239)</comment>
+  </data>
+  <data name="MoveToAlbum.Title" xml:space="preserve">
+    <value>انتقال به آلبوم</value>
+    <comment>Dialog title (MoveToAlbumDialog)</comment>
+  </data>
+  <data name="MoveToAlbum.NewTitle" xml:space="preserve">
+    <value>انتقال به آلبوم جدید</value>
+    <comment>Dialog title while naming a new album</comment>
+  </data>
+  <data name="MoveToAlbum.SongCount" xml:space="preserve">
+    <value>{0} آهنگ</value>
+    <comment>{0} number of songs</comment>
+  </data>
+  <data name="MoveToAlbum.NewAlbum" xml:space="preserve">
+    <value>آلبوم جدید</value>
+    <comment>Button above the album list</comment>
+  </data>
+  <data name="MoveToAlbum.Search" xml:space="preserve">
+    <value>جستجوی آلبوم‌ها</value>
+    <comment>Search box watermark</comment>
+  </data>
+  <data name="MoveToAlbum.NoAlbums" xml:space="preserve">
+    <value>آلبوم مطابقی پیدا نشد.</value>
+    <comment>Empty list</comment>
+  </data>
+  <data name="MoveToAlbum.CurrentAlbum" xml:space="preserve">
+    <value>آلبوم فعلی</value>
+    <comment>Row note: the songs are on this album already</comment>
+  </data>
+  <data name="MoveToAlbum.AlbumName" xml:space="preserve">
+    <value>نام آلبوم</value>
+    <comment>Field label</comment>
+  </data>
+  <data name="MoveToAlbum.AlbumArtist" xml:space="preserve">
+    <value>هنرمند آلبوم</value>
+    <comment>Field label</comment>
+  </data>
+  <data name="MoveToAlbum.NewExplain" xml:space="preserve">
+    <value>آلبوم‌ها از تگ‌های آهنگ‌ها ساخته می‌شوند، بنابراین آلبوم با آهنگ‌هایی که به آن منتقل می‌کنید شروع می‌شود.</value>
+    <comment>Hint under the new album fields</comment>
+  </data>
+  <data name="MoveToAlbum.PickHint" xml:space="preserve">
+    <value>یک آلبوم انتخاب کنید یا آلبوم جدیدی بسازید.</value>
+    <comment>Footer line before an album is picked</comment>
+  </data>
+  <data name="MoveToAlbum.NewHint" xml:space="preserve">
+    <value>برای آلبوم جدید نامی بگذارید.</value>
+    <comment>Footer line while the new album has no name</comment>
+  </data>
+  <data name="MoveToAlbum.ConfirmExisting" xml:space="preserve">
+    <value>{2} به «{1}» منتقل می‌شود. تگ‌های آلبوم فایل‌ها (آلبوم، هنرمند آلبوم، شمارهٔ آهنگ و دیسک، سال) تغییر می‌کنند.</value>
+    <comment>{0} song count, {1} album name</comment>
+  </data>
+  <data name="MoveToAlbum.ConfirmNew" xml:space="preserve">
+    <value>{2} آلبوم جدید «{1}» را تشکیل می‌دهد. تگ‌های آلبوم فایل‌ها (آلبوم، هنرمند آلبوم، شمارهٔ آهنگ و دیسک) تغییر می‌کنند.</value>
+    <comment>{0} song count, {1} new album name</comment>
+  </data>
+  <data name="MoveToAlbum.Move" xml:space="preserve">
+    <value>انتقال</value>
+    <comment>Confirm button</comment>
+  </data>
+  <data name="MoveToAlbum.NotWritten" xml:space="preserve">
+    <value>در Noctis منتقل شد، اما برخی فایل‌ها ({0}) ذخیره نشدند (فقط‌خواندنی یا باز در برنامه‌ای دیگر). اگر چنین فایلی تغییر کند، در اسکن بعدی به آلبوم قبلی‌اش برمی‌گردد.</value>
+    <comment>{0} file count; list of file names follows</comment>
+  </data>
+  <data name="AddToPlaylist.Add" xml:space="preserve">
+    <value>افزودن</value>
+    <comment>Footer button in AddToPlaylistDialog: adds the songs to the ticked playlist</comment>
+  </data>
+  <data name="AddToPlaylist.AddToCount" xml:space="preserve">
+    <value>افزودن به {0:N0} لیست پخش</value>
+    <comment>Footer button in AddToPlaylistDialog when several playlists are ticked; {0} = how many (2 or more)</comment>
+  </data>
+  <data name="AddToPlaylist.AddedToPlaylists" xml:space="preserve">
+    <value>به {0:N0} لیست پخش افزوده شد</value>
+    <comment>Confirmation pill above the playback island after Add to Playlist put songs in several playlists; {0} = how many (2 or more)</comment>
+  </data>
+  <data name="Settings.PlaylistNewBadgeHintDays" xml:space="preserve">
+    <value>آهنگ‌هایی را که به‌تازگی به لیست پخش افزوده شده‌اند علامت می‌زند. تعیین کنید تا چه مدت جدید بمانند.</value>
+    <comment>Hint under Settings › Playlist page › NEW badge; the duration picker sits beside it</comment>
+  </data>
+  <data name="Settings.PlaylistNewBadgeDuration" xml:space="preserve">
+    <value>مدت ماندن برچسب جدید روی آهنگ‌ها</value>
+    <comment>Screen-reader name of the NEW badge duration picker in Settings › Playlist page</comment>
+  </data>
+  <data name="Settings.NewBadgeDays1" xml:space="preserve">
+    <value>1 روز</value>
+    <comment>NEW badge duration choice in Settings › Playlist page; also fills {0} of Playlist.AddedInLastTip</comment>
+  </data>
+  <data name="Settings.NewBadgeDays3" xml:space="preserve">
+    <value>3 روز</value>
+    <comment>NEW badge duration choice in Settings › Playlist page; also fills {0} of Playlist.AddedInLastTip</comment>
+  </data>
+  <data name="Settings.NewBadgeDays7" xml:space="preserve">
+    <value>7 روز</value>
+    <comment>NEW badge duration choice in Settings › Playlist page (the default); also fills {0} of Playlist.AddedInLastTip</comment>
+  </data>
+  <data name="Settings.NewBadgeDays14" xml:space="preserve">
+    <value>14 روز</value>
+    <comment>NEW badge duration choice in Settings › Playlist page; also fills {0} of Playlist.AddedInLastTip</comment>
+  </data>
+  <data name="Settings.NewBadgeDays30" xml:space="preserve">
+    <value>30 روز</value>
+    <comment>NEW badge duration choice in Settings › Playlist page; also fills {0} of Playlist.AddedInLastTip</comment>
+  </data>
+  <data name="Playlist.AddedInLastTip" xml:space="preserve">
+    <value>افزوده‌شده در {0} گذشته</value>
+    <comment>Tooltip of a playlist row's NEW badge; {0} = the chosen length, a Settings.NewBadgeDays* value such as "7 days"</comment>
+  </data>
+  <data name="Sidebar.NewFolder" xml:space="preserve">
+    <value>پوشهٔ جدید…</value>
+    <comment>Sidebar: PLAYLISTS header / empty playlist area menu item, and the last entry of a playlist's Move to Folder submenu; asks for a name</comment>
+  </data>
+  <data name="Sidebar.NewFolderTitle" xml:space="preserve">
+    <value>پوشهٔ جدید</value>
+    <comment>Title of the name prompt for a new sidebar playlist folder</comment>
+  </data>
+  <data name="Sidebar.CreateFolder" xml:space="preserve">
+    <value>ساختن</value>
+    <comment>Confirm button of the new sidebar folder name prompt</comment>
+  </data>
+  <data name="Sidebar.NoFolder" xml:space="preserve">
+    <value>بدون پوشه</value>
+    <comment>Entry of a playlist's Move to Folder submenu in the sidebar: takes it out of any folder</comment>
+  </data>
+  <data name="Playlist.ViewCover" xml:space="preserve">
+    <value>مشاهدهٔ کاور</value>
+    <comment>Playlist page hero cover menu: opens the cover full size</comment>
+  </data>
+  <data name="Playlist.ChangeCover" xml:space="preserve">
+    <value>تغییر کاور…</value>
+    <comment>Playlist page hero cover menu: pick a picture as the playlist's cover</comment>
+  </data>
+  <data name="Playlist.CoverMenu" xml:space="preserve">
+    <value>کاور لیست پخش</value>
+    <comment>Screen-reader name of the playlist page's hero cover (a click opens its menu)</comment>
+  </data>
+  <data name="Metadata.Of" xml:space="preserve">
+    <value>از</value>
+    <comment>Between the two boxes of Track / Disc / Movement "3 of 12" in MetadataWindow.axaml</comment>
+  </data>
+  <data name="Metadata.PlayCountLastPlayed" xml:space="preserve">
+    <value>{0} (آخرین پخش {1})</value>
+    <comment>Edit Info play count; {0} = plays, {1} = date and time</comment>
+  </data>
+  <data name="DiscogsGenres.Title" xml:space="preserve">
+    <value>ژانرها از Discogs</value>
+    <comment>Get Genres from Discogs dialog title (window)</comment>
+  </data>
+  <data name="DiscogsGenres.TitleOne" xml:space="preserve">
+    <value>دریافت ژانر برای 1 آلبوم</value>
+  </data>
+  <data name="DiscogsGenres.TitleMany" xml:space="preserve">
+    <value>دریافت ژانر برای {0:N0} آلبوم</value>
+    <comment>Get Genres from Discogs dialog. Plural forms, see Mobile.Count.Songs.</comment>
+  </data>
+  <data name="DiscogsGenres.Subtitle" xml:space="preserve">
+    <value>هر آلبوم را در Discogs جستجو می‌کند و سبک‌های آن را به‌عنوان ژانرهای آلبوم پیشنهاد می‌دهد. تا «اعمال» را انتخاب نکنید چیزی ذخیره نمی‌شود.</value>
+  </data>
+  <data name="DiscogsGenres.ReadyHint" xml:space="preserve">
+    <value>برای جستجوی آلبوم‌ها «یافتن» را بزنید، سپس آلبوم‌هایی را که باید تغییر کنند تیک بزنید.</value>
+  </data>
+  <data name="DiscogsGenres.Use" xml:space="preserve">
+    <value>استفاده از</value>
+  </data>
+  <data name="DiscogsGenres.SourceStyles" xml:space="preserve">
+    <value>سبک‌ها</value>
+  </data>
+  <data name="DiscogsGenres.SourceGenres" xml:space="preserve">
+    <value>ژانرها</value>
+  </data>
+  <data name="DiscogsGenres.SourceBoth" xml:space="preserve">
+    <value>سبک‌ها و ژانرها</value>
+  </data>
+  <data name="DiscogsGenres.Max" xml:space="preserve">
+    <value>حداکثر تعداد</value>
+    <comment>Label: at most how many genres to take</comment>
+  </data>
+  <data name="DiscogsGenres.MaxAll" xml:space="preserve">
+    <value>همه</value>
+  </data>
+  <data name="DiscogsGenres.UseRelease" xml:space="preserve">
+    <value>استفاده از نزدیک‌ترین نسخهٔ انتشار به‌جای انتشار اصلی (master)</value>
+  </data>
+  <data name="DiscogsGenres.AddToExisting" xml:space="preserve">
+    <value>افزودن به ژانرهای فعلی به‌جای جایگزین کردن آن‌ها</value>
+  </data>
+  <data name="DiscogsGenres.Now" xml:space="preserve">
+    <value>اکنون:</value>
+    <comment>Label before an album's current genres</comment>
+  </data>
+  <data name="DiscogsGenres.New" xml:space="preserve">
+    <value>جدید:</value>
+    <comment>Label before the genres Discogs proposes</comment>
+  </data>
+  <data name="DiscogsGenres.NoGenre" xml:space="preserve">
+    <value>بدون ژانر</value>
+  </data>
+  <data name="DiscogsGenres.Mixed" xml:space="preserve">
+    <value>برای هر آهنگ متفاوت</value>
+  </data>
+  <data name="DiscogsGenres.Master" xml:space="preserve">
+    <value>اصلی</value>
+    <comment>Discogs master release (the release group)</comment>
+  </data>
+  <data name="DiscogsGenres.Release" xml:space="preserve">
+    <value>انتشار</value>
+    <comment>One Discogs release version</comment>
+  </data>
+  <data name="DiscogsGenres.OpenOnDiscogs" xml:space="preserve">
+    <value>باز کردن در Discogs</value>
+  </data>
+  <data name="DiscogsGenres.Searching" xml:space="preserve">
+    <value>در حال جستجو…</value>
+  </data>
+  <data name="DiscogsGenres.NotFound" xml:space="preserve">
+    <value>پیدا نشد</value>
+  </data>
+  <data name="DiscogsGenres.LookupFailed" xml:space="preserve">
+    <value>جستجو ممکن نشد</value>
+  </data>
+  <data name="DiscogsGenres.NoChange" xml:space="preserve">
+    <value>بدون تغییر</value>
+  </data>
+  <data name="DiscogsGenres.RowSaved" xml:space="preserve">
+    <value>ذخیره شد</value>
+  </data>
+  <data name="DiscogsGenres.RowWriteFailed" xml:space="preserve">
+    <value>ذخیره ممکن نشد</value>
+  </data>
+  <data name="DiscogsGenres.SumFound" xml:space="preserve">
+    <value>{0:N0} پیدا شد</value>
+  </data>
+  <data name="DiscogsGenres.SumNotFound" xml:space="preserve">
+    <value>{0:N0} پیدا نشد</value>
+  </data>
+  <data name="DiscogsGenres.Busy" xml:space="preserve">
+    <value>Discogs در حال حاضر مشغول است. چند دقیقهٔ دیگر دوباره تلاش کنید.</value>
+  </data>
+  <data name="DiscogsGenres.Saving" xml:space="preserve">
+    <value>در حال ذخیرهٔ ژانرها…</value>
+  </data>
+  <data name="DiscogsGenres.Saved" xml:space="preserve">
+    <value>ژانرها ذخیره شدند · آلبوم‌ها: {0:N0}</value>
+  </data>
+  <data name="DiscogsGenres.SavedSomeFailed" xml:space="preserve">
+    <value>آلبوم‌های ذخیره‌شده: {0:N0} · آهنگ‌هایی که ذخیره نشدند: {1:N0}</value>
+  </data>
+  <data name="DiscogsGenres.Apply" xml:space="preserve">
+    <value>اعمال</value>
+  </data>
+  <data name="DiscogsGenres.Continue" xml:space="preserve">
+    <value>ادامه</value>
+  </data>
+  <data name="DiscogsGenres.Attribution" xml:space="preserve">
+    <value>داده‌ها از Discogs.</value>
+    <comment>Required by the Discogs API terms, shown under the results</comment>
+  </data>
+  <data name="DiscogsGenres.Menu" xml:space="preserve">
+    <value>دریافت ژانر از Discogs</value>
+    <comment>Album / song menu (Tools) and album page menu: GitHub #267</comment>
+  </data>
+  <data name="Settings.DiscogsGenres" xml:space="preserve">
+    <value>دریافت ژانر از Discogs</value>
+  </data>
+  <data name="Settings.DiscogsGenresSub" xml:space="preserve">
+    <value>ژانر آلبوم‌هایتان را با سبک‌هایشان در Discogs تگ کنید. هر تغییر را پیش از ذخیره بررسی می‌کنید.</value>
+  </data>
+  <data name="Palette.DiscogsGenres" xml:space="preserve">
+    <value>دریافت ژانر از Discogs…</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Palette.DiscogsGenresSub" xml:space="preserve">
+    <value>تگ کردن ژانر آلبوم‌ها با سبک‌های Discogs</value>
+    <comment>Command palette (Ctrl+K)</comment>
+  </data>
+  <data name="Settings.Server.Add" xml:space="preserve">
+    <value>افزودن سرور</value>
+    <comment>Music Server (GitHub #268)</comment>
+  </data>
+  <data name="Settings.Server.Remove" xml:space="preserve">
+    <value>برداشتن</value>
+    <comment>Music Server (GitHub #268)</comment>
+  </data>
+  <data name="Settings.Server.UseServer" xml:space="preserve">
+    <value>استفاده از این سرور</value>
+    <comment>Music Server (GitHub #268)</comment>
+  </data>
+  <data name="Settings.Server.NameLabel" xml:space="preserve">
+    <value>نام (اختیاری)</value>
+    <comment>Music Server (GitHub #268)</comment>
+  </data>
+  <data name="Settings.Server.NameWatermark" xml:space="preserve">
+    <value>سرور خانگی</value>
+    <comment>Music Server (GitHub #268)</comment>
+  </data>
+  <data name="Settings.Server.AmpacheHint" xml:space="preserve">
+    <value>Ampache: با گذرواژهٔ Subsonic خود (که در حساب Ampache تنظیم می‌شود) یا کلید API وارد شوید، نه با گذرواژهٔ ورودتان.</value>
+    <comment>Music Server (GitHub #268)</comment>
+  </data>
+  <data name="Settings.Section.MusicVideos" xml:space="preserve">
+    <value>موزیک‌ویدیوها</value>
+    <comment>Settings section label (Lyrics tab)</comment>
+  </data>
+  <data name="Settings.MusicVideoAutoFind" xml:space="preserve">
+    <value>یافتن خودکار موزیک‌ویدیوها</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos toggle (Discord 11-25)</comment>
+  </data>
+  <data name="Settings.MusicVideoAutoFindHint" xml:space="preserve">
+    <value>یک ویدیوی YouTube را بی‌صدا پشت متن آهنگ پخش می‌کند. نام هنرمند و عنوان آهنگ به YouTube ارسال می‌شود.</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment>
+  </data>
+  <data name="Settings.MusicVideoToolNeeded" xml:space="preserve">
+    <value>برای یافتن ویدیو در YouTube به yt-dlp نیاز است.</value>
+    <comment>Shown when yt-dlp is missing for music video search/streaming</comment>
+  </data>
+  <data name="YtDlp.BotCheck" xml:space="preserve">
+    <value>YouTube خواست تأیید کنید که ربات نیستید. «استفاده از ورود YouTube مرورگرم» را روشن کنید یا بعداً دوباره تلاش کنید.</value>
+    <comment>Music video lookup refused by YouTube's bot check, no browser sign-in in use</comment>
+  </data>
+  <data name="YtDlp.BotCheckSignedIn" xml:space="preserve">
+    <value>YouTube باز هم خواست تأیید کنید که ربات نیستید. مطمئن شوید در {0} وارد YouTube شده‌اید، یا بعداً دوباره تلاش کنید.</value>
+    <comment>Bot check even with the browser sign-in; {0} = browser name (Firefox, Chrome…)</comment>
+  </data>
+  <data name="YtDlp.CookiesUnreadable" xml:space="preserve">
+    <value>خواندن ورود YouTube شما از {0} ممکن نشد. {0} را کاملاً ببندید و دوباره تلاش کنید، یا مرورگر دیگری انتخاب کنید (Firefox بهترین نتیجه را دارد).</value>
+    <comment>yt-dlp could not read the browser's cookies (locked/encrypted); {0} = browser name</comment>
+  </data>
+  <data name="YtDlp.CookiesNotFound" xml:space="preserve">
+    <value>{0} یا ورود YouTube آن روی این رایانه پیدا نشد. مرورگری را که برای YouTube استفاده می‌کنید انتخاب کنید.</value>
+    <comment>The chosen browser or its profile is not on this computer; {0} = browser name</comment>
+  </data>
+  <data name="YtDlp.CookiesFailed" xml:space="preserve">
+    <value>استفاده از ورود YouTube شما از {0} ممکن نشد: {1}</value>
+    <comment>yt-dlp could not use the browser sign-in, in a wording Noctis does not know; {0} = browser name, {1} = yt-dlp's own error line</comment>
+  </data>
+  <data name="MusicVideo.LastLookupFailed" xml:space="preserve">
+    <value>آخرین جستجوی موزیک‌ویدیو ناموفق بود: {0}</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos note: the last lookup failed for a reason Noctis has no message for; {0} = yt-dlp's own error line</comment>
+  </data>
+  <data name="Settings.MusicVideoBrowserSignIn" xml:space="preserve">
+    <value>استفاده از ورود YouTube مرورگرم</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos toggle</comment>
+  </data>
+  <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve">
+    <value>بررسی «تأیید کنید که ربات نیستید» YouTube را برطرف می‌کند. کوکی‌های YouTube مرورگر شما فقط برای YouTube استفاده می‌شوند. در Windows، Firefox بهترین نتیجه را دارد: Chrome، Edge، Brave و دیگر مرورگرهای Chromium باید کاملاً بسته شوند و ورود Chrome اغلب اصلاً قابل خواندن نیست.</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment>
+  </data>
+  <data name="Settings.MusicVideoBrowser" xml:space="preserve">
+    <value>مرورگر</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment>
+  </data>
+  <data name="MusicVideo.OnlySavedPick" xml:space="preserve">
+    <value>در حال حاضر فقط ویدیوهای ذخیره‌شده پخش می‌شوند. برای دیدن این ویدیو، آن را ذخیره کنید.</value>
+    <comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment>
+  </data>
+  <data name="MusicVideo.SaveVideo" xml:space="preserve">
+    <value>ذخیرهٔ این ویدیو</value>
+    <comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment>
+  </data>
+  <data name="MusicVideo.SaveVideoTip" xml:space="preserve">
+    <value>این ویدیو را روی رایانهٔ شما نگه می‌دارد و از همان‌جا، هماهنگ با آهنگ و بدون پخش آنلاین، پخش می‌کند.</value>
+    <comment>Tooltip of Save this video</comment>
+  </data>
+  <data name="MusicVideo.RemoveSaved" xml:space="preserve">
+    <value>حذف ویدیوی ذخیره‌شده</value>
+    <comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment>
+  </data>
+  <data name="MusicVideo.Saving" xml:space="preserve">
+    <value>در حال ذخیرهٔ ویدیو…</value>
+    <comment>Status while the video is downloaded</comment>
+  </data>
+  <data name="MusicVideo.Saved" xml:space="preserve">
+    <value>ذخیره شد. اکنون از رایانهٔ شما پخش می‌شود.</value>
+    <comment>Status once the video is saved</comment>
+  </data>
+  <data name="Settings.MusicVideoOnlySaved" xml:space="preserve">
+    <value>فقط پخش ویدیوهای ذخیره‌شده</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment>
+  </data>
+  <data name="Settings.MusicVideoOnlySavedHint" xml:space="preserve">
+    <value>هرگز چیزی را در YouTube جستجو نمی‌کند. آهنگ‌ها ویدیوهایی را پخش می‌کنند که با «ذخیرهٔ این ویدیو» ذخیره کرده‌اید.</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment>
+  </data>
+  <data name="Settings.MusicVideoSavedNone" xml:space="preserve">
+    <value>هنوز ویدیویی ذخیره نشده است.</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos: no saved videos yet</comment>
+  </data>
+  <data name="Settings.MusicVideoSavedCount" xml:space="preserve">
+    <value>ویدیوهای ذخیره‌شده: {0} ({1})</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos: {0} = number of saved videos, {1} = their size ("412 MB")</comment>
+  </data>
+  <data name="Settings.MusicVideoQuality" xml:space="preserve">
+    <value>کیفیت ویدیو</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment>
+  </data>
+  <data name="Settings.MusicVideoQualityHint" xml:space="preserve">
+    <value>بالاترین کیفیتی که ویدیوی YouTube با آن پخش می‌شود و میزان وضوح نمایش موزیک‌ویدیوها. کیفیت بالاتر روی صفحه‌نمایش‌های بزرگ واضح‌تر است و زمان پردازنده و حافظهٔ بیشتری مصرف می‌کند.</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment>
+  </data>
+  <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve">
+    <value>مکث وقتی Noctis در پس‌زمینه است</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment>
+  </data>
+  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve">
+    <value>وقتی برنامهٔ دیگری جلوست، ویدیو متوقف می‌ماند و به‌محض بازگشت شما ادامه پیدا می‌کند. وقتی پنجره کوچک شده یا پوشیده است، همیشه متوقف می‌ماند.</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment>
+  </data>
+  <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve">
+    <value>پوشهٔ نمایه</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment>
+  </data>
+  <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve">
+    <value>اختیاری. برای مرورگری مبتنی بر Chromium که در فهرست نیست، Chromium را انتخاب کنید و پوشهٔ نمایهٔ آن را وارد کنید.</value>
+    <comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment>
+  </data>
+  <data name="YtDlp.CookiesEncrypted" xml:space="preserve">
+    <value>{0} ورود شما را طوری رمزگذاری می‌کند که yt-dlp در Windows نمی‌تواند آن را بخواند، بنابراین بستن آن کمکی نمی‌کند. به‌جای آن Firefox را انتخاب کنید.</value>
+    <comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment>
+  </data>
+  <data name="MusicVideo.Title" xml:space="preserve">
+    <value>موزیک‌ویدیو از YouTube</value>
+    <comment>Music Video from YouTube dialog title</comment>
+  </data>
+  <data name="MusicVideo.PasteLink" xml:space="preserve">
+    <value>یک پیوند YouTube بچسبانید</value>
+    <comment>Music video dialog: label of the link box</comment>
+  </data>
+  <data name="MusicVideo.LinkWatermark" xml:space="preserve">
+    <value>youtube.com/watch?v=… یا youtu.be/…</value>
+    <comment>Music video dialog: link box placeholder</comment>
+  </data>
+  <data name="MusicVideo.Stream" xml:space="preserve">
+    <value>پخش آنلاین</value>
+    <comment>Music video dialog: play the pasted video from YouTube without downloading</comment>
+  </data>
+  <data name="MusicVideo.StreamTip" xml:space="preserve">
+    <value>پخش از YouTube پشت متن آهنگ، بدون دانلود</value>
+    <comment>Tooltip of Stream</comment>
+  </data>
+  <data name="MusicVideo.Download" xml:space="preserve">
+    <value>دانلود</value>
+    <comment>Music video dialog: download the pasted video</comment>
+  </data>
+  <data name="MusicVideo.DownloadTip" xml:space="preserve">
+    <value>ذخیره به‌عنوان ویدیوی پس‌زمینهٔ متن این آهنگ</value>
+    <comment>Tooltip of Download</comment>
+  </data>
+  <data name="MusicVideo.Results" xml:space="preserve">
+    <value>نتایج جستجو</value>
+    <comment>Music video dialog: heading of the YouTube search results</comment>
+  </data>
+  <data name="MusicVideo.Use" xml:space="preserve">
+    <value>استفاده</value>
+    <comment>Music video dialog: use this search result</comment>
+  </data>
+  <data name="MusicVideo.Current" xml:space="preserve">
+    <value>فعلی</value>
+    <comment>Music video dialog: badge on the video the song plays now</comment>
+  </data>
+  <data name="MusicVideo.NoVideo" xml:space="preserve">
+    <value>برای این آهنگ از ویدیو استفاده نشود</value>
+    <comment>Music video dialog button</comment>
+  </data>
+  <data name="MusicVideo.BackToAutomatic" xml:space="preserve">
+    <value>بازگشت به حالت خودکار</value>
+    <comment>Music video dialog button: forget the user's choice</comment>
+  </data>
+  <data name="MusicVideo.BackToAutomaticTip" xml:space="preserve">
+    <value>انتخاب شما فراموش شود و تطبیق خودکار تصمیم بگیرد</value>
+    <comment>Tooltip of Back to automatic</comment>
+  </data>
+  <data name="MusicVideo.Close" xml:space="preserve">
+    <value>بستن</value>
+    <comment>Music video dialog: close button</comment>
+  </data>
+  <data name="MusicVideo.CurrentAutomatic" xml:space="preserve">
+    <value>هنوز چیزی انتخاب نشده: تطبیق خودکار تصمیم می‌گیرد.</value>
+    <comment>Music video dialog: the song has no choice yet</comment>
+  </data>
+  <data name="MusicVideo.CurrentNone" xml:space="preserve">
+    <value>این آهنگ بدون ویدیو پخش می‌شود.</value>
+    <comment>Music video dialog: the user chose no video</comment>
+  </data>
+  <data name="MusicVideo.CurrentNoMatch" xml:space="preserve">
+    <value>جستجوی خودکار مورد مناسبی پیدا نکرد.</value>
+    <comment>Music video dialog: the automatic search found nothing</comment>
+  </data>
+  <data name="MusicVideo.CurrentUser" xml:space="preserve">
+    <value>انتخاب شما: {0}</value>
+    <comment>Music video dialog; {0} = video title</comment>
+  </data>
+  <data name="MusicVideo.CurrentAuto" xml:space="preserve">
+    <value>تطبیق خودکار: {0}</value>
+    <comment>Music video dialog; {0} = video title</comment>
+  </data>
+  <data name="MusicVideo.NotALink" xml:space="preserve">
+    <value>این پیوند ویدیوی YouTube نیست.</value>
+    <comment>Music video dialog link status</comment>
+  </data>
+  <data name="MusicVideo.LookingUp" xml:space="preserve">
+    <value>در حال جستجوی ویدیو…</value>
+    <comment>Music video dialog link status</comment>
+  </data>
+  <data name="MusicVideo.LinkNotFound" xml:space="preserve">
+    <value>YouTube ویدیویی برای این پیوند پیدا نکرد.</value>
+    <comment>Music video dialog link status</comment>
+  </data>
+  <data name="MusicVideo.LinkFailed" xml:space="preserve">
+    <value>خواندن پیوند ممکن نشد: {0}</value>
+    <comment>Music video dialog link status; {0} = reason</comment>
+  </data>
+  <data name="MusicVideo.Searching" xml:space="preserve">
+    <value>در حال جستجو در YouTube…</value>
+    <comment>Music video dialog search status</comment>
+  </data>
+  <data name="MusicVideo.NoResults" xml:space="preserve">
+    <value>نتیجه‌ای پیدا نشد.</value>
+    <comment>Music video dialog search status</comment>
+  </data>
+  <data name="MusicVideo.SearchFailed" xml:space="preserve">
+    <value>جستجو ناموفق بود: {0}</value>
+    <comment>Music video dialog search status; {0} = reason</comment>
+  </data>
+  <data name="Menu.MusicVideoFromYouTube" xml:space="preserve">
+    <value>موزیک‌ویدیو از YouTube</value>
+    <comment>Song menu ▸ Lyrics Background Video row (no ellipsis)</comment>
+  </data>
+  <data name="PlaybackBar.MusicVideoFromYouTube" xml:space="preserve">
+    <value>موزیک‌ویدیو از YouTube</value>
+    <comment>Island ⋯ menu on the lyrics page</comment>
+  </data>
+  <data name="Lyrics.WrongVideo" xml:space="preserve">
+    <value>ویدیوی اشتباه؟</value>
+    <comment>Lyrics page button next to the Audio / Video switch while a YouTube video streams</comment>
+  </data>
+  <data name="Lyrics.WrongVideoTip" xml:space="preserve">
+    <value>ویدیوی دیگری انتخاب کنید، پیوندی بچسبانید یا ویدیو را برای این آهنگ خاموش کنید</value>
+    <comment>Tooltip of Wrong video?</comment>
+  </data>
+  <data name="Settings.ArtistVideos" xml:space="preserve">
+    <value>ویدیوهای هنرمند</value>
+    <comment>Text in SettingsView.axaml</comment>
+  </data>
+  <data name="Settings.ArtistVideosDesc" xml:space="preserve">
+    <value>در صورت وجود، ویدیوی Apple Music هنرمند را پشت صفحهٔ او پخش می‌کند. هر هنرمندی را که باز می‌کنید جستجو می‌کند.</value>
+    <comment>Text in SettingsView.axaml</comment>
+  </data>
+  <data name="Settings.ArtistVideoQuality" xml:space="preserve">
+    <value>کیفیت ویدیوی هنرمند</value>
+    <comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment>
+  </data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve">
+    <value>1080p و 2160p (4K) روی صفحه‌نمایش‌های بزرگ واضح‌ترند. 2160p هنگام پخش حدود 1 GB حافظه و بیش از یک هستهٔ پردازنده مصرف می‌کند.</value>
+    <comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment>
+  </data>
+  <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve">
+    <value>استاندارد</value>
+    <comment>Artist Video Quality option: the light stream the app always used</comment>
+  </data>
+  <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve">
+    <value>حذف ویدیوی هنرمند</value>
+    <comment>Header in ArtistDetailView.axaml</comment>
+  </data>
+  <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve">
+    <value>در حال بارگذاری ویدیو…</value>
+    <comment>Text in ArtistDetailView.axaml</comment>
+  </data>
+  <data name="ArtistDetail.HeroVideo" xml:space="preserve">
+    <value>ویدیو</value>
+    <comment>Segment of the Video / Picture switch at the top right of the artist page header</comment>
+  </data>
+  <data name="ArtistDetail.HeroVideoTip" xml:space="preserve">
+    <value>نمایش ویدیوی هنرمند</value>
+    <comment>Tooltip and accessible name of the Video segment on the artist page header</comment>
+  </data>
+  <data name="ArtistDetail.HeroPicture" xml:space="preserve">
+    <value>تصویر</value>
+    <comment>Segment of the Video / Picture switch at the top right of the artist page header</comment>
+  </data>
+  <data name="ArtistDetail.HeroPictureTip" xml:space="preserve">
+    <value>نمایش تصویر هنرمند</value>
+    <comment>Tooltip and accessible name of the Picture segment on the artist page header</comment>
+  </data>
+  <data name="ArtistDetail.ReadMore" xml:space="preserve">
+    <value>بیشتر بخوانید</value>
+    <comment>Read more under the short biography on the artist page; opens the About pop-up</comment>
+  </data>
+  <data name="ArtistDetail.AboutOpenTip" xml:space="preserve">
+    <value>نمایش همهٔ اطلاعات دربارهٔ این هنرمند</value>
+    <comment>Tooltip on the About card title of the artist page; it opens the About pop-up</comment>
+  </data>
+  <data name="ArtistDetail.BORN" xml:space="preserve">
+    <value>تولد</value>
+    <comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment>
+  </data>
+  <data name="ArtistDetail.FORMED" xml:space="preserve">
+    <value>تأسیس</value>
+    <comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment>
+  </data>
+  <data name="ArtistDetail.Source" xml:space="preserve">
+    <value>منبع:</value>
+    <comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment>
+  </data>
+  <data name="Album.Kind.Album" xml:space="preserve">
+    <value>آلبوم</value>
+    <comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment>
+  </data>
+  <data name="Album.Kind.Single" xml:space="preserve">
+    <value>تک‌آهنگ</value>
+    <comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment>
+  </data>
+  <data name="Album.Kind.EP" xml:space="preserve">
+    <value>EP</value>
+    <comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment>
+  </data>
+  <data name="Album.Kind.Compilation" xml:space="preserve">
+    <value>گلچین</value>
+    <comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment>
+  </data>
+  <data name="Album.Kind.Live" xml:space="preserve">
+    <value>آلبوم اجرای زنده</value>
+    <comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment>
+  </data>
+  <data name="Album.Kind.Remix" xml:space="preserve">
+    <value>آلبوم ریمیکس</value>
+    <comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment>
+  </data>
+  <data name="Album.Kind.Soundtrack" xml:space="preserve">
+    <value>موسیقی متن</value>
+    <comment>Release kind in the artist page captions ("Single · 2026"), title case like a tile caption</comment>
+  </data>
+  <data name="Stats.LosslessShare" xml:space="preserve">
+    <value>{0} بدون افت کیفیت</value>
+    <comment>Statistics, Library block: share of lossless songs, {0} is a percentage like 98.7%</comment>
+  </data>
+  <data name="Duration.DaysHoursMinutes" xml:space="preserve">
+    <value>{0} روز {1} ساعت {2} دقیقه</value>
+    <comment>Short length of time: {0} days, {1} hours, {2} minutes (Statistics). Keep it compact.</comment>
+  </data>
+  <data name="Duration.HoursMinutes" xml:space="preserve">
+    <value>{0} ساعت {1} دقیقه</value>
+    <comment>Short length of time: {0} hours, {1} minutes (Statistics). Keep it compact.</comment>
+  </data>
+  <data name="Duration.Minutes" xml:space="preserve">
+    <value>{0} دقیقه</value>
+    <comment>Short length of time: {0} minutes (Statistics).</comment>
+  </data>
+  <data name="Duration.MinutesSeconds" xml:space="preserve">
+    <value>{0} دقیقه {1:00} ثانیه</value>
+    <comment>Short length of time: {0} minutes, {1} seconds (two digits), e.g. an album's length. Keep it compact.</comment>
+  </data>
+  <data name="Playlist.CreatedOn" xml:space="preserve">
+    <value>ساخته‌شده در {0}</value>
+    <comment>Playlist header: when the playlist was created, {0} is a month and year (July 2026)</comment>
+  </data>
+  <data name="Playlist.UpdatedOn" xml:space="preserve">
+    <value>به‌روزشده در {0}</value>
+    <comment>Playlist header: when the playlist last changed, {0} is a date (Jul 18, or Jul 2025)</comment>
+  </data>
+  <data name="LyricsVideo.InStep" xml:space="preserve">
+    <value>هماهنگ با آهنگ</value>
+    <comment>Song menu ▸ Lyrics Background Video, lyrics background picker: the song's own video follows the song (checked) or loops</comment>
+  </data>
+  <data name="LyricsVideo.InStepTip" xml:space="preserve">
+    <value>ویدیو از آهنگ پیروی می‌کند: موقعیت، مکث‌ها و سرعت آن. خاموش: به‌طور مستقل تکرار می‌شود.</value>
+    <comment>Tooltip of In step with the song</comment>
+  </data>
+  <data name="Settings.Section.LyricsBackground" xml:space="preserve">
+    <value>پس‌زمینهٔ متن آهنگ</value>
+    <comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment>
+  </data>
+  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve">
+    <value>کاور محو، یک رنگ یا یک گرادیان پشت متن آهنگ.</value>
+    <comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment>
+  </data>
+  <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve">
+    <value>تنظیمات پس‌زمینهٔ متن آهنگ</value>
+    <comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment>
+  </data>
 </root>
