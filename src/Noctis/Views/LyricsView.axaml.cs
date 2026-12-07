@@ -1035,6 +1035,15 @@ public partial class LyricsView : UserControl
             if (DataContext is LyricsViewModel { IsSyncTabSelected: true, IsAutoFollowPaused: false, ScrollLineIndex: >= 0 })
                 _recenterOnNextLayout = true;
         }
+        else if (e.PropertyName is nameof(LyricsViewModel.ShowTranslations)
+                 or nameof(LyricsViewModel.ShowRomanization) or nameof(LyricsViewModel.ShowBackgroundVocals))
+        {
+            // These rows come and go on every line, so every line above the sung one changes
+            // height and the sung line leaves its anchor: re-anchor on the layout pass that
+            // follows, the same guarded path as focus mode.
+            if (DataContext is LyricsViewModel { IsSyncTabSelected: true, IsAutoFollowPaused: false, ScrollLineIndex: >= 0 })
+                _recenterOnNextLayout = true;
+        }
         else if (e.PropertyName == nameof(LyricsViewModel.IsAutoFollowPaused))
         {
             // Resume (Follow button, the 5s auto-resume, or a committed seek): re-anchor

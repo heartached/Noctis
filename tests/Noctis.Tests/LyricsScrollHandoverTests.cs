@@ -177,4 +177,25 @@ public class LyricsScrollHandoverTests
         Assert.True(Math.Abs(syncedAnchor!.Value - rig.Scroller.Offset.Y) <= 2,
             $"Synced did not open on the sung line: offset {rig.Scroller.Offset.Y:0.0}, anchor {syncedAnchor:0.0}");
     }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Turning_translations_off_or_on_keeps_the_sung_line_on_its_anchor(bool startOn)
+    {
+        using var rig = await Mount(MakeLines(60, translations: true));
+        rig.Player.LyricsShowTranslations = startOn;
+        await Pump(300);
+        rig.Activate(20);
+        await Pump(1600);
+        Assert.True(Math.Abs(rig.Engine.TryComputeAnchorOffset(20)!.Value - rig.Scroller.Offset.Y) <= 2);
+
+        rig.Player.LyricsShowTranslations = !startOn;
+        await Pump(400);
+        var anchor = rig.Engine.TryComputeAnchorOffset(20);
+        _out.WriteLine($"translations {!startOn}: offset {rig.Scroller.Offset.Y:0.0}, anchor {anchor:0.0}");
+        Assert.NotNull(anchor);
+        Assert.True(Math.Abs(anchor!.Value - rig.Scroller.Offset.Y) <= 2,
+            $"the sung line left its anchor: offset {rig.Scroller.Offset.Y:0.0}, anchor {anchor:0.0}");
+    }
 }
