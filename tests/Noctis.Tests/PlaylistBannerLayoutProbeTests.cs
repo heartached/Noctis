@@ -18,8 +18,9 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// 09-14 playlist page banner layout (design "1 Banner · rail right"): a 236px hero band
-/// on top carrying name, stats and the Play/Shuffle/star/options pills; the track list
+/// 09-14 playlist page banner layout (design "1 Banner · rail right"): a hero band on top
+/// (332px with Apple Music's 270px cover since 12-07, smaller on a short page) carrying
+/// name, stats and the Play/Shuffle/star/options pills; the track list
 /// below with the 292px Featured Artists / Suggested rail on its right; the star pill
 /// toggles the sidebar pin.
 /// </summary>
@@ -66,15 +67,15 @@ public class PlaylistBannerLayoutProbeTests
         var win = new Window { Width = 1400, Height = 900, Content = view };
         win.Show(); Pump(6);
 
-        // Hero: first row of the outer grid, 236px, full width.
+        // Hero: first row of the outer grid, 332px on this 900px page, full width.
         var nameText = view.GetVisualDescendants().OfType<TextBlock>().First(t => t.FontSize == 40 && t.Text == "sddss");
-        var hero = nameText.GetVisualAncestors().OfType<Grid>().First(g => g.Height == 236);
+        var hero = nameText.GetVisualAncestors().OfType<Grid>().First(g => g.Name == "HeroBand");
         var hp = hero.TranslatePoint(new Point(0, 0), win)!.Value;
         var np = nameText.TranslatePoint(new Point(0, 0), win)!.Value;
         _o.WriteLine($"hero at ({hp.X:0.#},{hp.Y:0.#}) {hero.Bounds.Width:0.#}x{hero.Bounds.Height:0.#} | name at ({np.X:0.#},{np.Y:0.#}) {nameText.Bounds.Width:0.#}x{nameText.Bounds.Height:0.#}");
-        Assert.Equal(236, hero.Bounds.Height, 1);
+        Assert.Equal(332, hero.Bounds.Height, 1);
         Assert.Equal(win.Width, hero.Bounds.Width, 1);
-        Assert.InRange(np.Y + nameText.Bounds.Height, 0, 236); // name sits inside the band
+        Assert.InRange(np.Y + nameText.Bounds.Height, 0, 332); // name sits inside the band
 
         // Controls live in the hero: Play, Shuffle, star, options.
         var play = view.GetVisualDescendants().OfType<Button>().First(x => x.Command == vm.PlayAllCommand);
@@ -84,16 +85,21 @@ public class PlaylistBannerLayoutProbeTests
         var sp = shuffle.TranslatePoint(new Point(0, 0), win)!.Value;
         _o.WriteLine($"play at ({pp.X:0.#},{pp.Y:0.#}) {play.Bounds.Width:0.#}x{play.Bounds.Height:0.#} | shuffle at ({sp.X:0.#},{sp.Y:0.#}) | star buttons={stars.Count} visible={stars.Count(s => s.IsVisible)}");
         Assert.True(hero.IsVisualAncestorOf(play) && hero.IsVisualAncestorOf(shuffle));
-        Assert.InRange(pp.Y + play.Bounds.Height, 0, 236);
+        Assert.InRange(pp.Y + play.Bounds.Height, 0, 332);
         // 09-14: the playlist's cover sits in the hero beside the text, and the sort pill
         // joined the control row (no row of its own above the column headers).
-        var cover = hero.GetVisualDescendants().OfType<Border>().First(b => b.Width == 156 && b.Height == 156);
+        var cover = hero.GetVisualDescendants().OfType<Border>().First(b => b.Name == "HeroCover");
         var cp = cover.TranslatePoint(new Point(0, 0), win)!.Value;
         var sort = view.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("glass-pill") && b.Flyout is MenuFlyout mf && mf.Items.Count == 11);
         var sp2 = sort.TranslatePoint(new Point(0, 0), win)!.Value;
         _o.WriteLine($"cover at ({cp.X:0.#},{cp.Y:0.#}) | sort pill at ({sp2.X:0.#},{sp2.Y:0.#}) inHero={hero.IsVisualAncestorOf(sort)} | name x={np.X:0.#}");
-        Assert.InRange(cp.Y + 156, 0, 236);
-        Assert.True(np.X > cp.X + 156, "name block starts right of the cover");
+        Assert.Equal(270, cover.Bounds.Width, 1);
+        Assert.Equal(270, cover.Bounds.Height, 1);
+        Assert.Equal(44, cp.Y, 1); // 44 above the cover, 18 below
+        Assert.True(np.X > cp.X + 270, "name block starts right of the cover");
+        // The cover's foot and the control row's foot share a line, as on Apple Music
+        // (the Play pill is centred in the row beside the 34px glass pills).
+        Assert.InRange(Math.Abs(cp.Y + 270 - (pp.Y + play.Bounds.Height)), 0, 2);
         Assert.True(hero.IsVisualAncestorOf(sort));
         Assert.InRange(Math.Abs(sp2.Y - pp.Y), 0, 6); // same row as Play
         // 09-15: the Sort pill sat higher (and taller) than the star/options pills: its
@@ -121,10 +127,37 @@ public class PlaylistBannerLayoutProbeTests
         var itemsInRail = rail.GetVisualDescendants().OfType<ItemsControl>().Count();
         _o.WriteLine($"list at ({lp.X:0.#},{lp.Y:0.#}) {list.Bounds.Width:0.#}x{list.Bounds.Height:0.#} rows={list.ItemCount} | rail at ({rp.X:0.#},{rp.Y:0.#}) {rail.Bounds.Width:0.#}x{rail.Bounds.Height:0.#} itemsControls={itemsInRail} | featured={vm.HasFeaturedArtists} ({vm.TopFeaturedArtists.Count()}) suggestions={vm.HasSuggestions} ({vm.SuggestedTracks.Count})");
         Assert.Equal(3, list.ItemCount);
-        Assert.True(rp.Y >= 236 - 0.5, "rail starts below the hero");
+        Assert.True(rp.Y >= 332 - 0.5, "rail starts below the hero");
         Assert.Equal(win.Width, rp.X + rail.Bounds.Width, 1); // flush right
         Assert.True(lp.X + list.Bounds.Width <= rp.X + 0.5, "list ends before the rail");
         Assert.Equal(2, itemsInRail); // Featured Artists + Suggested
+
+        // 12-07: the band does not scroll, so a short page takes the cover back down
+        // (to the 156px it had before) and the list keeps its room.
+        win.Height = 620; Pump(6);
+        Assert.Equal(220, cover.Bounds.Width, 1);
+        Assert.Equal(220, cover.Bounds.Height, 1);
+        Assert.Equal(282, hero.Bounds.Height, 1);
+        win.Height = 500; Pump(6);
+        Assert.Equal(156, cover.Bounds.Width, 1);
+        Assert.Equal(218, hero.Bounds.Height, 1);
+        var glyph = view.FindControl<PathIcon>("HeroCoverGlyph")!;
+        Assert.Equal(56, glyph.Width, 1);
+        Assert.True(list.Bounds.Height > 150, $"list keeps room on a 500px page: {list.Bounds.Height:0.#}");
+        win.Height = 900; Pump(6);
+        Assert.Equal(270, cover.Bounds.Width, 1);
+        Assert.Equal(97, glyph.Width, 1);
         win.Close();
     }
+
+    [Theory]
+    [InlineData(1050, 270)]
+    [InlineData(670, 270)]
+    [InlineData(669.6, 269)]
+    [InlineData(600, 200)]
+    [InlineData(556, 156)]
+    [InlineData(300, 156)]
+    [InlineData(0, 156)]
+    public void HeroCover_IsAppleMusicsSize_AndShrinksOnlyOnAShortPage(double pageHeight, double cover)
+        => Assert.Equal(cover, PlaylistView.HeroCoverSizeFor(pageHeight));
 }

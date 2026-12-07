@@ -93,7 +93,35 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         }
 
         DataContextChanged += OnDataContextChanged;
-        SizeChanged += (_, e) => RailHost.IsVisible = e.NewSize.Width >= NarrowPageWidth;
+        SizeChanged += (_, e) =>
+        {
+            RailHost.IsVisible = e.NewSize.Width >= NarrowPageWidth;
+            SizeHero(e.NewSize.Height);
+        };
+    }
+
+    /// <summary>12-07 (owner: "make the playlist cover bigger just like apple music"): the cover
+    /// is Apple Music's 270 px. The band does not scroll, so on a short page the cover gives the
+    /// room back to the list, down to the 156 px it had before.</summary>
+    internal const double HeroCoverMax = 270;
+    internal const double HeroCoverMin = 156;
+    /// <summary>The band's height over the cover: 44 above it, 18 below.</summary>
+    internal const double HeroBandOverCover = 62;
+    /// <summary>What a page of full-size cover height keeps for the band's gaps and the list.</summary>
+    private const double PageBesideCover = 400;
+
+    internal static double HeroCoverSizeFor(double pageHeight) =>
+        Math.Clamp(Math.Floor(pageHeight) - PageBesideCover, HeroCoverMin, HeroCoverMax);
+
+    private void SizeHero(double pageHeight)
+    {
+        var cover = HeroCoverSizeFor(pageHeight);
+        if (HeroCover.Width == cover) return;
+        HeroCover.Width = cover;
+        HeroCover.Height = cover;
+        HeroBand.Height = cover + HeroBandOverCover;
+        // The art-less tile's glyph keeps its share of the tile (56 of 156).
+        HeroCoverGlyph.Width = HeroCoverGlyph.Height = Math.Round(cover * 56 / 156);
     }
 
     /// <summary>Below this page width the right rail folds away and the list takes the room

@@ -283,7 +283,9 @@
         <Grid RowDefinitions="Auto,*">
 
             <!-- ───────── Hero ───────── -->
-            <Grid Grid.Row="0" Height="236" ClipToBounds="True">
+            <!-- 12-07: the cover is Apple Music's 270 px; SizeHero (code-behind) shrinks the cover
+                 and this band together on a short page. -->
+            <Grid Grid.Row="0" x:Name="HeroBand" Height="332" ClipToBounds="True">
                 <!-- Ground: the playlist's own colour, so an art-less playlist is never flat black -->
                 <Border Background="{Binding PlaylistColor, Converter={StaticResource HexColorConverter}}" Opacity="0.45" />
                 <!-- The art as an abstract colour glow (the Artist page's hero recipe: heavy
@@ -347,7 +349,7 @@
                 <!-- 11-23: a click (or right-click) opens View Cover / Change Cover… (OnHeroCoverTapped). -->
                 <Border x:Name="HeroCover"
                         Grid.Column="0"
-                        Width="156" Height="156"
+                        Width="270" Height="270"
                         CornerRadius="10"
                         ClipToBounds="True"
                         VerticalAlignment="Bottom"
@@ -376,8 +378,9 @@
                     </Border.ContextMenu>
                     <Panel>
                         <Border Background="{Binding PlaylistColor, Converter={StaticResource HexColorConverter}}" />
-                        <PathIcon Data="{StaticResource PlaylistsIcon}"
-                                  Width="56" Height="56"
+                        <PathIcon x:Name="HeroCoverGlyph"
+                                  Data="{StaticResource PlaylistsIcon}"
+                                  Width="97" Height="97"
                                   Foreground="{DynamicResource TertiaryTextBrush}"
                                   HorizontalAlignment="Center"
                                   VerticalAlignment="Center"
