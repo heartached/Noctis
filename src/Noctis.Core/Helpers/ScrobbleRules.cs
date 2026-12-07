@@ -72,4 +72,17 @@ public sealed class ScrobblePlayClock
     public static bool ShouldScrobble(TimeSpan duration, TimeSpan played)
         => duration.TotalSeconds > 30
            && (played.TotalSeconds >= duration.TotalSeconds * 0.5 || played.TotalMinutes >= 4);
+
+    /// <summary>Last.fm's own share of a song: the least a "Scrobble after" choice can be.</summary>
+    public const int LastFmPercent = 50;
+
+    /// <summary>
+    /// GitHub #291, "Scrobble after": Last.fm's rule, and with <paramref name="minPercent"/> above
+    /// <see cref="LastFmPercent"/> that share of the song as well (the 4 minutes no longer stand in
+    /// for it). The setting can only ask for more than Last.fm does, never less: a value at or
+    /// under 50 is Last.fm's rule itself.
+    /// </summary>
+    public static bool ShouldScrobble(TimeSpan duration, TimeSpan played, int minPercent)
+        => ShouldScrobble(duration, played)
+           && (minPercent <= LastFmPercent || played.TotalSeconds >= duration.TotalSeconds * Math.Min(minPercent, 100) / 100.0);
 }

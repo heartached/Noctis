@@ -1431,6 +1431,25 @@ public class AppSettings : IJsonOnDeserializing
     /// Helpers.ScrobbleExclusionKeys. Plays still count in Noctis itself.</summary>
     public List<string>? ScrobbleExcludedKeys { get; set; }
 
+    /// <summary>GitHub #291, "Scrobble after": how much of a song (percent) has to be heard before
+    /// it is sent to Last.fm and ListenBrainz. 50 is Last.fm's own rule (half the song or 4
+    /// minutes), which is also the least it can be; above it the song has to reach that share
+    /// (Helpers.ScrobblePlayClock.ShouldScrobble). One of <see cref="ScrobbleThresholdChoices"/>.
+    /// The phone has its own value (its settings are its own).</summary>
+    public int ScrobbleThresholdPercent { get; set; } = 50;
+
+    /// <summary>The picker's choices for <see cref="ScrobbleThresholdPercent"/>.</summary>
+    public static IReadOnlyList<int> ScrobbleThresholdChoices { get; } = new[] { 50, 75, 90 };
+
+    /// <summary>The nearest of <see cref="ScrobbleThresholdChoices"/>: a hand-edited value snaps.</summary>
+    public static int SnapScrobbleThreshold(int percent) =>
+        ScrobbleThresholdChoices.MinBy(c => Math.Abs((long)c - percent));
+
+    /// <summary>GitHub #291: tell Last.fm and ListenBrainz what is playing now, from this
+    /// computer's own playback. Off: only finished plays are sent. (The phone's own switch is
+    /// <see cref="MobileScrobbleNowPlaying"/>.)</summary>
+    public bool ScrobbleNowPlaying { get; set; } = true;
+
     /// <summary>ListenBrainz user token (single-string credential pasted by the user from listenbrainz.org/profile/).</summary>
     public string ListenBrainzToken { get; set; } = "";
 
@@ -1837,6 +1856,7 @@ public class AppSettings : IJsonOnDeserializing
         AudioBalance = Math.Clamp(AudioBalance, -100, 100);
         SleepTimerFadeSeconds = SnapSleepTimerFadeSeconds(SleepTimerFadeSeconds);
         PlayCountThresholdPercent = SnapPlayCountThreshold(PlayCountThresholdPercent);
+        ScrobbleThresholdPercent = SnapScrobbleThreshold(ScrobbleThresholdPercent);
         UiScalePercent = SnapUiScale(UiScalePercent);
         HomeRecentAlbumsCount = SnapHomeAlbumCount(HomeRecentAlbumsCount);
         HomeNewAlbumsCount = SnapHomeAlbumCount(HomeNewAlbumsCount);
