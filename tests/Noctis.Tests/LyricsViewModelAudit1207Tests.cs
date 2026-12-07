@@ -170,4 +170,47 @@ public class LyricsViewModelAudit1207Tests
         vm.SetLyricsSurfaceVisible(true);
         Assert.False(vm.WantsWordClockForTests, "a surface opening on Plain started the sync timer");
     }
+
+    // ── T2: Remove Lyrics finishing after the next song loaded ──
+
+    [AvaloniaFact]
+    public async Task RemoveLyrics_FinishingAfterTheNextSongLoaded_LeavesItsLyrics()
+    {
+        var (vm, player, _) = Create();
+        var a = new Track { Title = "A", Artist = "Test", FilePath = NoSuchFile(), SyncedLyrics = "[00:01.00]a line" };
+        var bPath = NoSuchFile();
+        var bLrc = Path.ChangeExtension(bPath, ".lrc");
+        File.WriteAllText(bLrc, "[00:01.00]b line\n[00:04.00]b second line");
+        try
+        {
+            player.Duration = TimeSpan.FromSeconds(200);
+            player.CurrentTrack = a;
+            vm.EnsureLyricsForCurrentTrack();
+            await PumpUntil(() => vm.LyricLines.Any(l => l.Text == "a line"));
+            Assert.Contains(vm.LyricLines, l => l.Text == "a line");
+
+            Task removing;
+            using (new ParkedWriterLane())
+            {
+                removing = vm.RemoveLyricsCommand.ExecuteAsync(null);
+                // Next: song B loads its own lyrics while A's removal waits on the lane.
+                var b = new Track { Title = "B", Artist = "Test", FilePath = bPath };
+                player.CurrentTrack = b;
+                vm.EnsureLyricsForCurrentTrack();
+                await PumpUntil(() => vm.LyricLines.Any(l => l.Text == "b line"));
+                Assert.Contains(vm.LyricLines, l => l.Text == "b line");
+            }
+            await removing;
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(string.Empty, a.SyncedLyrics); // A's own lyrics are gone
+            Assert.Contains(vm.LyricLines, l => l.Text == "b line");
+            Assert.False(vm.ShowSearchButton, "B has lyrics but shows Search Lyrics");
+            Assert.True(vm.IsSynced);
+        }
+        finally
+        {
+            try { File.Delete(bLrc); } catch { }
+        }
+    }
 }

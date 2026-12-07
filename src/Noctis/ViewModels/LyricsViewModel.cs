@@ -2721,6 +2721,11 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         track.Lyrics = string.Empty;
         track.SyncedLyrics = string.Empty;
 
+        // The lane can be slow (writes queued ahead, the Recycle Bin): when the next song took
+        // the page meanwhile, the lines on screen are its own and stay. Resetting here wiped them
+        // and showed Search Lyrics on a song that has lyrics.
+        if (!ReferenceEquals(_currentTrack, track)) return;
+
         // Reset state
         _currentOnlineResult = null;
         _alternateOnlineResult = null;
