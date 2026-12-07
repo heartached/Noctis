@@ -207,7 +207,9 @@ internal sealed class FakeLibraryService : ILibraryService
         }
         return Task.CompletedTask;
     }
-    public Task PauseActiveScanForShutdownAsync(TimeSpan timeout) => Task.CompletedTask;
+    /// <summary>What the exit's scan checkpoint does; tests make it slow (a scan that takes its whole timeout).</summary>
+    public Func<TimeSpan, Task> PauseScanForShutdown { get; set; } = _ => Task.CompletedTask;
+    public Task PauseActiveScanForShutdownAsync(TimeSpan timeout) => PauseScanForShutdown(timeout);
     /// <summary>Every ImportFilesAsync call's paths, in order.</summary>
     public List<List<string>> ImportCalls { get; } = new();
 

@@ -1529,6 +1529,14 @@ public partial class MainWindowViewModel : ViewModelBase
         // exit — so the track audibly kept playing after the app "closed".
         SilencePlaybackForExit();
 
+        // The playing song's scrobble before anything else: TryScrobblePreviousTrack writes the
+        // play to pending_scrobbles.json at once (ScrobbleQueue.Add), before its send starts, so
+        // a send or a step below cut off by App's 4 s exit deadline still leaves it for the next
+        // start. It used to wait behind the server stop and the scan checkpoint (2 + 5 s), and
+        // behind Plugins.UnloadAll, so plugins' OnTrackScrobbled never heard the last song.
+        // FlushPendingScrobblesAsync below still waits for the send.
+        TryScrobblePreviousTrack();
+
         // The small user-state saves go first. App abandons this method after
         // ShutdownSaveDeadline (4 s), and the server stop, scan checkpoint and scrobble
         // flush below can take 2 + 5 + 3 s — saved after them, a quit mid-scan or with a
@@ -1563,10 +1571,9 @@ public partial class MainWindowViewModel : ViewModelBase
         try { await _library.PauseActiveScanForShutdownAsync(TimeSpan.FromSeconds(5)); }
         catch (Exception ex) { Debug.WriteLine($"[MainWindowVM] Scan checkpoint failed: {ex.Message}"); }
 
-        // Scrobble the currently playing track before shutdown, and actually wait for it
-        // to leave the machine — the posts are started fire-and-forget, so without the
-        // flush below they were killed with the process every single time.
-        TryScrobblePreviousTrack();
+        // Wait for the last song's scrobble (queued at the top) to leave the machine: the
+        // posts are started fire-and-forget, so without this they were killed with the
+        // process every single time.
         await FlushPendingScrobblesAsync();
 
         // Edit Info saves still writing behind their closed windows finish first (the

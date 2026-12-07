@@ -42,6 +42,8 @@ public sealed class ScrobbleSettingsTests : IDisposable
     {
         public List<Track> NowPlaying { get; } = new();
         public List<ScrobbleEntry> Sent { get; } = new();
+        /// <summary>What a send answers: Retry is "offline", the plays stay in the queue file.</summary>
+        public ScrobbleSendResult Result { get; set; } = ScrobbleSendResult.Ok;
         public bool IsAuthenticated => true;
         public string? Username => "ben";
         public void Configure(string? sessionKey) { }
@@ -52,8 +54,8 @@ public sealed class ScrobbleSettingsTests : IDisposable
         public Task ScrobbleAsync(Track track, DateTime startedAt) => Task.CompletedTask;
         public Task<ScrobbleSendResult> SendScrobblesAsync(IReadOnlyList<ScrobbleEntry> plays, CancellationToken ct = default)
         {
-            lock (Sent) Sent.AddRange(plays);
-            return Task.FromResult(ScrobbleSendResult.Ok);
+            if (Result == ScrobbleSendResult.Ok) lock (Sent) Sent.AddRange(plays);
+            return Task.FromResult(Result);
         }
         public Task UpdateNowPlayingAsync(Track track) { NowPlaying.Add(track); return Task.CompletedTask; }
         public Task<string?> GetAlbumDescriptionAsync(string artistName, string albumName, CancellationToken ct = default) => Task.FromResult<string?>(null);
@@ -66,6 +68,7 @@ public sealed class ScrobbleSettingsTests : IDisposable
     {
         public List<Track> NowPlaying { get; } = new();
         public List<ScrobbleEntry> Sent { get; } = new();
+        public ScrobbleSendResult Result { get; set; } = ScrobbleSendResult.Ok;
         public bool IsAuthenticated => true;
         public string? Username => "ben";
         public string ApiUrl => "https://api.listenbrainz.org";
@@ -77,8 +80,8 @@ public sealed class ScrobbleSettingsTests : IDisposable
         public Task ScrobbleAsync(Track track, DateTime startedAt) => Task.CompletedTask;
         public Task<ScrobbleSendResult> SendListensAsync(IReadOnlyList<ScrobbleEntry> plays, CancellationToken ct = default)
         {
-            lock (Sent) Sent.AddRange(plays);
-            return Task.FromResult(ScrobbleSendResult.Ok);
+            if (Result == ScrobbleSendResult.Ok) lock (Sent) Sent.AddRange(plays);
+            return Task.FromResult(Result);
         }
         public Task UpdateNowPlayingAsync(Track track) { NowPlaying.Add(track); return Task.CompletedTask; }
     }
@@ -246,6 +249,49 @@ public sealed class ScrobbleSettingsTests : IDisposable
         Assert.False(settings.IsNotScrobbledListOpen);
         Assert.False(settings.HasNotScrobbled);
         Assert.Equal(Loc.T("Settings.NotScrobbledNone"), settings.NotScrobbledSummary);
+    }
+
+    /// <summary>
+    /// Bug next to #291: the last song's scrobble was queued after the server stop (up to 2 s) and
+    /// the scan checkpoint (up to 5 s), and App abandons the exit save after 4 s, so a quit during a
+    /// scan lost the play. And the plugins were unloaded before it, so their OnTrackScrobbled never
+    /// heard the last song. Now the play is in pending_scrobbles.json (sent at the next start) and
+    /// the plugins have it before any slow step.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Exit_DuringASlowScanCheckpoint_TheLastSongIsStillQueued_AndPluginsHearIt()
+    {
+        using var shell = BuildShell();
+        shell.LastFm.Result = ScrobbleSendResult.Retry;        // offline: the play stays in the file
+        shell.ListenBrainz.Result = ScrobbleSendResult.Retry;
+        var scanReleased = new TaskCompletionSource();
+        shell.Library.PauseScanForShutdown = timeout => scanReleased.Task.WaitAsync(timeout);
+        var heard = new List<string>();
+        var settings = shell.Vm.Settings.GetSettings();
+        settings.CommunityPluginsEnabled = true;
+        settings.PluginPermissionGrants["dev.test.plugin"] = new List<string>();
+        var dir = Path.Combine(_dir, "plugins", "dev.test.plugin");
+        Directory.CreateDirectory(dir);
+        shell.Vm.Plugins.AddInProcess(dir, PluginSandbox.ParseManifest(PluginSandbox.Manifest()),
+            () => new ScriptedPlugin { OnInit = h => h.OnTrackScrobbled((t, _) => heard.Add(t.Title)) });
+        Assert.True(shell.Vm.Plugins.HasScrobbleListeners);
+
+        var song = Song("Exit Song", TimeSpan.FromSeconds(200));
+        shell.Vm.Player.ReplaceQueueAndPlay(new[] { song }, 0);
+        Dispatcher.UIThread.RunJobs();
+        shell.Played(TimeSpan.FromSeconds(150));
+
+        var shutdown = App.RunShutdownSequenceAsync(shell.Vm.SilencePlaybackForExit, () => Task.CompletedTask,
+            shell.Vm.ShutdownAsync, TimeSpan.FromSeconds(1));
+        while (!shutdown.IsCompleted) { Dispatcher.UIThread.RunJobs(); await Task.Delay(20); }
+
+        // Where App stops waiting and the process exits.
+        var queueFile = Path.Combine(shell.Provider.GetRequiredService<IPersistenceService>().DataDirectory!, "pending_scrobbles.json");
+        var queued = File.Exists(queueFile) ? File.ReadAllText(queueFile) : "(no file)";
+        var pluginsHeard = heard.ToList();
+        scanReleased.TrySetResult();
+        Assert.Contains("Exit Song", queued);
+        Assert.Equal(new[] { "Exit Song" }, pluginsHeard);
     }
 
     private sealed class Plays(params PlayHistoryEvent[] events) : IPlayHistoryService
