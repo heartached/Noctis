@@ -2328,6 +2328,11 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="Statistics.AudioQuality" xml:space="preserve"><value>Ses Kalitesi</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.Lossless" xml:space="preserve"><value>Kayıpsız</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.HiResLossless" xml:space="preserve"><value>Yüksek Çözünürlüklü Kayıpsız</value><comment>Text in StatisticsView.axaml</comment></data>
+  <data name="Statistics.MixedQuality" xml:space="preserve"><value>Karışık</value><comment>Audio quality badge of an album that has lossless and lossy songs (album page header, Edit Info)</comment></data>
+  <data name="Statistics.LosslessMeaning" xml:space="preserve"><value>Kayıpsız ses, orijinal kayıttaki ayrıntıları daha fazla korur.</value><comment>Tooltip under the Lossless / Hi-Res Lossless quality badge</comment></data>
+  <data name="Statistics.LossyMeaning" xml:space="preserve"><value>Ses kalitesini daha küçük dosya boyutuyla dengeleyen sıkıştırılmış ses.</value><comment>Tooltip under a lossy quality badge (MP3, AAC ...)</comment></data>
+  <data name="Statistics.MixedMeaning" xml:space="preserve"><value>Bu albümde kayıpsız ve sıkıştırılmış parçalar bir arada.</value><comment>Tooltip under the Mixed quality badge of an album</comment></data>
+  <data name="Statistics.MixedQualityDetail" xml:space="preserve"><value>{0} kayıpsız · {1} kayıplı ({2})</value><comment>Tooltip line of the Mixed badge. {0} = lossless song count, {1} = lossy song count, {2} = codecs like "MP3, AAC"</comment></data>
   <data name="Statistics.AvgSampleRate" xml:space="preserve"><value>Ort. Örnekleme Hızı</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.AvgBitDepth" xml:space="preserve"><value>Ort. Bit Derinliği</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.FormatBreakdown" xml:space="preserve"><value>Biçim Dağılımı</value><comment>Text in StatisticsView.axaml</comment></data>

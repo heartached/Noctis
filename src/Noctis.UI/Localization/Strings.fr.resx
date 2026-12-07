@@ -2330,6 +2330,11 @@ Années : year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar s
   <data name="Statistics.AudioQuality" xml:space="preserve"><value>Qualité audio</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.Lossless" xml:space="preserve"><value>Sans perte</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.HiResLossless" xml:space="preserve"><value>Hi-Res sans perte</value><comment>Text in StatisticsView.axaml</comment></data>
+  <data name="Statistics.MixedQuality" xml:space="preserve"><value>Mixte</value><comment>Audio quality badge of an album that has lossless and lossy songs (album page header, Edit Info)</comment></data>
+  <data name="Statistics.LosslessMeaning" xml:space="preserve"><value>L'audio sans perte conserve davantage de détails de l'enregistrement original.</value><comment>Tooltip under the Lossless / Hi-Res Lossless quality badge</comment></data>
+  <data name="Statistics.LossyMeaning" xml:space="preserve"><value>Audio compressé qui équilibre qualité sonore et taille de fichier réduite.</value><comment>Tooltip under a lossy quality badge (MP3, AAC ...)</comment></data>
+  <data name="Statistics.MixedMeaning" xml:space="preserve"><value>Cet album mélange des pistes sans perte et compressées.</value><comment>Tooltip under the Mixed quality badge of an album</comment></data>
+  <data name="Statistics.MixedQualityDetail" xml:space="preserve"><value>{0} sans perte · {1} avec perte ({2})</value><comment>Tooltip line of the Mixed badge. {0} = lossless song count, {1} = lossy song count, {2} = codecs like "MP3, AAC"</comment></data>
   <data name="Statistics.AvgSampleRate" xml:space="preserve"><value>Fréquence d'échantillonnage moyenne</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.AvgBitDepth" xml:space="preserve"><value>Profondeur de bits moyenne</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.FormatBreakdown" xml:space="preserve"><value>Répartition par format</value><comment>Text in StatisticsView.axaml</comment></data>

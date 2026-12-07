@@ -6108,6 +6108,26 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>高解析度无损</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
+  <data name="Statistics.MixedQuality" xml:space="preserve">
+    <value>混合</value>
+    <comment>Audio quality badge of an album that has lossless and lossy songs (album page header, Edit Info)</comment>
+  </data>
+  <data name="Statistics.LosslessMeaning" xml:space="preserve">
+    <value>无损音频保留了原始录音的更多细节。</value>
+    <comment>Tooltip under the Lossless / Hi-Res Lossless quality badge</comment>
+  </data>
+  <data name="Statistics.LossyMeaning" xml:space="preserve">
+    <value>在音质与较小文件体积之间取得平衡的压缩音频。</value>
+    <comment>Tooltip under a lossy quality badge (MP3, AAC ...)</comment>
+  </data>
+  <data name="Statistics.MixedMeaning" xml:space="preserve">
+    <value>此专辑混合了无损与压缩音轨。</value>
+    <comment>Tooltip under the Mixed quality badge of an album</comment>
+  </data>
+  <data name="Statistics.MixedQualityDetail" xml:space="preserve">
+    <value>无损 {0} · 有损 {1}（{2}）</value>
+    <comment>Tooltip line of the Mixed badge. {0} = lossless song count, {1} = lossy song count, {2} = codecs like "MP3, AAC"</comment>
+  </data>
   <data name="Statistics.AvgSampleRate" xml:space="preserve">
     <value>平均采样率</value>
     <comment>Text in StatisticsView.axaml</comment>

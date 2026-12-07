@@ -6108,6 +6108,26 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>ハイレゾロスレス</value>
     <comment>Text in StatisticsView.axaml</comment>
   </data>
+  <data name="Statistics.MixedQuality" xml:space="preserve">
+    <value>混在</value>
+    <comment>Audio quality badge of an album that has lossless and lossy songs (album page header, Edit Info)</comment>
+  </data>
+  <data name="Statistics.LosslessMeaning" xml:space="preserve">
+    <value>ロスレスオーディオは元の録音の細部をより多く保ちます。</value>
+    <comment>Tooltip under the Lossless / Hi-Res Lossless quality badge</comment>
+  </data>
+  <data name="Statistics.LossyMeaning" xml:space="preserve">
+    <value>音質と小さなファイルサイズのバランスを取った圧縮オーディオです。</value>
+    <comment>Tooltip under a lossy quality badge (MP3, AAC ...)</comment>
+  </data>
+  <data name="Statistics.MixedMeaning" xml:space="preserve">
+    <value>このアルバムにはロスレスと圧縮のトラックが混在しています。</value>
+    <comment>Tooltip under the Mixed quality badge of an album</comment>
+  </data>
+  <data name="Statistics.MixedQualityDetail" xml:space="preserve">
+    <value>ロスレス {0} · ロッシー {1}（{2}）</value>
+    <comment>Tooltip line of the Mixed badge. {0} = lossless song count, {1} = lossy song count, {2} = codecs like "MP3, AAC"</comment>
+  </data>
   <data name="Statistics.AvgSampleRate" xml:space="preserve">
     <value>平均サンプルレート</value>
     <comment>Text in StatisticsView.axaml</comment>

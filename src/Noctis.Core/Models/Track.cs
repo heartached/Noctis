@@ -1015,8 +1015,8 @@ public partial class Track : ObservableObject
 
     internal static bool IsDsdFile(string? filePath, string? codec)
     {
-        var ext = Path.GetExtension(filePath);
-        if (string.Equals(ext, ".dsf", StringComparison.OrdinalIgnoreCase) || string.Equals(ext, ".dff", StringComparison.OrdinalIgnoreCase))
+        var ext = Path.GetExtension(filePath.AsSpan());
+        if (ext.Equals(".dsf", StringComparison.OrdinalIgnoreCase) || ext.Equals(".dff", StringComparison.OrdinalIgnoreCase))
             return true;
         var c = codec ?? string.Empty;
         return c.StartsWith("DSD", StringComparison.OrdinalIgnoreCase) || c.StartsWith("DSF", StringComparison.OrdinalIgnoreCase);
@@ -1049,31 +1049,49 @@ public partial class Track : ObservableObject
     /// (ALAC = lossless, AAC = lossy), with file extension as fallback.
     /// </summary>
     [JsonIgnore]
-    public bool IsLossless
-    {
-        get
-        {
-            // Check codec string first (most reliable for container formats like M4A)
-            var codecLower = (Codec ?? string.Empty).ToLowerInvariant();
-            if (codecLower.Contains("flac") || codecLower.Contains("alac") ||
-                codecLower.Contains("lossless") || codecLower.Contains("pcm") ||
-                codecLower.Contains("wavpack") || codecLower.Contains("monkey"))
-                return true;
-            // DSD is the 1-bit master format SACDs carry: lossless by definition.
-            if (IsDsd)
-                return true;
+    public bool IsLossless =>
+        // DSD is the 1-bit master format SACDs carry: lossless by definition.
+        IsDsd || IsLosslessCodec(Codec, Path.GetExtension(FilePath.AsSpan()));
 
-            // Fall back to file extension for explicitly lossless formats
-            var ext = Path.GetExtension(FilePath).ToLowerInvariant();
-            return ext switch
-            {
-                ".flac" or ".wav" or ".aiff" or ".aif" or ".aifc" or ".ape" or ".wv" or ".alac" => true,
-                // M4A/MP4 should only be considered lossless when codec parsing identifies ALAC.
-                ".m4a" or ".m4b" or ".mp4" => codecLower.Contains("alac") || codecLower.Contains("lossless"),
-                _ => false
-            };
-        }
+    /// <summary>
+    /// Lossless or not, from the codec the scan stored (TagLib's description, e.g. "Flac Audio",
+    /// "MPEG-4 Audio (alac)") and the file's extension when the codec says nothing. The scan
+    /// (MetadataService) and the library share this rule. Allocation-free: the Statistics rows,
+    /// the Lossy songs list and the Songs quality filter run it over every song.
+    /// </summary>
+    public static bool IsLosslessCodec(string? codec, ReadOnlySpan<char> extension)
+    {
+        var c = codec ?? string.Empty;
+        // Lossy codecs a WAV or AIFF file can carry. ADPCM's names hold "pcm" ("Intel ADPCM
+        // Audio", "Microsoft Adaptive PCM Audio"); G.711 A-law / mu-law keep 8 companded bits
+        // (GitHub #281: these counted as lossless and stayed out of the Lossy songs list).
+        if (Has(c, "adpcm") || Has(c, "adaptive pcm") || Has(c, "alaw") || Has(c, "mulaw"))
+            return false;
+        // A hybrid WavPack file without its correction file (the scan marks it, see
+        // MetadataService.IsWavPackHybrid).
+        if (Has(c, "hybrid"))
+            return false;
+        // Check codec string first (most reliable for container formats like M4A)
+        if (Has(c, "flac") || Has(c, "alac") || Has(c, "lossless") || Has(c, "pcm") ||
+            Has(c, "wavpack") || Has(c, "monkey"))
+            return true;
+        // A lossy stream named by its codec wins over a lossless container's extension: an MP3
+        // inside a WAV file ("ISO/MPEG Layer 3 Audio") showed under MP3 but counted as lossless.
+        if (Has(c, "mpeg") || Has(c, "layer") || Has(c, "mp3") || Has(c, "aac") || Has(c, "mp4a") ||
+            Has(c, "opus") || Has(c, "vorbis") || Has(c, "wma") || Has(c, "windows media"))
+            return false;
+
+        // Fall back to file extension for explicitly lossless formats. M4A/MP4 count as lossless
+        // only when the codec says ALAC (checked above).
+        return IsExt(extension, ".flac") || IsExt(extension, ".wav") || IsExt(extension, ".aiff") ||
+               IsExt(extension, ".aif") || IsExt(extension, ".aifc") || IsExt(extension, ".ape") ||
+               IsExt(extension, ".wv") || IsExt(extension, ".alac") || IsExt(extension, ".dsf") ||
+               IsExt(extension, ".dff");
     }
+
+    private static bool Has(string text, string part) => text.Contains(part, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsExt(ReadOnlySpan<char> extension, string ext) => extension.Equals(ext, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Whether this track is Hi-Res Lossless, by Apple Music's tiers (Apple Newsroom, 17 May 2021,
@@ -1096,8 +1114,8 @@ public partial class Track : ObservableObject
     {
         get
         {
-            if (IsHiResLossless) return "Hi-Res Lossless";
-            if (IsLossless) return "Lossless";
+            if (IsHiResLossless) return QualityText("Statistics.HiResLossless");
+            if (IsLossless) return QualityText("Statistics.Lossless");
             return CodecShortName;
         }
     }
@@ -1108,11 +1126,38 @@ public partial class Track : ObservableObject
     {
         get
         {
-            if (IsLossless) return LosslessDescription;
-            if (CodecShortName.Length > 0) return LossyDescription;
+            if (IsLossless) return QualityText("Statistics.LosslessMeaning");
+            if (CodecShortName.Length > 0) return QualityText("Statistics.LossyMeaning");
             return string.Empty;
         }
     }
+
+    private static readonly Dictionary<string, string> EnglishQualityTexts = new()
+    {
+        ["Statistics.Lossless"] = "Lossless",
+        ["Statistics.HiResLossless"] = "Hi-Res Lossless",
+        ["Statistics.LosslessMeaning"] = LosslessDescription,
+        ["Statistics.LossyMeaning"] = LossyDescription,
+        ["Statistics.MixedQuality"] = Noctis.Models.Album.MixedQualityBadge,
+        ["Statistics.MixedMeaning"] = Noctis.Models.Album.MixedQualityDescription,
+        ["Statistics.MixedQualityDetail"] = "{0} lossless · {1} lossy ({2})",
+    };
+
+    private static string EnglishQualityText(string key, object[] args) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, EnglishQualityTexts[key], args);
+
+    private static Func<string, object[], string> s_qualityText = EnglishQualityText;
+
+    /// <summary>
+    /// How the quality badge and its tooltip read ("Lossless", "Mixed", the sentences under
+    /// them): the app passes its string lookup, as Album.SetDurationText (they were English in
+    /// every language, 12-06). The lookup reads the current language each time, so a switch
+    /// only needs Album.NotifyCaptionChanged. Null restores English.
+    /// </summary>
+    public static void SetQualityText(Func<string, object[], string>? text) =>
+        s_qualityText = text ?? EnglishQualityText;
+
+    internal static string QualityText(string key, params object[] args) => s_qualityText(key, args);
 
     public const string LosslessDescription =
         "Lossless audio preserves more detail from the original recording.";
@@ -1125,40 +1170,37 @@ public partial class Track : ObservableObject
     {
         get
         {
-            var c = (Codec ?? string.Empty).ToLowerInvariant();
-            if (c.Contains("flac")) return "FLAC";
-            if (c.Contains("alac") || c.Contains("apple lossless")) return "ALAC";
-            if (c.Contains("aiff")) return "AIFF";
-            if (c.Contains("wavpack")) return "WV";
-            if (c.Contains("monkey")) return "APE";
-            if (c.Contains("pcm") || c.Contains("wav")) return "WAV";
-            if (c.Contains("layer 3") || c.Contains("mp3")) return "MP3";
-            if (c.Contains("aac") || c.Contains("mp4a")) return "AAC";
-            if (c.Contains("opus")) return "OPUS";
-            if (c.Contains("vorbis")) return "OGG";
-            if (c.Contains("wma") || c.Contains("windows media")) return "WMA";
+            var c = Codec ?? string.Empty;
+            if (Has(c, "flac")) return "FLAC";
+            if (Has(c, "alac") || Has(c, "apple lossless")) return "ALAC";
+            if (Has(c, "aiff")) return "AIFF";
+            if (Has(c, "wavpack")) return "WV";
+            if (Has(c, "monkey")) return "APE";
+            if (Has(c, "pcm") || Has(c, "wav")) return "WAV";
+            if (Has(c, "layer 3") || Has(c, "mp3")) return "MP3";
+            if (Has(c, "aac") || Has(c, "mp4a")) return "AAC";
+            if (Has(c, "opus")) return "OPUS";
+            if (Has(c, "vorbis")) return "OGG";
+            if (Has(c, "wma") || Has(c, "windows media")) return "WMA";
             if (IsDsd) return "DSD";
 
             // Fallback to file extension when the codec string matched nothing
-            var ext = Path.GetExtension(FilePath).ToLowerInvariant();
-            return ext switch
-            {
-                ".flac" => "FLAC",
-                // M4A/MP4 containers default to lossy AAC; only a codec string
-                // identifying lossless content means ALAC (mirrors IsLossless).
-                ".m4a" or ".m4b" or ".mp4" => c.Contains("lossless") ? "ALAC" : "AAC",
-                ".wav" => "WAV",
-                ".aiff" or ".aif" or ".aifc" => "AIFF",
-                ".ape" => "APE",
-                ".wv" => "WV",
-                ".alac" => "ALAC",
-                ".mp3" => "MP3",
-                ".aac" => "AAC",
-                ".opus" => "OPUS",
-                ".ogg" or ".oga" => "OGG",
-                ".wma" or ".asf" => "WMA",
-                _ => ""
-            };
+            var ext = Path.GetExtension(FilePath.AsSpan());
+            if (IsExt(ext, ".flac")) return "FLAC";
+            // M4A/MP4 containers default to lossy AAC; only a codec string
+            // identifying lossless content means ALAC (mirrors IsLossless).
+            if (IsExt(ext, ".m4a") || IsExt(ext, ".m4b") || IsExt(ext, ".mp4")) return Has(c, "lossless") ? "ALAC" : "AAC";
+            if (IsExt(ext, ".wav")) return "WAV";
+            if (IsExt(ext, ".aiff") || IsExt(ext, ".aif") || IsExt(ext, ".aifc")) return "AIFF";
+            if (IsExt(ext, ".ape")) return "APE";
+            if (IsExt(ext, ".wv")) return "WV";
+            if (IsExt(ext, ".alac")) return "ALAC";
+            if (IsExt(ext, ".mp3")) return "MP3";
+            if (IsExt(ext, ".aac")) return "AAC";
+            if (IsExt(ext, ".opus")) return "OPUS";
+            if (IsExt(ext, ".ogg") || IsExt(ext, ".oga")) return "OGG";
+            if (IsExt(ext, ".wma") || IsExt(ext, ".asf")) return "WMA";
+            return "";
         }
     }
 

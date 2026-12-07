@@ -2338,6 +2338,11 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Statistics.AudioQuality" xml:space="preserve"><value>کیفیت صدا</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.Lossless" xml:space="preserve"><value>بدون افت کیفیت</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.HiResLossless" xml:space="preserve"><value>Hi-Res بدون افت کیفیت</value><comment>Text in StatisticsView.axaml</comment></data>
+  <data name="Statistics.MixedQuality" xml:space="preserve"><value>ترکیبی</value><comment>Audio quality badge of an album that has lossless and lossy songs (album page header, Edit Info)</comment></data>
+  <data name="Statistics.LosslessMeaning" xml:space="preserve"><value>صدای بدون افت کیفیت جزئیات بیشتری از ضبط اصلی را حفظ می‌کند.</value><comment>Tooltip under the Lossless / Hi-Res Lossless quality badge</comment></data>
+  <data name="Statistics.LossyMeaning" xml:space="preserve"><value>صدای فشرده که میان کیفیت صدا و حجم کمتر فایل تعادل برقرار می‌کند.</value><comment>Tooltip under a lossy quality badge (MP3, AAC ...)</comment></data>
+  <data name="Statistics.MixedMeaning" xml:space="preserve"><value>این آلبوم ترکیبی از قطعه‌های بدون افت کیفیت و فشرده است.</value><comment>Tooltip under the Mixed quality badge of an album</comment></data>
+  <data name="Statistics.MixedQualityDetail" xml:space="preserve"><value>{0} بدون افت کیفیت · {1} با افت کیفیت ({2})</value><comment>Tooltip line of the Mixed badge. {0} = lossless song count, {1} = lossy song count, {2} = codecs like "MP3, AAC"</comment></data>
   <data name="Statistics.AvgSampleRate" xml:space="preserve"><value>میانگین نرخ نمونه‌برداری</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.AvgBitDepth" xml:space="preserve"><value>میانگین عمق بیت</value><comment>Text in StatisticsView.axaml</comment></data>
   <data name="Statistics.FormatBreakdown" xml:space="preserve"><value>تفکیک قالب‌ها</value><comment>Text in StatisticsView.axaml</comment></data>

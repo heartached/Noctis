@@ -593,14 +593,15 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
 
         // Column visibility, order and widths live in Settings (no window VM in tests: defaults).
         _columnsBinding?.Dispose();
-        _columnsBinding = TopLevel.GetTopLevel(this)?.DataContext is MainWindowViewModel { Settings: { } settings }
-            ? LibraryColumns.BindSongs(Columns, settings)
-            : null;
         // GitHub #281: a Statistics format list shows each song's format and bitrate, without
-        // changing which columns the Songs page shows (the layout alone, not Settings).
-        if (DataContext is FormatSongsViewModel)
+        // changing which columns the Songs page shows (the list owns those two).
+        var ownColumns = DataContext as FormatSongsViewModel;
+        _columnsBinding = TopLevel.GetTopLevel(this)?.DataContext is MainWindowViewModel { Settings: { } settings }
+            ? LibraryColumns.BindSongs(Columns, settings, ownColumns)
+            : null;
+        if (_columnsBinding == null && ownColumns != null)
             foreach (var key in FormatSongsViewModel.ShownColumns)
-                Columns.SetVisible(key, true);
+                Columns.SetVisible(key, ownColumns.IsShown(key));
 
         if (_vm != null)
         {

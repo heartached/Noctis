@@ -101,6 +101,39 @@ public class DetailPageRetentionTests
         Assert.False(weak.IsAlive, "the album page that left the history is still alive");
     }
 
+    /// <summary>GitHub #281: a Statistics format list (Statistics → MP3 row → Back → Albums) is
+    /// dropped from the forward history, disposed and collectable, its view with it.</summary>
+    [AvaloniaFact]
+    public void ALeftFormatList_IsCollected()
+    {
+        using var b = ArtistAboutSheetTests.Start();
+        b.Window.DataTemplates.Insert(0, new Avalonia.Controls.Templates.FuncDataTemplate<StatisticsViewModel>((_, _) => new StatisticsView(), supportsRecycling: false));
+        b.Window.DataTemplates.Insert(0, new Avalonia.Controls.Templates.FuncDataTemplate<FormatSongsViewModel>((_, _) => new LibrarySongsView(), supportsRecycling: false));
+        var (page, view) = LeaveFormatList(b);
+        Collect();
+        PauseForDump();
+        Assert.False(page.IsAlive, "the format list that left the history is still alive");
+        Assert.False(view.IsAlive, "the format list's view is still alive");
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static (WeakReference Page, WeakReference View) LeaveFormatList(ArtistAboutSheetTests.Boot b)
+    {
+        Invoke(b.Vm, "Navigate", "statistics");
+        ArtistAboutSheetTests.PumpFor(300);
+        var stats = (StatisticsViewModel)b.Vm.CurrentView!;
+        stats.OpenFormatCommand.Execute(new StatsFormatRow { Label = "MP3", Count = 12 });
+        ArtistAboutSheetTests.PumpUntil(() => b.Window.GetVisualDescendants().OfType<LibrarySongsView>()
+            .Any(v => v.IsEffectivelyVisible && v.DataContext is FormatSongsViewModel { FilteredTracks.Count: 12 }));
+        var page = (FormatSongsViewModel)b.Vm.CurrentView!;
+        var view = b.Window.GetVisualDescendants().OfType<LibrarySongsView>().First(v => v.DataContext == page);
+        b.Vm.GoBackInHistoryCommand.Execute(null);
+        ArtistAboutSheetTests.PumpFor(300);
+        Invoke(b.Vm, "Navigate", "albums");
+        ArtistAboutSheetTests.PumpFor(300);
+        return (new WeakReference(page), new WeakReference(view));
+    }
+
     // Not inlined: no reference to the page stays in the test's own frame (a Debug build keeps
     // every temporary of a method alive until it returns).
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
