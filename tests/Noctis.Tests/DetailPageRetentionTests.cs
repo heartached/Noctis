@@ -101,4 +101,34 @@ public class DetailPageRetentionTests
         ArtistAboutSheetTests.PumpFor(300);
         return weak;
     }
+
+    /// <summary>GitHub #279: the Wishlist page holds the Wishlist service's Changed and the
+    /// language event while shown; once it leaves the history it must be collectable.</summary>
+    [AvaloniaFact]
+    public void ALeftWishlistPage_IsCollected()
+    {
+        using var b = ArtistAboutSheetTests.Start();
+        b.Window.DataTemplates.Insert(0, new Avalonia.Controls.Templates.FuncDataTemplate<WishlistViewModel>((_, _) => new WishlistView(), supportsRecycling: false));
+        var weak = LeaveWishlistPage(b);
+        Collect();
+        PauseForDump();
+        Assert.False(weak.IsAlive, "the Wishlist page that left the history is still alive");
+    }
+
+    /// <summary>Albums, then the Wishlist, Back (the Wishlist is the forward entry), then Songs:
+    /// the forward entry is dropped and disposed.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference LeaveWishlistPage(ArtistAboutSheetTests.Boot b)
+    {
+        Invoke(b.Vm, "Navigate", "albums");
+        ArtistAboutSheetTests.PumpFor(300);
+        Invoke(b.Vm, "Navigate", "wishlist");
+        ArtistAboutSheetTests.PumpUntil(() => b.Window.GetVisualDescendants().OfType<WishlistView>().Any(v => v.IsEffectivelyVisible));
+        var weak = new WeakReference(Assert.IsType<WishlistViewModel>(b.Vm.CurrentView));
+        b.Vm.GoBackInHistoryCommand.Execute(null);
+        ArtistAboutSheetTests.PumpFor(300);
+        Invoke(b.Vm, "Navigate", "songs");
+        ArtistAboutSheetTests.PumpFor(300);
+        return weak;
+    }
 }

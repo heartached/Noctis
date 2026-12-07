@@ -100,6 +100,9 @@
         <DataTemplate DataType="{x:Type vm:FavoritesViewModel}">
             <views:FavoritesView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:WishlistViewModel}">
+            <views:WishlistView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:QueueViewModel}">
             <views:QueueView />
         </DataTemplate>

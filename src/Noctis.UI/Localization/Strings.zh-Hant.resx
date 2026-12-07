@@ -70,6 +70,7 @@
     <comment>Sidebar, optical drive section</comment>
   </data>
   <data name="Nav.Inbox" xml:space="preserve"><value>收件匣</value><comment>Sidebar, Settings › Library › Inbox for New Music</comment></data>
+  <data name="Nav.Wishlist" xml:space="preserve"><value>願望清單</value><comment>Sidebar, the Wishlist page (GitHub #279): shown while it holds a release</comment></data>
   <!-- Settings → General → Language -->
   <data name="Settings.Language.Title" xml:space="preserve">
     <value>語言</value>
@@ -3299,6 +3300,19 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>全部加入</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>刪除…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
   <data name="Inbox.Empty" xml:space="preserve"><value>目前沒有待處理的項目。在音樂資料夾中發現的新歌曲會顯示在這裡。</value><comment>InboxView.axaml empty state</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>你想入手的專輯、單曲和 EP。一鍵複製名稱即可搜尋。</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} 個發行</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Wishlist.Albums" xml:space="preserve"><value>專輯</value><comment>WishlistView.axaml group title</comment></data>
+  <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>單曲和 EP</value><comment>WishlistView.axaml group title</comment></data>
+  <data name="Wishlist.Single" xml:space="preserve"><value>單曲</value><comment>WishlistView.axaml row: release kind</comment></data>
+  <data name="Wishlist.Ep" xml:space="preserve"><value>EP</value><comment>WishlistView.axaml row: release kind</comment></data>
+  <data name="Wishlist.Copy" xml:space="preserve"><value>複製</value><comment>WishlistView.axaml row button: puts "Artist - Title" on the clipboard</comment></data>
+  <data name="Wishlist.Copied" xml:space="preserve"><value>已複製！</value><comment>WishlistView.axaml row button, for a moment after Copy</comment></data>
+  <data name="Wishlist.CopyTip" xml:space="preserve"><value>複製藝人和標題</value><comment>WishlistView.axaml tooltip of Copy</comment></data>
+  <data name="Wishlist.CopyName" xml:space="preserve"><value>複製名稱</value><comment>WishlistView.axaml row menu</comment></data>
+  <data name="Wishlist.GoToArtist" xml:space="preserve"><value>前往藝人</value><comment>WishlistView.axaml row menu (artist in the library)</comment></data>
+  <data name="Wishlist.Remove" xml:space="preserve"><value>從願望清單中移除</value><comment>WishlistView.axaml row menu and button tooltip</comment></data>
+  <data name="Wishlist.Empty" xml:space="preserve"><value>這裡還沒有內容。在藝人頁面開啟「不在資料庫中」，在想要的發行上選擇「加入願望清單」。</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve">
     <value>播放</value>

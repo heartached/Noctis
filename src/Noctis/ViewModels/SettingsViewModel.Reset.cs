@@ -20,7 +20,8 @@ namespace Noctis.ViewModels;
 ///     snoozes, badges, saved positions: a rescan restored them all), track_analysis (BPM/key)
 ///   playlists.json, playlist_folders.json + playlist_folder_order.json (the empty sidebar folders), queue.json, queue-position.json (dropped by the empty queue save)
 ///   play_history.json + play_history.recent.json + play_history.sync.json (Stats, Wrapped, Home), wrap_archive.json
-///   favorite_artists.json, phone_handoff.json
+///   favorite_artists.json, phone_handoff.json, wishlist.json (the Wishlist, GitHub #279; its
+///     covers are in artwork/wishlist/)
 ///   artwork/ (artists/, similar/), animated_covers/, playlist_covers/, artist_info/ (incl.
 ///     pinned MusicBrainz ids), artist_bios/ (legacy), cache/ (artwork_thumbs/, waveforms/,
 ///     lastfm_album_descriptions.json with the user's description overrides,
@@ -73,6 +74,8 @@ public partial class SettingsViewModel
         // The play log's sync side file: removed plays and device names (12-05).
         "play_history.sync.json",
         "wrap_archive.json", "favorite_artists.json", "phone_handoff.json", "playlist_folders.json",
+        // GitHub #279: the Wishlist. The service forgets its copy below (and the sidebar entry goes).
+        "wishlist.json",
         "playlist_folder_order.json", "queue-position.json", "queue-position.json.tmp",
         "animated_artwork_bulk_ledger.json", "lyrics_bulk_ledger.json",
         "mp3_decoder_fallback.txt", "musixmatch_token", "computers.json", "whats_new_cache.json",
@@ -191,6 +194,7 @@ public partial class SettingsViewModel
         await StepSync("lyrics store", () => _persistence.ClearLyricsStore());
         await StepSync("TIDAL sign-in", () => { _tidal?.Disconnect(); IsTidalConnected = false; });
         await StepSync("music video choices", () => services?.GetService<Services.YouTube.MusicVideoStreamService>()?.ClearChoices());
+        await StepSync("wishlist", () => services?.GetService<WishlistService>()?.Clear());
         // Favorite artists are held by the Artists page: MainWindowViewModel clears them on SettingsReset.
 
         // Then the folder. Task.Run: recursive deletes scale with the library (one cover per

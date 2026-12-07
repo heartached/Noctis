@@ -126,7 +126,7 @@ public partial class SidebarViewModel : ViewModelBase
         "home" => "Nav.Home", "songs" => "Nav.Songs", "albums" => "Nav.Albums", "artists" => "Nav.Artists",
         "genres" => "Nav.Genres", "folders" => "Nav.Folders", "playlists" => "Nav.Playlists", "visualizer" => "Nav.Visualizer", "lyricsstudio" => "Nav.LyricsStudio",
         "settings" => "Nav.Settings", "favorites" => "Nav.Favorites", "server" => "Nav.Server", "cd" => "Nav.AudioCd",
-        "inbox" => "Nav.Inbox",
+        "inbox" => "Nav.Inbox", "wishlist" => "Nav.Wishlist",
         _ => navKey,
     };
 
@@ -190,6 +190,27 @@ public partial class SidebarViewModel : ViewModelBase
     /// <summary>True while the Inbox page exists (setting on or songs waiting), even when the
     /// user hid its entry: a hidden page is still reachable.</summary>
     public bool IsInboxSectionVisible => IsPagePresent("inbox");
+
+    /// <summary>
+    /// GitHub #279: the "Wishlist" entry (after Playlists) shows while the Wishlist holds a
+    /// release, so nobody who never adds one sees an empty page; it follows each add and remove
+    /// (an artist page's Not in Library tab, the Wishlist page itself, Reset Everything).
+    /// The service raises Changed on the caller's thread: the rail moves on the UI thread.
+    /// </summary>
+    public void AttachWishlist(WishlistService wishlist)
+    {
+        wishlist.Changed += (_, _) =>
+        {
+            if (Dispatcher.UIThread.CheckAccess()) RefreshWishlist(wishlist);
+            else Dispatcher.UIThread.Post(() => RefreshWishlist(wishlist));
+        };
+        RefreshWishlist(wishlist);
+    }
+
+    private void RefreshWishlist(WishlistService wishlist) => SetOptionalSectionVisible(wishlist.Count > 0, "wishlist");
+
+    /// <summary>True while the Wishlist holds a release (whether or not the user hid its entry).</summary>
+    public bool IsWishlistSectionVisible => IsPagePresent("wishlist");
 
     /// <summary>
     /// Shows or hides the "Server" entry (between Playlists and Settings). The item

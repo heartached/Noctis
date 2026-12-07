@@ -539,6 +539,11 @@ internal class Program
         });
         services.AddSingleton<ArtistInfoService>();
         services.AddSingleton<SimilarArtistsService>();
+        // GitHub #279: the Wishlist (wishlist.json under the data root, read when first asked for:
+        // at MainWindowViewModel's start, off the UI thread) and its rows' covers (only while its page is open).
+        services.AddSingleton(_ => new WishlistService());
+        services.AddSingleton(sp => new WishlistCoverCache(sp.GetRequiredService<HttpClient>(),
+            Path.Combine(AppPaths.DataRoot, "artwork", "wishlist")));
         services.AddSingleton<ITunesArtworkService>();
         // GitHub #267: one Discogs client for the app, so every genre lookup shares its pacing.
         services.AddSingleton(sp => new DiscogsGenreService(sp.GetRequiredService<HttpClient>()));

@@ -186,7 +186,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.PlaybackBarArtworkClick)] = _ => nameof(IslandArtworkClick.LyricsPage),
         [nameof(AppSettings.PlaybackBarQuickPlaylistIds)] = _ => new List<Guid> { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() },
         [nameof(AppSettings.SidebarPageOrder)] = _ => new List<string> { "songs", "home", "albums", "artists", "genres", "folders",
-            "inbox", "playlists", "visualizer", "lyricsstudio", "server", "cd", "settings" },
+            "inbox", "playlists", "wishlist", "visualizer", "lyricsstudio", "server", "cd", "settings" },
         [nameof(AppSettings.SidebarHiddenPages)] = _ => new List<string> { "artists" },
         [nameof(AppSettings.StartPage)] = _ => "albums",
         [nameof(AppSettings.ArtistGroupMode)] = _ => nameof(ArtistGroupMode.AlbumArtist),

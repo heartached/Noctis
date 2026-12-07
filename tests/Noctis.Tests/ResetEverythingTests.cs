@@ -56,6 +56,7 @@ public class ResetEverythingTests : IDisposable
         "artist_info/a.mbid", "artist_bios/a.json", "lyrics_cache/a.lrc", "lyrics_store/a.json",
         "lyrics_studio_drafts/d.json", "lyrics_background/background.mp4", "profile/avatar.jpg",
         "organize_undo/u.json", "app-icons/ruby.ico", "server/covers/c.jpg", "server/transcode/t.flac",
+        "wishlist.json", "artwork/wishlist/c.jpg", // GitHub #279
     };
 
     private static void Touch(string root, string relative)

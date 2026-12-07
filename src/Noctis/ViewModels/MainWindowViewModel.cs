@@ -1146,6 +1146,9 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         // Load settings
         await Settings.LoadAsync();
+        // GitHub #279: the Wishlist's sidebar entry shows while it holds a release; its small
+        // file is read off the UI thread while the library loads.
+        var wishlistLoad = Task.Run(() => App.Services?.GetService<WishlistService>());
         // GitHub #197: plays left waiting last time (offline, signed out) go out once loading settles.
         _scrobbleQueue.FlushSoon(TimeSpan.FromSeconds(15));
 
@@ -1276,6 +1279,8 @@ public partial class MainWindowViewModel : ViewModelBase
         // Loon (Discord cover-art relay) is no longer connected unconditionally
         // here — SettingsViewModel connects/disconnects it with the Discord
         // presence toggle, so the remote channel only exists while it's needed.
+
+        if (await wishlistLoad is { } wishlist) Sidebar.AttachWishlist(wishlist);
 
         // Navigate to the user's preferred default page
         var defaultKey = Settings.GetDefaultPageKey();
@@ -2615,6 +2620,8 @@ public partial class MainWindowViewModel : ViewModelBase
             return "lyricsstudio";
         if (ReferenceEquals(view, Settings))
             return "settings";
+        if (view is WishlistViewModel)
+            return "wishlist";
 
         return _currentSectionKey;
     }
@@ -2763,6 +2770,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 "server" => RefreshAndReturnServer(_serverVm),
                 "cd" => RefreshAndReturnAudioCd(_audioCdVm),
                 "inbox" => RefreshAndReturnInbox(),
+                "wishlist" => CreateWishlistView(),
                 "visualizer" => _visualizerVm,
                 "lyricsstudio" => RefreshAndReturnLyricsStudio(),
                 "settings" => RefreshAndReturnSettings(),
@@ -2821,6 +2829,7 @@ public partial class MainWindowViewModel : ViewModelBase
             "server" => "Server",
             "cd" => "Audio CD",
             "inbox" => "Inbox",
+            "wishlist" => "Wishlist",
             "visualizer" => "Visualizer",
             "lyricsstudio" => "Lyrics Studio",
             "settings" => "Settings",
@@ -2945,6 +2954,17 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         _inboxVm.Refresh();
         return _inboxVm;
+    }
+
+    /// <summary>GitHub #279: the Wishlist page, built per visit (a click on its row while it is
+    /// shown keeps it) and disposed once it leaves the history (DisposeViewIfTransient).</summary>
+    private ViewModelBase CreateWishlistView()
+    {
+        if (CurrentView is WishlistViewModel shown) return shown;
+        if (App.Services?.GetService<WishlistService>() is not { } wishlist) return _homeVm;
+        var page = new WishlistViewModel(wishlist, _library, App.Services.GetService<WishlistCoverCache>());
+        page.ArtistOpened += (_, name) => OpenArtistDiscography(name);
+        return page;
     }
 
     private StatisticsViewModel RefreshAndReturnStatistics(StatisticsViewModel vm)
@@ -3659,6 +3679,7 @@ public partial class MainWindowViewModel : ViewModelBase
         if (CurrentView == _visualizerVm) return "visualizer";
         if (CurrentView == _lyricsStudioPageVm) return "lyricsstudio";
         if (CurrentView == Settings) return "settings";
+        if (CurrentView is WishlistViewModel) return "wishlist";
         if (CurrentView is AlbumDetailViewModel) return "albums";
         if (CurrentView is MoreByArtistViewModel) return "artists";
         // The artist page lives under Artists (SyncSidebarSelectionToHistoryEntry): without this

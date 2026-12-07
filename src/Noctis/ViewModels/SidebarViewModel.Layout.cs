@@ -5,7 +5,7 @@ namespace Noctis.ViewModels;
 
 /// <summary>
 /// The user's sidebar layout (GitHub #199): pages they hid and the order they put them in
-/// (Settings › General › Sidebar). Optional pages (Inbox, Visualizer, Server, Audio CD) still
+/// (Settings › General › Sidebar). Optional pages (Inbox, Wishlist, Visualizer, Server, Audio CD) still
 /// come and go with their features; the layout only decides where a present page sits and
 /// whether it shows. Settings always shows.
 /// </summary>
@@ -14,12 +14,12 @@ public partial class SidebarViewModel
     /// <summary>Every sidebar page in its built-in order.</summary>
     public static IReadOnlyList<string> DefaultPageOrder { get; } = new[]
     {
-        "home", "songs", "albums", "artists", "genres", "folders", "inbox", "playlists",
+        "home", "songs", "albums", "artists", "genres", "folders", "inbox", "playlists", "wishlist",
         "visualizer", "lyricsstudio", "server", "cd", "settings",
     };
 
     /// <summary>Pages that only exist while their feature does.</summary>
-    private static readonly HashSet<string> OptionalPages = new() { "inbox", "visualizer", "server", "cd" };
+    private static readonly HashSet<string> OptionalPages = new() { "inbox", "wishlist", "visualizer", "server", "cd" };
 
     /// <summary>Icon resource key for a page, by nav key.</summary>
     public static string PageIcon(string key) => key switch
@@ -27,7 +27,7 @@ public partial class SidebarViewModel
         "home" => "HomeIcon", "songs" => "SongsIcon", "albums" => "AlbumsIcon", "artists" => "ArtistsIcon", "genres" => "TagIcon",
         "folders" => "FoldersIcon", "playlists" => "PlaylistsIcon", "visualizer" => "SidebarVisualizerIcon",
         "lyricsstudio" => "SidebarLyricsStudioIcon", "settings" => "SettingsIcon", "inbox" => "SidebarInboxIcon",
-        "server" => "ServerIcon", "cd" => "CdIcon",
+        "server" => "ServerIcon", "cd" => "CdIcon", "wishlist" => "SidebarWishlistIcon",
         _ => "",
     };
 

@@ -35,6 +35,7 @@
   <data name="Nav.Server" xml:space="preserve"><value>Server</value><comment>Sidebar, media server section</comment></data>
   <data name="Nav.AudioCd" xml:space="preserve"><value>Audio-CD</value><comment>Sidebar, optical drive section</comment></data>
   <data name="Nav.Inbox" xml:space="preserve"><value>Eingang</value><comment>Sidebar, Settings › Library › Inbox for New Music</comment></data>
+  <data name="Nav.Wishlist" xml:space="preserve"><value>Wunschliste</value><comment>Sidebar, the Wishlist page (GitHub #279): shown while it holds a release</comment></data>
 
   <!-- Settings → General → Language -->
   <data name="Settings.Language.Title" xml:space="preserve"><value>Sprache</value></data>
@@ -1257,6 +1258,19 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>Alle hinzufügen</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>Löschen…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
   <data name="Inbox.Empty" xml:space="preserve"><value>Nichts wartet. Neue Songs aus deinen Musikordnern erscheinen hier.</value><comment>InboxView.axaml empty state</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Alben, Singles und EPs, die du haben möchtest. Kopiere einen Namen mit einem Klick, um danach zu suchen.</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} Veröffentlichung|{0:N0} Veröffentlichungen</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Wishlist.Albums" xml:space="preserve"><value>Alben</value><comment>WishlistView.axaml group title</comment></data>
+  <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>Singles &amp; EPs</value><comment>WishlistView.axaml group title</comment></data>
+  <data name="Wishlist.Single" xml:space="preserve"><value>Single</value><comment>WishlistView.axaml row: release kind</comment></data>
+  <data name="Wishlist.Ep" xml:space="preserve"><value>EP</value><comment>WishlistView.axaml row: release kind</comment></data>
+  <data name="Wishlist.Copy" xml:space="preserve"><value>Kopieren</value><comment>WishlistView.axaml row button: puts "Artist - Title" on the clipboard</comment></data>
+  <data name="Wishlist.Copied" xml:space="preserve"><value>Kopiert!</value><comment>WishlistView.axaml row button, for a moment after Copy</comment></data>
+  <data name="Wishlist.CopyTip" xml:space="preserve"><value>Künstler und Titel kopieren</value><comment>WishlistView.axaml tooltip of Copy</comment></data>
+  <data name="Wishlist.CopyName" xml:space="preserve"><value>Namen kopieren</value><comment>WishlistView.axaml row menu</comment></data>
+  <data name="Wishlist.GoToArtist" xml:space="preserve"><value>Zum Künstler</value><comment>WishlistView.axaml row menu (artist in the library)</comment></data>
+  <data name="Wishlist.Remove" xml:space="preserve"><value>Von der Wunschliste entfernen</value><comment>WishlistView.axaml row menu and button tooltip</comment></data>
+  <data name="Wishlist.Empty" xml:space="preserve"><value>Noch nichts hier. Öffne die Seite eines Künstlers, gehe zu „Nicht in der Bibliothek“ und wähle bei einer Veröffentlichung „Zur Wunschliste hinzufügen“.</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
 
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve"><value>Abspielen</value><comment>Text in LibraryPlaylistsView.axaml</comment></data>

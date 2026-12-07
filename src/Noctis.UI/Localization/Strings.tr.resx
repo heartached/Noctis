@@ -35,6 +35,7 @@
   <data name="Nav.Server" xml:space="preserve"><value>Sunucu</value><comment>Sidebar, media server section</comment></data>
   <data name="Nav.AudioCd" xml:space="preserve"><value>Ses CD'si</value><comment>Sidebar, optical drive section</comment></data>
   <data name="Nav.Inbox" xml:space="preserve"><value>Gelen Kutusu</value><comment>Sidebar, Settings › Library › Inbox for New Music</comment></data>
+  <data name="Nav.Wishlist" xml:space="preserve"><value>İstek Listesi</value><comment>Sidebar, the Wishlist page (GitHub #279): shown while it holds a release</comment></data>
 
   <!-- Settings → General → Language -->
   <data name="Settings.Language.Title" xml:space="preserve"><value>Dil</value></data>
@@ -1250,6 +1251,19 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>Tümünü Ekle</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>Sil…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
   <data name="Inbox.Empty" xml:space="preserve"><value>Bekleyen bir şey yok. Müzik klasörlerinde bulunan yeni şarkılar burada görünür.</value><comment>InboxView.axaml empty state</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Edinmek istediğin albümler, single'lar ve EP'ler. Aramak için bir adı tek tıkla kopyala.</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} yayın|{0:N0} yayın</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Wishlist.Albums" xml:space="preserve"><value>Albümler</value><comment>WishlistView.axaml group title</comment></data>
+  <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>Single'lar ve EP'ler</value><comment>WishlistView.axaml group title</comment></data>
+  <data name="Wishlist.Single" xml:space="preserve"><value>Single</value><comment>WishlistView.axaml row: release kind</comment></data>
+  <data name="Wishlist.Ep" xml:space="preserve"><value>EP</value><comment>WishlistView.axaml row: release kind</comment></data>
+  <data name="Wishlist.Copy" xml:space="preserve"><value>Kopyala</value><comment>WishlistView.axaml row button: puts "Artist - Title" on the clipboard</comment></data>
+  <data name="Wishlist.Copied" xml:space="preserve"><value>Kopyalandı!</value><comment>WishlistView.axaml row button, for a moment after Copy</comment></data>
+  <data name="Wishlist.CopyTip" xml:space="preserve"><value>Sanatçıyı ve adı kopyala</value><comment>WishlistView.axaml tooltip of Copy</comment></data>
+  <data name="Wishlist.CopyName" xml:space="preserve"><value>Adı Kopyala</value><comment>WishlistView.axaml row menu</comment></data>
+  <data name="Wishlist.GoToArtist" xml:space="preserve"><value>Sanatçıya Git</value><comment>WishlistView.axaml row menu (artist in the library)</comment></data>
+  <data name="Wishlist.Remove" xml:space="preserve"><value>İstek Listesinden Kaldır</value><comment>WishlistView.axaml row menu and button tooltip</comment></data>
+  <data name="Wishlist.Empty" xml:space="preserve"><value>Henüz bir şey yok. Bir sanatçının sayfasında Kitaplıkta Yok bölümünü aç ve istediğin bir yayında İstek Listesine Ekle'yi seç.</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
 
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve"><value>Çal</value><comment>Text in LibraryPlaylistsView.axaml</comment></data>
