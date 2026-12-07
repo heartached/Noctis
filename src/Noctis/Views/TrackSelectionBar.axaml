@@ -7,8 +7,12 @@
              x:DataType="vm:TrackSelectionState"
              HorizontalAlignment="Center"
              VerticalAlignment="Bottom"
-             Margin="0,0,0,84">
-    <!-- The floating bar of a song list's selection (Songs, album and playlist pages): shown in
+             Margin="0,0,0,84"
+             ClipToBounds="False">
+    <!-- No clip: a UserControl clips to its bounds by default, and this one is exactly as big as
+         the bar, so the bar's shadow was cut at that rectangle (grey squares at the four corners
+         on a Light theme, owner 12-07).
+         The floating bar of a song list's selection (Songs, album and playlist pages): shown in
          checkbox mode (Discord, Mapletic 12-05) and while two or more rows are selected. The
          page wires the buttons (TrackSelectionBar.axaml.cs events). Moved here from the
          playlist page, which had the only one, 26 px off the bottom: under the playback island

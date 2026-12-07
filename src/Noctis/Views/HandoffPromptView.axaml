@@ -6,8 +6,11 @@
              x:DataType="vm:HandoffPromptViewModel"
              IsVisible="{Binding IsShown}"
              HorizontalAlignment="Center"
-             VerticalAlignment="Bottom">
-    <!-- "Continue from your phone" (Pick Up on Computer): a pill above the island with the phone's
+             VerticalAlignment="Bottom"
+             ClipToBounds="False">
+    <!-- No clip: the control is exactly as big as the pill, and a UserControl's default clip
+         cut the pill's shadow at that rectangle (see TrackSelectionBar).
+         "Continue from your phone" (Pick Up on Computer): a pill above the island with the phone's
          song, Continue and a close button. Unlike the queue toast it takes clicks, but it covers
          only itself, so the window stays usable around it. -->
     <Border MaxWidth="460"
