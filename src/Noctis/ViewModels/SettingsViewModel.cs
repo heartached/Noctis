@@ -1657,6 +1657,9 @@ public partial class SettingsViewModel : ViewModelBase
     private void ToggleMusicVideoAudio() => MusicVideoUseVideoAudio = !MusicVideoUseVideoAudio;
     [ObservableProperty] private bool _lyricsFullScreenFocusEnabled;
     [ObservableProperty] private bool _lyricsFullScreenHideIsland;
+    /// <summary>Discord 12-08: the pointer hides when it rests in full screen (lyrics page, Cover
+    /// Flow). MainWindow's FullScreenPointerIdle reads it.</summary>
+    [ObservableProperty] private bool _fullScreenHideIdlePointer = true;
     /// <summary>Percent floor (0–60) under the dimmed lyric lines; 0 = default ramp.</summary>
     [ObservableProperty] private int _lyricsMinLineOpacity;
     [ObservableProperty] private bool _lyricsJoinSplitWords;
@@ -4050,6 +4053,7 @@ public partial class SettingsViewModel : ViewModelBase
             MusicVideoOnlySaved = _settings.MusicVideoOnlySaved;
             LyricsFullScreenFocusEnabled = _settings.LyricsFullScreenFocusEnabled;
             LyricsFullScreenHideIsland = _settings.LyricsFullScreenHideIsland;
+            FullScreenHideIdlePointer = _settings.FullScreenHideIdlePointer;
             LyricsMinLineOpacity = Math.Clamp(_settings.LyricsMinLineOpacity, 0, 60);
             LyricsJoinSplitWords = _settings.LyricsJoinSplitWords;
             LyricsGlowAndLift = _settings.LyricsGlowAndLift;
@@ -4730,6 +4734,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.MusicVideoOnlySaved = MusicVideoOnlySaved;
         _settings.LyricsFullScreenFocusEnabled = LyricsFullScreenFocusEnabled;
         _settings.LyricsFullScreenHideIsland = LyricsFullScreenHideIsland;
+        _settings.FullScreenHideIdlePointer = FullScreenHideIdlePointer;
         _settings.LyricsMinLineOpacity = LyricsMinLineOpacity;
         _settings.LyricsJoinSplitWords = LyricsJoinSplitWords;
         _settings.LyricsGlowAndLift = LyricsGlowAndLift;
@@ -7346,6 +7351,11 @@ public partial class SettingsViewModel : ViewModelBase
         if (_settingsLoaded) _ = SaveAsync();
     }
 
+    partial void OnFullScreenHideIdlePointerChanged(bool value)
+    {
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
     partial void OnLyricsMinLineOpacityChanged(int value)
     {
         // Slider-driven: push just this value and persist on the trailing edge (10-18).
@@ -9627,6 +9637,7 @@ public partial class SettingsViewModel : ViewModelBase
             MusicVideoOnlySaved = defaultSettings.MusicVideoOnlySaved;
             LyricsFullScreenFocusEnabled = defaultSettings.LyricsFullScreenFocusEnabled;
             LyricsFullScreenHideIsland = defaultSettings.LyricsFullScreenHideIsland;
+            FullScreenHideIdlePointer = defaultSettings.FullScreenHideIdlePointer;
             LyricsMinLineOpacity = defaultSettings.LyricsMinLineOpacity;
             LyricsJoinSplitWords = defaultSettings.LyricsJoinSplitWords;
             LyricsGlowAndLift = defaultSettings.LyricsGlowAndLift;

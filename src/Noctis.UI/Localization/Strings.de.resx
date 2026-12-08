@@ -475,6 +475,8 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.DimAllButCurrent" xml:space="preserve"><value>Alle Zeilen außer der aktuellen und ihren Nachbarn dimmen.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsFullScreenHideIsland" xml:space="preserve"><value>Player-Insel im Vollbild ausblenden</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsFullScreenHideIslandHint" xml:space="preserve"><value>Im Vollbild nur den Fortschrittsbalken zeigen. Tastenkürzel funktionieren weiter.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.FullScreenHidePointer" xml:space="preserve"><value>Mauszeiger im Vollbild ausblenden</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
+  <data name="Settings.FullScreenHidePointerHint" xml:space="preserve"><value>Auf der Songtextseite und in Cover Flow verschwindet der Zeiger nach 3 Sekunden ohne Bewegung. Beweg die Maus, um ihn zurückzuholen.</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
   <data name="Settings.LyricsMinLineOpacity" xml:space="preserve"><value>Minimale Zeilendeckkraft</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsMinLineOpacityHint" xml:space="preserve"><value>Ferne Zeilen bleiben schwach sichtbar, damit du sie anklicken kannst. 0 % blendet sie aus.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.JoinSplitWords" xml:space="preserve"><value>Geteilte Wörter verbinden</value><comment>Text in SettingsView.axaml</comment></data>

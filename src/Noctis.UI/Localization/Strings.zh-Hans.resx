@@ -1200,6 +1200,8 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>全屏时只显示进度条。键盘控制仍然可用。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.FullScreenHidePointer" xml:space="preserve"><value>全屏时隐藏鼠标指针</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
+  <data name="Settings.FullScreenHidePointerHint" xml:space="preserve"><value>在歌词页面和 Cover Flow 中，指针静止 3 秒后会隐藏。移动鼠标即可恢复。</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
   <data name="Settings.LyricsMinLineOpacity" xml:space="preserve">
     <value>最低行不透明度</value>
     <comment>Text in SettingsView.axaml</comment>

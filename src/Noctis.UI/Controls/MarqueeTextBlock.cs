@@ -1,7 +1,9 @@
+using System.Collections;
 using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -121,6 +123,37 @@ public class MarqueeTextBlock : UserControl
         AvaloniaProperty.Register<MarqueeTextBlock, Control?>(nameof(InlineContent));
 
     /// <summary>
+    /// Items instead of <see cref="Text"/>: shown in a row through <see cref="ItemTemplate"/> and
+    /// scrolled like a long title when the row does not fit (Discord 12-08: an album's genres, one
+    /// link each, under the cover; ten of them pushed the year and the Lossless badge off the line).
+    /// The lap's loop copy is a second row of the same items, built only while it scrolls, so
+    /// links stay links (both rows take clicks) and nothing is doubled while the row fits.
+    /// </summary>
+    public static readonly StyledProperty<IEnumerable?> ItemsSourceProperty =
+        AvaloniaProperty.Register<MarqueeTextBlock, IEnumerable?>(nameof(ItemsSource));
+
+    public static readonly StyledProperty<IDataTemplate?> ItemTemplateProperty =
+        AvaloniaProperty.Register<MarqueeTextBlock, IDataTemplate?>(nameof(ItemTemplate));
+
+    public IEnumerable? ItemsSource
+    {
+        get => GetValue(ItemsSourceProperty);
+        set => SetValue(ItemsSourceProperty, value);
+    }
+
+    public IDataTemplate? ItemTemplate
+    {
+        get => GetValue(ItemTemplateProperty);
+        set => SetValue(ItemTemplateProperty, value);
+    }
+
+    /// <summary>The row scrolls now (tests).</summary>
+    public bool IsScrolling => _overflow > OverflowThreshold && IsScrollEnabled && _loopShown;
+
+    /// <summary>The items row (tests), else null in text mode.</summary>
+    internal ItemsControl? ItemsRow => _items;
+
+    /// <summary>
     /// The marquee takes its text's own direction (<see cref="TextDirection.FirstStrong"/>) rather
     /// than its parent's: the phone in Arabic mirrors its whole layout, and a Latin title's ticker
     /// laid out right to left showed its loop copy's tail beside its own head at rest
@@ -236,6 +269,10 @@ public class MarqueeTextBlock : UserControl
     private readonly StackPanel _contentPanel;
     private readonly TranslateTransform _transform;
     private readonly HostWindowWatch _hostWindow;
+    // Items mode (ItemsSource set): the row and its loop copy, made on first use.
+    private ItemsControl? _items;
+    private ItemsControl? _itemsCopy;
+    private bool _loopShown;
 
     // ── Animation state ──
     // Frame-clock driven (TopLevel.RequestAnimationFrame), NOT a DispatcherTimer: a 16 ms
@@ -368,6 +405,11 @@ public class MarqueeTextBlock : UserControl
             _viewport.MaxWidth = MaxDisplayWidth;
             ResetAndRecalc();
         }
+        else if (change.Property == ItemsSourceProperty || change.Property == ItemTemplateProperty)
+        {
+            ApplyItems();
+            ResetAndRecalc();
+        }
         else if (change.Property == InlineContentProperty)
         {
             if (change.OldValue is Control old)
@@ -375,6 +417,58 @@ public class MarqueeTextBlock : UserControl
             if (change.NewValue is Control newCtrl)
                 _contentPanel.Children.Insert(_contentPanel.Children.IndexOf(_loopCopy), newCtrl);
             ResetAndRecalc();
+        }
+    }
+
+    private bool IsItemsMode => _items != null && ItemsSource != null;
+
+    private static ItemsControl NewItemsRow() => new()
+    {
+        VerticalAlignment = VerticalAlignment.Center,
+        ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = Orientation.Horizontal }),
+    };
+
+    /// <summary>Items mode: the row in place of the text, its copy in place of the text's copy.</summary>
+    private void ApplyItems()
+    {
+        if (ItemsSource == null && _items == null) return;
+        if (_items == null)
+        {
+            _items = NewItemsRow();
+            _itemsCopy = NewItemsRow();
+            _itemsCopy.Margin = _loopCopy.Margin;
+            _itemsCopy.IsVisible = false;
+            _contentPanel.Children.Insert(0, _items);
+            _contentPanel.Children.Add(_itemsCopy);
+        }
+        _items.ItemTemplate = ItemTemplate;
+        _itemsCopy!.ItemTemplate = ItemTemplate;
+        _items.ItemsSource = ItemsSource;
+        var itemsMode = ItemsSource != null;
+        _items.IsVisible = itemsMode;
+        _textBlock.IsVisible = !itemsMode;
+        ShowLoopCopy(false);
+    }
+
+    /// <summary>The loop copy shows only while the content scrolls. Items mode builds its copy's
+    /// rows only then (a hidden copy of links would still be found by automation and tests).</summary>
+    private void ShowLoopCopy(bool shown)
+    {
+        _loopShown = shown;
+        if (IsItemsMode)
+        {
+            _loopCopy.IsVisible = false;
+            _itemsCopy!.ItemsSource = shown ? ItemsSource : null;
+            _itemsCopy.IsVisible = shown;
+        }
+        else
+        {
+            _loopCopy.IsVisible = shown;
+            if (_itemsCopy != null)
+            {
+                _itemsCopy.ItemsSource = null;
+                _itemsCopy.IsVisible = false;
+            }
         }
     }
 
@@ -508,7 +602,12 @@ public class MarqueeTextBlock : UserControl
             viewportWidth = MaxDisplayWidth;
 
         var textWidth = MeasureTextWidth();
-        if (textWidth <= 0) return;
+        if (textWidth <= 0)
+        {
+            // Items mode with nothing to show: no copy left over from a longer row.
+            if (IsItemsMode) ShowLoopCopy(false);
+            return;
+        }
 
         _textWidth = textWidth;
         _viewportWidth = viewportWidth;
@@ -516,6 +615,14 @@ public class MarqueeTextBlock : UserControl
 
         if (_overflow <= OverflowThreshold || !IsScrollEnabled)
         {
+            if (IsItemsMode)
+            {
+                // Items cannot end in "…": a row that does not fit (scrolling off) is cut at the
+                // edge, and the edge fades out the way a scrolling one does.
+                ShowLoopCopy(false);
+                ApplyEdgeFade(_overflow > OverflowThreshold ? false : null);
+                return;
+            }
             // Static: apply trimming when overflow but scroll disabled
             _textBlock.TextTrimming = _overflow > OverflowThreshold
                 ? TextTrimming.CharacterEllipsis
@@ -524,7 +631,7 @@ public class MarqueeTextBlock : UserControl
             if (InlineContent is { IsVisible: true, Bounds.Width: > 0 } ic2)
                 staticWidth = Math.Max(0, staticWidth - _contentPanel.Spacing - ic2.Bounds.Width);
             _textBlock.Width = _overflow > OverflowThreshold ? staticWidth : double.NaN;
-            _loopCopy.IsVisible = false;
+            ShowLoopCopy(false);
             ApplyEdgeFade(null);
             return;
         }
@@ -532,7 +639,7 @@ public class MarqueeTextBlock : UserControl
         // Scrolling mode: no trimming, natural width, loop copy one gap behind
         _textBlock.TextTrimming = TextTrimming.None;
         _textBlock.Width = double.NaN;
-        _loopCopy.IsVisible = true;
+        ShowLoopCopy(true);
         _lapDistance = textWidth + LoopGap;
 
         _offset = 0;
@@ -697,6 +804,13 @@ public class MarqueeTextBlock : UserControl
 
     private double MeasureTextWidth()
     {
+        if (IsItemsMode)
+        {
+            // The row's natural width: what the horizontal content panel gives it anyway.
+            if (!_items!.IsMeasureValid) _items.Measure(Size.Infinity);
+            return _items.DesiredSize.Width;
+        }
+
         var text = _textBlock.Text;
         if (string.IsNullOrWhiteSpace(text)) return 0;
 

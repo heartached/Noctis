@@ -476,6 +476,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.DimAllButCurrent" xml:space="preserve"><value>همهٔ خطوط به‌جز خط فعلی و خطوط کناری‌اش کم‌رنگ می‌شوند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsFullScreenHideIsland" xml:space="preserve"><value>پنهان کردن جزیرهٔ پخش در تمام‌صفحه</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsFullScreenHideIslandHint" xml:space="preserve"><value>در حالت تمام‌صفحه فقط نوار پیشرفت نمایش داده می‌شود. کنترل با صفحه‌کلید همچنان کار می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.FullScreenHidePointer" xml:space="preserve"><value>پنهان کردن نشانگر ماوس در تمام‌صفحه</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
+  <data name="Settings.FullScreenHidePointerHint" xml:space="preserve"><value>در صفحهٔ متن آهنگ و در Cover Flow، نشانگر پس از 3 ثانیه بی‌حرکتی پنهان می‌شود. برای نمایش دوباره، ماوس را حرکت دهید.</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
   <data name="Settings.LyricsMinLineOpacity" xml:space="preserve"><value>حداقل پررنگی خطوط</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsMinLineOpacityHint" xml:space="preserve"><value>خطوط دور کمی دیده می‌شوند تا بتوانید روی آن‌ها کلیک کنید. 0% آن‌ها را پنهان می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.JoinSplitWords" xml:space="preserve"><value>اتصال کلمه‌های جداشده</value><comment>Text in SettingsView.axaml</comment></data>

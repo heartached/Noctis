@@ -1200,6 +1200,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>全画面では進行バーだけを表示します。キーボード操作はそのまま使えます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.FullScreenHidePointer" xml:space="preserve"><value>全画面ではマウスポインターを隠す</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
+  <data name="Settings.FullScreenHidePointerHint" xml:space="preserve"><value>歌詞ページと Cover Flow では、3 秒間動かさないとポインターが消えます。マウスを動かすと戻ります。</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
   <data name="Settings.LyricsMinLineOpacity" xml:space="preserve">
     <value>行の最小不透明度</value>
     <comment>Text in SettingsView.axaml</comment>

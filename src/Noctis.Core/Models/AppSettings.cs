@@ -1626,6 +1626,11 @@ public class AppSettings : IJsonOnDeserializing
     /// playback. Windowed, the island shows as always. Off by default.</summary>
     public bool LyricsFullScreenHideIsland { get; set; }
 
+    /// <summary>Discord 12-08: in full screen, on the lyrics page and in Cover Flow, the mouse
+    /// pointer hides after about 3 s without movement and comes back on any move, like a video
+    /// player. On by default.</summary>
+    public bool FullScreenHideIdlePointer { get; set; } = true;
+
     /// <summary>Fresh-install value of <see cref="LyricsMinLineOpacity"/>; double-tapping the
     /// slider thumb in Settings snaps back to it.</summary>
     public const int LyricsMinLineOpacityDefault = 15;

@@ -4698,6 +4698,21 @@
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
+            <!-- Discord 12-08: in full screen the pointer hides when it rests on the lyrics page
+                 and in Cover Flow (MainWindow, FullScreenPointerIdle). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.FullScreenHidePointer}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.FullScreenHidePointerHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.FullScreenHidePointer}"
+                                          IsChecked="{Binding FullScreenHideIdlePointer}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
             <!-- Hide Lyrics on the Lyrics page (Discord, f7uh): also in the island's Lyrics Display
                  menu, which is out of reach while the island is hidden in full screen. -->
             <Border Classes="setting-row">
