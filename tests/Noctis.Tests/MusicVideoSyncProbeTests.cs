@@ -19,7 +19,9 @@ namespace Noctis.Tests;
 /// on screen: first frame, error against the song, late frames, frames that jumped, seeks.
 /// NOCTIS_MV_TC_RATE overrides the clock's update period (ms, default 250 like the player);
 /// NOCTIS_MV_TC_SIDE the decode cap (default 960). A source "relay:&lt;url&gt;" goes through the
-/// app's loopback relay (StreamRangeProxy).
+/// app's loopback relay (StreamRangeProxy). NOCTIS_TEST_SKIA=1 is needed for real pixels
+/// (without it every frame reads as 0). 12-08: NOCTIS_MV_TC_PRELOAD=1 plays with Preload Video
+/// Into Memory on (slow-disk runs: G:/NoctisWT/scripts-1208-video/syncprobe.ps1).
 /// </summary>
 public class MusicVideoSyncProbeTests
 {
@@ -77,7 +79,9 @@ public class MusicVideoSyncProbeTests
                 ("start", 0, 12), ("seek fwd", 90000, 8), ("seek back", 40000, 8), ("steady", -1, 20),
             };
             var side = int.TryParse(Environment.GetEnvironmentVariable("NOCTIS_MV_TC_SIDE"), out var sd) ? sd : VideoBackdrop.MaxLongSide;
-            var video = new VideoBackdrop { LogName = "Probe", SyncPosition = TimeSpan.Zero, MaxDecodeSide = side };
+            // NOCTIS_MV_TC_PRELOAD=1: Settings › Preload Video Into Memory on (12-08, slow disks).
+            var preload = Environment.GetEnvironmentVariable("NOCTIS_MV_TC_PRELOAD") == "1";
+            var video = new VideoBackdrop { LogName = "Probe", SyncPosition = TimeSpan.Zero, MaxDecodeSide = side, Preload = preload };
             var win = new Window { Width = 960, Height = 540, Content = video };
             win.Show();
             var seeks0 = VideoBackdrop.SyncSeeksForTests;
@@ -177,6 +181,106 @@ public class MusicVideoSyncProbeTests
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Thread.Sleep(5);
         }
+    }
+
+    /// <summary>
+    /// Discord 12-08 ("the lyrics background video seeking pausing playing stopping in sync with
+    /// the audio"): what a clip in step does on each playback event, read back from the pictures
+    /// shown. NOCTIS_MV_TC_BEHAVIOUR = "clipA|clipB": two frame-numbered clips of 20 s (B is the
+    /// next song's); needs NOCTIS_TEST_SKIA=1. The song's clock is a stopwatch fed to the control
+    /// every 250 ms, paused, sought and sped up the way PlayerViewModel's position does.
+    /// </summary>
+    [AvaloniaFact]
+    public void InStep_PlayPauseSeekSpeedRepeatAndNextSong()
+    {
+        if (Environment.GetEnvironmentVariable("NOCTIS_MV_TC_BEHAVIOUR") is not { Length: > 0 } spec) return;
+        var (a, b) = (spec.Split('|')[0], spec.Split('|')[1]);
+        var warm = new VideoBackdrop { LogName = "Warm" };
+        var warmWin = new Window { Width = 320, Height = 180, Content = warm };
+        warmWin.Show();
+        warm.Source = a;
+        Pump(3000);
+        warmWin.Close();
+        Pump(1000);
+
+        var video = new VideoBackdrop { LogName = "Probe", SyncPosition = TimeSpan.Zero };
+        var win = new Window { Width = 640, Height = 360, Content = video };
+        win.Show();
+        var wall = Stopwatch.StartNew();
+        double songBase = 0, songSince = 0, rate = 1;
+        var playing = true;
+        double Song() => playing ? songBase + (wall.Elapsed.TotalMilliseconds - songSince) * rate : songBase;
+        void SetSong(double ms) { songBase = ms; songSince = wall.Elapsed.TotalMilliseconds; video.SyncPosition = TimeSpan.FromMilliseconds(ms); }
+
+        void Step(string name, double seconds)
+        {
+            var start = wall.Elapsed.TotalMilliseconds;
+            var presented0 = video.FramesPresented;
+            var last = video.FramesPresented;
+            var nextTick = start;
+            double? inStepAt = null;
+            var errors = new List<double>();
+            double shown = double.NaN;
+            while (wall.Elapsed.TotalMilliseconds - start < seconds * 1000)
+            {
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                var now = wall.Elapsed.TotalMilliseconds;
+                if (now >= nextTick)
+                {
+                    video.SyncPosition = TimeSpan.FromMilliseconds(Song());
+                    nextTick += 250;
+                }
+                if (video.FramesPresented != last && video.CurrentFrameForTests is { } bmp)
+                {
+                    last = video.FramesPresented;
+                    shown = ReadFrameIndex(bmp) * FrameMs;
+                    var err = Math.Abs(shown - Song());
+                    if (err <= 300) inStepAt ??= now - start;
+                    if (now - start >= seconds * 500) errors.Add(err);
+                }
+                Thread.Sleep(2);
+            }
+            errors.Sort();
+            var median = errors.Count == 0 ? double.NaN : errors[errors.Count / 2];
+            _out.WriteLine($"{name}: pictures {video.FramesPresented - presented0}, last picture at {shown / 1000:0.00} s, song at {Song() / 1000:0.00} s, " +
+                           $"first in step {(inStepAt is { } t ? $"{t:0} ms" : "never")}, |error| median (2nd half) {median:0} ms");
+        }
+
+        video.Source = a;
+        Step("play from 0", 4);
+        songBase = Song(); playing = false; video.IsPaused = true;
+        Step("pause", 2);
+        SetSong(12000);
+        Step("seek to 12 s while paused", 1.5);
+        playing = true; songSince = wall.Elapsed.TotalMilliseconds; video.IsPaused = false;
+        Step("resume", 3);
+        SetSong(3000);
+        Step("seek back to 3 s", 3);
+        SetSong(Song()); rate = 1.5; video.Rate = 1.5;
+        Step("speed 1.5x", 4);
+        SetSong(Song()); rate = 1; video.Rate = 1;
+        SetSong(17000);
+        Step("seek to 17 s, play past the clip's end (20 s)", 5);
+        SetSong(0);
+        Step("Repeat One: the song starts again", 3);
+        video.Source = b;
+        SetSong(0);
+        Step("next song with its own clip (gapless)", 3);
+        songBase = 0; playing = false; video.IsPaused = true; video.SyncPosition = TimeSpan.Zero;
+        Step("stop at the queue's end (paused, position 0)", 1.5);
+        // Which part of that: the pause and the seek together, or a seek to 0 while paused?
+        playing = true; songSince = wall.Elapsed.TotalMilliseconds; video.IsPaused = false;
+        SetSong(4000);
+        Step("play again from 4 s", 2);
+        songBase = 9000; playing = false; video.IsPaused = true; video.SyncPosition = TimeSpan.FromMilliseconds(9000);
+        Step("pause and seek to 9 s at once", 1.5);
+        SetSong(0);
+        Step("then seek to 0 while paused", 1.5);
+        SetSong(5000);
+        Step("then seek to 5 s while paused", 1.5);
+        win.Close();
+        Pump(1000);
     }
 
     /// <summary>
