@@ -313,6 +313,61 @@ public class FullScreenPointerIdleTests
         Assert.Equal("Hand", PlatformCursor(r.Win));
     }
 
+    // ── Hover is untouched: only the cursor hides ──────────────────────────────
+
+    /// <summary>Hiding sets the Cursor and nothing else: the element under the pointer stays
+    /// pointer-over (a hover style keeps its look while hidden), and the Albums carousel's cards
+    /// keep their pose (they have no hover pose: AlbumCarousel / AlbumCarouselCard handle no
+    /// pointer-over at all; the now-playing Cover Flow pile is not hit-testable,
+    /// CoverFlowView.axaml "No hover, pile not hit-testable"). The next move hovers as usual.</summary>
+    [AvaloniaFact]
+    public void HidingChangesOnlyTheCursor_HoverAndTheCarouselPoseStayAsTheyWere()
+    {
+        var albums = Enumerable.Range(0, 9).Select(i => new Noctis.Models.Album
+        {
+            Id = Guid.NewGuid(), Name = $"Album {i}", Artist = "Artist", Year = 2000, Tracks = new List<Noctis.Models.Track>(),
+        }).ToList();
+        var carousel = new Noctis.Controls.AlbumCarousel { Albums = albums };
+        var win = new Window { Width = 1200, Height = 600, Content = carousel };
+        win.Show();
+        win.WindowState = WindowState.FullScreen;
+        long now = 1_000;
+        using var idle = new FullScreenPointerIdle(win, () => true, v => v is Noctis.Controls.AlbumCarousel, clock: () => now, isActive: () => true);
+        try
+        {
+            carousel.SnapTo(4);
+            win.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            var centre = carousel.RealizedCards[4];
+            var at = centre.TranslatePoint(new Point(centre.Bounds.Width / 2, centre.Bounds.Height / 3), win)!.Value;
+            win.MouseMove(at);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(centre.IsPointerOver);
+            var before = carousel.RealizedCards.ToDictionary(kv => kv.Key,
+                kv => (kv.Value.RenderTransform!.Value, kv.Value.Opacity, kv.Value.ZIndex, kv.Value.IsPointerOver));
+
+            now += 3_100;
+            idle.FireTimerForTests();
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(idle.IsPointerHidden);
+            Assert.Equal("None", PlatformCursor(win));
+            var hidden = carousel.RealizedCards.ToDictionary(kv => kv.Key,
+                kv => (kv.Value.RenderTransform!.Value, kv.Value.Opacity, kv.Value.ZIndex, kv.Value.IsPointerOver));
+            Assert.Equal(before, hidden);
+            Assert.Equal(4, carousel.TargetIndex);
+
+            // The next move: shown, and pointer-over follows the pointer as always.
+            var side = carousel.RealizedCards[5];
+            win.MouseMove(side.TranslatePoint(new Point(side.Bounds.Width / 2, side.Bounds.Height / 3), win)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(idle.IsPointerHidden);
+            Assert.NotEqual("None", PlatformCursor(win));
+        }
+        finally { win.Close(); }
+    }
+
     // ── The Settings row ───────────────────────────────────────────────────────
 
     private sealed class NoOpPlayHistory : Noctis.Services.IPlayHistoryService
@@ -372,6 +427,80 @@ public class FullScreenPointerIdleTests
     }
 
     // ── The real shell ─────────────────────────────────────────────────────────
+
+    /// <summary>Lead 12-08: the reporter's "cover flow mode" is the Albums page in its Cover Flow
+    /// (carousel) layout. In full screen it hides there; the grid layout never; switching the
+    /// layout while hidden brings it back; the top bar above the strip keeps it.</summary>
+    [AvaloniaFact]
+    public void MainWindow_AlbumsPageCarouselInFullScreen_HidesThePointer_TheGridDoesNot()
+    {
+        long now = 1_000;
+        FullScreenPointerIdle.ClockForTests = () => now;
+        try
+        {
+            using var s = SidebarAutoHideTests.Start(() => new Noctis.Models.AppSettings(),
+                w => w.DataTemplates.Insert(0, new Noctis.Controls.CachedViewLocator(new Dictionary<Type, Func<Control>>
+                {
+                    [typeof(LibraryAlbumsViewModel)] = () => new LibraryAlbumsView(),
+                })));
+            var w = s.Window;
+            var idle = w.PointerIdle!;
+            void Rest() { now += 3_100; idle.FireTimerForTests(); ArtistAboutSheetTests.Pump(); }
+            Noctis.Controls.AlbumCarousel Strip() => w.GetVisualDescendants().OfType<Noctis.Controls.AlbumCarousel>()
+                .Single(c => c.IsEffectivelyVisible);
+            void SetCarousel(bool on)
+            {
+                if (s.Vm.TopBar.IsAlbumCarouselView != on) s.Vm.TopBar.AlbumViewToggleCommand!.Execute(null);
+                ArtistAboutSheetTests.PumpFor(300);
+                Assert.Equal(on, s.Vm.TopBar.IsAlbumCarouselView);
+            }
+
+            s.Vm.NavigateCommand.Execute("albums");
+            ArtistAboutSheetTests.PumpFor(300);
+            Assert.IsType<LibraryAlbumsViewModel>(s.Vm.CurrentView);
+            w.WindowState = WindowState.FullScreen;
+            ArtistAboutSheetTests.PumpFor(300);
+
+            // Grid: never.
+            SetCarousel(false);
+            s.Move(800, 450);
+            Rest();
+            Assert.False(idle.IsPointerHidden);
+
+            // Carousel: hides over the strip.
+            SetCarousel(true);
+            var strip = Strip();
+            var mid = strip.TranslatePoint(new Point(strip.Bounds.Width / 2, strip.Bounds.Height / 2), w)!.Value;
+            s.Move(mid.X, mid.Y);
+            Rest();
+            Assert.True(idle.IsPointerHidden, $"held by: {idle.HeldBy()}");
+            Assert.Equal("None", PlatformCursor(w));
+
+            // Switched to the grid while hidden (the top bar's layout button / menu): back at once.
+            SetCarousel(false);
+            Assert.False(idle.IsPointerHidden);
+            Assert.NotEqual("None", PlatformCursor(w));
+            Rest();
+            Assert.False(idle.IsPointerHidden);
+
+            // And back to the carousel: hides again after a rest.
+            SetCarousel(true);
+            s.Move(mid.X + 3, mid.Y);
+            Rest();
+            Assert.True(idle.IsPointerHidden);
+
+            // Resting on the top bar above the strip (layout / sort buttons) keeps it.
+            var top = strip.TranslatePoint(new Point(strip.Bounds.Width / 2, 0), w)!.Value;
+            s.Move(top.X, Math.Max(10, top.Y - 30));
+            Rest();
+            Assert.False(idle.IsPointerHidden, "hidden over the top bar");
+            Assert.StartsWith("outside the page", idle.HeldBy());
+        }
+        finally
+        {
+            FullScreenPointerIdle.ClockForTests = null;
+        }
+    }
 
     /// <summary>MainWindow wires it to full screen, the lyrics page, the Settings sheet and the
     /// setting (Settings > Lyrics, on by default).</summary>
