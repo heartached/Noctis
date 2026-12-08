@@ -68,6 +68,69 @@ public class MusicVideoSyncRequestTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// The queue's end (or Stop) pauses and moves the song to 0 at once. The pictures the decoder
+    /// still showed before the pause took effect used up the two a paused clip may show, so the
+    /// picture at 0 was dropped and the clip kept the old one (2 of 4 probe runs). A clip black for
+    /// its first second and white after: paused and sought to 0.3 s from 2 s, it must show black.
+    /// Needs real pixels (NOCTIS_TEST_SKIA=1).
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(300)]
+    [InlineData(40)]
+    [InlineData(0)]
+    public void PauseAndSeekAtOnce_ShowsThePictureAtTheNewPosition(int pauseLagMs)
+    {
+        Assert.SkipUnless(HeadlessTestApp.RealRendering, "needs real pixels (NOCTIS_TEST_SKIA=1)");
+        var ffmpeg = new AudioConverterService(() => string.Empty, new MetadataService()).GetFfmpegPath();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on this machine");
+        var clip = Path.Combine(_dir, "blackwhite.mp4");
+        var psi = new ProcessStartInfo(ffmpeg!, "-v error -y -f lavfi -i color=c=black:s=320x180:r=25:d=1 -f lavfi -i color=c=white:s=320x180:r=25:d=9 "
+            + $"-filter_complex \"[0:v][1:v]concat=n=2:v=1[v]\" -map \"[v]\" -an -c:v libx264 -g 25 -pix_fmt yuv420p \"{clip}\"")
+        { UseShellExecute = false, CreateNoWindow = true };
+        using (var p = Process.Start(psi)!) p.WaitForExit(60_000);
+        Assert.True(File.Exists(clip));
+
+        var skip = VideoBackdrop.SkipDecoderForTests;
+        VideoBackdrop.SkipDecoderForTests = false;
+        var video = new VideoBackdrop { SyncPosition = TimeSpan.FromSeconds(2) };
+        var win = new Window { Width = 320, Height = 180, Content = video };
+        try
+        {
+            win.Show();
+            video.Source = clip;
+            var song = Stopwatch.StartNew();
+            Assert.True(PumpUntil(() =>
+            {
+                video.SyncPosition = TimeSpan.FromMilliseconds(2000 + song.ElapsedMilliseconds);
+                return video.HasFrame && Luma(video) > 200;
+            }, 15000), "no white picture while playing");
+            Pump(500);
+
+            VideoBackdrop.SetPauseDelayForTests = pauseLagMs;
+            video.IsPaused = true;
+            video.SyncPosition = TimeSpan.FromMilliseconds(300);
+            Assert.True(PumpUntil(() => Luma(video) < 50, 3000), $"the paused clip kept the old picture (luma {Luma(video)})");
+        }
+        finally
+        {
+            VideoBackdrop.SetPauseDelayForTests = 0;
+            win.Close();
+            Pump(500);
+            VideoBackdrop.SkipDecoderForTests = skip;
+        }
+    }
+
+    private static int Luma(VideoBackdrop video)
+    {
+        if (video.CurrentFrameForTests is not { } bmp) return -1;
+        using var fb = bmp.Lock();
+        var row = new byte[fb.RowBytes];
+        System.Runtime.InteropServices.Marshal.Copy(fb.Address + fb.Size.Height / 2 * fb.RowBytes, row, 0, row.Length);
+        var x = fb.Size.Width / 2 * 4;
+        return (row[x] + row[x + 1] + row[x + 2]) / 3;
+    }
+
     private static void Pump(int ms) => PumpUntil(() => false, ms);
 
     private static bool PumpUntil(Func<bool> done, int ms)

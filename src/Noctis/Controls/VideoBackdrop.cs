@@ -276,6 +276,9 @@ public sealed class VideoBackdrop : Control
     /// <summary>Tests: a local clip's sync check takes this long (ms), as a busy decoder's can.</summary>
     internal static int SyncCheckDelayForTests;
 
+    /// <summary>Tests: LibVLC takes this long (ms) to act on a pause, as it can while decoding.</summary>
+    internal static int SetPauseDelayForTests;
+
     private bool _countedActive;
 
     // ── One video at a time the user looks at (owner 11-26) ──
@@ -1101,9 +1104,13 @@ public sealed class VideoBackdrop : Control
         private SlowMeter _slow;
         private int _slowReset;
         private volatile bool _handedAny;
-        /// <summary>Pictures still shown while paused: a seek's new picture (and one spare).</summary>
-        private int _pausedShows;
-        private void AllowPausedShow() => Interlocked.Exchange(ref _pausedShows, 2);
+        /// <summary>Until when (Environment.TickCount64) pictures still go on screen while paused:
+        /// a seek's new picture. A window rather than a count of two (12-08): a pause and a seek at
+        /// once (the queue's end, Stop) let the pictures LibVLC showed before the pause took effect
+        /// use up the two, and the picture at the new position was dropped.</summary>
+        private long _pausedShowUntil;
+        internal const int PausedShowWindowMs = 1500;
+        private void AllowPausedShow() => Interlocked.Exchange(ref _pausedShowUntil, Environment.TickCount64 + PausedShowWindowMs);
 
         // Delegates must stay alive for the player's lifetime (VLC keeps raw pointers).
         private readonly MediaPlayer.LibVLCVideoLockCb _lockCb;
@@ -1161,7 +1168,16 @@ public sealed class VideoBackdrop : Control
             }
             if (MusicVideoTrace.IsOn && wasPaused != paused) MusicVideoTrace.Write($"{TraceName} paused={paused}");
             _clock.SetPlaying(!paused, Environment.TickCount64);
-            ThreadPool.QueueUserWorkItem(_ => { try { Player.SetPause(paused); } catch { } });
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    if (SetPauseDelayForTests > 0) Thread.Sleep(SetPauseDelayForTests);
+                    if (_dead) return; // shut down meanwhile: the player may be disposed (a native call would crash)
+                    Player.SetPause(paused);
+                }
+                catch { }
+            });
         }
 
         /// <summary>Plays the clip at <paramref name="rate"/> (clamped to VLC's sane range).</summary>
@@ -1265,6 +1281,7 @@ public sealed class VideoBackdrop : Control
                         case SyncAction.Seek:
                             AllowPausedShow();
                             SeekTo(targetMs);
+                            if (_paused) SeekAgainWhilePaused(targetMs);
                             break;
                         case SyncAction.Restart:
                             AllowPausedShow();
@@ -1347,6 +1364,33 @@ public sealed class VideoBackdrop : Control
             Player.Time = ms;
             ApplyRate(_rate);
         }
+
+        /// <summary>
+        /// A seek while paused, once more a moment later. LibVLC's pause (queued by SetPaused on
+        /// another thread) arriving while the seek decoded left the new picture undisplayed (12-08:
+        /// the queue's end pauses and goes back to 0 at once; 2 of 4 runs with a 40 ms gap); a seek
+        /// with the pause in effect shows its picture.
+        /// </summary>
+        private void SeekAgainWhilePaused(long targetMs)
+        {
+            System.Threading.Tasks.Task.Delay(PausedReseekMs).ContinueWith(_ =>
+            {
+                if (_dead || !_paused || Interlocked.Read(ref _seekTarget) != targetMs) return;
+                if (Interlocked.CompareExchange(ref _syncInFlight, 1, 0) != 0) return; // a newer check runs
+                try
+                {
+                    AllowPausedShow();
+                    Player.Time = targetMs;
+                }
+                catch { }
+                finally { Interlocked.Exchange(ref _syncInFlight, 0); }
+                bool waiting;
+                lock (_pendingLock) waiting = _pendingSync;
+                if (waiting) KickLocalSync(); // a request that came meanwhile
+            }, System.Threading.Tasks.TaskScheduler.Default);
+        }
+
+        internal const int PausedReseekMs = 400;
 
         /// <summary>A drift under the seek tolerance (song minus clip): taken in by the speed.</summary>
         private void Nudge(long driftMs)
@@ -1448,12 +1492,10 @@ public sealed class VideoBackdrop : Control
             }
             // Paused, VLC keeps re-displaying the same picture (~12.5 a second, measured): each
             // one was copied twice and repainted the page (and, under the Settings sheet, made
-            // its blur retake the whole app). Only the first picture and a seek's land on screen.
-            if (_paused && _handedAny && Interlocked.Decrement(ref _pausedShows) < 0)
-            {
-                Interlocked.Exchange(ref _pausedShows, 0);
+            // its blur retake the whole app). Only the first picture and a seek's land on screen
+            // (those within PausedShowWindowMs of the seek).
+            if (_paused && _handedAny && Environment.TickCount64 > Interlocked.Read(ref _pausedShowUntil))
                 return;
-            }
             var now = Stopwatch.GetTimestamp();
             _decoded++;
             if (StopWhenSlow && !_paused) CheckSlow(now);
