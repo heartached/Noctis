@@ -273,6 +273,9 @@ public sealed class VideoBackdrop : Control
     /// <summary>Seeks (and restarts) issued to the decoder by the sync, app-wide (tests).</summary>
     internal static int SyncSeeksForTests;
 
+    /// <summary>Tests: a local clip's sync check takes this long (ms), as a busy decoder's can.</summary>
+    internal static int SyncCheckDelayForTests;
+
     private bool _countedActive;
 
     // ── One video at a time the user looks at (owner 11-26) ──
@@ -1207,11 +1210,49 @@ public sealed class VideoBackdrop : Control
                 KickRemoteSync();
                 return;
             }
+            // The latest request waits for the check in flight (12-08: one that came meanwhile was
+            // dropped; paused, no later position followed and the clip kept the old picture).
+            lock (_pendingLock)
+            {
+                _pendingTarget = targetMs;
+                _pendingForce |= force;
+                _pendingSync = true;
+            }
+            KickLocalSync();
+        }
+
+        private readonly object _pendingLock = new();
+        private bool _pendingSync, _pendingForce;
+        private long _pendingTarget;
+
+        private bool TakePendingSync(out long targetMs, out bool force)
+        {
+            lock (_pendingLock)
+            {
+                targetMs = _pendingTarget;
+                force = _pendingForce;
+                var any = _pendingSync;
+                _pendingSync = _pendingForce = false;
+                return any;
+            }
+        }
+
+        /// <summary>A local clip's sync: one check at a time; one that finds a newer request run
+        /// meanwhile runs it too.</summary>
+        private void KickLocalSync()
+        {
+            if (_dead) return;
             if (Interlocked.CompareExchange(ref _syncInFlight, 1, 0) != 0) return;
+            if (!TakePendingSync(out var targetMs, out var force))
+            {
+                Interlocked.Exchange(ref _syncInFlight, 0);
+                return;
+            }
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
                 {
+                    if (SyncCheckDelayForTests > 0) Thread.Sleep(SyncCheckDelayForTests);
                     var length = Player.Length;
                     if (length > 0) _lengthMs = length; // 0 once ended — keep the last known
                     var video = VideoTime();
@@ -1239,6 +1280,9 @@ public sealed class VideoBackdrop : Control
                 }
                 catch { }
                 finally { Interlocked.Exchange(ref _syncInFlight, 0); }
+                bool waiting;
+                lock (_pendingLock) waiting = _pendingSync;
+                if (waiting) KickLocalSync(); // a request that came while this check ran
             });
         }
 
