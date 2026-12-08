@@ -991,6 +991,12 @@ public class AppSettings : IJsonOnDeserializing
     /// Off by default.</summary>
     public bool MiniPlayerFrostedBackground { get; set; } = false;
 
+    /// <summary>Settings toggle (Mini Player, Discord 12-08): in Full Artwork and the lyrics forms
+    /// the title, buttons and seek bar grow and shrink with the window (between 0.8x and 1.6x of
+    /// their size at the mode's default window) instead of staying one size. Off by default: the
+    /// mini player looks as it always did.</summary>
+    public bool MiniPlayerScaleControls { get; set; } = false;
+
     /// <summary>The mini player's pin (Windows only): it survives Show desktop / Minimize all
     /// and re-asserts always-on-top when another window (e.g. a borderless game) takes the
     /// foreground. Written by the mini player itself, like its placement. Off by default.</summary>

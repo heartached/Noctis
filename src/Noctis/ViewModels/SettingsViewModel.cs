@@ -2677,6 +2677,9 @@ public partial class SettingsViewModel : ViewModelBase
     /// Drives the note under the switch.</summary>
     public bool MiniPlayerFrostUnavailable =>
         MiniPlayerFrostedBackground && OperatingSystem.IsWindows() && !Helpers.TrayMenuFrost.TransparencyEffectsOn();
+    /// <summary>Mirrors <see cref="AppSettings.MiniPlayerScaleControls"/>; the open mini player
+    /// window listens to this property and rescales its controls live.</summary>
+    [ObservableProperty] private bool _miniPlayerScaleControls;
     /// <summary>Album cover sizing for the Albums/Favorites grids. Auto = classic five per
     /// row; otherwise the grids derive their column count from the target size. The album
     /// and favorites view models react through this view model's PropertyChanged.</summary>
@@ -4160,6 +4163,7 @@ public partial class SettingsViewModel : ViewModelBase
             PlaybackBarTrackBoxOpacity = Math.Clamp(_settings.PlaybackBarTrackBoxOpacity, 0, 1);
             MiniPlayerBackgroundOpacity = Math.Clamp(_settings.MiniPlayerBackgroundOpacity, 0, 1);
             MiniPlayerFrostedBackground = _settings.MiniPlayerFrostedBackground;
+            MiniPlayerScaleControls = _settings.MiniPlayerScaleControls;
             AlbumTileSizeAuto = _settings.AlbumTileSizeAuto;
             AlbumGridMasonry = _settings.AlbumGridMasonry;
             AlbumGridWideSpacing = _settings.AlbumGridWideSpacing;
@@ -4835,6 +4839,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.PlaybackBarTrackBoxOpacity = Math.Clamp(PlaybackBarTrackBoxOpacity, 0, 1);
         _settings.MiniPlayerBackgroundOpacity = Math.Clamp(MiniPlayerBackgroundOpacity, 0, 1);
         _settings.MiniPlayerFrostedBackground = MiniPlayerFrostedBackground;
+        _settings.MiniPlayerScaleControls = MiniPlayerScaleControls;
         _settings.AlbumTileSizeAuto = AlbumTileSizeAuto;
         _settings.AlbumGridMasonry = AlbumGridMasonry;
         _settings.AlbumGridWideSpacing = AlbumGridWideSpacing;
@@ -6178,6 +6183,13 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnMiniPlayerFrostedBackgroundChanged(bool value)
     {
         // MiniPlayerWindow listens to this property and re-applies its transparency hint.
+        if (_suspendSettingPersistence) return;
+        _ = SaveAsync();
+    }
+
+    partial void OnMiniPlayerScaleControlsChanged(bool value)
+    {
+        // MiniPlayerWindow listens to this property and rescales its controls.
         if (_suspendSettingPersistence) return;
         _ = SaveAsync();
     }
@@ -9668,6 +9680,7 @@ public partial class SettingsViewModel : ViewModelBase
             PlaybackBarTrackBoxOpacity = defaultSettings.PlaybackBarTrackBoxOpacity;
             MiniPlayerBackgroundOpacity = defaultSettings.MiniPlayerBackgroundOpacity;
             MiniPlayerFrostedBackground = defaultSettings.MiniPlayerFrostedBackground;
+            MiniPlayerScaleControls = defaultSettings.MiniPlayerScaleControls;
             AlbumTileSizeAuto = defaultSettings.AlbumTileSizeAuto;
             AlbumGridMasonry = defaultSettings.AlbumGridMasonry;
             AlbumGridWideSpacing = defaultSettings.AlbumGridWideSpacing;

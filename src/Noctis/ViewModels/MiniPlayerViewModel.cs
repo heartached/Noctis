@@ -404,6 +404,37 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     /// drops shuffle / repeat below ~194 px, as on every form).</summary>
     public const double FullArtworkMinSize = 240;
 
+    /// <summary>Least size of the lyrics split opened from a fixed design (where the size no
+    /// longer picks the form): the smallest the classic split reaches, ComputeForm's lyrics
+    /// region less its dead-band. Below it the art column (190 wide at least) took the whole
+    /// window: the lyrics column went to nothing and "…" / the time left fell off the edge.</summary>
+    public const double LyricsSplitMinWidth = 540 - FormHysteresisPx, LyricsSplitMinHeight = 320 - FormHysteresisPx;
+
+    /// <summary>Bounds of the controls' scale with Settings ▸ "Scale Controls With Window Size":
+    /// 0.8 keeps the 30 px round buttons at 24 px, 1.6 is the lyric text's own cap.</summary>
+    public const double ChromeScaleMin = 0.8, ChromeScaleMax = 1.6;
+
+    /// <summary>
+    /// Scale of the controls (title, buttons, seek and volume bars) in Full Artwork and the
+    /// lyrics forms (Discord 12-08: "the text and other ui elements also scale proportionally").
+    /// 1 at the mode's own default size (Full Artwork 400x400, the split 640x412, Lyrics below
+    /// 420x740), following the window's tighter side from there like the lyric text does, within
+    /// <see cref="ChromeScaleMin"/>..<see cref="ChromeScaleMax"/>, in 0.05 steps (a drag does not
+    /// re-lay the controls on every pixel). 1 with the setting off and on every other form.
+    /// </summary>
+    public static double ChromeScale(MiniPlayerForm form, bool fullArtwork, bool lyricsBelow,
+        double width, double height, bool scaleWithWindow)
+    {
+        if (!scaleWithWindow || !double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0)
+            return 1;
+        (double W, double H) reference;
+        if (form == MiniPlayerForm.Lyrics) reference = lyricsBelow ? LyricsBelowSize : CanonicalSize(MiniPlayerForm.Lyrics);
+        else if (form == MiniPlayerForm.LargeIcon && fullArtwork) reference = FullArtworkSize;
+        else return 1;
+        var scale = Math.Clamp(Math.Min(width / reference.W, height / reference.H), ChromeScaleMin, ChromeScaleMax);
+        return Math.Round(scale * 20) / 20;
+    }
+
     /// <summary>Raised when a menu action wants the window resized into a specific form.</summary>
     public event Action<MiniPlayerForm>? FormResizeRequested;
 

@@ -1300,6 +1300,11 @@
                 <!-- L4: the controls, anchored to the bottom of the frosted band. The volume
                      bar here is permanent (the "…" menu has no Volume item on this form), so
                      both rows pin their visibility locally over the swap styles. -->
+                <!-- Settings ▸ "Scale Controls With Window Size" (Discord 12-08): the controls
+                     scale with the window in Full Artwork (code-behind sets LayoutTransform; none
+                     with the setting off). A layout transform, so the row widths, the transport's
+                     toggle rule and the frost band all work in the scaled units. -->
+                <LayoutTransformControl x:Name="LargeChromeScale" VerticalAlignment="Bottom" ClipToBounds="False">
                 <Grid x:Name="LargeControls" Classes="full-art-chrome" VerticalAlignment="Bottom" Margin="16,0,16,12"
                       RowDefinitions="Auto,Auto,Auto,Auto,Auto">
 
@@ -1342,6 +1347,7 @@
                 </Grid>
 
                 </Grid>
+                </LayoutTransformControl>
             </Panel>
 
             <!-- ── Form: Lyrics (wide split view, Liqoria 1.5 layout) ─────── -->
@@ -1413,6 +1419,8 @@
                         <Border x:Name="LyricsFrostScrim" IsHitTestVisible="False" Background="{StaticResource MiniFrostScrim}"/>
                     </Panel>
 
+                    <!-- Scaled with the window like Full Artwork's (LargeChromeScale). -->
+                    <LayoutTransformControl x:Name="LyricsChromeScale" VerticalAlignment="Bottom" ClipToBounds="False">
                     <Grid x:Name="LyricsArtControls" VerticalAlignment="Bottom" Margin="12,0,12,10"
                           RowDefinitions="Auto,Auto,Auto,Auto">
 
@@ -1470,6 +1478,7 @@
                     </Grid>
 
                     </Grid>
+                    </LayoutTransformControl>
                 </Panel>
 
                 <!-- Lyrics backdrop: the same construction as the lyrics PAGE's background

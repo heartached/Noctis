@@ -1286,6 +1286,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve"><value>すりガラスの背景</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve"><value>Windows の透明効果がオフのため、デスクトップはぼかされません。Windows の設定 &gt; 個人用設定 &gt; 色 でオンにするか、ミニプレイヤーの不透明度を上げてテキストを読みやすくしてください。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BlurDesktopBehindMiniPlayer" xml:space="preserve"><value>ミニプレイヤーの背後のデスクトップをぼかします。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MiniPlayerScaleControls" xml:space="preserve"><value>ウィンドウサイズに合わせてコントロールを拡大縮小</value><comment>Settings ▸ Mini Player toggle: Full Artwork / Lyrics controls grow and shrink with the window (Discord 12-08)</comment></data>
+  <data name="Settings.MiniPlayerScaleControlsHint" xml:space="preserve"><value>フルアートワークと歌詞では、タイトル、ボタン、シークバーがミニプレイヤーの大きさに合わせて拡大・縮小します。</value><comment>Settings ▸ Mini Player ▸ Scale Controls With Window Size hint</comment></data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>再生</value>
     <comment>Text in SettingsView.axaml</comment>
