@@ -408,8 +408,10 @@
                                 <StackPanel HorizontalAlignment="Left"
                                             MaxWidth="{Binding $parent[ItemsControl].MaxWidth}">
                                 <Panel HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}">
-                                    <!-- Plain text layer (lines without word timings) -->
-                                    <controls:LyricTextBlock Text="{Binding Text}"
+                                    <!-- Plain text layer (lines without word timings). Without the
+                                         lyrics page's soft-wrap breaks: it wraps at the panel's own
+                                         width (LyricSoftWrapJoinConverter, lead 12-08). -->
+                                    <controls:LyricTextBlock Text="{Binding Text, Converter={x:Static conv:LyricSoftWrapJoinConverter.Instance}}"
                                                Classes="panel-lyric-line"
                                                FontWeight="Bold"
                                                Foreground="{Binding $parent[views:LyricsPanelView].LinePrimaryFg}"

@@ -90,7 +90,9 @@ public class LyricRowEdgeTests
             }
             return rows;
         }
-        var text = block.GetVisualDescendants().OfType<LyricTextBlock>().First(t => t.IsEffectivelyVisible && t.Text == line.Text);
+        // The side panel shows the line without the lyrics page's soft-wrap breaks (LyricSoftWrapJoinConverter).
+        var text = block.GetVisualDescendants().OfType<LyricTextBlock>()
+            .First(t => t.IsEffectivelyVisible && (t.Text == line.Text || t.Text == line.Text.Replace('\n', ' ')));
         for (var i = 0; i < text.TextLayout.TextLines.Count; i++)
         {
             var (l, r) = text.VisibleRow(i);
