@@ -1976,8 +1976,12 @@
                              holds the slider and the speaker, growing out of the speaker. The
                              pop-up is anchored on the speaker button's right edge and is as big as
                              the open capsule; inside it VolumeCapsule is right-aligned and its
-                             Width runs 34 (the button) ↔ 136, so its left end slides out of the
-                             speaker while its right end stays put. Its rounded clip reveals the
+                             Width runs 34 (the button) ↔ its open width, so its left end slides
+                             out of the speaker while its right end stays put. The open width is
+                             136 where there is room; beside few buttons it is less, with a shorter
+                             bar, so the capsule stops short of the track box instead of lying over
+                             its title and seek line (FitVolumeCapsule; the widths here are the
+                             roomy case). Its rounded clip reveals the
                              slider as it grows; the slider sits at a fixed distance from the right
                              edge and never re-lays out. See SetVolumeFlyoutRevealed.
                              The speaker under the capsule stays the real button: the capsule's
@@ -2016,7 +2020,8 @@
                                             <!-- The slider's whole zone takes the pointer (left of the
                                                  speaker): crossing its padding is not leaving it, and
                                                  nothing under the capsule gets a hover or a click. -->
-                                            <Border Canvas.Right="34" Canvas.Top="0"
+                                            <Border x:Name="VolumeCapsuleHitArea"
+                                                    Canvas.Right="34" Canvas.Top="0"
                                                     Width="102" Height="34"
                                                     Background="Transparent"/>
                                             <Panel x:Name="VolumePillSlot" Canvas.Right="38" Canvas.Top="3">

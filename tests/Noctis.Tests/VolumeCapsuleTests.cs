@@ -48,12 +48,13 @@ public class VolumeCapsuleTests
 
     /// <summary>Opens the capsule with the pointer on the speaker. <paramref name="settled"/>
     /// drops the width transition first, so the open pose is laid out at once.</summary>
-    private static Rig Open(int volume = 62, bool settled = true)
+    private static Rig Open(int volume = 62, bool settled = true, Action<PlayerViewModel>? configure = null)
     {
         EnsureIcons();
         var vm = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(),
             new TestPersistenceService(), new FakeAnimatedCoverService());
         vm.Volume = volume;
+        configure?.Invoke(vm);
         var bar = new PlaybackBarView { DataContext = vm };
         var window = new Window { Width = 900, Height = 300, Content = bar };
         window.Show();
@@ -100,6 +101,38 @@ public class VolumeCapsuleTests
         // All of it inside the island.
         var island = rig.In(rig.Bar.FindControl<Border>("IslandBorder")!);
         Assert.True(island.Contains(capsule), $"capsule {capsule} outside the island {island}");
+        // Three buttons beside the speaker (the stock bar): room for the full capsule and bar.
+        Assert.Equal(136, capsule.Width, 1);
+        Assert.Equal(84, rig.Slider.Bounds.Width, 1);
+        rig.Window.Close();
+    }
+
+    /// <summary>Owner 12-07: with two buttons beside the speaker the capsule lay over the track
+    /// box's end, cutting its title and seek line. It now stops short of the box, with a shorter
+    /// bar, and the box keeps its bars and dots.</summary>
+    [AvaloniaFact]
+    public void Capsule_StopsShortOfTheTrackBox_WithAShorterBar_WhenFewButtonsAreBesideIt()
+    {
+        var rig = Open(configure: vm => vm.IslandShowMiniPlayer = false);
+        Assert.True(rig.Bar.FindControl<Grid>("TrackInfoPanel")!.IsVisible);
+        var box = rig.In(rig.Bar.FindControl<Border>("TrackInfoBox")!);
+        var capsule = rig.In(rig.Capsule);
+        var button = rig.In(rig.Button);
+
+        Assert.True(capsule.Left >= box.Right + 3, $"capsule {capsule} over the track box {box}");
+        Assert.Equal(button.Right, capsule.Right, 1);
+        Assert.InRange(rig.Slider.Bounds.Width, 48, 83);
+        // The bar still fills the capsule: 14 before it, 4 between it and the speaker's box.
+        var slider = rig.In(rig.Slider);
+        Assert.Equal(capsule.Left + 14, slider.Left, 1);
+        Assert.Equal(button.Left - 4, slider.Right, 1);
+        var trailing = rig.Bar.FindControl<StackPanel>("TrackBoxTrailing")!;
+        Assert.Equal(1, trailing.Opacity);
+        Assert.True(trailing.IsHitTestVisible);
+
+        // The level still reads across the whole (shorter) bar.
+        var fill = rig.Bar.FindControl<Border>("VolumeTrackFill")!;
+        Assert.Equal(rig.Slider.Bounds.Width * 0.62, fill.Width, 2);
         rig.Window.Close();
     }
 

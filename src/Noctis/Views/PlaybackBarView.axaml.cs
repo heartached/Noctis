@@ -1596,6 +1596,46 @@ public partial class PlaybackBarView : UserControl
     private static readonly TimeSpan VolumeFlyoutExitDuration = TimeSpan.FromMilliseconds(330);
     /// <summary>The closed capsule is the speaker button's own box.</summary>
     private const double VolumeCapsuleClosedWidth = 34;
+    /// <summary>The open capsule where there is room: the speaker's 34 + 4 + the 84px bar + 14.</summary>
+    private const double VolumeCapsuleMaxWidth = 136;
+    /// <summary>The narrowest open capsule (a 48px bar). Narrower would not be a slider any more:
+    /// with fewer buttons than that needs, it lies over the track box's end after all.</summary>
+    private const double VolumeCapsuleMinWidth = 100;
+    /// <summary>What the capsule holds besides the bar: the speaker's box, the gap before it, the left padding.</summary>
+    private const double VolumeCapsuleChrome = 34 + 4 + 14;
+    /// <summary>The always-on island slider keeps the full bar (InlineVolumeWidth counts on it).</summary>
+    private const double VolumeBarFullWidth = VolumeCapsuleMaxWidth - VolumeCapsuleChrome;
+    /// <summary>Clear space kept between the open capsule and the track box.</summary>
+    private const double VolumeCapsuleTrackBoxGap = 4;
+
+    /// <summary>
+    /// Owner 12-07: with two buttons beside the speaker the 136px capsule lay over the track
+    /// box's end, cutting its title and seek line. The open width is now what fits between the
+    /// speaker and the track box (the bar shortens with it, down to 48px); only with fewer
+    /// buttons than that does it still reach into the box. No track box (compact pill, lyrics
+    /// page): the full width. Plain geometry on the island, so it needs no popup to be mapped.
+    /// </summary>
+    private void FitVolumeCapsule()
+    {
+        var width = VolumeCapsuleMaxWidth;
+        if (TrackInfoPanel.IsVisible && TrackInfoBox.Bounds.Width > 0 && VolumeButton.Bounds.Width > 0
+            && TrackInfoBox.TranslatePoint(new Point(TrackInfoBox.Bounds.Width, 0), VolumeButton) is { } boxRight)
+        {
+            // boxRight.X is how far left of the speaker button the box ends (negative).
+            var room = VolumeButton.Bounds.Width - boxRight.X - VolumeCapsuleTrackBoxGap;
+            width = Math.Clamp(Math.Floor(room), VolumeCapsuleMinWidth, VolumeCapsuleMaxWidth);
+        }
+        VolumeFlyoutRoot.Width = width;
+        VolumeCapsuleHitArea.Width = width - VolumeCapsuleClosedWidth;
+        SetVolumeBarWidth(width - VolumeCapsuleChrome);
+    }
+
+    private void SetVolumeBarWidth(double width)
+    {
+        VolumeTrackHost.Width = width;
+        VolumeVisual.Width = width;
+        VolumeSlider.Width = width;
+    }
 
     // Owner 12-07: resting the pointer on the speaker opens the pill (the reference web player
     // opens on hover). A short rest, not the first touch: the pill covers the buttons to the
@@ -1639,6 +1679,7 @@ public partial class PlaybackBarView : UserControl
         {
             // Start in the hidden pose (it already is, from construction or the last close),
             // map, and reveal on the next render pass so the transitions have a first frame.
+            FitVolumeCapsule();
             SetVolumeFlyoutRevealed(false);
             VolumeFlyout.IsOpen = true;
             UpdateVolumeSliderVisual();
@@ -1904,6 +1945,7 @@ public partial class PlaybackBarView : UserControl
             if (!ReferenceEquals(VolumePill.Parent, InlineVolumeCanvas))
             {
                 VolumePillSlot.Children.Remove(VolumePill);
+                SetVolumeBarWidth(VolumeBarFullWidth); // the capsule may have fitted it shorter
                 VolumePill.Margin = InlineVolumePillMargin;
                 InlineVolumeCanvas.Children.Add(VolumePill);
             }
