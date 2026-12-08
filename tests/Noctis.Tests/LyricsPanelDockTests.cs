@@ -32,9 +32,12 @@ namespace Noctis.Tests;
 public class LyricsPanelDockTests
 {
     /// <summary>settings.json in memory, so a second boot reads what the first one saved.</summary>
-    internal sealed class MemorySettingsPersistence : TestPersistenceService
+    internal sealed class MemorySettingsPersistence : TestPersistenceService, IPersistenceService
     {
         public string? Json;
+        /// <summary>The queue the last session left ("Restore last played track", on by default).</summary>
+        public QueueState? Queue;
+        Task<QueueState?> IPersistenceService.LoadQueueStateAsync() => Task.FromResult(Queue);
         public override Task<AppSettings> LoadSettingsAsync() =>
             Task.FromResult(Json == null ? new AppSettings() : JsonSerializer.Deserialize<AppSettings>(Json)!);
         public override Task SaveSettingsAsync(AppSettings settings)
@@ -64,7 +67,7 @@ public class LyricsPanelDockTests
         {
             var track = new Track
             {
-                Id = Guid.NewGuid(), Title = $"Song {t + 1}", Artist = album.Artist, AlbumArtist = album.Artist,
+                Id = SongId(t), Title = $"Song {t + 1}", Artist = album.Artist, AlbumArtist = album.Artist,
                 Album = album.Name, AlbumId = album.Id, TrackNumber = t + 1, Duration = TimeSpan.FromMinutes(3),
                 Genre = "Pop", FilePath = musicDir != null ? Path.Combine(musicDir, $"song{t}.mp3") : TestPaths.Primary("dock", $"song{t}.mp3"),
                 AlbumArtworkPath = musicDir != null ? Path.Combine(musicDir, "cover.png") : null,
@@ -103,6 +106,9 @@ public class LyricsPanelDockTests
         ArtistAboutSheetTests.PumpUntil(() => vm.CurrentView != null);
         return new ArtistAboutSheetTests.Boot { Vm = vm, Window = window, Provider = provider, PreviousServices = previous };
     }
+
+    /// <summary>The same id for song <paramref name="t"/> on every boot, so a saved queue finds it.</summary>
+    internal static Guid SongId(int t) => new(0x12080000 + t, 0, 0, new byte[8]);
 
     private static void Navigate(MainWindowViewModel vm, string key) =>
         typeof(MainWindowViewModel).GetMethod("Navigate", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, [key]);
@@ -383,6 +389,97 @@ public class LyricsPanelDockTests
         b.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
         ArtistAboutSheetTests.Pump();
         Assert.True(b.Vm.IsLyricsPanelOpen);
+    }
+
+    // ── Lead 12-08 (live): a kept-open panel restored at start beside a paused restored song ──
+
+    /// <summary>Real sidecar lyrics for the songs Start makes in <paramref name="dir"/>.</summary>
+    private static string MusicWithLyrics()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", "restore-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var lrc = string.Join('\n', Enumerable.Range(0, 20).Select(i => $"[00:{i * 3:00}.00]Line {i} of the restored song"));
+        for (var t = 0; t < 8; t++) File.WriteAllText(Path.Combine(dir, $"song{t}.lrc"), lrc);
+        return dir;
+    }
+
+    private static MemorySettingsPersistence RestoredSession(bool docked) => new()
+    {
+        Json = JsonSerializer.Serialize(new AppSettings { LyricsPanelDocked = docked, LyricsPanelOpen = docked }),
+        Queue = new QueueState { CurrentTrackId = SongId(2), PositionSeconds = 20, UpNextIds = { SongId(3), SongId(4) } },
+    };
+
+    private static void AssertPanelShowsLyrics(ArtistAboutSheetTests.Boot b)
+    {
+        ArtistAboutSheetTests.PumpUntil(() => b.Vm.Lyrics.LyricLines.Count > 0, 3000);
+        ArtistAboutSheetTests.PumpFor(300);
+        Assert.True(b.Vm.IsLyricsPanelShown);
+        Assert.Equal("Song 3", b.Vm.Player.CurrentTrack?.Title);
+        Assert.NotEqual(PlaybackState.Playing, b.Vm.Player.State); // restored paused: no TrackStarted
+        Assert.Equal(20, b.Vm.Lyrics.LyricLines.Count);
+        var view = b.Window.GetVisualDescendants().OfType<LyricsPanelView>().Single();
+        Assert.Contains(view.GetVisualDescendants().OfType<LyricTextBlock>(),
+            t => t.IsEffectivelyVisible && t.Text?.StartsWith("Line ") == true);
+    }
+
+    [AvaloniaFact]
+    public void Docked_RestartWithAPausedRestoredSong_ThePanelShowsItsLyrics()
+    {
+        using var b = Start(RestoredSession(docked: true), musicDir: MusicWithLyrics());
+        Assert.True(b.Vm.IsLyricsPanelOpen);
+        AssertPanelShowsLyrics(b);
+    }
+
+    [AvaloniaFact]
+    public void Docked_TurnedOnBesideAPausedRestoredSong_ThePanelShowsItsLyrics()
+    {
+        using var b = Start(RestoredSession(docked: false), musicDir: MusicWithLyrics());
+        ArtistAboutSheetTests.PumpFor(300);
+        Assert.Equal("Song 3", b.Vm.Player.CurrentTrack?.Title);
+        b.Vm.Settings.LyricsPanelDocked = true;
+        AssertPanelShowsLyrics(b);
+    }
+
+    [AvaloniaFact]
+    public void Docked_BackFromTheQueueBesideAPausedRestoredSong_ThePanelShowsItsLyrics()
+    {
+        using var b = Start(RestoredSession(docked: false), musicDir: MusicWithLyrics());
+        ArtistAboutSheetTests.PumpFor(300);
+        b.Vm.Player.IsQueuePopupOpen = true;
+        ArtistAboutSheetTests.Pump();
+        b.Vm.Settings.LyricsPanelDocked = true; // opens it, under the queue
+        Assert.False(b.Vm.IsLyricsPanelShown);
+        b.Vm.Player.IsQueuePopupOpen = false;
+        AssertPanelShowsLyrics(b);
+    }
+
+    /// <summary>Cheap: a song started beside a kept-open panel loads its lyrics once (TrackStarted's
+    /// load; the panel's catch-up then only re-syncs the line), as many times as with the panel off.</summary>
+    [AvaloniaFact]
+    public void Docked_ASongStartedBesideThePanel_LoadsItsLyricsOnce()
+    {
+        int Loads(bool docked)
+        {
+            var store = new MemorySettingsPersistence
+            {
+                Json = JsonSerializer.Serialize(new AppSettings { LyricsPanelDocked = docked, LyricsPanelOpen = docked }),
+            };
+            using var b = Start(store, musicDir: MusicWithLyrics());
+            var loads = 0;
+            b.Vm.Lyrics.LyricLines.CollectionChanged += (_, e) =>
+            {
+                if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset) loads++;
+            };
+            Play(b);
+            ArtistAboutSheetTests.PumpUntil(() => b.Vm.Lyrics.LyricLines.Count > 0, 3000);
+            ArtistAboutSheetTests.PumpFor(500);
+            Assert.Equal(20, b.Vm.Lyrics.LyricLines.Count);
+            Assert.Equal(docked, b.Vm.IsLyricsPanelShown);
+            return loads;
+        }
+        var off = Loads(docked: false);
+        Assert.True(off >= 1, "the load was not seen: the count proves nothing");
+        Assert.Equal(off, Loads(docked: true));
     }
 
     // ── The window: room, width, grip ──

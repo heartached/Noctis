@@ -406,7 +406,27 @@ public partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsLyricsPanelShown));
         OnPropertyChanged(nameof(IsLyricsPanelBesidePage));
         OnPropertyChanged(nameof(LyricsPanelPageInset));
+        var shown = IsLyricsPanelShown;
+        if (shown && !_lyricsPanelWasShown) EnsurePanelLyricsSoon();
+        _lyricsPanelWasShown = shown;
     }
+
+    /// <summary>What <see cref="IsLyricsPanelShown"/> was at the last <see cref="NotifyLyricsPanelState"/>.</summary>
+    private bool _lyricsPanelWasShown;
+
+    /// <summary>
+    /// The panel came on screen: make sure it has the current song's lyrics and line. The lyrics
+    /// load on TrackStarted, which a song restored paused at start never raises, so a kept-open
+    /// panel restored with it (or opened beside it by the setting, or back from the queue) stayed
+    /// empty until Play (lead 12-08). Every way the panel turns shown passes here, the island's item
+    /// included. Posted below TrackStarted's own load (Normal priority): a panel that turns shown
+    /// because a song just started then finds that song loaded, and EnsureLyricsForCurrentTrack only
+    /// re-syncs the line for a song it already has.
+    /// </summary>
+    private void EnsurePanelLyricsSoon() => Dispatcher.UIThread.Post(() =>
+    {
+        if (IsLyricsPanelShown) _lyricsVm.EnsureLyricsForCurrentTrack();
+    }, DispatcherPriority.Background);
 
     /// <summary>Saves the width a drag of the panel's edge ended at (or the double-click's stock one).</summary>
     public void CommitLyricsPanelWidth(double width)
@@ -453,12 +473,9 @@ public partial class MainWindowViewModel : ViewModelBase
             IsLyricsPanelOpen = false;
             return;
         }
-        // Closed, or kept open but covered by the queue drawer: show it.
+        // Closed, or kept open but covered by the queue drawer: show it. Its lyrics are made
+        // current as it turns shown (EnsurePanelLyricsSoon).
         IsLyricsPanelOpen = true;
-        // The lyrics VM reloads on TrackStarted regardless of visibility, but the
-        // panel can open mid-track after a cold start — make sure lyrics exist and
-        // the active line is current before the panel slides in.
-        _lyricsVm.EnsureLyricsForCurrentTrack();
         Player.IsQueuePopupOpen = false;
     }
 
