@@ -205,18 +205,20 @@ public class IslandLightTintContrastTests
         Assert.Equal(iconsBefore, rig.IconBrushes());
     }
 
-    /// <summary>The volume pop-up's own fill is near-opaque (IslandBackground) with Liquid Glass
-    /// off, so it keeps the theme's light icons even while the island over a light page goes dark.</summary>
+    /// <summary>Owner 12-07: the volume capsule is part of the bar, so over a light page it goes
+    /// light with the translucent island (it used to keep the theme's near-black fill and light
+    /// icons) and takes the island's dark, contrast-checked colours on it.</summary>
     [AvaloniaFact]
-    public void VolumePopup_KeepsReadableColoursOnItsOwnFill()
+    public void VolumePopup_GoesLightWithTheIsland_AndKeepsReadableColours()
     {
         var rig = Build();
         rig.Backdrop(LavenderHaze);
         var content = rig.Bar.FindControl<GlassPanel>("VolumeFlyoutContent")!;
         var surface = IslandContrast.SurfaceOf(content, LavenderHaze);
+        Assert.True(IslandContrast.UsesDarkForeground(surface), $"capsule {surface} over a light page");
         var icon = (IBrush)content.FindResource("IslandIconFill")!;
         Assert.True(Contrast(icon, surface) >= 3, $"volume icon {icon} on {surface}");
-        Assert.Equal(((ISolidColorBrush)rig.Theme("IslandIconFill")).Color, ((ISolidColorBrush)icon).Color);
+        Assert.NotEqual(((ISolidColorBrush)rig.Theme("IslandIconFill")).Color, ((ISolidColorBrush)icon).Color);
     }
 
     [AvaloniaFact]

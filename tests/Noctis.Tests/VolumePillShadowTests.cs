@@ -146,38 +146,36 @@ public class VolumePillShadowTests
         rig.Window.Close();
     }
 
-    /// <summary>Compact geometry (10-08): the track, thumb and fill share one centre line,
-    /// the thumb travels the whole slider, and the slider spans the pill's full height so the
-    /// thinner track keeps a full-height hit strip.</summary>
+    /// <summary>The capsule is part of the bar (owner 12-07): with Liquid Glass off its fill is
+    /// opaque (it covers the buttons and the track box's end it lies over) and it is the island's
+    /// own look over the page, a touch lighter — not the theme's near-black island brush.</summary>
     [AvaloniaFact]
-    public void CompactPill_GeometryStaysConsistent()
+    public void Capsule_IsOpaque_AndTakesTheIslandsLookOverThePage()
     {
-        var rig = Open(volume: 100);
-        var bar = rig.Bar;
-        var pill = bar.FindControl<Grid>("VolumePill")!;
-        var slider = bar.FindControl<Slider>("VolumeSlider")!;
-        var track = bar.FindControl<Border>("VolumeTrackBackground")!;
-        var fill = bar.FindControl<Border>("VolumeTrackFill")!;
-        var thumb = bar.FindControl<Panel>("VolumeThumb")!;
-        var dot = bar.FindControl<Border>("VolumeThumbDot")!;
+        var app = Application.Current!;
+        if (!app.Resources.TryGetResource("HeartFillIcon", null, out _))
+        {
+            app.Resources["InterSemiBold"] = FontFamily.Default;
+            app.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Styles.axaml") });
+        }
+        var rig = Open();
+        var page = Color.Parse("#222222");
+        rig.Vm.IslandBackgroundOpacity = 0.16;
+        rig.Bar.BackdropColor = page;
+        Dispatcher.UIThread.RunJobs();
 
-        // Owner 10-10 "smaller so it looks more aesthetic": 22px pill, 64px track, 4px bar, 10px thumb.
-        Assert.True(pill.Bounds.Height <= 22, $"pill {pill.Bounds.Height}px tall");
-        Assert.True(slider.Bounds.Width <= 64, $"track {slider.Bounds.Width}px long");
-        Assert.True(track.Height <= 4 && thumb.Width <= 10, "thinner track, smaller thumb");
-        Assert.Equal(pill.Bounds.Height, slider.Bounds.Height);
-        Assert.Equal(thumb.Width, dot.Width);
+        var fill = Assert.IsAssignableFrom<ISolidColorBrush>(rig.Content.Background);
+        Assert.Equal(255, fill.Color.A);
+        Assert.Equal(1, fill.Opacity);
+        // A shade lighter than the page it floats over, and nowhere near the old #181818 pill.
+        Assert.InRange(Luma(fill.Color) - Luma(page), 3, 40);
 
-        var mid = pill.Bounds.Height / 2;
-        Assert.Equal(mid, Canvas.GetTop(track) + track.Height / 2);
-        Assert.Equal(mid, Canvas.GetTop(fill) + fill.Height / 2);
-        Assert.Equal(mid, Canvas.GetTop(thumb) + thumb.Height / 2);
-
-        // Full volume: the thumb's right edge meets the slider's, and the rest track starts
-        // under the thumb's centre (code-behind's VolumeThumbSize matches the XAML thumb).
-        var x = ((TranslateTransform)thumb.RenderTransform!).X;
-        Assert.Equal(slider.Bounds.Width, x + thumb.Width, 3);
-        Assert.Equal(thumb.Width / 2, Canvas.GetLeft(track), 3);
+        // A light page under the translucent island: the capsule goes light with it.
+        rig.Bar.BackdropColor = Colors.White;
+        Dispatcher.UIThread.RunJobs();
+        fill = Assert.IsAssignableFrom<ISolidColorBrush>(rig.Content.Background);
+        Assert.Equal(255, fill.Color.A);
+        Assert.True(Luma(fill.Color) > 180, $"capsule {fill.Color} on a white page");
         rig.Window.Close();
     }
 

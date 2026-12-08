@@ -20,7 +20,7 @@ namespace Noctis.Tests;
 public class IslandInlineVolumeTests
 {
     private const double StockWidth = 536 + 36; // + the mini player button, on by default
-    private const double InlineWidth = 72;
+    private const double InlineWidth = 92;
 
     private static PlayerViewModel MakePlayer() => new(
         new FakeAudioPlayer(), new FakeLibraryService(),
@@ -69,8 +69,7 @@ public class IslandInlineVolumeTests
             Assert.Equal(InlineWidth, host.Width);
             Assert.Same(canvas, pill.Parent);
             Assert.True(bar.FindControl<Grid>("TrackInfoPanel")!.IsVisible);
-            // The pill is the slider alone on the island, and it fits the slot.
-            Assert.False(bar.FindControl<TextBlock>("VolumeReadout")!.IsEffectivelyVisible);
+            // The pill is the slider alone, and it fits the slot.
             win.UpdateLayout();
             Assert.True(pill.Bounds.Width <= InlineWidth + 0.5, $"pill {pill.Bounds.Width}");
         }
