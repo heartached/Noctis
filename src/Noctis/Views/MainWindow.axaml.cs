@@ -1540,19 +1540,29 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             _fullScreenCaption = new FullScreenCaption(fullScreenEdge, fullScreenBar,
                 () => WindowState == WindowState.FullScreen);
 
-        // Discord 12-08: in full screen the pointer hides when it rests on the lyrics page or in
-        // Cover Flow (Settings > Lyrics > Hide the Mouse Pointer in Full Screen), never over the
-        // Settings sheet. Full screen and the window's activity it follows itself.
+        // Discord 12-08: in full screen the pointer hides when it rests on the lyrics page, in
+        // Cover Flow (the top bar's Cover Flow page) or on the Albums page in its Cover Flow
+        // (carousel) layout (Settings > Lyrics > Hide the Mouse Pointer in Full Screen), never over
+        // the Settings sheet. On the Albums page only the carousel strip counts as the page: the
+        // top bar's buttons above it keep the pointer. The artist page's carousel does not count:
+        // it is one section of a long page that is scrolled and clicked around. Full screen and
+        // the window's activity it follows itself.
         _pointerIdle = new FullScreenPointerIdle(this,
             () => DataContext is MainWindowViewModel { Settings.FullScreenHideIdlePointer: true, IsSettingsModalOpen: false } pvm
-                  && (pvm.IsLyricsViewActive || pvm.CurrentView is CoverFlowViewModel),
-            v => v is LyricsView or CoverFlowView);
+                  && (pvm.IsLyricsViewActive || pvm.CurrentView is CoverFlowViewModel
+                      || pvm.CurrentView is LibraryAlbumsViewModel { IsCarouselView: true }),
+            v => v is LyricsView or CoverFlowView or Noctis.Controls.AlbumCarousel);
         if (DataContext is MainWindowViewModel idleVm)
         {
             idleVm.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName is nameof(MainWindowViewModel.CurrentView) or nameof(MainWindowViewModel.IsSettingsModalOpen))
                     _pointerIdle?.Sync();
+            };
+            // Grid / carousel switched on the Albums page (the top bar mirrors the page's layout).
+            idleVm.TopBar.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(TopBarViewModel.IsAlbumCarouselView)) _pointerIdle?.Sync();
             };
             idleVm.Settings.PropertyChanged += (_, e) =>
             {
