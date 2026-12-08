@@ -503,37 +503,12 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <StackPanel Orientation="Horizontal" Spacing="0" Margin="0,4,0,0"
-                            TextElement.Foreground="{Binding PageForegroundBrush}">
-                    <!-- Genres (GitHub #220): one link per genre, each opens that genre's page. -->
-                    <ItemsControl ItemsSource="{Binding GenreTokens}" Opacity="0.5" VerticalAlignment="Center"
-                                  IsVisible="{Binding HasGenreTokens}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ArtistTokenItem">
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Classes="no-hover-scale artist-credit-link"
-                                            Background="Transparent"
-                                            BorderThickness="0"
-                                            Padding="0"
-                                            MinHeight="0"
-                                            Cursor="Hand"
-                                            ToolTip.Tip="{loc:T Genres.ShowGenreTip}"
-                                            Command="{Binding $parent[ItemsControl].((vm:AlbumDetailViewModel)DataContext).OpenGenreCommand}"
-                                            CommandParameter="{Binding Name}">
-                                        <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center"
-                                                   Foreground="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
-                                    </Button>
-                                    <TextBlock Text="{Binding Separator}" FontSize="13" VerticalAlignment="Center"
-                                               IsVisible="{Binding !IsLast}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                <!-- Discord 12-08: many genres pushed the date, the counts and the quality badge out of
+                     the page. The facts are docked first and always show whole; the genres take
+                     what is left. -->
+                <DockPanel HorizontalAlignment="Left" Margin="0,4,0,0"
+                           TextElement.Foreground="{Binding PageForegroundBrush}">
+                  <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                     <TextBlock Text=" · " FontSize="13" Opacity="0.5" VerticalAlignment="Center"
                                IsVisible="{Binding HasGenreTokens}" />
                     <TextBlock FontSize="13" Opacity="0.5" VerticalAlignment="Center">
@@ -612,7 +587,34 @@
                     <controls:HeartIcon Size="12" ShowWhenOff="False"
                                     Margin="0,2,0,0" VerticalAlignment="Center"
                                     IsFavorite="{Binding IsAlbumFavorited}"/>
-                </StackPanel>
+                  </StackPanel>
+                    <!-- Genres (GitHub #220): one link per genre, each opens that genre's page. They fill
+                         what the facts leave and scroll there when they do not fit (Discord 12-08). -->
+                    <controls:MarqueeTextBlock ItemsSource="{Binding GenreTokens}" Opacity="0.5" VerticalAlignment="Center"
+                                               MaxDisplayWidth="10000"
+                                               IsVisible="{Binding HasGenreTokens}">
+                        <controls:MarqueeTextBlock.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ArtistTokenItem">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="no-hover-scale artist-credit-link"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Padding="0"
+                                            MinHeight="0"
+                                            Cursor="Hand"
+                                            ToolTip.Tip="{loc:T Genres.ShowGenreTip}"
+                                            Command="{Binding $parent[ItemsControl].((vm:AlbumDetailViewModel)DataContext).OpenGenreCommand}"
+                                            CommandParameter="{Binding Name}">
+                                        <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center"
+                                                   Foreground="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
+                                    </Button>
+                                    <TextBlock Text="{Binding Separator}" FontSize="13" VerticalAlignment="Center"
+                                               IsVisible="{Binding !IsLast}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </controls:MarqueeTextBlock.ItemTemplate>
+                    </controls:MarqueeTextBlock>
+                </DockPanel>
 
                 <Button Classes="no-hover-scale"
                         Background="Transparent"

@@ -716,46 +716,22 @@
                     </Button>
 
                 <!-- Genre · Year · Tracks · Lossless info (inside the info stack;
-                     Spacing 4 + Margin 4 preserves the previous 8px gap) -->
-                <StackPanel x:Name="MetadataRow"
-                            Orientation="Horizontal"
-                            HorizontalAlignment="Center"
-                            MaxWidth="560"
-                            Spacing="0"
-                            Margin="0,4,0,0"
-                            ClipToBounds="True"
-                            IsVisible="{Binding Player.CurrentTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <!-- Genres: one link each, opening that genre's page (like the album page's). -->
-                    <ItemsControl x:Name="GenreLinks"
-                                  ItemsSource="{Binding GenreTokens}"
-                                  VerticalAlignment="Center"
-                                  IsVisible="{Binding HasGenreTokens}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ArtistTokenItem">
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Classes="link-btn"
-                                            ToolTip.Tip="{loc:T Genres.ShowGenreTip}"
-                                            AutomationProperties.Name="{Binding Name}"
-                                            Command="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).OpenGenreCommand}"
-                                            CommandParameter="{Binding Name}">
-                                        <TextBlock Text="{Binding Name}"
-                                                   FontSize="12"
-                                                   Foreground="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).LyricsSubtleFg}"/>
-                                    </Button>
-                                    <TextBlock Text="{Binding Separator}"
-                                               FontSize="12"
-                                               VerticalAlignment="Center"
-                                               Foreground="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).LyricsSubtleFg}"
-                                               IsVisible="{Binding !IsLast}"/>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                     Spacing 4 + Margin 4 preserves the previous 8px gap). Discord 12-08: five
+                     genres or more pushed the year, the track count and the badge past the
+                     column's edge. The facts are docked first and always show whole; the genres
+                     fill what is left (no more than they need, so a short line stays one centred
+                     line) and scroll in it like the album name above (Settings > Lyrics Page >
+                     Animate long artist and album names). -->
+                <DockPanel x:Name="MetadataRow"
+                           HorizontalAlignment="Center"
+                           MaxWidth="560"
+                           Margin="0,4,0,0"
+                           ClipToBounds="True"
+                           IsVisible="{Binding Player.CurrentTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <StackPanel x:Name="MetadataTail"
+                              DockPanel.Dock="Right"
+                              Orientation="Horizontal"
+                              VerticalAlignment="Center">
                     <TextBlock Text=" · "
                                FontSize="12"
                                Foreground="{Binding LyricsSubtleFg}"
@@ -767,7 +743,7 @@
                             </MultiBinding>
                         </TextBlock.IsVisible>
                     </TextBlock>
-                    <TextBlock FontSize="12" Foreground="{Binding LyricsSubtleFg}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                    <TextBlock x:Name="MetadataFacts" FontSize="12" Foreground="{Binding LyricsSubtleFg}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                         <TextBlock.Text>
                             <!-- MetadataLine skips empty segments: untagged files (no year)
                                  otherwise render a stray leading "· 24 tracks" dot. -->
@@ -840,7 +816,37 @@
                     <controls:HeartIcon Size="12" ShowWhenOff="False"
                                         VerticalAlignment="Center"
                                         IsFavorite="{Binding ShowMetadataFavoriteHeart}"/>
-                </StackPanel>
+                  </StackPanel>
+                    <!-- Genres: one link each, opening that genre's page (like the album page's). -->
+                    <controls:MarqueeTextBlock x:Name="GenreMarquee"
+                                               ItemsSource="{Binding GenreTokens}"
+                                               VerticalAlignment="Center"
+                                               MaxDisplayWidth="10000"
+                                               IsLyricsPage="True"
+                                               IsForArtist="True"
+                                               IsVisible="{Binding HasGenreTokens}">
+                        <controls:MarqueeTextBlock.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ArtistTokenItem">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="link-btn"
+                                            ToolTip.Tip="{loc:T Genres.ShowGenreTip}"
+                                            AutomationProperties.Name="{Binding Name}"
+                                            Command="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).OpenGenreCommand}"
+                                            CommandParameter="{Binding Name}">
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontSize="12"
+                                                   Foreground="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).LyricsSubtleFg}"/>
+                                    </Button>
+                                    <TextBlock Text="{Binding Separator}"
+                                               FontSize="12"
+                                               VerticalAlignment="Center"
+                                               Foreground="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).LyricsSubtleFg}"
+                                               IsVisible="{Binding !IsLast}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </controls:MarqueeTextBlock.ItemTemplate>
+                    </controls:MarqueeTextBlock>
+                </DockPanel>
                 </StackPanel>
                 </Grid>
 
