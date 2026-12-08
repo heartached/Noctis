@@ -1559,6 +1559,11 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>Freeze the lyrics background video while playback is paused (off = keep looping).</summary>
     public bool LyricsBackgroundPausesWithPlayback { get; set; }
 
+    /// <summary>Read a local video that follows the song into memory (Discord 12-08: on a slow
+    /// hard drive every open and seek waited for the disk). Off by default: it costs up to
+    /// 256 MB while such a video plays.</summary>
+    public bool LyricsBackgroundPreloadsVideo { get; set; }
+
     /// <summary>Share Lyrics › Lyrics Page: the user's own background image/clip (empty = none).</summary>
     public string ShareLyricsPageBackgroundPath { get; set; } = "";
 

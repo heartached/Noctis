@@ -629,6 +629,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     private bool _lyricsBackgroundPausesWithPlayback;
     /// <summary>What the lyrics page's VideoBackdrop binds as IsPaused.</summary>
     public bool LyricsBackgroundHoldsWhilePaused => LyricsBackgroundPausesWithPlayback && !IsPlaying;
+    /// <summary>Settings: a local video that follows the song is read into memory (VideoBackdrop.Preload).</summary>
+    [ObservableProperty] private bool _lyricsBackgroundPreloadsVideo;
 
     /// <summary>Settings hands over the default clip, the per-song/per-album overrides and the
     /// per-song in step / loop choices; <see cref="LyricsBackgroundMediaPath"/> is re-resolved

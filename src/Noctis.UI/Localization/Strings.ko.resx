@@ -497,6 +497,14 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>곡이 일시정지된 동안 배경 영상을 멈춥니다.</value>
     <comment>Appearance toggle description</comment>
   </data>
+  <data name="Settings.PreloadVideoIntoMemory" xml:space="preserve">
+    <value>동영상을 메모리에 미리 불러오기</value>
+    <comment>Settings › Lyrics › Lyrics Background Video: toggle title (12-08). A video that follows the song is read into memory</comment>
+  </data>
+  <data name="Settings.PreloadVideoIntoMemoryDesc" xml:space="preserve">
+    <value>곡에 맞춰 재생되는 동영상을 메모리로 읽어 들여 느린 하드 디스크 때문에 어긋나지 않게 합니다. 재생 중에는 메모리를 최대 256MB 더 사용합니다.</value>
+    <comment>Settings › Lyrics › Lyrics Background Video: description of Preload Video Into Memory</comment>
+  </data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve">
     <value>가사 배경 영상</value>
     <comment>Album page menu</comment>

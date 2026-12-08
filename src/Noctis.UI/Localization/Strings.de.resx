@@ -228,6 +228,8 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve"><value>Klicke mit rechts auf einen Song oder ein Album, um ihm ein eigenes Video zu geben.</value><comment>Appearance: under Lyrics Background Video</comment></data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve"><value>Video mit Wiedergabe pausieren</value><comment>Appearance toggle title</comment></data>
   <data name="Settings.PauseVideoWithPlaybackDesc" xml:space="preserve"><value>Hintergrundvideo anhalten, solange der Song pausiert ist.</value><comment>Appearance toggle description</comment></data>
+  <data name="Settings.PreloadVideoIntoMemory" xml:space="preserve"><value>Video in den Arbeitsspeicher vorladen</value><comment>Settings › Lyrics › Lyrics Background Video: toggle title (12-08). A video that follows the song is read into memory</comment></data>
+  <data name="Settings.PreloadVideoIntoMemoryDesc" xml:space="preserve"><value>Liest ein Video, das dem Song folgt, in den Arbeitsspeicher, damit eine langsame Festplatte es nicht aus dem Takt bringt. Belegt dabei bis zu 256 MB mehr Arbeitsspeicher.</value><comment>Settings › Lyrics › Lyrics Background Video: description of Preload Video Into Memory</comment></data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve"><value>Songtext-Hintergrundvideo</value><comment>Album page menu</comment></data>
   <data name="AlbumDetail.ChooseAlbumVideo" xml:space="preserve"><value>Video für dieses Album wählen</value><comment>Album page menu</comment></data>
   <data name="AlbumDetail.UseDefaultVideo" xml:space="preserve"><value>Standardvideo verwenden</value><comment>Album page menu</comment></data>

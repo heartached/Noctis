@@ -225,6 +225,8 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve"><value>Cliquez avec le bouton droit sur une chanson ou un album pour lui donner sa propre vidéo.</value><comment>Appearance: under Lyrics Background Video</comment></data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve"><value>Mettre en pause la vidéo avec la lecture</value><comment>Appearance toggle title</comment></data>
   <data name="Settings.PauseVideoWithPlaybackDesc" xml:space="preserve"><value>Geler la vidéo en arrière-plan pendant que la chanson est en pause.</value><comment>Appearance toggle description</comment></data>
+  <data name="Settings.PreloadVideoIntoMemory" xml:space="preserve"><value>Précharger la vidéo en mémoire</value><comment>Settings › Lyrics › Lyrics Background Video: toggle title (12-08). A video that follows the song is read into memory</comment></data>
+  <data name="Settings.PreloadVideoIntoMemoryDesc" xml:space="preserve"><value>Charge en mémoire une vidéo qui suit la chanson, pour qu'un disque dur lent ne la désynchronise pas. Utilise jusqu'à 256 Mo de mémoire en plus pendant la lecture.</value><comment>Settings › Lyrics › Lyrics Background Video: description of Preload Video Into Memory</comment></data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve"><value>Vidéo de fond des paroles</value><comment>Album page menu</comment></data>
   <data name="AlbumDetail.ChooseAlbumVideo" xml:space="preserve"><value>Choisir une vidéo pour cet album</value><comment>Album page menu</comment></data>
   <data name="AlbumDetail.UseDefaultVideo" xml:space="preserve"><value>Utiliser la vidéo par défaut</value><comment>Album page menu</comment></data>

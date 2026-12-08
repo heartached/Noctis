@@ -5196,6 +5196,18 @@
                                               IsChecked="{Binding LyricsBackgroundPausesWithPlayback}"
                                               VerticalAlignment="Center"/>
                     </Grid>
+                    <!-- Discord 12-08: a video that follows the song read from memory (slow hard drives). -->
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T Settings.PreloadVideoIntoMemory}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.PreloadVideoIntoMemoryDesc}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.PreloadVideoIntoMemory}"
+                                              IsChecked="{Binding LyricsBackgroundPreloadsVideo}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
                 </StackPanel>
             </Border>
             <!-- GitHub #184: the page's background reaches under the sidebar rail (off by default). -->
