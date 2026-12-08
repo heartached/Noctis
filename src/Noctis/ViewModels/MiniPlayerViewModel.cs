@@ -404,6 +404,12 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     /// drops shuffle / repeat below ~194 px, as on every form).</summary>
     public const double FullArtworkMinSize = 240;
 
+    /// <summary>Least size of the lyrics split opened from a fixed design (where the size no
+    /// longer picks the form): the smallest the classic split reaches, ComputeForm's lyrics
+    /// region less its dead-band. Below it the art column (190 wide at least) took the whole
+    /// window: the lyrics column went to nothing and "…" / the time left fell off the edge.</summary>
+    public const double LyricsSplitMinWidth = 540 - FormHysteresisPx, LyricsSplitMinHeight = 320 - FormHysteresisPx;
+
     /// <summary>Raised when a menu action wants the window resized into a specific form.</summary>
     public event Action<MiniPlayerForm>? FormResizeRequested;
 

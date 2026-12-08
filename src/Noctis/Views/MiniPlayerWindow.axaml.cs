@@ -627,6 +627,8 @@ public partial class MiniPlayerWindow : Window
                     LeaveLyricsScroll();
                 }
                 _lastVmForm = Vm?.Form;
+                // The lyrics under a design reached without a glide (none running): their floor.
+                if (!_sizeAnimating) ApplyDesignLyricsFloor();
 
                 SyncFormVisual();
                 ApplyTransparencyHint();
@@ -783,6 +785,11 @@ public partial class MiniPlayerWindow : Window
         // "pill shrinks" bug. Snap the drawer shut before any form jump.
         SnapDrawerClosed();
 
+        // Out of the lyrics split under a design: the classic floor before the glide, which
+        // would stop at the split's floor otherwise.
+        if (form != MiniPlayerForm.Lyrics && _appliedLimits == SizeLimits.DesignLyrics)
+            ApplySizeLimits(SizeLimits.Classic);
+
         // Out of Lyrics below (Hide Lyrics, a design): the classic limits before the glide (its
         // floor would stop a bar), the mode held until it lands so the glide never shows the
         // forms in between (a tall narrow window reads as the tall card).
@@ -869,7 +876,8 @@ public partial class MiniPlayerWindow : Window
         }
 
         var (w, h) = MiniPlayerViewModel.CanonicalSize(form);
-        AnimateSizeTo(w, h);
+        // Into the lyrics under a design: their floor once the glide lands.
+        AnimateSizeToThen(w, h, form == MiniPlayerForm.Lyrics ? ApplyDesignLyricsFloor : null);
     }
 
     // ── Lyrics below (GitHub #272) ──
@@ -988,20 +996,35 @@ public partial class MiniPlayerWindow : Window
         SyncFullArtworkChromeHold();
     }
 
-    /// <summary>The window's size limits: the XAML ones, Full Artwork's, or Lyrics below's.</summary>
-    private enum SizeLimits { Classic, FullArtwork, LyricsBelow }
+    /// <summary>The window's size limits: the XAML ones, Full Artwork's, Lyrics below's, or the
+    /// lyrics split's under a fixed design.</summary>
+    private enum SizeLimits { Classic, FullArtwork, LyricsBelow, DesignLyrics }
 
     private SizeLimits CurrentLimits() =>
         Vm?.IsFullArtworkActive == true ? SizeLimits.FullArtwork
         : Vm?.IsLyricsBelowMode == true ? SizeLimits.LyricsBelow
+        : Vm is { IsStyleLocked: true, IsLyricsForm: true } ? SizeLimits.DesignLyrics
         : SizeLimits.Classic;
+
+    /// <summary>The limits last applied (ApplySizeLimits).</summary>
+    private SizeLimits _appliedLimits;
+
+    /// <summary>A glide into the lyrics landed: under a fixed design the split's floor applies
+    /// from here (not before: it would snap the small design window up ahead of the glide).</summary>
+    private void ApplyDesignLyricsFloor()
+    {
+        if (CurrentLimits() == SizeLimits.DesignLyrics) ApplySizeLimits(SizeLimits.DesignLyrics);
+    }
 
     /// <summary>Full Artwork: no upper limit (the screen and the window manager are the limit),
     /// and a floor the controls fit in. Lyrics below: no upper limit either (a tall panel down
-    /// the screen), a floor that keeps the header and a few lines. Every other
-    /// form keeps the XAML limits.</summary>
+    /// the screen), a floor that keeps the header and a few lines. The lyrics split under a
+    /// fixed design: the XAML cap and the classic split's own floor (the size no longer picks
+    /// another form there, so at the XAML floor the art column took the whole window). Every
+    /// other form keeps the XAML limits.</summary>
     private void ApplySizeLimits(SizeLimits limits)
     {
+        _appliedLimits = limits;
         switch (limits)
         {
             case SizeLimits.FullArtwork:
@@ -1011,6 +1034,10 @@ public partial class MiniPlayerWindow : Window
             case SizeLimits.LyricsBelow:
                 MinWidth = MiniPlayerViewModel.LyricsBelowMinWidth;
                 MinHeight = MiniPlayerViewModel.LyricsBelowMinHeight;
+                break;
+            case SizeLimits.DesignLyrics:
+                MinWidth = MiniPlayerViewModel.LyricsSplitMinWidth;
+                MinHeight = MiniPlayerViewModel.LyricsSplitMinHeight;
                 break;
             default:
                 MinWidth = _classicMinSize.Width;
@@ -1026,8 +1053,9 @@ public partial class MiniPlayerWindow : Window
                         && (Width > _classicMaxSize.Width || Height > _classicMaxSize.Height);
         _classicCapPending = oversized;
         if (oversized) return;
-        MaxWidth = limits == SizeLimits.Classic ? _classicMaxSize.Width : double.PositiveInfinity;
-        MaxHeight = limits == SizeLimits.Classic ? _classicMaxSize.Height : double.PositiveInfinity;
+        var capped = limits is SizeLimits.Classic or SizeLimits.DesignLyrics;
+        MaxWidth = capped ? _classicMaxSize.Width : double.PositiveInfinity;
+        MaxHeight = capped ? _classicMaxSize.Height : double.PositiveInfinity;
     }
 
     /// <summary>Classic limits waiting for the glide out of Full Artwork to land.</summary>
