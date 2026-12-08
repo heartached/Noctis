@@ -132,6 +132,12 @@ public class GenreLineOverflowTests : IDisposable
             Assert.Equal(Track.DotGenres(TenGenres), c.CaptionGenres.Text);
             Assert.True(VisiblePart(c.CaptionGenres, c).Right <= Drawn(c.CaptionFacts, c).Left + 0.5);
             Assert.True(c.CaptionGenres.IsScrolling);
+            // Half strength through the brush, not Opacity (an Opacity above the marquee's edge
+            // fade is applied twice: the genres drew at a quarter, measured 78 vs 137 grey).
+            Assert.Equal(1, c.CaptionGenres.Opacity);
+            var text = (Avalonia.Media.ISolidColorBrush)c.GetValue(Avalonia.Controls.Documents.TextElement.ForegroundProperty)!;
+            var genres = (Avalonia.Media.ISolidColorBrush)c.CaptionGenres.Foreground!;
+            Assert.Equal((text.Color, text.Opacity * 0.5), (genres.Color, genres.Opacity));
         }
         finally { w.Close(); }
     }

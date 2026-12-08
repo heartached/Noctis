@@ -11,6 +11,7 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Noctis.Helpers;
@@ -213,9 +214,11 @@ public sealed class AlbumCarousel : Panel
         // off by the strip's edge at a larger Interface Size). The genres take the room the rest of
         // the row leaves and scroll in it like a long title (Settings > Cover Flow > Animate long
         // album titles); the rest always shows whole.
+        // Half-strength through its brush (HalfStrength), not Opacity: an Opacity above the
+        // marquee's edge fade (an OpacityMask) is applied twice, and the genres drew at a quarter.
         _genres = new MarqueeTextBlock
         {
-            FontSize = 12, FontWeight = FontWeight.SemiBold, Opacity = 0.5, VerticalAlignment = VerticalAlignment.Center,
+            FontSize = 12, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center,
             MaxDisplayWidth = double.PositiveInfinity, IsCoverFlow = true, IsForAlbum = true, IsHitTestVisible = false,
         };
         _genreDot = new TextBlock { Text = " · ", FontSize = 12, FontWeight = FontWeight.SemiBold, Opacity = 0.5, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
@@ -362,7 +365,9 @@ public sealed class AlbumCarousel : Panel
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == AlbumsProperty)
+        if (change.Property == Avalonia.Controls.Documents.TextElement.ForegroundProperty)
+            _genres.Foreground = HalfStrength(change.NewValue as IBrush);
+        else if (change.Property == AlbumsProperty)
         {
             if (_observed != null) _observed.CollectionChanged -= OnItemsChanged;
             _observed = change.NewValue as INotifyCollectionChanged;
@@ -1043,9 +1048,15 @@ public sealed class AlbumCarousel : Panel
         return null;
     }
 
+    /// <summary>The caption's text colour at the 0.5 the rest of its third row wears as Opacity.</summary>
+    private static IBrush? HalfStrength(IBrush? brush) => brush is ISolidColorBrush solid
+        ? new ImmutableSolidColorBrush(solid.Color, solid.Opacity * 0.5)
+        : brush;
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _genres.Foreground = HalfStrength(GetValue(Avalonia.Controls.Documents.TextElement.ForegroundProperty));
         // Back on screen: watch the list again, and catch up with what changed while away.
         if (_observed != null)
         {
