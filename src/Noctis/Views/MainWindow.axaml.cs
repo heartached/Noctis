@@ -937,38 +937,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                 _mainVmPropertyChangedHandler = (s, e) =>
                 {
                     var mainVm2 = (MainWindowViewModel)s!;
-                    if (e.PropertyName == nameof(MainWindowViewModel.IsLyricsPanelOpen))
-                    {
-                        if (_lyricsPanelWrapper != null)
-                        {
-                            if (mainVm2.IsLyricsPanelOpen)
-                            {
-                                EnsureLyricsPanelLoaded(mainVm2);
-                                _lyricsPanelWrapper.IsVisible = true;
-                                _lyricsPanelWrapper.Width = 356;
-                                GetLyricsPanelView()?.SetShown(true);
-                            }
-                            else
-                            {
-                                // Slide shut, then drop the subtree out of layout/render —
-                                // a hidden-but-visible panel re-laid-out its word cells on
-                                // every lyrics load (the track-start UI stall).
-                                _lyricsPanelWrapper.Width = 0;
-                                Avalonia.Threading.DispatcherTimer.RunOnce(() =>
-                                {
-                                    if (_lyricsPanelWrapper != null &&
-                                        DataContext is MainWindowViewModel m && !m.IsLyricsPanelOpen)
-                                    {
-                                        _lyricsPanelWrapper.IsVisible = false;
-                                        // Hiding does not detach the view, so un-register it
-                                        // as a lyrics surface explicitly (parks the sync
-                                        // timer, word clock and flowing backdrop).
-                                        GetLyricsPanelView()?.SetShown(false);
-                                    }
-                                }, TimeSpan.FromMilliseconds(240));
-                            }
-                        }
-                    }
+                    // The lyrics side panel: shown / hidden, width, the page's room (MainWindow.LyricsPanel.cs).
+                    OnLyricsPanelPropertyChanged(mainVm2, e);
                     if (e.PropertyName == nameof(MainWindowViewModel.IsLyricsViewActive))
                     {
                         if (_contentDockPanel != null)
@@ -1087,6 +1057,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                 // click or Ctrl+, changed it again: Settings was dead until a restart. Catch up.
                 if (vm.IsSettingsModalOpen)
                     _mainVmPropertyChangedHandler(vm, new System.ComponentModel.PropertyChangedEventArgs(nameof(MainWindowViewModel.IsSettingsModalOpen)));
+                // Discord 12-08: the lyrics panel's place, edge grip and a kept-open panel restored
+                // at start (the same catch-up: it may have opened during InitializeAsync).
+                InitializeLyricsPanelLayout(vm);
 
                 // Sidebar hover expand/collapse
                 if (_sidebarWrapper != null)
@@ -1297,7 +1270,11 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         var host = this.FindControl<ContentControl>("LyricsPanelHost");
         if (host is null || host.Content is not null) return;
 
-        host.Content = new LyricsPanelView { DataContext = vm.Lyrics };
+        var view = new LyricsPanelView { DataContext = vm.Lyrics };
+        // Discord 12-08: its lines follow the panel's dragged width; the plain background setting.
+        view.FollowPanelWidth();
+        view.SetPlainBackground(vm.Settings.LyricsPanelPlainBackground);
+        host.Content = view;
     }
 
     private LyricsPanelView? GetLyricsPanelView() =>
@@ -1412,7 +1389,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             WindowHidden: IsInBackground,
             SinceInput: TimeSpan.FromMilliseconds(Environment.TickCount64 - _lastInputTicks),
             Playing: vm?.Player.IsPlaying == true,
-            LyricsOnScreen: view is LyricsViewModel || vm?.IsLyricsPanelOpen == true,
+            LyricsOnScreen: view is LyricsViewModel || vm?.IsLyricsPanelShown == true,
             MiniPlayerLyricsOnScreen: _miniPlayer is { IsVisible: true, DataContext: MiniPlayerViewModel { IsLyricsForm: true } },
             CoverFlowOnScreen: vm?.TopBar.IsCoverFlowMode == true || view is CoverFlowViewModel,
             VisualizerOnScreen: view is VisualizerViewModel,
@@ -2209,9 +2186,12 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             if (e.PropertyName != nameof(PlayerViewModel.IsQueuePopupOpen)) return;
             if (vm.Player.IsQueuePopupOpen) ScheduleQueueScrollToCurrent();
 
-            // Queue popup and lyrics panel share the right edge — mutual exclusion.
+            // Queue popup and lyrics panel share the right edge — mutual exclusion. A kept-open
+            // panel (Discord 12-08) only steps aside meanwhile (MainWindowViewModel.IsLyricsPanelShown).
             if (vm.Player.IsQueuePopupOpen)
-                vm.IsLyricsPanelOpen = false;
+            {
+                if (!vm.Settings.LyricsPanelDocked) vm.IsLyricsPanelOpen = false;
+            }
             else _queueKeys?.Disarm();
             if (!vm.Player.IsQueuePopupOpen && _queueSelection is { Count: > 0 } selection)
             {
@@ -2982,8 +2962,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         {
             vm.CloseArtistAboutCommand.Execute(null);
         }
-        else if (vm.IsLyricsPanelOpen)
+        else if (vm.IsLyricsPanelShown && !vm.Settings.LyricsPanelDocked)
         {
+            // A kept-open panel is part of the layout, not an overlay: Esc goes on to the queue / search.
             vm.IsLyricsPanelOpen = false;
         }
         else if (vm.Player.IsQueuePopupOpen)

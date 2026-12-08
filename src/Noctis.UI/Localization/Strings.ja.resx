@@ -1244,8 +1244,12 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>スクロールして数秒後に現在の行へ戻ります。オフにすると「追従」を押すまでその位置のままです。</value>
     <comment>Lyrics Page toggle hint in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.LyricsPanelDocked" xml:space="preserve"><value>歌詞パネルを開いたままにする</value><comment>Lyrics Page toggle in SettingsView.axaml (Discord 12-08: lyrics panel kept docked)</comment></data>
+  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>ブラウズ中も歌詞パネルを右側に固定し、次回の起動時にも開きます。ページはパネルの分だけ幅を空けます。</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebar" xml:space="preserve"><value>サイドバーの背後にも背景を表示</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebarHint" xml:space="preserve"><value>歌詞ページの背景をサイドバーの背後まで広げます。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelPlainBackground" xml:space="preserve"><value>歌詞パネルの背景をシンプルにする</value><comment>Lyrics background toggle in SettingsView.axaml (Discord 12-08)</comment></data>
+  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>パネルの歌詞の背後にテーマの色を使います。カバー、ぼかし、動きはありません。グラフィックカードへの負荷が減ります。</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBar" xml:space="preserve"><value>波形プログレスバー</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBarHint" xml:space="preserve"><value>プログレスバーに曲の波形を表示します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowTranslations" xml:space="preserve"><value>翻訳を表示</value><comment>Text in SettingsView.axaml</comment></data>
@@ -3697,6 +3701,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>歌詞パネルを閉じる</value>
     <comment>ToolTip.Tip in LyricsPanelView.axaml</comment>
   </data>
+  <data name="LyricsPanel.GripTip" xml:space="preserve"><value>ドラッグで幅を変更、ダブルクリックで標準の幅</value><comment>ToolTip.Tip in MainWindow.axaml (lyrics panel edge)</comment></data>
   <!-- LyricsView.axaml (auto-migrated) -->
   <data name="Lyrics.ExplicitTip" xml:space="preserve">
     <value>エクスプリシット</value>
@@ -5379,6 +5384,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>歌詞パネル</value>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
+  <data name="PlaybackBar.HideLyricsPanel" xml:space="preserve"><value>歌詞パネルを隠す</value><comment>Header in PlaybackBarView.axaml while the lyrics panel is shown</comment></data>
   <data name="PlaybackBar.RemoveLyrics" xml:space="preserve">
     <value>歌詞を削除</value>
     <comment>Header in PlaybackBarView.axaml</comment>

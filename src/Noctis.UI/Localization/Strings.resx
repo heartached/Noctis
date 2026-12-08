@@ -490,8 +490,12 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.LyricsCenterWhenNoLyricsHint" xml:space="preserve"><value>Moves the artwork and controls to the middle.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoReturn" xml:space="preserve"><value>Return to the Current Line Automatically</value><comment>Lyrics Page toggle in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoReturnHint" xml:space="preserve"><value>Scrolls back to the current line a few seconds after you scroll. Off: stays put until you press Follow.</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelDocked" xml:space="preserve"><value>Keep the Lyrics Panel Open</value><comment>Lyrics Page toggle in SettingsView.axaml (Discord 12-08: lyrics panel kept docked)</comment></data>
+  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>Docks the lyrics panel at the right while you browse, and opens it again at the next start. The page makes room for it.</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebar" xml:space="preserve"><value>Background Behind the Sidebar</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebarHint" xml:space="preserve"><value>Lets the lyrics background reach behind the sidebar.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelPlainBackground" xml:space="preserve"><value>Plain Lyrics Panel Background</value><comment>Lyrics background toggle in SettingsView.axaml (Discord 12-08)</comment></data>
+  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>Uses the theme's color behind the panel's lyrics: no artwork, blur or motion. Easier on the graphics card.</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBar" xml:space="preserve"><value>Waveform Progress Bar</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBarHint" xml:space="preserve"><value>Shows the song's waveform in the progress bar.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowTranslations" xml:space="preserve"><value>Show Translations</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1402,6 +1406,7 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="LyricsPanel.NoLyricsTrack" xml:space="preserve"><value>No lyrics for this track</value><comment>Text in LyricsPanelView.axaml</comment></data>
   <data name="LyricsPanel.WrittenBy" xml:space="preserve"><value>Written By: </value><comment>Text in LyricsPanelView.axaml</comment></data>
   <data name="LyricsPanel.CloseLyricsPanelTip" xml:space="preserve"><value>Close lyrics panel</value><comment>ToolTip.Tip in LyricsPanelView.axaml</comment></data>
+  <data name="LyricsPanel.GripTip" xml:space="preserve"><value>Drag to resize, double-click for the standard width</value><comment>ToolTip.Tip in MainWindow.axaml (lyrics panel edge)</comment></data>
 
   <!-- LyricsView.axaml (auto-migrated) -->
   <data name="Lyrics.ExplicitTip" xml:space="preserve"><value>Explicit</value><comment>ToolTip.Tip in LyricsView.axaml</comment></data>
@@ -2068,6 +2073,7 @@ Saving replaces them with the lyrics on screen. A lyrics file Noctis didn't writ
   <data name="PlaybackBar.Metadata" xml:space="preserve"><value>Metadata</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.SearchLyrics" xml:space="preserve"><value>Search Lyrics</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.LyricsPanel" xml:space="preserve"><value>Lyrics Panel</value><comment>Header in PlaybackBarView.axaml</comment></data>
+  <data name="PlaybackBar.HideLyricsPanel" xml:space="preserve"><value>Hide Lyrics Panel</value><comment>Header in PlaybackBarView.axaml while the lyrics panel is shown</comment></data>
   <data name="PlaybackBar.RemoveLyrics" xml:space="preserve"><value>Remove Lyrics</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.MarkNoLyrics" xml:space="preserve"><value>Mark as No Lyrics</value><comment>Header in PlaybackBarView.axaml (Lyrics submenu)</comment></data>
   <data name="PlaybackBar.UnmarkNoLyrics" xml:space="preserve"><value>Unmark No Lyrics</value><comment>Header in PlaybackBarView.axaml (Lyrics submenu)</comment></data>

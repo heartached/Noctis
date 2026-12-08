@@ -156,6 +156,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.ScrobbleThresholdPercent)] = _ => 75, // GitHub #291: 51 snaps back to the default 50
         [nameof(AppSettings.QueuePanelWidth)] = _ => 400.0,
         [nameof(AppSettings.SidebarExpandedWidth)] = _ => 300.0, // the default * 0.9 + 0.01 is not on a whole pixel
+        [nameof(AppSettings.LyricsPanelWidth)] = _ => 420.0, // Discord 12-08: 306.01 is not on a whole pixel either
         [nameof(AppSettings.QueueRowLine1)] = _ => nameof(QueueRowField.Album),
         [nameof(AppSettings.QueueRowLine1Extra)] = _ => nameof(QueueRowField.Composer),
         [nameof(AppSettings.QueueRowLine2)] = _ => nameof(QueueRowField.AlbumArtist),

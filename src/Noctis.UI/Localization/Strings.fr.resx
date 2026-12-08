@@ -484,8 +484,12 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.LyricsCenterWhenNoLyricsHint" xml:space="preserve"><value>Place la pochette et les commandes au centre.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoReturn" xml:space="preserve"><value>Revenir automatiquement à la ligne en cours</value><comment>Lyrics Page toggle in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoReturnHint" xml:space="preserve"><value>Revient à la ligne en cours quelques secondes après un défilement. Désactivé : reste en place jusqu'à ce que vous cliquiez sur Suivre.</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelDocked" xml:space="preserve"><value>Garder le panneau des paroles ouvert</value><comment>Lyrics Page toggle in SettingsView.axaml (Discord 12-08: lyrics panel kept docked)</comment></data>
+  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>Ancre le panneau des paroles à droite pendant la navigation et le rouvre au prochain démarrage. La page lui laisse la place.</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebar" xml:space="preserve"><value>Arrière-plan derrière la barre latérale</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebarHint" xml:space="preserve"><value>Étend l'arrière-plan des paroles derrière la barre latérale.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelPlainBackground" xml:space="preserve"><value>Arrière-plan simple du panneau des paroles</value><comment>Lyrics background toggle in SettingsView.axaml (Discord 12-08)</comment></data>
+  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>Utilise la couleur du thème derrière les paroles du panneau : ni pochette, ni flou, ni mouvement. Ménage la carte graphique.</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBar" xml:space="preserve"><value>Barre de progression en forme d'onde</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBarHint" xml:space="preserve"><value>Affiche la forme d'onde du titre dans la barre de progression.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowTranslations" xml:space="preserve"><value>Afficher les traductions</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1394,6 +1398,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="LyricsPanel.NoLyricsTrack" xml:space="preserve"><value>Pas de paroles pour ce titre</value><comment>Text in LyricsPanelView.axaml</comment></data>
   <data name="LyricsPanel.WrittenBy" xml:space="preserve"><value>Écrit par : </value><comment>Text in LyricsPanelView.axaml</comment></data>
   <data name="LyricsPanel.CloseLyricsPanelTip" xml:space="preserve"><value>Fermer le panneau des paroles</value><comment>ToolTip.Tip in LyricsPanelView.axaml</comment></data>
+  <data name="LyricsPanel.GripTip" xml:space="preserve"><value>Faites glisser pour redimensionner, double-cliquez pour la largeur standard</value><comment>ToolTip.Tip in MainWindow.axaml (lyrics panel edge)</comment></data>
 
   <!-- LyricsView.axaml (auto-migrated) -->
   <data name="Lyrics.ExplicitTip" xml:space="preserve"><value>Explicite</value><comment>ToolTip.Tip in LyricsView.axaml</comment></data>
@@ -2060,6 +2065,7 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
   <data name="PlaybackBar.Metadata" xml:space="preserve"><value>Métadonnées</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.SearchLyrics" xml:space="preserve"><value>Rechercher les paroles</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.LyricsPanel" xml:space="preserve"><value>Panneau des paroles</value><comment>Header in PlaybackBarView.axaml</comment></data>
+  <data name="PlaybackBar.HideLyricsPanel" xml:space="preserve"><value>Masquer le panneau des paroles</value><comment>Header in PlaybackBarView.axaml while the lyrics panel is shown</comment></data>
   <data name="PlaybackBar.RemoveLyrics" xml:space="preserve"><value>Retirer les paroles</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.MarkNoLyrics" xml:space="preserve"><value>Marquer comme sans paroles</value><comment>Header in PlaybackBarView.axaml (Lyrics submenu)</comment></data>
   <data name="PlaybackBar.UnmarkNoLyrics" xml:space="preserve"><value>Retirer la marque Sans paroles</value><comment>Header in PlaybackBarView.axaml (Lyrics submenu)</comment></data>

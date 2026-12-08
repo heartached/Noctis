@@ -2360,6 +2360,9 @@ public partial class PlaybackBarView : UserControl
         BindViewArtist(vm, track);
         TrackContextMenuBuilder.BindOtherVersions(OtherVersionsMenuItem, track);
         BindChapters(vm);
+        // Discord 12-08: the panel may be kept open; the item says what a click does.
+        if (this.FindLogicalAncestorOfType<MainWindow>()?.DataContext is MainWindowViewModel mainVm)
+            LyricsPanelMenuItem.Header = Loc.T(mainVm.IsLyricsPanelShown ? "PlaybackBar.HideLyricsPanel" : "PlaybackBar.LyricsPanel");
 
         var hasOwnVideo = track != null &&
             LyricsBackgroundOverrides.HasOverride(LyricsBackgroundOverrides.KeyForTrack(track));

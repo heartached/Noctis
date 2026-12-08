@@ -1244,8 +1244,12 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>스크롤하고 몇 초 뒤 현재 줄로 돌아갑니다. 끄면 '따라가기'를 누를 때까지 그대로 있습니다.</value>
     <comment>Lyrics Page toggle hint in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.LyricsPanelDocked" xml:space="preserve"><value>가사 패널 열어 두기</value><comment>Lyrics Page toggle in SettingsView.axaml (Discord 12-08: lyrics panel kept docked)</comment></data>
+  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>둘러보는 동안 가사 패널을 오른쪽에 고정하고 다음 실행 때 다시 엽니다. 페이지가 패널 자리를 비워 둡니다.</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebar" xml:space="preserve"><value>사이드바 뒤까지 배경 표시</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebarHint" xml:space="preserve"><value>가사 배경이 사이드바 뒤까지 이어지게 합니다.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelPlainBackground" xml:space="preserve"><value>가사 패널 배경 단순하게</value><comment>Lyrics background toggle in SettingsView.axaml (Discord 12-08)</comment></data>
+  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>패널 가사 뒤에 테마 색상을 사용합니다. 커버, 흐림, 움직임이 없어 그래픽 카드 부담이 줄어듭니다.</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBar" xml:space="preserve"><value>파형 진행 막대</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBarHint" xml:space="preserve"><value>진행 막대에 노래의 파형을 표시합니다.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowTranslations" xml:space="preserve"><value>번역 표시</value><comment>Text in SettingsView.axaml</comment></data>
@@ -3697,6 +3701,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>가사 패널 닫기</value>
     <comment>ToolTip.Tip in LyricsPanelView.axaml</comment>
   </data>
+  <data name="LyricsPanel.GripTip" xml:space="preserve"><value>끌어서 너비 조절, 더블 클릭하면 기본 너비</value><comment>ToolTip.Tip in MainWindow.axaml (lyrics panel edge)</comment></data>
   <!-- LyricsView.axaml (auto-migrated) -->
   <data name="Lyrics.ExplicitTip" xml:space="preserve">
     <value>선정적인 콘텐츠</value>
@@ -5379,6 +5384,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>가사 패널</value>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
+  <data name="PlaybackBar.HideLyricsPanel" xml:space="preserve"><value>가사 패널 숨기기</value><comment>Header in PlaybackBarView.axaml while the lyrics panel is shown</comment></data>
   <data name="PlaybackBar.RemoveLyrics" xml:space="preserve">
     <value>가사 제거</value>
     <comment>Header in PlaybackBarView.axaml</comment>

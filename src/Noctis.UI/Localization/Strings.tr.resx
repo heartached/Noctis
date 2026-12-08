@@ -481,8 +481,12 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.LyricsCenterWhenNoLyricsHint" xml:space="preserve"><value>Kapağı ve kontrolleri ortaya taşır.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoReturn" xml:space="preserve"><value>Geçerli Satıra Otomatik Dön</value><comment>Lyrics Page toggle in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoReturnHint" xml:space="preserve"><value>Kaydırdıktan birkaç saniye sonra geçerli satıra döner. Kapalı: Takip et'e basana kadar yerinde kalır.</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelDocked" xml:space="preserve"><value>Söz Panelini Açık Tut</value><comment>Lyrics Page toggle in SettingsView.axaml (Discord 12-08: lyrics panel kept docked)</comment></data>
+  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>Söz paneli siz gezinirken sağda sabit kalır ve bir sonraki açılışta yeniden açılır. Sayfa ona yer açar.</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebar" xml:space="preserve"><value>Kenar Çubuğunun Arkasında Arka Plan</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebarHint" xml:space="preserve"><value>Söz arka planının kenar çubuğunun arkasına kadar uzanmasını sağlar.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelPlainBackground" xml:space="preserve"><value>Sade Söz Paneli Arka Planı</value><comment>Lyrics background toggle in SettingsView.axaml (Discord 12-08)</comment></data>
+  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>Paneldeki sözlerin arkasında temanın rengi kullanılır: kapak, bulanıklık veya hareket olmaz. Ekran kartını daha az yorar.</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBar" xml:space="preserve"><value>Dalga Formlu İlerleme Çubuğu</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBarHint" xml:space="preserve"><value>Şarkının dalga formunu ilerleme çubuğunda gösterir.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowTranslations" xml:space="preserve"><value>Çevirileri Göster</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1392,6 +1396,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="LyricsPanel.NoLyricsTrack" xml:space="preserve"><value>Bu parça için söz yok</value><comment>Text in LyricsPanelView.axaml</comment></data>
   <data name="LyricsPanel.WrittenBy" xml:space="preserve"><value>Söz Yazarı: </value><comment>Text in LyricsPanelView.axaml</comment></data>
   <data name="LyricsPanel.CloseLyricsPanelTip" xml:space="preserve"><value>Söz panelini kapat</value><comment>ToolTip.Tip in LyricsPanelView.axaml</comment></data>
+  <data name="LyricsPanel.GripTip" xml:space="preserve"><value>Boyutlandırmak için sürükleyin, standart genişlik için çift tıklayın</value><comment>ToolTip.Tip in MainWindow.axaml (lyrics panel edge)</comment></data>
 
   <!-- LyricsView.axaml (auto-migrated) -->
   <data name="Lyrics.ExplicitTip" xml:space="preserve"><value>Müstehcen</value><comment>ToolTip.Tip in LyricsView.axaml</comment></data>
@@ -2060,6 +2065,7 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="PlaybackBar.Metadata" xml:space="preserve"><value>Meta Veri</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.SearchLyrics" xml:space="preserve"><value>Söz Ara</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.LyricsPanel" xml:space="preserve"><value>Söz Paneli</value><comment>Header in PlaybackBarView.axaml</comment></data>
+  <data name="PlaybackBar.HideLyricsPanel" xml:space="preserve"><value>Söz Panelini Gizle</value><comment>Header in PlaybackBarView.axaml while the lyrics panel is shown</comment></data>
   <data name="PlaybackBar.RemoveLyrics" xml:space="preserve"><value>Sözleri Kaldır</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.MarkNoLyrics" xml:space="preserve"><value>Sözsüz Olarak İşaretle</value><comment>Header in PlaybackBarView.axaml (Lyrics submenu)</comment></data>
   <data name="PlaybackBar.UnmarkNoLyrics" xml:space="preserve"><value>Sözsüz İşaretini Kaldır</value><comment>Header in PlaybackBarView.axaml (Lyrics submenu)</comment></data>

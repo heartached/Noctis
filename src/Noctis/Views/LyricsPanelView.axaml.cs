@@ -28,6 +28,31 @@ namespace Noctis.Views;
 /// </summary>
 public partial class LyricsPanelView : UserControl
 {
+    // The lyric text colours the lines draw with: the view model's (picked against the page's
+    // background), or the theme's drawer text colour over the plain background (Discord 12-08).
+    public static readonly StyledProperty<IBrush?> LinePrimaryFgProperty =
+        AvaloniaProperty.Register<LyricsPanelView, IBrush?>(nameof(LinePrimaryFg), Brushes.White);
+    public static readonly StyledProperty<IBrush?> LineSecondaryFgProperty =
+        AvaloniaProperty.Register<LyricsPanelView, IBrush?>(nameof(LineSecondaryFg));
+    public static readonly StyledProperty<IBrush?> LineSubtleFgProperty =
+        AvaloniaProperty.Register<LyricsPanelView, IBrush?>(nameof(LineSubtleFg));
+    public static readonly StyledProperty<IBrush?> LineControlFillProperty =
+        AvaloniaProperty.Register<LyricsPanelView, IBrush?>(nameof(LineControlFill), Brushes.White);
+
+    public IBrush? LinePrimaryFg { get => GetValue(LinePrimaryFgProperty); set => SetValue(LinePrimaryFgProperty, value); }
+    public IBrush? LineSecondaryFg { get => GetValue(LineSecondaryFgProperty); set => SetValue(LineSecondaryFgProperty, value); }
+    public IBrush? LineSubtleFg { get => GetValue(LineSubtleFgProperty); set => SetValue(LineSubtleFgProperty, value); }
+    public IBrush? LineControlFill { get => GetValue(LineControlFillProperty); set => SetValue(LineControlFillProperty, value); }
+
+    /// <summary>The theme key pair of the plain background: the queue drawer's, which sits in the
+    /// same place and is opaque and readable in every theme.</summary>
+    internal const string PlainBackgroundKey = "QueueDrawerBackground";
+    internal const string PlainForegroundKey = "QueueDrawerForeground";
+
+    /// <summary>The panel's width less its line column's (340 px → the XAML's MaxWidth 292): the
+    /// ScrollViewer's 24 px side padding is not taken off the lines' measure width.</summary>
+    private const double LineInset = 48;
+
     private LyricsViewModel? _vm;
     private int _lastScrolledIndex = -1;
     // Bumped to invalidate any in-flight frame-clock scroll animation (replaces stopping a timer).
@@ -117,6 +142,90 @@ public partial class LyricsPanelView : UserControl
         // Ctrl/⌘+wheel shifts the lyrics instead of scrolling (GitHub #102); tunnel on the
         // view so it runs before SmoothScrollBehavior's handler on the ScrollViewer.
         AddHandler(PointerWheelChangedEvent, OnLyricsOffsetWheel, RoutingStrategies.Tunnel);
+
+        // Discord 12-08: the panel's width drags; the lines wrap at the new width.
+        PanelScrollViewer.SizeChanged += (_, e) =>
+        {
+            if (_followsWidth && Math.Abs(e.NewSize.Width - e.PreviousSize.Width) >= 0.5)
+                ApplyLineWidth(e.NewSize.Width);
+        };
+        // The plain background's text colour comes from the theme: follow a theme switch.
+        ActualThemeVariantChanged += (_, _) => { if (_plain) RefreshLineColors(); };
+        ResourcesChanged += (_, _) => { if (_plain) RefreshLineColors(); };
+    }
+
+    // ── Width (Discord 12-08) ──
+
+    /// <summary>True once the main window's panel host asks the lines to follow the panel's width
+    /// (its edge drags); the Lyrics Studio's preview keeps the stock 292 px column.</summary>
+    private bool _followsWidth;
+
+    /// <summary>Lets the line column follow the panel's width from now on.</summary>
+    internal void FollowPanelWidth()
+    {
+        if (_followsWidth) return;
+        _followsWidth = true;
+        if (PanelScrollViewer.Bounds.Width > 0) ApplyLineWidth(PanelScrollViewer.Bounds.Width);
+    }
+
+    /// <summary>The line column for a panel <paramref name="width"/> wide, and the sung line kept
+    /// where it was once the lines have wrapped again (a drag must not leave the list at the top or
+    /// a glide aimed at the old layout).</summary>
+    private void ApplyLineWidth(double width)
+    {
+        var column = Math.Max(120, Math.Round(width - LineInset));
+        // ReSharper disable once CompareOfFloatsByEqualityOperator
+        if (PanelItemsControl.MaxWidth == column) return;
+        PanelItemsControl.MaxWidth = column;
+        PanelWrittenBy.MaxWidth = column;
+        if (_vm is not { IsSyncTabSelected: true, ScrollLineIndex: >= 0 } vm || _followPaused) return;
+        CancelScrollAnimation();
+        JumpToLineWhenReady(vm.ScrollLineIndex);
+    }
+
+    /// <summary>Test hook: the line column's width.</summary>
+    internal double LineColumnWidth => PanelItemsControl.MaxWidth;
+
+    // ── Plain background (Discord 12-08) ──
+
+    private bool _plain;
+
+    /// <summary>Settings › Plain Lyrics Panel Background: the theme's drawer colour behind the
+    /// lyrics instead of the page's artwork, colour or gradient, and the flowing motion off.</summary>
+    internal void SetPlainBackground(bool plain)
+    {
+        if (_plain == plain) return;
+        _plain = plain;
+        PanelRichBackground.IsVisible = !plain;
+        PanelPlainBackground.IsVisible = plain;
+        RefreshLineColors();
+        UpdateFlowAnimationState();
+    }
+
+    /// <summary>Test hook.</summary>
+    internal bool IsPlainBackground => _plain;
+
+    private void RefreshLineColors()
+    {
+        if (_plain)
+        {
+            var fg = this.TryFindResource(PlainForegroundKey, ActualThemeVariant, out var r) && r is IBrush b
+                ? b
+                : Brushes.White;
+            var color = fg is ISolidColorBrush solid ? solid.Color : Colors.White;
+            LinePrimaryFg = fg;
+            LineControlFill = fg;
+            // The view model's steps on a dark background: #B0 white, then #99 grey.
+            LineSecondaryFg = new SolidColorBrush(color, 0.7);
+            LineSubtleFg = new SolidColorBrush(color, 0.6);
+            PanelCloseGlyph.Stroke = fg;
+            return;
+        }
+        LinePrimaryFg = _vm?.LyricsPrimaryFg ?? Brushes.White;
+        LineSecondaryFg = _vm?.LyricsSecondaryFg;
+        LineSubtleFg = _vm?.LyricsSubtleFg;
+        LineControlFill = _vm?.LyricsControlFill ?? Brushes.White;
+        PanelCloseGlyph.Stroke = Brushes.White;
     }
 
     private void HookViewModel()
@@ -143,6 +252,7 @@ public partial class LyricsPanelView : UserControl
             _vm.Player.PropertyChanged += OnPlayerPropertyChanged;
         }
         _lastScrolledIndex = -1;
+        RefreshLineColors();
         UpdateFlowAnimationState();
     }
 
@@ -184,7 +294,7 @@ public partial class LyricsPanelView : UserControl
         _flow.BeatReactive = Noctis.Models.FlowingStyles.IsBeatReactive(
             Noctis.Models.FlowingStyles.Normalize(_vm?.Player.LyricsFlowingStyle));
         _flow.Speed = (_vm?.Player.LyricsDriftMovement ?? Noctis.Models.AppSettings.LyricsDriftKnobDefault) / 100.0;
-        _flow.Enabled = _vm != null && this.VisualRoot != null && _shown
+        _flow.Enabled = _vm != null && this.VisualRoot != null && _shown && !_plain
                         && _vm.IsColorModeArtwork && _vm.Player.LyricsFlowingLightEnabled;
     }
 
@@ -329,6 +439,12 @@ public partial class LyricsPanelView : UserControl
         if (e.PropertyName == nameof(LyricsViewModel.IsColorModeArtwork))
         {
             UpdateFlowAnimationState();
+            return;
+        }
+        if (e.PropertyName is nameof(LyricsViewModel.LyricsPrimaryFg) or nameof(LyricsViewModel.LyricsSecondaryFg)
+                or nameof(LyricsViewModel.LyricsSubtleFg) or nameof(LyricsViewModel.LyricsControlFill))
+        {
+            if (!_plain) RefreshLineColors();
             return;
         }
 
