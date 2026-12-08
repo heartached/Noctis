@@ -490,8 +490,12 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.LyricsCenterWhenNoLyricsHint" xml:space="preserve"><value>کاور و کنترل‌ها را به وسط می‌برد.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoReturn" xml:space="preserve"><value>بازگشت خودکار به خط فعلی</value><comment>Lyrics Page toggle in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoReturnHint" xml:space="preserve"><value>چند ثانیه پس از اسکرول شما، به خط فعلی برمی‌گردد. در حالت خاموش، تا وقتی «دنبال کردن» را نزنید همان‌جا می‌ماند.</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelDocked" xml:space="preserve"><value>باز نگه داشتن پنل متن آهنگ</value><comment>Lyrics Page toggle in SettingsView.axaml (Discord 12-08: lyrics panel kept docked)</comment></data>
+  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>پنل متن آهنگ هنگام مرور در سمت راست ثابت می‌ماند و در اجرای بعدی دوباره باز می‌شود. صفحه برای آن جا باز می‌کند.</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebar" xml:space="preserve"><value>پس‌زمینه پشت نوار کناری</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebarHint" xml:space="preserve"><value>پس‌زمینهٔ متن آهنگ تا پشت نوار کناری ادامه پیدا می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelPlainBackground" xml:space="preserve"><value>پس‌زمینهٔ ساده برای پنل متن آهنگ</value><comment>Lyrics background toggle in SettingsView.axaml (Discord 12-08)</comment></data>
+  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>پشت متن آهنگ در پنل فقط رنگ پوسته است: بدون کاور، محوشدگی یا حرکت. فشار کمتری به کارت گرافیک می‌آورد.</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBar" xml:space="preserve"><value>نوار پیشرفت با شکل موج</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBarHint" xml:space="preserve"><value>شکل موج آهنگ را در نوار پیشرفت نشان می‌دهد.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowTranslations" xml:space="preserve"><value>نمایش ترجمه‌ها</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1402,6 +1406,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="LyricsPanel.NoLyricsTrack" xml:space="preserve"><value>این آهنگ متن ندارد</value><comment>Text in LyricsPanelView.axaml</comment></data>
   <data name="LyricsPanel.WrittenBy" xml:space="preserve"><value>نوشتهٔ: </value><comment>Text in LyricsPanelView.axaml</comment></data>
   <data name="LyricsPanel.CloseLyricsPanelTip" xml:space="preserve"><value>بستن پنل متن آهنگ</value><comment>ToolTip.Tip in LyricsPanelView.axaml</comment></data>
+  <data name="LyricsPanel.GripTip" xml:space="preserve"><value>برای تغییر اندازه بکشید، برای پهنای استاندارد دوبار کلیک کنید</value><comment>ToolTip.Tip in MainWindow.axaml (lyrics panel edge)</comment></data>
 
   <!-- LyricsView.axaml (auto-migrated) -->
   <data name="Lyrics.ExplicitTip" xml:space="preserve"><value>صریح</value><comment>ToolTip.Tip in LyricsView.axaml</comment></data>
@@ -2068,6 +2073,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="PlaybackBar.Metadata" xml:space="preserve"><value>متادیتا</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.SearchLyrics" xml:space="preserve"><value>جستجوی متن آهنگ</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.LyricsPanel" xml:space="preserve"><value>پنل متن آهنگ</value><comment>Header in PlaybackBarView.axaml</comment></data>
+  <data name="PlaybackBar.HideLyricsPanel" xml:space="preserve"><value>پنهان کردن پنل متن آهنگ</value><comment>Header in PlaybackBarView.axaml while the lyrics panel is shown</comment></data>
   <data name="PlaybackBar.RemoveLyrics" xml:space="preserve"><value>برداشتن متن آهنگ</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.MarkNoLyrics" xml:space="preserve"><value>علامت‌گذاری به‌عنوان بدون متن</value><comment>Header in PlaybackBarView.axaml (Lyrics submenu)</comment></data>
   <data name="PlaybackBar.UnmarkNoLyrics" xml:space="preserve"><value>برداشتن علامت بدون متن</value><comment>Header in PlaybackBarView.axaml (Lyrics submenu)</comment></data>

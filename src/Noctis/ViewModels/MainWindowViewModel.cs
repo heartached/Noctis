@@ -358,22 +358,108 @@ public partial class MainWindowViewModel : ViewModelBase
 
     // ── Lyrics side panel ──
 
-    /// <summary>Whether the lyrics side panel overlay is open.</summary>
+    /// <summary>Whether the lyrics side panel is open: what the user last chose. With "Keep the
+    /// Lyrics Panel Open" off it floats over the page and closes on the album, artist and genre
+    /// pages, the lyrics page, the queue and when nothing is loaded. With it on (Discord 12-08) only
+    /// the user closes it, it is saved (<see cref="SettingsViewModel.LyricsPanelOpen"/>), and those
+    /// only hide it for a while: see <see cref="IsLyricsPanelShown"/>.</summary>
     [ObservableProperty] private bool _isLyricsPanelOpen;
+
+    /// <summary>The panel's width as laid out now: a drag of its edge changes it live,
+    /// <see cref="CommitLyricsPanelWidth"/> saves it (Settings › LyricsPanelWidth).</summary>
+    [ObservableProperty] private double _lyricsPanelWidth = LyricsPanelMetrics.Default;
+
+    /// <summary>Width of the content column beside the sidebar, set by MainWindow as the window
+    /// and the sidebar change; 0 until laid out.</summary>
+    [ObservableProperty] private double _lyricsPanelHostWidth;
+
+    /// <summary>Whether the panel is on screen. A kept-open panel steps aside while the lyrics
+    /// page shows the same lyrics, while the queue drawer takes its place and while nothing is
+    /// loaded, and comes back when that ends.</summary>
+    public bool IsLyricsPanelShown =>
+        IsLyricsPanelOpen && !IsLyricsViewActive
+        && !(Settings.LyricsPanelDocked && (Player.IsQueuePopupOpen || Player.CurrentTrack == null));
+
+    /// <summary>Whether the page makes room for the panel (kept open, and the window leaves the
+    /// page <see cref="LyricsPanelMetrics.MinPageWidth"/> beside it; a narrower window lays it
+    /// over the page). Room is kept while the queue drawer covers the panel, so the page does not
+    /// reflow twice for a look at the queue.</summary>
+    public bool IsLyricsPanelBesidePage =>
+        Settings.LyricsPanelDocked && IsLyricsPanelOpen && !IsLyricsViewActive && Player.CurrentTrack != null
+        && LyricsPanelMetrics.FitsBesidePage(LyricsPanelHostWidth, LyricsPanelWidth);
+
+    /// <summary>The room the page leaves at its right edge for the panel (0 when it floats).</summary>
+    public double LyricsPanelPageInset => IsLyricsPanelBesidePage ? LyricsPanelMetrics.Outer(LyricsPanelWidth) : 0;
+
+    partial void OnIsLyricsPanelOpenChanged(bool value)
+    {
+        if (Settings.LyricsPanelDocked) Settings.LyricsPanelOpen = value;
+        NotifyLyricsPanelState();
+    }
+
+    partial void OnLyricsPanelWidthChanged(double value) => NotifyLyricsPanelState();
+
+    partial void OnLyricsPanelHostWidthChanged(double value) => NotifyLyricsPanelState();
+
+    private void NotifyLyricsPanelState()
+    {
+        OnPropertyChanged(nameof(IsLyricsPanelShown));
+        OnPropertyChanged(nameof(IsLyricsPanelBesidePage));
+        OnPropertyChanged(nameof(LyricsPanelPageInset));
+    }
+
+    /// <summary>Saves the width a drag of the panel's edge ended at (or the double-click's stock one).</summary>
+    public void CommitLyricsPanelWidth(double width)
+    {
+        LyricsPanelWidth = LyricsPanelMetrics.Clamp(width);
+        Settings.SetLyricsPanelWidth(LyricsPanelWidth);
+    }
+
+    /// <summary>A page change closes the floating panel; a kept-open one stays.</summary>
+    private void CloseFloatingLyricsPanel()
+    {
+        if (!Settings.LyricsPanelDocked) IsLyricsPanelOpen = false;
+    }
+
+    /// <summary>Settings › "Keep the Lyrics Panel Open" and the saved open state (the load, the
+    /// switch, a reset).</summary>
+    private void OnLyricsPanelSettingChanged(string? name)
+    {
+        switch (name)
+        {
+            case nameof(SettingsViewModel.LyricsPanelDocked):
+                if (Settings.LyricsPanelDocked)
+                    IsLyricsPanelOpen = Settings.LyricsPanelOpen;
+                else if (Player.IsQueuePopupOpen || Player.CurrentTrack == null || IsLyricsViewActive)
+                    // Back to floating: the floating panel is never open under those.
+                    IsLyricsPanelOpen = false;
+                NotifyLyricsPanelState();
+                break;
+            case nameof(SettingsViewModel.LyricsPanelOpen):
+                if (Settings.LyricsPanelDocked) IsLyricsPanelOpen = Settings.LyricsPanelOpen;
+                break;
+            case nameof(SettingsViewModel.LyricsPanelWidth):
+                LyricsPanelWidth = LyricsPanelMetrics.Clamp(Settings.LyricsPanelWidth);
+                break;
+        }
+    }
 
     [RelayCommand]
     private void ToggleLyricsPanel()
     {
         if (IsLyricsViewActive) return;
-        IsLyricsPanelOpen = !IsLyricsPanelOpen;
-        if (IsLyricsPanelOpen)
+        if (IsLyricsPanelShown)
         {
-            // The lyrics VM reloads on TrackStarted regardless of visibility, but the
-            // panel can open mid-track after a cold start — make sure lyrics exist and
-            // the active line is current before the panel slides in.
-            _lyricsVm.EnsureLyricsForCurrentTrack();
-            Player.IsQueuePopupOpen = false;
+            IsLyricsPanelOpen = false;
+            return;
         }
+        // Closed, or kept open but covered by the queue drawer: show it.
+        IsLyricsPanelOpen = true;
+        // The lyrics VM reloads on TrackStarted regardless of visibility, but the
+        // panel can open mid-track after a cold start — make sure lyrics exist and
+        // the active line is current before the panel slides in.
+        _lyricsVm.EnsureLyricsForCurrentTrack();
+        Player.IsQueuePopupOpen = false;
     }
 
     private sealed class NavigationEntry
@@ -1112,7 +1198,11 @@ public partial class MainWindowViewModel : ViewModelBase
             else if (e.PropertyName is nameof(SettingsViewModel.AlbumPageTintWholeWindow)
                      or nameof(SettingsViewModel.AlbumPageTintEnabled))
                 UpdateWindowTint();
+            else
+                OnLyricsPanelSettingChanged(e.PropertyName);
         };
+        LyricsPanelWidth = LyricsPanelMetrics.Clamp(Settings.LyricsPanelWidth);
+        if (Settings.LyricsPanelDocked) IsLyricsPanelOpen = Settings.LyricsPanelOpen;
 
         // Forward Player.HasContent changes to IsPlaybackBarVisible
         // and close lyrics panel when playback ends
@@ -1127,7 +1217,10 @@ public partial class MainWindowViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsIdleIslandVisible));
             }
             if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack) && Player.CurrentTrack == null)
-                IsLyricsPanelOpen = false;
+                CloseFloatingLyricsPanel();
+            // A kept-open panel steps aside for the queue drawer and while nothing is loaded.
+            if (e.PropertyName is nameof(PlayerViewModel.CurrentTrack) or nameof(PlayerViewModel.IsQueuePopupOpen))
+                NotifyLyricsPanelState();
         };
 
         // Wire up Discord RPC and Last.fm integrations
@@ -2158,7 +2251,7 @@ public partial class MainWindowViewModel : ViewModelBase
         if (enteringLyrics)
         {
             // The full-page lyrics view supersedes the side panel.
-            IsLyricsPanelOpen = false;
+            CloseFloatingLyricsPanel();
             NotifyPlaybackBarPresentationChanged();
             WireLyricsPageToPlayer();
         }
@@ -2193,6 +2286,8 @@ public partial class MainWindowViewModel : ViewModelBase
     private void NotifyPlaybackBarPresentationChanged()
     {
         OnPropertyChanged(nameof(IsLyricsViewActive));
+        // A kept-open lyrics panel steps aside for the lyrics page and comes back after it.
+        NotifyLyricsPanelState();
         OnPropertyChanged(nameof(IsPlaybackBarVisible));
         OnPropertyChanged(nameof(IsPlaybackBarMounted));
         OnPropertyChanged(nameof(PlaybackBarOpacity));
@@ -3158,7 +3253,7 @@ public partial class MainWindowViewModel : ViewModelBase
             PushCurrentViewToHistory();
         _albumDetailBackButtonText = NormalizeAlbumDetailBackButtonText(backButtonText ?? GetAlbumDetailBackButtonText());
         ClearAllTopBarActions();
-        IsLyricsPanelOpen = false;
+        CloseFloatingLyricsPanel();
         _isCoverFlowMode = false;
         TopBar.IsCoverFlowMode = false;
         _preCoverFlowView = null;
@@ -3216,7 +3311,7 @@ public partial class MainWindowViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(genre)) return;
         PushCurrentViewToHistory();
         ClearAllTopBarActions();
-        IsLyricsPanelOpen = false;
+        CloseFloatingLyricsPanel();
         _isCoverFlowMode = false;
         TopBar.IsCoverFlowMode = false;
         _preCoverFlowView = null;
@@ -3265,7 +3360,7 @@ public partial class MainWindowViewModel : ViewModelBase
         // history (DisposeViewIfTransient).
         PushCurrentViewToHistory();
         ClearAllTopBarActions();
-        IsLyricsPanelOpen = false;
+        CloseFloatingLyricsPanel();
         _isCoverFlowMode = false;
         TopBar.IsCoverFlowMode = false;
         _preCoverFlowView = null;

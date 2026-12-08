@@ -1244,8 +1244,12 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>捲動後幾秒鐘回到目前這一行。關閉時：停在原處，直到你點按「跟隨」。</value>
     <comment>Lyrics Page toggle hint in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.LyricsPanelDocked" xml:space="preserve"><value>保持歌詞面板開啟</value><comment>Lyrics Page toggle in SettingsView.axaml (Discord 12-08: lyrics panel kept docked)</comment></data>
+  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>瀏覽時將歌詞面板固定在右側，下次啟動時也會重新開啟。頁面會為它讓出空間。</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebar" xml:space="preserve"><value>背景延伸到側邊欄後方</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebarHint" xml:space="preserve"><value>讓歌詞背景延伸到側邊欄後方。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelPlainBackground" xml:space="preserve"><value>簡潔的歌詞面板背景</value><comment>Lyrics background toggle in SettingsView.axaml (Discord 12-08)</comment></data>
+  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>面板歌詞背後使用主題顏色：沒有封面、模糊或動畫。減輕顯示卡負擔。</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBar" xml:space="preserve"><value>波形進度列</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBarHint" xml:space="preserve"><value>在進度列中顯示歌曲的波形。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowTranslations" xml:space="preserve"><value>顯示翻譯</value><comment>Text in SettingsView.axaml</comment></data>
@@ -3697,6 +3701,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>關閉歌詞面板</value>
     <comment>ToolTip.Tip in LyricsPanelView.axaml</comment>
   </data>
+  <data name="LyricsPanel.GripTip" xml:space="preserve"><value>拖曳可調整寬度，按兩下恢復標準寬度</value><comment>ToolTip.Tip in MainWindow.axaml (lyrics panel edge)</comment></data>
   <!-- LyricsView.axaml (auto-migrated) -->
   <data name="Lyrics.ExplicitTip" xml:space="preserve">
     <value>兒童不宜</value>
@@ -5379,6 +5384,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>歌詞面板</value>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
+  <data name="PlaybackBar.HideLyricsPanel" xml:space="preserve"><value>隱藏歌詞面板</value><comment>Header in PlaybackBarView.axaml while the lyrics panel is shown</comment></data>
   <data name="PlaybackBar.RemoveLyrics" xml:space="preserve">
     <value>移除歌詞</value>
     <comment>Header in PlaybackBarView.axaml</comment>

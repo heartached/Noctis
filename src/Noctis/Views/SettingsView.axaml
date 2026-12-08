@@ -4801,6 +4801,21 @@
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
+            <!-- Discord 12-08: the lyrics side panel stays docked at the right while browsing, the
+                 page making room for it, and is open again at the next start (off by default). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsPanelDocked}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsPanelDockedHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsPanelDocked}"
+                                          IsChecked="{Binding LyricsPanelDocked}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
             <!-- GitHub #181: the lyrics page's progress bar draws the song's waveform (off by default). -->
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
@@ -5209,6 +5224,21 @@
                     <controls:LottieToggle Grid.Column="1"
                                           AutomationProperties.Name="{loc:T Settings.LyricsBackgroundBehindSidebar}"
                                           IsChecked="{Binding LyricsBackgroundBehindSidebar}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Discord 12-08: the lyrics side panel on the theme's plain drawer colour, nothing
+                 moving behind its lyrics (off by default: it matches the lyrics page). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsPanelPlainBackground}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsPanelPlainBackgroundHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsPanelPlainBackground}"
+                                          IsChecked="{Binding LyricsPanelPlainBackground}"
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>

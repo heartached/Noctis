@@ -489,8 +489,12 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.LyricsCenterWhenNoLyricsHint" xml:space="preserve"><value>Rückt Cover und Steuerung in die Mitte.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoReturn" xml:space="preserve"><value>Automatisch zur aktuellen Zeile zurückkehren</value><comment>Lyrics Page toggle in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoReturnHint" xml:space="preserve"><value>Springt ein paar Sekunden nach dem Scrollen zur aktuellen Zeile zurück. Aus: bleibt stehen, bis du auf Folgen klickst.</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelDocked" xml:space="preserve"><value>Songtext-Panel offen lassen</value><comment>Lyrics Page toggle in SettingsView.axaml (Discord 12-08: lyrics panel kept docked)</comment></data>
+  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>Das Songtext-Panel bleibt beim Stöbern rechts angedockt und ist beim nächsten Start wieder offen. Die Seite macht ihm Platz.</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebar" xml:space="preserve"><value>Hintergrund hinter der Seitenleiste</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebarHint" xml:space="preserve"><value>Der Hintergrund der Songtextseite (Cover, fließender Stil, Video oder Farbe) reicht bis zum Fensterrand, die Seitenleiste liegt darüber.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelPlainBackground" xml:space="preserve"><value>Schlichter Hintergrund im Songtext-Panel</value><comment>Lyrics background toggle in SettingsView.axaml (Discord 12-08)</comment></data>
+  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>Hinter dem Songtext im Panel steht die Farbe des Themes: kein Cover, keine Unschärfe, keine Bewegung. Schont die Grafikkarte.</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBar" xml:space="preserve"><value>Wellenform-Fortschrittsleiste</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBarHint" xml:space="preserve"><value>Zeigt die Wellenform des Songs im Fortschrittsbalken.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowTranslations" xml:space="preserve"><value>Übersetzungen anzeigen</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1399,6 +1403,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="LyricsPanel.NoLyricsTrack" xml:space="preserve"><value>Kein Songtext für diesen Titel</value><comment>Text in LyricsPanelView.axaml</comment></data>
   <data name="LyricsPanel.WrittenBy" xml:space="preserve"><value>Geschrieben von: </value><comment>Text in LyricsPanelView.axaml</comment></data>
   <data name="LyricsPanel.CloseLyricsPanelTip" xml:space="preserve"><value>Songtext-Panel schließen</value><comment>ToolTip.Tip in LyricsPanelView.axaml</comment></data>
+  <data name="LyricsPanel.GripTip" xml:space="preserve"><value>Ziehen zum Ändern der Breite, Doppelklick für die Standardbreite</value><comment>ToolTip.Tip in MainWindow.axaml (lyrics panel edge)</comment></data>
 
   <!-- LyricsView.axaml (auto-migrated) -->
   <data name="Lyrics.ExplicitTip" xml:space="preserve"><value>Explizit</value><comment>ToolTip.Tip in LyricsView.axaml</comment></data>
@@ -2063,6 +2068,7 @@ Speichern ersetzt sie durch den Songtext auf dem Bildschirm. Eine Songtextdatei,
   <data name="PlaybackBar.Metadata" xml:space="preserve"><value>Metadaten</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.SearchLyrics" xml:space="preserve"><value>Songtext suchen</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.LyricsPanel" xml:space="preserve"><value>Songtext-Panel</value><comment>Header in PlaybackBarView.axaml</comment></data>
+  <data name="PlaybackBar.HideLyricsPanel" xml:space="preserve"><value>Songtext-Panel ausblenden</value><comment>Header in PlaybackBarView.axaml while the lyrics panel is shown</comment></data>
   <data name="PlaybackBar.RemoveLyrics" xml:space="preserve"><value>Songtext entfernen</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.MarkNoLyrics" xml:space="preserve"><value>Als ohne Songtext markieren</value><comment>Header in PlaybackBarView.axaml (Lyrics submenu)</comment></data>
   <data name="PlaybackBar.UnmarkNoLyrics" xml:space="preserve"><value>Ohne-Songtext-Markierung entfernen</value><comment>Header in PlaybackBarView.axaml (Lyrics submenu)</comment></data>

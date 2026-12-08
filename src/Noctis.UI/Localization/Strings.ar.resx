@@ -1244,8 +1244,12 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>يعود إلى السطر الحالي بعد بضع ثوانٍ من التمرير. عند الإيقاف: تبقى في مكانها حتى تضغط على «متابعة».</value>
     <comment>Lyrics Page toggle hint in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.LyricsPanelDocked" xml:space="preserve"><value>إبقاء لوحة الكلمات مفتوحة</value><comment>Lyrics Page toggle in SettingsView.axaml (Discord 12-08: lyrics panel kept docked)</comment></data>
+  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>تثبّت لوحة الكلمات على اليمين أثناء التصفح وتفتحها من جديد عند التشغيل التالي. تفسح الصفحة لها مكانًا.</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebar" xml:space="preserve"><value>الخلفية خلف الشريط الجانبي</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebarHint" xml:space="preserve"><value>يجعل خلفية الكلمات تمتد خلف الشريط الجانبي.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelPlainBackground" xml:space="preserve"><value>خلفية بسيطة للوحة الكلمات</value><comment>Lyrics background toggle in SettingsView.axaml (Discord 12-08)</comment></data>
+  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>تستخدم لون السمة خلف كلمات اللوحة: بلا غلاف ولا تمويه ولا حركة. أخف على بطاقة الرسوميات.</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBar" xml:space="preserve"><value>شريط تقدم بشكل موجي</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBarHint" xml:space="preserve"><value>يعرض الشكل الموجي للأغنية في شريط التقدم.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowTranslations" xml:space="preserve"><value>عرض الترجمات</value><comment>Text in SettingsView.axaml</comment></data>
@@ -3697,6 +3701,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>إغلاق لوحة الكلمات</value>
     <comment>ToolTip.Tip in LyricsPanelView.axaml</comment>
   </data>
+  <data name="LyricsPanel.GripTip" xml:space="preserve"><value>اسحب لتغيير العرض، وانقر نقرًا مزدوجًا للعرض القياسي</value><comment>ToolTip.Tip in MainWindow.axaml (lyrics panel edge)</comment></data>
   <!-- LyricsView.axaml (auto-migrated) -->
   <data name="Lyrics.ExplicitTip" xml:space="preserve">
     <value>محتوى صريح</value>
@@ -5379,6 +5384,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>لوحة الكلمات</value>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
+  <data name="PlaybackBar.HideLyricsPanel" xml:space="preserve"><value>إخفاء لوحة الكلمات</value><comment>Header in PlaybackBarView.axaml while the lyrics panel is shown</comment></data>
   <data name="PlaybackBar.RemoveLyrics" xml:space="preserve">
     <value>إزالة الكلمات</value>
     <comment>Header in PlaybackBarView.axaml</comment>

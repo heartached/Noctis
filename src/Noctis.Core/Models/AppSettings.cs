@@ -1662,6 +1662,21 @@ public class AppSettings : IJsonOnDeserializing
     /// the Follow pill is pressed (11-23 feedback).</summary>
     public bool LyricsAutoReturnToLine { get; set; } = true;
 
+    /// <summary>Discord 12-08: the lyrics side panel stays docked at the right while the user
+    /// browses (the page makes room for it), and is open again at the next start when it was
+    /// open at exit (<see cref="LyricsPanelOpen"/>). Off by default: the panel floats over the
+    /// page and closes on the album, artist and genre pages, as it always did.</summary>
+    public bool LyricsPanelDocked { get; set; }
+
+    /// <summary>Whether the kept-open lyrics panel (<see cref="LyricsPanelDocked"/>) was open when
+    /// last seen: its X and the island's Lyrics Panel item close it, that item and turning the
+    /// setting on open it. Read only while the setting is on.</summary>
+    public bool LyricsPanelOpen { get; set; }
+
+    /// <summary>Discord 12-08: the lyrics side panel's width in DIPs; its left edge drags. See
+    /// <see cref="LyricsPanelMetrics"/> for the range.</summary>
+    public double LyricsPanelWidth { get; set; } = LyricsPanelMetrics.Default;
+
     /// <summary>Discord (f7uh): the lyrics page hides the lyrics and shows the centred player
     /// even when the song has lyrics (island ⋯ ▸ Lyrics Display ▸ Hide Lyrics). The lyrics
     /// stay loaded; only the page's lyrics column goes. Off by default.</summary>
@@ -1671,6 +1686,11 @@ public class AppSettings : IJsonOnDeserializing
     /// background video, colour) reaches the window's left edge under the sidebar rail, so
     /// the rail sits on the artwork instead of a dark column. Off by default.</summary>
     public bool LyricsBackgroundBehindSidebar { get; set; }
+
+    /// <summary>Discord 12-08: the lyrics side panel paints the theme's drawer colour behind its
+    /// lyrics: no artwork, colour, gradient, flowing motion or blur, so only the lyrics move.
+    /// Off by default (the panel matches the lyrics page's background).</summary>
+    public bool LyricsPanelPlainBackground { get; set; }
 
     /// <summary>Show a TTML file's translation under each lyric line (issue #78).</summary>
     public bool LyricsShowTranslations { get; set; } = true;
@@ -1890,6 +1910,7 @@ public class AppSettings : IJsonOnDeserializing
         PlaybackBarSkipSeconds = PlaybackBarSkipSeconds is 10 or 15 or 30 ? PlaybackBarSkipSeconds : 15;
         QueuePanelWidth = QueuePanelMetrics.Clamp(QueuePanelWidth);
         SidebarExpandedWidth = SidebarWidthMetrics.Clamp(SidebarExpandedWidth);
+        LyricsPanelWidth = LyricsPanelMetrics.Clamp(LyricsPanelWidth);
     }
 
     /// <summary>

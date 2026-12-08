@@ -1666,12 +1666,23 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _lyricsCenterWhenNoLyrics = true;
     /// <summary>See <see cref="AppSettings.LyricsAutoReturnToLine"/>.</summary>
     [ObservableProperty] private bool _lyricsAutoReturnToLine = true;
+    /// <summary>Discord 12-08: see <see cref="AppSettings.LyricsPanelDocked"/>. MainWindowViewModel
+    /// reads it for the panel's place and what closes it.</summary>
+    [ObservableProperty] private bool _lyricsPanelDocked;
+    /// <summary>See <see cref="AppSettings.LyricsPanelOpen"/>: kept in step with the panel by
+    /// MainWindowViewModel while <see cref="LyricsPanelDocked"/> is on.</summary>
+    [ObservableProperty] private bool _lyricsPanelOpen;
+    /// <summary>Discord 12-08: the lyrics panel's width, set by dragging its left edge
+    /// (LyricsPanelResizeGrip) through <see cref="SetLyricsPanelWidth"/>.</summary>
+    [ObservableProperty] private double _lyricsPanelWidth = LyricsPanelMetrics.Default;
     /// <summary>Discord (f7uh): the lyrics page shows the centred player with its lyrics hidden.</summary>
     [ObservableProperty] private bool _lyricsPageHideLyrics;
 
     [RelayCommand]
     private void ToggleLyricsPageHideLyrics() => LyricsPageHideLyrics = !LyricsPageHideLyrics;
     [ObservableProperty] private bool _lyricsBackgroundBehindSidebar;
+    /// <summary>Discord 12-08: see <see cref="AppSettings.LyricsPanelPlainBackground"/>.</summary>
+    [ObservableProperty] private bool _lyricsPanelPlainBackground;
     [ObservableProperty] private bool _lyricsShowTranslations = true;
     [ObservableProperty] private bool _lyricsShowRomanization = true;
     [ObservableProperty] private bool _lyricsShowBackgroundVocals = true;
@@ -4045,8 +4056,13 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsRenderer = _settings.LyricsRenderer ?? "";
             LyricsCenterWhenNoLyrics = _settings.LyricsCenterWhenNoLyrics;
             LyricsAutoReturnToLine = _settings.LyricsAutoReturnToLine;
+            // Open before Docked: MainWindowViewModel opens the panel when Docked comes on with it.
+            LyricsPanelOpen = _settings.LyricsPanelOpen;
+            LyricsPanelDocked = _settings.LyricsPanelDocked;
+            LyricsPanelWidth = LyricsPanelMetrics.Clamp(_settings.LyricsPanelWidth);
             LyricsPageHideLyrics = _settings.LyricsPageHideLyrics;
             LyricsBackgroundBehindSidebar = _settings.LyricsBackgroundBehindSidebar;
+            LyricsPanelPlainBackground = _settings.LyricsPanelPlainBackground;
             LyricsSaveTarget = LyricsSaveOptions.ParseTarget(_settings.LyricsSaveTarget).ToString();
             LyricsAutoDownload = _settings.LyricsAutoDownload;
             LyricsPreferredType = LyricsSaveOptions.ParsePreferredType(_settings.LyricsPreferredType).ToString();
@@ -4720,8 +4736,12 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LyricsRenderer = LyricsRenderer ?? "";
         _settings.LyricsCenterWhenNoLyrics = LyricsCenterWhenNoLyrics;
         _settings.LyricsAutoReturnToLine = LyricsAutoReturnToLine;
+        _settings.LyricsPanelDocked = LyricsPanelDocked;
+        _settings.LyricsPanelOpen = LyricsPanelOpen;
+        _settings.LyricsPanelWidth = LyricsPanelMetrics.Clamp(LyricsPanelWidth);
         _settings.LyricsPageHideLyrics = LyricsPageHideLyrics;
         _settings.LyricsBackgroundBehindSidebar = LyricsBackgroundBehindSidebar;
+        _settings.LyricsPanelPlainBackground = LyricsPanelPlainBackground;
         _settings.LyricsSaveTarget = LyricsSaveOptions.ParseTarget(LyricsSaveTarget).ToString();
         _settings.LyricsAutoDownload = LyricsAutoDownload;
         _settings.LyricsPreferredType = LyricsSaveOptions.ParsePreferredType(LyricsPreferredType).ToString();
@@ -7357,6 +7377,39 @@ public partial class SettingsViewModel : ViewModelBase
         if (_settingsLoaded) _ = SaveAsync();
     }
 
+    // Discord 12-08. Turning "Keep the Lyrics Panel Open" on opens the panel, so the switch shows
+    // what it does; not on a load or a reset (those restore what was saved).
+    partial void OnLyricsPanelDockedChanged(bool value)
+    {
+        if (!_settingsLoaded || _suspendSettingPersistence) return;
+        if (value) LyricsPanelOpen = true;
+        QueueSettingsSave();
+    }
+
+    partial void OnLyricsPanelOpenChanged(bool value)
+    {
+        if (_settingsLoaded && !_suspendSettingPersistence) QueueSettingsSave();
+    }
+
+    /// <summary>Persists a finished drag of the lyrics panel's edge (Discord 12-08).</summary>
+    public void SetLyricsPanelWidth(double width) => LyricsPanelWidth = LyricsPanelMetrics.Clamp(width);
+
+    partial void OnLyricsPanelWidthChanged(double value)
+    {
+        var clamped = LyricsPanelMetrics.Clamp(value);
+        if (clamped != value)
+        {
+            LyricsPanelWidth = clamped;
+            return;
+        }
+        if (_settingsLoaded && !_suspendSettingPersistence) QueueSettingsSave();
+    }
+
+    partial void OnLyricsPanelPlainBackgroundChanged(bool value)
+    {
+        if (_settingsLoaded && !_suspendSettingPersistence) QueueSettingsSave();
+    }
+
     partial void OnLyricsPageHideLyricsChanged(bool value)
     {
         ApplyPlayerSettings();
@@ -9580,8 +9633,12 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsRenderer = defaultSettings.LyricsRenderer;
             LyricsCenterWhenNoLyrics = defaultSettings.LyricsCenterWhenNoLyrics;
             LyricsAutoReturnToLine = defaultSettings.LyricsAutoReturnToLine;
+            LyricsPanelOpen = defaultSettings.LyricsPanelOpen;
+            LyricsPanelDocked = defaultSettings.LyricsPanelDocked;
+            LyricsPanelWidth = defaultSettings.LyricsPanelWidth;
             LyricsPageHideLyrics = defaultSettings.LyricsPageHideLyrics;
             LyricsBackgroundBehindSidebar = defaultSettings.LyricsBackgroundBehindSidebar;
+            LyricsPanelPlainBackground = defaultSettings.LyricsPanelPlainBackground;
             LyricsSaveTarget = defaultSettings.LyricsSaveTarget;
             LyricsAutoDownload = defaultSettings.LyricsAutoDownload;
             LyricsPreferredType = defaultSettings.LyricsPreferredType;

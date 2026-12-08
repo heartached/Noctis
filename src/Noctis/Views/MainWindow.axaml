@@ -969,7 +969,9 @@
                             </DoubleTransition>
                         </Transitions>
                     </Border.Transitions>
-                    <Grid Width="340">
+                    <Panel>
+                    <!-- Width = the user's (MainWindowViewModel.LyricsPanelWidth, MainWindow.LyricsPanel.cs). -->
+                    <Grid x:Name="LyricsPanelBody" Width="340">
                         <!-- Opaque dark base so the panel never bleeds through; the view
                              itself paints the page-matched background (artwork/solid/gradient). -->
                         <Border Background="{DynamicResource AppSidebarBackground}" CornerRadius="16"/>
@@ -978,6 +980,17 @@
                              InitializeComponent and the panel starts closed. -->
                         <ContentControl x:Name="LyricsPanelHost"/>
                     </Grid>
+                    <!-- Discord 12-08: drag the panel's left edge to resize it; double-click it for
+                         the stock 340 (LyricsPanelResizeGrip). Fills the 8 px gutter left of the
+                         panel, so it takes no clicks from the page or the lyrics. -->
+                    <Border x:Name="LyricsPanelResizeGrip"
+                            Width="8"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Stretch"
+                            Background="Transparent"
+                            Cursor="SizeWestEast"
+                            ToolTip.Tip="{loc:T LyricsPanel.GripTip}"/>
+                    </Panel>
                 </Border>
 
                 <!-- Queue drawer frost (Liquid Glass only, GitHub #104). A sibling UNDER the
@@ -2098,18 +2111,21 @@
 
     <!-- "Added to Queue" / "Playing Next" confirmation (owner 10-08): rises just above the
          island (16 margin + 50 island + 14 gap), above it in Z, never hit-tested. -->
-    <views:QueueToastView DataContext="{Binding QueueToast}"
+    <views:QueueToastView x:Name="QueueToastHost"
+                          DataContext="{Binding QueueToast}"
                           Margin="0,0,0,80"
                           ZIndex="40" />
 
     <!-- "Continue from your phone" (Pick Up on Computer): above the queue toast's spot. -->
-    <views:HandoffPromptView DataContext="{Binding HandoffPrompt}"
+    <views:HandoffPromptView x:Name="HandoffPromptHost"
+                             DataContext="{Binding HandoffPrompt}"
                              Margin="0,0,0,132"
                              ZIndex="41" />
 
     <!-- Bottom playback island (Apple Music-style glass pill). No clip: the island's glass
          must hear of repaints right beside the pill, which its blur reads (see GlassReach). -->
-    <views:PlaybackBarView DataContext="{Binding Player}"
+    <views:PlaybackBarView x:Name="PlaybackIsland"
+                           DataContext="{Binding Player}"
                            ClipToBounds="False"
                            CompactWhenLyricsPageActive="False"
                            BackdropColor="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IslandBackdropColor, FallbackValue={x:Null}}"
@@ -2124,7 +2140,8 @@
     <!-- GitHub #92: idle island. The island above unmounts while nothing is loaded, and its
          Queue button with it; this pill takes its place so the queue (and anything dropped
          into it) stays one click away. Same glass fill and ring as the island. -->
-    <Border IsVisible="{Binding IsIdleIslandVisible}"
+    <Border x:Name="IdleIsland"
+            IsVisible="{Binding IsIdleIslandVisible}"
             HorizontalAlignment="Center"
             VerticalAlignment="Bottom"
             Margin="0,0,0,16"

@@ -1585,8 +1585,10 @@
                                             <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineCamera}"/>
                                         </MenuItem.Icon>
                                     </MenuItem>
-                                    <!-- Lyrics side-panel toggle (everywhere but the lyrics full view). -->
-                                    <MenuItem Header="{loc:T PlaybackBar.LyricsPanel}"
+                                    <!-- Lyrics side-panel toggle (everywhere but the lyrics full view). Reads
+                                         Hide Lyrics Panel while the panel is on screen (set per open). -->
+                                    <MenuItem x:Name="LyricsPanelMenuItem"
+                                              Header="{loc:T PlaybackBar.LyricsPanel}"
                                               Click="OnLyricsPanelButtonClick"
                                               IsVisible="{Binding !IsLyricsPageActive}">
                                         <MenuItem.Icon>
