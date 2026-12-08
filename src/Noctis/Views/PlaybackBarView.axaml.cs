@@ -186,16 +186,12 @@ public partial class PlaybackBarView : UserControl
 
         // Hidden pose first, transitions after, so nothing animates at construction.
         SetVolumeFlyoutRevealed(false);
-        var reveal = new CubicBezierEase(0.2, 0.8, 0.2, 1); // quick start, soft settle — both ways
-        VolumeFlyoutContent.Transitions = new Avalonia.Animation.Transitions
+        VolumeCapsule.Transitions = new Avalonia.Animation.Transitions
         {
-            new Avalonia.Animation.DoubleTransition { Property = GlassPanel.FadeProperty, Duration = VolumeFlyoutRevealDuration, Easing = reveal },
-            new Avalonia.Animation.TransformOperationsTransition { Property = Visual.RenderTransformProperty, Duration = VolumeFlyoutRevealDuration, Easing = reveal },
+            new Avalonia.Animation.DoubleTransition { Property = WidthProperty, Duration = VolumeFlyoutRevealDuration, Easing = VolumeFlyoutEase },
         };
-        VolumePill.Transitions = new Avalonia.Animation.Transitions
-        {
-            new Avalonia.Animation.DoubleTransition { Property = Visual.OpacityProperty, Duration = VolumeFlyoutRevealDuration, Easing = reveal },
-        };
+        VolumeFlyoutContent.Transitions = new Avalonia.Animation.Transitions { _volumeFillFade };
+        VolumePill.Transitions = new Avalonia.Animation.Transitions { _volumePillFade };
 
         // GitHub #96: bar tooltips sit above their button (Placement=Top, the #52 fix) —
         // exactly where the slider popup opens, and the tooltip's native window draws over
@@ -343,7 +339,7 @@ public partial class PlaybackBarView : UserControl
         }
 
         IslandContrast.Apply(IslandGlass.Resources, island);
-        IslandContrast.Apply(VolumeFlyoutContent.Resources, volume);
+        IslandContrast.Apply(VolumeCapsule.Resources, volume); // the fill, the slider and the glyph all sit in it
         IsOnLightSurface = island != null
             && island.TryGetValue("IslandForeground", out var fg) && fg is ISolidColorBrush s
             && s.Color == IslandContrast.DarkForeground;
@@ -1580,17 +1576,27 @@ public partial class PlaybackBarView : UserControl
     // One duration and one curve for show AND hide: a reversal mid-flight (close while still
     // opening, reopen during the exit) simply retargets the running transitions from wherever
     // they are, with no curve swap that could restart them from an end value.
-    private static readonly TimeSpan VolumeFlyoutRevealDuration = TimeSpan.FromMilliseconds(180);
+    // Owner 12-07 ("comes from the volume icon, smooth and clean"): the capsule's width runs
+    // between the speaker button's and its open width over this long, on the web's own "ease".
+    // Show and hide share the duration and the curve, so a reversal mid-flight (close while
+    // still opening, reopen during the exit) retargets the running transition from where it is.
+    private static readonly TimeSpan VolumeFlyoutRevealDuration = TimeSpan.FromMilliseconds(300);
+    private static readonly Avalonia.Animation.Easings.Easing VolumeFlyoutEase = new CubicBezierEase(0.25, 0.1, 0.25, 1);
+    // The fill and the slider fade faster than the capsule moves. Opening they lead (the fill is
+    // there as the capsule starts to grow); closing they wait, so the capsule is seen shrinking
+    // back into the speaker before it goes.
+    private static readonly TimeSpan VolumeFlyoutFadeDuration = TimeSpan.FromMilliseconds(140);
+    private static readonly TimeSpan VolumeFlyoutFadeOutDelay = TimeSpan.FromMilliseconds(150);
+    private readonly Avalonia.Animation.DoubleTransition _volumeFillFade =
+        new() { Property = GlassPanel.FadeProperty, Duration = VolumeFlyoutFadeDuration };
+    private readonly Avalonia.Animation.DoubleTransition _volumePillFade =
+        new() { Property = Visual.OpacityProperty, Duration = VolumeFlyoutFadeDuration };
     // The exit transition plus a frame or two of slack, so the popup unmaps only after the
-    // fade + drop has finished (a DispatcherTimer lands on the ~15.6 ms timer grid).
-    private static readonly TimeSpan VolumeFlyoutExitDuration = TimeSpan.FromMilliseconds(200);
+    // capsule is back in the speaker (a DispatcherTimer lands on the ~15.6 ms timer grid).
+    private static readonly TimeSpan VolumeFlyoutExitDuration = TimeSpan.FromMilliseconds(330);
+    /// <summary>The closed capsule is the speaker button's own box.</summary>
+    private const double VolumeCapsuleClosedWidth = 34;
 
-    // Constant literals, so no culture can format them (GitHub #79 was a culture-formatted
-    // translateX). Same operation list in both, so the transition interpolates each part.
-    private static readonly Avalonia.Media.Transformation.TransformOperations VolumeFlyoutShownTransform =
-        Avalonia.Media.Transformation.TransformOperations.Parse("translateX(0px) scale(1)");
-    private static readonly Avalonia.Media.Transformation.TransformOperations VolumeFlyoutHiddenTransform =
-        Avalonia.Media.Transformation.TransformOperations.Parse("translateX(10px) scale(0.92)");
     // Owner 12-07: resting the pointer on the speaker opens the pill (the reference web player
     // opens on hover). A short rest, not the first touch: the pill covers the buttons to the
     // speaker's left, so a pointer only crossing the speaker on its way to one must not open it.
@@ -1652,23 +1658,29 @@ public partial class PlaybackBarView : UserControl
         Dispatcher.UIThread.Post(() => ReevaluateVolumeFlyoutHover(), DispatcherPriority.Input);
     }
 
-    /// <summary>Shown: full strength, resting on its anchor (left of the speaker button, on the
-    /// island's line). Hidden: faded out, 10px to the right and at 92 %, scaled about its right
-    /// edge (toward the speaker button). The frost fades on GlassPanel.Fade, not Opacity — the
-    /// GPU backend does not apply an opacity layer to the custom blur — and the content fades on
-    /// its own Opacity. What the pill lies over fades the other way: the right-hand buttons
-    /// always (they also stop taking clicks: the part of the group the pill does not cover would
-    /// be an invisible button), the track box's bars and dots only when the pill reaches them.</summary>
+    /// <summary>Shown: the capsule at its open width (its left end out over the buttons, its right
+    /// end still around the speaker), fill and slider at full strength. Hidden: back at the
+    /// speaker button's own width and faded out. The frost fades on GlassPanel.Fade, not Opacity
+    /// — the GPU backend does not apply an opacity layer to the custom blur — and the slider
+    /// fades on its own Opacity. What the capsule lies over fades the other way: the right-hand
+    /// buttons always (they also stop taking clicks), the track box's bars and dots only when the
+    /// capsule reaches them.</summary>
     private void SetVolumeFlyoutRevealed(bool shown)
     {
+        // Hiding, the fill waits for the capsule to shrink (see VolumeFlyoutFadeOutDelay); the
+        // slider goes at once (the shrinking clip is already taking it).
+        _volumeFillFade.Delay = shown ? TimeSpan.Zero : VolumeFlyoutFadeOutDelay;
         VolumeFlyoutContent.Fade = shown ? 1 : 0;
         VolumePill.Opacity = shown ? 1 : 0;
-        VolumeFlyoutContent.RenderTransform = shown ? VolumeFlyoutShownTransform : VolumeFlyoutHiddenTransform;
+        VolumeCapsule.Width = shown ? VolumeFlyoutRoot.Width : VolumeCapsuleClosedWidth;
         SetVolumeNeighboursHidden(shown);
     }
 
     private void SetVolumeNeighboursHidden(bool hidden)
     {
+        // Coming back, the buttons wait until the capsule has mostly left them.
+        if (RightButtons.Transitions is { Count: > 0 } fades && fades[0] is Avalonia.Animation.DoubleTransition fade)
+            fade.Delay = hidden ? TimeSpan.Zero : VolumeFlyoutFadeOutDelay;
         RightButtons.Opacity = hidden ? 0 : 1;
         RightButtons.IsHitTestVisible = !hidden;
         var overBox = hidden && VolumePillReachesTrackBox();
@@ -1676,17 +1688,15 @@ public partial class PlaybackBarView : UserControl
         TrackBoxTrailing.IsHitTestVisible = !overBox;
     }
 
-    /// <summary>Whether the open pill's left end lies over the track box's trailing bars and
-    /// dots: the pill's right edge sits on the speaker button's left edge, so this is plain
-    /// geometry on the island and needs no popup to be mapped.</summary>
+    /// <summary>Whether the open capsule's left end lies over the track box's trailing bars and
+    /// dots: its right end sits on the speaker button's right edge, so this is plain geometry
+    /// on the island and needs no popup to be mapped.</summary>
     private bool VolumePillReachesTrackBox()
     {
         if (!TrackInfoPanel.IsVisible) return false;
-        var pillWidth = VolumeFlyoutContent.Bounds.Width > 0
-            ? VolumeFlyoutContent.Bounds.Width
-            : VolumePill.Margin.Left + VolumeTrackHost.Width + VolumePill.Margin.Right;
-        if (VolumeButton.TranslatePoint(new Point(-pillWidth, 0), TrackBoxTrailing) is not { } pillLeft) return false;
-        return pillLeft.X < TrackBoxTrailing.Bounds.Width;
+        var reach = VolumeFlyoutRoot.Width - VolumeButton.Bounds.Width;
+        if (VolumeButton.TranslatePoint(new Point(-reach, 0), TrackBoxTrailing) is not { } capsuleLeft) return false;
+        return capsuleLeft.X < TrackBoxTrailing.Bounds.Width;
     }
 
     private void CloseVolumeFlyout()
@@ -1791,7 +1801,7 @@ public partial class PlaybackBarView : UserControl
             // elsewhere by definition. This used to arm the hover-close right after a keyboard
             // open, so the pop-up vanished ~140 ms after Enter. It now lasts while the button
             // keeps focus; Esc, Tab away or the mouse taking over closes it as usual.
-            if (VolumeButton.IsPointerOver || VolumeFlyoutContent.IsPointerOver || IsVolumeKeyboardHeld) return;
+            if (VolumeButton.IsPointerOver || VolumeCapsule.IsPointerOver || IsVolumeKeyboardHeld) return;
         }
         else if (IsPointerOverVolumeUi(e))
         {
@@ -1804,17 +1814,17 @@ public partial class PlaybackBarView : UserControl
     // Position-based hit check against the popup content and the icon button.
     private bool IsPointerOverVolumeUi(PointerEventArgs e)
     {
-        var contentPos = e.GetPosition(VolumeFlyoutContent);
+        var contentPos = e.GetPosition(VolumeCapsule);
         if (contentPos.X >= 0 && contentPos.Y >= 0 &&
-            contentPos.X <= VolumeFlyoutContent.Bounds.Width &&
-            contentPos.Y <= VolumeFlyoutContent.Bounds.Height)
+            contentPos.X <= VolumeCapsule.Bounds.Width &&
+            contentPos.Y <= VolumeCapsule.Bounds.Height)
             return true;
 
         // The icon button lives in the main window while the event comes from the
         // popup's root; GetPosition can't map across visual trees (it returns default
         // for an unreachable visual, which would false-positive at the button's 0,0).
         // Round-trip through screen coordinates instead.
-        if (TopLevel.GetTopLevel(VolumeFlyoutContent) is { } popupTop &&
+        if (TopLevel.GetTopLevel(VolumeCapsule) is { } popupTop &&
             TopLevel.GetTopLevel(VolumeButton) is { } mainTop)
         {
             var screenPoint = popupTop.PointToScreen(e.GetPosition(popupTop));
@@ -1843,7 +1853,7 @@ public partial class PlaybackBarView : UserControl
     /// <summary>Room the inline slider adds to the island: 3 + the 84px bar + 5 (the pill's
     /// inline margins). The host's -5 margin cancels the row spacing, so this is all it adds.</summary>
     private const double InlineVolumeWidth = 92;
-    private static readonly Thickness PopupVolumePillMargin = new(12, 0, 12, 0);
+    private static readonly Thickness PopupVolumePillMargin = default; // its slot in the capsule places it
     private static readonly Thickness InlineVolumePillMargin = new(3, 0, 5, 0);
     private static readonly TimeSpan InlineVolumeSlideDuration = TimeSpan.FromMilliseconds(280);
     private static readonly Avalonia.Animation.Easings.Easing InlineVolumeEase = new CubicBezierEase(0.22, 1, 0.36, 1);
@@ -1893,7 +1903,7 @@ public partial class PlaybackBarView : UserControl
             SetVolumeNeighboursHidden(false); // it shut without its hide pose: the buttons come back
             if (!ReferenceEquals(VolumePill.Parent, InlineVolumeCanvas))
             {
-                VolumeFlyoutContent.Child = null;
+                VolumePillSlot.Children.Remove(VolumePill);
                 VolumePill.Margin = InlineVolumePillMargin;
                 InlineVolumeCanvas.Children.Add(VolumePill);
             }
@@ -1923,7 +1933,7 @@ public partial class PlaybackBarView : UserControl
         if (_isVolumeDragging) SetVolumeDragging(false);
         InlineVolumeCanvas.Children.Remove(VolumePill);
         VolumePill.Margin = PopupVolumePillMargin;
-        VolumeFlyoutContent.Child = VolumePill;
+        VolumePillSlot.Children.Add(VolumePill);
     }
 
     /// <summary>The island's Width is an instant write (see IslandBorder in the XAML); toggling

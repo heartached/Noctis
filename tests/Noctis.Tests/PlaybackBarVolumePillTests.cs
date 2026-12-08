@@ -90,7 +90,7 @@ public class PlaybackBarVolumePillTests
         Assert.DoesNotContain(rig.Content.GetLogicalDescendants().OfType<Border>(),
             b => b.BorderThickness != default && b.BorderBrush != null);
         Assert.Equal(new CornerRadius(999), rig.Content.CornerRadius);
-        Assert.NotEqual(0, rig.Content.BoxShadow.Count);
+        Assert.Equal(0, rig.Content.BoxShadow.Count); // part of the bar now (12-07): no drop shadow
         // Liquid Glass tint follows Settings → Glass Opacity like the island and its menus.
         rig.Vm.IslandBackgroundOpacity = 0.63;
         Dispatcher.UIThread.RunJobs();
@@ -144,6 +144,8 @@ public class PlaybackBarVolumePillTests
     public void PressOnTheBar_SetsTheLevelUnderThePointer()
     {
         var rig = Build(volume: 50);
+        // The open pose at once: the capsule's rounded clip is what reveals the slider.
+        rig.Bar.FindControl<Border>("VolumeCapsule")!.Transitions = null;
         rig.Hover();
         rig.Click();
         Dispatcher.UIThread.RunJobs();

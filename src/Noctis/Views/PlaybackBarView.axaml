@@ -1916,10 +1916,10 @@
 
                     </StackPanel>
 
-                    <!-- Volume control: resting the pointer on the icon (or clicking it) opens a
-                         small slider pill to its left, over the other buttons. A click while it
-                         is open toggles mute and keeps it visible. Moving the cursor off both the
-                         icon and the pill closes it. -->
+                    <!-- Volume control: resting the pointer on the icon (or clicking it) grows a
+                         capsule out of it to the left, over the other buttons, with the slider
+                         in it. A click while it is open toggles mute and keeps it visible. Moving
+                         the cursor off the capsule closes it. -->
                     <StackPanel x:Name="VolumeContainer" Orientation="Horizontal" Spacing="5"
                                 VerticalAlignment="Center"
                                 PointerWheelChanged="OnVolumeWheelChanged">
@@ -1972,52 +1972,58 @@
                              would float over other apps; the overlay keeps the flyout inside
                              the window on every platform (and lets Liquid Glass frost it — a
                              native popup window cannot be frosted).
-                             10-08 redesign: the filled-pill language of Settings and the pop-ups.
-                             No grey outline (was TextControlBorderBrush at 1.5px): the island's
-                             own fill, a soft drop shadow for lift, and with Liquid Glass on a
-                             frost tinted at Glass Opacity exactly like the island menus. Inside:
-                             a compact slider (owner 10-08/10-10 "make it smaller": 4px track,
-                             10px thumb, 22px tall) and a live % readout, so the old floating
-                             drag-only bubble is gone. Reveal and hide (fade + 10px slide out of the
-                             speaker + 0.92→1 scale from the right edge) are code-built transitions — see
-                             SetVolumeFlyoutRevealed.
-                             Shadow room: the overlay popup host and its LayoutTransformControl
-                             clip to the popup's content, and the pill used to BE the content, so
-                             its shadow was cut at the pill's bounding box (only the four box
-                             corners outside the round caps showed it, ending on straight edges).
-                             The Margin gives the shadow its whole reach (12 sideways, 8 up, 16
-                             down, + the hidden pose's 10px slide to the right). Popup placement leaves
-                             a child's Margin out, and the margin is transparent, so clicks still
-                             reach the speaker button under it.
-                             Owner 12-07: it opens to the LEFT of the speaker, on the island's own
-                             line and over the buttons there, not above the bar. -->
+                             Owner 12-07, the reference web player's volume: ONE capsule that
+                             holds the slider and the speaker, growing out of the speaker. The
+                             pop-up is anchored on the speaker button's right edge and is as big as
+                             the open capsule; inside it VolumeCapsule is right-aligned and its
+                             Width runs 34 (the button) ↔ 136, so its left end slides out of the
+                             speaker while its right end stays put. Its rounded clip reveals the
+                             slider as it grows; the slider sits at a fixed distance from the right
+                             edge and never re-lays out. See SetVolumeFlyoutRevealed.
+                             The speaker under the capsule stays the real button: the capsule's
+                             fill and the glyph drawn over it take no clicks, so hover, the click
+                             that mutes, the wheel and the keyboard still land on VolumeButton.
+                             The glyph is drawn again here because the fill covers the button's. -->
                         <Popup x:Name="VolumeFlyout"
                                PlacementTarget="{Binding #VolumeButton}"
                                Placement="AnchorAndGravity"
-                               PlacementAnchor="Left"
+                               PlacementAnchor="Right"
                                PlacementGravity="Left"
                                IsLightDismissEnabled="False"
                                ShouldUseOverlayLayer="True"
                                WindowManagerAddShadowHint="False">
-                            <controls:GlassPanel x:Name="VolumeFlyoutContent"
-                                                 Margin="14,10,24,22"
-                                                 CornerRadius="999"
-                                                 Background="{DynamicResource IslandBackground}"
-                                                 GlassTintOpacity="{Binding IslandBackgroundOpacity}"
-                                                 BlurRadius="14"
-                                                 BoxShadow="0 1 6 0 #2E000000"
-                                                 RenderTransformOrigin="100%,50%"
-                                                 PointerEntered="OnVolumeFlyoutPointerEntered"
-                                                 PointerExited="OnVolumeFlyoutPointerExited"
-                                                 PointerWheelChanged="OnVolumeWheelChanged">
-                                <!-- Transparent background: the whole pill stays hit-testable even
-                                     when the glass tint is 0 (a GlassPanel's frost op never hit-tests),
-                                     so crossing from the track to the readout is not a PointerExited. -->
+                            <Panel x:Name="VolumeFlyoutRoot" Width="136" Height="34">
+                                <Border x:Name="VolumeCapsule"
+                                        HorizontalAlignment="Right"
+                                        Width="34"
+                                        Height="34"
+                                        CornerRadius="17"
+                                        ClipToBounds="True"
+                                        PointerEntered="OnVolumeFlyoutPointerEntered"
+                                        PointerExited="OnVolumeFlyoutPointerExited"
+                                        PointerWheelChanged="OnVolumeWheelChanged">
+                                    <Panel>
+                                        <!-- The fill: the capsule's own size and shape at every width.
+                                             Its Background is set by code (ApplyVolumeCapsuleFill). -->
+                                        <controls:GlassPanel x:Name="VolumeFlyoutContent"
+                                                             CornerRadius="999"
+                                                             Background="{DynamicResource IslandBackground}"
+                                                             GlassTintOpacity="{Binding IslandBackgroundOpacity}"
+                                                             BlurRadius="14"
+                                                             IsHitTestVisible="False"/>
+                                        <!-- Everything is placed from the capsule's right edge. -->
+                                        <Canvas>
+                                            <!-- The slider's whole zone takes the pointer (left of the
+                                                 speaker): crossing its padding is not leaving it, and
+                                                 nothing under the capsule gets a hover or a click. -->
+                                            <Border Canvas.Right="34" Canvas.Top="0"
+                                                    Width="102" Height="34"
+                                                    Background="Transparent"/>
+                                            <Panel x:Name="VolumePillSlot" Canvas.Right="38" Canvas.Top="3">
                                 <Grid x:Name="VolumePill"
                                       Classes.muted="{Binding IsMuted}"
                                       Background="Transparent"
-                                      Height="28"
-                                      Margin="12,0,12,0">
+                                      Height="28">
                                     <!-- The bar on the pill's 14px mid line; the Slider spans the
                                          pill's full height so the 6px bar keeps a full-height hit
                                          strip. No thumb: the fill runs from the bar's left end to
@@ -2054,7 +2060,32 @@
                                                 x:Name="VolumeSlider"/>
                                     </Grid>
                                 </Grid>
-                            </controls:GlassPanel>
+                                            </Panel>
+                                            <!-- The speaker glyph over the fill, exactly over the button's own. -->
+                                            <Panel x:Name="VolumeCapsuleGlyph"
+                                                   Canvas.Right="0" Canvas.Top="0"
+                                                   Width="34" Height="34"
+                                                   IsHitTestVisible="False">
+                                                <Viewbox Width="16" Height="16"
+                                                         Opacity="0.4"
+                                                         IsVisible="{Binding IsMuted}">
+                                                    <Canvas Width="24" Height="24">
+                                                        <Path Fill="{DynamicResource IslandIconFill}"
+                                                              Data="{StaticResource SpeakerMuteIcon}" />
+                                                    </Canvas>
+                                                </Viewbox>
+                                                <Viewbox Width="16" Height="16"
+                                                         IsVisible="{Binding !IsMuted}">
+                                                    <Canvas Width="24" Height="24">
+                                                        <Path Fill="{DynamicResource IslandIconFill}"
+                                                              Data="{Binding Volume, Converter={StaticResource VolumeToIcon}}" />
+                                                    </Canvas>
+                                                </Viewbox>
+                                            </Panel>
+                                        </Canvas>
+                                    </Panel>
+                                </Border>
+                            </Panel>
                         </Popup>
                     </StackPanel>
                 </StackPanel>

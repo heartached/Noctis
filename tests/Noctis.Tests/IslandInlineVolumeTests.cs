@@ -126,7 +126,7 @@ public class IslandInlineVolumeTests
         try
         {
             Assert.False(bar.IsVolumeInline);
-            Assert.Same(bar.FindControl<Avalonia.Controls.Decorator>("VolumeFlyoutContent"), bar.FindControl<Grid>("VolumePill")!.Parent);
+            Assert.Same(bar.FindControl<Panel>("VolumePillSlot"), bar.FindControl<Grid>("VolumePill")!.Parent);
         }
         finally { win.Close(); }
     }
@@ -161,7 +161,7 @@ public class IslandInlineVolumeTests
             Assert.False(bar.IsVolumeInline);
             Assert.True(WaitFor(() => !host.IsVisible
                 && Math.Abs(island.Bounds.Width - StockWidth) < 0.5
-                && ReferenceEquals(pill.Parent, bar.FindControl<Avalonia.Controls.Decorator>("VolumeFlyoutContent"))));
+                && ReferenceEquals(pill.Parent, bar.FindControl<Panel>("VolumePillSlot"))));
             Assert.False(sawTrackBoxHidden);
         }
         finally { win.Close(); }
