@@ -52,8 +52,10 @@ public class LyricsPanelDockTests
     }
 
     /// <summary><see cref="ArtistAboutSheetTests.Start"/> with a persistence the test keeps.</summary>
+    /// <param name="musicDir">Real files for the shots: the songs' sidecar .lrc and cover.png are
+    /// read from it (the songs themselves need not exist).</param>
     internal static ArtistAboutSheetTests.Boot Start(IPersistenceService persistence, int width = 1366, int height = 768,
-        ThemeVariant? theme = null)
+        ThemeVariant? theme = null, string? musicDir = null)
     {
         AddToPlaylistDialogTests.EnsureAppStyles();
         var lib = new FakeLibraryService();
@@ -64,7 +66,8 @@ public class LyricsPanelDockTests
             {
                 Id = Guid.NewGuid(), Title = $"Song {t + 1}", Artist = album.Artist, AlbumArtist = album.Artist,
                 Album = album.Name, AlbumId = album.Id, TrackNumber = t + 1, Duration = TimeSpan.FromMinutes(3),
-                Genre = "Pop", FilePath = TestPaths.Primary("dock", $"song{t}.mp3"),
+                Genre = "Pop", FilePath = musicDir != null ? Path.Combine(musicDir, $"song{t}.mp3") : TestPaths.Primary("dock", $"song{t}.mp3"),
+                AlbumArtworkPath = musicDir != null ? Path.Combine(musicDir, "cover.png") : null,
             };
             album.Tracks.Add(track);
             lib.TrackList.Add(track);
