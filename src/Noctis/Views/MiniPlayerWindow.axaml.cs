@@ -323,6 +323,7 @@ public partial class MiniPlayerWindow : Window
             // The drawer's share of the height is NOT part of the form decision — a Bar at
             // 172 plus a 200px queue is 372 and would otherwise silently become a Card.
             Vm?.UpdateFromSize(ClientSize.Width, ClientSize.Height - _drawerHeight);
+            SyncChromeScale();
             // A platform resize can land after the glide's last frame: settle once more when the
             // landed size itself arrives (SettleForm).
             if (_pendingSettle is { } settle && Math.Abs(ClientSize.Width - settle.Width) < 1
@@ -517,6 +518,7 @@ public partial class MiniPlayerWindow : Window
         ApplyLayer();
         Classes.Set("plain-track-links", !_hookedVm.Settings.AccentTrackLinks);
         SyncWaveformClass();
+        SyncChromeScale();
 
         // A DataContext arriving after Opened would otherwise leave every form hidden.
         SyncFormVisual();
@@ -606,6 +608,7 @@ public partial class MiniPlayerWindow : Window
                 break;
             case nameof(MiniPlayerViewModel.IsLyricsBelow):
                 ApplyLyricsLayout();
+                SyncChromeScale();
                 break;
             case nameof(MiniPlayerViewModel.IsLyricsBelowMode):
                 if (CurrentLimits() != SizeLimits.Classic) ApplySizeLimits(CurrentLimits());
@@ -613,6 +616,7 @@ public partial class MiniPlayerWindow : Window
                 break;
             case nameof(MiniPlayerViewModel.IsFullArtworkActive):
                 SyncFullArtwork();
+                SyncChromeScale();
                 break;
             case nameof(MiniPlayerViewModel.Form):
                 // Leaving the split view ends the lyrics session the pre-lyrics capture
@@ -629,6 +633,7 @@ public partial class MiniPlayerWindow : Window
                 _lastVmForm = Vm?.Form;
                 // The lyrics under a design reached without a glide (none running): their floor.
                 if (!_sizeAnimating) ApplyDesignLyricsFloor();
+                SyncChromeScale();
 
                 SyncFormVisual();
                 ApplyTransparencyHint();
@@ -746,12 +751,54 @@ public partial class MiniPlayerWindow : Window
     /// <summary>Re-anchors both frost bands to their controls' current pixel height.</summary>
     private void UpdateFrostBands()
     {
+        // The controls' own sizes are in their scaled units (SyncChromeScale).
         MiniFrostBand.Apply(_largeFrostMask, _largeFrostScrim,
             MiniFrostBand.Compute(LargeIconFormRoot.Bounds.Height,
-                LargeControls.Bounds.Height + LargeControls.Margin.Bottom));
+                (LargeControls.Bounds.Height + LargeControls.Margin.Bottom) * _chromeScale));
         MiniFrostBand.Apply(_lyricsFrostMask, _lyricsFrostScrim,
             MiniFrostBand.Compute(LyricsArtColumn.Bounds.Height,
-                LyricsArtControls.Bounds.Height + LyricsArtControls.Margin.Bottom));
+                (LyricsArtControls.Bounds.Height + LyricsArtControls.Margin.Bottom) * _chromeScale));
+    }
+
+    // ── Controls scaled with the window (Settings ▸ "Scale Controls With Window Size") ──
+    // Discord 12-08: in Full Artwork and the lyrics forms the title, buttons and bars stayed one
+    // size however large the window was. With the setting on, each mode's controls take a layout
+    // transform (LargeChromeScale / LyricsChromeScale) from MiniPlayerViewModel.ChromeScale, and
+    // the split's cover column widens with them so the controls keep its proportions. Off (the
+    // default), no transform is set and the window is exactly as before.
+
+    /// <summary>The split's cover column bounds at scale 1 (XAML / ApplyLyricsLayout).</summary>
+    private const double LyricsArtColumnMinWidth = 190, LyricsArtColumnMaxWidth = 320;
+
+    /// <summary>The scale applied (1 = none).</summary>
+    private double _chromeScale = 1;
+
+    /// <summary>The controls' scale now (for tests).</summary>
+    internal double ChromeScale => _chromeScale;
+
+    private void SyncChromeScale()
+    {
+        var scale = Vm is { } vm
+            ? MiniPlayerViewModel.ChromeScale(vm.Form, vm.IsFullArtworkActive, vm.IsLyricsBelow,
+                ClientSize.Width, ClientSize.Height - _drawerHeight, vm.Settings.MiniPlayerScaleControls)
+            : 1;
+        if (scale == _chromeScale) return;
+        _chromeScale = scale;
+        LargeChromeScale.LayoutTransform = scale == 1 ? null : new ScaleTransform(scale, scale);
+        LyricsChromeScale.LayoutTransform = scale == 1 ? null : new ScaleTransform(scale, scale);
+        SyncLyricsArtColumnBounds();
+        UpdateFrostBands();
+    }
+
+    /// <summary>The split's cover column grows and shrinks with its controls.</summary>
+    private void SyncLyricsArtColumnBounds()
+    {
+        if (_lyricsLayoutBelow || LyricsFormRoot.ColumnDefinitions.Count != 2) return;
+        var column = LyricsFormRoot.ColumnDefinitions[0];
+        var min = LyricsArtColumnMinWidth * _chromeScale;
+        var max = LyricsArtColumnMaxWidth * _chromeScale;
+        if (column.MinWidth != min) column.MinWidth = min;
+        if (column.MaxWidth != max) column.MaxWidth = max;
     }
 
     private BeatContext GetBeatContext()
@@ -909,7 +956,11 @@ public partial class MiniPlayerWindow : Window
             LyricsFormRoot.RowDefinitions = new RowDefinitions();
             LyricsFormRoot.ColumnDefinitions = new ColumnDefinitions
             {
-                new ColumnDefinition(5, GridUnitType.Star) { MinWidth = 190, MaxWidth = 320 },
+                new ColumnDefinition(5, GridUnitType.Star)
+                {
+                    MinWidth = LyricsArtColumnMinWidth * _chromeScale,
+                    MaxWidth = LyricsArtColumnMaxWidth * _chromeScale,
+                },
                 new ColumnDefinition(7, GridUnitType.Star),
             };
         }
@@ -1642,6 +1693,8 @@ public partial class MiniPlayerWindow : Window
             ApplyTransparencyHint();
         else if (e.PropertyName == nameof(SettingsViewModel.AccentTrackLinks))
             Classes.Set("plain-track-links", !(Vm?.Settings.AccentTrackLinks ?? true));
+        else if (e.PropertyName == nameof(SettingsViewModel.MiniPlayerScaleControls))
+            SyncChromeScale();
     }
 
     // ── Frosted background (GitHub #76) ──

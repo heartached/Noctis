@@ -505,6 +505,8 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve"><value>Buzlu Arka Plan</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve"><value>Windows saydamlık efektleri kapalı, bu yüzden masaüstü bulanıklaşmıyor. Bunları Windows Ayarları &gt; Kişiselleştirme &gt; Renkler'den aç ya da metnin okunur kalması için Mini Oynatıcı Opaklığı'nı artır.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BlurDesktopBehindMiniPlayer" xml:space="preserve"><value>Mini oynatıcının arkasındaki masaüstünü bulanıklaştır.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MiniPlayerScaleControls" xml:space="preserve"><value>Kontrolleri Pencere Boyutuna Göre Ölçekle</value><comment>Settings ▸ Mini Player toggle: Full Artwork / Lyrics controls grow and shrink with the window (Discord 12-08)</comment></data>
+  <data name="Settings.MiniPlayerScaleControlsHint" xml:space="preserve"><value>Tam Kapak ve Şarkı Sözleri görünümünde başlık, düğmeler ve ilerleme çubuğu mini oynatıcıyla birlikte büyüyüp küçülür.</value><comment>Settings ▸ Mini Player ▸ Scale Controls With Window Size hint</comment></data>
   <data name="Settings.PLAYBACK" xml:space="preserve"><value>OYNATMA</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SongTransitions" xml:space="preserve"><value>Şarkı Geçişleri</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SongsBlendSmoothlyInto" xml:space="preserve"><value>Şarkılar birbirine karışır. Albümler geçişsiz çalar.</value><comment>Text in SettingsView.axaml</comment></data>

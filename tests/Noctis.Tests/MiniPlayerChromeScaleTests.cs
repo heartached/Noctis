@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using Noctis.Controls;
 using Noctis.Models;
@@ -179,6 +180,10 @@ public class MiniPlayerChromeScaleTests
         return defects;
     }
 
+    private static string Describe(Visual? v) => v == null ? "nothing"
+        : string.Join(" < ", v.GetSelfAndVisualAncestors().Take(4).Select(a => a.GetType().Name
+            + (a is Control { Name: { Length: > 0 } n } ? "#" + n : "") + (a is StyledElement se && se.Classes.Count > 0 ? "." + string.Join(".", se.Classes) : "")));
+
     internal static string Fmt(Rect r) => $"[{r.X:0.#},{r.Y:0.#} {r.Width:0.#}x{r.Height:0.#}]";
 
     internal static MiniPlayerViewModel MakeSongViewModel()
@@ -256,6 +261,179 @@ public class MiniPlayerChromeScaleTests
         }
     }
 
+    // ── 3. Scale with the window (Settings ▸ "Scale Controls With Window Size") ──
+
+    [Fact]
+    public void ChromeScale_IsOneAtEachModesDefaultSize_FollowsTheTighterSide_WithinItsBounds()
+    {
+        static double S(MiniPlayerForm f, bool full, bool below, double w, double h, bool on = true) =>
+            MiniPlayerViewModel.ChromeScale(f, full, below, w, h, on);
+
+        // Each mode's own default size is today's size.
+        Assert.Equal(1, S(MiniPlayerForm.LargeIcon, true, false, 400, 400));
+        Assert.Equal(1, S(MiniPlayerForm.Lyrics, false, false, 640, 412));
+        Assert.Equal(1, S(MiniPlayerForm.Lyrics, false, true, 420, 740));
+        // Larger: the tighter side, in 0.05 steps, at most 1.6 (the lyric text's own cap).
+        Assert.Equal(1.5, S(MiniPlayerForm.Lyrics, false, false, 960, 840));
+        Assert.Equal(1.2, S(MiniPlayerForm.Lyrics, false, false, 760, 560));
+        Assert.Equal(1.6, S(MiniPlayerForm.LargeIcon, true, false, 1200, 900));
+        Assert.Equal(1.05, S(MiniPlayerForm.LargeIcon, true, false, 900, 420));
+        Assert.Equal(1.6, S(MiniPlayerForm.Lyrics, false, true, 1000, 1200));
+        // Smaller: down to 0.8 (the 30 px buttons stay 24 px).
+        Assert.Equal(0.8, S(MiniPlayerForm.LargeIcon, true, false, 240, 240));
+        Assert.Equal(0.8, S(MiniPlayerForm.Lyrics, false, true, 260, 380));
+        // Off, or any other form (the tall card without Full Artwork included): 1.
+        Assert.Equal(1, S(MiniPlayerForm.LargeIcon, true, false, 1200, 900, on: false));
+        Assert.Equal(1, S(MiniPlayerForm.Lyrics, false, false, 960, 840, on: false));
+        Assert.Equal(1, S(MiniPlayerForm.LargeIcon, false, false, 530, 840));
+        Assert.Equal(1, S(MiniPlayerForm.Card, false, false, 340, 432));
+        Assert.Equal(1, S(MiniPlayerForm.Bar, false, false, 960, 200));
+        Assert.Equal(1, S(MiniPlayerForm.Pill, false, false, 360, 140));
+        Assert.Equal(1, S(MiniPlayerForm.LargeIcon, true, false, double.NaN, 400));
+    }
+
+    /// <summary>Setting off (the default): no transform at any size, the cover column keeps its
+    /// 190..320 bounds.</summary>
+    [AvaloniaTheory]
+    [InlineData(Mode.FullArtwork)]
+    [InlineData(Mode.LyricsBeside)]
+    [InlineData(Mode.LyricsBelow)]
+    public async Task SettingOff_NothingScales_AtAnySize(Mode mode)
+    {
+        var (win, vm) = await OpenIn(mode, MakeSongViewModel());
+        try
+        {
+            Assert.False(vm.Settings.MiniPlayerScaleControls);
+            foreach (var (w, h) in Grid[mode])
+            {
+                await ResizeTo(win, w, h);
+                Assert.Equal(1, win.ChromeScale);
+                Assert.Null(win.FindControl<LayoutTransformControl>("LargeChromeScale")!.LayoutTransform);
+                Assert.Null(win.FindControl<LayoutTransformControl>("LyricsChromeScale")!.LayoutTransform);
+                if (mode == Mode.LyricsBeside)
+                {
+                    var column = win.FindControl<Grid>("LyricsFormRoot")!.ColumnDefinitions[0];
+                    Assert.Equal(190, column.MinWidth);
+                    Assert.Equal(320, column.MaxWidth);
+                }
+            }
+        }
+        finally
+        {
+            win.Close();
+            vm.Dispose();
+        }
+    }
+
+    /// <summary>Setting on: at every size of every mode the controls take the expected scale, stay
+    /// inside the window with nothing overlapping, no button is under 24 px, a press at each
+    /// button's scaled centre lands on that button, and the window's edges are still its resize
+    /// grips (the controls never cover them).</summary>
+    [AvaloniaTheory]
+    [InlineData(Mode.FullArtwork)]
+    [InlineData(Mode.LyricsBeside)]
+    [InlineData(Mode.LyricsBelow)]
+    [InlineData(Mode.DesignLyrics)]
+    [InlineData(Mode.Classic)]
+    public async Task SettingOn_ControlsScaleWithTheWindow_InsideIt_Unoverlapped_AndClickable(Mode mode)
+    {
+        var vm = MakeSongViewModel();
+        vm.Settings.MiniPlayerScaleControls = true;
+        var (win, _) = await OpenIn(mode, vm);
+        var all = new List<string>();
+        try
+        {
+            // Presses need real geometry: the headless stub's rounded-rect FillContains answers
+            // false for points well inside RootPanel's clip (measured: [0,0 236x236] r=26.5 does
+            // not contain (184,139)), so every press landed on the root border. Under
+            // NOCTIS_TEST_SKIA=1 they are checked; the bounds checks run either way.
+            var pressesCount = HeadlessTestApp.RealRendering;
+            foreach (var (w, h) in Grid[mode])
+            {
+                await ResizeTo(win, w, h);
+                var at = $"{mode} {w}x{h} (client {win.ClientSize.Width:0}x{win.ClientSize.Height:0})";
+                var expected = MiniPlayerViewModel.ChromeScale(vm.Form, vm.IsFullArtworkActive, vm.IsLyricsBelow,
+                    win.ClientSize.Width, win.ClientSize.Height, true);
+                if (Math.Abs(win.ChromeScale - expected) > 0.001)
+                    all.Add($"{at}: scale {win.ChromeScale}, expected {expected}");
+                all.AddRange(Defects(win, mode).Select(d => $"{at}: {d}"));
+                var (host, _) = HostOf(win, mode);
+                foreach (var (name, c, r) in Chrome(win, host))
+                {
+                    if (c is not Button) continue;
+                    if (r.Width < 24 - 0.01 || r.Height < 24 - 0.01)
+                        all.Add($"{at}: {name} {Fmt(r)} is under 24 px");
+                    // The play button is 38 at scale 1.
+                    if (c.Classes.Contains("mini-play") && Math.Abs(r.Width - 38 * expected) > 0.6)
+                        all.Add($"{at}: {name} is {r.Width:0.#} wide, expected {38 * expected:0.#}");
+                    // Next at the end of the queue is disabled, which takes no press.
+                    if (!c.IsEffectivelyEnabled) continue;
+                    var hit = win.InputHitTest(r.Center) as Visual;
+                    if (pressesCount && (hit == null || (hit != c && !c.IsVisualAncestorOf(hit))))
+                        all.Add($"{at}: a press at {name}'s centre lands on {Describe(hit)}");
+                }
+                foreach (var edge in new[]
+                         {
+                             // The grips are 6 wide inside the card's 1.5 px outline.
+                             new Point(4, win.ClientSize.Height / 2), new Point(win.ClientSize.Width - 4, win.ClientSize.Height / 2),
+                             new Point(win.ClientSize.Width / 2, 4), new Point(win.ClientSize.Width / 2, win.ClientSize.Height - 4),
+                         })
+                {
+                    var hit = win.InputHitTest(edge) as Visual;
+                    if (pressesCount && hit?.GetSelfAndVisualAncestors().OfType<Border>().Any(b => b.Classes.Contains("resize-grip")) != true)
+                        all.Add($"{at}: the edge at {edge} is {Describe(hit)}, not a resize grip");
+                }
+            }
+        }
+        finally
+        {
+            win.Close();
+            vm.Dispose();
+        }
+        Assert.True(all.Count == 0, string.Join("\n", all));
+    }
+
+    /// <summary>The "…" menu opens against the scaled button: its card's right edge lines up with
+    /// the button's right edge and it opens just above or below the button.</summary>
+    [AvaloniaFact]
+    public async Task SettingOn_TheMoreMenu_OpensAgainstTheScaledButton()
+    {
+        var vm = MakeSongViewModel();
+        vm.Settings.MiniPlayerScaleControls = true;
+        var (win, _) = await OpenIn(Mode.FullArtwork, vm);
+        try
+        {
+            await ResizeTo(win, 1000, 800);
+            Assert.Equal(1.6, win.ChromeScale);
+            var more = win.FindControl<Button>("LargeMoreButton")!;
+            var r = Bounds(win, more);
+            Assert.Equal(30 * 1.6, r.Width, 0.6);
+            more.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent, more));
+            await PumpFor(400);
+            var popup = win.FindControl<Avalonia.Controls.Primitives.Popup>("MorePopup")!;
+            Assert.True(popup.IsOpen);
+            Assert.Same(more, popup.PlacementTarget);
+            var card = win.FindControl<Border>("MenuCard")!;
+            var cardTop = TopLevel.GetTopLevel(card)!;
+            var cardScreen = cardTop.PointToScreen(card.TranslatePoint(default, cardTop)!.Value);
+            var cardRightScreen = cardTop.PointToScreen(card.TranslatePoint(new Point(card.Bounds.Width, 0), cardTop)!.Value);
+            var buttonTopLeft = win.PointToScreen(r.TopLeft);
+            var buttonBottomRight = win.PointToScreen(r.BottomRight);
+            Assert.InRange(cardRightScreen.X, buttonBottomRight.X - 2, buttonBottomRight.X + 2);
+            var below = Math.Abs(cardScreen.Y - (buttonBottomRight.Y + 6)) <= 2;
+            var cardBottom = cardTop.PointToScreen(card.TranslatePoint(new Point(0, card.Bounds.Height), cardTop)!.Value).Y;
+            var above = Math.Abs(cardBottom - (buttonTopLeft.Y - 6)) <= 2;
+            Assert.True(below || above, $"card {cardScreen} .. {cardBottom}, button {buttonTopLeft} .. {buttonBottomRight}");
+            popup.IsOpen = false;
+            await PumpFor(200);
+        }
+        finally
+        {
+            win.Close();
+            vm.Dispose();
+        }
+    }
+
     // ── Pictures (explicit) ───────────────────────────────────────
 
     /// <summary>Pictures of the grid (NOCTIS_TEST_SKIA=1, NOCTIS_MINI_SCALE_SHOTS=dir): every mode at
@@ -310,7 +488,10 @@ public class MiniPlayerChromeScaleTests
         {
             if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(mode.ToString())) continue;
             // Fresh settings per mode: Full Artwork / Lyrics below persist and would open the next one in them.
-            var vm = new MiniPlayerViewModel(player, lyrics, MakeViewModel().Settings, new FakeLibraryService());
+            var modeSettings = MakeViewModel().Settings;
+            // NOCTIS_MINI_SCALE_ON=1: the pictures with Settings ▸ "Scale Controls With Window Size" on.
+            modeSettings.MiniPlayerScaleControls = Environment.GetEnvironmentVariable("NOCTIS_MINI_SCALE_ON") == "1";
+            var vm = new MiniPlayerViewModel(player, lyrics, modeSettings, new FakeLibraryService());
             var (win, _) = await OpenIn(mode, vm);
             try
             {
@@ -339,5 +520,59 @@ public class MiniPlayerChromeScaleTests
             }
         }
         await File.WriteAllLinesAsync(Path.Combine(dir, "defects.txt"), report);
+    }
+
+    /// <summary>Picture of Settings ▸ Mini Player with the new row (NOCTIS_TEST_SKIA=1,
+    /// NOCTIS_MINI_SCALE_SHOTS=dir), on Dark and Light.</summary>
+    [AvaloniaFact]
+    public async Task SettingsRowShot()
+    {
+        var dir = Environment.GetEnvironmentVariable("NOCTIS_MINI_SCALE_SHOTS");
+        if (!HeadlessTestApp.RealRendering || string.IsNullOrEmpty(dir))
+            Assert.Skip("needs real Skia rendering (NOCTIS_TEST_SKIA=1) and NOCTIS_MINI_SCALE_SHOTS");
+        Directory.CreateDirectory(dir);
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        foreach (var light in new[] { false, true })
+        {
+            var settings = MakeViewModel().Settings;
+            settings.SelectedSettingsTab = SettingsViewModel.TabPlayer;
+            var view = new SettingsView { DataContext = settings };
+            var window = new Window
+            {
+                Width = 1100, Height = 1400, Content = view,
+                RequestedThemeVariant = light ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark,
+                Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(light ? "#F2F2F2" : "#141414")),
+            };
+            try
+            {
+                window.Show();
+                ArtistOverviewShotsTests.Pump(800);
+                var card = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "MiniPlayerSectionCard");
+                Assert.True(card.IsEffectivelyVisible);
+                var sv = view.GetVisualDescendants().OfType<ScrollViewer>().First(v => v.Name == "SettingsScrollViewer");
+                var top = card.TranslatePoint(new Point(0, 0), sv)!.Value.Y;
+                sv.Offset = new Vector(0, Math.Max(0, sv.Offset.Y + top - 60));
+                ArtistOverviewShotsTests.Pump(600);
+                var origin = card.TranslatePoint(new Point(0, 0), window)!.Value;
+                var full = Path.Combine(dir, "_settings-full.png");
+                window.CaptureRenderedFrame()!.Save(full);
+                using (var bmp = SkiaSharp.SKBitmap.Decode(full))
+                {
+                    var rect = SkiaSharp.SKRectI.Intersect(new SkiaSharp.SKRectI((int)origin.X - 14, (int)origin.Y - 50,
+                        (int)(origin.X + card.Bounds.Width + 14), (int)(origin.Y + card.Bounds.Height + 14)), new SkiaSharp.SKRectI(0, 0, bmp.Width, bmp.Height));
+                    using var sub = new SkiaSharp.SKBitmap(rect.Width, rect.Height);
+                    bmp.ExtractSubset(sub, rect);
+                    using var img = SkiaSharp.SKImage.FromBitmap(sub);
+                    using var data = img.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+                    await File.WriteAllBytesAsync(Path.Combine(dir, light ? "Settings mini player Light.png" : "Settings mini player.png"), data.ToArray());
+                }
+                File.Delete(full);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
     }
 }

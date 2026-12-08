@@ -1280,6 +1280,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve"><value>خلفية ضبابية</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve"><value>تأثيرات الشفافية في Windows متوقفة، لذا لا يُموَّه سطح المكتب. فعّلها من إعدادات Windows &gt; التخصيص &gt; الألوان، أو ارفع عتامة المشغّل المصغّر لتبقى النصوص مقروءة.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BlurDesktopBehindMiniPlayer" xml:space="preserve"><value>تمويه سطح المكتب خلف المشغّل المصغّر.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MiniPlayerScaleControls" xml:space="preserve"><value>تحجيم عناصر التحكم مع حجم النافذة</value><comment>Settings ▸ Mini Player toggle: Full Artwork / Lyrics controls grow and shrink with the window (Discord 12-08)</comment></data>
+  <data name="Settings.MiniPlayerScaleControlsHint" xml:space="preserve"><value>في الغلاف كاملاً والكلمات، يكبر العنوان والأزرار وشريط التقدّم ويصغر مع المشغّل المصغّر.</value><comment>Settings ▸ Mini Player ▸ Scale Controls With Window Size hint</comment></data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>التشغيل</value>
     <comment>Text in SettingsView.axaml</comment>

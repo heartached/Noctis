@@ -1280,6 +1280,8 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve"><value>磨砂背景</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve"><value>Windows 透明效果已关闭，因此桌面不会模糊。请在 Windows 设置 &gt; 个性化 &gt; 颜色中开启，或提高迷你播放器不透明度以保持文字清晰可读。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BlurDesktopBehindMiniPlayer" xml:space="preserve"><value>模糊迷你播放器后方的桌面。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MiniPlayerScaleControls" xml:space="preserve"><value>控件随窗口大小缩放</value><comment>Settings ▸ Mini Player toggle: Full Artwork / Lyrics controls grow and shrink with the window (Discord 12-08)</comment></data>
+  <data name="Settings.MiniPlayerScaleControlsHint" xml:space="preserve"><value>在完整封面和歌词模式下，标题、按钮和进度条会随迷你播放器一起放大或缩小。</value><comment>Settings ▸ Mini Player ▸ Scale Controls With Window Size hint</comment></data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>播放</value>
     <comment>Text in SettingsView.axaml</comment>

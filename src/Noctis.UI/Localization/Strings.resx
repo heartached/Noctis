@@ -514,6 +514,8 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve"><value>Frosted Background</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve"><value>Windows Transparency effects are off, so the desktop is not blurred. Turn them on in Windows Settings &gt; Personalization &gt; Colors, or raise Mini Player Opacity to keep the text readable.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BlurDesktopBehindMiniPlayer" xml:space="preserve"><value>Blur the desktop behind the mini player.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MiniPlayerScaleControls" xml:space="preserve"><value>Scale Controls With Window Size</value><comment>Settings ▸ Mini Player toggle: Full Artwork / Lyrics controls grow and shrink with the window (Discord 12-08)</comment></data>
+  <data name="Settings.MiniPlayerScaleControlsHint" xml:space="preserve"><value>In Full Artwork and Lyrics, the title, buttons and seek bar grow and shrink with the mini player.</value><comment>Settings ▸ Mini Player ▸ Scale Controls With Window Size hint</comment></data>
   <data name="Settings.PLAYBACK" xml:space="preserve"><value>PLAYBACK</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SongTransitions" xml:space="preserve"><value>Song Transitions</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SongsBlendSmoothlyInto" xml:space="preserve"><value>Songs blend into each other. Albums play without transitions.</value><comment>Text in SettingsView.axaml</comment></data>

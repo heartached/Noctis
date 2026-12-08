@@ -514,6 +514,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve"><value>پس‌زمینهٔ مات</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve"><value>جلوه‌های شفافیت Windows خاموش است، پس دسکتاپ محو نمی‌شود. آن را در Windows Settings &gt; Personalization &gt; Colors روشن کنید، یا کدری پخش‌کنندهٔ کوچک را بیشتر کنید تا متن خوانا بماند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BlurDesktopBehindMiniPlayer" xml:space="preserve"><value>دسکتاپ پشت پخش‌کنندهٔ کوچک محو می‌شود.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MiniPlayerScaleControls" xml:space="preserve"><value>تغییر اندازهٔ کنترل‌ها با اندازهٔ پنجره</value><comment>Settings ▸ Mini Player toggle: Full Artwork / Lyrics controls grow and shrink with the window (Discord 12-08)</comment></data>
+  <data name="Settings.MiniPlayerScaleControlsHint" xml:space="preserve"><value>در کاور کامل و متن آهنگ، عنوان، دکمه‌ها و نوار پیشرفت همراه با پخش‌کنندهٔ کوچک بزرگ و کوچک می‌شوند.</value><comment>Settings ▸ Mini Player ▸ Scale Controls With Window Size hint</comment></data>
   <data name="Settings.PLAYBACK" xml:space="preserve"><value>پخش</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SongTransitions" xml:space="preserve"><value>گذار بین آهنگ‌ها</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SongsBlendSmoothlyInto" xml:space="preserve"><value>آهنگ‌ها در هم می‌آمیزند. آلبوم‌ها بدون گذار پخش می‌شوند.</value><comment>Text in SettingsView.axaml</comment></data>
