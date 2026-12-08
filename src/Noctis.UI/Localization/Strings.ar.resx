@@ -1200,6 +1200,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>في وضع ملء الشاشة يظهر شريط التقدم فقط. تظل اختصارات لوحة المفاتيح تعمل.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.FullScreenHidePointer" xml:space="preserve"><value>إخفاء مؤشر الماوس في وضع ملء الشاشة</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
+  <data name="Settings.FullScreenHidePointerHint" xml:space="preserve"><value>في صفحة الكلمات وفي Cover Flow يختفي المؤشر بعد 3 ثوانٍ دون حركة. حرّك الماوس لإظهاره من جديد.</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
   <data name="Settings.LyricsMinLineOpacity" xml:space="preserve">
     <value>الحد الأدنى لعتامة السطر</value>
     <comment>Text in SettingsView.axaml</comment>

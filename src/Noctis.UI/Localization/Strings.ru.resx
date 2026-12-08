@@ -476,6 +476,8 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.DimAllButCurrent" xml:space="preserve"><value>Приглушать все строки, кроме текущей и соседних.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsFullScreenHideIsland" xml:space="preserve"><value>Скрывать островок плеера в полноэкранном режиме</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsFullScreenHideIslandHint" xml:space="preserve"><value>В полноэкранном режиме видна только полоса прогресса. Клавиатура по-прежнему работает.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.FullScreenHidePointer" xml:space="preserve"><value>Скрывать указатель мыши в полноэкранном режиме</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
+  <data name="Settings.FullScreenHidePointerHint" xml:space="preserve"><value>На странице текста и в Cover Flow указатель исчезает через 3 секунды без движения. Пошевелите мышью, чтобы он вернулся.</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
   <data name="Settings.LyricsMinLineOpacity" xml:space="preserve"><value>Минимальная непрозрачность строк</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsMinLineOpacityHint" xml:space="preserve"><value>Далёкие строки остаются слегка видимыми, чтобы по ним можно было щёлкнуть. При 0% они скрыты.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.JoinSplitWords" xml:space="preserve"><value>Склеивать разбитые слова</value><comment>Text in SettingsView.axaml</comment></data>

@@ -1540,6 +1540,26 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             _fullScreenCaption = new FullScreenCaption(fullScreenEdge, fullScreenBar,
                 () => WindowState == WindowState.FullScreen);
 
+        // Discord 12-08: in full screen the pointer hides when it rests on the lyrics page or in
+        // Cover Flow (Settings > Lyrics > Hide the Mouse Pointer in Full Screen), never over the
+        // Settings sheet. Full screen and the window's activity it follows itself.
+        _pointerIdle = new FullScreenPointerIdle(this,
+            () => DataContext is MainWindowViewModel { Settings.FullScreenHideIdlePointer: true, IsSettingsModalOpen: false } pvm
+                  && (pvm.IsLyricsViewActive || pvm.CurrentView is CoverFlowViewModel),
+            v => v is LyricsView or CoverFlowView);
+        if (DataContext is MainWindowViewModel idleVm)
+        {
+            idleVm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(MainWindowViewModel.CurrentView) or nameof(MainWindowViewModel.IsSettingsModalOpen))
+                    _pointerIdle?.Sync();
+            };
+            idleVm.Settings.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(SettingsViewModel.FullScreenHideIdlePointer)) _pointerIdle?.Sync();
+            };
+        }
+
         PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty)
@@ -3005,6 +3025,12 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
     /// <summary>GitHub #289: the full-screen window's own buttons (FullScreenCaption).</summary>
     private FullScreenCaption? _fullScreenCaption;
+
+    /// <summary>Discord 12-08: the pointer hides when it rests in full screen (FullScreenPointerIdle).</summary>
+    private FullScreenPointerIdle? _pointerIdle;
+
+    /// <summary>Tests drive the pointer's idle timer.</summary>
+    internal FullScreenPointerIdle? PointerIdle => _pointerIdle;
 
     private void OnExitFullScreenClick(object? sender, RoutedEventArgs e)
     {

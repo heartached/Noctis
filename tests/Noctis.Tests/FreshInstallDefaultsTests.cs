@@ -106,6 +106,8 @@ public class FreshInstallDefaultsTests
         Assert.False(Fresh.LyricsFullScreenFocusEnabled);
         // GitHub #211: the full-screen lyrics page keeps its island unless asked not to.
         Assert.False(Fresh.LyricsFullScreenHideIsland);
+        // Discord 12-08: the pointer hides when it rests in full screen (lyrics page, Cover Flow).
+        Assert.True(Fresh.FullScreenHideIdlePointer);
         // Discord (f7uh): the lyrics page shows its lyrics unless the user hides them.
         Assert.False(Fresh.LyricsPageHideLyrics);
         Assert.False(Fresh.LyricsJoinSplitWords);

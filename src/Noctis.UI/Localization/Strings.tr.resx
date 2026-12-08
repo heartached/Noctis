@@ -467,6 +467,8 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.DimAllButCurrent" xml:space="preserve"><value>Geçerli satır ve komşuları dışındaki her satırı karart.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsFullScreenHideIsland" xml:space="preserve"><value>Tam Ekranda Oynatıcı Adasını Gizle</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsFullScreenHideIslandHint" xml:space="preserve"><value>Tam ekranda yalnızca ilerleme çubuğunu gösterir. Klavye kontrolleri çalışmaya devam eder.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.FullScreenHidePointer" xml:space="preserve"><value>Tam Ekranda Fare İmlecini Gizle</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
+  <data name="Settings.FullScreenHidePointerHint" xml:space="preserve"><value>Söz sayfasında ve Cover Flow'da imleç 3 saniye hareketsiz kalınca gizlenir. Geri getirmek için fareyi hareket ettirin.</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
   <data name="Settings.LyricsMinLineOpacity" xml:space="preserve"><value>En Düşük Satır Opaklığı</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsMinLineOpacityHint" xml:space="preserve"><value>Uzak satırları hafifçe görünür tutar, böylece onlara tıklayabilirsin. %0 onları gizler.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.JoinSplitWords" xml:space="preserve"><value>Bölünmüş Kelimeleri Birleştir</value><comment>Text in SettingsView.axaml</comment></data>
