@@ -497,6 +497,14 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>暫停歌曲時凍結背景影片。</value>
     <comment>Appearance toggle description</comment>
   </data>
+  <data name="Settings.PreloadVideoIntoMemory" xml:space="preserve">
+    <value>將影片預先載入記憶體</value>
+    <comment>Settings › Lyrics › Lyrics Background Video: toggle title (12-08). A video that follows the song is read into memory</comment>
+  </data>
+  <data name="Settings.PreloadVideoIntoMemoryDesc" xml:space="preserve">
+    <value>將跟隨歌曲播放的影片讀入記憶體，避免慢速硬碟使其與歌曲不同步。播放時最多額外使用 256 MB 記憶體。</value>
+    <comment>Settings › Lyrics › Lyrics Background Video: description of Preload Video Into Memory</comment>
+  </data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve">
     <value>歌詞背景影片</value>
     <comment>Album page menu</comment>

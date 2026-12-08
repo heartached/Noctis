@@ -229,6 +229,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve"><value>برای اختصاص یک ویدیوی جداگانه به آهنگ یا آلبوم، روی آن راست‌کلیک کنید.</value><comment>Appearance: under Lyrics Background Video</comment></data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve"><value>مکث ویدیو همراه با پخش</value><comment>Appearance toggle title</comment></data>
   <data name="Settings.PauseVideoWithPlaybackDesc" xml:space="preserve"><value>وقتی آهنگ متوقف است، ویدیوی پس‌زمینه هم ثابت می‌ماند.</value><comment>Appearance toggle description</comment></data>
+  <data name="Settings.PreloadVideoIntoMemory" xml:space="preserve"><value>بارگذاری پیشاپیش ویدیو در حافظه</value><comment>Settings › Lyrics › Lyrics Background Video: toggle title (12-08). A video that follows the song is read into memory</comment></data>
+  <data name="Settings.PreloadVideoIntoMemoryDesc" xml:space="preserve"><value>ویدیویی که همراه آهنگ پخش می‌شود در حافظه خوانده می‌شود تا هارد دیسک کند آن را از هماهنگی با آهنگ خارج نکند. هنگام پخش تا 256 MB حافظهٔ بیشتر مصرف می‌کند.</value><comment>Settings › Lyrics › Lyrics Background Video: description of Preload Video Into Memory</comment></data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve"><value>ویدیوی پس‌زمینهٔ متن آهنگ</value><comment>Album page menu</comment></data>
   <data name="AlbumDetail.ChooseAlbumVideo" xml:space="preserve"><value>انتخاب ویدیو برای این آلبوم</value><comment>Album page menu</comment></data>
   <data name="AlbumDetail.UseDefaultVideo" xml:space="preserve"><value>استفاده از ویدیوی پیش‌فرض</value><comment>Album page menu</comment></data>

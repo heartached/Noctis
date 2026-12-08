@@ -182,6 +182,24 @@ public sealed class VideoBackdrop : Control
     public static readonly StyledProperty<int> DecoderThreadsProperty =
         AvaloniaProperty.Register<VideoBackdrop, int>(nameof(DecoderThreads));
 
+    /// <summary>Settings › Preload Video Into Memory (12-08, off by default): a local clip that
+    /// follows the song opens by path as always, is read into memory once it is in step
+    /// (<see cref="PreloadedVideoInput"/>), and then crosses over to a player that reads it from
+    /// there (<see cref="OnPreloaded"/>). Read when a clip starts; a local clip playing in step
+    /// starts again when it changes, crossing over.</summary>
+    public static readonly StyledProperty<bool> PreloadProperty =
+        AvaloniaProperty.Register<VideoBackdrop, bool>(nameof(Preload));
+    public bool Preload
+    {
+        get => GetValue(PreloadProperty);
+        set => SetValue(PreloadProperty, value);
+    }
+
+    /// <summary>Whether a clip is read into memory (<see cref="PreloadedVideoInput"/>): only a local
+    /// file that follows the song, and only with the setting on. Off, nothing is read ahead and the
+    /// clip opens by path with the same options as before. Pure; internal for tests.</summary>
+    internal static bool PreloadsClip(bool preload, bool synced, bool remote) => preload && synced && !remote;
+
     /// <summary>The decode cap for the next clip: <see cref="MaxDecodeSide"/>, never wider than the
     /// screen the control is on once it asks for more than <see cref="MaxLongSide"/> (pixels past the
     /// screen's width are decoded only to be thrown away; same rule as the artist page's hero).</summary>
@@ -254,6 +272,12 @@ public sealed class VideoBackdrop : Control
 
     /// <summary>Seeks (and restarts) issued to the decoder by the sync, app-wide (tests).</summary>
     internal static int SyncSeeksForTests;
+
+    /// <summary>Tests: a local clip's sync check takes this long (ms), as a busy decoder's can.</summary>
+    internal static int SyncCheckDelayForTests;
+
+    /// <summary>Tests: LibVLC takes this long (ms) to act on a pause, as it can while decoding.</summary>
+    internal static int SetPauseDelayForTests;
 
     private bool _countedActive;
 
@@ -527,9 +551,10 @@ public sealed class VideoBackdrop : Control
             Refresh(crossover: IsRemoteSource(change.GetOldValue<string?>()) && IsRemoteSource(change.GetNewValue<string?>()));
         else if (change.Property == IsActiveProperty)
             Refresh();
-        // Settings › Music videos › Video quality: a local clip playing now starts again at the
-        // new size, crossing over; a stream waits for its new address (it comes with the quality).
-        else if ((change.Property == MaxDecodeSideProperty || change.Property == DecoderThreadsProperty) && _session != null && SyncPosition != null
+        // Settings › Music videos › Video quality (or Preload Video Into Memory): a local clip
+        // playing now starts again at the new size, crossing over; a stream waits for its new
+        // address (it comes with the quality).
+        else if ((change.Property == MaxDecodeSideProperty || change.Property == DecoderThreadsProperty || change.Property == PreloadProperty) && _session != null && SyncPosition != null
                  && !IsRemoteSource(Source) && !_resizeQueued)
         {
             // The size and the thread count change together: one restart for both.
@@ -681,6 +706,14 @@ public sealed class VideoBackdrop : Control
         var traceName = TraceName;
         var queuedAt = Environment.TickCount64;
         var startSync = SyncPosition;
+        var preload = PreloadsClip(Preload, synced, remote);
+        // The clip in memory, handed over by OnPreloaded for this start (null otherwise).
+        var handoff = Interlocked.Exchange(ref _memoryHandoff, null);
+        if (handoff != null && (!preload || !string.Equals(handoff.FilePath, source, StringComparison.Ordinal)))
+        {
+            handoff.Dispose();
+            handoff = null;
+        }
         if (incoming) _incomingSource = source;
         ThreadPool.QueueUserWorkItem(_ =>
         {
@@ -731,7 +764,14 @@ public sealed class VideoBackdrop : Control
                 else if (startSync is { } held)
                     startMs = (long)held.TotalMilliseconds;
                 if (session.LengthMs > 0 && startMs > session.LengthMs - 1000) startMs = 0; // past the clip's end: the sync decides
-                using var media = new Media(SharedLibVlc.Instance, source, from, MediaOptions(synced, remote, threads, startMs, source));
+                // Preload on: the clip opens by path (opening through callbacks on a busy disk was
+                // slower to get in step, 12-08) and is read into memory beside it; a start handed
+                // the clip in memory (OnPreloaded) reads it from there. The player owns either.
+                session.Input = handoff;
+                if (handoff == null && preload) session.Preload = PreloadedVideoInput.Start(source, startMs, session.LengthMs);
+                using var media = handoff != null
+                    ? new Media(SharedLibVlc.Instance, handoff, MediaOptions(synced, remote, threads, startMs, source))
+                    : new Media(SharedLibVlc.Instance, source, from, MediaOptions(synced, remote, threads, startMs, source));
                 session.StartAt(startMs, playing: !startPaused);
                 session.Player.Play(media);
                 if (synced) session.SetRate(rate);
@@ -854,6 +894,31 @@ public sealed class VideoBackdrop : Control
         }
     }
 
+    // Preload: the clip in memory, handed from OnPreloaded to the BeginStart it calls.
+    private PreloadedVideoInput? _memoryHandoff;
+
+    /// <summary>
+    /// Preload: <paramref name="session"/>'s clip is in memory. While it is the player on screen,
+    /// in view and following the song, a player that reads the clip from memory starts beside it
+    /// and takes its place with its first picture (the crossover of a quality change); from then on
+    /// seeks come from memory. Otherwise the memory stays with the player and goes with it.
+    /// </summary>
+    private void OnPreloaded(Session session)
+    {
+        if (!ReferenceEquals(_session, session) || session.IsDead || _incoming != null || SyncPosition == null || IsOutOfView
+            || !CrossoverEnabled || session.LastShown == null || Source is not { } source || IsRemoteSource(source)
+            || session.Preload is not { LoadedBytes: > 0 })
+            return;
+        var memory = session.TakePreload();
+        if (memory == null) return;
+        if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} preloaded {memory.LoadedBytes / PreloadedVideoInput.ChunkBytes} MB: crossing over to it");
+        _memoryHandoff = memory;
+        BeginStart(source, remote: false, incoming: true);
+    }
+
+    /// <summary>The player on screen reads its clip from memory (tests).</summary>
+    internal bool PlaysFromMemoryForTests => _session?.Input != null;
+
     private static Session? s_offered;
 
     private static void Offer(Session session)
@@ -969,6 +1034,40 @@ public sealed class VideoBackdrop : Control
         public string? Source => _source;
         public int ThreadCount { get; init; }
 
+        /// <summary>The clip in memory this player reads (after <see cref="OnPreloaded"/>), let go
+        /// after the player in <see cref="ShutDown"/>.</summary>
+        public PreloadedVideoInput? Input { get; set; }
+
+        /// <summary>The clip being read into memory beside this player (it plays by path), let go
+        /// with it unless handed to the player that takes its place.</summary>
+        public PreloadedVideoInput? Preload
+        {
+            get => Volatile.Read(ref _preload);
+            set => Volatile.Write(ref _preload, value);
+        }
+        private PreloadedVideoInput? _preload;
+
+        /// <summary>Takes the clip in memory away from this player (UI thread), or null.</summary>
+        public PreloadedVideoInput? TakePreload() => Interlocked.Exchange(ref _preload, null);
+
+        /// <summary>Starts reading into memory and tells the owner (UI thread) once it is in.</summary>
+        private void BeginPreload()
+        {
+            if (Preload is not { } preload || Interlocked.Exchange(ref _preloadBegun, 1) != 0) return;
+            preload.BeginLoading();
+            preload.Loading.ContinueWith(_ => Dispatcher.UIThread.Post(() => { if (!_dead) _owner.OnPreloaded(this); }),
+                System.Threading.Tasks.TaskScheduler.Default);
+        }
+        private int _preloadBegun;
+
+        /// <summary>Longest a clip that shows pictures waits to be in step before Preload reads it anyway.</summary>
+        internal const int PreloadWaitMs = 5000;
+        private long _firstShownAt; // Environment.TickCount64 of the first picture, 0 before
+        private int _observedSinceSeek; // 1 once the decoder's clock moved on from the last seek's target
+        private long _lastSeekAt;       // Environment.TickCount64 of the start or the last seek
+        /// <summary>Preload waits this long after the start or a seek (its corrections read the disk).</summary>
+        internal const int PreloadQuietMs = 2000;
+
         /// <summary>Another placement takes this player over (UI thread): frames, failures and the
         /// slow check go to <paramref name="owner"/> from now on.</summary>
         public void Rebind(VideoBackdrop owner, int generation)
@@ -984,6 +1083,7 @@ public sealed class VideoBackdrop : Control
             _clock.Reset(ms, now);
             _clock.SetPlaying(playing, now);
             Interlocked.Exchange(ref _seekTarget, ms);
+            Interlocked.Exchange(ref _lastSeekAt, now);
         }
 
         public readonly int Width, Height;
@@ -1004,9 +1104,13 @@ public sealed class VideoBackdrop : Control
         private SlowMeter _slow;
         private int _slowReset;
         private volatile bool _handedAny;
-        /// <summary>Pictures still shown while paused: a seek's new picture (and one spare).</summary>
-        private int _pausedShows;
-        private void AllowPausedShow() => Interlocked.Exchange(ref _pausedShows, 2);
+        /// <summary>Until when (Environment.TickCount64) pictures still go on screen while paused:
+        /// a seek's new picture. A window rather than a count of two (12-08): a pause and a seek at
+        /// once (the queue's end, Stop) let the pictures LibVLC showed before the pause took effect
+        /// use up the two, and the picture at the new position was dropped.</summary>
+        private long _pausedShowUntil;
+        internal const int PausedShowWindowMs = 1500;
+        private void AllowPausedShow() => Interlocked.Exchange(ref _pausedShowUntil, Environment.TickCount64 + PausedShowWindowMs);
 
         // Delegates must stay alive for the player's lifetime (VLC keeps raw pointers).
         private readonly MediaPlayer.LibVLCVideoLockCb _lockCb;
@@ -1064,7 +1168,16 @@ public sealed class VideoBackdrop : Control
             }
             if (MusicVideoTrace.IsOn && wasPaused != paused) MusicVideoTrace.Write($"{TraceName} paused={paused}");
             _clock.SetPlaying(!paused, Environment.TickCount64);
-            ThreadPool.QueueUserWorkItem(_ => { try { Player.SetPause(paused); } catch { } });
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    if (SetPauseDelayForTests > 0) Thread.Sleep(SetPauseDelayForTests);
+                    if (_dead) return; // shut down meanwhile: the player may be disposed (a native call would crash)
+                    Player.SetPause(paused);
+                }
+                catch { }
+            });
         }
 
         /// <summary>Plays the clip at <paramref name="rate"/> (clamped to VLC's sane range).</summary>
@@ -1113,11 +1226,49 @@ public sealed class VideoBackdrop : Control
                 KickRemoteSync();
                 return;
             }
+            // The latest request waits for the check in flight (12-08: one that came meanwhile was
+            // dropped; paused, no later position followed and the clip kept the old picture).
+            lock (_pendingLock)
+            {
+                _pendingTarget = targetMs;
+                _pendingForce |= force;
+                _pendingSync = true;
+            }
+            KickLocalSync();
+        }
+
+        private readonly object _pendingLock = new();
+        private bool _pendingSync, _pendingForce;
+        private long _pendingTarget;
+
+        private bool TakePendingSync(out long targetMs, out bool force)
+        {
+            lock (_pendingLock)
+            {
+                targetMs = _pendingTarget;
+                force = _pendingForce;
+                var any = _pendingSync;
+                _pendingSync = _pendingForce = false;
+                return any;
+            }
+        }
+
+        /// <summary>A local clip's sync: one check at a time; one that finds a newer request run
+        /// meanwhile runs it too.</summary>
+        private void KickLocalSync()
+        {
+            if (_dead) return;
             if (Interlocked.CompareExchange(ref _syncInFlight, 1, 0) != 0) return;
+            if (!TakePendingSync(out var targetMs, out var force))
+            {
+                Interlocked.Exchange(ref _syncInFlight, 0);
+                return;
+            }
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
                 {
+                    if (SyncCheckDelayForTests > 0) Thread.Sleep(SyncCheckDelayForTests);
                     var length = Player.Length;
                     if (length > 0) _lengthMs = length; // 0 once ended — keep the last known
                     var video = VideoTime();
@@ -1130,6 +1281,7 @@ public sealed class VideoBackdrop : Control
                         case SyncAction.Seek:
                             AllowPausedShow();
                             SeekTo(targetMs);
+                            if (_paused) SeekAgainWhilePaused(targetMs);
                             break;
                         case SyncAction.Restart:
                             AllowPausedShow();
@@ -1145,6 +1297,9 @@ public sealed class VideoBackdrop : Control
                 }
                 catch { }
                 finally { Interlocked.Exchange(ref _syncInFlight, 0); }
+                bool waiting;
+                lock (_pendingLock) waiting = _pendingSync;
+                if (waiting) KickLocalSync(); // a request that came while this check ran
             });
         }
 
@@ -1203,15 +1358,49 @@ public sealed class VideoBackdrop : Control
         private void SeekTo(long ms)
         {
             Interlocked.Exchange(ref _seekTarget, ms);
+            Volatile.Write(ref _observedSinceSeek, 0);
+            Interlocked.Exchange(ref _lastSeekAt, Environment.TickCount64);
             _clock.Reset(ms, Environment.TickCount64);
             Player.Time = ms;
             ApplyRate(_rate);
         }
 
+        /// <summary>
+        /// A seek while paused, once more a moment later. LibVLC's pause (queued by SetPaused on
+        /// another thread) arriving while the seek decoded left the new picture undisplayed (12-08:
+        /// the queue's end pauses and goes back to 0 at once; 2 of 4 runs with a 40 ms gap); a seek
+        /// with the pause in effect shows its picture.
+        /// </summary>
+        private void SeekAgainWhilePaused(long targetMs)
+        {
+            System.Threading.Tasks.Task.Delay(PausedReseekMs).ContinueWith(_ =>
+            {
+                if (_dead || !_paused || Interlocked.Read(ref _seekTarget) != targetMs) return;
+                if (Interlocked.CompareExchange(ref _syncInFlight, 1, 0) != 0) return; // a newer check runs
+                try
+                {
+                    AllowPausedShow();
+                    Player.Time = targetMs;
+                }
+                catch { }
+                finally { Interlocked.Exchange(ref _syncInFlight, 0); }
+                bool waiting;
+                lock (_pendingLock) waiting = _pendingSync;
+                if (waiting) KickLocalSync(); // a request that came meanwhile
+            }, System.Threading.Tasks.TaskScheduler.Default);
+        }
+
+        internal const int PausedReseekMs = 400;
+
         /// <summary>A drift under the seek tolerance (song minus clip): taken in by the speed.</summary>
         private void Nudge(long driftMs)
         {
             if (_paused) return;
+            // In step with the song, by a reading of the decoder since the last seek (right after
+            // one the clock only knows the target): the clip's memory may be read now (Preload).
+            if (Math.Abs(driftMs) <= DecoderClock.NudgeStopMs && Volatile.Read(ref _observedSinceSeek) != 0
+                && Environment.TickCount64 - Interlocked.Read(ref _lastSeekAt) >= PreloadQuietMs)
+                BeginPreload();
             var rate = DecoderClock.NudgeRate(driftMs, _rate, _appliedRate);
             if (MusicVideoTrace.IsOn && Math.Abs(rate - _appliedRate) >= 0.004)
                 MusicVideoTrace.Write($"{TraceName} nudge drift={driftMs} rate={rate:0.000}");
@@ -1234,6 +1423,7 @@ public sealed class VideoBackdrop : Control
                     if (_dead) return;
                     var time = Player.Time;
                     _clock.Observe(time, Environment.TickCount64);
+                    if (time != Interlocked.Read(ref _seekTarget)) Volatile.Write(ref _observedSinceSeek, 1);
                     if (_gate is not { IsSeeking: true } gate || time == Interlocked.Read(ref _seekTarget)) return;
                     var waiting = gate.OnFrame(time);
                     if (MusicVideoTrace.IsOn && !gate.IsSeeking)
@@ -1291,14 +1481,21 @@ public sealed class VideoBackdrop : Control
             if (_dead) return;
             _gate?.NoteFrame();
             SampleClock();
+            // Preload: reading into memory waits until the clip is in step (Nudge) or has shown
+            // pictures for PreloadWaitMs: started with the clip, it raced the opening reads and the
+            // first corrections on a busy disk (12-08: in step after 1.7-3.3 s, against 0.2-1.8 s).
+            if (Preload != null)
+            {
+                var now0 = Environment.TickCount64;
+                if (Interlocked.CompareExchange(ref _firstShownAt, now0, 0) != 0 && now0 - Interlocked.Read(ref _firstShownAt) >= PreloadWaitMs)
+                    BeginPreload();
+            }
             // Paused, VLC keeps re-displaying the same picture (~12.5 a second, measured): each
             // one was copied twice and repainted the page (and, under the Settings sheet, made
-            // its blur retake the whole app). Only the first picture and a seek's land on screen.
-            if (_paused && _handedAny && Interlocked.Decrement(ref _pausedShows) < 0)
-            {
-                Interlocked.Exchange(ref _pausedShows, 0);
+            // its blur retake the whole app). Only the first picture and a seek's land on screen
+            // (those within PausedShowWindowMs of the seek).
+            if (_paused && _handedAny && Environment.TickCount64 > Interlocked.Read(ref _pausedShowUntil))
                 return;
-            }
             var now = Stopwatch.GetTimestamp();
             _decoded++;
             if (StopWhenSlow && !_paused) CheckSlow(now);
@@ -1359,9 +1556,10 @@ public sealed class VideoBackdrop : Control
             var seconds = play / (double)Stopwatch.Frequency;
             var shown = Interlocked.Read(ref _presented);
             var ui = shown > 0 ? Interlocked.Read(ref _uiTicks) * 1000.0 / Stopwatch.Frequency / shown : 0;
+            var preloaded = (Input ?? Preload) is { } input ? $", {(Input != null ? "from memory" : "preloading")} {input.LoadedBytes / (double)PreloadedVideoInput.ChunkBytes:0} MB" : "";
             return seconds > 0.05
-                ? $"decode={Width}x{Height} played {seconds:0.#} s: decoder {Interlocked.Read(ref _decoded) / seconds:0.#} fps, shown {shown / seconds:0.#} fps, UI {ui:0.00} ms/frame"
-                : $"decode={Width}x{Height} never played";
+                ? $"decode={Width}x{Height} played {seconds:0.#} s: decoder {Interlocked.Read(ref _decoded) / seconds:0.#} fps, shown {shown / seconds:0.#} fps, UI {ui:0.00} ms/frame{preloaded}"
+                : $"decode={Width}x{Height} never played{preloaded}";
         }
 
         public bool IsDead => _dead;
@@ -1386,6 +1584,9 @@ public sealed class VideoBackdrop : Control
                 try { Player.SetVideoCallbacks(null, null, null); } catch { }
 #pragma warning restore CS8625
                 try { Player.Dispose(); } catch { }
+                // LibVLC is done with the clip: its memory goes now (Preload).
+                try { Input?.Dispose(); } catch { }
+                try { TakePreload()?.Dispose(); } catch { }
                 Interlocked.Decrement(ref s_liveSessions);
                 Dispatcher.UIThread.Post(() =>
                 {

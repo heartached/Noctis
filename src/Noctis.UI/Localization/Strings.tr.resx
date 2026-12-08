@@ -222,6 +222,8 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve"><value>Bir şarkıya veya albüme kendi videosunu vermek için sağ tıkla.</value><comment>Appearance: under Lyrics Background Video</comment></data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve"><value>Videoyu Oynatmayla Birlikte Duraklat</value><comment>Appearance toggle title</comment></data>
   <data name="Settings.PauseVideoWithPlaybackDesc" xml:space="preserve"><value>Şarkı duraklatıldığında arka plan videosunu dondur.</value><comment>Appearance toggle description</comment></data>
+  <data name="Settings.PreloadVideoIntoMemory" xml:space="preserve"><value>Videoyu Belleğe Önceden Yükle</value><comment>Settings › Lyrics › Lyrics Background Video: toggle title (12-08). A video that follows the song is read into memory</comment></data>
+  <data name="Settings.PreloadVideoIntoMemoryDesc" xml:space="preserve"><value>Şarkıyı takip eden videoyu belleğe okur, böylece yavaş bir sabit disk onu şarkıdan geri bırakmaz. Oynatılırken en fazla 256 MB ek bellek kullanır.</value><comment>Settings › Lyrics › Lyrics Background Video: description of Preload Video Into Memory</comment></data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve"><value>Söz Arka Plan Videosu</value><comment>Album page menu</comment></data>
   <data name="AlbumDetail.ChooseAlbumVideo" xml:space="preserve"><value>Bu albüm için video seç</value><comment>Album page menu</comment></data>
   <data name="AlbumDetail.UseDefaultVideo" xml:space="preserve"><value>Varsayılan videoyu kullan</value><comment>Album page menu</comment></data>

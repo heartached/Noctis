@@ -497,6 +497,14 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>قم بتجميد فيديو الخلفية أثناء الإيقاف المؤقت للأغنية.</value>
     <comment>Appearance toggle description</comment>
   </data>
+  <data name="Settings.PreloadVideoIntoMemory" xml:space="preserve">
+    <value>تحميل الفيديو مسبقًا في الذاكرة</value>
+    <comment>Settings › Lyrics › Lyrics Background Video: toggle title (12-08). A video that follows the song is read into memory</comment>
+  </data>
+  <data name="Settings.PreloadVideoIntoMemoryDesc" xml:space="preserve">
+    <value>يقرأ الفيديو الذي يتبع الأغنية إلى الذاكرة، حتى لا يخرجه القرص الصلب البطيء عن التزامن. يستخدم ما يصل إلى 256 MB إضافية من الذاكرة أثناء تشغيله.</value>
+    <comment>Settings › Lyrics › Lyrics Background Video: description of Preload Video Into Memory</comment>
+  </data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve">
     <value>فيديو خلفية كلمات الأغاني</value>
     <comment>Album page menu</comment>

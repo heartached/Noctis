@@ -519,6 +519,7 @@
                                     MaxDecodeSide="{Binding Player.MusicVideoDecodeSide}"
                                     DecoderThreads="{Binding Player.MusicVideoDecoderThreads}"
                                     PauseInBackground="{Binding Player.MusicVideoPauseInBackground}"
+                                    Preload="{Binding Player.LyricsBackgroundPreloadsVideo}"
                                     IsActive="{Binding Player.ShowsMusicVideoBackdrop}" />
             <Rectangle Fill="#8C000000"/>
         </Grid>
@@ -615,6 +616,7 @@
                                                 IsPaused="{Binding !Player.IsPlaying}"
                                                 Stretch="Uniform"
                                                 PauseInBackground="{Binding Player.MusicVideoPauseInBackground}"
+                                                Preload="{Binding Player.LyricsBackgroundPreloadsVideo}"
                                                 CornerRadius="{Binding Player.MusicVideoCornerRadius}"
                                                 IsVisible="{Binding Player.ShowsMusicVideoInCover}"
                                                 IsActive="{Binding $self.IsVisible}" />
@@ -1547,6 +1549,7 @@
                                     MaxDecodeSide="{Binding Player.MusicVideoDecodeSide}"
                                     DecoderThreads="{Binding Player.MusicVideoDecoderThreads}"
                                     PauseInBackground="{Binding Player.MusicVideoPauseInBackground}"
+                                    Preload="{Binding Player.LyricsBackgroundPreloadsVideo}"
                                     IsActive="{Binding Player.ShowsMusicVideoFullSize}" />
         </Grid>
 

@@ -1612,6 +1612,7 @@ public partial class SettingsViewModel : ViewModelBase
     private HashSet<string> _scrobbleExclusions = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Freeze the lyrics background video while playback is paused.</summary>
     [ObservableProperty] private bool _lyricsBackgroundPausesWithPlayback;
+    [ObservableProperty] private bool _lyricsBackgroundPreloadsVideo;
 
     /// <summary>Music videos next to the song replace the cover on the lyrics page.</summary>
     [ObservableProperty] private bool _musicVideosEnabled = true;
@@ -4043,6 +4044,7 @@ public partial class SettingsViewModel : ViewModelBase
                 (_settings.ScrobbleExcludedKeys ?? new List<string>()).Where(k => !string.IsNullOrWhiteSpace(k)),
                 StringComparer.OrdinalIgnoreCase);
             LyricsBackgroundPausesWithPlayback = _settings.LyricsBackgroundPausesWithPlayback;
+            LyricsBackgroundPreloadsVideo = _settings.LyricsBackgroundPreloadsVideo;
             MusicVideosEnabled = _settings.MusicVideosEnabled;
             MusicVideoRoundedCorners = _settings.MusicVideoRoundedCorners;
             MusicVideoUseVideoAudio = _settings.MusicVideoUseVideoAudio;
@@ -4725,6 +4727,7 @@ public partial class SettingsViewModel : ViewModelBase
             : null;
         _settings.ScrobbleExcludedKeys = _scrobbleExclusions.Count > 0 ? _scrobbleExclusions.ToList() : null;
         _settings.LyricsBackgroundPausesWithPlayback = LyricsBackgroundPausesWithPlayback;
+        _settings.LyricsBackgroundPreloadsVideo = LyricsBackgroundPreloadsVideo;
         _settings.MusicVideosEnabled = MusicVideosEnabled;
         _settings.MusicVideoRoundedCorners = MusicVideoRoundedCorners;
         _settings.MusicVideoUseVideoAudio = MusicVideoUseVideoAudio;
@@ -5277,6 +5280,7 @@ public partial class SettingsViewModel : ViewModelBase
             new Dictionary<string, string>(_lyricsBackgroundOverrides, StringComparer.OrdinalIgnoreCase),
             new Dictionary<string, string>(_lyricsBackgroundSyncModes, StringComparer.OrdinalIgnoreCase));
         _player.LyricsBackgroundPausesWithPlayback = LyricsBackgroundPausesWithPlayback;
+        _player.LyricsBackgroundPreloadsVideo = LyricsBackgroundPreloadsVideo;
         _player.MusicVideosEnabled = MusicVideosEnabled;
         _player.MusicVideoCornerRadius = MusicVideoRoundedCorners ? 18 : 0;
         _player.MusicVideoAudioEnabled = MusicVideoUseVideoAudio;
@@ -6801,6 +6805,12 @@ public partial class SettingsViewModel : ViewModelBase
     }
 
     partial void OnLyricsBackgroundPausesWithPlaybackChanged(bool value)
+    {
+        ApplyPlayerSettings();
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    partial void OnLyricsBackgroundPreloadsVideoChanged(bool value)
     {
         ApplyPlayerSettings();
         if (_settingsLoaded) _ = SaveAsync();
@@ -9636,6 +9646,7 @@ public partial class SettingsViewModel : ViewModelBase
             // "Don't scrobble" choices: SyncToSettings writes the set back, so it survived the reset.
             _scrobbleExclusions.Clear();
             LyricsBackgroundPausesWithPlayback = defaultSettings.LyricsBackgroundPausesWithPlayback;
+            LyricsBackgroundPreloadsVideo = defaultSettings.LyricsBackgroundPreloadsVideo;
             MusicVideosEnabled = defaultSettings.MusicVideosEnabled;
             MusicVideoRoundedCorners = defaultSettings.MusicVideoRoundedCorners;
             MusicVideoUseVideoAudio = defaultSettings.MusicVideoUseVideoAudio;
