@@ -53,45 +53,238 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Opacity" Value="0.6" />
         </Style>
+
+        <!-- The page switch (Results | Link) and round icon buttons: Edit Info's (MetadataWindow),
+             owner 12-09. Its page switch (Artwork | Animated, Plain | Synced | Timing): the artist page's
+             Video | Picture pill (ArtistDetailView hero-seg), the chip bubble with the picked
+             segment the accent pill and the others plain text. -->
+        <Style Selector="Border.page-switch">
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="RadioButton.page-seg">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="56" />
+            <Setter Property="Padding" Value="14,5" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="SegFill"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="999"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.page-seg:pointerover /template/ Border#SegFill">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+        </Style>
+        <Style Selector="RadioButton.page-seg:checked">
+            <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+        </Style>
+        <Style Selector="RadioButton.page-seg:checked:pointerover /template/ Border#SegFill">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrushDark1}" />
+        </Style>
+        <Style Selector="RadioButton.page-seg:focus-visible /template/ Border#SegFill">
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        </Style>
+
+        <!-- Round icon buttons beside a page's main action (Add from file, Download, Remove,
+             Copy, Import, Share): the label is the tooltip and the screen-reader name. -->
+        <Style Selector="Button.icon-chip">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- The main action beside them: same height. -->
+        <Style Selector="Button.page-action">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
     </Window.Styles>
 
     <controls:PillDialogHost>
 
+    <!-- Owner 12-09: the title alone, centred; a Results | Link switch with the song's actions as
+         round buttons on one top row (Edit Info's Artwork page); Close alone at the bottom. -->
     <Grid x:Name="CardContent" Width="600" Height="660" RowDefinitions="Auto,Auto,Auto,*,Auto">
 
-        <!-- Header: the song and what it plays now. -->
+        <!-- Header: the title. What the song plays now is its tooltip. -->
         <Border Grid.Row="0"
-                Padding="28,22,28,16"
+                Padding="28,20,28,18"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*">
-                <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
-                    <controls:LineIcon Data="{StaticResource MenuLineVideo}" Width="22" Height="22" Opacity="0.6"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="{loc:T MusicVideo.Title}" FontSize="18" FontWeight="Bold" />
-                    <TextBlock FontSize="13" Opacity="0.8" TextTrimming="CharacterEllipsis">
-                        <Run Text="{Binding TrackTitle}" FontWeight="SemiBold" />
-                        <Run Text=" · " />
-                        <Run Text="{Binding TrackArtist}" />
-                    </TextBlock>
-                    <TextBlock x:Name="CurrentChoiceText" Text="{Binding CurrentText}" FontSize="12" Opacity="0.55"
-                               TextTrimming="CharacterEllipsis" />
-                    <!-- 12-01: "Save this video": progress and outcome. -->
-                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSaveStatus}" Margin="0,2,0,0">
-                        <ProgressBar Value="{Binding SaveProgress}" Minimum="0" Maximum="1" Width="96" MinWidth="0" Height="4"
-                                     CornerRadius="2" VerticalAlignment="Center" IsVisible="{Binding IsSaving}" />
-                        <!-- Wraps: a sign-in failure is a whole sentence of advice (12-01, it was cut after one line). -->
-                        <TextBlock x:Name="SaveStatusText" Classes="mv-status" Text="{Binding SaveStatus}"
-                                   TextWrapping="Wrap" MaxWidth="420" />
-                    </StackPanel>
-                </StackPanel>
-            </Grid>
+            <TextBlock x:Name="TitleText" Text="{loc:T MusicVideo.Title}" FontSize="18" FontWeight="Bold"
+                       HorizontalAlignment="Center" TextAlignment="Center"
+                       ToolTip.Tip="{Binding CurrentText}" />
         </Border>
 
-        <!-- Paste a link: the video's title, thumbnail and length, then Stream or Download. -->
-        <StackPanel Grid.Row="1" Margin="28,16,28,0" Spacing="8">
+        <!-- The switch left; Save this video, then the round buttons right. -->
+        <Grid Grid.Row="1" Margin="28,16,28,0" ColumnDefinitions="Auto,*,Auto">
+            <Border Classes="page-switch">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <RadioButton x:Name="ResultsPageSeg" Classes="page-seg" GroupName="MusicVideoPage"
+                                 Content="{loc:T MusicVideo.SegResults}"
+                                 AutomationProperties.Name="{loc:T MusicVideo.Results}"
+                                 IsChecked="{Binding IsResultsPage, Mode=TwoWay}" />
+                    <RadioButton x:Name="LinkPageSeg" Classes="page-seg" GroupName="MusicVideoPage"
+                                 Content="{loc:T MusicVideo.SegLink}"
+                                 AutomationProperties.Name="{loc:T MusicVideo.PasteLink}"
+                                 IsChecked="{Binding IsLinkPage, Mode=TwoWay}" />
+                </StackPanel>
+            </Border>
+            <StackPanel x:Name="SongActions" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <!-- 12-01 (Duckyvictus): keep the song's video as a file, played in step offline. -->
+                <Button x:Name="SaveVideoButton" Classes="accent-pill page-action"
+                        Command="{Binding SaveVideoCommand}"
+                        IsVisible="{Binding CanSaveVideo}"
+                        AutomationProperties.Name="{loc:T MusicVideo.SaveVideo}"
+                        ToolTip.Tip="{loc:T MusicVideo.SaveVideoTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:LineIcon Data="{StaticResource MenuLineSave}" Width="15" Height="15"
+                                           Foreground="{Binding $parent[Button].Foreground}" />
+                        <TextBlock Text="{loc:T MusicVideo.SaveVideo}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="CancelSaveButton" Classes="icon-chip"
+                        Command="{Binding CancelSaveCommand}" IsVisible="{Binding IsSaving}"
+                        AutomationProperties.Name="{loc:T Metadata.Cancel}"
+                        ToolTip.Tip="{loc:T Metadata.Cancel}">
+                    <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="15" Height="15"
+                                       Foreground="{Binding $parent[Button].Foreground}" />
+                </Button>
+                <Button x:Name="RemoveSavedButton" Classes="icon-chip danger-ghost-pill"
+                        Command="{Binding RemoveSavedVideoCommand}"
+                        IsVisible="{Binding IsVideoSaved}"
+                        AutomationProperties.Name="{loc:T MusicVideo.RemoveSaved}"
+                        ToolTip.Tip="{loc:T MusicVideo.RemoveSaved}">
+                    <controls:LineIcon Data="{StaticResource MenuLineTrash}" Width="16" Height="16"
+                                       Foreground="{Binding $parent[Button].Foreground}" />
+                </Button>
+                <Button x:Name="AutomaticButton" Classes="icon-chip"
+                        Command="{Binding BackToAutomaticCommand}"
+                        IsVisible="{Binding HasUserChoice}"
+                        AutomationProperties.Name="{loc:T MusicVideo.BackToAutomatic}"
+                        ToolTip.Tip="{loc:T MusicVideo.BackToAutomaticTip}">
+                    <controls:LineIcon Data="{StaticResource PageLineSparkle}" Width="16" Height="16"
+                                       Foreground="{Binding $parent[Button].Foreground}" />
+                </Button>
+                <!-- A switch: the accent fill while the song plays without a video; pressed
+                     again, the automatic match decides. -->
+                <Button x:Name="NoVideoButton" Classes="icon-chip"
+                        Classes.accent-pill="{Binding IsNoVideo}"
+                        Command="{Binding NoVideoCommand}"
+                        AutomationProperties.Name="{loc:T MusicVideo.NoVideo}"
+                        ToolTip.Tip="{loc:T MusicVideo.NoVideo}">
+                    <controls:LineIcon Data="{StaticResource MenuLineEyeOff}" Width="16" Height="16"
+                                       Foreground="{Binding $parent[Button].Foreground}" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Margin="28,0,28,0" Spacing="0">
+            <!-- 12-01: "Save this video": progress and outcome. Wraps: a sign-in failure is a
+                 whole sentence of advice (12-01, it was cut after one line). -->
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSaveStatus}" Margin="2,12,0,0">
+                <ProgressBar Value="{Binding SaveProgress}" Minimum="0" Maximum="1" Width="96" MinWidth="0" Height="4"
+                             CornerRadius="2" VerticalAlignment="Center" IsVisible="{Binding IsSaving}" />
+                <TextBlock x:Name="SaveStatusText" Classes="mv-status" Text="{Binding SaveStatus}"
+                           TextWrapping="Wrap" MaxWidth="420" />
+            </StackPanel>
+            <!-- yt-dlp missing: install it here (Noctis's own copy, kept up to date). -->
+            <Border Margin="0,14,0,0" Classes="mv-row" CornerRadius="16" Padding="14,10"
+                    IsVisible="{Binding ShowToolMissing}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{loc:T Settings.MusicVideoToolNeeded}" FontSize="12.5" Opacity="0.75"
+                               VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <Button Grid.Column="1" Classes="pill-primary" Content="{loc:T LyricsBackground.InstallYtDlp}"
+                            Command="{Binding InstallToolCommand}" IsVisible="{Binding CanInstallTool}"
+                            IsEnabled="{Binding !IsInstallingTool}" Margin="12,0,0,0" />
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <!-- Results: the automatic search's list, best match first ("Wrong video?" picks another). -->
+        <Grid Grid.Row="3" Margin="28,16,28,12" RowDefinitions="Auto,*" IsVisible="{Binding IsResultsPage}">
+            <!-- The status wraps (12-01, Discord): "Couldn't read your YouTube sign-in from Brave.
+                 Close Brave c…" was cut after one line, so the advice at its end never showed. -->
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="2,0,0,10"
+                        IsVisible="{Binding HasSearchStatus}">
+                <ProgressBar IsIndeterminate="True" Width="48" MinWidth="0" Height="4" CornerRadius="2"
+                             IsVisible="{Binding IsSearching}" VerticalAlignment="Center" />
+                <TextBlock x:Name="SearchStatusText" Classes="mv-status" Text="{Binding SearchStatus}"
+                           VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="400" />
+            </StackPanel>
+            <ListBox Grid.Row="1" Classes="mv-results" ItemsSource="{Binding Results}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MusicVideoCandidateRow">
+                        <Border Classes="mv-row" CornerRadius="16" Padding="10,8">
+                            <Grid ColumnDefinitions="96,12,*,Auto">
+                                <Border Grid.Column="0" Width="96" Height="54" CornerRadius="8" ClipToBounds="True"
+                                        Background="{DynamicResource SystemControlForegroundBaseLowBrush}">
+                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" IsVisible="{Binding HasThumbnail}" />
+                                </Border>
+                                <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Border CornerRadius="999" Padding="7,1"
+                                                Background="{DynamicResource AccentColorBrush}"
+                                                IsVisible="{Binding IsCurrent}" VerticalAlignment="Center">
+                                            <TextBlock Text="{loc:T MusicVideo.Current}" FontSize="10" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AccentForegroundBrush}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding Detail}" FontSize="11.5" Opacity="0.65"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button Grid.Column="3" Classes="pill-secondary" Margin="12,0,0,0" VerticalAlignment="Center"
+                                        Content="{loc:T MusicVideo.Use}"
+                                        AutomationProperties.Name="{loc:T MusicVideo.Use}"
+                                        Command="{Binding $parent[Window].((vm:MusicVideoPickerViewModel)DataContext).UseCandidateCommand}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
+        <!-- Link: paste one; the video's title, thumbnail and length, then Stream or Download. -->
+        <StackPanel Grid.Row="3" Margin="28,16,28,12" Spacing="8" IsVisible="{Binding IsLinkPage}">
             <TextBlock Classes="mv-label" Text="{loc:T MusicVideo.PasteLink}" />
             <TextBox x:Name="LinkBox" Classes="pill-field" Text="{Binding LinkText}"
                      PlaceholderText="{loc:T MusicVideo.LinkWatermark}"
@@ -130,103 +323,14 @@
             </Border>
         </StackPanel>
 
-        <!-- yt-dlp missing: install it here (Noctis's own copy, kept up to date). -->
-        <Border Grid.Row="2" Margin="28,14,28,0" Classes="mv-row" CornerRadius="16" Padding="14,10"
-                IsVisible="{Binding ShowToolMissing}">
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="{loc:T Settings.MusicVideoToolNeeded}" FontSize="12.5" Opacity="0.75"
-                           VerticalAlignment="Center" TextWrapping="Wrap" />
-                <Button Grid.Column="1" Classes="pill-primary" Content="{loc:T LyricsBackground.InstallYtDlp}"
-                        Command="{Binding InstallToolCommand}" IsVisible="{Binding CanInstallTool}"
-                        IsEnabled="{Binding !IsInstallingTool}" Margin="12,0,0,0" />
-            </Grid>
-        </Border>
-
-        <!-- The automatic search's results, best match first: "Wrong video?" picks another. -->
-        <Grid Grid.Row="3" Margin="28,16,28,12" RowDefinitions="Auto,*">
-            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-                <TextBlock Classes="mv-label" Text="{loc:T MusicVideo.Results}" VerticalAlignment="Top" />
-                <!-- The status wraps (12-01, Discord): "Couldn't read your YouTube sign-in from Brave.
-                     Close Brave c…" was cut after one line, so the advice at its end never showed. -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
-                    <ProgressBar IsIndeterminate="True" Width="48" MinWidth="0" Height="4" CornerRadius="2"
-                                 IsVisible="{Binding IsSearching}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="SearchStatusText" Classes="mv-status" Text="{Binding SearchStatus}"
-                               IsVisible="{Binding HasSearchStatus}"
-                               VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Right" MaxWidth="400" />
-                </StackPanel>
-            </Grid>
-            <ListBox Grid.Row="1" Classes="mv-results" ItemsSource="{Binding Results}">
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:MusicVideoCandidateRow">
-                        <Border Classes="mv-row" CornerRadius="16" Padding="10,8">
-                            <Grid ColumnDefinitions="96,12,*,Auto">
-                                <Border Grid.Column="0" Width="96" Height="54" CornerRadius="8" ClipToBounds="True"
-                                        Background="{DynamicResource SystemControlForegroundBaseLowBrush}">
-                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" IsVisible="{Binding HasThumbnail}" />
-                                </Border>
-                                <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
-                                               TextTrimming="CharacterEllipsis" />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Border CornerRadius="999" Padding="7,1"
-                                                Background="{DynamicResource AccentColorBrush}"
-                                                IsVisible="{Binding IsCurrent}" VerticalAlignment="Center">
-                                            <TextBlock Text="{loc:T MusicVideo.Current}" FontSize="10" FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource AccentForegroundBrush}" />
-                                        </Border>
-                                        <TextBlock Text="{Binding Detail}" FontSize="11.5" Opacity="0.65"
-                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </StackPanel>
-                                <Button Grid.Column="3" Classes="pill-secondary" Margin="12,0,0,0" VerticalAlignment="Center"
-                                        Content="{loc:T MusicVideo.Use}"
-                                        AutomationProperties.Name="{loc:T MusicVideo.Use}"
-                                        Command="{Binding $parent[Window].((vm:MusicVideoPickerViewModel)DataContext).UseCandidateCommand}"
-                                        CommandParameter="{Binding}" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-        </Grid>
-
         <Border Grid.Row="4"
                 Padding="28,14"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,1,0,0">
-            <!-- The song's actions wrap onto another line when they do not fit (12-01: with a video
-                 chosen and saved, "Don't use a video for this song", "Remove saved video" and
-                 "Back to automatic" in one row pushed "Back to automatic" over the card's edge and
-                 Close out of it). Close keeps its own column. -->
-            <Grid ColumnDefinitions="*,Auto">
-                <WrapPanel Grid.Column="0" x:Name="FooterActions" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
-                    <Button x:Name="NoVideoButton" Classes="pill-secondary"
-                            Content="{loc:T MusicVideo.NoVideo}"
-                            Command="{Binding NoVideoCommand}" />
-                    <!-- 12-01 (Duckyvictus): keep the song's video as a file, played in step offline. -->
-                    <Button x:Name="SaveVideoButton" Classes="pill-secondary"
-                            Content="{loc:T MusicVideo.SaveVideo}"
-                            ToolTip.Tip="{loc:T MusicVideo.SaveVideoTip}"
-                            Command="{Binding SaveVideoCommand}"
-                            IsVisible="{Binding CanSaveVideo}" />
-                    <Button Classes="pill-secondary" Content="{loc:T Metadata.Cancel}"
-                            Command="{Binding CancelSaveCommand}" IsVisible="{Binding IsSaving}" />
-                    <Button x:Name="RemoveSavedButton" Classes="pill-secondary"
-                            Content="{loc:T MusicVideo.RemoveSaved}"
-                            Command="{Binding RemoveSavedVideoCommand}"
-                            IsVisible="{Binding IsVideoSaved}" />
-                    <Button x:Name="AutomaticButton" Classes="pill-secondary"
-                            Content="{loc:T MusicVideo.BackToAutomatic}"
-                            ToolTip.Tip="{loc:T MusicVideo.BackToAutomaticTip}"
-                            Command="{Binding BackToAutomaticCommand}"
-                            IsVisible="{Binding HasUserChoice}" />
-                </WrapPanel>
-                <Button Grid.Column="1" x:Name="CloseButton" Classes="pill-primary"
-                        Content="{loc:T MusicVideo.Close}"
-                        Command="{Binding CloseCommand}"
-                        MinWidth="96" Margin="12,0,0,0" VerticalAlignment="Bottom" />
-            </Grid>
+            <Button x:Name="CloseButton" Classes="pill-primary"
+                    Content="{loc:T MusicVideo.Close}"
+                    Command="{Binding CloseCommand}"
+                    MinWidth="96" HorizontalAlignment="Right" />
         </Border>
     </Grid>
     </controls:PillDialogHost>

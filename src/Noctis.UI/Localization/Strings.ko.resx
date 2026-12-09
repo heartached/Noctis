@@ -6107,7 +6107,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   </data>
   <data name="Spectrogram.AnalyzingPercent" xml:space="preserve"><value>오디오 분석 중… {0}%</value><comment>Spectrogram pop-up progress line; {0} = percent decoded</comment></data>
   <data name="Spectrogram.Drawing" xml:space="preserve"><value>스펙트로그램을 그리는 중…</value><comment>Spectrogram pop-up progress line once decoding finished</comment></data>
-  <data name="Spectrogram.AnalysisCaption" xml:space="preserve"><value>FFT {0} · 해닝 창</value><comment>Spectrogram pop-up footer; {0} = FFT size</comment></data>
   <data name="Spectrogram.NeedsFfmpeg" xml:space="preserve"><value>스펙트로그램에는 ffmpeg가 필요합니다. 설정에서 ffmpeg 경로를 지정한 뒤 다시 시도하세요.</value><comment>Spectrogram pop-up error</comment></data>
   <data name="Spectrogram.FileMissing" xml:space="preserve"><value>디스크에서 파일을 찾을 수 없습니다.</value><comment>Spectrogram pop-up error</comment></data>
   <data name="Spectrogram.Failed" xml:space="preserve"><value>분석 실패: {0}</value><comment>Spectrogram pop-up error; {0} = the error</comment></data>
@@ -9904,6 +9903,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="MusicVideo.Download" xml:space="preserve"><value>다운로드</value><comment>Music video dialog: download the pasted video</comment></data>
   <data name="MusicVideo.DownloadTip" xml:space="preserve"><value>이 곡의 가사 배경 영상으로 저장합니다</value><comment>Tooltip of Download</comment></data>
   <data name="MusicVideo.Results" xml:space="preserve"><value>검색 결과</value><comment>Music video dialog: heading of the YouTube search results</comment></data>
+  <data name="MusicVideo.SegResults" xml:space="preserve"><value>결과</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
+  <data name="MusicVideo.SegLink" xml:space="preserve"><value>링크</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
   <data name="MusicVideo.Use" xml:space="preserve"><value>사용</value><comment>Music video dialog: use this search result</comment></data>
   <data name="MusicVideo.Current" xml:space="preserve"><value>현재</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
   <data name="MusicVideo.NoVideo" xml:space="preserve"><value>이 곡에는 영상 사용 안 함</value><comment>Music video dialog button</comment></data>

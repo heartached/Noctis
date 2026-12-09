@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Noctis.Localization;
 using Noctis.Models;
 using Noctis.Services.YouTube;
@@ -217,6 +218,70 @@ public class MusicVideoSignInHeliumAndWrapTests : IDisposable
                 Assert.True(at.Value.Y >= 0 && at.Value.Y + button.Bounds.Height <= card.Bounds.Height + 0.5,
                     $"{name}: y {at.Value.Y:0.#} + {button.Bounds.Height:0.#} is outside the card ({card.Bounds.Height:0.#} tall)");
             }
+        }
+        finally { win.Close(); }
+    }
+
+    /// <summary>Owner 12-09: the title alone, centred (no song line, no "Your choice: …"); a
+    /// Results | Link switch with the song's actions as round buttons on the top row; Close alone
+    /// at the bottom. "Don't use a video" is a switch: on, it shows the accent fill, and pressed
+    /// again the automatic match decides.</summary>
+    [AvaloniaFact]
+    public void Dialog_TitleAlone_ResultsLinkSwitch_ActionsOnTheTopRow()
+    {
+        var store = new MusicVideoChoiceStore(Path.Combine(_dir, "choices.json"));
+        var service = new MusicVideoStreamService(new NoSource(), store);
+        var track = new Track
+        {
+            Id = Guid.NewGuid(),
+            Title = "Never Gonna Give You Up",
+            Artist = "Rick Astley",
+            Duration = TimeSpan.FromSeconds(213),
+            FilePath = Path.Combine(_dir, "Never Gonna Give You Up.flac"),
+        };
+        service.SetUserVideo(track, new YouTubeVideoInfo("dQw4w9WgXcQ", "Rick Astley - Never Gonna Give You Up (Official Video)", "Rick Astley", 213));
+        var vm = new MusicVideoPickerViewModel(track, service);
+        var win = new MusicVideoPickerDialog { DataContext = vm };
+        win.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var card = win.FindControl<Grid>("CardContent")!;
+            var texts = card.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToList();
+            Assert.DoesNotContain(texts, t => (t.Text ?? t.Inlines?.Text ?? string.Empty).Contains("Rick Astley"));
+            var title = win.FindControl<TextBlock>("TitleText")!;
+            var mid = title.TranslatePoint(new Point(title.Bounds.Width / 2, 0), card)!.Value.X;
+            Assert.InRange(mid, card.Bounds.Width / 2 - 1, card.Bounds.Width / 2 + 1);
+
+            // Results first; Link shows the link box instead of the list.
+            var link = win.FindControl<TextBox>("LinkBox")!;
+            Assert.True(vm.IsResultsPage);
+            Assert.False(link.IsEffectivelyVisible);
+            win.FindControl<RadioButton>("LinkPageSeg")!.IsChecked = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.IsLinkPage);
+            Assert.True(link.IsEffectivelyVisible);
+            Assert.False(win.FindControl<TextBlock>("SearchStatusText")!.IsEffectivelyVisible);
+
+            // The song's actions sit on the top row, above the pages; Close alone below.
+            var actions = win.FindControl<StackPanel>("SongActions")!;
+            var close = win.FindControl<Button>("CloseButton")!;
+            foreach (var name in new[] { "SaveVideoButton", "AutomaticButton", "NoVideoButton" })
+            {
+                var b = win.FindControl<Button>(name)!;
+                Assert.Same(actions, b.Parent);
+            }
+            Assert.True(actions.TranslatePoint(default, card)!.Value.Y < link.TranslatePoint(default, card)!.Value.Y);
+            Assert.Single(close.GetVisualAncestors().OfType<Border>().First().GetVisualDescendants().OfType<Button>());
+
+            var noVideo = win.FindControl<Button>("NoVideoButton")!;
+            Assert.False(noVideo.Classes.Contains("accent-pill"));
+            vm.NoVideoCommand.Execute(null);
+            Assert.Equal(MusicVideoChoiceKind.NoVideo, service.GetChoice(track)?.Kind);
+            var again = new MusicVideoPickerViewModel(track, service);
+            Assert.True(again.IsNoVideo);
+            again.NoVideoCommand.Execute(null);
+            Assert.Null(service.GetChoice(track));
         }
         finally { win.Close(); }
     }

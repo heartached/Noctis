@@ -2332,7 +2332,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Spectrogram.AnalyzingAudio" xml:space="preserve"><value>در حال تحلیل صدا…</value><comment>Text in SpectrogramWindow.axaml</comment></data>
   <data name="Spectrogram.AnalyzingPercent" xml:space="preserve"><value>در حال تحلیل صدا… {0}%</value><comment>Spectrogram pop-up progress line; {0} = percent decoded</comment></data>
   <data name="Spectrogram.Drawing" xml:space="preserve"><value>در حال رسم طیف‌نگار…</value><comment>Spectrogram pop-up progress line once decoding finished</comment></data>
-  <data name="Spectrogram.AnalysisCaption" xml:space="preserve"><value>FFT {0} · پنجرهٔ Hann</value><comment>Spectrogram pop-up footer; {0} = FFT size</comment></data>
   <data name="Spectrogram.NeedsFfmpeg" xml:space="preserve"><value>طیف‌نگار به ffmpeg نیاز دارد. مسیر ffmpeg را در تنظیمات مشخص کنید و دوباره امتحان کنید.</value><comment>Spectrogram pop-up error</comment></data>
   <data name="Spectrogram.FileMissing" xml:space="preserve"><value>فایل روی دیسک پیدا نشد.</value><comment>Spectrogram pop-up error</comment></data>
   <data name="Spectrogram.Failed" xml:space="preserve"><value>تحلیل ناموفق بود: {0}</value><comment>Spectrogram pop-up error; {0} = the error</comment></data>
@@ -4809,6 +4808,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="MusicVideo.Download" xml:space="preserve"><value>دانلود</value><comment>Music video dialog: download the pasted video</comment></data>
   <data name="MusicVideo.DownloadTip" xml:space="preserve"><value>ذخیره به‌عنوان ویدیوی پس‌زمینهٔ متن این آهنگ</value><comment>Tooltip of Download</comment></data>
   <data name="MusicVideo.Results" xml:space="preserve"><value>نتایج جستجو</value><comment>Music video dialog: heading of the YouTube search results</comment></data>
+  <data name="MusicVideo.SegResults" xml:space="preserve"><value>نتایج</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
+  <data name="MusicVideo.SegLink" xml:space="preserve"><value>پیوند</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
   <data name="MusicVideo.Use" xml:space="preserve"><value>استفاده</value><comment>Music video dialog: use this search result</comment></data>
   <data name="MusicVideo.Current" xml:space="preserve"><value>فعلی</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
   <data name="MusicVideo.NoVideo" xml:space="preserve"><value>برای این آهنگ از ویدیو استفاده نشود</value><comment>Music video dialog button</comment></data>

@@ -83,8 +83,6 @@ public partial class MusicVideoPickerViewModel : ObservableObject
         RefreshCurrent();
     }
 
-    public string TrackTitle => _track.TitleDisplay;
-    public string TrackArtist => _track.ArtistDisplay;
     public bool CanDownload => _download != null;
     public bool CanInstallTool => _installTool != null;
 
@@ -103,6 +101,21 @@ public partial class MusicVideoPickerViewModel : ObservableObject
 
     /// <summary>The user picked something for this song (offers "Back to automatic").</summary>
     [ObservableProperty] private bool _hasUserChoice;
+
+    /// <summary>The user said "Don't use a video for this song" (its round button shows it on).</summary>
+    [ObservableProperty] private bool _isNoVideo;
+
+    /// <summary>The page switch (owner 12-09): Results (the automatic search's list) or Link
+    /// (paste a YouTube link). Results first.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsResultsPage))]
+    private bool _isLinkPage;
+
+    public bool IsResultsPage
+    {
+        get => !IsLinkPage;
+        set => IsLinkPage = !value;
+    }
 
     [ObservableProperty] private string _linkText = string.Empty;
 
@@ -215,6 +228,7 @@ public partial class MusicVideoPickerViewModel : ObservableObject
     {
         var choice = _service.GetChoice(_track);
         HasUserChoice = choice?.Source == MusicVideoChoiceSource.User;
+        IsNoVideo = choice is { Kind: MusicVideoChoiceKind.NoVideo, Source: MusicVideoChoiceSource.User };
         CurrentText = choice switch
         {
             null => Loc.T("MusicVideo.CurrentAutomatic"),
@@ -373,10 +387,13 @@ public partial class MusicVideoPickerViewModel : ObservableObject
         ClosePicked();
     }
 
+    /// <summary>"Don't use a video for this song"; a second press, while it is on, hands the song
+    /// back to the automatic match (the round button is a switch).</summary>
     [RelayCommand]
     private void NoVideo()
     {
-        _service.SetNoVideo(_track);
+        if (IsNoVideo) _service.ClearChoice(_track);
+        else _service.SetNoVideo(_track);
         Close();
     }
 
