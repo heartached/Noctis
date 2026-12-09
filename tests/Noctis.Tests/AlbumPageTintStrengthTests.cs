@@ -408,10 +408,10 @@ public class AlbumPageTintStrengthTests : IDisposable
             Assert.True(AlbumTintPalette.Contrast(fill, page) >= 3.0, $"pill {fill} on {page}");
             // Owner 12-09: the header chip's dots take the page's text colour, not the accent.
             Assert.Equal(((ISolidColorBrush)vm.PageForegroundBrush).Color, ((ISolidColorBrush)dots.Foreground!).Color);
-            // The song rows' "…" follow the header's (12-09: the accent pink read 1.39:1 on beige).
+            // The song rows' "…" in the page's text colour like the header's (owner 12-09).
             var rowDots = view.GetVisualDescendants().OfType<PathIcon>().Where(i => i.Classes.Contains("row-dots-icon")).ToList();
             Assert.NotEmpty(rowDots);
-            Assert.All(rowDots, d => Assert.Equal(((ISolidColorBrush)vm.TintIconBrush).Color, ((ISolidColorBrush)d.Foreground!).Color));
+            Assert.All(rowDots, d => Assert.Equal(((ISolidColorBrush)vm.PageForegroundBrush).Color, ((ISolidColorBrush)d.Foreground!).Color));
             var wash = PillFill(chip);
             Assert.Equal(vm.IsLightTint ? Color.Parse("#14000000") : Color.Parse("#1AFFFFFF"), wash);
 

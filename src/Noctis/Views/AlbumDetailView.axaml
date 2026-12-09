@@ -132,12 +132,15 @@
             <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
             <Setter Property="Opacity" Value="0.85" />
         </Style>
-        <!-- The song rows' "…" too (12-09: the bare accent pink measured 1.39:1 on a beige
-             cover's page); the playing row keeps its own colour on the accent fill. -->
-        <Style Selector="StackPanel.on-tint PathIcon.row-dots-icon">
-            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).TintIconBrush}" />
+        <!-- The song rows' "…" like the header chip's (owner 12-09): the page's text colour,
+             white on a dark page, black on a light one or a light cover's tint (the accent pink
+             also measured 1.39:1 on a beige cover's page). The playing row keeps its own colour
+             on the accent fill. -->
+        <Style Selector="PathIcon.row-dots-icon">
+            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
+            <Setter Property="Opacity" Value="0.85" />
         </Style>
-        <Style Selector="StackPanel.on-tint Border.now-playing PathIcon.row-dots-icon">
+        <Style Selector="Border.now-playing PathIcon.row-dots-icon">
             <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
         </Style>
         <!-- The header "…": the artist page's round chip (ArtistDetailView Button.hero-chip).
