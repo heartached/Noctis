@@ -62,6 +62,42 @@ public class QueueRestoreIssue91And92Tests : IDisposable
         Duration = TimeSpan.FromMinutes(3),
     };
 
+    /// <summary>12-09 (found live): the restored song's "resume here" is for Play. A new queue
+    /// that starts on that same song (Play on its album, a double-click on its row) started it
+    /// at the old position too, mid-song. Play still resumes; PlayFrom keeps its own start.</summary>
+    [AvaloniaFact]
+    public async Task Restore_ANewQueueOnTheSameSong_StartsAtTheTop_PlayStillResumes()
+    {
+        var persistence = new PersistenceService(Path.Combine(_root, "data"));
+        var a = External("a");
+        var b = External("b");
+        var before = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), persistence, new FakeAnimatedCoverService());
+        before.ReplaceQueueAndPlay(new List<Track> { a, b }, 0);
+        await Task.Delay(300);
+        before.Position = TimeSpan.FromSeconds(83);
+        await before.SaveQueueStateAsync();
+
+        var audio = new FakeAudioPlayer();
+        var list = new PlayerViewModel(audio, new FakeLibraryService(), persistence, new FakeAnimatedCoverService(), new StubMetadata());
+        await list.RestoreQueueStateAsync();
+        Assert.Equal(a.Id, list.CurrentTrack?.Id);
+        list.ReplaceQueueAndPlay(new List<Track> { list.CurrentTrack!, b }, 0);
+        Assert.Equal(-1, audio.PendingSeekMs);
+        Assert.Equal(TimeSpan.Zero, list.Position);
+
+        var playAudio = new FakeAudioPlayer();
+        var play = new PlayerViewModel(playAudio, new FakeLibraryService(), persistence, new FakeAnimatedCoverService(), new StubMetadata());
+        await play.RestoreQueueStateAsync();
+        play.PlayPauseCommand.Execute(null);
+        Assert.Equal(83_000, playAudio.PendingSeekMs);
+
+        var fromAudio = new FakeAudioPlayer();
+        var from = new PlayerViewModel(fromAudio, new FakeLibraryService(), persistence, new FakeAnimatedCoverService(), new StubMetadata());
+        await from.RestoreQueueStateAsync();
+        from.PlayFrom(from.CurrentTrack!, TimeSpan.FromSeconds(20));
+        Assert.Equal(20_000, fromAudio.PendingSeekMs);
+    }
+
     [AvaloniaFact]
     public async Task Restore_ExternalQueue_ComesBackPausedAtItsPosition_WithHistoryAndModes()
     {

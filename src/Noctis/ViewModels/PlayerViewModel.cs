@@ -1275,6 +1275,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         if (State != PlaybackState.Stopped || CurrentTrack == null) return false;
         _resumePositionMs = target > TimeSpan.Zero ? (long)target.TotalMilliseconds : -1;
         _resumeTrackId = CurrentTrack.Id;
+        _resumeIsForPlay = true;
         DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Deferred",
             $"reason=stopped, targetMs={target.TotalMilliseconds:F0}, track={CurrentTrack.Id}");
         return true;
@@ -2142,6 +2143,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     {
         _resumePositionMs = start > TimeSpan.Zero ? (long)start.TotalMilliseconds : -1;
         _resumeTrackId = track.Id;
+        _resumeIsForPlay = false;
         ReplaceQueueAndPlay(new[] { track }, 0);
     }
 
@@ -2179,6 +2181,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         ReplaceReferences(_precedingInQueue, current, version);
         _resumePositionMs = start > TimeSpan.Zero ? (long)start.TotalMilliseconds : -1;
         _resumeTrackId = version.Id;
+        _resumeIsForPlay = false;
         // Choosing another recording of the song is not skipping it (no skip in its history).
         _switchingVersion = true;
         try { PlayTrack(version); }
@@ -2236,6 +2239,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         DebugLogger.Info(DebugLogger.Category.Queue, "ReplaceQueueAndPlay", $"tracks={tracks.Count}, startIdx={startIndex}");
         if (tracks.Count == 0) { DropPendingPlaySource(); return; }
         if (startIndex < 0 || startIndex >= tracks.Count) startIndex = 0;
+        if (_resumeIsForPlay)
+        {
+            _resumePositionMs = -1;
+            _resumeIsForPlay = false;
+        }
         // Any non-radio queue replacement (album/playlist/shuffle/etc.) ends radio so
         // it stops refilling. StartRadio re-enables IsRadioActive after calling this.
         IsRadioActive = false;
@@ -2771,6 +2779,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     // on the restored (stopped) track resumes where the user left off.
     private long _resumePositionMs = -1;
     private Guid _resumeTrackId;
+    // The target above is the stopped song's, for Play (a restored session, a seek while
+    // stopped, a stop after errors): a new queue drops it, even one that starts on that same
+    // song (12-09: Play on its album started it mid-song). PlayFrom / a version switch set
+    // their own start for the queue they begin, and keep it.
+    private bool _resumeIsForPlay;
 
     // Serializes background queue snapshots so rapid track changes can't race
     // the temp-file rename in PersistenceService (latest snapshot wins).
@@ -3008,6 +3021,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
                 // left off (consumed one-shot inside PlayTrack's seek chain).
                 _resumePositionMs = (long)(positionSeconds * 1000);
                 _resumeTrackId = track.Id;
+                _resumeIsForPlay = true;
 
                 // Still off the queue after Clear Queue (GitHub #188): set after CurrentTrack,
                 // whose change resets it. Not for the Up Next song that stood in for a lost one.
@@ -5119,6 +5133,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         RemainingTimeText = FormatTime(Duration > resumeAt ? Duration - resumeAt : TimeSpan.Zero);
         _resumePositionMs = resumeAt > TimeSpan.Zero ? (long)resumeAt.TotalMilliseconds : -1;
         _resumeTrackId = CurrentTrack.Id;
+        _resumeIsForPlay = true;
         if (CurrentTrack.RememberPlaybackPosition)
         {
             CurrentTrack.SavedPositionMs = (long)resumeAt.TotalMilliseconds;
