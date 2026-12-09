@@ -651,6 +651,49 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _isInkTheme;
     [ObservableProperty] private bool _isSmokeTheme;
 
+    /// <summary>"Follow system": dark mode uses <see cref="SystemDarkTheme"/>, light mode uses Light.</summary>
+    [ObservableProperty] private bool _isSystemTheme;
+
+    public static IReadOnlyList<string> SystemDarkThemes { get; } = new[] { "Gray", "Dark", "Midnight", "Ink", "Smoke" };
+
+    private string _systemDarkTheme = "Gray";
+    public string SystemDarkTheme
+    {
+        get => _systemDarkTheme;
+        set
+        {
+            if (!SystemDarkThemes.Contains(value) || value == _systemDarkTheme) return;
+            _systemDarkTheme = value;
+            _settings.SystemDarkTheme = value;
+            OnPropertyChanged();
+            if (!IsSystemTheme) return;
+            ThemeChanged?.Invoke(this, ResolveActiveThemeKey());
+            _ = SaveAsync();
+        }
+    }
+
+    private Avalonia.Platform.IPlatformSettings? _platformSettings;
+
+    partial void OnIsSystemThemeChanged(bool value)
+    {
+        _platformSettings ??= Avalonia.Application.Current?.PlatformSettings;
+        if (_platformSettings == null) return;
+        _platformSettings.ColorValuesChanged -= OnSystemColorsChanged;
+        if (value) _platformSettings.ColorValuesChanged += OnSystemColorsChanged;
+    }
+
+    private void OnSystemColorsChanged(object? sender, Avalonia.Platform.PlatformColorValues e) =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (IsSystemTheme) ThemeChanged?.Invoke(this, ResolveActiveThemeKey());
+        });
+
+    private string ResolveSystemTheme()
+    {
+        var dark = _platformSettings?.GetColorValues().ThemeVariant != Avalonia.Platform.PlatformThemeVariant.Light;
+        return dark ? SystemDarkTheme : "Light";
+    }
+
     /// <summary>User-created themes shown in the Themes row alongside the built-ins.</summary>
     public ObservableCollection<CustomThemeTile> CustomThemes { get; } = new();
 
@@ -3780,13 +3823,8 @@ public partial class SettingsViewModel : ViewModelBase
             }
             _settings.ThemeV2Migrated = true;
 
-            // The "System" tile was removed on 2026-08-31 (Gray is the default and the
-            // app no longer follows the OS). Anyone still on it lands on Gray.
-            if (storedTheme == "System")
-            {
-                storedTheme = "Gray";
-                _settings.Theme = "Gray";
-            }
+            _systemDarkTheme = SystemDarkThemes.Contains(_settings.SystemDarkTheme) ? _settings.SystemDarkTheme : "Gray";
+            OnPropertyChanged(nameof(SystemDarkTheme));
             SetActiveThemeFlags(storedTheme);
 
             // Hydrate user-created themes.
@@ -4448,7 +4486,9 @@ public partial class SettingsViewModel : ViewModelBase
         else if (IsMidnightTheme) _settings.Theme = "Midnight";
         else if (IsInkTheme) _settings.Theme = "Ink";
         else if (IsSmokeTheme) _settings.Theme = "Smoke";
+        else if (IsSystemTheme) _settings.Theme = "System";
         else _settings.Theme = "Gray";
+        _settings.SystemDarkTheme = SystemDarkTheme;
 
         if (!string.IsNullOrEmpty(ActiveCustomThemeId)) _settings.Theme = "Custom:" + ActiveCustomThemeId;
         else if (!string.IsNullOrEmpty(ActivePackThemeKey)) _settings.Theme = App.PackThemePrefix + ActivePackThemeKey;
@@ -5288,6 +5328,7 @@ public partial class SettingsViewModel : ViewModelBase
     [RelayCommand] private void SetMidnightTheme() => ApplyTheme("Midnight");
     [RelayCommand] private void SetInkTheme() => ApplyTheme("Ink");
     [RelayCommand] private void SetSmokeTheme() => ApplyTheme("Smoke");
+    [RelayCommand] private void SetSystemTheme() => ApplyTheme("System");
 
     [RelayCommand]
     private void ApplyCustomTheme(string id)
@@ -5514,12 +5555,13 @@ public partial class SettingsViewModel : ViewModelBase
         IsMidnightTheme = themeKey == "Midnight";
         IsInkTheme = themeKey == "Ink";
         IsSmokeTheme = themeKey == "Smoke";
+        IsSystemTheme = themeKey == "System";
 
         if (themeKey == "__Custom") return; // custom-theme active: all built-in flags stay false
 
         // Default-safety: if no flag matched, fall back to Gray.
         if (!IsGrayTheme && !IsDarkTheme && !IsLightTheme && !IsMidnightTheme
-            && !IsInkTheme && !IsSmokeTheme)
+            && !IsInkTheme && !IsSmokeTheme && !IsSystemTheme)
             IsGrayTheme = true;
     }
 
@@ -5538,6 +5580,7 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (!string.IsNullOrEmpty(ActiveCustomThemeId)) return "Custom:" + ActiveCustomThemeId;
         if (!string.IsNullOrEmpty(ActivePackThemeKey)) return App.PackThemePrefix + ActivePackThemeKey;
+        if (IsSystemTheme) return ResolveSystemTheme();
         if (IsLightTheme) return "Light";
         if (IsDarkTheme) return "Dark";
         if (IsMidnightTheme) return "Midnight";

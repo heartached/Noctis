@@ -2605,6 +2605,24 @@
                             </StackPanel>
                         </Button>
 
+                        <!-- System (follows the OS dark/light mode) -->
+                        <Button Classes="theme-btn"
+                                AutomationProperties.Name="{loc:T Settings.System}"
+                                Classes.active="{Binding IsSystemTheme}"
+                                Command="{Binding SetSystemThemeCommand}">
+                            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                                <Border Width="64" Height="40" CornerRadius="6"
+                                        BorderBrush="#777" BorderThickness="1" ClipToBounds="True">
+                                    <Grid ColumnDefinitions="*,*">
+                                        <Border Background="#1E1E1E"/>
+                                        <Border Grid.Column="1" Background="#F5F5F5"/>
+                                    </Grid>
+                                </Border>
+                                <TextBlock Text="{loc:T Settings.System}" FontSize="12"
+                                           HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
                         <!-- User-created themes -->
                         <ItemsControl ItemsSource="{Binding CustomThemes}">
                             <ItemsControl.ItemsPanel>
@@ -2725,6 +2743,13 @@
                             </StackPanel>
                         </Button>
                     </WrapPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsSystemTheme}">
+                        <TextBlock Text="{loc:T Settings.SystemDarkTheme}" FontSize="12"
+                                   VerticalAlignment="Center"/>
+                        <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.SystemDarkThemes}"
+                                  SelectedItem="{Binding SystemDarkTheme}"
+                                  MinWidth="140"/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
             <!-- App Icon: the window/taskbar/tray icon, swapped live (AppIconService). Each
