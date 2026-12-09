@@ -50,11 +50,6 @@
             <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
 
-        <Style Selector="TextBlock.sg-caption">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Opacity" Value="0.45" />
-        </Style>
-
         <!-- The "is this really lossless?" verdict: a small tinted pill with a dot (neutral
              grey for Can't tell / Checking, green for Looks genuine / Matches, amber for
              Probably ...), then the numbers behind it in the quiet caption tone. -->
@@ -102,14 +97,16 @@
 
     <!-- MaxWidth/MaxHeight follow the window (code-behind) so the card, and the plot in it,
          scale down on a small window instead of running off it. -->
-    <Grid x:Name="CardRoot" MaxWidth="1212" RowDefinitions="Auto,*,Auto">
+    <Grid x:Name="CardRoot" MaxWidth="1212" RowDefinitions="Auto,*">
 
-        <!-- Header: icon, title, artist · album, and the stream facts as chips. -->
+        <!-- Header: icon, title, artist · album, and the stream facts as chips; the verdict and
+             Close on the right (owner 12-09: the footer's verdict, FFT caption and Close moved
+             up, the caption dropped, so the card ends with the plot). -->
         <Border Grid.Row="0"
                 Padding="28,22,28,12"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*">
+            <Grid ColumnDefinitions="56,16,*,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well"
                         VerticalAlignment="Top">
                     <!-- The Tools menu's Spectrogram line icon (owner 10-09: same icon for the
@@ -155,6 +152,39 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="12" Margin="16,0,0,0"
+                            VerticalAlignment="Top">
+                    <!-- Verdict: shown once the plot is up ("Checking..." while it runs). -->
+                    <StackPanel x:Name="VerdictRow"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center"
+                                Background="Transparent"
+                                IsVisible="{Binding HasVerdict}"
+                                ToolTip.Tip="{Binding VerdictTip}">
+                        <TextBlock x:Name="VerdictDetail"
+                                   Classes="sg-verdict-detail"
+                                   MaxWidth="300"
+                                   Text="{Binding VerdictDetail}"
+                                   IsVisible="{Binding VerdictDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <Border x:Name="VerdictPill"
+                                Classes="sg-verdict"
+                                Classes.good="{Binding IsVerdictGood}"
+                                Classes.warn="{Binding IsVerdictWarn}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Ellipse />
+                                <TextBlock x:Name="VerdictText" Text="{Binding VerdictText}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <Button x:Name="CloseButton"
+                            Classes="pill-secondary"
+                            Content="{loc:T Spectrogram.Close}"
+                            Command="{Binding CloseCommand}"
+                            VerticalAlignment="Center"
+                            MinWidth="108" />
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -163,7 +193,7 @@
              size before and after the analysis lands. -->
         <Border x:Name="PlotFrame"
                 Grid.Row="1"
-                Margin="28,18,28,18"
+                Margin="28,18,28,28"
                 CornerRadius="20"
                 ClipToBounds="True"
                 Background="#000000"
@@ -223,52 +253,6 @@
             </Panel>
         </Border>
 
-        <!-- Footer: how the plot is made (quiet), and Close in the shared pill style. -->
-        <Border Grid.Row="2"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-                <!-- Verdict: shown once the plot is up ("Checking..." while it runs). -->
-                <StackPanel x:Name="VerdictRow"
-                            Grid.Column="0"
-                            Orientation="Horizontal"
-                            Spacing="8"
-                            Margin="0,0,16,0"
-                            VerticalAlignment="Center"
-                            Background="Transparent"
-                            IsVisible="{Binding HasVerdict}"
-                            ToolTip.Tip="{Binding VerdictTip}">
-                    <Border x:Name="VerdictPill"
-                            Classes="sg-verdict"
-                            Classes.good="{Binding IsVerdictGood}"
-                            Classes.warn="{Binding IsVerdictWarn}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Ellipse />
-                            <TextBlock x:Name="VerdictText" Text="{Binding VerdictText}" />
-                        </StackPanel>
-                    </Border>
-                    <TextBlock x:Name="VerdictDetail"
-                               Classes="sg-verdict-detail"
-                               Text="{Binding VerdictDetail}"
-                               IsVisible="{Binding VerdictDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                </StackPanel>
-                <TextBlock x:Name="CaptionText"
-                           Grid.Column="1"
-                           Classes="sg-caption"
-                           Text="{Binding AnalysisCaption}"
-                           VerticalAlignment="Center"
-                           HorizontalAlignment="Right"
-                           TextTrimming="CharacterEllipsis"
-                           Margin="0,0,16,0" />
-                <Button x:Name="CloseButton"
-                        Grid.Column="2"
-                        Classes="pill-secondary"
-                        Content="{loc:T Spectrogram.Close}"
-                        Command="{Binding CloseCommand}"
-                        MinWidth="108" />
-            </Grid>
-        </Border>
     </Grid>
     </controls:PillDialogHost>
 </Window>

@@ -133,10 +133,12 @@ public static class SpectrogramRenderer
                 ? $"ffmpeg exit {p.ExitCode}: {stderrTask.Result.Trim()}"
                 : "No audio decoded");
 
+        // The time axis is what was decoded, not the tag's length (12-09): the columns cover the
+        // decoded audio, so a wrong stored length (VBR MP3 without a header, a cut file) drew
+        // every moment at the wrong time.
         var actualSamples = consumed + count;
         var actualDuration = TimeSpan.FromSeconds(actualSamples / (double)sampleRate);
-        var data = MergeToColumns(frames, columns, sampleRate,
-            duration > TimeSpan.Zero ? duration : actualDuration);
+        var data = MergeToColumns(frames, columns, sampleRate, actualDuration);
         progress?.Report(1);
         return data;
     }

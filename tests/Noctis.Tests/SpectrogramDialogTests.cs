@@ -168,14 +168,16 @@ public class SpectrogramDialogTests : IDisposable
                 var chips = chipList.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("sg-chip"))
                     .Select(b => b.GetVisualDescendants().OfType<TextBlock>().Single().Text).ToList();
                 var khz = 44.1.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture) + " kHz";
-                Assert.Equal(new[] { "ALAC", khz, "24-bit", "2476 kbps", "2:11" }, chips);
+                // Owner 12-09: no length chip, no bitrate on a lossless file.
+                Assert.Equal(new[] { "ALAC", khz, "24-bit" }, chips);
 
-                // FFT details live in the quiet footer caption, not in the header.
-                var caption = win.FindControl<TextBlock>("CaptionText")!;
-                Assert.Contains("FFT 2048", caption.Text);
-                Assert.True(caption.Opacity < 0.6);
+                // Owner 12-09: no "FFT 2048 · Hann window" caption anywhere; Close and the verdict
+                // stand in the header, and the card ends with the plot (no footer).
+                Assert.DoesNotContain(VisibleTexts(win), t => t.Text!.Contains("FFT"));
                 var header = (Visual)win.FindControl<TextBlock>("TitleText")!.GetVisualAncestors().OfType<Border>().First();
-                Assert.DoesNotContain(VisibleTexts(header), t => t.Text!.Contains("FFT"));
+                Assert.True(header.IsVisualAncestorOf(close));
+                Assert.True(header.IsVisualAncestorOf(win.FindControl<StackPanel>("VerdictRow")!));
+                Assert.Equal(2, win.FindControl<Grid>("CardRoot")!.RowDefinitions.Count);
                 // The grey "Spectrogram" corner label is gone.
                 Assert.DoesNotContain(VisibleTexts(win), t => t.Text == Loc.T("Spectrogram.Spectrogram"));
 
@@ -551,7 +553,26 @@ public class SpectrogramDialogTests : IDisposable
     public void Chips_LeaveOutUnknownFacts()
     {
         var chips = SpectrogramViewModel.BuildChips(new Track { Codec = "FLAC", FilePath = "x.flac", Duration = TimeSpan.FromMinutes(62) });
-        Assert.Equal(new[] { "FLAC", "1:02:00" }, chips);
+        Assert.Equal(new[] { "FLAC" }, chips);
+    }
+
+    /// <summary>Owner 12-09: no length chip; the bitrate only on a lossy file, where it is the quality.</summary>
+    [Fact]
+    public void Chips_NoLength_BitrateOnlyWhenLossy()
+    {
+        var flac = SpectrogramViewModel.BuildChips(new Track
+        {
+            Codec = "Flac Audio", FilePath = "x.flac", SampleRate = 48000, BitsPerSample = 24, Bitrate = 1682,
+            Duration = TimeSpan.FromSeconds(237),
+        });
+        Assert.Equal(new[] { "FLAC", 48.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture) + " kHz", "24-bit" }, flac);
+        var mp3 = SpectrogramViewModel.BuildChips(new Track
+        {
+            Codec = "MPEG Version 1 Audio, Layer 3", FilePath = "x.mp3", SampleRate = 44100, Bitrate = 320,
+            Duration = TimeSpan.FromSeconds(237),
+        });
+        Assert.Contains("320 kbps", mp3);
+        Assert.DoesNotContain("3:57", mp3);
     }
 
     /// <summary>Bug: with no duration SpectrogramRenderer never reports a fraction
