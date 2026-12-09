@@ -269,7 +269,7 @@ public class DiscordStatusDisplayTests : IDisposable
         Assert.Equal(2, (int)first["type"]!);                 // Listening
         Assert.Equal(1, (int)first["status_display_type"]!); // State = artist (default)
         Assert.Equal("Please Please Please", (string?)first["details"]);
-        Assert.Equal("Sabrina Carpenter", (string?)first["state"]);
+        Assert.Equal("\u23F8 Sabrina Carpenter \u00B7 0:30", (string?)first["state"]);
 
         foreach (var (choice, wire) in new[] { (DiscordStatusDisplay.Title, 2), (DiscordStatusDisplay.AppName, 0), (DiscordStatusDisplay.Artist, 1) })
         {
@@ -342,22 +342,18 @@ public class DiscordStatusDisplayTests : IDisposable
     }
 
     /// <summary>
-    /// A pause clears the presence (MainWindowViewModel: Paused/Stopped → ClearAsync). Changing
-    /// an option then must not bring the card back: it used to send a paused activity, which
-    /// showed the song on Discord while nothing played, until the next play/pause.
+    /// A stop clears the presence (MainWindowViewModel: Stopped → ClearAsync). Changing an
+    /// option then must not bring the card back.
     /// </summary>
-    [AvaloniaTheory]
-    [InlineData(PlaybackState.Paused)]
-    [InlineData(PlaybackState.Stopped)]
-    public async Task ChangingTheOptions_WhileNothingPlays_SendsNothing(PlaybackState state)
+    [AvaloniaFact]
+    public async Task ChangingTheOptions_WhileStopped_SendsNothing()
     {
         var (vm, player, pipe, service) = await PlayingThroughThePipeAsync();
         using var _ = service;
         await NextActivityAsync(pipe);
-        if (state == PlaybackState.Paused) player.PlayPauseCommand.Execute(null);
-        else player.StopPlaybackCommand.Execute(null);
-        Assert.Equal(state, player.State);
-        await service.ClearAsync(); // what the window does on pause / stop
+        player.StopPlaybackCommand.Execute(null);
+        Assert.Equal(PlaybackState.Stopped, player.State);
+        await service.ClearAsync(); // what the window does on stop
         for (var waited = 0; !pipe.Activities.Contains(null) && waited < 10_000; waited += 20) await Task.Delay(20);
         Assert.Contains(null, pipe.Activities);
         pipe.Activities.Clear();
@@ -365,6 +361,21 @@ public class DiscordStatusDisplayTests : IDisposable
         vm.SelectedDiscordStatusDisplayOption = vm.DiscordStatusDisplayOptions.Single(o => o.Value == "Title");
         vm.DiscordShowAlbum = false;
         await AssertNothingMoreAsync(pipe, includeClears: true);
+    }
+
+    [AvaloniaFact]
+    public async Task ChangingTheOptions_WhilePaused_KeepsThePausedCard()
+    {
+        var (vm, player, pipe, service) = await PlayingThroughThePipeAsync();
+        using var _ = service;
+        await NextActivityAsync(pipe);
+        player.PlayPauseCommand.Execute(null);
+        Assert.Equal(PlaybackState.Paused, player.State);
+
+        vm.SelectedDiscordStatusDisplayOption = vm.DiscordStatusDisplayOptions.Single(o => o.Value == "Title");
+        var sent = await NextActivityAsync(pipe);
+        Assert.StartsWith("\u23F8 Sabrina Carpenter", (string?)sent["state"]);
+        Assert.Null(sent["timestamps"]);
     }
 
     private async Task<(SettingsViewModel Vm, PlayerViewModel Player, FakeDiscordPipe Pipe, DiscordPresenceService Service)> PlayingThroughThePipeAsync()
@@ -418,6 +429,6 @@ public class DiscordStatusDisplayTests : IDisposable
         Assert.True(((string?)sent["details"])!.Length >= 2, (string?)sent["details"]);
         Assert.True(((string?)sent["state"])!.Length >= 2, (string?)sent["state"]);
         Assert.StartsWith("A", (string?)sent["details"]);
-        Assert.StartsWith("B", (string?)sent["state"]);
+        Assert.StartsWith("\u23F8 B", (string?)sent["state"]);
     }
 }
