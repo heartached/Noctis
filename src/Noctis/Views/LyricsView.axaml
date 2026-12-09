@@ -934,6 +934,7 @@
                 <views:PlaybackBarView x:Name="LyricsPlaybackBar"
                                         views:FullScreenPointerIdle.KeepsPointer="True"
                                         DataContext="{Binding Player}"
+                                        BackdropColor="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).PageTintColor, FallbackValue={x:Null}}"
                                         HorizontalAlignment="Stretch"
                                         Margin="0,12,0,0"/>
 

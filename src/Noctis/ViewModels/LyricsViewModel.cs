@@ -483,12 +483,13 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private IBrush _lyricsBtnBgHover = new SolidColorBrush(Color.Parse("#55FFFFFF"));
     [ObservableProperty] private IBrush _lyricsSliderThumb = new SolidColorBrush(Color.Parse("#EEFFFFFF"));
 
-    private void UpdateForegroundsForBackground(IBrush bg)
+    /// <summary>The plain colour of <paramref name="bg"/>: a solid brush's colour, a gradient's
+    /// stops averaged; null for any other brush.</summary>
+    private static Color? PlainColorOf(IBrush? bg)
     {
-        Color bgColor;
-        if (bg is SolidColorBrush scb)
-            bgColor = scb.Color;
-        else if (bg is LinearGradientBrush lgb && lgb.GradientStops.Count > 0)
+        if (bg is ISolidColorBrush scb)
+            return scb.Color;
+        if (bg is LinearGradientBrush lgb && lgb.GradientStops.Count > 0)
         {
             // Average the gradient stops for luminance check
             double avgR = 0, avgG = 0, avgB = 0;
@@ -499,9 +500,14 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                 avgB += stop.Color.B;
             }
             int count = lgb.GradientStops.Count;
-            bgColor = Color.FromRgb((byte)(avgR / count), (byte)(avgG / count), (byte)(avgB / count));
+            return Color.FromRgb((byte)(avgR / count), (byte)(avgG / count), (byte)(avgB / count));
         }
-        else
+        return null;
+    }
+
+    private void UpdateForegroundsForBackground(IBrush bg)
+    {
+        if (PlainColorOf(bg) is not { } bgColor)
             return;
 
         // Relative luminance (ITU-R BT.709)
@@ -1050,8 +1056,22 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     private void RefreshLyricsForegrounds()
     {
         UpdateForegroundsForBackground(PageTintBrush);
-        OnPropertyChanged(nameof(PageTintBrush));
+        NotifyPageTint();
     }
+
+    private void NotifyPageTint()
+    {
+        OnPropertyChanged(nameof(PageTintBrush));
+        OnPropertyChanged(nameof(PageTintColor));
+    }
+
+    /// <summary>
+    /// <see cref="PageTintBrush"/> as one colour: the backdrop the island on this page checks
+    /// its text against (PlaybackBarView.BackdropColor). Without it the island fell back to the
+    /// theme's page, white on the Light theme, and went dark-on-dark over the dark lyrics
+    /// background (owner 12-08).
+    /// </summary>
+    public Color? PageTintColor => PlainColorOf(PageTintBrush);
 
     /// <summary>The colour the page visibly shows: the scrimmed blurred artwork's average in
     /// artwork mode, else the solid/gradient background. "Tint Whole Window" paints it
@@ -1074,9 +1094,9 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         }
     }
 
-    partial void OnFullBackgroundBrushChanged(IBrush value) => OnPropertyChanged(nameof(PageTintBrush));
+    partial void OnFullBackgroundBrushChanged(IBrush value) => NotifyPageTint();
 
-    partial void OnIsColorModeArtworkChanged(bool value) => OnPropertyChanged(nameof(PageTintBrush));
+    partial void OnIsColorModeArtworkChanged(bool value) => NotifyPageTint();
 
     [RelayCommand]
     private void ResumeAutoFollow()
