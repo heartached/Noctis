@@ -4974,7 +4974,10 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     // page was built (Discord, nutf!xx). Past this many words only lines near the sung one
     // keep the word layer; the rest are drawn at rest by KaraokeRestingWords, which lays them
     // out identically, so moving the window moves nothing on screen.
-    internal const int WordLayerWindowMinWords = 2000;
+    // 12-09 (owner: Lyrics Display → Synced "lags for a few seconds"): a song pays the same per
+    // cell. 82 word-timed lines (~650 words) were rebuilt in a 1.1-1.3 s UI freeze on every
+    // Plain → Synced switch (and on every song change), 0.4 s of it GC pauses; so songs window too.
+    internal const int WordLayerWindowMinWords = 150;
     // Lines either side of the lit ones that keep it: the line glided into ahead of time
     // (IsLeading), and the one just sung while its float and held note settle.
     internal const int WordLayerWindowLines = 2;

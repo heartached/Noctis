@@ -131,6 +131,11 @@ internal sealed class MemoryProbeDriver
             case "lyrics":
                 _vm.ShowLyricsPage();
                 return "";
+            case "lyricsmode":
+                // The island menu's Lyrics Display → Synced / Plain, through the same command.
+                if (arg == "plain") _vm.Player.SetLyricsPlainCommand.Execute(null);
+                else _vm.Player.SetLyricsSyncedCommand.Execute(null);
+                return _vm.Player.IsLyricsPlainActive ? "plain" : "synced";
             case "play":
                 if (_vm.Player.State != Models.PlaybackState.Playing) _vm.Player.PlayPauseCommand.Execute(null);
                 return _vm.Player.CurrentTrack?.Title ?? "(no track)";
