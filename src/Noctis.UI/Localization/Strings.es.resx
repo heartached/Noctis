@@ -954,6 +954,8 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="ArtistDetail.OptionsTip" xml:space="preserve"><value>Opciones</value><comment>ToolTip.Tip in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ShufflePopular" xml:space="preserve"><value>Aleatorio de las más escuchadas</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ShuffleFavorites" xml:space="preserve"><value>Aleatorio de favoritos</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.ShowAllReleases" xml:space="preserve"><value>Mostrar todos los lanzamientos</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: the Overview shows every release</comment></data>
+  <data name="ArtistDetail.ShowFewerReleases" xml:space="preserve"><value>Mostrar menos lanzamientos</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: back to one row of each kind</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve"><value>Elegir imagen desde un archivo</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FindPictureOnline" xml:space="preserve"><value>Buscar imagen en línea</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.UseAlbumCover" xml:space="preserve"><value>Usar portada del álbum</value><comment>Header in ArtistDetailView.axaml: use one of the artist's album covers as the artist picture</comment></data>

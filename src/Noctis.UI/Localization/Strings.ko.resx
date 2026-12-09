@@ -2556,6 +2556,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>즐겨찾기 셔플</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.ShowAllReleases" xml:space="preserve"><value>모든 발매작 보기</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: the Overview shows every release</comment></data>
+  <data name="ArtistDetail.ShowFewerReleases" xml:space="preserve"><value>발매작 적게 보기</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: back to one row of each kind</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve">
     <value>파일에서 사진 선택</value>
     <comment>Header in ArtistDetailView.axaml</comment>

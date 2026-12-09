@@ -183,4 +183,38 @@ public class ArtistDetailReleaseSortTests : IDisposable
         Assert.Equal("newest", first.ReleaseSortMode);
         Assert.Equal(new[] { "New", "Old" }, Names(first.AlbumReleases));
     }
+
+    [AvaloniaFact]
+    public void ShowAllReleases_ListsEveryReleaseOnTheOverview_OneSettingForEveryArtistPage()
+    {
+        // Discord 12-08 (jfoifs): a large collection got "lost" behind See All.
+        var settings = new SettingsViewModel(new PersistenceService(_root), new FakeLibraryService(), new NoOpPlayHistoryService());
+        Assert.False(settings.ArtistOverviewShowAllReleases);
+        var releases = Enumerable.Range(0, 9).Select(i => Release($"LP {i}", 2000 + i))
+            .Concat(Enumerable.Range(0, 8).Select(i => Single($"S {i}", 2010 + i)))
+            .Append(Release("B LP", 2020, artist: "B")).ToArray();
+        var lib = Library(releases);
+        var player = Player(lib);
+
+        var first = new ArtistDetailViewModel("A", lib, player, settings: settings);
+        Assert.Equal(first.GridColumns, first.OverviewAlbums.Count);       // one row of each
+        Assert.Equal(first.GridColumns, first.OverviewSingles.Count);
+        Assert.Equal("Show All Releases", first.ShowAllReleasesHeader);
+
+        first.ToggleShowAllReleasesCommand.Execute(null);
+        Assert.Equal(9, first.OverviewAlbums.Count);                        // every one, newest first
+        Assert.Equal("LP 8", first.OverviewAlbums[0].Name);
+        Assert.Equal(8, first.OverviewSingles.Count);
+        Assert.Equal("Show Fewer Releases", first.ShowAllReleasesHeader);
+        Assert.True(settings.ArtistOverviewShowAllReleases);                // written through
+        first.IsActive = false;
+
+        var second = new ArtistDetailViewModel("B", lib, player, settings: settings);
+        Assert.True(second.IsOverviewShowingAllReleases);                   // opens with the pick
+        second.ToggleShowAllReleasesCommand.Execute(null);
+
+        first.IsActive = true;                                              // Back to the first artist
+        Assert.False(first.IsOverviewShowingAllReleases);
+        Assert.Equal(first.GridColumns, first.OverviewAlbums.Count);
+    }
 }

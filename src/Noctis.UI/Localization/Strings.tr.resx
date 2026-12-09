@@ -952,6 +952,8 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="ArtistDetail.OptionsTip" xml:space="preserve"><value>Seçenekler</value><comment>ToolTip.Tip in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ShufflePopular" xml:space="preserve"><value>Popüler Şarkıları Karıştır</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ShuffleFavorites" xml:space="preserve"><value>Favorileri Karıştır</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.ShowAllReleases" xml:space="preserve"><value>Tüm yayınları göster</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: the Overview shows every release</comment></data>
+  <data name="ArtistDetail.ShowFewerReleases" xml:space="preserve"><value>Daha az yayın göster</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: back to one row of each kind</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve"><value>Dosyadan Resim Seç</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FindPictureOnline" xml:space="preserve"><value>Çevrimiçi Resim Bul</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.UseAlbumCover" xml:space="preserve"><value>Albüm Kapağını Kullan</value><comment>Header in ArtistDetailView.axaml: use one of the artist's album covers as the artist picture</comment></data>

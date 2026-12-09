@@ -1866,6 +1866,7 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _playlistsSortMode = "default";
     [ObservableProperty] private string _artistReleaseSortMode = "newest";
     [ObservableProperty] private bool _artistSimilarExpanded = true;
+    [ObservableProperty] private bool _artistOverviewShowAllReleases;
     [ObservableProperty] private bool _albumOtherVersionsExpanded = true;
     [ObservableProperty] private bool _albumMoreByExpanded = true;
 
@@ -1943,6 +1944,7 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnPlaylistsSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnArtistReleaseSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnArtistSimilarExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnArtistOverviewShowAllReleasesChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnAlbumOtherVersionsExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnAlbumMoreByExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
 
@@ -4142,6 +4144,7 @@ public partial class SettingsViewModel : ViewModelBase
             PlaylistsSortMode = Helpers.PlaylistOrder.Normalize(_settings.PlaylistsSortMode);
             ArtistReleaseSortMode = _settings.ArtistReleaseSortMode;
             ArtistSimilarExpanded = _settings.ArtistSimilarExpanded;
+            ArtistOverviewShowAllReleases = _settings.ArtistOverviewShowAllReleases;
             AlbumOtherVersionsExpanded = _settings.AlbumOtherVersionsExpanded;
             AlbumMoreByExpanded = _settings.AlbumMoreByExpanded;
             HomeTopSongsExpanded = _settings.HomeTopSongsExpanded;
@@ -4820,6 +4823,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.PlaylistsSortMode = PlaylistsSortMode;
         _settings.ArtistReleaseSortMode = ArtistReleaseSortMode;
         _settings.ArtistSimilarExpanded = ArtistSimilarExpanded;
+        _settings.ArtistOverviewShowAllReleases = ArtistOverviewShowAllReleases;
         _settings.AlbumOtherVersionsExpanded = AlbumOtherVersionsExpanded;
         _settings.AlbumMoreByExpanded = AlbumMoreByExpanded;
         _settings.HomeTopSongsExpanded = HomeTopSongsExpanded;
@@ -9765,6 +9769,7 @@ public partial class SettingsViewModel : ViewModelBase
             PlaylistsSortMode = defaultSettings.PlaylistsSortMode;
             ArtistReleaseSortMode = defaultSettings.ArtistReleaseSortMode;
             ArtistSimilarExpanded = defaultSettings.ArtistSimilarExpanded;
+            ArtistOverviewShowAllReleases = defaultSettings.ArtistOverviewShowAllReleases;
             AlbumOtherVersionsExpanded = defaultSettings.AlbumOtherVersionsExpanded;
             AlbumMoreByExpanded = defaultSettings.AlbumMoreByExpanded;
             HomeTopSongsExpanded = defaultSettings.HomeTopSongsExpanded;

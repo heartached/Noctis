@@ -2556,6 +2556,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>تشغيل المفضلة عشوائيًا</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.ShowAllReleases" xml:space="preserve"><value>عرض كل الإصدارات</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: the Overview shows every release</comment></data>
+  <data name="ArtistDetail.ShowFewerReleases" xml:space="preserve"><value>عرض إصدارات أقل</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: back to one row of each kind</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve">
     <value>اختيار صورة من ملف</value>
     <comment>Header in ArtistDetailView.axaml</comment>

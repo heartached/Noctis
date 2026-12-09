@@ -529,6 +529,29 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [RelayCommand]
     private void ToggleSimilarSection() => IsOverviewSimilarExpanded = !IsOverviewSimilarExpanded;
 
+    /// <summary>
+    /// The Overview lists every album, EP, single, live album and compilation instead of one
+    /// row of each (Discord 12-08, jfoifs: a large collection gets "lost" behind See All).
+    /// One setting for every artist page (<see cref="SettingsViewModel.ArtistOverviewShowAllReleases"/>);
+    /// the ⋯ menu flips it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowAllReleasesHeader))]
+    private bool _isOverviewShowingAllReleases;
+
+    public string ShowAllReleasesHeader => IsOverviewShowingAllReleases
+        ? Loc.T("ArtistDetail.ShowFewerReleases")
+        : Loc.T("ArtistDetail.ShowAllReleases");
+
+    partial void OnIsOverviewShowingAllReleasesChanged(bool value)
+    {
+        if (_settings != null) _settings.ArtistOverviewShowAllReleases = value;
+        if (_allReleases.Count > 0) ApplyLists();
+    }
+
+    [RelayCommand]
+    private void ToggleShowAllReleases() => IsOverviewShowingAllReleases = !IsOverviewShowingAllReleases;
+
     // ── Tile sizing ──
     private const double TileLabelHeight = 64;
     [ObservableProperty] private double _tileArtworkSize = 184;
@@ -583,6 +606,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         _similar = similar;
         InitDiscography(discography, wishlist); // Not in Library tab (GitHub #277)
         IsOverviewSimilarExpanded = settings?.ArtistSimilarExpanded ?? true;
+        IsOverviewShowingAllReleases = settings?.ArtistOverviewShowAllReleases ?? false;
         AdoptAlbumsView();
 
         Artist = library.Artists.FirstOrDefault(a => string.Equals(a.Name, ArtistName, StringComparison.OrdinalIgnoreCase))
@@ -786,6 +810,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
             // while this one sat in history applies on the way back.
             if (value && _settings != null) ReleaseSortMode = _settings.ArtistReleaseSortMode;
             if (value && _settings != null) IsOverviewSimilarExpanded = _settings.ArtistSimilarExpanded;
+            if (value && _settings != null) IsOverviewShowingAllReleases = _settings.ArtistOverviewShowAllReleases;
             if (value) AdoptAlbumsView();
             // The hero's video plays only on the page on screen.
             if (value) StartArtistVideo();
@@ -913,9 +938,10 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         if (IsTabCompilations) FillTabCompilations();
         else { _compilationsFilled = null; ++_compilationsGeneration; if (CompilationReleases.Count > 0) CompilationReleases.ReplaceAll(Array.Empty<Album>()); }
 
-        // One full-width row of each on the Overview: the newest GridColumns releases.
-        var albumCap = searching ? 0 : GridColumns;
-        var singleCap = searching ? 0 : GridColumns;
+        // One full-width row of each on the Overview: the newest GridColumns releases (all of
+        // them while searching, or with Show All Releases on).
+        var albumCap = searching || IsOverviewShowingAllReleases ? 0 : GridColumns;
+        var singleCap = albumCap;
         ReplaceAlbums(OverviewAlbums, OverviewRow(albums, albumCap).ToList());
         ReplaceAlbums(OverviewSingles, OverviewRow(singles, singleCap).ToList());
         ReplaceAlbums(OverviewLive, OverviewRow(live, singleCap).ToList());

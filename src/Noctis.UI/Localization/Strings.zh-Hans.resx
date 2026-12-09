@@ -2556,6 +2556,8 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>随机播放收藏</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.ShowAllReleases" xml:space="preserve"><value>显示全部发行</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: the Overview shows every release</comment></data>
+  <data name="ArtistDetail.ShowFewerReleases" xml:space="preserve"><value>显示较少发行</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: back to one row of each kind</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve">
     <value>从文件选择图片</value>
     <comment>Header in ArtistDetailView.axaml</comment>

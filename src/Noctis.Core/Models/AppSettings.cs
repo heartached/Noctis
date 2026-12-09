@@ -863,6 +863,11 @@ public class AppSettings : IJsonOnDeserializing
     /// the pre-feature layout.</summary>
     public bool ArtistSimilarExpanded { get; set; } = true;
 
+    /// <summary>The artist page Overview shows every album, EP, single, live album and
+    /// compilation instead of one row of each (Discord 12-08, jfoifs: a large collection
+    /// gets "lost" behind See All). One setting for every artist; off by default.</summary>
+    public bool ArtistOverviewShowAllReleases { get; set; }
+
     /// <summary>Album page "Other Versions" / "More By {Artist}" fold state, one setting each
     /// for every album (10-05); default expanded, the pre-feature layout.</summary>
     public bool AlbumOtherVersionsExpanded { get; set; } = true;
