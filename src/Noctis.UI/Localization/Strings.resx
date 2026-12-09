@@ -261,6 +261,8 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.Light" xml:space="preserve"><value>Light</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Ink" xml:space="preserve"><value>Ink</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Smoke" xml:space="preserve"><value>Smoke</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.System" xml:space="preserve"><value>System</value><comment>Theme tile that follows the OS dark/light mode, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkTheme" xml:space="preserve"><value>Theme in dark mode (light mode uses Light)</value><comment>Label of the picker shown under the System theme tile, in SettingsView.axaml</comment></data>
   <data name="Settings.Edit" xml:space="preserve"><value>Edit</value><comment>Header in SettingsView.axaml</comment></data>
   <data name="Settings.Delete" xml:space="preserve"><value>Delete</value><comment>Header in SettingsView.axaml</comment></data>
   <data name="Settings.CreateCustomThemeTip" xml:space="preserve"><value>Create custom theme</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
