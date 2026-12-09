@@ -144,8 +144,57 @@ public class LyricsEditEntryTests : IDisposable
         var window = new Noctis.Views.MetadataWindow(vm);
         var tabs = window.FindControl<TabControl>("MetaTabControl")!;
         var items = tabs.Items.OfType<TabItem>().ToList();
-        Assert.Equal(Localization.Loc.T("Metadata.PlainLyrics"), items[MetadataViewModel.PlainLyricsTabIndex].Header);
+        // Owner 12-09: one "Lyrics" row for Plain, Synced and Timing; one "Artwork" row for the
+        // still and the animated cover. The other pages are tabs without a row of their own.
+        Assert.Equal(Localization.Loc.T("Metadata.GroupLyrics"), items[MetadataViewModel.PlainLyricsTabIndex].Header);
         Assert.Equal(Localization.Loc.T("Metadata.SyncedLyrics"), items[MetadataViewModel.SyncedLyricsTabIndex].Header);
+        Assert.Equal(Localization.Loc.T("Metadata.TimestampLyrics"), items[MetadataViewModel.TimestampLyricsTabIndex].Header);
+        Assert.Equal(Localization.Loc.T("Metadata.Artwork"), items[MetadataViewModel.ArtworkTabIndex].Header);
+        Assert.Equal(Localization.Loc.T("Metadata.AnimatedArtwork"), items[MetadataViewModel.AnimatedArtworkTabIndex].Header);
+        foreach (var hidden in new[] { MetadataViewModel.AnimatedArtworkTabIndex, MetadataViewModel.SyncedLyricsTabIndex, MetadataViewModel.TimestampLyricsTabIndex })
+            Assert.False(items[hidden].IsVisible);
+        Assert.True(items[MetadataViewModel.ArtworkTabIndex].IsVisible);
+        Assert.True(items[MetadataViewModel.PlainLyricsTabIndex].IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void MetadataWindow_PageSwitches_MoveBetweenTheSharedPages_AndKeepTheRowLit()
+    {
+        var track = new Track { Id = Guid.NewGuid(), Title = "T", Artist = "A", Album = "X", FilePath = Path.Combine(_dir, "t.mp3") };
+        var library = new FakeLibraryService();
+        library.TrackList.Add(track);
+        var vm = new MetadataViewModel(track, new MetadataService(), library, new TestPersistenceService(), new FakeAnimatedCoverService());
+        var window = new Noctis.Views.MetadataWindow(vm);
+        window.Show();
+        try
+        {
+            var tabs = window.FindControl<TabControl>("MetaTabControl")!;
+            var items = tabs.Items.OfType<TabItem>().ToList();
+
+            vm.SelectedTabIndex = MetadataViewModel.ArtworkTabIndex;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.IsStillArtworkPage);
+            vm.IsAnimatedArtworkPage = true;                  // the switch's Animated segment
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal(MetadataViewModel.AnimatedArtworkTabIndex, tabs.SelectedIndex);
+            Assert.Same(items[MetadataViewModel.AnimatedArtworkTabIndex].Content, tabs.SelectedContent); // the hidden tab still shows its page
+            Assert.Contains("group-selected", items[MetadataViewModel.ArtworkTabIndex].Classes);
+
+            vm.IsAnimatedArtworkPage = false;                 // a segment unchecking itself changes nothing
+            Assert.Equal(MetadataViewModel.AnimatedArtworkTabIndex, vm.SelectedTabIndex);
+
+            vm.IsTimestampLyricsPage = true;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal(MetadataViewModel.TimestampLyricsTabIndex, tabs.SelectedIndex);
+            Assert.Contains("group-selected", items[MetadataViewModel.PlainLyricsTabIndex].Classes);
+            Assert.DoesNotContain("group-selected", items[MetadataViewModel.ArtworkTabIndex].Classes);
+
+            vm.IsPlainLyricsPage = true;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.DoesNotContain("group-selected", items[MetadataViewModel.PlainLyricsTabIndex].Classes);
+            Assert.True(items[MetadataViewModel.PlainLyricsTabIndex].IsSelected);
+        }
+        finally { window.Close(); }
     }
 
     // ── The lyrics page's entry points ──

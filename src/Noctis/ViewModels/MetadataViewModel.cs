@@ -56,6 +56,53 @@ public partial class MetadataViewModel : ViewModelBase
     /// tabs (hidden tabs keep their index). Pinned by LyricsEditEntryTests.</summary>
     public const int PlainLyricsTabIndex = 4;
     public const int SyncedLyricsTabIndex = 5;
+    public const int ArtworkTabIndex = 2;
+    public const int AnimatedArtworkTabIndex = 3;
+    public const int TimestampLyricsTabIndex = 6;
+
+    // ── Page switches (owner 12-09) ──
+    // Artwork and Animated Artwork share one sidebar row, as do the three lyrics pages: a
+    // switch at the top of the page picks one (the artist page's Video | Picture look). The
+    // pages stay their own tabs (the positions above), so each switch segment is a two-way
+    // view of SelectedTabIndex; setting a segment false is ignored (the other one is set).
+
+    public bool IsStillArtworkPage
+    {
+        get => SelectedTabIndex == ArtworkTabIndex;
+        set { if (value) SelectedTabIndex = ArtworkTabIndex; }
+    }
+    public bool IsAnimatedArtworkPage
+    {
+        get => SelectedTabIndex == AnimatedArtworkTabIndex;
+        set { if (value) SelectedTabIndex = AnimatedArtworkTabIndex; }
+    }
+    public bool IsPlainLyricsPage
+    {
+        get => SelectedTabIndex == PlainLyricsTabIndex;
+        set { if (value) SelectedTabIndex = PlainLyricsTabIndex; }
+    }
+    public bool IsSyncedLyricsPage
+    {
+        get => SelectedTabIndex == SyncedLyricsTabIndex;
+        set { if (value) SelectedTabIndex = SyncedLyricsTabIndex; }
+    }
+    public bool IsTimestampLyricsPage
+    {
+        get => SelectedTabIndex == TimestampLyricsTabIndex;
+        set { if (value) SelectedTabIndex = TimestampLyricsTabIndex; }
+    }
+    /// <summary>The Lyrics row stays lit on the Synced and Timing pages (their own rows are hidden).</summary>
+    public bool IsLyricsSubPage => IsSyncedLyricsPage || IsTimestampLyricsPage;
+
+    partial void OnSelectedTabIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsStillArtworkPage));
+        OnPropertyChanged(nameof(IsAnimatedArtworkPage));
+        OnPropertyChanged(nameof(IsPlainLyricsPage));
+        OnPropertyChanged(nameof(IsSyncedLyricsPage));
+        OnPropertyChanged(nameof(IsTimestampLyricsPage));
+        OnPropertyChanged(nameof(IsLyricsSubPage));
+    }
 
     /// <summary>GitHub #212: opened from the lyrics page's Add Lyrics / Edit Lyrics, so the
     /// window lands where the song's lyrics are edited (see <see cref="OpenOnLyrics"/>).</summary>
@@ -985,6 +1032,10 @@ public partial class MetadataViewModel : ViewModelBase
     public bool PlainLyricsChanged { get; private set; }
     public bool SyncedLyricsChanged { get; private set; }
     public bool OptionsChanged { get; private set; }
+    /// <summary>The shared sidebar rows' change dots (owner 12-09): Artwork covers Animated
+    /// Artwork, Lyrics covers Synced and Timing (their rows are hidden).</summary>
+    public bool ArtworkGroupChanged => ArtworkChanged || AnimatedArtworkChanged;
+    public bool LyricsGroupChanged => PlainLyricsChanged || SyncedLyricsChanged;
 
     /// <summary>Footer line: "No changes yet" / "3 changes · applies to 22 files".</summary>
     public string ChangeSummary
@@ -1074,6 +1125,8 @@ public partial class MetadataViewModel : ViewModelBase
         // inside the PropertyChanged handler, so raising first would hand them the stale one.
         foreach (var name in new[] { raiseDetails, raiseAdvanced, raiseArtwork, raiseAnimated, raisePlain, raiseSynced, raiseOptions })
             if (name != null) OnPropertyChanged(name);
+        if (raiseArtwork != null || raiseAnimated != null) OnPropertyChanged(nameof(ArtworkGroupChanged));
+        if (raisePlain != null || raiseSynced != null) OnPropertyChanged(nameof(LyricsGroupChanged));
 
         var total = perSection.Sum();
         if (ChangeCount != total)

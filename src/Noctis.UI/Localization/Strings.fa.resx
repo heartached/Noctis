@@ -4865,4 +4865,9 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>پس‌زمینهٔ متن آهنگ</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
   <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>کاور محو، یک رنگ یا یک گرادیان پشت متن آهنگ.</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
   <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>تنظیمات پس‌زمینهٔ متن آهنگ</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
+  <data name="Metadata.SegAnimated" xml:space="preserve"><value>متحرک</value><comment>Edit Info artwork page switch: the animated cover (beside Artwork)</comment></data>
+  <data name="Metadata.SegPlain" xml:space="preserve"><value>ساده</value><comment>Edit Info lyrics page switch: plain (untimed) lyrics</comment></data>
+  <data name="Metadata.SegSynced" xml:space="preserve"><value>همگام</value><comment>Edit Info lyrics page switch: synced (timed) lyrics</comment></data>
+  <data name="Metadata.SegTiming" xml:space="preserve"><value>زمان‌بندی</value><comment>Edit Info lyrics page switch: per-line timing editor (Timestamp Lyrics)</comment></data>
+  <data name="Metadata.Search" xml:space="preserve"><value>جستجو</value><comment>Edit Info artwork page: search button (artwork or animated artwork, per the switch)</comment></data>
 </root>

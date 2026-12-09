@@ -4865,4 +4865,9 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>Фон текста</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
   <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>Размытая обложка, цвет или градиент за текстом.</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
   <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>Настройки фона текста</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
+  <data name="Metadata.SegAnimated" xml:space="preserve"><value>Анимация</value><comment>Edit Info artwork page switch: the animated cover (beside Artwork)</comment></data>
+  <data name="Metadata.SegPlain" xml:space="preserve"><value>Обычные</value><comment>Edit Info lyrics page switch: plain (untimed) lyrics</comment></data>
+  <data name="Metadata.SegSynced" xml:space="preserve"><value>Синхронные</value><comment>Edit Info lyrics page switch: synced (timed) lyrics</comment></data>
+  <data name="Metadata.SegTiming" xml:space="preserve"><value>Тайминг</value><comment>Edit Info lyrics page switch: per-line timing editor (Timestamp Lyrics)</comment></data>
+  <data name="Metadata.Search" xml:space="preserve"><value>Найти</value><comment>Edit Info artwork page: search button (artwork or animated artwork, per the switch)</comment></data>
 </root>

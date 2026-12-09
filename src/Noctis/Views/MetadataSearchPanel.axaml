@@ -360,8 +360,11 @@
                                   VerticalAlignment="Center" />
                     </StackPanel>
                     <Button.Flyout>
+                        <!-- Opened / Closed: picks wait for the menu to close, then one search
+                             (owner 12-09: each tick re-ran it under the menu). -->
                         <Flyout Placement="BottomEdgeAlignedRight" ShowMode="Standard" FlyoutPresenterClasses="ms-pop"
-                                helpers:DropDownFlyoutMotion.Enable="True">
+                                helpers:DropDownFlyoutMotion.Enable="True"
+                                Opened="OnSourcesMenuOpened" Closed="OnSourcesMenuClosed">
                             <Border Classes="ms-pop-card" MinWidth="220">
                                 <ItemsControl ItemsSource="{Binding Providers}">
                                     <ItemsControl.ItemsPanel>

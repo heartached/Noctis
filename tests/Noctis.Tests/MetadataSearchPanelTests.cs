@@ -273,6 +273,34 @@ public class MetadataSearchPanelTests
     }
 
     [AvaloniaFact]
+    public async Task SourcesMenu_PicksWaitForItToClose_ThenOneSearch()
+    {
+        // Owner 12-09: each tick in the open Sources menu re-ran the search, so the results
+        // under it dropped to the loading skeleton and the counts vanished on every click.
+        var search = new FakeSearch();
+        var vm = await SingleVm(search);
+        var panel = vm.SearchPanel;
+        panel.Open();
+        var before = search.Queries.Count;
+
+        panel.SourcesMenuOpened();
+        panel.Providers[0].IsSelected = false;
+        panel.Providers[0].IsSelected = true;
+        panel.Providers[1].IsSelected = false;
+        Assert.Equal(before, search.Queries.Count);       // nothing ran while picking
+        Assert.Equal(2, panel.SelectedSourceCount);       // the count still follows the ticks
+
+        panel.SourcesMenuClosed();
+        Assert.Equal(before + 1, search.Queries.Count);   // one search with the final choice
+        Assert.Equal(new[] { "Deezer", "Apple Music" }, search.Queries.Last().Providers);
+
+        // Opened and closed without a change: no search.
+        panel.SourcesMenuOpened();
+        panel.SourcesMenuClosed();
+        Assert.Equal(before + 1, search.Queries.Count);
+    }
+
+    [AvaloniaFact]
     public async Task ProviderChip_ChangedMidSearch_RestartsWithTheNewSources()
     {
         // The running search used to finish with the old sources while the chips showed new ones.

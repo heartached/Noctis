@@ -552,8 +552,37 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
             return;
         }
         OnPropertyChanged(nameof(SelectedSourceCount));
-        // Re-run what's on screen with the new sources (the previous run is cancelled) — a
-        // search still running too, or it would land results from the sources just turned off.
+        // Owner 12-09: ticking sources in the open Sources menu re-ran the search on every
+        // click, so the results under the menu dropped to the loading skeleton and every
+        // source's count vanished each time (longest with Deezer, the slowest). While the menu
+        // is open the change waits; closing it runs one search with the final choice.
+        if (_sourcesMenuOpen) { _sourcesChangedInMenu = true; return; }
+        RerunForSources();
+    }
+
+    private bool _sourcesMenuOpen;
+    private bool _sourcesChangedInMenu;
+
+    /// <summary>The view's Sources menu opened: source changes wait for it to close.</summary>
+    public void SourcesMenuOpened()
+    {
+        _sourcesMenuOpen = true;
+        _sourcesChangedInMenu = false;
+    }
+
+    /// <summary>The view's Sources menu closed: one search with the sources now picked, if any changed.</summary>
+    public void SourcesMenuClosed()
+    {
+        _sourcesMenuOpen = false;
+        if (!_sourcesChangedInMenu) return;
+        _sourcesChangedInMenu = false;
+        RerunForSources();
+    }
+
+    /// <summary>Re-runs what's on screen with the new sources (the previous run is cancelled) —
+    /// a search still running too, or it would land results from the sources just turned off.</summary>
+    private void RerunForSources()
+    {
         if (IsOpen && State is MetadataSearchState.Results or MetadataSearchState.Empty or MetadataSearchState.Failed
                 or MetadataSearchState.Searching)
             _ = SearchAsync();
