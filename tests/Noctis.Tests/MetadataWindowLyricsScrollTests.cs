@@ -134,7 +134,9 @@ public class MetadataWindowLyricsScrollTests
             var share = ((Control)plain.Content!).GetVisualDescendants().OfType<Button>()
                 .Single(b => Equals(Avalonia.Automation.AutomationProperties.GetName(b), Loc.T("Metadata.ShareLyrics")));
             Assert.True(p.Top >= RectIn(share, win).Bottom, $"top {p.Top} should be under the actions ({RectIn(share, win).Bottom})");
-            Assert.True(Math.Abs(p.Bottom - d.Bottom) < 0.5, $"bottom {p.Bottom} vs Details {d.Bottom}");
+            // ... and ends over the Enable switch, which sits under the box (the Artwork page's frame).
+            var enable = EnableToggle(plain);
+            Assert.True(p.Bottom <= RectIn(enable, win).Top, $"bottom {p.Bottom} should be above Enable ({RectIn(enable, win).Top})");
             // The bar sits outside the rounded box, to its right.
             Assert.True(p.Left >= RectIn(box, win).Right, $"bar {p} overlaps the lyrics box {RectIn(box, win)}");
         }
@@ -159,11 +161,18 @@ public class MetadataWindowLyricsScrollTests
             var boxRect = RectIn(box, page);
             _o.WriteLine($"page {page.Bounds.Size}  box {boxRect}  share {shareRect}");
             Assert.True(shareRect.Bottom <= boxRect.Top, $"Share {shareRect} should sit above the box {boxRect}");
-            Assert.True(page.Bounds.Height - boxRect.Bottom < 20, $"the box ends {page.Bounds.Height - boxRect.Bottom}px above the page bottom");
+            // The box runs down to the Enable row at the page's foot.
+            var enableRect = RectIn(EnableToggle(plain), page);
+            Assert.True(enableRect.Top - boxRect.Bottom is >= 0 and < 30, $"the box ends {enableRect.Top - boxRect.Bottom}px above Enable");
+            Assert.True(page.Bounds.Height - enableRect.Bottom < 30, $"Enable sits {page.Bounds.Height - enableRect.Bottom}px above the page bottom");
             Assert.True(boxRect.Height > 300);
         }
         finally { win.Close(); Pump(() => !win.IsVisible); }
     }
+
+    private static Control EnableToggle(TabItem tab) =>
+        ((Control)tab.Content!).GetVisualDescendants().OfType<Control>()
+            .First(c => c.GetType().Name == "LottieToggle" && Equals(Avalonia.Automation.AutomationProperties.GetName(c), Loc.T("Metadata.Enable")));
 
     /// <summary>Caret's rect in the page's viewport coordinates.</summary>
     private static Rect CaretIn(TextBox box, Visual to)

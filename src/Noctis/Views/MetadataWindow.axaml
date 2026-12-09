@@ -1349,15 +1349,17 @@
             </TabItem>
 
             <!-- ═══════════ LYRICS TAB ═══════════ -->
-            <!-- Owner 12-09: one Lyrics row; the switch (Plain | Synced | Timing) and the actions
-                 sit at the top of each lyrics page, so nothing waits at the bottom of a scroll. -->
+            <!-- Owner 12-09: one Lyrics row; the three lyrics pages share the Artwork page's frame:
+                 the switch (Plain | Synced | Timing) top left, the actions top right (the main one
+                 a pill, the rest round icon buttons, Remove last), the lyrics in the middle, facts
+                 bottom left and the switches (Raw, Enable) bottom right. -->
             <TabItem Header="{loc:T Metadata.GroupLyrics}" FontSize="14" FontWeight="SemiBold" IsVisible="{Binding ShowLyricsTab}"
                      Tag="{loc:T Metadata.GroupLyrics}"
                      AutomationProperties.Name="{loc:T Metadata.GroupLyrics}"
                      Classes.changed="{Binding LyricsGroupChanged}"
                      Classes.group-selected="{Binding IsLyricsSubPage}">
                 <DockPanel>
-                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="24,16,24,0">
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="24,16,24,12">
                         <Border Classes="page-switch">
                             <StackPanel Orientation="Horizontal" Spacing="2">
                                 <RadioButton Classes="page-seg" GroupName="LyricsPageA"
@@ -1376,10 +1378,26 @@
                                              IsChecked="{Binding IsTimestampLyricsPage, Mode=TwoWay}" />
                             </StackPanel>
                         </Border>
-                        <StackPanel Grid.Column="2"
-                                    Orientation="Horizontal"
-                                    Spacing="10"
-                                    VerticalAlignment="Center">
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Classes="page-action" Command="{Binding ShareLyricsCommand}"
+                                    AutomationProperties.Name="{loc:T Metadata.ShareLyrics}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <controls:LineIcon Data="{StaticResource MenuLineExport}" Width="15" Height="15"
+                                                       Foreground="{Binding $parent[Button].Foreground}" />
+                                    <TextBlock Text="{loc:T Metadata.ShareLyrics}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="icon-chip" Command="{Binding ImportLyricsFileCommand}" CommandParameter="{Binding $self}"
+                                    AutomationProperties.Name="{loc:T Metadata.ImportFile}"
+                                    ToolTip.Tip="{loc:T Metadata.LoadTxtPlainLrcTip}">
+                                <controls:LineIcon Data="{StaticResource MenuLineFolder}" Width="16" Height="16"
+                                                   Foreground="{Binding $parent[Button].Foreground}" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="24,12,24,16" MinHeight="30">
+                        <Panel Grid.Column="1">
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                             <TextBlock Text="{loc:T Metadata.Enable}"
                                        FontSize="13"
                                        FontWeight="SemiBold"
@@ -1388,24 +1406,8 @@
                                                    AutomationProperties.Name="{loc:T Metadata.Enable}"
                                                    VerticalAlignment="Center" />
                         </StackPanel>
+                        </Panel>
                     </Grid>
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right"
-                                Spacing="8" Margin="24,10,24,12">
-                        <Button Classes="icon-chip" Command="{Binding ImportLyricsFileCommand}" CommandParameter="{Binding $self}"
-                                    AutomationProperties.Name="{loc:T Metadata.ImportFile}"
-                                    ToolTip.Tip="{loc:T Metadata.LoadTxtPlainLrcTip}">
-                                <controls:LineIcon Data="{StaticResource MenuLineFolder}" Width="16" Height="16"
-                                                   Foreground="{Binding $parent[Button].Foreground}" />
-                            </Button>
-                        <Button Classes="page-action" Command="{Binding ShareLyricsCommand}"
-                                AutomationProperties.Name="{loc:T Metadata.ShareLyrics}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <controls:LineIcon Data="{StaticResource MenuLineExport}" Width="15" Height="15"
-                                                   Foreground="{Binding $parent[Button].Foreground}" />
-                                <TextBlock Text="{loc:T Metadata.ShareLyrics}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
                     <!-- The box scrolls as a page under the fixed bars (owner 10-27: the bar on
                          the pane's right edge, as Details). The box grows with its text (its own
                          ScrollViewer is Disabled); the Border's MinHeight is the viewport, so short
@@ -1415,7 +1417,7 @@
                     <ScrollViewer x:Name="PlainLyricsScroll"
                                   VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
-                        <Border Padding="24,0,24,16"
+                        <Border Padding="24,0,24,0"
                                 MinHeight="{Binding #PlainLyricsScroll.Viewport.Height}">
                             <TextBox x:Name="PlainLyricsBox"
                                      Classes="pill-area"
@@ -1436,7 +1438,7 @@
             <TabItem Header="{loc:T Metadata.SyncedLyrics}" FontSize="14" FontWeight="SemiBold" IsVisible="False"
                      Classes.changed="{Binding SyncedLyricsChanged}">
                 <DockPanel Margin="24,16">
-                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,10">
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
                         <Border Classes="page-switch">
                             <StackPanel Orientation="Horizontal" Spacing="2">
                                 <RadioButton Classes="page-seg" GroupName="LyricsPageB"
@@ -1455,32 +1457,40 @@
                                              IsChecked="{Binding IsTimestampLyricsPage, Mode=TwoWay}" />
                             </StackPanel>
                         </Border>
-                        <StackPanel Grid.Column="2"
-                                    Orientation="Horizontal"
-                                    Spacing="10"
-                                    VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Metadata.Enable}"
-                                       FontSize="13"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
-                            <controls:LottieToggle IsChecked="{Binding HasCustomSyncedLyrics}"
-                                                   AutomationProperties.Name="{loc:T Metadata.Enable}"
-                                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Classes="accent-pill page-action" Command="{Binding SearchSyncedLyricsCommand}"
+                                    AutomationProperties.Name="{loc:T Metadata.SearchLyrics}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <controls:LineIcon Data="{StaticResource MenuLineSearch}" Width="15" Height="15"
+                                                       Foreground="{Binding $parent[Button].Foreground}" />
+                                    <TextBlock Text="{loc:T Metadata.SearchLyrics}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="icon-chip" Command="{Binding CopySyncedLyricsCommand}" IsEnabled="{Binding HasSyncedLines}"
+                                    AutomationProperties.Name="{loc:T Metadata.CopyLyrics}"
+                                    ToolTip.Tip="{loc:T Metadata.CopySyncedLyricsLRCTip}">
+                                <PathIcon Data="{StaticResource CopyIcon}" Width="14" Height="14"
+                                          Foreground="{Binding $parent[Button].Foreground}" />
+                            </Button>
+                            <Button Classes="icon-chip" Command="{Binding ImportLyricsFileCommand}" CommandParameter="{Binding $self}"
+                                    AutomationProperties.Name="{loc:T Metadata.ImportFile}"
+                                    ToolTip.Tip="{loc:T Metadata.LoadLrcSyncedTxtTip}">
+                                <controls:LineIcon Data="{StaticResource MenuLineFolder}" Width="16" Height="16"
+                                                   Foreground="{Binding $parent[Button].Foreground}" />
+                            </Button>
+                            <Button Classes="icon-chip danger-ghost-pill" Command="{Binding RemoveSyncedLyricsCommand}" IsEnabled="{Binding HasCustomSyncedLyrics}"
+                                    AutomationProperties.Name="{loc:T Metadata.Remove}"
+                                    ToolTip.Tip="{loc:T Metadata.Remove}">
+                                <controls:LineIcon Data="{StaticResource MenuLineTrash}" Width="16" Height="16"
+                                                   Foreground="{Binding $parent[Button].Foreground}" />
+                            </Button>
                         </StackPanel>
                     </Grid>
-                    <!-- Line count / word timing and Raw left; Search, Copy, Import, Remove right. -->
-                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
+
+                    <!-- Bottom: line count, word timing, the search's result left; Raw, Enable right. -->
+                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="2,12,0,0" MinHeight="30">
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <ToggleButton x:Name="SyncedRawToggle"
-                                          IsChecked="{Binding ShowRawSyncedLyrics}"
-                                          Content="{loc:T Metadata.Raw}"
-                                          FontSize="11.5"
-                                          FontWeight="SemiBold"
-                                          Padding="13,4"
-                                          CornerRadius="999"
-                                          Cursor="Hand"
-                                          VerticalAlignment="Center"
-                                          ToolTip.Tip="{loc:T Metadata.ShowRawLRCTextTip}" />
+
                         <Border 
                                 Background="{DynamicResource MenuV2HoverBrush}"
                                 CornerRadius="999"
@@ -1507,49 +1517,41 @@
                                        Opacity="0.75" />
                         </Border>
                         </StackPanel>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="10,0,12,0" VerticalAlignment="Center">
                             <TextBlock Text="{loc:T Metadata.Copied}"
                                        FontSize="11"
                                        Foreground="{DynamicResource AccentColorBrush}"
                                        VerticalAlignment="Center"
                                        IsVisible="{Binding SyncedLyricsCopied}" />
-                            <Button Classes="icon-chip" Command="{Binding CopySyncedLyricsCommand}" IsEnabled="{Binding HasSyncedLines}"
-                                    AutomationProperties.Name="{loc:T Metadata.CopyLyrics}"
-                                    ToolTip.Tip="{loc:T Metadata.CopySyncedLyricsLRCTip}">
-                                <PathIcon Data="{StaticResource CopyIcon}" Width="14" Height="14"
-                                          Foreground="{Binding $parent[Button].Foreground}" />
-                            </Button>
-                            <Button Classes="icon-chip" Command="{Binding ImportLyricsFileCommand}" CommandParameter="{Binding $self}"
-                                    AutomationProperties.Name="{loc:T Metadata.ImportFile}"
-                                    ToolTip.Tip="{loc:T Metadata.LoadLrcSyncedTxtTip}">
-                                <controls:LineIcon Data="{StaticResource MenuLineFolder}" Width="16" Height="16"
-                                                   Foreground="{Binding $parent[Button].Foreground}" />
-                            </Button>
-                            <Button Classes="icon-chip danger-ghost-pill" Command="{Binding RemoveSyncedLyricsCommand}" IsEnabled="{Binding HasCustomSyncedLyrics}"
-                                    AutomationProperties.Name="{loc:T Metadata.Remove}"
-                                    ToolTip.Tip="{loc:T Metadata.Remove}">
-                                <controls:LineIcon Data="{StaticResource MenuLineTrash}" Width="16" Height="16"
-                                                   Foreground="{Binding $parent[Button].Foreground}" />
-                            </Button>
-                            <Button Classes="accent-pill page-action" Command="{Binding SearchSyncedLyricsCommand}"
-                                    AutomationProperties.Name="{loc:T Metadata.SearchLyrics}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <controls:LineIcon Data="{StaticResource MenuLineSearch}" Width="15" Height="15"
-                                                       Foreground="{Binding $parent[Button].Foreground}" />
-                                    <TextBlock Text="{loc:T Metadata.SearchLyrics}" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
+                            <TextBlock Text="{Binding SyncedLyricsSearchStatus}"
+                                       FontSize="12"
+                                       Opacity="0.75"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       IsVisible="{Binding SyncedLyricsSearchStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                            <ToggleButton x:Name="SyncedRawToggle"
+                                          IsChecked="{Binding ShowRawSyncedLyrics}"
+                                          Content="{loc:T Metadata.Raw}"
+                                          FontSize="11.5"
+                                          FontWeight="SemiBold"
+                                          Padding="13,4"
+                                          CornerRadius="999"
+                                          Cursor="Hand"
+                                          VerticalAlignment="Center"
+                                          ToolTip.Tip="{loc:T Metadata.ShowRawLRCTextTip}" />
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Metadata.Enable}"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <controls:LottieToggle IsChecked="{Binding HasCustomSyncedLyrics}"
+                                                   AutomationProperties.Name="{loc:T Metadata.Enable}"
+                                                   VerticalAlignment="Center" />
+                        </StackPanel>
                         </StackPanel>
                     </Grid>
-
-                    <!-- Search result line ("Found on LRCLIB", "No synced lyrics found"), under the card. -->
-                    <TextBlock DockPanel.Dock="Bottom"
-                               Text="{Binding SyncedLyricsSearchStatus}"
-                               FontSize="12"
-                               Opacity="0.75"
-                               Margin="2,10,0,0"
-                               TextTrimming="CharacterEllipsis"
-                               IsVisible="{Binding SyncedLyricsSearchStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                     <!-- Formatted view parses lines into timestamp pills + clean text (read-only;
                          per-line timing lives in Timestamp Lyrics); the Raw toggle swaps in the
@@ -1642,7 +1644,9 @@
             <TabItem Header="{loc:T Metadata.TimestampLyrics}" FontSize="14" FontWeight="SemiBold" IsVisible="False"
                      Classes.changed="{Binding SyncedLyricsChanged}">
                 <DockPanel Margin="24,16">
-                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,10">
+                    <!-- Top: the switch left; Shift all (GitHub #57) right: every timestamp
+                         earlier/later by the given seconds, for lyrics uniformly off. -->
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12" MinHeight="34">
                         <Border Classes="page-switch">
                             <StackPanel Orientation="Horizontal" Spacing="2">
                                 <RadioButton Classes="page-seg" GroupName="LyricsPageC"
@@ -1661,46 +1665,6 @@
                                              IsChecked="{Binding IsTimestampLyricsPage, Mode=TwoWay}" />
                             </StackPanel>
                         </Border>
-                        <TextBlock Grid.Column="1"
-                                   Text="{loc:T Metadata.HoverOverLineNudge}"
-                                   FontSize="12" Opacity="0.5"
-                                   HorizontalAlignment="Right"
-                                   VerticalAlignment="Center"
-                                   Margin="16,0,2,0"
-                                   TextTrimming="CharacterEllipsis" />
-                    </Grid>
-                    <!-- Line count / word timing left; Shift all (GitHub #57) right: every
-                         timestamp earlier/later by the given seconds, for lyrics uniformly off.
-                         MinHeight 34: the Synced page's row height, so the card doesn't move
-                         when the switch flips between them. -->
-                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12" MinHeight="34">
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Border 
-                                Background="{DynamicResource MenuV2HoverBrush}"
-                                CornerRadius="999"
-                                Padding="10,3"
-                                Margin="0"
-                                VerticalAlignment="Center"
-                                IsVisible="{Binding HasSyncedLines}">
-                            <TextBlock Text="{Binding SyncedLyricLines.Count, StringFormat='{}{0} lines'}"
-                                       FontSize="10.5"
-                                       FontWeight="Bold"
-                                       Opacity="0.75" />
-                        </Border>
-                        <Border 
-                                Background="{DynamicResource MenuV2HoverBrush}"
-                                CornerRadius="999"
-                                Padding="10,3"
-                                Margin="0"
-                                VerticalAlignment="Center"
-                                IsVisible="{Binding HasWordTimedLines}"
-                                ToolTip.Tip="{loc:T Metadata.LinesCarryPerWordTip2}">
-                            <TextBlock Text="{loc:T Metadata.WordTiming}"
-                                       FontSize="10.5"
-                                       FontWeight="Bold"
-                                       Opacity="0.75" />
-                        </Border>
-                        </StackPanel>
                         <StackPanel Grid.Column="2"
                                     Orientation="Horizontal"
                                     Spacing="6"
@@ -1731,6 +1695,44 @@
                                     Padding="12,4" CornerRadius="999" Cursor="Hand"
                                     FontWeight="SemiBold" FontSize="12"/>
                         </StackPanel>
+                    </Grid>
+
+                    <!-- Bottom: line count, word timing left; how to nudge right. -->
+                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*" Margin="2,12,0,0" MinHeight="30">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border 
+                                Background="{DynamicResource MenuV2HoverBrush}"
+                                CornerRadius="999"
+                                Padding="10,3"
+                                Margin="0"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding HasSyncedLines}">
+                            <TextBlock Text="{Binding SyncedLyricLines.Count, StringFormat='{}{0} lines'}"
+                                       FontSize="10.5"
+                                       FontWeight="Bold"
+                                       Opacity="0.75" />
+                        </Border>
+                        <Border 
+                                Background="{DynamicResource MenuV2HoverBrush}"
+                                CornerRadius="999"
+                                Padding="10,3"
+                                Margin="0"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding HasWordTimedLines}"
+                                ToolTip.Tip="{loc:T Metadata.LinesCarryPerWordTip2}">
+                            <TextBlock Text="{loc:T Metadata.WordTiming}"
+                                       FontSize="10.5"
+                                       FontWeight="Bold"
+                                       Opacity="0.75" />
+                        </Border>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1"
+                                   Text="{loc:T Metadata.HoverOverLineNudge}"
+                                   FontSize="12" Opacity="0.5"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Margin="16,0,2,0"
+                                   TextTrimming="CharacterEllipsis" />
                     </Grid>
 
                         <!-- Padding, not ScrollViewer.Padding, insets the list: rows scroll
