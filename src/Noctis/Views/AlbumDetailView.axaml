@@ -126,11 +126,11 @@
         <Style Selector="WrapPanel.on-tint Button.album-header-action">
             <Setter Property="ClipToBounds" Value="False" />
         </Style>
+        <!-- The header "…" chip's dots: the page's text colour (owner 12-09: white on a dark page,
+             black on a light one, as the artist page's round buttons), not the accent. -->
         <Style Selector="PathIcon.album-dots">
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
-        </Style>
-        <Style Selector="StackPanel.on-tint PathIcon.album-dots">
-            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).TintIconBrush}" />
+            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
+            <Setter Property="Opacity" Value="0.85" />
         </Style>
         <!-- The song rows' "…" too (12-09: the bare accent pink measured 1.39:1 on a beige
              cover's page); the playing row keeps its own colour on the accent fill. -->

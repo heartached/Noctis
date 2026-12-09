@@ -391,7 +391,8 @@ public class AlbumPageTintStrengthTests : IDisposable
             Assert.Equal((38d, 38d), (chip.Bounds.Width, chip.Bounds.Height));
             Assert.Equal(new CornerRadius(19), chip.CornerRadius);
 
-            // Plain page: the accent resources, untouched.
+            // Plain page: the accent resources, untouched; the header dots in the page's text colour.
+            Assert.Equal(((ISolidColorBrush)vm.PageForegroundBrush).Color, ((ISolidColorBrush)dots.Foreground!).Color);
             var accent = (ISolidColorBrush)view.FindResource(Application.Current!.ActualThemeVariant, "AccentButtonBackground")!;
             Assert.Null(vm.BackgroundBrush);
             Assert.Equal(accent.Color, PillFill(play));
@@ -405,7 +406,8 @@ public class AlbumPageTintStrengthTests : IDisposable
             Assert.Equal(((ISolidColorBrush)vm.TintButtonBackground).Color, fill);
             Assert.Equal(((ISolidColorBrush)vm.TintButtonForeground).Color, ((ISolidColorBrush)play.Foreground!).Color);
             Assert.True(AlbumTintPalette.Contrast(fill, page) >= 3.0, $"pill {fill} on {page}");
-            Assert.Equal(((ISolidColorBrush)vm.TintIconBrush).Color, ((ISolidColorBrush)dots.Foreground!).Color);
+            // Owner 12-09: the header chip's dots take the page's text colour, not the accent.
+            Assert.Equal(((ISolidColorBrush)vm.PageForegroundBrush).Color, ((ISolidColorBrush)dots.Foreground!).Color);
             // The song rows' "…" follow the header's (12-09: the accent pink read 1.39:1 on beige).
             var rowDots = view.GetVisualDescendants().OfType<PathIcon>().Where(i => i.Classes.Contains("row-dots-icon")).ToList();
             Assert.NotEmpty(rowDots);
