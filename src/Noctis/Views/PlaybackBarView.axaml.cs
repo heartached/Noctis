@@ -412,6 +412,7 @@ public partial class PlaybackBarView : UserControl
         // at the base width until the next IsLyricsPageActive change — which, entering the
         // lyrics page, has already fired.
         UpdateIslandWidth();
+        UpdateResizeGripVisibility();
         ScheduleTrackTitleMarqueeUpdate(resetAnimation: true);
         ScheduleArtistNameMarqueeUpdate(resetAnimation: true);
         DispatcherTimer.RunOnce(RefreshTrackInfoLayout, TimeSpan.FromMilliseconds(10));
@@ -459,6 +460,9 @@ public partial class PlaybackBarView : UserControl
         {
             UpdateIslandWidth();
         }
+
+        if (e.PropertyName == nameof(PlayerViewModel.IsLyricsPageActive))
+            UpdateResizeGripVisibility();
 
         if (e.PropertyName == nameof(PlayerViewModel.IslandInlineVolume))
         {
@@ -2096,6 +2100,15 @@ public partial class PlaybackBarView : UserControl
             IslandBorder.RenderTransform = scale < 1 ? new ScaleTransform(scale, scale) : null;
             MinWidth = scale < 1 ? LyricsPageFitWidth : IslandBorder.Width;
         }
+        else if (!CompactWhenLyricsPageActive && _observedPlayerViewModel is { IsLyricsPageActive: true })
+        {
+            // The bottom bar shows on the lyrics page only while the music video plays full
+            // size (MainWindowViewModel.IsPlaybackBarVisible). Its track box is hidden there
+            // (UpdateTrackInfoVisibility), so at the user's width it was a wide pill with the
+            // buttons in a bunch (owner 12-09): it takes the lyrics page's own pill width.
+            IslandBorder.Width = IslandLyricsPageWidth + extra;
+            IslandBorder.RenderTransform = null;
+        }
         else if (!CompactWhenLyricsPageActive && _observedPlayerViewModel is { } vm)
         {
             var width = ClampUserIslandWidth(vm.PlaybackBarIslandWidth);
@@ -2225,8 +2238,9 @@ public partial class PlaybackBarView : UserControl
 
     private void UpdateResizeGripVisibility()
     {
-        // Grips exist on the persistent bottom bar only; the lyrics-page copy is fixed.
-        var visible = !CompactWhenLyricsPageActive;
+        // Grips exist on the persistent bottom bar only; the lyrics-page copy is fixed, and so
+        // is the bottom bar while it stands on the lyrics page (the music video, full size).
+        var visible = !CompactWhenLyricsPageActive && _observedPlayerViewModel?.IsLyricsPageActive != true;
         LeftResizeGrip.IsVisible = visible;
         RightResizeGrip.IsVisible = visible;
     }
