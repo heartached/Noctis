@@ -310,18 +310,6 @@ public class DescriptionDialogTests
         Assert.Equal("2 characters · 1 word", DescriptionDialogs.FormatCount("a\U0001F3B5", removesOnSave: false));
     }
 
-    [AvaloniaFact]
-    public void AlbumChips_YearGenreSongsQualityLabel_OnlyWhenKnown()
-    {
-        var album = NewAlbum();
-        Assert.Equal(new[] { "2025", "Hip-Hop/Rap", "1 song" }, DescriptionDialogs.AlbumChips(album));
-
-        album.Year = 0;
-        album.Genre = "Unknown";
-        album.TrackCount = 1200;
-        Assert.Equal(new[] { "1,200 songs" }, DescriptionDialogs.AlbumChips(album));
-    }
-
     // ── The pop-ups ─────────────────────────────────────────────────────
 
     [AvaloniaFact]
@@ -348,9 +336,9 @@ public class DescriptionDialogTests
                 Assert.Equal(20, title.FontSize);
                 Assert.True(title.Bounds.Height < 40, $"title should be one line, was {title.Bounds.Height}px tall");
 
-                // Facts as chips.
-                var chips = all.OfType<ItemsControl>().Single(i => i.Name == "FactChips");
-                Assert.Equal(new[] { "2025", "Hip-Hop/Rap", "1 song" }, chips.ItemsSource!.Cast<string>());
+                // Owner 12-09: the artist at the title's size, and no fact chips, count or Clear.
+                Assert.Equal(title.FontSize, all.OfType<TextBlock>().Single(t => t.Name == "ArtistText").FontSize);
+                Assert.DoesNotContain(all, v => v is Control { Name: "FactChips" or "CountText" or "ClearButton" });
 
                 // The editor: a filled pill area (radius 20), no outline at rest, the text in it.
                 var editor = all.OfType<TextBox>().Single(t => t.Name == "DescriptionEditor");
@@ -364,21 +352,19 @@ public class DescriptionDialogTests
                 Assert.Equal(PillFill, AccentTestHarness.ColorOf(chrome.Background));
                 Assert.Equal(0, AccentTestHarness.ColorOf(chrome.BorderBrush).A);
 
-                // Footer: count, Clear, quiet Cancel, solid accent Save (off until a change).
-                Assert.Equal("14 characters · 3 words", all.OfType<TextBlock>().Single(t => t.Name == "CountText").Text);
+                // Footer: quiet Cancel, solid accent Save (off until a change).
                 var save = all.OfType<Button>().Single(b => b.Name == "SaveButton");
                 PillDialogHostTests.AssertSolidAccent(save);
                 Assert.False(save.IsEffectivelyEnabled);
                 var cancel = all.OfType<Button>().Single(b => b.Name == "CancelButton");
                 Assert.Contains("pill-secondary", cancel.Classes);
                 // Like the other pill pop-ups, the footer is the only way out: no round X.
-                Assert.Equal(new[] { "CancelButton", "ClearButton", "SaveButton" },
+                Assert.Equal(new[] { "CancelButton", "SaveButton" },
                     all.OfType<Button>().Where(b => b.IsEffectivelyVisible).Select(b => b.Name).OrderBy(n => n));
 
                 editor.Text = "A short story. More.";
                 PumpUntil(() => false, 20);
                 Assert.True(save.IsEffectivelyEnabled);
-                Assert.Equal("20 characters · 4 words", all.OfType<TextBlock>().Single(t => t.Name == "CountText").Text);
             }
             finally { CloseNow(win); }
         });
@@ -484,7 +470,7 @@ public class DescriptionDialogTests
     }
 
     [AvaloniaFact]
-    public void AlbumDialog_Clear_ThenSave_RemovesTheDescription()
+    public void AlbumDialog_EmptiedText_ThenSave_RemovesTheDescription()
     {
         EnsureAppStyles();
         var lastFm = SlowLastFm.Loaded("Something.");
@@ -493,13 +479,9 @@ public class DescriptionDialogTests
         try
         {
             Assert.True(PumpUntil(() => CardSettledOpen(host)));
-            var clear = win.FindControl<Button>("ClearButton")!;
-            Assert.True(clear.IsVisible);
-            clear.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            // No Clear button since owner 12-09: the text is deleted in the editor.
+            win.FindControl<TextBox>("DescriptionEditor")!.Text = string.Empty;
             PumpUntil(() => false, 20);
-            Assert.Equal(string.Empty, win.FindControl<TextBox>("DescriptionEditor")!.Text);
-            Assert.False(clear.IsVisible);
-            Assert.Equal("Saving removes the description", win.FindControl<TextBlock>("CountText")!.Text);
 
             var save = win.FindControl<Button>("SaveButton")!;
             Assert.True(save.IsEffectivelyEnabled);
@@ -538,8 +520,8 @@ public class DescriptionDialogTests
             Assert.True(PumpUntil(() => host.ContentReady != null, 1000), "the cover should be the content-ready signal");
             Assert.True(PumpUntil(() => host.ContentReady!.IsCompleted && cover.Source != null, 3000), "the cover never landed");
             Assert.True(PumpUntil(() => CardSettledOpen(host)));
-            // No cover text: the empty editor shows the placeholder and the count says so.
-            Assert.Equal("No description", win.FindControl<TextBlock>("CountText")!.Text);
+            // No cover text: the empty editor shows the placeholder.
+            Assert.Equal(string.Empty, win.FindControl<TextBox>("DescriptionEditor")!.Text ?? string.Empty);
         }
         finally { CloseNow(win); }
     }

@@ -501,13 +501,6 @@ public class MultiGenreTagTests : IDisposable
     }
 
     [Fact]
-    public void AlbumChips_ShowEachGenre()
-    {
-        var album = new Album { Name = "A", Genre = "Rock; Pop", TrackCount = 2 };
-        Assert.Equal(new[] { "Rock", "Pop", "2 songs" }, Noctis.Views.DescriptionDialogs.AlbumChips(album));
-    }
-
-    [Fact]
     public void ArtistDominantGenre_CountsEachGenre()
     {
         var songs = new[]

@@ -385,15 +385,19 @@ public class AlbumPageTintStrengthTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             var play = view.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("album-header-action"));
             var dots = view.GetVisualDescendants().OfType<PathIcon>().First(i => i.Classes.Contains("album-dots"));
-            var heart = view.GetVisualDescendants().OfType<HeartIcon>().First(h => h.Classes.Contains("album-heart"));
+            var chip = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AlbumOptionsButton");
+            // Owner 12-09: the header heart went; the "…" sits in the artist page's round chip.
+            Assert.DoesNotContain(view.GetVisualDescendants().OfType<HeartIcon>(), h => h.Classes.Contains("album-heart"));
+            Assert.Equal((38d, 38d), (chip.Bounds.Width, chip.Bounds.Height));
+            Assert.Equal(new CornerRadius(19), chip.CornerRadius);
 
             // Plain page: the accent resources, untouched.
             var accent = (ISolidColorBrush)view.FindResource(Application.Current!.ActualThemeVariant, "AccentButtonBackground")!;
             Assert.Null(vm.BackgroundBrush);
             Assert.Equal(accent.Color, PillFill(play));
 
-            // A tint the accent melts into: the pill, its label, the dots and the heart
-            // take the contrast-checked colours.
+            // A tint the accent melts into: the pill, its label and the dots take the
+            // contrast-checked colours; the chip a wash of the page's text colour.
             vm.ApplyTint(accent.Color);
             Dispatcher.UIThread.RunJobs();
             var page = ((ISolidColorBrush)vm.BackgroundBrush!).Color;
@@ -402,7 +406,12 @@ public class AlbumPageTintStrengthTests : IDisposable
             Assert.Equal(((ISolidColorBrush)vm.TintButtonForeground).Color, ((ISolidColorBrush)play.Foreground!).Color);
             Assert.True(AlbumTintPalette.Contrast(fill, page) >= 3.0, $"pill {fill} on {page}");
             Assert.Equal(((ISolidColorBrush)vm.TintIconBrush).Color, ((ISolidColorBrush)dots.Foreground!).Color);
-            Assert.Same(vm.TintHeartBrush, heart.OnBrush);
+            // The song rows' "…" follow the header's (12-09: the accent pink read 1.39:1 on beige).
+            var rowDots = view.GetVisualDescendants().OfType<PathIcon>().Where(i => i.Classes.Contains("row-dots-icon")).ToList();
+            Assert.NotEmpty(rowDots);
+            Assert.All(rowDots, d => Assert.Equal(((ISolidColorBrush)vm.TintIconBrush).Color, ((ISolidColorBrush)d.Foreground!).Color));
+            var wash = PillFill(chip);
+            Assert.Equal(vm.IsLightTint ? Color.Parse("#14000000") : Color.Parse("#1AFFFFFF"), wash);
 
             // The slider moves the page and the pills follow.
             settings.AlbumPageTintStrength = 25;
