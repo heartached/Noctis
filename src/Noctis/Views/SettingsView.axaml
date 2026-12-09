@@ -19,8 +19,6 @@
         <ResourceDictionary>
             <conv:IconKeyToGeometryConverter x:Key="IconKeyToGeometry" />
             <!-- Account card glyphs Icons.axaml has no shape for (24-grid). -->
-            <StreamGeometry x:Key="AccountEyeIcon">M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z</StreamGeometry>
-            <StreamGeometry x:Key="AccountEyeOffIcon">M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z</StreamGeometry>
             <StreamGeometry x:Key="AccountKeyIcon">M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z</StreamGeometry>
             <StreamGeometry x:Key="AccountLockIcon">M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z</StreamGeometry>
             <StreamGeometry x:Key="AccountPhoneIcon">M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z</StreamGeometry>
@@ -1493,6 +1491,34 @@
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
 
+        <!-- Profile: name and account in one rounded box (owner 12-09). The box draws the field
+             fill and, while the name is edited, the accent ring; the TextBox inside stays clear
+             in every state so there is never a box in the box. -->
+        <Style Selector="StackPanel#AccountSyncTabPanel Border.profile-box">
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}"/>
+            <Setter Property="UseLayoutRounding" Value="True"/>
+        </Style>
+        <Style Selector="StackPanel#AccountSyncTabPanel Border.profile-box:pointerover">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
+        </Style>
+        <Style Selector="StackPanel#AccountSyncTabPanel Border.profile-box:focus-within">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}"/>
+        </Style>
+        <Style Selector="StackPanel#AccountSyncTabPanel Border.profile-box TextBox.profile-name /template/ Border#PART_BorderElement, StackPanel#AccountSyncTabPanel Border.profile-box TextBox.profile-name:pointerover /template/ Border#PART_BorderElement, StackPanel#AccountSyncTabPanel Border.profile-box TextBox.profile-name:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <!-- The account message: under the form or the linked account, or the row's only line. -->
+        <Style Selector="StackPanel#AccountSyncTabPanel TextBlock.server-error">
+            <Setter Property="Margin" Value="0,10,0,0"/>
+        </Style>
+        <Style Selector="StackPanel#AccountSyncTabPanel TextBlock.server-error.alone">
+            <Setter Property="Margin" Value="0"/>
+        </Style>
         <!-- Profile: name in a rounded box (Claude-style field), avatar badges. -->
         <Style Selector="StackPanel#AccountSyncTabPanel TextBox.profile-name">
             <Setter Property="CornerRadius" Value="999"/>
@@ -7998,7 +8024,7 @@
             <Border Classes="setting-card group-card">
             <StackPanel>
             <Border Classes="setting-row">
-                <Grid ColumnDefinitions="Auto,*">
+                <Grid ColumnDefinitions="Auto,*,Auto">
                     <!-- Avatar: click to change; on hover a camera badge says so and an X removes the picture. -->
                     <Panel Grid.Column="0" Classes="avatar-wrap" Width="60" Height="60" Background="Transparent">
                         <Button Classes="profile-avatar-btn"
@@ -8031,34 +8057,66 @@
                             <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="16" Height="16" Margin="-4" StrokeThickness="2.62" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Button>
                     </Panel>
-                    <!-- Name: an editable box, the way a profile field reads. -->
-                    <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" Spacing="5">
-                        <TextBlock Text="{loc:T Settings.Name}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.55"/>
+                    <!-- Name and account in one box (owner 12-09): the editable name on top, the
+                         email and "Since …" under it, like a profile card's identity block. The
+                         box carries the field fill and the focus ring; the TextBox inside is clear. -->
+                    <!-- No "Username" label over it (owner 12-09): avatar, box and buttons share one
+                         line. The box fills the room between the picture and the buttons. -->
+                    <StackPanel Grid.Column="1" Margin="16,0,16,0" VerticalAlignment="Center">
+                        <Border x:Name="ProfileBox" Classes="profile-box" HorizontalAlignment="Stretch">
                         <StackPanel>
                         <TextBox Classes="profile-name"
                                  AutomationProperties.Name="{loc:T Settings.Name}"
                                  Text="{Binding ProfileName, Mode=TwoWay}"
                                  Watermark="{loc:T Settings.Name}"
-                                 Width="260" HorizontalAlignment="Left"
                                  ToolTip.Tip="{loc:T Settings.ClickEditNameTip}"
                                  KeyDown="OnProfileNameKeyDown"/>
                         <!-- The account this profile signs devices in with: under the name, beside
                              the one profile picture (no second avatar). -->
                         <controls:CollapsibleContent IsOpen="{Binding HasPrimaryAccount}" Lift="10" Motion="Glide">
-                        <TextBlock Margin="0,5,0,0" x:Name="AccountIdentityLine" FontSize="12" Opacity="0.6" TextTrimming="CharacterEllipsis">
+                        <TextBlock Margin="14,0,14,10" x:Name="AccountIdentityLine" FontSize="12" Opacity="0.6" TextTrimming="CharacterEllipsis">
                             <Run Text="{Binding PrimaryAccountName}" FontWeight="SemiBold"/>
                             <Run Text=" · "/>
                             <Run Text="{Binding PrimaryAccountSince}"/>
                         </TextBlock>
                         </controls:CollapsibleContent>
                         </StackPanel>
+                        </Border>
                     </StackPanel>
+                    <!-- Account exists: Change password and Delete on the right of the same row
+                         (owner 12-09: they sat under a line, apart from the account). Pairing,
+                         devices and the API key for other apps live in the Phone app card below. -->
+                    <controls:CollapsibleContent Grid.Column="2" VerticalAlignment="Center"
+                                                 IsOpen="{Binding HasPrimaryAccount}" Lift="10" Motion="Glide"
+                                                 IsEnabled="{Binding AccountFeaturesEnabled}">
+                        <StackPanel x:Name="AccountActions" Orientation="Horizontal" Spacing="8">
+                            <Button Classes="pill-action account-action" Command="{Binding ToggleChangePasswordCommand}" AutomationProperties.Name="{loc:T AccountSync.ChangePassword}">
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <PathIcon Data="{StaticResource AccountLockIcon}"/>
+                                    <TextBlock Text="{loc:T AccountSync.ChangePassword}"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="AccountRemoveButton" Classes="pill-action account-action account-remove" Command="{Binding DeleteServerUserCommand}" CommandParameter="{Binding PrimaryAccount}"
+                                    AutomationProperties.Name="{loc:T AccountSync.DeleteAccountTip}"
+                                    ToolTip.Tip="{loc:T AccountSync.DeleteAccountTip}">
+                                <PathIcon Data="{StaticResource TrashIcon}" Foreground="{DynamicResource ErrorTextBrush}"/>
+                            </Button>
+                        </StackPanel>
+                    </controls:CollapsibleContent>
                 </Grid>
             </Border>
 
             <!-- Coming soon while AccountFeatures is off: the card stays visible so the feature is
                  discoverable, but every control is disabled. -->
-            <Border Classes="setting-row" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
+            <!-- With an account this row holds only a message (its actions moved up beside the
+                 name, owner 12-09), so it, and the line over it, shows only while there is one. -->
+            <Border x:Name="AccountSecondRow" Classes="setting-row" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
+                <Border.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                        <Binding Path="!HasPrimaryAccount"/>
+                        <Binding Path="ServerUserError" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
+                    </MultiBinding>
+                </Border.IsVisible>
                 <!-- No spacing: a folded section keeps the panel's spacing, which left an empty band
                      under the buttons; the error slot carries its own margin. -->
                 <StackPanel>
@@ -8141,63 +8199,12 @@
                     </StackPanel>
                     </controls:CollapsibleContent>
 
-                    <!-- Account exists: only what belongs to the account itself. Pairing, devices
-                         and the API key for other apps live in the Phone app card below. -->
-                    <controls:CollapsibleContent IsOpen="{Binding HasPrimaryAccount}" Lift="10" Motion="Glide">
-                    <StackPanel>
-                        <WrapPanel x:Name="AccountActions" ItemSpacing="8" LineSpacing="8">
-                            <Button Classes="pill-action account-action" Command="{Binding ToggleChangePasswordCommand}" AutomationProperties.Name="{loc:T AccountSync.ChangePassword}">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <PathIcon Data="{StaticResource AccountLockIcon}"/>
-                                    <TextBlock Text="{loc:T AccountSync.ChangePassword}"/>
-                                </StackPanel>
-                            </Button>
-                            <Button x:Name="AccountRemoveButton" Classes="pill-action account-action account-remove" Command="{Binding DeleteServerUserCommand}" CommandParameter="{Binding PrimaryAccount}"
-                                    ToolTip.Tip="{loc:T AccountSync.DeleteAccountTip}">
-                                <PathIcon Data="{StaticResource TrashIcon}" Foreground="{DynamicResource ErrorTextBrush}"/>
-                            </Button>
-                        </WrapPanel>
-
-                        <!-- Change password (inline) -->
-                        <controls:CollapsibleContent IsOpen="{Binding IsChangePasswordVisible}" Lift="10" Motion="Glide">
-                        <StackPanel Spacing="8" Margin="0,14,0,0">
-                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MaxWidth="560" HorizontalAlignment="Left">
-                                <TextBox Grid.Column="0" Text="{Binding ChangePasswordValue}" PasswordChar="•" RevealPassword="{Binding IsPasswordRevealed}"
-                                         AutomationProperties.Name="{loc:T AccountSync.NewPassword}"
-                                         Watermark="{loc:T AccountSync.NewPassword}" CornerRadius="999" Padding="14,8,4,8" BorderThickness="1.5" MinHeight="0" MinWidth="260">
-                                    <TextBox.KeyBindings>
-                                        <KeyBinding Gesture="Enter" Command="{Binding ChangePrimaryPasswordCommand}"/>
-                                    </TextBox.KeyBindings>
-                                    <TextBox.InnerRightContent>
-                                        <Button Classes="account-icon-btn" Command="{Binding TogglePasswordRevealCommand}" ToolTip.Tip="{loc:T AccountSync.ShowPasswordTip}">
-                                            <Panel>
-                                                <PathIcon Data="{StaticResource AccountEyeIcon}" IsVisible="{Binding !IsPasswordRevealed}"/>
-                                                <PathIcon Data="{StaticResource AccountEyeOffIcon}" IsVisible="{Binding IsPasswordRevealed}"/>
-                                            </Panel>
-                                        </Button>
-                                    </TextBox.InnerRightContent>
-                                </TextBox>
-                                <Button Grid.Column="1" Classes="accent-btn account-action" Command="{Binding ChangePrimaryPasswordCommand}"
-                                        AutomationProperties.Name="{loc:T AccountSync.Save}"
-                                        Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
-                                    <TextBlock Text="{loc:T AccountSync.Save}" FontWeight="SemiBold"/>
-                                </Button>
-                                <Button Grid.Column="2" Classes="pill-action account-action" Command="{Binding ToggleChangePasswordCommand}" AutomationProperties.Name="{loc:T Settings.Cancel}">
-                                    <TextBlock Text="{loc:T Settings.Cancel}"/>
-                                </Button>
-                            </Grid>
-                            <!-- ServerUserStore.ChangePassword drops every device key: say so before Save. -->
-                            <TextBlock Text="{loc:T AccountSync.ChangePasswordNote}" FontSize="11.5" Opacity="0.55" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        </controls:CollapsibleContent>
-                    </StackPanel>
-                    </controls:CollapsibleContent>
-
                     <!-- The message glides in and out: a plain show/hide reflowed the card in one
                          jump (it read as the page shaking), and a fixed empty slot left a band
                          under the buttons. -->
                     <controls:CollapsibleContent IsOpen="{Binding ServerUserError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                        <TextBlock Text="{Binding ServerUserError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                        <TextBlock Text="{Binding ServerUserError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"
+                                   Classes="server-error" Classes.alone="{Binding HasPrimaryAccount}"/>
                     </controls:CollapsibleContent>
                 </StackPanel>
             </Border>

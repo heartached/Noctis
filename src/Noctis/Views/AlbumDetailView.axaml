@@ -160,17 +160,31 @@
         <Style Selector="Button.album-more-chip:pointerover /template/ ContentPresenter, Button.album-more-chip:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
         </Style>
-        <Style Selector="StackPanel.on-tint Button.album-more-chip">
+        <Style Selector="StackPanel.on-tint Button.album-more-chip, WrapPanel.on-tint Button.album-more-chip">
             <Setter Property="Background" Value="#1AFFFFFF" />
         </Style>
-        <Style Selector="StackPanel.on-tint Button.album-more-chip:pointerover /template/ ContentPresenter, StackPanel.on-tint Button.album-more-chip:pressed /template/ ContentPresenter">
+        <Style Selector="StackPanel.on-tint Button.album-more-chip:pointerover /template/ ContentPresenter, StackPanel.on-tint Button.album-more-chip:pressed /template/ ContentPresenter, WrapPanel.on-tint Button.album-more-chip:pointerover /template/ ContentPresenter, WrapPanel.on-tint Button.album-more-chip:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="#28FFFFFF" />
         </Style>
-        <Style Selector="StackPanel.on-tint.light-tint Button.album-more-chip">
+        <Style Selector="StackPanel.on-tint.light-tint Button.album-more-chip, WrapPanel.on-tint.light-tint Button.album-more-chip">
             <Setter Property="Background" Value="#14000000" />
         </Style>
-        <Style Selector="StackPanel.on-tint.light-tint Button.album-more-chip:pointerover /template/ ContentPresenter, StackPanel.on-tint.light-tint Button.album-more-chip:pressed /template/ ContentPresenter">
+        <Style Selector="StackPanel.on-tint.light-tint Button.album-more-chip:pointerover /template/ ContentPresenter, StackPanel.on-tint.light-tint Button.album-more-chip:pressed /template/ ContentPresenter, WrapPanel.on-tint.light-tint Button.album-more-chip:pointerover /template/ ContentPresenter, WrapPanel.on-tint.light-tint Button.album-more-chip:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="#22000000" />
+        </Style>
+        <!-- Add to Queue / Add Songs chips: the glyph in the page's text colour, like the artist
+             page's round Shuffle (white on a dark page, near-black on a light cover's tint). -->
+        <Style Selector="Button.album-more-chip controls|LineIcon.album-chip-icon">
+            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
+            <Setter Property="Opacity" Value="0.85" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.album-more-chip PathIcon.album-chip-icon">
+            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
+            <Setter Property="Opacity" Value="0.85" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.album-header-action:pointerover">
             <Setter Property="RenderTransform" Value="scale(1.045)" />
@@ -713,13 +727,31 @@
                                Opacity="0.45" />
                 </Button>
 
-                <!-- Play, Shuffle, Add to Queue, Add Songs pills. A WrapPanel, as the artist links
-                     above: where the header is too narrow for all four (the smallest window, a
-                     large Interface Size) the last pills go to a second line instead of being cut
-                     at the page edge (GitHub #282). Owner 12-09: more room above them and above
-                     the description. -->
+                <!-- Add to Queue (round icon chip), Play and Shuffle pills, Add Songs (round icon
+                     chip): owner 12-09, the artist page's round Shuffle beside Play, here the two
+                     pills sit between the two chips. A WrapPanel, as the artist links above: where
+                     the header is too narrow (the smallest window, a large Interface Size) the
+                     last buttons go to a second line instead of being cut at the page edge
+                     (GitHub #282). Owner 12-09: more room above them and above the description. -->
                 <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="12" Margin="0,38,0,0" VerticalAlignment="Center"
-                           Classes.on-tint="{Binding HasTint}">
+                           Classes.on-tint="{Binding HasTint}"
+                           Classes.light-tint="{Binding IsLightTint}">
+                    <Button x:Name="AddToQueueChip"
+                            Command="{Binding AddAlbumToQueueCommand}"
+                            Classes="album-more-chip"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{loc:T AlbumDetail.AddQueue}"
+                            ToolTip.Tip="{loc:T AlbumDetail.AddWholeAlbumEndTip}">
+                        <Panel>
+                            <controls:LineIcon Classes="album-chip-icon" Width="18" Height="18"
+                                               Data="{StaticResource MenuLineAddToQueue}"
+                                               IsVisible="{Binding !AlbumAddedToQueue}" />
+                            <!-- "Added": a check in its place for a moment (AlbumAddedToQueue). -->
+                            <PathIcon Classes="album-chip-icon" Data="{StaticResource CheckmarkIcon}"
+                                      Width="15" Height="15"
+                                      IsVisible="{Binding AlbumAddedToQueue}" />
+                        </Panel>
+                    </Button>
                     <Button Command="{Binding PlayAllCommand}"
                             Classes="accent-btn album-header-action"
                             Padding="26,8"
@@ -764,63 +796,18 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
-                    <Button Command="{Binding AddAlbumToQueueCommand}"
-                            Classes="accent-btn album-header-action"
-                            Padding="22,8"
-                            CornerRadius="999"
-                            BorderThickness="1"
-                            FontWeight="Bold"
-                            Cursor="Hand"
-                            ToolTip.Tip="{loc:T AlbumDetail.AddWholeAlbumEndTip}">
-                        <Panel>
-                            <StackPanel Orientation="Horizontal" Spacing="6"
-                                        IsVisible="{Binding !AlbumAddedToQueue}">
-                                <controls:LineIcon Width="17" Height="17" VerticalAlignment="Center"
-                                                   Data="{StaticResource MenuLineAddToQueue}"
-                                                   Foreground="{Binding $parent[Button].Foreground}" />
-                                <TextBlock Text="{loc:T AlbumDetail.AddQueue}"
-                                           FontSize="14"
-                                           FontWeight="Bold"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                            <!-- Same width as the resting label so the pill doesn't jump. -->
-                            <StackPanel Orientation="Horizontal" Spacing="6"
-                                        HorizontalAlignment="Center"
-                                        IsVisible="{Binding AlbumAddedToQueue}">
-                                <PathIcon Data="{StaticResource CheckmarkIcon}"
-                                          Width="15" Height="15"
-                                          Foreground="{Binding $parent[Button].Foreground}"
-                                          VerticalAlignment="Center" />
-                                <TextBlock Text="{loc:T AlbumDetail.AddedQueue}"
-                                           FontSize="14"
-                                           FontWeight="Bold"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Panel>
-                    </Button>
                     <!-- GitHub #282: songs from the library moved into this album (the Add Songs
                          picker, similar names suggested; Move to Album's move). Where Move to Album
                          could move songs in (AddSongsToAlbumFlow.CanAddTo). -->
                     <Button x:Name="AddSongsButton"
                             Command="{Binding AddSongsCommand}"
                             IsVisible="{Binding CanAddSongs}"
-                            Classes="accent-btn album-header-action"
-                            Padding="22,8"
-                            CornerRadius="999"
-                            BorderThickness="1"
-                            FontWeight="Bold"
-                            Cursor="Hand"
+                            Classes="album-more-chip"
+                            VerticalAlignment="Center"
                             AutomationProperties.Name="{loc:T AlbumDetail.AddSongs}"
                             ToolTip.Tip="{loc:T AlbumDetail.AddSongsTip}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <controls:LineIcon Width="17" Height="17" VerticalAlignment="Center"
-                                               Data="{StaticResource MenuLinePlaylistAdd}"
-                                               Foreground="{Binding $parent[Button].Foreground}" />
-                            <TextBlock Text="{loc:T AlbumDetail.AddSongs}"
-                                       FontSize="14"
-                                       FontWeight="Bold"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
+                        <controls:LineIcon Classes="album-chip-icon" Width="18" Height="18"
+                                           Data="{StaticResource MenuLinePlaylistAdd}" />
                     </Button>
                 </WrapPanel>
 

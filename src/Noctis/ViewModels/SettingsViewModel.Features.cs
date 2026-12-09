@@ -350,12 +350,21 @@ public partial class SettingsViewModel
         public bool IsSignedIn => Key is not null;
     }
 
+    /// <summary>Opens Change password's pop-up (owner 12-09: the blurred pill pop-up, not a fold in
+    /// the card). Swappable for tests; a no-op without a main window.</summary>
+    internal Func<SettingsViewModel, Task> ShowChangePasswordDialog { get; set; } = Views.ChangePasswordDialog.ShowAsync;
+
     [RelayCommand]
     private void ToggleChangePassword()
     {
         IsChangePasswordVisible = !IsChangePasswordVisible;
         ChangePasswordValue = string.Empty;
         IsPasswordRevealed = false;
+        if (IsChangePasswordVisible)
+        {
+            ServerUserError = string.Empty;
+            _ = ShowChangePasswordDialog(this);
+        }
     }
 
     /// <summary>The eye in the password boxes (create account, change password): show what was typed.</summary>
