@@ -6257,9 +6257,10 @@
                     <StackPanel Spacing="16"
                                 IsEnabled="{Binding EqualizerEnabled}"
                                 Opacity="{Binding EqualizerControlsOpacity}">
-                    <!-- Preset toolbar (GitHub #95): the picker on the left, its actions (save /
-                         delete / restore, reset) grouped on the right. The actions wrap rather
-                         than overflowing on a narrow Settings pane. -->
+                    <!-- Preset toolbar (GitHub #95): the picker on the left, its actions grouped on the
+                         right. Owner 12-09: Edit Info's Artwork page look, Save the accent pill and
+                         Delete / Restore / Reset round icon buttons (the name is the tooltip).
+                         The actions wrap rather than overflowing on a narrow Settings pane. -->
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                         <ComboBox x:Name="EqPresetCombo"
                                   AutomationProperties.Name="{loc:T Settings.EqPreset}"
@@ -6272,16 +6273,23 @@
                                    HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Button x:Name="EqSavePresetButton"
                                 AutomationProperties.Name="{loc:T Settings.SaveEqPreset}"
-                                Classes="pill-action"
+                                Classes="accent-pill"
                                 CornerRadius="999"
-                                Padding="14,8"
+                                Height="34"
+                                MinHeight="0"
+                                Padding="16,0"
                                 Cursor="Hand"
+                                VerticalContentAlignment="Center"
                                 ToolTip.Tip="{loc:T Settings.SaveEqPresetTip}"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.SaveEqPreset}"
-                                       FontSize="13"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <controls:LineIcon Data="{StaticResource MenuLineSave}" Width="15" Height="15"
+                                                   Foreground="{Binding $parent[Button].Foreground}" />
+                                <TextBlock Text="{loc:T Settings.SaveEqPreset}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
                             <Button.Flyout>
                                 <!-- One row: pill name box + Save. Fades/scales in and out like
                                      the custom theme editor (code-behind). -->
@@ -6316,46 +6324,33 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
-                        <Button Classes="pill-action"
+                        <!-- Only for a preset that can go (not "Custom"). -->
+                        <Button x:Name="EqDeletePresetButton"
+                                Classes="icon-chip danger-ghost-pill"
                                 AutomationProperties.Name="{loc:T Settings.DeleteEqPreset}"
                                 Command="{Binding DeleteSelectedEqPresetCommand}"
-                                IsEnabled="{Binding CanDeleteSelectedEqPreset}"
-                                CornerRadius="999"
-                                Padding="14,8"
-                                Cursor="Hand"
-                                ToolTip.Tip="{loc:T Settings.DeleteEqPresetTip}"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.DeleteEqPreset}"
-                                       FontSize="13"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
+                                IsVisible="{Binding CanDeleteSelectedEqPreset}"
+                                ToolTip.Tip="{loc:T Settings.DeleteEqPresetTip}">
+                            <controls:LineIcon Data="{StaticResource MenuLineTrash}" Width="16" Height="16"
+                                               Foreground="{Binding $parent[Button].Foreground}" />
                         </Button>
-                        <!-- Only while a built-in has been deleted (hidden). -->
-                        <Button Classes="pill-action"
+                        <!-- Only while a built-in has been deleted (hidden): shows them again. -->
+                        <Button x:Name="EqRestorePresetsButton"
+                                Classes="icon-chip"
                                 AutomationProperties.Name="{loc:T Settings.RestoreEqPresets}"
                                 Command="{Binding RestoreBuiltInEqPresetsCommand}"
                                 IsVisible="{Binding HasHiddenEqPresets}"
-                                CornerRadius="999"
-                                Padding="14,8"
-                                Cursor="Hand"
-                                ToolTip.Tip="{loc:T Settings.RestoreEqPresetsTip}"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.RestoreEqPresets}"
-                                       FontSize="13"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
+                                ToolTip.Tip="{loc:T Settings.RestoreEqPresetsTip}">
+                            <controls:LineIcon Data="{StaticResource MenuLineEye}" Width="16" Height="16"
+                                               Foreground="{Binding $parent[Button].Foreground}" />
                         </Button>
-                        <Button Classes="pill-action"
+                        <Button x:Name="EqResetButton"
+                                Classes="icon-chip"
                                 AutomationProperties.Name="{loc:T Settings.Reset}"
                                 Command="{Binding ResetEqualizerCommand}"
-                                CornerRadius="999"
-                                Padding="14,8"
-                                Cursor="Hand"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.Reset}"
-                                       FontSize="13"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
+                                ToolTip.Tip="{loc:T Settings.Reset}">
+                            <controls:LineIcon Data="{StaticResource MenuLineHistory}" Width="16" Height="16"
+                                               Foreground="{Binding $parent[Button].Foreground}" />
                         </Button>
                         </WrapPanel>
                     </Grid>
