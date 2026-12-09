@@ -131,6 +131,15 @@ internal sealed class MemoryProbeDriver
             case "lyrics":
                 _vm.ShowLyricsPage();
                 return "";
+            case "pickvideo":
+                // The song menu's Music Video from YouTube (the dialog), for the playing song.
+                _vm.Player.PickMusicVideoCommand.Execute(null);
+                return _vm.Player.CanPickMusicVideo ? "opened" : "not available";
+            case "spectrogram":
+                // The song menu's Tools ▸ Spectrogram, for the playing song.
+                if (_vm.Player.CurrentTrack is not { } spectro) return "no track";
+                _ = ViewModels.MetadataHelper.OpenSpectrogramWindow(spectro);
+                return spectro.Title;
             case "lyricsmode":
                 // The island menu's Lyrics Display → Synced / Plain, through the same command.
                 if (arg == "plain") _vm.Player.SetLyricsPlainCommand.Execute(null);
