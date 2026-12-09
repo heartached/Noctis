@@ -193,6 +193,19 @@
         <Style Selector="StackPanel#RelatedSections.page-tint Path.page-text">
             <Setter Property="Stroke" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
         </Style>
+        <!-- The artist page's tab bubble (ArtistDetailView Border.tab-bubble) around "See
+             discography"; on a whole-page tint a wash of the page's text colour instead. -->
+        <Style Selector="Border.tab-bubble">
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style Selector="StackPanel#RelatedSections.page-tint Border.tab-bubble">
+            <Setter Property="Background" Value="#1AFFFFFF" />
+        </Style>
+        <Style Selector="StackPanel#RelatedSections.page-tint Border.tab-bubble.light-tint">
+            <Setter Property="Background" Value="#14000000" />
+        </Style>
         <Style Selector="Button.related-album-tile:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
@@ -492,8 +505,8 @@
                     </Border>
                 </Grid>
                 <!-- Album artist: one link per credited artist ("Rihanna, Kanye West, Paul McCartney"
-                     used to be a single button that always opened the first name). The title's
-                     size, as Apple Music sets it (owner 12-09). -->
+                     used to be a single button that always opened the first name). Near the title's
+                     size, as Apple Music sets it (owner 12-09: 36 was a bit big, 30). -->
                 <ItemsControl ItemsSource="{Binding ArtistTokens}" HorizontalAlignment="Left"
                               Classes.on-tint="{Binding HasTint}">
                     <ItemsControl.ItemsPanel>
@@ -514,14 +527,14 @@
                                         CommandParameter="{Binding Name}">
                                     <TextBlock Classes="artist-credit-text"
                                                Text="{Binding Name}"
-                                               FontSize="36"
-                                               LineHeight="44"
+                                               FontSize="30"
+                                               LineHeight="38"
                                                VerticalAlignment="Center" />
                                 </Button>
                                 <TextBlock Classes="artist-credit-text"
                                            Text="{Binding Separator}"
-                                           FontSize="36"
-                                           LineHeight="44"
+                                           FontSize="30"
+                                           LineHeight="38"
                                            VerticalAlignment="Center"
                                            Opacity="0.6"
                                            IsVisible="{Binding !IsLast}" />
@@ -534,26 +547,40 @@
                      what is left. -->
                 <DockPanel HorizontalAlignment="Left" Margin="0,4,0,0"
                            TextElement.Foreground="{Binding PageForegroundBrush}">
+                  <!-- Owner 12-09: genres · year · quality only (the full date, the track count
+                       and the length are in the footer). Each dot shows only between two
+                       shown parts, so a missing year or badge leaves no stray dot. -->
                   <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                    <TextBlock Text=" · " FontSize="13" Opacity="0.5" VerticalAlignment="Center"
-                               IsVisible="{Binding HasGenreTokens}" />
-                    <TextBlock FontSize="13" Opacity="0.5" VerticalAlignment="Center">
+                    <TextBlock Text=" · " FontSize="13" Opacity="0.5" VerticalAlignment="Center">
+                        <TextBlock.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="HasGenreTokens" />
+                                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                    <Binding Path="#HeaderYearText.Text" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                                    <Binding Path="Album.AudioQualityBadge" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                                </MultiBinding>
+                            </MultiBinding>
+                        </TextBlock.IsVisible>
+                    </TextBlock>
+                    <TextBlock x:Name="HeaderYearText" FontSize="13" Opacity="0.5" VerticalAlignment="Center"
+                               IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <TextBlock.Text>
                             <MultiBinding Converter="{StaticResource MetadataLine}">
-                                <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="long">
-                                    <Binding Path="Album" />
-                                    <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
-                                </MultiBinding>
-                                <Binding Path="Album.TrackCountText" />
-                                <Binding Path="Album.HeaderDurationFormatted" />
+                                <Binding Path="Album.Year" />
                             </MultiBinding>
                         </TextBlock.Text>
                     </TextBlock>
                     <TextBlock Text=" · "
                                FontSize="13"
                                Opacity="0.5"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding Album.AudioQualityBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                               VerticalAlignment="Center">
+                        <TextBlock.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="#HeaderYearText.Text" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                                <Binding Path="Album.AudioQualityBadge" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                            </MultiBinding>
+                        </TextBlock.IsVisible>
+                    </TextBlock>
 
                     <!-- Audio quality badge: Lossless / Hi-Res Lossless / codec (hover for info, non-clickable) -->
                     <Border Classes="quality-pill"
@@ -1414,9 +1441,11 @@
                         </Border>
                     </StackPanel>
                 </Button>
-                <!-- Accent pill like the artist page's "See all" and the Play / Shuffle buttons. -->
-                <Button Grid.Column="1"
-                        Classes="accent-btn album-header-action see-discography"
+                <!-- Accent pill like the artist page's "See all", sitting in the tab strip's
+                     bubble (owner 12-09: the artist page tabs' look, background included). -->
+                <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center"
+                        Classes.light-tint="{Binding IsLightTint}">
+                <Button Classes="accent-btn album-header-action see-discography"
                         Background="{DynamicResource AccentButtonBackground}"
                         Foreground="{DynamicResource AccentForegroundBrush}"
                         CornerRadius="999"
@@ -1430,6 +1459,7 @@
                                FontSize="13"
                                FontWeight="Bold" />
                 </Button>
+                </Border>
             </Grid>
             <controls:CollapsibleContent IsOpen="{Binding IsMoreByExpanded}" Lift="10" Motion="Glide">
             <Grid Margin="0,10,0,0">

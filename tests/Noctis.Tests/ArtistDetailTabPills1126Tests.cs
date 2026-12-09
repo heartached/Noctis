@@ -108,6 +108,8 @@ public class ArtistDetailTabPills1126Tests
                 Assert.Equal(5, tabs.Count);
                 var seeAll = view.GetVisualDescendants().OfType<Button>()
                     .First(b => b.Classes.Contains("see-all-pill") && b.IsEffectivelyVisible);
+                // Owner 12-09: See all sits in the tab strip's bubble too.
+                Assert.Contains("tab-bubble", Assert.IsType<Border>(seeAll.GetVisualParent()).Classes);
 
                 // No underline and no hairline under the strip any more.
                 Assert.DoesNotContain(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("tab-underline"));

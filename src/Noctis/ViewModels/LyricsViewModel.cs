@@ -1345,7 +1345,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty] private bool _hasGenreTokens;
 
-    /// <summary>True when the facts line has a year or a track count after the genres.</summary>
+    /// <summary>True when the facts line has a year after the genres.</summary>
     [ObservableProperty] private bool _hasHeaderFacts;
 
     [RelayCommand]
@@ -1381,9 +1381,6 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     /// <summary>True when the credit splits into more than one artist (per-artist links shown).</summary>
     [ObservableProperty] private bool _hasMultipleArtists;
 
-    /// <summary>The album's track count across all discs, falling back to the tag's per-disc total.</summary>
-    [ObservableProperty] private int _albumTrackCount;
-
     [RelayCommand]
     private void ViewArtistNamed(string? name)
     {
@@ -1397,21 +1394,17 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         var tokens = BuildArtistTokens(track?.ArtistCreditDisplay);
         ArtistTokens = tokens;
         HasMultipleArtists = tokens.Length > 1;
-        AlbumTrackCount = track is null ? 0 : ResolveAlbumTrackCount(track, _library.GetAlbumById(track.AlbumId));
         var genres = BuildGenreTokens(track?.Genre);
         if (!genres.SequenceEqual(GenreTokens))
             GenreTokens = genres;
         HasGenreTokens = genres.Length > 0;
-        HasHeaderFacts = track is not null && (track.DisplayYear > 0 || AlbumTrackCount > 0);
+        // The facts are the year alone since owner 12-09 (the track count went).
+        HasHeaderFacts = track is not null && track.DisplayYear > 0;
     }
 
     /// <summary>Splits the shown credit (<see cref="Track.ArtistCreditDisplay"/>) with the library's
     /// configured separators (Settings → Library), keeping its separators as written.</summary>
     internal static ArtistTokenItem[] BuildArtistTokens(string? shown) => ArtistTokenItem.FromCredit(shown);
-
-    /// <summary>The album's grouped count (every disc) when the library knows it, else the tag's per-disc total.</summary>
-    internal static int ResolveAlbumTrackCount(Track track, Album? album)
-        => album is { TrackCount: > 0 } ? album.TrackCount : track.TrackCount;
 
     [RelayCommand]
     private void ViewAlbum()

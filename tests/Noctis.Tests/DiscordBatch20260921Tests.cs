@@ -122,15 +122,6 @@ public class DiscordBatch20260921Tests
         Assert.Empty(LyricsViewModel.BuildArtistTokens(null));
     }
 
-    [Fact]
-    public void ResolveAlbumTrackCount_PrefersTheAlbumsGroupedCount_OverThePerDiscTag()
-    {
-        var track = new Track { Title = "United In Grief", TrackCount = 9, DiscNumber = 1, DiscCount = 3 };
-        Assert.Equal(19, LyricsViewModel.ResolveAlbumTrackCount(track, new Album { TrackCount = 19 }));
-        Assert.Equal(9, LyricsViewModel.ResolveAlbumTrackCount(track, null));
-        Assert.Equal(9, LyricsViewModel.ResolveAlbumTrackCount(track, new Album { TrackCount = 0 }));
-    }
-
     // ── GitHub #71: drops without import ──
 
     [Fact]

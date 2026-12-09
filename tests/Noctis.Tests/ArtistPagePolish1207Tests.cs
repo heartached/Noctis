@@ -103,20 +103,23 @@ public class ArtistPagePolish1207Tests
             win.UpdateLayout();
             var star = view.FindControl<Button>("HeroFavoriteButton")!;
             var dots = view.FindControl<Button>("HeroOptionsButton")!;
+            var shuffle = view.FindControl<Button>("HeroShuffleButton")!;
             var actions = view.FindControl<StackPanel>("HeroActions")!;
             var chip = ColourOf(view.FindControl<Border>("TabBubble")!.Background);
             Assert.True(view.TryFindResource("SystemControlForegroundBaseHighBrush", win.ActualThemeVariant, out var text));
-            foreach (var b in new[] { star, dots })
+            foreach (var b in new[] { shuffle, star, dots })
             {
                 Assert.Equal(new Size(38, 38), b.Bounds.Size);
                 Assert.Equal(new CornerRadius(19), b.CornerRadius);
                 Assert.Equal(chip, ColourOf(b.Background));
                 Assert.False(string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(b)));
             }
-            // After Play and Shuffle on one line, the star then the dots.
+            // Owner 12-09: the round Shuffle chip, Play, then the star and the dots, on one line.
             var order = actions.Children.OfType<Button>().ToList();
             Assert.Equal(4, order.Count);
+            Assert.Same(shuffle, order[0]);
             Assert.Equal(new[] { star, dots }, order.Skip(2));
+            Assert.Equal(shuffle.Bounds.Center.Y, order[1].Bounds.Center.Y, 0.5);
             Assert.Equal(star.Bounds.Center.Y, dots.Bounds.Center.Y, 0.5);
             Assert.Equal(order[0].Bounds.Center.Y, star.Bounds.Center.Y, 0.5);
             Assert.True(dots.Bounds.X - star.Bounds.Right is >= 8 and <= 12);

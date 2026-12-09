@@ -186,7 +186,9 @@
             <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
             <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
         </Style>
-        <!-- "See all": a small accent pill like Play / Shuffle (user ask 10-05), with their hover zoom. -->
+        <!-- "See all": a small accent pill like Play / Shuffle (user ask 10-05), with their hover zoom.
+             Owner 12-09: it sits in the tab strip's bubble (Border.tab-bubble), like the selected
+             tab; the Songs tab's Shuffle buttons are the same pill in the same bubble. -->
         <Style Selector="Button.see-all-pill">
             <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
@@ -215,26 +217,6 @@
         </Style>
         <Style Selector="Button.genre-link:pointerover TextBlock">
             <Setter Property="TextDecorations" Value="Underline" />
-        </Style>
-        <!-- Text links ("Read more", Shuffle). -->
-        <Style Selector="Button.text-link">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="8,4" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.text-link:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.text-link:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
         </Style>
         <!-- Tab strip under the hero: one bubble (owner 12-06: "connected", like a segmented
              control) on the chip surface, the tabs side by side inside it. The selected tab
@@ -1227,6 +1209,17 @@
                                    Margin="1,4,0,0"
                                    IsVisible="{Binding HasFans}" />
                         <StackPanel x:Name="HeroActions" Orientation="Horizontal" Spacing="10" Margin="0,14,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                            <!-- Shuffle: a round chip with the glyph, left of Play, as Apple Music has it
+                                 (owner 12-09; it was a "Shuffle" accent pill after Play). -->
+                            <Button x:Name="HeroShuffleButton" Classes="header-icon-btn hero-chip"
+                                    Command="{Binding ShuffleAllCommand}"
+                                    AutomationProperties.Name="{loc:T ArtistDetail.Shuffle}"
+                                    ToolTip.Tip="{loc:T ArtistDetail.ShuffleEverythingByArtistTip}">
+                                <PathIcon Data="{StaticResource ShuffleIcon}"
+                                          Width="16" Height="16"
+                                          Opacity="0.85"
+                                          Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+                            </Button>
                             <Button Command="{Binding PlayAllCommand}"
                                     Classes="accent-btn album-header-action"
                                     Padding="26,8"
@@ -1244,26 +1237,6 @@
                                               Foreground="{DynamicResource AccentForegroundBrush}"
                                               VerticalAlignment="Center" />
                                     <TextBlock Text="{loc:T ArtistDetail.Play}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
-                            <!-- Same accent fill as Play (user ask 09-13). -->
-                            <Button Command="{Binding ShuffleAllCommand}"
-                                    Classes="accent-btn album-header-action"
-                                    Padding="22,8"
-                                    CornerRadius="999"
-                                    Background="{DynamicResource AccentButtonBackground}"
-                                    Foreground="{DynamicResource AccentForegroundBrush}"
-                                    BorderBrush="{DynamicResource AccentBorderBrush}"
-                                    BorderThickness="1"
-                                    FontWeight="Bold"
-                                    Cursor="Hand"
-                                    ToolTip.Tip="{loc:T ArtistDetail.ShuffleEverythingByArtistTip}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <PathIcon Data="{StaticResource ShuffleIcon}"
-                                              Width="16" Height="16"
-                                              Foreground="{DynamicResource AccentForegroundBrush}"
-                                              VerticalAlignment="Center" />
-                                    <TextBlock Text="{loc:T ArtistDetail.Shuffle}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
@@ -1474,8 +1447,10 @@
                     <Grid x:Name="OverviewMain" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                         <Grid x:Name="TopSongsHeader" Grid.Row="0" Grid.Column="0" ColumnDefinitions="*,Auto" Margin="2,0,0,4">
                             <TextBlock Grid.Column="0" Text="{loc:T ArtistDetail.Popular}" Classes="section-title" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
-                                    Command="{Binding SelectTabCommand}" CommandParameter="songs" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
+                                <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
+                                        Command="{Binding SelectTabCommand}" CommandParameter="songs" VerticalAlignment="Center" />
+                            </Border>
                         </Grid>
 
                         <StackPanel x:Name="TopSongsColumn" Grid.Row="1" Grid.Column="0" VerticalAlignment="Top">
@@ -1640,8 +1615,10 @@
                                 IsVisible="{Binding HasOverviewAlbums}">
                         <Grid ColumnDefinitions="*,Auto" Margin="2,0,0,2">
                             <TextBlock Grid.Column="0" Text="{loc:T ArtistDetail.Albums}" Classes="section-title" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
-                                    Command="{Binding SelectTabCommand}" CommandParameter="albums" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
+                                <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
+                                        Command="{Binding SelectTabCommand}" CommandParameter="albums" VerticalAlignment="Center" />
+                            </Border>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding OverviewAlbums}" ItemTemplate="{StaticResource AlbumTile}">
                             <ItemsControl.ItemsPanel>
@@ -1655,8 +1632,10 @@
                                 IsVisible="{Binding HasOverviewSingles}">
                         <Grid ColumnDefinitions="*,Auto" Margin="2,0,0,2">
                             <TextBlock Grid.Column="0" Text="{loc:T ArtistDetail.SinglesEPs}" Classes="section-title" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
-                                    Command="{Binding SelectTabCommand}" CommandParameter="singles" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
+                                <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
+                                        Command="{Binding SelectTabCommand}" CommandParameter="singles" VerticalAlignment="Center" />
+                            </Border>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding OverviewSingles}" ItemTemplate="{StaticResource AlbumTile}">
                             <ItemsControl.ItemsPanel>
@@ -1671,8 +1650,10 @@
                                 IsVisible="{Binding HasOverviewLive}">
                         <Grid ColumnDefinitions="*,Auto" Margin="2,0,0,2">
                             <TextBlock Grid.Column="0" Text="{loc:T ArtistDetail.LiveAlbums}" Classes="section-title" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
-                                    Command="{Binding SelectTabCommand}" CommandParameter="live" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
+                                <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
+                                        Command="{Binding SelectTabCommand}" CommandParameter="live" VerticalAlignment="Center" />
+                            </Border>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding OverviewLive}" ItemTemplate="{StaticResource AlbumTile}">
                             <ItemsControl.ItemsPanel>
@@ -1686,8 +1667,10 @@
                                 IsVisible="{Binding HasOverviewCompilations}">
                         <Grid ColumnDefinitions="*,Auto" Margin="2,0,0,2">
                             <TextBlock Grid.Column="0" Text="{loc:T ArtistDetail.Compilations}" Classes="section-title" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
-                                    Command="{Binding SelectTabCommand}" CommandParameter="compilations" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
+                                <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
+                                        Command="{Binding SelectTabCommand}" CommandParameter="compilations" VerticalAlignment="Center" />
+                            </Border>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding OverviewCompilations}" ItemTemplate="{StaticResource AlbumTile}">
                             <ItemsControl.ItemsPanel>
@@ -1720,8 +1703,10 @@
                                 </Border>
                             </StackPanel>
                         </Button>
-                        <Button Grid.Column="1" Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
-                                Command="{Binding SelectTabCommand}" CommandParameter="similar" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
+                            <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
+                                    Command="{Binding SelectTabCommand}" CommandParameter="similar" VerticalAlignment="Center" />
+                        </Border>
                     </Grid>
                     <ctrl:CollapsibleContent x:Name="SimilarSectionBody" IsOpen="{Binding IsOverviewSimilarExpanded}" Lift="10" Motion="Glide">
                         <ItemsControl ItemsSource="{Binding OverviewSimilar}" ItemTemplate="{StaticResource SimilarTile}">
@@ -2091,8 +2076,10 @@
                             <TextBlock Text="{loc:T ArtistDetail.TopFavorites}" Classes="section-title" VerticalAlignment="Center" />
                             <ctrl:HeartIcon Size="15" IsFavorite="True" VerticalAlignment="Center" Margin="0,3,0,0" />
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="text-link" Content="{loc:T ArtistDetail.Shuffle}"
-                                Command="{Binding ShuffleFavoritesCommand}" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
+                            <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.Shuffle}"
+                                    Command="{Binding ShuffleFavoritesCommand}" VerticalAlignment="Center" />
+                        </Border>
                     </Grid>
                     <ItemsControl ItemsSource="{Binding FavoriteSongs}" ItemTemplate="{StaticResource SongPill}">
                         <ItemsControl.ItemsPanel>
@@ -2107,8 +2094,10 @@
                         <TextBlock Text="{loc:T ArtistDetail.Songs}" Classes="section-title" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding SongCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
                     </StackPanel>
-                    <Button Grid.Column="1" Classes="text-link" Content="{loc:T ArtistDetail.Shuffle}"
-                            Command="{Binding ShuffleAllCommand}" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
+                        <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.Shuffle}"
+                                Command="{Binding ShuffleAllCommand}" VerticalAlignment="Center" />
+                    </Border>
                 </Grid>
                 <!-- Virtualized (09-24): only the rows inside the page's viewport exist. The
                      panel reads its window from the outer PageScrollViewer's effective

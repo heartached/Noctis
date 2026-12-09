@@ -159,11 +159,14 @@ public class AlbumDisplayTextLocalizationTests : IDisposable
         {
             Dispatcher.UIThread.RunJobs();
             string[] Texts() => page.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").ToArray();
-            Assert.Contains(Texts(), t => t.Contains("12 tracks"));
+            // Owner 12-09: the header facts are genres · year · quality; the count lives in the
+            // footer ("12 songs, …"), which follows the language.
+            Assert.DoesNotContain(Texts(), t => t.Contains("12 tracks"));
+            Assert.Contains(Texts(), t => t.StartsWith("12 songs, ", StringComparison.Ordinal));
             Loc.Instance.SetCulture("de");
             album.NotifyCaptionChanged();
             Dispatcher.UIThread.RunJobs();
-            Assert.Contains(Texts(), t => t.Contains("12 Titel"));
+            Assert.Contains(Texts(), t => t.StartsWith("12 Songs, ", StringComparison.Ordinal));
         }
         finally { w2.Close(); }
     }

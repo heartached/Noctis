@@ -747,17 +747,15 @@
                     </TextBlock>
                     <TextBlock x:Name="MetadataFacts" FontSize="12" Foreground="{Binding LyricsSubtleFg}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                         <TextBlock.Text>
-                            <!-- MetadataLine skips empty segments: untagged files (no year)
-                                 otherwise render a stray leading "· 24 tracks" dot. -->
-                            <MultiBinding Converter="{StaticResource MetadataLine}" ConverterParameter="track">
+                            <!-- The year alone (owner 12-09: no track count). MetadataLine
+                                 turns an untagged year (0) into nothing. -->
+                            <MultiBinding Converter="{StaticResource MetadataLine}">
                                 <Binding Path="Player.CurrentTrack.DisplayYear" FallbackValue="0"/>
-                                <!-- Album-wide count (every disc), not the file's per-disc TRCK
-                                     total: "9 tracks" on a 19-song, 3-disc album (Discord, aaron 09-21). -->
-                                <Binding Path="AlbumTrackCount" FallbackValue="0"/>
                             </MultiBinding>
                         </TextBlock.Text>
                     </TextBlock>
-                    <!-- The song file's quality badge hides while a music video's own audio plays. -->
+                    <!-- The song file's quality badge hides while a music video's own audio plays.
+                         Its dot only when something stands before it (no stray " · Lossless"). -->
                     <TextBlock Text=" · "
                                FontSize="12"
                                Foreground="{Binding LyricsSubtleFg}"
@@ -766,6 +764,10 @@
                             <MultiBinding Converter="{x:Static BoolConverters.And}" FallbackValue="{x:False}">
                                 <Binding Path="Player.CurrentTrack.AudioQualityBadge" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
                                 <Binding Path="!Player.IsPlayingMusicVideoAudio"/>
+                                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                    <Binding Path="HasGenreTokens"/>
+                                    <Binding Path="HasHeaderFacts"/>
+                                </MultiBinding>
                             </MultiBinding>
                         </TextBlock.IsVisible>
                     </TextBlock>
