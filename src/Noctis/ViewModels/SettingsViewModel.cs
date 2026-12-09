@@ -7548,9 +7548,7 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>
     /// Pushes the current playback state to Discord after a reconnect (<paramref name="clearWhenIdle"/>)
     /// or an option change, so the user doesn't have to wait for the next track/state event.
-    /// Only a playing song is shown: a pause or stop clears the presence (MainWindowViewModel's
-    /// state handler), so an option changed then sends nothing. It used to send the paused song,
-    /// which put the card back on Discord while nothing played.
+    /// Only a stopped player sends nothing: a pause keeps the card (marked paused), a stop clears it.
     /// </summary>
     private async Task RepublishDiscordPresenceAsync(bool clearWhenIdle = false)
     {
@@ -7558,7 +7556,7 @@ public partial class SettingsViewModel : ViewModelBase
             return;
 
         var track = _player.CurrentTrack;
-        if (track == null || _player.State != PlaybackState.Playing)
+        if (track == null || _player.State is not (PlaybackState.Playing or PlaybackState.Paused))
         {
             if (clearWhenIdle) await _discord.ClearAsync();
             return;
@@ -7576,7 +7574,7 @@ public partial class SettingsViewModel : ViewModelBase
         // The length the window's own publish uses (MainWindowViewModel.UpdateDiscordPresenceAsync),
         // so the re-sent bar ends where the shown one does.
         var duration = _player.IsPlayingMusicVideoAudio ? _player.Duration : track.Duration;
-        await _discord.UpdateAsync(dto, _player.Position, duration, isPlaying: true);
+        await _discord.UpdateAsync(dto, _player.Position, duration, isPlaying: _player.State == PlaybackState.Playing);
     }
 
     partial void OnDiscordShowAlbumChanged(bool value)
