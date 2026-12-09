@@ -1061,6 +1061,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                 // at start (the same catch-up: it may have opened during InitializeAsync).
                 InitializeLyricsPanelLayout(vm);
 
+                // Owner 12-08: the rail in the player bar's colours, on every theme.
+                InitializeSidebarSurface(vm);
+
                 // Sidebar hover expand/collapse
                 if (_sidebarWrapper != null)
                 {
@@ -1238,14 +1241,15 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     }
 
     /// <summary>
-    /// The hover-expanded rail covers the page's left edge, and the theme's island fill is
-    /// slightly see-through (#F0...), so album titles showed through behind the rail's labels.
-    /// Without Liquid Glass an opaque copy of the island colour goes under it; with Liquid
-    /// Glass the frost is meant to show the page, so nothing is added.
+    /// The hover-expanded rail covers the page's left edge; nothing of the page may show
+    /// through behind the rail's labels. Without Liquid Glass an opaque copy of the rail's
+    /// colour goes under it (MainWindow.SidebarSurface.cs); with Liquid Glass the frost is
+    /// meant to show the page, so nothing is added.
     /// </summary>
     private IBrush? SidebarOverPageBacking(MainWindowViewModel vm)
     {
         if (vm.Settings.LiquidGlassEnabled) return null;
+        if (SidebarSurfaceColor is { } rail) return new SolidColorBrush(rail);
         return this.TryFindResource("IslandBackground", ActualThemeVariant, out var r) && r is ISolidColorBrush b
             ? new SolidColorBrush(Color.FromRgb(b.Color.R, b.Color.G, b.Color.B))
             : null;
