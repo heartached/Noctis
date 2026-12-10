@@ -14,7 +14,7 @@
         WindowStartupLocation="CenterOwner">
 
     <Window.Styles>
-        <!-- One rounded card per group (Added, Improved, Fixed, Other). -->
+        <!-- One rounded card per group (Fixed, Added, Improved, Other). -->
         <Style Selector="Border.wn-group">
             <Setter Property="CornerRadius" Value="18" />
             <Setter Property="Padding" Value="20,14,20,6" />

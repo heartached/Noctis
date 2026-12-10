@@ -167,7 +167,7 @@ public class WhatsNewDialogTests : IDisposable
         var opened = new List<string>();
         var (win, _, closed) = Open(LoadedVm(opened));
 
-        // The groups: Added, Improved, Fixed cards, one row per change.
+        // The groups: Fixed, Added, Improved cards, one row per change.
         var sections = win.FindControl<ItemsControl>("SectionList")!;
         Assert.Equal(3, sections.ItemCount);
 

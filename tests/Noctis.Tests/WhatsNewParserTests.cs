@@ -20,10 +20,10 @@ public class WhatsNewParserTests
     {
         var sections = ReleaseNotesParser.Parse(Fixture("v1.7.2"));
 
-        // The body lists Fixed, Added, Improved; the dialog reads Added, Improved, Fixed. The
+        // The body lists Fixed, Added, Improved and the dialog keeps that order (owner 12-10). The
         // Discord badge, the download table, the macOS note with its code block and the
         // "Full Changelog" line are not changes, so there is no Other group.
-        Assert.Equal(new[] { ReleaseNoteKind.Added, ReleaseNoteKind.Improved, ReleaseNoteKind.Fixed },
+        Assert.Equal(new[] { ReleaseNoteKind.Fixed, ReleaseNoteKind.Added, ReleaseNoteKind.Improved },
             sections.Select(s => s.Kind));
         Assert.Equal(4, Items(sections, ReleaseNoteKind.Added).Count);
         Assert.Equal(4, Items(sections, ReleaseNoteKind.Improved).Count);
@@ -55,7 +55,7 @@ public class WhatsNewParserTests
     {
         var sections = ReleaseNotesParser.Parse(Fixture("plugin-lyricmotion-v1.1.0"));
 
-        Assert.Equal(new[] { ReleaseNoteKind.Improved, ReleaseNoteKind.Fixed, ReleaseNoteKind.Other },
+        Assert.Equal(new[] { ReleaseNoteKind.Fixed, ReleaseNoteKind.Improved, ReleaseNoteKind.Other },
             sections.Select(s => s.Kind));
         var thanks = Assert.Single(Items(sections, ReleaseNoteKind.Other));
         Assert.Equal("@Alfamin for this version.", thanks.Title);

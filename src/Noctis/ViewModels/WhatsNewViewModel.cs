@@ -32,7 +32,7 @@ public sealed class WhatsNewItemViewModel
     public bool HasIssues => Issues.Count > 0;
 }
 
-/// <summary>One group card: Added, Improved, Fixed or Other.</summary>
+/// <summary>One group card: Fixed, Added, Improved or Other.</summary>
 public sealed class WhatsNewSectionViewModel
 {
     public WhatsNewSectionViewModel(ReleaseNoteKind kind, IReadOnlyList<WhatsNewItemViewModel> items)
