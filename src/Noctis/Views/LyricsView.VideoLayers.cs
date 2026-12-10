@@ -73,6 +73,8 @@ public partial class LyricsView
         var animate = _pageAttached && VisualRoot != null;
         ShowVideoLayer(LyricsMediaBackdrop, ref _mediaLayerShown, mediaFramed, animate);
         ShowVideoLayer(MusicVideoBackdropLayer, ref _musicVideoLayerShown, behindFramed, animate);
+        // The island now lies over the video, not the cover's tint (LyricsViewModel.IslandBackdropColor).
+        if (DataContext is LyricsViewModel vm) vm.VideoCoversPage = mediaFramed || behindFramed;
 
         var opaque = player.ShowsMusicVideoFullSize;
         if (!opaque && !mediaFramed && !behindFramed && !coverFramed)

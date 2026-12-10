@@ -1063,7 +1063,31 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     {
         OnPropertyChanged(nameof(PageTintBrush));
         OnPropertyChanged(nameof(PageTintColor));
+        OnPropertyChanged(nameof(IslandBackdropColor));
     }
+
+    /// <summary>
+    /// True while a video's picture covers the page behind the island (the lyrics background video
+    /// or the music video behind the lyrics, once its first frame shows). Set by LyricsView.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IslandBackdropColor))]
+    private bool _videoCoversPage;
+
+    /// <summary>
+    /// What the video layers show at their least known: their black scrim (#8C000000, LyricsView)
+    /// over a mid-grey frame. The frames change all the time, so the island assumes a neutral page.
+    /// </summary>
+    internal static readonly Color VideoPageColor =
+        AlbumTintPalette.Flatten(Color.FromArgb(0x8C, 0, 0, 0), Color.FromRgb(0x80, 0x80, 0x80));
+
+    /// <summary>
+    /// The page the island lies over (PlaybackBarView.BackdropColor): <see cref="PageTintColor"/>,
+    /// or <see cref="VideoPageColor"/> while a video covers the page. Owner 12-10: over a music
+    /// video, the volume pop-up (opaque with Liquid Glass off) took the cover's colour, a flat
+    /// brown capsule in a grey bar.
+    /// </summary>
+    public Color? IslandBackdropColor => VideoCoversPage ? VideoPageColor : PageTintColor;
 
     /// <summary>
     /// <see cref="PageTintBrush"/> as one colour: the backdrop the island on this page checks
