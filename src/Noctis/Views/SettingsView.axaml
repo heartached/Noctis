@@ -3981,6 +3981,16 @@
                                    VerticalAlignment="Center"
                                    MinWidth="52" TextAlignment="Right" Margin="12,0,0,0"/>
                     </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T Settings.SpreadControls}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.SpreadControlsHint}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.SpreadControls}"
+                                              IsChecked="{Binding PlaybackBarSpreadControls}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
                 </StackPanel>
             </Border>
             </StackPanel>

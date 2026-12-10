@@ -1113,6 +1113,10 @@ public class AppSettings : IJsonOnDeserializing
     /// all the time instead of popping one up (the button then mutes on click). Off by default.</summary>
     public bool PlaybackBarInlineVolume { get; set; }
 
+    /// <summary>Spreads the island's three control groups across its full width instead of
+    /// keeping them bunched in the middle. Off by default.</summary>
+    public bool PlaybackBarSpreadControls { get; set; }
+
     /// <summary>GitHub #93: the island and mini player seek bars draw the track's waveform
     /// (decoded in the background with ffmpeg, cached under cache/waveforms). Off by
     /// default — when off nothing is decoded and the plain seek line stays.</summary>

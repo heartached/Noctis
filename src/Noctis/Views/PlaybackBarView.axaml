@@ -534,7 +534,7 @@
                 <SolidColorBrush Color="{DynamicResource IslandBackgroundColor}" Opacity="{Binding IslandBackgroundOpacity}"/>
               </controls:GlassPanel.Background>
             <Panel>
-            <Grid HorizontalAlignment="Center">
+            <Grid x:Name="IslandContentGrid" HorizontalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/> <!-- Playback controls -->
                     <ColumnDefinition Width="Auto"/> <!-- Album art + track info -->
@@ -904,6 +904,7 @@
                      be a local value no width-driven style could ever override. -->
                 <Grid x:Name="TrackInfoPanel"
                       Grid.Column="1"
+                      HorizontalAlignment="Center"
                       VerticalAlignment="Center"
                       Margin="0,0,8,0"
                       Background="Transparent">

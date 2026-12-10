@@ -483,6 +483,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// <summary>The island shows its volume slider inline beside the Volume button instead of
     /// the pop-up (Settings › Player Island, Discord 11-23); the button then mutes on click.</summary>
     [ObservableProperty] private bool _islandInlineVolume;
+    /// <summary>The island's control groups spread across its width (Settings › Player Island).</summary>
+    [ObservableProperty] private bool _islandSpreadControls;
 
     /// <summary>A click on the island's time swaps its lower line between time left and total
     /// length. Goes through Settings when attached, which saves it and pushes it back here.</summary>
