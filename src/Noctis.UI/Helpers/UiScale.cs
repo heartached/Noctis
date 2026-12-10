@@ -261,6 +261,18 @@ internal sealed class PopupScaleFit : Decorator
         UseLayoutRounding = false;
     }
 
+    /// <summary>UseLayoutRounding is inherited: off here, it went off for the whole popup, so a
+    /// tooltip's text kept a fractional width (41.74), the popup window came out a pixel short and
+    /// the text wrapped its last letters out of sight ("Shuffl", "Repeat:" in the mini player's
+    /// menu, 12-10, logged live). It also kept the snap in ArrangeOverride from ever running. The
+    /// content keeps the app's rounding.</summary>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ChildProperty && change.NewValue is Layoutable child)
+            child.UseLayoutRounding = true;
+    }
+
     protected override Size ArrangeOverride(Size finalSize)
     {
         if (Child is not { } child) return finalSize;
