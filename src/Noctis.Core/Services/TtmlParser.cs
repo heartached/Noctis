@@ -171,10 +171,13 @@ public static class TtmlParser
             };
 
             // A background-only paragraph is its adlib words, sung as the line.
-            var words = line.IsBackgroundOnly ? line.BackgroundWords : line.Words;
+            // The adlib row is shown without brackets (LyricLine.BackgroundWords, 12-10) but written
+            // as the lyrics had it: an adlib-only line without its "(…)" would come back from the
+            // LRC reader as a sung line, and a saved file must not lose them.
+            var words = line.IsBackgroundOnly ? Written(line.BackgroundWords) : line.Words;
             sb.Append(stamp).Append(words is { Count: > 0 } ? ElrcBody(words, line.EndTimestamp) : OneLine(line.Text)).Append('\n');
 
-            if (!line.IsBackgroundOnly && line.BackgroundWords is { Count: > 0 } bg)
+            if (!line.IsBackgroundOnly && Written(line.BackgroundWords) is { Count: > 0 } bg)
                 sb.Append("[bg: ").Append(ElrcBody(bg, line.BackgroundEndTimestamp)).Append("]\n");
 
             // The LRC reader takes a word-timed "(…)" line as an adlib of the line before it and
@@ -188,6 +191,9 @@ public static class TtmlParser
         return sb.ToString().TrimEnd('\n');
 
         static string OneLine(string text) => text.Replace("\r\n", " ").Replace('\n', ' ').Trim();
+
+        static IReadOnlyList<WordTiming>? Written(IReadOnlyList<WordTiming>? words) =>
+            words?.Select(w => w.AsWritten()).ToList();
 
         // EnhancedLrcParser.IsBackgroundCandidate's text rule.
         static bool IsFullyParenthesized(string text)

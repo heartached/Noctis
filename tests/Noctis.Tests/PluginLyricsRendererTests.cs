@@ -106,7 +106,7 @@ public class PluginLyricsRendererTests : IDisposable
         Assert.Equal((1000d, 2100d), (info.StartMs!.Value, info.EndMs!.Value));
         Assert.Equal(new[] { new LyricsLineWord("Hello ", 1000, 1400), new LyricsLineWord("world", 1400, 2000) }, info.Words);
         Assert.Equal(LyricsLineVoice.Second, info.Voice);
-        Assert.Equal(new LyricsLineWord("(ooh)", 1500, null), Assert.Single(info.BackgroundWords));
+        Assert.Equal(new LyricsLineWord("ooh", 1500, null), Assert.Single(info.BackgroundWords)); // shown without brackets (12-10)
         Assert.Equal("Hallo Welt", info.Translation);
         Assert.Null(info.Romanization);
         Assert.Empty(info.RomanizationWords);

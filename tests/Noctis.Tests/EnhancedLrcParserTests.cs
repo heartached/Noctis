@@ -319,8 +319,8 @@ public class EnhancedLrcParserTests
         Assert.Single(lines);
         var bg = main.BackgroundWords!;
         Assert.Equal(2, bg.Count);
-        Assert.Equal("(Ooh) ", bg[0].Text);
-        Assert.Equal("(Ahh)", bg[1].Text);
+        Assert.Equal("Ooh ", bg[0].Text); // shown without brackets (12-10)
+        Assert.Equal("Ahh", bg[1].Text);
     }
 
     [Fact]
@@ -351,8 +351,8 @@ public class EnhancedLrcParserTests
         Assert.Equal("yeah", mixed.Words![0].Text.TrimEnd());
         var bg = mixed.BackgroundWords!;
         Assert.Equal(2, bg.Count);
-        Assert.Equal("(Hey) ", bg[0].Text);
-        Assert.Equal("(hey)", bg[1].Text);
+        Assert.Equal("Hey ", bg[0].Text); // shown without brackets (12-10)
+        Assert.Equal("hey", bg[1].Text);
     }
 
     [Fact]
@@ -372,8 +372,8 @@ public class EnhancedLrcParserTests
         Assert.Equal("night", line.Words![2].Text.TrimEnd());
         Assert.True(line.HasBackgroundWords);
         Assert.Equal(3, line.BackgroundWords!.Count);
-        Assert.Equal("(I ", line.BackgroundWords![0].Text);
-        Assert.Equal("wait)", line.BackgroundWords![2].Text);
+        Assert.Equal("I ", line.BackgroundWords![0].Text); // shown without brackets (12-10)
+        Assert.Equal("wait", line.BackgroundWords![2].Text);
         Assert.Equal(TimeSpan.FromSeconds(12.5), line.BackgroundEndTimestamp);
     }
 
@@ -441,8 +441,8 @@ public class EnhancedLrcParserTests
         Assert.Single(main.Words!);
         var bg = main.BackgroundWords!;
         Assert.Equal(2, bg.Count);
-        Assert.Equal("(yeah) ", bg[0].Text);
-        Assert.Equal("(Ooh)", bg[1].Text);
+        Assert.Equal("yeah ", bg[0].Text); // shown without brackets (12-10)
+        Assert.Equal("Ooh", bg[1].Text);
         Assert.Equal(TimeSpan.FromSeconds(12.5), main.BackgroundEndTimestamp);
     }
 

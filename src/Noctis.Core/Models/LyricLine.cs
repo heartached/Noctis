@@ -172,18 +172,86 @@ public partial class LyricLine : ObservableObject, LyricRowNotifications.IDeferr
     /// <summary>
     /// Background vocals / adlibs (Apple Music "x-bg") sung alongside or after this
     /// line — rendered as a smaller karaoke row under the main words. Null when the
-    /// line has none.
+    /// line has none. Stored without brackets (owner 12-10: "T.L.C.", not "(T.L.C.)"):
+    /// the readers use them to find an adlib before they get here, and TtmlParser.ToLrc
+    /// writes an adlib-only line's back so it is still read as one.
     /// </summary>
     public IReadOnlyList<WordTiming>? BackgroundWords
     {
         get => _backgroundWords;
         set
         {
-            _backgroundWords = value;
+            _backgroundWords = WithoutBrackets(value);
             ComputeWordEmphasis(_backgroundWords, BackgroundEndTimestamp);
         }
     }
     private IReadOnlyList<WordTiming>? _backgroundWords;
+
+    private static bool IsBracket(char c) => c is '(' or ')' or '（' or '）';
+
+    /// <summary>The words with every round bracket taken out (ASCII and full-width), each changed
+    /// word keeping what was written (<see cref="WordTiming.SourceText"/>) for the writers. A word
+    /// left with no letters is dropped, its text joining a neighbour's written text; a syllable's
+    /// character count shrinks by the brackets it held, so the sweep keeps its clocks. The same
+    /// list when nothing had a bracket; null when nothing is left.</summary>
+    internal static IReadOnlyList<WordTiming>? WithoutBrackets(IReadOnlyList<WordTiming>? words)
+    {
+        if (words == null || !words.Any(w => w.Text.Any(IsBracket))) return words;
+        var kept = new List<WordTiming>(words.Count);
+        var pending = ""; // bracket-only words before the next kept word ("( ")
+        foreach (var word in words)
+        {
+            var written = word.SourceText ?? word.Text;
+            var writtenSyllables = word.SourceText != null ? word.SourceSyllables : word.Syllables;
+            var text = new string(word.Text.Where(c => !IsBracket(c)).ToArray());
+            if (text.Trim().Length == 0)
+            {
+                // An opening one waits for the word after it; a closing one joins the word before.
+                if (kept.Count > 0 && !written.Any(c => c is '(' or '（'))
+                {
+                    var last = kept[^1];
+                    var lastText = last.Text;
+                    if (text.Length > 0 && !char.IsWhiteSpace(lastText[^1])) lastText += " ";
+                    kept[^1] = Copy(last, lastText, last.Syllables,
+                        (last.SourceText ?? last.Text) + written, null);
+                }
+                else pending += written;
+                continue;
+            }
+            var changed = text != word.Text || pending.Length > 0;
+            kept.Add(changed
+                ? Copy(word, text, Shrink(word), pending + written, pending.Length > 0 ? null : writtenSyllables)
+                : word);
+            pending = "";
+        }
+        return kept.Count > 0 ? kept : null;
+
+        static WordTiming Copy(WordTiming w, string text, IReadOnlyList<WordSyllable>? syllables,
+            string written, IReadOnlyList<WordSyllable>? writtenSyllables) =>
+            new()
+            {
+                Text = text, Start = w.Start, End = w.End, Syllables = syllables,
+                SourceText = written, SourceSyllables = writtenSyllables,
+            };
+
+        // Each syllable covers the next Length characters of the word; it loses the brackets
+        // among them. Emptied syllables go; one left is an ordinary word.
+        static IReadOnlyList<WordSyllable>? Shrink(WordTiming w)
+        {
+            if (w.Syllables is not { Count: > 0 } syllables) return null;
+            var result = new List<WordSyllable>(syllables.Count);
+            var at = 0;
+            foreach (var s in syllables)
+            {
+                var removed = 0;
+                for (var i = at; i < at + s.Length && i < w.Text.Length; i++)
+                    if (IsBracket(w.Text[i])) removed++;
+                at += s.Length;
+                if (s.Length - removed > 0) result.Add(s with { Length = s.Length - removed });
+            }
+            return result.Count > 1 ? result : null;
+        }
+    }
 
     /// <summary>End of the background vocal; bounds its last word's highlight. Set before <see cref="BackgroundWords"/>.</summary>
     public TimeSpan? BackgroundEndTimestamp { get; set; }

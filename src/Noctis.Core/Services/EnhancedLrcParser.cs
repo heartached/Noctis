@@ -317,7 +317,13 @@ public static partial class EnhancedLrcParser
             var merged = new List<WordTiming>(target.BackgroundWords!);
             var seam = merged[^1];
             if (!seam.Text.EndsWith(' '))
-                merged[^1] = new WordTiming { Text = seam.Text + " ", Start = seam.Start, End = seam.End, Syllables = seam.Syllables };
+                merged[^1] = new WordTiming
+                {
+                    Text = seam.Text + " ", Start = seam.Start, End = seam.End, Syllables = seam.Syllables,
+                    // What was written (an adlib's brackets, LyricLine.BackgroundWords) gets the seam too.
+                    SourceText = seam.SourceText is { } written ? written + " " : null,
+                    SourceSyllables = seam.SourceSyllables,
+                };
             merged.AddRange(words);
             target.BackgroundEndTimestamp = bgEnd ?? target.BackgroundEndTimestamp;
             target.BackgroundWords = merged;

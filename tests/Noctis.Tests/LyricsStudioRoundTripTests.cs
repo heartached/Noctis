@@ -76,17 +76,17 @@ public class LyricsStudioRoundTripTests : IDisposable
         var lines = LrcParser.Parse(File.ReadAllText(Path.ChangeExtension(song.FilePath!, ".elrc")));
         Assert.Equal(new[] { "Paper lanterns", "Silver moon", "Quiet harbor" }, lines.Select(l => l.Text));
         Assert.Equal(TimeSpan.FromSeconds(1.1), lines[0].Timestamp);
-        Assert.Equal(new[] { "(oh", "oh)" }, lines[0].BackgroundWords?.Select(w => w.Text.Trim()));
+        Assert.Equal(new[] { "oh", "oh" }, lines[0].BackgroundWords?.Select(w => w.Text.Trim())); // shown without brackets (12-10)
         Assert.Equal(new[] { 2.1, 2.5 }, lines[0].BackgroundWords!.Select(w => w.Start.TotalSeconds));
         Assert.Equal(TimeSpan.FromSeconds(3.1), lines[0].BackgroundWords![^1].End);
 
         // The line-level .lrc written beside it keeps the vocal as text under its line.
         var lrc = LrcParser.Parse(File.ReadAllText(Path.ChangeExtension(song.FilePath!, ".lrc")));
-        Assert.Equal("(oh oh)", Assert.Single(lrc[0].BackgroundWords!).Text.Trim());
+        Assert.Equal("oh oh", Assert.Single(lrc[0].BackgroundWords!).Text.Trim()); // shown without brackets (12-10)
 
         // The .ttml beside it carries the same vocal as Apple's x-bg span.
         var (ttml, _) = TtmlParser.Parse(File.ReadAllText(Path.ChangeExtension(song.FilePath!, ".ttml")));
-        Assert.Equal(new[] { "(oh", "oh)" }, ttml![0].BackgroundWords?.Select(w => w.Text.Trim()));
+        Assert.Equal(new[] { "oh", "oh" }, ttml![0].BackgroundWords?.Select(w => w.Text.Trim())); // shown without brackets (12-10)
         Assert.Equal(TimeSpan.FromSeconds(2.1), ttml[0].BackgroundWords![0].Start);
     }
 
@@ -195,7 +195,7 @@ public class LyricsStudioRoundTripTests : IDisposable
         // "Save as TTML" on the lyrics page reads the synced text through the same loader.
         var (ttml, _) = TtmlParser.Parse(LyricsViewModel.BuildTtmlFromSynced(Elrc));
 
-        Assert.Equal(new[] { "(oh", "oh)" }, ttml![0].BackgroundWords?.Select(w => w.Text.Trim()));
+        Assert.Equal(new[] { "oh", "oh" }, ttml![0].BackgroundWords?.Select(w => w.Text.Trim())); // shown without brackets (12-10)
         Assert.Equal(TimeSpan.FromSeconds(2.4), ttml[0].BackgroundWords![1].Start);
     }
 

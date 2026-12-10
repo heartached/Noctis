@@ -320,7 +320,7 @@ public class LyricsRestampTests : IDisposable
         // What was written before: the reader hangs a "[bg: …]" line on the last stamped line
         // above it, so the cleared line's "(ah)" became First light's background vocal.
         var before = Parsed("[00:01.00]First light\n<00:04.00>Second <00:04.50>wind<00:05.00>\n[bg: <00:05.00>(ah)<00:05.50>]\n[00:06.00]Third day");
-        Assert.Equal("(ah)", Assert.Single(before[0].BackgroundWords!).Text.Trim());
+        Assert.Equal("ah", Assert.Single(before[0].BackgroundWords!).Text.Trim()); // shown without brackets (12-10)
 
         var vm = await EditInfo(Lrc);
         vm.SyncedLyricLines[1].ClearTimestamp();

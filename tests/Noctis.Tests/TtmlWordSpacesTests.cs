@@ -107,7 +107,7 @@ public class TtmlWordSpacesTests
         var line = Assert.Single(TtmlParser.Parse(ttml).Lines!);
         Assert.Equal("Come take it", line.Text);
         Assert.Equal(new[] { "Come ", "take ", "it" }, line.Words!.Select(w => w.Text));
-        Assert.Equal(new[] { "(oh ", "yeah)" }, line.BackgroundWords!.Select(w => w.Text));
+        Assert.Equal(new[] { "oh ", "yeah" }, line.BackgroundWords!.Select(w => w.Text)); // shown without brackets (12-10)
     }
 
     /// <summary>A line timed by line only, with a background vocal: a space before the x-bg row too.</summary>
@@ -120,7 +120,7 @@ public class TtmlWordSpacesTests
         Assert.Equal(new[] { "Hold on (hold on)" }, DefaultReaderLines(ttml));
         var line = Assert.Single(TtmlParser.Parse(ttml).Lines!);
         Assert.Equal("Hold on", line.Text);
-        Assert.Equal(new[] { "(hold ", "on)" }, line.BackgroundWords!.Select(w => w.Text));
+        Assert.Equal(new[] { "hold ", "on" }, line.BackgroundWords!.Select(w => w.Text)); // shown without brackets (12-10)
     }
 
     /// <summary>A word sung in syllables stays one word in the file: no space inside it.</summary>

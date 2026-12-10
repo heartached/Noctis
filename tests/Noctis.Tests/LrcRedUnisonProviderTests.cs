@@ -261,7 +261,7 @@ public class LrcRedUnisonProviderTests
 
         var lines = LrcParser.Parse(result.SyncedLyrics!).Where(l => l.IsSynced).ToList();
         Assert.Equal(3, lines.Count);
-        Assert.Equal("(Ah-ah-ah)", string.Concat(lines[1].BackgroundWords!.Select(w => w.Text)).Trim());
+        Assert.Equal("Ah-ah-ah", string.Concat(lines[1].BackgroundWords!.Select(w => w.Text)).Trim()); // shown without brackets (12-10)
         Assert.NotEqual(lines[0].Voice, lines[2].Voice); // the two singers stay apart
     }
 

@@ -92,7 +92,10 @@ public class LyricsEditorRoundTripTests : IDisposable
         Assert.Equal(new[] { "Paper lanterns", "Silver moon", "Quiet harbor" }, lines.Select(l => l.Text));
         Assert.Equal(new[] { "Paper", "lanterns" }, lines[0].Words?.Select(w => w.Text.Trim()));
         Assert.Equal(TimeSpan.FromSeconds(1.5), lines[0].Words![1].Start);
-        Assert.Equal(new[] { "(oh", "oh)" }, lines[0].BackgroundWords?.Select(w => w.Text.Trim()));
+        // Shown without its brackets (owner 12-10), written with them.
+        Assert.Equal(new[] { "oh", "oh" }, lines[0].BackgroundWords?.Select(w => w.Text.Trim()));
+        Assert.Contains("(oh", lrc);
+        Assert.Contains("oh)", lrc);
         Assert.Equal(TimeSpan.FromSeconds(2.4), lines[0].BackgroundWords![1].Start);
         Assert.Equal(new[] { LyricVoice.Default, LyricVoice.Voice2, LyricVoice.Default }, lines.Select(l => l.Voice));
         Assert.Equal(new[] { "Silver", "moon" }, lines[1].Words?.Select(w => w.Text.Trim()));

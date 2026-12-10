@@ -60,6 +60,20 @@ public partial class WordTiming : ObservableObject, LyricRowNotifications.IDefer
     /// </summary>
     public IReadOnlyList<WordSyllable>? Syllables { get; init; }
 
+    /// <summary>The word as the lyrics wrote it, when it is shown otherwise: an adlib's brackets
+    /// are taken out for the screen (<see cref="LyricLine.BackgroundWords"/>) but written back to
+    /// a file (TtmlParser.ToLrc), so a saved file keeps them. Null when <see cref="Text"/> is it.</summary>
+    public string? SourceText { get; init; }
+
+    /// <summary><see cref="Syllables"/> counted over <see cref="SourceText"/>. Null with it.</summary>
+    public IReadOnlyList<WordSyllable>? SourceSyllables { get; init; }
+
+    /// <summary>The word as the lyrics wrote it (for writers): itself, or a copy carrying
+    /// <see cref="SourceText"/> and <see cref="SourceSyllables"/>.</summary>
+    public WordTiming AsWritten() => SourceText == null
+        ? this
+        : new WordTiming { Text = SourceText, Start = Start, End = End, Syllables = SourceSyllables };
+
     /// <summary>
     /// True for long-held words (slow vocal passages). Drives the Apple Music-style
     /// extra swell + glow while the word is being sung. Computed once by
