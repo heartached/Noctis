@@ -357,7 +357,13 @@
             <Setter Property="Height" Value="16"/>
             <Setter Property="Margin" Value="0,-7,0,7"/>
         </Style>
+        <!-- No layout rounding on the two line parts: rounded, the remainder's left edge
+             (negative margin) and its width were snapped apart, so it ran up to one device
+             pixel past the slider's right edge (1 px at 100%, 0.8 at every width at 125%)
+             and ClipToBounds cut its round end square (Discord, 12-10). Unrounded, it ends
+             exactly at the track's edge. -->
         <Style Selector="Slider.mini-slider /template/ RepeatButton">
+            <Setter Property="UseLayoutRounding" Value="False"/>
             <Setter Property="Template">
                 <ControlTemplate>
                     <Panel Background="Transparent">

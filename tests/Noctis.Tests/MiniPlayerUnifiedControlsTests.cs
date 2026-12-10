@@ -160,6 +160,67 @@ public class MiniPlayerUnifiedControlsTests
         _ => win.FindControl<Control>(prefix + "FormRoot")!,
     };
 
+    /// <summary>Seek bars and the menu's volume bar, at 100 / 125 / 150 %.</summary>
+    public static IEnumerable<object[]> LineEndCases()
+    {
+        foreach (var scale in new[] { 1.0, 1.25, 1.5 })
+        {
+            yield return new object[] { "Bar", "Classic", 400.0, 84.0, scale };
+            yield return new object[] { "Bar", "Classic", 512.0, 84.0, scale };
+            yield return new object[] { "Card", "Classic", 340.0, 432.0, scale };
+            yield return new object[] { "Large", "Classic", 340.0, 520.0, scale };
+            yield return new object[] { "Lyrics", "Classic", 640.0, 412.0, scale };
+            yield return new object[] { "Sleeve", "Sleeve", 340.0, 344.0, scale };
+            yield return new object[] { "Menu", "Classic", 400.0, 84.0, scale };
+        }
+    }
+
+    /// <summary>
+    /// Discord 12-10 ("progress bar isn't rounded on both sides", then the owner: "same with the
+    /// volume"): the line's right end was square. The slider clips to its bounds, and with layout
+    /// rounding the remainder (negative left margin) ran up to one device pixel past the slider's
+    /// right edge (1 px at 100 % / 512 wide, 0.8 at 125 % at every width), so the clip cut its
+    /// round end off. Both line parts must stay inside the slider, ends included.
+    /// </summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(LineEndCases))]
+    public async Task SeekAndVolumeLines_EndInsideTheSlider_SoBothEndsStayRound(string prefix, string style, double w, double h, double scale)
+    {
+        var (win, _, player) = await Open(prefix == "Menu" ? "Bar" : prefix, style, w, h, scaling: scale);
+        try
+        {
+            player.PositionFraction = 0.37;
+            player.Volume = 37;
+            Slider slider;
+            if (prefix == "Menu")
+            {
+                var more = win.FindControl<Button>("BarMoreButton")!;
+                more.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent, more));
+                await PumpFor(400);
+                Assert.True(win.FindControl<Avalonia.Controls.Primitives.Popup>("MorePopup")!.IsOpen);
+                slider = win.FindControl<Slider>("MenuVolumeSlider")!;
+            }
+            else
+            {
+                await PumpFor(150);
+                slider = win.FindControl<Slider>(prefix + "SeekSlider")!;
+            }
+            Assert.True(slider.ClipToBounds);
+            Assert.True(slider.Bounds.Width > 50, $"{prefix} slider not laid out: {slider.Bounds}");
+
+            Border Line(string part) => slider.GetVisualDescendants().OfType<RepeatButton>()
+                .Single(r => r.Name == part).GetVisualDescendants().OfType<Border>().First();
+            var played = Line("PART_DecreaseButton");
+            var rest = Line("PART_IncreaseButton");
+            var left = played.TranslatePoint(default, slider)!.Value.X;
+            var right = rest.TranslatePoint(new Point(rest.Bounds.Width, 0), slider)!.Value.X;
+            Assert.True(left >= -1e-6, $"{prefix} @{scale}: line starts at {left}, before the slider");
+            Assert.True(right <= slider.Bounds.Width + 1e-6,
+                $"{prefix} @{scale} w{w}: line ends at {right}, past the slider's {slider.Bounds.Width}: the clip cuts its round end");
+            Assert.True(right >= slider.Bounds.Width - 0.5, $"{prefix} @{scale}: line stops short at {right} of {slider.Bounds.Width}");
+        }
+        finally { win.Close(); }
+    }
     [AvaloniaTheory]
     [MemberData(nameof(Forms))]
     public async Task EveryForm_HasTheSameControls_FromTheSameClasses_OnTheSameCommands(string prefix, string style, double w, double h)
