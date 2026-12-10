@@ -2010,9 +2010,12 @@
                                         PointerWheelChanged="OnVolumeWheelChanged">
                                     <Panel>
                                         <!-- The fill: the capsule's own size and shape at every width.
-                                             Its Background is set by code (ApplyVolumeCapsuleFill). -->
+                                             Its Background is set by code (ApplyVolumeCapsuleFill).
+                                             No edge, like IslandGlass (owner 12-10: no outline on the
+                                             volume pop-up, just like the player bar). -->
                                         <controls:GlassPanel x:Name="VolumeFlyoutContent"
                                                              CornerRadius="999"
+                                                             EdgeThickness="0"
                                                              Background="{DynamicResource IslandBackground}"
                                                              GlassTintOpacity="{Binding IslandBackgroundOpacity}"
                                                              BlurRadius="14"

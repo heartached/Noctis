@@ -97,6 +97,10 @@ public class VolumeCapsuleTests
         Assert.Equal(capsule.Size, rig.In(rig.Fill).Size);
         Assert.Equal(new CornerRadius(999), rig.Fill.CornerRadius);
         Assert.Equal(0, rig.Fill.BoxShadow.Count);
+        // Owner 12-10: no outline, just like the player bar (GlassPanel's default edge is a white line
+        // drawn with Liquid Glass or Reduce Glass on).
+        Assert.Equal(0, rig.Fill.EdgeThickness);
+        Assert.Equal(rig.Bar.FindControl<GlassPanel>("IslandGlass")!.EdgeThickness, rig.Fill.EdgeThickness);
 
         // All of it inside the island.
         var island = rig.In(rig.Bar.FindControl<Border>("IslandBorder")!);
