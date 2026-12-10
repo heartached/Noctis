@@ -186,8 +186,9 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="CornerRadius" Value="999"/>
         </Style>
+        <!-- No circle on hover (owner 12-10): only the round "…" (glass-circle) keeps a disc. -->
         <Style Selector="Button.mini-transport:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#28FFFFFF"/>
+            <Setter Property="Background" Value="Transparent"/>
         </Style>
         <Style Selector="Button.mini-transport:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="#40FFFFFF"/>
@@ -270,24 +271,8 @@
             <Setter Property="IsVisible" Value="{Binding Player.CurrentTrack, Converter={x:Static ObjectConverters.IsNull}}"/>
         </Style>
 
-        <!-- Round 30px buttons (heart, More, shuffle, repeat) on the glass-circle disc;
-             16px glyphs; accent when on. -->
-        <Style Selector="Button.mini-heart" x:DataType="vm:MiniPlayerViewModel">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Command" Value="{Binding Player.ToggleCurrentTrackFavoriteCommand}"/>
-            <Setter Property="ToolTip.Tip" Value="{loc:T MiniPlayer.FavoritesTip}"/>
-            <Setter Property="Content">
-                <Template>
-                    <!-- Shared HeartIcon: pops in BOTH directions, like every other heart. -->
-                    <Panel Classes="mini-heart-glyph" x:DataType="vm:MiniPlayerViewModel">
-                        <controls:HeartIcon Size="16" OffBrush="{DynamicResource MiniGlyph}"
-                                            IsFavorite="{Binding Player.CurrentTrack.IsFavorite, FallbackValue=False}"/>
-                    </Panel>
-                </Template>
-            </Setter>
-        </Style>
+        <!-- The round 30px "…" on the glass-circle disc, 16px glyph. Heart, shuffle and repeat
+             are the "…" menu's top row since 12-10 (no form carries them). -->
         <Style Selector="Button.mini-more">
             <Setter Property="Width" Value="30"/>
             <Setter Property="Height" Value="30"/>
@@ -304,65 +289,6 @@
                 </Template>
             </Setter>
         </Style>
-        <Style Selector="Button.mini-shuffle" x:DataType="vm:MiniPlayerViewModel">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Grid.Column" Value="0"/>
-            <Setter Property="HorizontalAlignment" Value="Left"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Command" Value="{Binding Player.ToggleShuffleCommand}"/>
-            <Setter Property="ToolTip.Tip" Value="{loc:T MiniPlayer.ShuffleTip}"/>
-            <Setter Property="Content">
-                <Template>
-                    <Panel x:DataType="vm:MiniPlayerViewModel">
-                        <Viewbox Width="16" Height="16" IsVisible="{Binding !Player.IsShuffleEnabled}">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource MiniGlyph}" Data="{DynamicResource ShuffleIcon}"/>
-                            </Canvas>
-                        </Viewbox>
-                        <Viewbox Width="16" Height="16" IsVisible="{Binding Player.IsShuffleEnabled}">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource AccentColorBrush}" Data="{DynamicResource ShuffleIcon}"/>
-                            </Canvas>
-                        </Viewbox>
-                    </Panel>
-                </Template>
-            </Setter>
-        </Style>
-        <Style Selector="Button.mini-repeat" x:DataType="vm:MiniPlayerViewModel">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Grid.Column" Value="2"/>
-            <Setter Property="HorizontalAlignment" Value="Right"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Command" Value="{Binding Player.CycleRepeatCommand}"/>
-            <Setter Property="ToolTip.Tip" Value="{Binding Player.RepeatModeTip}"/>
-            <Setter Property="Content">
-                <Template>
-                    <Panel x:DataType="vm:MiniPlayerViewModel">
-                        <Viewbox Width="16" Height="16"
-                                 IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.Off}}">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource MiniGlyph}" Data="{DynamicResource RepeatAllIcon}"/>
-                            </Canvas>
-                        </Viewbox>
-                        <Viewbox Width="16" Height="16"
-                                 IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.All}}">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource AccentColorBrush}" Data="{DynamicResource RepeatAllIcon}"/>
-                            </Canvas>
-                        </Viewbox>
-                        <Viewbox Width="16" Height="16"
-                                 IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.One}}">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource AccentColorBrush}" Data="{DynamicResource RepeatOneIcon}"/>
-                            </Canvas>
-                        </Viewbox>
-                    </Panel>
-                </Template>
-            </Setter>
-        </Style>
-
         <!-- Previous / Play-Pause / Next: borderless glyphs, 34 / 38 / 34, 10 apart. -->
         <Style Selector="StackPanel.mini-transport-center">
             <Setter Property="Grid.Column" Value="1"/>
@@ -961,18 +887,6 @@
             </Setter>
         </Style>
 
-        <!-- Optically centre the heart in its disc. The icon's bounding box is centred
-             already, but a heart carries its mass in the top lobes and tapers to a
-             point, so box-centring reads high: measured under Skia-headless, the ink's
-             centroid sits 0.84px above the disc centre, and +0.8px lands it dead on.
-             Layout rounding is the other half — it snaps the 14px glyph box half a
-             device pixel left/up at 125% and 150% scaling, which is the "it's a bit
-             left" tell. The disc keeps rounding (it stays crisp); only the glyph opts
-             out. -->
-        <Style Selector="Panel.mini-heart-glyph">
-            <Setter Property="RenderTransform" Value="translateY(0.8px)"/>
-            <Setter Property="UseLayoutRounding" Value="False"/>
-        </Style>
     </Window.Styles>
 
     <!-- Starts faded/scaled down; code-behind animates to full on open and back down
@@ -1170,7 +1084,7 @@
                             <Button x:Name="BarNextButton" Classes="mini-transport tx mini-next"/>
                         </StackPanel>
                     </Grid>
-                    <Button Grid.Column="3" x:Name="BarMoreButton" Classes="mini-transport mini-more" Margin="2,0,0,0" Click="OnMoreMenuClick"/>
+                    <Button Grid.Column="3" x:Name="BarMoreButton" Classes="mini-transport glass-circle mini-more" Margin="2,0,0,0" Click="OnMoreMenuClick"/>
                 </Grid>
 
                 <Grid Grid.Row="1" Classes="mini-seek-row mini-hairline" ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
@@ -1221,7 +1135,6 @@
                                 <Border><controls:MarqueeTextBlock Classes="mini-artist"/></Border>
                             </Grid>
                         </StackPanel>
-                        <Button Grid.Column="1" x:Name="CardHeartButton" Classes="mini-transport mini-heart"/>
                     </Grid>
 
                     <Grid Grid.Row="1" Classes="mini-seek-row" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0">
@@ -1232,13 +1145,11 @@
                     </Grid>
 
                     <Grid Grid.Row="2" x:Name="CardTransport" Classes="mini-transport-row" ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,0">
-                        <Button x:Name="CardShuffleButton" Classes="mini-transport mini-shuffle"/>
                         <StackPanel Classes="mini-transport-center">
                             <Button x:Name="CardPrevButton" Classes="mini-transport tx mini-prev"/>
                             <Button x:Name="CardPlayButton" Classes="mini-transport tx mini-play"/>
                             <Button x:Name="CardNextButton" Classes="mini-transport tx mini-next"/>
                         </StackPanel>
-                        <Button x:Name="CardRepeatButton" Classes="mini-transport mini-repeat"/>
                     </Grid>
                 </Grid>
             </Grid>
@@ -1353,7 +1264,6 @@
                             <Border><controls:MarqueeTextBlock Classes="mini-artist"/></Border>
                         </Grid>
                     </StackPanel>
-                    <Button Grid.Column="1" x:Name="LargeHeartButton" Classes="mini-transport mini-heart"/>
                 </Grid>
 
                 <Grid Grid.Row="1" Classes="mini-seek-row" IsVisible="True" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0">
@@ -1365,13 +1275,11 @@
 
 
                 <Grid Grid.Row="3" x:Name="LargeTransport" Classes="mini-transport-row" ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,0">
-                    <Button x:Name="LargeShuffleButton" Classes="mini-transport mini-shuffle"/>
                     <StackPanel Classes="mini-transport-center">
                         <Button x:Name="LargePrevButton" Classes="mini-transport tx mini-prev"/>
                         <Button x:Name="LargePlayButton" Classes="mini-transport tx mini-play"/>
                         <Button x:Name="LargeNextButton" Classes="mini-transport tx mini-next"/>
                     </StackPanel>
-                    <Button x:Name="LargeRepeatButton" Classes="mini-transport mini-repeat"/>
                 </Grid>
 
 
@@ -1483,7 +1391,6 @@
                             </Grid>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <Button x:Name="LyricsHeartButton" Classes="mini-transport glass-circle mini-heart"/>
                             <Button x:Name="LyricsMoreButton" Classes="mini-transport glass-circle mini-more" Click="OnMoreMenuClick"/>
                         </StackPanel>
                     </Grid>
@@ -1499,13 +1406,11 @@
 
 
                     <Grid Grid.Row="3" x:Name="LyricsTransport" Classes="mini-transport-row" ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,0">
-                        <Button x:Name="LyricsShuffleButton" Classes="mini-transport glass-circle mini-shuffle"/>
                         <StackPanel Classes="mini-transport-center">
                             <Button x:Name="LyricsPrevButton" Classes="mini-transport tx mini-prev"/>
                             <Button x:Name="LyricsPlayButton" Classes="mini-transport tx mini-play"/>
                             <Button x:Name="LyricsNextButton" Classes="mini-transport tx mini-next"/>
                         </StackPanel>
-                        <Button x:Name="LyricsRepeatButton" Classes="mini-transport glass-circle mini-repeat"/>
                     </Grid>
 
                     </Grid>
@@ -1934,7 +1839,7 @@
                                 <Button x:Name="PillNextButton" Classes="mini-transport tx mini-next"/>
                             </StackPanel>
                         </Grid>
-                        <Button Grid.Column="3" x:Name="PillMoreButton" Classes="mini-transport mini-more" Margin="2,0,0,0" Click="OnMoreMenuClick"/>
+                        <Button Grid.Column="3" x:Name="PillMoreButton" Classes="mini-transport glass-circle mini-more" Margin="2,0,0,0" Click="OnMoreMenuClick"/>
                     </Grid>
                 </Border>
             </Grid>
@@ -1993,7 +1898,7 @@
                                         <Border><controls:MarqueeTextBlock Classes="mini-artist" HorizontalAlignment="Center"/></Border>
                                     </Grid>
                                 </StackPanel>
-                                <Button Grid.Column="2" x:Name="SleeveMoreButton" Classes="mini-transport mini-more" Click="OnMoreMenuClick"/>
+                                <Button Grid.Column="2" x:Name="SleeveMoreButton" Classes="mini-transport glass-circle mini-more" Click="OnMoreMenuClick"/>
                             </Grid>
                             <Panel Margin="0,8,0,0">
                                 <Grid Classes="mini-seek-row" ColumnDefinitions="Auto,*,Auto">

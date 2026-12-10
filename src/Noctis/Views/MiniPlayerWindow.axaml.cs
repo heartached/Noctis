@@ -90,8 +90,8 @@ public partial class MiniPlayerWindow : Window
     /// <summary>The volume slider: the "…" menu's (12-10; the forms no longer carry one).</summary>
     internal Slider[] VolumeSliders => new[] { MenuVolumeSlider };
 
-    /// <summary>Every form's transport row: shuffle | prev play next | repeat on the cards and the
-    /// lyrics split, prev play next alone on the Bar, Pill and Sleeve (design B, 12-10).</summary>
+    /// <summary>Every form's transport row: previous / play / next (shuffle and repeat are the "…"
+    /// menu's top row since 12-10).</summary>
     internal Grid[] TransportRows => new[] { BarTransport, CardTransport, LargeTransport, LyricsTransport, PillTransport, SleeveTransport };
 
     public MiniPlayerWindow()
@@ -230,8 +230,6 @@ public partial class MiniPlayerWindow : Window
         // pass; LayoutUpdated above is the catch-all a frame later.
         FormGrid.SizeChanged += (_, _) => SyncDesignGround();
         PillFormRoot.SizeChanged += (_, _) => SyncDesignGround();
-        foreach (var row in TransportRows)
-            row.SizeChanged += (_, e) => SyncTransportToggles((Grid)e.Source!, e.NewSize.Width);
         SleeveFormRoot.SizeChanged += (_, _) => SyncDesignGround();
         ActualThemeVariantChanged += (_, _) => SyncDrawerPalette();
         SyncDrawerPalette();
@@ -2101,33 +2099,6 @@ public partial class MiniPlayerWindow : Window
     private void OnRootPointerReleased(object? sender, PointerReleasedEventArgs e) => _armedDrag = null;
 
     private void OnRootPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e) => _armedDrag = null;
-
-    /// <summary>Least room between a toggle and the transport beside it.</summary>
-    private const double TransportToggleGap = 4;
-
-    /// <summary>
-    /// Shuffle / Repeat need ~194 px beside prev / play / next. Every canonical size has it,
-    /// but the window resizes down to 160 wide (and the lyrics split's art column to 190).
-    /// Narrower than that the toggles step aside and the row is the three transport buttons,
-    /// rather than five that overlap. Same rule on every form's row. Their slots are Auto
-    /// columns of a stretched grid, so hiding them does not change the width this reads.
-    /// </summary>
-    internal static void SyncTransportToggles(Grid row, double width)
-    {
-        Button? shuffle = null, repeat = null;
-        StackPanel? center = null;
-        foreach (var child in row.Children)
-        {
-            if (child is Button b && b.Classes.Contains("mini-shuffle")) shuffle = b;
-            else if (child is Button r && r.Classes.Contains("mini-repeat")) repeat = r;
-            else if (child is StackPanel sp && sp.Classes.Contains("mini-transport-center")) center = sp;
-        }
-        if (shuffle == null || repeat == null || center == null) return;
-        var need = shuffle.Width + repeat.Width + center.DesiredSize.Width + 2 * TransportToggleGap;
-        var show = width >= need;
-        shuffle.IsVisible = show;
-        repeat.IsVisible = show;
-    }
 
     // ── Queue drawer: drag to reorder, Delete to remove ──────────
     //

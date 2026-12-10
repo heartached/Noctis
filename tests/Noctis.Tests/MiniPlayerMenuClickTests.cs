@@ -201,10 +201,9 @@ public class MiniPlayerMenuClickTests
         }
     }
 
-    /// <summary>Repeat lives in the transport row of the cards and the lyrics split, and in the
-    /// "…" menu's top row for the forms without one (design B, 12-10).</summary>
+    /// <summary>Repeat lives in the "…" menu's top row only: no form carries one (owner 12-10).</summary>
     [AvaloniaFact]
-    public void Repeat_IsOnTheCards_AndInTheMenusTopRow()
+    public void Repeat_IsInTheMenusTopRow_Only()
     {
         EnsureAppResources();
         var vm = MakeViewModel();
@@ -219,14 +218,10 @@ public class MiniPlayerMenuClickTests
             more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Pump();
 
-            // Design B (12-10): the one-row Bar, the Pill and the Sleeve have no repeat button;
-            // the Card, the tall card and the lyrics split keep theirs (every form's row is in the
-            // tree, only the visible one is bound). On the Bar none shows.
-            var repeatButtons = win.GetVisualDescendants().OfType<Button>()
-                .Where(b => b.Classes.Contains("mini-repeat"))
-                .ToList();
-            Assert.Equal(3, repeatButtons.Count);
-            Assert.DoesNotContain(repeatButtons, b => b.IsEffectivelyVisible);
+            // Every form's row is in the tree (only the visible one is bound): none has repeat.
+            Assert.DoesNotContain(win.GetVisualDescendants().OfType<Button>(),
+                b => ReferenceEquals(b.Command, vm.Player.CycleRepeatCommand)
+                     && !b.Classes.Contains("mini-quick"));
 
             // The menu's top row has it, naming the mode (GitHub #144).
             var card = win.FindControl<Border>("MenuCard")!;

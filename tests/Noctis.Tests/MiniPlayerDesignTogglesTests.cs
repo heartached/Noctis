@@ -20,8 +20,8 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Mini player design B (owner 12-10): Heart, Shuffle and Repeat moved off the Bar, Pill and
-/// Sleeve into the "…" menu's top row (same commands, glyphs, accent "on" state and names as the
+/// Mini player design B (owner 12-10): Heart, Shuffle and Repeat moved off every form into the
+/// "…" menu's top row (same commands, glyphs, accent "on" state and names as the
 /// classic card's toggles, Discord vari), and the designs' transport row is previous / play /
 /// next, inside the card at every size.
 /// </summary>
@@ -126,8 +126,8 @@ public class MiniPlayerDesignTogglesTests
         try
         {
             await PumpFor(400);
-            // Off the designs and the Bar: the menu holds them.
-            foreach (var prefix in new[] { "Pill", "Sleeve", "Bar" })
+            // Off every form: the menu holds them (owner 12-10).
+            foreach (var prefix in new[] { "Pill", "Sleeve", "Bar", "Card", "Large", "Lyrics" })
             {
                 Assert.Null(rig.Win.FindControl<Button>(prefix + "ShuffleButton"));
                 Assert.Null(rig.Win.FindControl<Button>(prefix + "RepeatButton"));

@@ -6,6 +6,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Noctis.Controls;
 using Noctis.Helpers;
@@ -175,19 +176,9 @@ public class MiniPlayerUnifiedControlsTests
                 ("PlayButton", "mini-play", 38, player.PlayPauseCommand),
                 ("NextButton", "mini-next", 34, player.NextCommand),
             };
-            // Design B (12-10): the one-row Bar, the Pill and the Sleeve leave heart, shuffle and
-            // repeat to the "…" menu's top row; the cards and the lyrics split keep them.
-            var compact = prefix is "Bar" or "Pill" or "Sleeve";
-            var toggles = new (string Name, string Class, double Size, System.Windows.Input.ICommand? Command)[]
-            {
-                ("HeartButton", "mini-heart", 30, player.ToggleCurrentTrackFavoriteCommand),
-                ("ShuffleButton", "mini-shuffle", 30, player.ToggleShuffleCommand),
-                ("RepeatButton", "mini-repeat", 30, player.CycleRepeatCommand),
-            };
-            if (compact)
-                foreach (var (name, _, _, _) in toggles) Assert.Null(win.FindControl<Button>(prefix + name));
-            else
-                expected.AddRange(toggles);
+            // Heart, shuffle and repeat are the "…" menu's top row on every form (owner 12-10).
+            foreach (var name in new[] { "HeartButton", "ShuffleButton", "RepeatButton" })
+                Assert.Null(win.FindControl<Button>(prefix + name));
             foreach (var (name, cls, size, command) in expected)
             {
                 var b = B(name);
@@ -198,6 +189,8 @@ public class MiniPlayerUnifiedControlsTests
                 if (command != null) Assert.Same(command, b.Command);
                 Assert.NotNull(ToolTip.GetTip(b));
             }
+            // "…" sits on its round disc on every form, like the album / track pages' (12-10).
+            Assert.Contains("glass-circle", B("MoreButton").Classes);
 
             // The Pill shows its progress as the ring around the cover; every other form seeks.
             var seek = win.FindControl<Slider>(prefix + "SeekSlider");
@@ -289,20 +282,23 @@ public class MiniPlayerUnifiedControlsTests
         finally { win.Close(); }
     }
 
-    // The forms that carry a heart (design B, 12-10: the Bar, Pill and Sleeve have it in the menu).
+    // The heart is the "…" menu's (every form, 12-10): it follows the track both ways.
     [AvaloniaTheory]
-    [InlineData("Card", "Classic", 340.0, 432.0)]
+    [InlineData("Bar", "Classic", 400.0, 84.0)]
     [InlineData("Large", "Classic", 340.0, 520.0)]
-    [InlineData("Lyrics", "Classic", 640.0, 412.0)]
+    [InlineData("Pill", "Pill", 380.0, 84.0)]
     public async Task Favourite_FollowsTheTrack_BothWays(string prefix, string style, double w, double h)
     {
         var track = T("Fav");
         var (win, vm, player) = await Open(prefix, style, w, h, track);
         try
         {
-            var heart = win.FindControl<Button>(prefix + "HeartButton")!.GetVisualDescendants().OfType<HeartIcon>().Single();
+            var popup = win.FindControl<Avalonia.Controls.Primitives.Popup>("MorePopup")!;
+            var button = ((Control)popup.Child!).GetLogicalDescendants().OfType<Button>()
+                .Single(b => ReferenceEquals(b.Command, player.ToggleCurrentTrackFavoriteCommand));
+            var heart = button.GetLogicalDescendants().OfType<HeartIcon>().Single();
             Assert.False(heart.IsFavorite);
-            win.FindControl<Button>(prefix + "HeartButton")!.Command!.Execute(null);
+            button.Command!.Execute(null);
             await PumpFor(50);
             Assert.True(track.IsFavorite);
             Assert.True(heart.IsFavorite);
