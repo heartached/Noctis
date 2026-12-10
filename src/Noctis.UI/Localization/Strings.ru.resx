@@ -1833,6 +1833,22 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Прослушанные песни остаются в списке очереди над текущей, а последняя песня остаётся загруженной, когда очередь закончится.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.KeepShuffleOn" xml:space="preserve">
+    <value>Не перемешивать</value>
+    <comment>Text in SettingsView.axaml</comment>
+  </data>
+  <data name="Settings.KeepShuffleOnHint" xml:space="preserve">
+    <value>Когда Shuffle включен, воспроизведение альбома, плейлиста или песни сохраняет его и перемешивает новую музыку.</value>
+    <comment>Text in SettingsView.axaml</comment>
+  </data>
+  <data name="Settings.SkipSilence" xml:space="preserve">
+    <value>Пропускать тишину</value>
+    <comment>Text in SettingsView.axaml</comment>
+  </data>
+  <data name="Settings.SkipSilenceHint" xml:space="preserve">
+    <value>Пропускать тишину в начале и конце песен. Ваши файлы не изменяются.</value>
+    <comment>Text in SettingsView.axaml</comment>
+  </data>
   <data name="Settings.MissingSongs" xml:space="preserve">
     <value>Отсутствующие песни</value>
     <comment>Text in SettingsView.axaml</comment>
