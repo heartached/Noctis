@@ -4063,9 +4063,10 @@
                                      ToolTip.Tip="{loc:T Settings.RoundCoverOverlappingLightTip}">
                             <StackPanel Spacing="8">
                                 <Canvas Classes="medium-glyph">
-                                    <Rectangle Canvas.Left="8" Canvas.Top="8" Width="19" Height="12" RadiusX="6" RadiusY="6" Opacity="0.45"
+                                    <!-- A capsule with the round cover inside it (design B, 12-10). -->
+                                    <Rectangle Canvas.Left="1" Canvas.Top="7" Width="26" Height="14" RadiusX="7" RadiusY="7" Opacity="0.45"
                                                Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    <Ellipse Canvas.Left="1" Canvas.Top="6" Width="16" Height="16"
+                                    <Ellipse Canvas.Left="3" Canvas.Top="9" Width="10" Height="10"
                                              Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
                                 </Canvas>
                                 <TextBlock Text="{loc:T Settings.Pill}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>

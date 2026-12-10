@@ -315,7 +315,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>Diğer pencerelerinizin arasında nerede durduğu.</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve"><value>Boyutlandırılabilir cam kart: simge, çubuk, kart, büyük simge ve söz biçimleri</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Classic" xml:space="preserve"><value>Klasik</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>Başlık ve kontrollerin olduğu açık renkli bir kartın üzerine taşan yuvarlak kapak</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
+  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>Yuvarlak kapak ve ilerleme halkası, başlık ve kontrollerin olduğu bir kapsül</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Pill" xml:space="preserve"><value>Kapsül</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpinningDiscPeekingOutTip" xml:space="preserve"><value>Açık renkli bir kartın üstünden dışarı çıkan dönen disk</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Sleeve" xml:space="preserve"><value>Kılıf</value><comment>Text in SettingsView.axaml</comment></data>

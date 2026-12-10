@@ -401,12 +401,19 @@ public class MiniPlayerFullArtworkTests
             Assert.False(vm.IsFullArtworkActive);
             var controls = win.FindControl<Grid>("LargeControls")!;
             var frost = win.FindControl<Panel>("LargeFrostBand")!;
-            Assert.Equal(1, controls.Opacity);
-
-            await TurnOn(win, vm);
             // Headless geometry cannot hit-test RootPanel's rounded clip (nothing under it is ever
             // hit, measured: the hit stops at RootBorder); the real window's clip is a plain
             // rounded rect. Lift it so the pointer reaches the card as it does on screen.
+            win.FindControl<Panel>("RootPanel")!.Clip = null;
+            // The tall card reached by size hovers its controls too (design C, 12-10).
+            win.MouseMove(new Point(-50, -50));
+            await PumpFor(400);
+            Assert.Equal(0, controls.Opacity);
+            win.MouseMove(new Point(200, 200));
+            await PumpFor(400);
+            Assert.Equal(1, controls.Opacity);
+
+            await TurnOn(win, vm);
             win.FindControl<Panel>("RootPanel")!.Clip = null;
             win.MouseMove(new Point(-50, -50));
             await PumpFor(400);

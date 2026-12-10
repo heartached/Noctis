@@ -815,7 +815,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve">
-    <value>圆形封面叠在浅色卡片上，附标题和播放控制</value>
+    <value>胶囊形卡片，含圆形封面与进度环、标题和播放控制</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Pill" xml:space="preserve">

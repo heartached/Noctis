@@ -158,7 +158,7 @@ public class MiniPlayerPlayedQueueTests
         var rig = Open(Tracks(2), ended: 0, keepPlayed: false);
         var popup = rig.Win.FindControl<Avalonia.Controls.Primitives.Popup>("MorePopup")!;
         var rows = ((Control)popup.Child!).GetLogicalDescendants().OfType<Button>()
-            .Where(b => b.Classes.Contains("mini-menu-item")).ToList();
+            .Where(b => b.Classes.Contains("mini-menu-item") || b.Classes.Contains("mini-quick")).ToList();
         Assert.True(rows.Count >= 7, $"{rows.Count} menu rows");
 
         string? NameOf(Control c) => Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(c).GetName();

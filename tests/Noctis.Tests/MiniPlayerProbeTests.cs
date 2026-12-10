@@ -112,60 +112,6 @@ public class MiniPlayerProbeTests
     private static double CenterY(Visual v, Visual root)
         => v.TransformToVisual(root)!.Value.Transform(new Point(0, v.Bounds.Height / 2)).Y;
 
-    private void ReportVolumeRow(Slider slider, Window win, string label)
-    {
-        var row = (Grid)slider.GetVisualParent()!;
-        var muteButton = (Button)row.Children[0];
-        var muteGlyph = muteButton.GetVisualDescendants().OfType<Viewbox>().First(v => v.IsEffectivelyVisible);
-        var highGlyph = (Viewbox)row.Children[2];
-        var thumb = slider.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Thumb>().First();
-        var track = slider.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Track>().First();
-        _out.WriteLine($"[{label}] row h={row.Bounds.Height:F1} slider h={slider.Bounds.Height:F1}");
-        _out.WriteLine($"[{label}] centres: row={CenterY(row, win):F2} muteButton={CenterY(muteButton, win):F2} muteGlyph={CenterY(muteGlyph, win):F2} track={CenterY(track, win):F2} thumb={CenterY(thumb, win):F2} highGlyph={CenterY(highGlyph, win):F2}");
-        var template = track.GetVisualParent() as Grid;
-        if (template != null)
-        {
-            _out.WriteLine($"[{label}]   template rows: {string.Join(" | ", template.RowDefinitions.Select(r => r.Height.ToString()))}");
-            foreach (var child in template.Children)
-                _out.WriteLine($"[{label}]   child {child.GetType().Name} '{child.Name}' row={Grid.GetRow(child)} y={child.Bounds.Y:F1} h={child.Bounds.Height:F1} visible={child.IsVisible} margin={child.Margin}");
-        }
-        for (Visual? v = track; v != null && v != slider.GetVisualParent(); v = v.GetVisualParent())
-        {
-            var margin = v is Control c ? c.Margin.ToString() : "-";
-            var va = v is Control cc ? cc.VerticalAlignment.ToString() : "-";
-            _out.WriteLine($"[{label}]   {v.GetType().Name} '{(v as Control)?.Name}' y={v.Bounds.Y:F1} h={v.Bounds.Height:F1} margin={margin} valign={va}");
-            // The speaker glyphs and the bar must share a centre line (sub-pixel tolerance).
-        Assert.InRange(Math.Abs(CenterY(track, win) - CenterY(muteGlyph, win)), 0, 0.75);
-        Assert.InRange(Math.Abs(CenterY(track, win) - CenterY(highGlyph, win)), 0, 0.75);
-        Assert.InRange(Math.Abs(CenterY(thumb, win) - CenterY(track, win)), 0, 0.5);
-    }
-    }
-
-    [AvaloniaFact]
-    public async Task Probe_VolumeRowIconCentres()
-    {
-        EnsureAppResources();
-        var vm = MakeViewModel(10);
-        var win = new MiniPlayerWindow { DataContext = vm, Width = 340, Height = 520 };
-        win.Show();
-        await PumpFor(150);
-        try
-        {
-            Assert.Equal(MiniPlayerForm.LargeIcon, vm.Form);
-            ReportVolumeRow(win.FindControl<Slider>("LargeVolumeSlider")!, win, "large");
-
-            // The swap-in copy: the Card form's volume row.
-            // 360 wide: 432/340 is still inside the LargeIcon hysteresis band.
-            win.Width = 360; win.Height = 432;
-            await PumpFor(150);
-            Assert.Equal(MiniPlayerForm.Card, vm.Form);
-            vm.ToggleVolumeCommand.Execute(null);
-            await PumpFor(400);
-            ReportVolumeRow(win.FindControl<Slider>("CardVolumeSlider")!, win, "card swap-in");
-        }
-        finally { win.Close(); }
-    }
-
     private static ItemsControl SearchList(MiniPlayerWindow win, MiniPlayerViewModel vm)
         => win.GetVisualDescendants().OfType<ItemsControl>().First(ic => ReferenceEquals(ic.ItemsSource, vm.SearchResults));
 

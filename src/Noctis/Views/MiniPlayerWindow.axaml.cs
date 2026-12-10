@@ -83,13 +83,15 @@ public partial class MiniPlayerWindow : Window
 
     private MiniPlayerViewModel? Vm => DataContext as MiniPlayerViewModel;
 
-    /// <summary>Every form's seek slider (one per form and design, all the same shared class).</summary>
-    internal Slider[] SeekSliders => new[] { BarSeekSlider, CardSeekSlider, LargeSeekSlider, LyricsSeekSlider, PillSeekSlider, SleeveSeekSlider };
+    /// <summary>Every form's seek slider (all the same shared class). The Pill has none since
+    /// 12-10: its progress is the ring around the cover.</summary>
+    internal Slider[] SeekSliders => new[] { BarSeekSlider, CardSeekSlider, LargeSeekSlider, LyricsSeekSlider, SleeveSeekSlider };
 
-    /// <summary>Every volume slider: the Full Artwork card's permanent bar and each form's swap-in row.</summary>
-    internal Slider[] VolumeSliders => new[] { LargeVolumeSlider, BarVolumeSlider, CardVolumeSlider, LyricsVolumeSlider, PillVolumeSlider, SleeveVolumeSlider };
+    /// <summary>The volume slider: the "…" menu's (12-10; the forms no longer carry one).</summary>
+    internal Slider[] VolumeSliders => new[] { MenuVolumeSlider };
 
-    /// <summary>Every form's transport row (shuffle | prev play next | repeat).</summary>
+    /// <summary>Every form's transport row: shuffle | prev play next | repeat on the cards and the
+    /// lyrics split, prev play next alone on the Bar, Pill and Sleeve (design B, 12-10).</summary>
     internal Grid[] TransportRows => new[] { BarTransport, CardTransport, LargeTransport, LyricsTransport, PillTransport, SleeveTransport };
 
     public MiniPlayerWindow()
@@ -154,9 +156,6 @@ public partial class MiniPlayerWindow : Window
         {
             slider.AddHandler(PointerReleasedEvent, (_, _) => Vm?.Player.CommitVolume(), RoutingStrategies.Tunnel);
             slider.PointerCaptureLost += (_, _) => Vm?.Player.CommitVolume();
-            // A pointer resting on the swapped-in volume row keeps it up (VolumeAutoHide).
-            if (slider.Parent is Control row)
-                row.PointerMoved += (_, _) => Vm?.KeepVolumeShown();
         }
 
         // The "…" menu has light dismiss disabled (it would unmap without the close
@@ -785,6 +784,7 @@ public partial class MiniPlayerWindow : Window
         if (scale == _chromeScale) return;
         _chromeScale = scale;
         LargeChromeScale.LayoutTransform = scale == 1 ? null : new ScaleTransform(scale, scale);
+        LargeMoreScale.LayoutTransform = scale == 1 ? null : new ScaleTransform(scale, scale);
         LyricsChromeScale.LayoutTransform = scale == 1 ? null : new ScaleTransform(scale, scale);
         SyncLyricsArtColumnBounds();
         UpdateFrostBands();
@@ -1135,10 +1135,14 @@ public partial class MiniPlayerWindow : Window
         }
     }
 
-    /// <summary>The controls stay up while the "…" menu (its own popup: the pointer leaves the
-    /// card to reach it) or a drawer is open.</summary>
-    private void SyncFullArtworkChromeHold() =>
-        LargeIconFormRoot.Classes.Set("chrome-hold", MorePopup.IsOpen || Vm?.IsDrawerOpen == true);
+    /// <summary>The tall cards' hover controls stay up while the "…" menu (its own popup: the
+    /// pointer leaves the card to reach it) or a drawer is open.</summary>
+    private void SyncFullArtworkChromeHold()
+    {
+        var hold = MorePopup.IsOpen || Vm?.IsDrawerOpen == true;
+        LargeIconFormRoot.Classes.Set("chrome-hold", hold);
+        CardFormRoot.Classes.Set("chrome-hold", hold);
+    }
 
     private void OnFullArtworkResizeRequested(bool enter)
     {
@@ -1474,7 +1478,6 @@ public partial class MiniPlayerWindow : Window
     private void SyncChrome(MiniPlayerForm form)
     {
         var design = form is MiniPlayerForm.Pill or MiniPlayerForm.Sleeve;
-        RootBorder.BorderThickness = design ? new Thickness(0) : new Thickness(1.5);
         RootBorder.Background = design ? Brushes.Transparent : _classicRootFill;
         GlassSheen.IsVisible = !design;
         GlassSpecular.IsVisible = !design;
@@ -1588,18 +1591,11 @@ public partial class MiniPlayerWindow : Window
         var grid = FormGrid.Bounds.Size;
         if (grid.Width <= 0 || grid.Height <= 0) return;
         var i = _designGroundInsets;
-        var trim = Vm?.Form == MiniPlayerForm.Pill ? PillGroundTrim : 0;
         Canvas.SetLeft(g.Ground, i.Left - _designGroundRootOffset.X);
-        Canvas.SetTop(g.Ground, i.Top - _designGroundRootOffset.Y + trim);
+        Canvas.SetTop(g.Ground, i.Top - _designGroundRootOffset.Y);
         g.Ground.Width = Math.Max(0, grid.Width - i.Left - i.Right);
-        g.Ground.Height = Math.Max(0, grid.Height - i.Top - i.Bottom - 2 * trim);
+        g.Ground.Height = Math.Max(0, grid.Height - i.Top - i.Bottom);
     }
-
-    /// <summary>The Pill's slab is the cover's height on paper, but the slab (a Canvas child)
-    /// and the cover snap to device pixels separately: at 125% the slab's top landed a pixel
-    /// above the cover's and its square left corner showed as a step. A DIP in from the top
-    /// and bottom keeps the slab's edge inside the cover's outline at any scale.</summary>
-    internal const double PillGroundTrim = 1;
 
     private static bool NearlyEqual(Thickness a, Thickness b) =>
         Math.Abs(a.Left - b.Left) < 0.5 && Math.Abs(a.Top - b.Top) < 0.5 &&
@@ -1767,13 +1763,13 @@ public partial class MiniPlayerWindow : Window
         if (RootPanel.Bounds.Size is { Width: > 0, Height: > 0 } size) UpdateRootClip(size);
     }
 
-    /// <summary>Radius = RootBorder.CornerRadius - BorderThickness, so the clip follows the
-    /// inside of the stroke. On the opaque fallback the card is squared off, so the clip has
+    /// <summary>Radius = RootBorder.CornerRadius (no outline since 12-10, so the clip is the
+    /// card's own outline). On the opaque fallback the card is squared off, so the clip has
     /// to square off with it or the glass layers would pull away from the corners the border
     /// now paints straight through.</summary>
     private void UpdateRootClip(Size size)
     {
-        var radius = _squareCard ? 0 : 26.5;
+        var radius = _squareCard ? 0 : 28;
         RootPanel.Clip = new RectangleGeometry(new Rect(0, 0, size.Width, size.Height), radius, radius);
     }
 
@@ -1802,20 +1798,17 @@ public partial class MiniPlayerWindow : Window
     /// <summary>One piece of the window's outline, in window DIPs.</summary>
     internal readonly record struct RegionShape(Rect Rect, double Radius, bool Ellipse);
 
-    /// <summary>The active design's outline: Classic's glass card, the Pill's slab plus its
-    /// round cover, the Sleeve's slab. Layout rects (no render transforms), so the form
+    /// <summary>The active design's outline: Classic's glass card, the Pill's capsule (its
+    /// round cover sits inside it since 12-10), the Sleeve's slab. Layout rects (no render transforms), so the form
     /// cross-fade's scale pose never leaks in. Empty when nothing is laid out yet.</summary>
     internal RegionShape[] FrostRegionShapes()
     {
         var shapes = new System.Collections.Generic.List<RegionShape>(2);
         if (Vm is { IsDesignForm: true } vm)
         {
-            var pill = vm.Form == MiniPlayerForm.Pill;
-            var ground = pill ? PillGround : SleeveGround;
+            var ground = vm.Form == MiniPlayerForm.Pill ? PillGround : SleeveGround;
             if (LayoutRectIn(ground, this) is { Width: > 0, Height: > 0 } slab)
                 shapes.Add(new RegionShape(slab, ground.CornerRadius.TopRight, false));
-            if (pill && LayoutRectIn(PillCover, this) is { Width: > 0, Height: > 0 } cover)
-                shapes.Add(new RegionShape(cover, cover.Width / 2, true));
         }
         else if (LayoutRectIn(RootBorder, this) is { Width: > 0, Height: > 0 } card)
         {

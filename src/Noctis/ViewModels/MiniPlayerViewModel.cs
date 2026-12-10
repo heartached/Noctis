@@ -27,7 +27,7 @@ public enum MiniPlayerForm
 }
 
 /// <summary>Which bottom-sheet layer is open under the card ("…" menu actions). Volume is
-/// not a layer: it swaps into the card's own seek row (<see cref="MiniPlayerViewModel.IsVolumeShown"/>).</summary>
+/// not a layer: it is the "…" menu's own slider (12-10).</summary>
 public enum MiniDrawer { None, Search, Queue }
 
 /// <summary>
@@ -104,11 +104,6 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
             case nameof(PlayerViewModel.ShowPlayedInQueue):
                 ScheduleQueueRefresh();
                 break;
-            // A level change (slider, wheel, keys, the main window) keeps the volume row up.
-            case nameof(PlayerViewModel.Volume):
-            case nameof(PlayerViewModel.IsMuted):
-                KeepVolumeShown();
-                break;
         }
     }
 
@@ -142,8 +137,6 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         Noctis.Localization.Loc.Instance.CultureChanged -= OnCultureChanged;
         _searchDebounce?.Stop();
         _searchDebounce = null;
-        _volumeHide?.Stop();
-        _volumeHide = null;
         FormResizeRequested = null;
         FullArtworkResizeRequested = null;
         LyricsBelowResizeRequested = null;
@@ -280,7 +273,7 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIconForm), nameof(IsBarForm), nameof(IsCardForm),
         nameof(IsLargeIconForm), nameof(IsLyricsForm), nameof(IsPillForm), nameof(IsSleeveForm),
-        nameof(IsDesignForm), nameof(SupportsDrawer), nameof(ShowVolumeMenuItem), nameof(LyricsMenuLabel),
+        nameof(IsDesignForm), nameof(SupportsDrawer), nameof(LyricsMenuLabel),
         nameof(ShowFullArtworkMenuItem), nameof(IsLyricsBelow), nameof(LyricsShapeMenuLabel))]
     private MiniPlayerForm _form = MiniPlayerForm.Bar;
 
@@ -295,10 +288,8 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     /// forms show as a button.</summary>
     public bool IsDesignForm => Form is MiniPlayerForm.Pill or MiniPlayerForm.Sleeve;
 
-    // Full Artwork has its own bar and the icon has no row: the swap ends there.
     partial void OnFormChanged(MiniPlayerForm value)
     {
-        if (!ShowVolumeMenuItem) IsVolumeShown = false;
         // Lyrics below lives only in the lyrics form (a design or Full Artwork took over).
         if (value != MiniPlayerForm.Lyrics && IsLyricsBelowMode) IsLyricsBelowMode = false;
     }
@@ -306,9 +297,6 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     /// <summary>Bottom-sheet layers exist on every form with a "…" menu (not the tiny icon).
     /// Under a fixed design the sheet paints its own dark ground (see SyncChrome).</summary>
     public bool SupportsDrawer => Form is not MiniPlayerForm.Icon;
-
-    /// <summary>The "…" menu's Volume item: needs a drawer, and the large icon has its own bar.</summary>
-    public bool ShowVolumeMenuItem => SupportsDrawer && !IsLargeIconForm;
 
     /// <summary>Dead-band applied to the current form's thresholds during a live resize, in
     /// pixels and in aspect ratio. Without it a drag creeping along a boundary re-crosses it
@@ -382,17 +370,17 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>Canonical size for a form, used when a menu action jumps straight to it.
-    /// Proportions follow the iOS Live-Activity references: the Bar is chunkier than a
-    /// strip (~2.2:1) and the Lyrics split is closer to 1.55:1 so the flow gets more
-    /// vertical room. Each size must still land in its own form through ComputeForm.</summary>
+    /// The Bar and the Pill are one row since 12-10 (design B); the Lyrics split is closer to
+    /// 1.55:1 so the flow gets more vertical room. Each size must still land in its own form
+    /// through ComputeForm.</summary>
     public static (double Width, double Height) CanonicalSize(MiniPlayerForm form) => form switch
     {
         MiniPlayerForm.Icon => (176, 176),
-        MiniPlayerForm.Bar => (420, 188),
+        MiniPlayerForm.Bar => (400, 84),
         MiniPlayerForm.LargeIcon => (340, 520),
         MiniPlayerForm.Lyrics => (640, 412),
-        MiniPlayerForm.Pill => (360, 140),
-        MiniPlayerForm.Sleeve => (340, 372),
+        MiniPlayerForm.Pill => (380, 84),
+        MiniPlayerForm.Sleeve => (340, 344),
         _ => (340, 432),
     };
 
@@ -658,53 +646,6 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
 
     [RelayCommand]
     private void ToggleQueueDrawer() => Drawer = Drawer == MiniDrawer.Queue ? MiniDrawer.None : MiniDrawer.Queue;
-
-    // ── Volume row ──
-    // "…" ▸ Volume swaps the card's seek row for a volume row of the same look, in every form
-    // and design (the Full Artwork card keeps its own permanent bar). It hands back to the
-    // seek bar VolumeAutoHide after the last change or hover (the window reports hovers).
-
-    /// <summary>How long the volume row stays without a change or a hover.</summary>
-    internal static TimeSpan VolumeAutoHide { get; set; } = TimeSpan.FromSeconds(4);
-
-    [ObservableProperty] private bool _isVolumeShown;
-
-    private DispatcherTimer? _volumeHide;
-
-    /// <summary>True while the auto-hide countdown runs (tests).</summary>
-    internal bool IsVolumeHideTimerRunning => _volumeHide?.IsEnabled == true;
-
-    [RelayCommand]
-    private void ToggleVolume() => IsVolumeShown = !IsVolumeShown && ShowVolumeMenuItem;
-
-    partial void OnIsVolumeShownChanged(bool value)
-    {
-        if (value) RestartVolumeHide();
-        else _volumeHide?.Stop();
-    }
-
-    /// <summary>Restarts the countdown while the row is up (a change, a hover over it).</summary>
-    public void KeepVolumeShown()
-    {
-        if (IsVolumeShown) RestartVolumeHide();
-    }
-
-    private void RestartVolumeHide()
-    {
-        if (_disposed) return;
-        if (_volumeHide == null)
-        {
-            _volumeHide = new DispatcherTimer { Interval = VolumeAutoHide };
-            _volumeHide.Tick += (_, _) =>
-            {
-                _volumeHide?.Stop();
-                IsVolumeShown = false;
-            };
-        }
-        _volumeHide.Stop();
-        _volumeHide.Interval = VolumeAutoHide;
-        _volumeHide.Start();
-    }
 
     [RelayCommand]
     private void CloseDrawer() => Drawer = MiniDrawer.None;

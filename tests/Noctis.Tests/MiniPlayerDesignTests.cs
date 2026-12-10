@@ -131,7 +131,7 @@ public class MiniPlayerDesignTests
         {
             Assert.Equal(MiniPlayerForm.Card, vm.Form);
             var root = win.FindControl<Border>("RootBorder")!;
-            Assert.Equal(1.5, root.BorderThickness.Top, 3);
+            Assert.Equal(0, root.BorderThickness.Top, 3); // no outline since 12-10
 
             vm.Settings.IsMiniStylePill = true;
             await PumpFor(500);
@@ -145,7 +145,7 @@ public class MiniPlayerDesignTests
             Assert.Equal(0, root.BorderThickness.Top, 3);
             Assert.False(win.FindControl<Border>("GlassSheen")!.IsVisible);
             Assert.True(win.FindControl<Border>("PillGround")!.IsVisible);
-            Assert.Equal(24, win.FindControl<Border>("PillGround")!.CornerRadius.TopRight, 3); // left end is square under the cover
+            Assert.Equal(36, win.FindControl<Border>("PillGround")!.CornerRadius.TopRight, 3); // a capsule since 12-10
             // The window took the design's canonical size.
             var (pw, ph) = MiniPlayerViewModel.CanonicalSize(MiniPlayerForm.Pill);
             Assert.Equal(pw, win.Width, 1.0);
@@ -161,9 +161,9 @@ public class MiniPlayerDesignTests
             Assert.Equal(MiniPlayerForm.Sleeve, vm.Form);
             Assert.True(win.FindControl<Grid>("SleeveFormRoot")!.IsVisible);
             Assert.NotNull(win.FindControl<Noctis.Controls.MediaArtwork>("SleeveDisc"));
-            // The app's animated bars replaced the mockup's static grip, and the pill's
-            // round cover is rigged to turn like a disc.
-            Assert.NotNull(win.FindControl<Noctis.Controls.EqVisualizer>("SleeveEq"));
+            // Design B (12-10) dropped the Sleeve's bars; the pill's round cover is rigged to
+            // turn like a disc.
+            Assert.Null(win.FindControl<Noctis.Controls.EqVisualizer>("SleeveEq"));
             Assert.IsType<Avalonia.Media.RotateTransform>(win.FindControl<Panel>("PillCoverSpin")!.RenderTransform);
 
             // Back to Classic: the card comes back as the form and exact size it left
@@ -172,7 +172,7 @@ public class MiniPlayerDesignTests
             await PumpFor(700);
             Assert.False(vm.IsStyleLocked);
             Assert.False(vm.IsDesignForm);
-            Assert.Equal(1.5, root.BorderThickness.Top, 3);
+            Assert.Equal(0, root.BorderThickness.Top, 3);
             Assert.True(win.FindControl<Border>("GlassSheen")!.IsVisible);
             Assert.Equal(Avalonia.Media.Brushes.Transparent, win.FindControl<Border>("DrawerSheet")!.Background);
             Assert.Equal(340, win.Width, 1.0);
@@ -209,7 +209,6 @@ public class MiniPlayerDesignTests
 
     [AvaloniaTheory]
     [InlineData("Classic", "CardSeekSlider")]
-    [InlineData("Pill", "PillSeekSlider")]
     [InlineData("Sleeve", "SleeveSeekSlider")]
     public async Task SeekBar_PressDragRelease_SeeksThePlayer(string style, string sliderName)
     {
@@ -271,13 +270,10 @@ public class MiniPlayerDesignTests
             vm.ToggleQueueDrawerCommand.Execute(null);
             await PumpFor(400);
             Assert.Equal(MiniDrawer.Queue, vm.Drawer);
-            // Volume is no drawer: it swaps into the design card's own seek row.
-            vm.ToggleVolumeCommand.Execute(null);
-            await PumpFor(200);
-            Assert.True(vm.IsVolumeShown);
-            Assert.True(win.FindControl<Slider>("PillVolumeSlider")!.IsEffectivelyVisible);
-            Assert.False(win.FindControl<Slider>("PillSeekSlider")!.IsEffectivelyVisible);
-            vm.ToggleVolumeCommand.Execute(null);
+            // Volume is no drawer: it is the "…" menu's slider (12-10), and the Pill shows
+            // its progress as the ring around the cover, with no seek bar of its own.
+            Assert.Null(win.FindControl<Slider>("PillSeekSlider"));
+            Assert.NotNull(win.FindControl<Slider>("MenuVolumeSlider"));
             vm.CloseDrawerCommand.Execute(null);
             await PumpFor(400);
 
@@ -363,9 +359,9 @@ public class MiniPlayerDesignTests
             Assert.False(win.FindControl<Border>("DrawerSheet")!.IsVisible);
             Assert.Equal(pw, win.Width, 1.0);
             Assert.Equal(ph, win.Height, 1.0);
-            // The pill's card gets the whole window: nothing squashed.
+            // The pill's card gets its whole row: nothing squashed (72 tall since 12-10).
             var card = win.FindControl<Border>("PillCard")!;
-            Assert.True(card.Bounds.Height >= 116, $"pill card height {card.Bounds.Height}");
+            Assert.Equal(72, card.Bounds.Height, 0.5);
         }
         finally { win.Close(); }
     }

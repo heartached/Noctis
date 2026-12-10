@@ -815,7 +815,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve">
-    <value>غلاف دائري يعلو بطاقة فاتحة مع العنوان وأزرار التشغيل</value>
+    <value>كبسولة بغلاف دائري وحلقة تقدّم، مع العنوان وأزرار التشغيل</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Pill" xml:space="preserve">

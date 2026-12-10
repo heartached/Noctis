@@ -321,7 +321,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>Wo er zwischen deinen anderen Fenstern liegt.</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve"><value>Die größenverstellbare Glaskarte: Symbol, Leiste, Karte, großes Symbol und Songtext-Formen</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Classic" xml:space="preserve"><value>Klassisch</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>Ein rundes Cover über einer hellen Karte mit Titel und Steuerung</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
+  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>Eine Kapsel mit rundem Cover und Fortschrittsring, Titel und Steuerung</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Pill" xml:space="preserve"><value>Pille</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpinningDiscPeekingOutTip" xml:space="preserve"><value>Eine sich drehende Disc, die oben aus einer hellen Karte schaut</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Sleeve" xml:space="preserve"><value>Hülle</value><comment>Text in SettingsView.axaml</comment></data>

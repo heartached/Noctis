@@ -322,7 +322,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>Где оно находится среди других окон.</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve"><value>Стеклянная карточка с изменяемым размером: значок, полоса, карточка, большой значок и текст песни</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Classic" xml:space="preserve"><value>Классический</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>Круглая обложка поверх светлой карточки с названием и кнопками управления</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
+  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>Капсула с круглой обложкой и кольцом прогресса, названием и кнопками управления</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Pill" xml:space="preserve"><value>Капсула</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpinningDiscPeekingOutTip" xml:space="preserve"><value>Вращающийся диск, выглядывающий из-за верхнего края светлой карточки</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Sleeve" xml:space="preserve"><value>Конверт</value><comment>Text in SettingsView.axaml</comment></data>

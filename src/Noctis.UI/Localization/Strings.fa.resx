@@ -322,7 +322,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>جایگاه آن در میان پنجره‌های دیگر شما.</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve"><value>کارت شیشه‌ای با اندازهٔ قابل‌تغییر: حالت‌های آیکون، نوار، کارت، آیکون بزرگ و متن آهنگ</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Classic" xml:space="preserve"><value>کلاسیک</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>یک کاور گرد روی یک کارت روشن، با عنوان و دکمه‌های پخش</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
+  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>یک کپسول با کاور گرد و حلقهٔ پیشرفت، عنوان و دکمه‌های پخش</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Pill" xml:space="preserve"><value>کپسولی</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpinningDiscPeekingOutTip" xml:space="preserve"><value>یک دیسک در حال چرخش که از بالای یک کارت روشن بیرون زده است</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Sleeve" xml:space="preserve"><value>جلد</value><comment>Text in SettingsView.axaml</comment></data>

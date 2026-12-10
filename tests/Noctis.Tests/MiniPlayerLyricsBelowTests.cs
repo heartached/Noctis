@@ -155,7 +155,7 @@ public class MiniPlayerLyricsBelowTests
             Assert.False(vm.IsLyricsBelowMode);
             Assert.False(vm.Settings.MiniPlayerLyricsBelow);
             Assert.Equal(160, win.MinWidth);
-            Assert.Equal(140, win.MinHeight);
+            Assert.Equal(84, win.MinHeight);
             Assert.Equal(960, win.MaxWidth);
             Assert.Equal(840, win.MaxHeight);
             AssertStacked(win, false);

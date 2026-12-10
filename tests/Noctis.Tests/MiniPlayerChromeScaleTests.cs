@@ -252,7 +252,7 @@ public class MiniPlayerChromeScaleTests
             await Landed(() => vm.Form == MiniPlayerForm.Pill && SizeIs(win, pw, ph));
             Assert.True(SizeIs(win, pw, ph), $"expected {pw}x{ph}, was {win.Width}x{win.Height}");
             Assert.Equal(160, win.MinWidth);
-            Assert.Equal(140, win.MinHeight);
+            Assert.Equal(84, win.MinHeight);
         }
         finally
         {

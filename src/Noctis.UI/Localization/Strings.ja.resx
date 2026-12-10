@@ -815,7 +815,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve">
-    <value>タイトルと操作ボタンの付いた明るいカードに重なる丸いカバー</value>
+    <value>丸いカバーと進行状況リング、タイトル、操作ボタンの付いたカプセル</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Pill" xml:space="preserve">

@@ -322,7 +322,7 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>Where it sits among your other windows.</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve"><value>The resizable glass card: icon, bar, card, large icon and lyrics forms</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Classic" xml:space="preserve"><value>Classic</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>A round cover overlapping a light card with the title and transport</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
+  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve"><value>A capsule with a round cover and its progress ring, the title and the transport</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Pill" xml:space="preserve"><value>Pill</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpinningDiscPeekingOutTip" xml:space="preserve"><value>A spinning disc peeking out of the top of a light card</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Sleeve" xml:space="preserve"><value>Sleeve</value><comment>Text in SettingsView.axaml</comment></data>
