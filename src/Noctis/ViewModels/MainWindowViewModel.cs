@@ -217,20 +217,15 @@ public partial class MainWindowViewModel : ViewModelBase
     public SettingsViewModel Settings { get; }
     public LyricsViewModel Lyrics => _lyricsVm;
 
-    private MiniPlayerViewModel? _miniPlayerVm;
-
     /// <summary>
-    /// The mini player's ViewModel (shares the always-alive player/lyrics/settings VMs
-    /// and the library for its search layer). A single cached instance: it subscribes
-    /// to the queue/lyrics collections, so per-open instances would pin themselves via
-    /// those handlers. Each open starts with the drawer layers closed.
+    /// A new mini player ViewModel per open (shares the always-alive player/lyrics/settings
+    /// VMs and the library for its search layer). MainWindow disposes it when the window
+    /// closes, which releases its handlers on those shared sources. A cached instance came
+    /// back disposed on the next open: deaf to Settings, so the "…" menu's design segment
+    /// lit up while the form stayed Classic (12-10). Each open starts with the drawers closed.
     /// </summary>
     public MiniPlayerViewModel CreateMiniPlayerViewModel()
-    {
-        _miniPlayerVm ??= new MiniPlayerViewModel(Player, _lyricsVm, Settings, _library);
-        _miniPlayerVm.Drawer = MiniDrawer.None;
-        return _miniPlayerVm;
-    }
+        => new(Player, _lyricsVm, Settings, _library);
 
     // ── Content area ──
 

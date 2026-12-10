@@ -760,4 +760,34 @@ public class MiniPlayerDesignTests
         await PumpFor(400);
         Assert.Equal(angleAtClose, spin.Angle);
     }
+
+    /// <summary>
+    /// Closing the mini player disposes its VM (MainWindow.OnMiniPlayerClosed). The factory
+    /// handed that same disposed VM back on the next open (12-10, owner: "sometimes I can't
+    /// change the style"): it no longer heard Settings, so the "…" menu's Pill / Sleeve lit up
+    /// while the card stayed Classic. Each open must get a live VM.
+    /// </summary>
+    [AvaloniaFact]
+    public void ReopenAfterClose_GetsALiveViewModel_ThatFollowsTheDesign()
+    {
+        var template = MakeViewModel();
+        var main = (MainWindowViewModel)System.Runtime.CompilerServices.RuntimeHelpers
+            .GetUninitializedObject(typeof(MainWindowViewModel));
+        void Set(string field, object value) => typeof(MainWindowViewModel)
+            .GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .SetValue(main, value);
+        Set("<Player>k__BackingField", template.Player);
+        Set("<Settings>k__BackingField", template.Settings);
+        Set("_lyricsVm", template.Lyrics);
+        Set("_library", new FakeLibraryService());
+
+        var first = main.CreateMiniPlayerViewModel();
+        first.Dispose();
+        var second = main.CreateMiniPlayerViewModel();
+
+        Assert.NotSame(first, second);
+        template.Settings.IsMiniStylePill = true;
+        Assert.Equal(MiniPlayerForm.Pill, second.Form);
+        second.Dispose();
+    }
 }
