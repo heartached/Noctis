@@ -208,6 +208,7 @@ public partial class PlaybackBarView : UserControl
         // Shape follows the ARRANGED width, so a window squeeze (MaxWidth clamping the
         // island) morphs the layout exactly like a user drag does.
         IslandBorder.SizeChanged += OnIslandBorderSizeChanged;
+        IslandContentGrid.LayoutUpdated += (_, _) => FitTrackViewportsToSpread();
         UpdateResizeGripVisibility();
 
         PropertyChanged += OnPlaybackBarPropertyChanged;
@@ -424,6 +425,9 @@ public partial class PlaybackBarView : UserControl
         {
             UpdateIslandWidth();
         }
+
+        if (e.PropertyName == nameof(PlayerViewModel.IslandSpreadControls))
+            UpdateSpreadControls();
 
         if (e.PropertyName == nameof(PlayerViewModel.IslandInlineVolume))
         {
@@ -1857,6 +1861,8 @@ public partial class PlaybackBarView : UserControl
     {
         if (_isResizeDragging) return; // the live drag owns the width until release
 
+        UpdateSpreadControls();
+
         // The podcast/audiobook extras widen the transport cluster; the stock width
         // (and the fixed lyrics-page pill) grow with them so the layout budget holds.
         // A width the user chose themselves is left alone — the shape thresholds
@@ -1904,6 +1910,57 @@ public partial class PlaybackBarView : UserControl
         var target = IslandBorder.GetBaseValue(WidthProperty) is { HasValue: true } set ? set.Value : IslandBorder.Width;
         if (_islandWidthAnimating) _islandWidthTarget = target;
         ApplyIslandShape(target);
+    }
+
+    /// <summary>Spread: the grid fills the pill, the track box takes the slack in the middle
+    /// column, and the transport / right clusters sit at the pill's two ends.</summary>
+    private void UpdateSpreadControls()
+    {
+        var spread = _observedPlayerViewModel?.IslandSpreadControls == true && !CompactWhenLyricsPageActive;
+        IslandContentGrid.HorizontalAlignment = spread ? Avalonia.Layout.HorizontalAlignment.Stretch : Avalonia.Layout.HorizontalAlignment.Center;
+        IslandContentGrid.ColumnDefinitions[1].Width = spread ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        // A wide, thin seek line is hard to hit; the invisible strip over it grows upward.
+        SeekHitStrip.Height = SeekSlider.Height = spread ? SpreadSeekHitHeight : StockSeekHitHeight;
+        foreach (var track in new[] { SeekTrackBackground, SeekTrackFill })
+        {
+            // Spread: a 6px line filling the whole seek row, same centre line (3.5) as the 3px one.
+            if (spread) track.Height = 6; else track.ClearValue(HeightProperty);
+            Canvas.SetTop(track, spread ? 0.5 : 2);
+        }
+        if (!spread && _spreadViewportsSet)
+        {
+            TrackTitleViewport.ClearValue(WidthProperty);
+            ArtistNameViewport.ClearValue(WidthProperty);
+            TrackInfoContent.MaxWidth = TrackInfoContentMaxWidth;
+            _spreadViewportsSet = false;
+        }
+    }
+
+    private bool _spreadViewportsSet;
+    private const double StockSeekHitHeight = 17; // mirrors SeekHitStrip in the XAML
+    private const double SpreadSeekHitHeight = 26;
+    private const double TrackInfoContentMaxWidth = 520; // mirrors the XAML value
+
+    /// <summary>Hands the middle column's slack to the title/artist viewports so the track box
+    /// grows with the island; a local Width is needed because the styled 160px can't follow it.</summary>
+    private void FitTrackViewportsToSpread()
+    {
+        if (_observedPlayerViewModel?.IslandSpreadControls != true || CompactWhenLyricsPageActive || !TrackInfoPanel.IsVisible)
+            return;
+
+        var slack = IslandContentGrid.ColumnDefinitions[1].ActualWidth
+                    - TrackInfoPanel.Bounds.Width - TrackInfoPanel.Margin.Left - TrackInfoPanel.Margin.Right;
+        if (Math.Abs(slack) < 0.5 || (slack < 0 && !_spreadViewportsSet))
+            return;
+
+        var width = Math.Max(110, TrackTitleViewport.Bounds.Width + slack);
+        if (Math.Abs(width - TrackTitleViewport.Bounds.Width) < 0.5)
+            return;
+
+        TrackInfoContent.MaxWidth = double.PositiveInfinity;
+        TrackTitleViewport.Width = width;
+        ArtistNameViewport.Width = width;
+        _spreadViewportsSet = true;
     }
 
     /// <summary>Width the visible island extras add to the transport cluster.</summary>

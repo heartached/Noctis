@@ -1376,6 +1376,7 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _playbackBarTimeShowsTotal;
     /// <summary>Always show the volume slider on the island (Discord 11-23). Off by default.</summary>
     [ObservableProperty] private bool _playbackBarInlineVolume;
+    [ObservableProperty] private bool _playbackBarSpreadControls;
     /// <summary>GitHub #93: waveform in the island / mini player seek bars (off by default).</summary>
     [ObservableProperty] private bool _waveformSeekBarEnabled;
     /// <summary>GitHub #181: waveform in the lyrics page's progress bar (off by default).</summary>
@@ -3910,6 +3911,7 @@ public partial class SettingsViewModel : ViewModelBase
             PlaybackBarShowTime = _settings.PlaybackBarShowTime;
             PlaybackBarTimeShowsTotal = _settings.PlaybackBarTimeShowsTotal;
             PlaybackBarInlineVolume = _settings.PlaybackBarInlineVolume;
+            PlaybackBarSpreadControls = _settings.PlaybackBarSpreadControls;
             WaveformSeekBarEnabled = _settings.WaveformSeekBarEnabled;
             LyricsWaveformSeekBarEnabled = _settings.LyricsWaveformSeekBarEnabled;
             PlaybackBarIslandWidth = _settings.PlaybackBarWidth;
@@ -4563,6 +4565,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.PlaybackBarShowTime = PlaybackBarShowTime;
         _settings.PlaybackBarTimeShowsTotal = PlaybackBarTimeShowsTotal;
         _settings.PlaybackBarInlineVolume = PlaybackBarInlineVolume;
+        _settings.PlaybackBarSpreadControls = PlaybackBarSpreadControls;
         _settings.WaveformSeekBarEnabled = WaveformSeekBarEnabled;
         _settings.LyricsWaveformSeekBarEnabled = LyricsWaveformSeekBarEnabled;
         _settings.LyricsFlowingLightEnabled = LyricsFlowingLightEnabled;
@@ -4988,6 +4991,7 @@ public partial class SettingsViewModel : ViewModelBase
         _player.IslandShowTime = PlaybackBarShowTime;
         _player.IslandTimeShowsTotal = PlaybackBarTimeShowsTotal;
         _player.IslandInlineVolume = PlaybackBarInlineVolume;
+        _player.IslandSpreadControls = PlaybackBarSpreadControls;
         _player.WaveformSeekBarEnabled = WaveformSeekBarEnabled;
         _player.LyricsWaveformSeekBarEnabled = LyricsWaveformSeekBarEnabled;
         _player.IslandBackgroundOpacity = Math.Clamp(PlaybackBarBackgroundOpacity, 0, 1);
@@ -6676,6 +6680,12 @@ public partial class SettingsViewModel : ViewModelBase
     }
 
     partial void OnPlaybackBarInlineVolumeChanged(bool value)
+    {
+        ApplyPlayerSettings();
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    partial void OnPlaybackBarSpreadControlsChanged(bool value)
     {
         ApplyPlayerSettings();
         if (_settingsLoaded) _ = SaveAsync();
@@ -9287,6 +9297,7 @@ public partial class SettingsViewModel : ViewModelBase
             PlaybackBarShowTime = defaultSettings.PlaybackBarShowTime;
             PlaybackBarTimeShowsTotal = defaultSettings.PlaybackBarTimeShowsTotal;
             PlaybackBarInlineVolume = defaultSettings.PlaybackBarInlineVolume;
+            PlaybackBarSpreadControls = defaultSettings.PlaybackBarSpreadControls;
             WaveformSeekBarEnabled = defaultSettings.WaveformSeekBarEnabled;
             LyricsWaveformSeekBarEnabled = defaultSettings.LyricsWaveformSeekBarEnabled;
             PlaybackBarIslandWidth = defaultSettings.PlaybackBarWidth;
