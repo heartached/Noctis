@@ -222,13 +222,15 @@ public static class SendToFolderPlanner
     private static List<string> FindLyrics(string source, Func<string, FileProbe?> probe)
     {
         var found = new List<string>();
-        var stem = Stem(source);
+        var stems = new List<string> { Stem(source) };
+        if (LyricsSidecarLocator.Folder.Length > 0)
+            stems.Insert(0, Path.Combine(LyricsSidecarLocator.Folder, Path.GetFileNameWithoutExtension(source)));
         foreach (var spellings in LyricsExtensions)
         {
             foreach (var ext in spellings)
             {
-                var candidate = stem + ext;
-                if (probe(candidate) is null) continue;
+                var candidate = stems.Select(s => s + ext).FirstOrDefault(c => probe(c) is not null);
+                if (candidate is null) continue;
                 found.Add(candidate);
                 break;
             }

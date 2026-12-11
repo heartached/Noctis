@@ -195,9 +195,10 @@ public sealed class FileOrganizerService : IFileOrganizerService
         if (_watcher == null) return;
         var paths = new List<string>(2 + SidecarExtensions.Length * 2) { from, to };
         foreach (var ext in SidecarExtensions)
+        foreach (var (oldSidecar, newSidecar) in LyricsSidecarLocator.RenamedPaths(from, to, ext))
         {
-            paths.Add(Path.ChangeExtension(from, ext));
-            paths.Add(Path.ChangeExtension(to, ext));
+            paths.Add(oldSidecar);
+            paths.Add(newSidecar);
         }
         _watcher.SuppressPaths(paths, SuppressionWindow);
     }
@@ -210,11 +211,10 @@ public sealed class FileOrganizerService : IFileOrganizerService
     private static void MoveSidecars(string from, string to)
     {
         foreach (var ext in SidecarExtensions)
+        foreach (var (oldSidecar, newSidecar) in LyricsSidecarLocator.RenamedPaths(from, to, ext))
         {
             try
             {
-                var oldSidecar = Path.ChangeExtension(from, ext);
-                var newSidecar = Path.ChangeExtension(to, ext);
                 if (File.Exists(oldSidecar) && !File.Exists(newSidecar))
                     File.Move(oldSidecar, newSidecar);
             }

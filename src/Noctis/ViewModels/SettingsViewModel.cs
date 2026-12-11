@@ -3954,6 +3954,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsPageHideLyrics = _settings.LyricsPageHideLyrics;
             LyricsBackgroundBehindSidebar = _settings.LyricsBackgroundBehindSidebar;
             LyricsSaveTarget = LyricsSaveOptions.ParseTarget(_settings.LyricsSaveTarget).ToString();
+            LyricsFolder = _settings.LyricsFolder ?? string.Empty;
             LyricsAutoDownload = _settings.LyricsAutoDownload;
             LyricsPreferredType = LyricsSaveOptions.ParsePreferredType(_settings.LyricsPreferredType).ToString();
             LyricsUpgradePlain = _settings.LyricsUpgradePlain;
@@ -4598,6 +4599,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LyricsPageHideLyrics = LyricsPageHideLyrics;
         _settings.LyricsBackgroundBehindSidebar = LyricsBackgroundBehindSidebar;
         _settings.LyricsSaveTarget = LyricsSaveOptions.ParseTarget(LyricsSaveTarget).ToString();
+        _settings.LyricsFolder = LyricsFolder ?? string.Empty;
         _settings.LyricsAutoDownload = LyricsAutoDownload;
         _settings.LyricsPreferredType = LyricsSaveOptions.ParsePreferredType(LyricsPreferredType).ToString();
         _settings.LyricsUpgradePlain = LyricsUpgradePlain;
@@ -9325,6 +9327,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsPageHideLyrics = defaultSettings.LyricsPageHideLyrics;
             LyricsBackgroundBehindSidebar = defaultSettings.LyricsBackgroundBehindSidebar;
             LyricsSaveTarget = defaultSettings.LyricsSaveTarget;
+            LyricsFolder = defaultSettings.LyricsFolder;
             LyricsAutoDownload = defaultSettings.LyricsAutoDownload;
             LyricsPreferredType = defaultSettings.LyricsPreferredType;
             LyricsUpgradePlain = defaultSettings.LyricsUpgradePlain;

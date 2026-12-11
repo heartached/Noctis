@@ -1077,6 +1077,10 @@ public class AppSettings : IJsonOnDeserializing
     /// default), or a folder that's gone, sends it to the Recycle Bin / Trash instead.</summary>
     public string PlaybackBarTrashFolder { get; set; } = string.Empty;
 
+    /// <summary>GitHub: one folder for lyrics files (.lrc/.elrc/.ttml/.lyricsfile) instead of beside each
+    /// song. Empty (the default) keeps them beside the song.</summary>
+    public string LyricsFolder { get; set; } = string.Empty;
+
     /// <summary>GitHub #186: a Quick Add to Playlist button in the island's right cluster (off by default).</summary>
     public bool PlaybackBarShowQuickPlaylist { get; set; }
 

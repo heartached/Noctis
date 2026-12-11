@@ -154,7 +154,7 @@ public class LyricsWriterTests : IDisposable
         try { Directory.Delete(_dir, recursive: true); } catch { }
     }
 
-    private sealed class StubMetadata : IMetadataService
+    internal sealed class StubMetadata : IMetadataService
     {
         public Track? ReadTrackMetadata(string filePath) => null;
         public Track? ReadTrackMetadata(string filePath, out byte[]? embeddedArt) { embeddedArt = null; return null; }

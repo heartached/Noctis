@@ -5037,6 +5037,51 @@
                 </Grid>
             </Border>
             <Border Classes="setting-row">
+                <StackPanel Spacing="6">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsFolder}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsFolderHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBox Grid.Column="0"
+                                 AutomationProperties.Name="{loc:T Settings.LyricsFolder}"
+                                 Text="{Binding LyricsFolder}"
+                                 IsReadOnly="True"
+                                 Watermark="{loc:T Settings.LyricsFolderNotSet}"
+                                 CornerRadius="999"
+                                 Padding="14,8"
+                                 BorderThickness="1.5"
+                                 MinHeight="0" />
+                        <Button Grid.Column="1"
+                                Content="{loc:T Settings.Browse}"
+                                Command="{Binding BrowseLyricsFolderCommand}"
+                                Padding="14,8"
+                                CornerRadius="999"
+                                Margin="8,0,0,0"
+                                Cursor="Hand"/>
+                        <Button Grid.Column="2"
+                                Content="{loc:T Settings.Clear}"
+                                Command="{Binding ClearLyricsFolderCommand}"
+                                IsVisible="{Binding HasLyricsFolder}"
+                                Padding="14,8"
+                                CornerRadius="999"
+                                Margin="8,0,0,0"
+                                Cursor="Hand"/>
+                    </Grid>
+                    <Button Content="{loc:T Settings.LyricsFolderMove}"
+                            Command="{Binding MoveLyricsFilesCommand}"
+                            IsVisible="{Binding HasLyricsFolder}"
+                            HorizontalAlignment="Left"
+                            Padding="14,8"
+                            CornerRadius="999"
+                            Cursor="Hand"/>
+                    <TextBlock Text="{Binding LyricsFolderStatus}"
+                               IsVisible="{Binding LyricsFolderStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2">
                         <TextBlock Text="{loc:T Settings.LyricsAutoDownload}" FontSize="15" FontWeight="SemiBold"/>

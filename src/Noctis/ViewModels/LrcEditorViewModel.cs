@@ -476,9 +476,9 @@ public partial class LrcEditorViewModel : ViewModelBase
                 // Inside the file only: no new .lrc, but one already there is kept current —
                 // the lyrics page reads it before the tags.
                 if (!string.IsNullOrWhiteSpace(_track.FilePath)
-                    && (target.WritesSidecars() || File.Exists(Path.ChangeExtension(_track.FilePath, ".lrc"))))
+                    && (target.WritesSidecars() || LyricsSidecarLocator.CandidatePaths(_track.FilePath, ".lrc").Any(File.Exists)))
                 {
-                    var lrcPath = Path.ChangeExtension(_track.FilePath, ".lrc");
+                    var lrcPath = LyricsSidecarLocator.ForWrite(_track.FilePath, ".lrc");
 
                     // Keep one generation of whatever was there. This overwrites the user's
                     // own hand-timed (possibly word-level) sidecar with a line-level file

@@ -85,17 +85,21 @@ public sealed partial class NoctisServer
         try
         {
             if (string.IsNullOrEmpty(audioPath) || !Path.IsPathFullyQualified(audioPath)) return found;
-            var dir = Path.GetDirectoryName(audioPath);
             var name = Path.GetFileName(audioPath);
             var stem = Path.GetFileNameWithoutExtension(audioPath);
-            if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(stem) || !Directory.Exists(dir)) return found;
+            if (string.IsNullOrEmpty(stem)) return found;
 
-            var siblings = Directory.EnumerateFiles(dir, stem + ".*", SiblingSearch)
-                .Select(Path.GetFileName).OfType<string>().ToList();
-            foreach (var (_, extension) in LyricsSidecars)
+            foreach (var dir in LyricsSidecarLocator.SearchDirectories(audioPath))
             {
-                if (SidecarNames.Match(name, siblings, new[] { extension }) is not { } hit) continue;
-                if (ReadLyricsFile(Path.Combine(dir, hit.Name)) is { } text) found[extension] = text;
+                if (!Directory.Exists(dir)) continue;
+                var siblings = Directory.EnumerateFiles(dir, stem + ".*", SiblingSearch)
+                    .Select(Path.GetFileName).OfType<string>().ToList();
+                foreach (var (_, extension) in LyricsSidecars)
+                {
+                    if (found.ContainsKey(extension)) continue;
+                    if (SidecarNames.Match(name, siblings, new[] { extension }) is not { } hit) continue;
+                    if (ReadLyricsFile(Path.Combine(dir, hit.Name)) is { } text) found[extension] = text;
+                }
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException

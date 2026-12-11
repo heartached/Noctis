@@ -3081,6 +3081,12 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Settings.Section.SavingLyrics" xml:space="preserve"><value>Saving lyrics</value><comment>Settings section label</comment></data>
   <data name="Settings.LyricsSaveTarget" xml:space="preserve"><value>Save lyrics to</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsSaveTargetHint" xml:space="preserve"><value>Where Noctis saves lyrics.</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsFolder" xml:space="preserve"><value>Lyrics folder</value><comment>Settings ▸ Lyrics; also the folder picker title</comment></data>
+  <data name="Settings.LyricsFolderHint" xml:space="preserve"><value>Keep lyrics files in one folder instead of beside each song. Lyrics files already beside songs are still read.</value><comment>Settings ▸ Lyrics, SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsFolderNotSet" xml:space="preserve"><value>Not set: beside each song</value><comment>Watermark of the empty Lyrics folder box (SettingsView.axaml)</comment></data>
+  <data name="Settings.LyricsFolderMove" xml:space="preserve"><value>Move existing lyrics files here</value><comment>Settings ▸ Lyrics, SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsFolderMoved" xml:space="preserve"><value>Moved {0} lyrics files. Skipped {1} (name already taken or not movable).</value><comment>Result of Move existing lyrics files: {0} moved, {1} skipped</comment></data>
+  <data name="Settings.LyricsFolderMoveFailed" xml:space="preserve"><value>Could not move the lyrics files.</value><comment>Settings ▸ Lyrics, SettingsView.axaml</comment></data>
   <data name="Settings.LyricsSaveTarget.Sidecar" xml:space="preserve"><value>Separate file (.lrc)</value><comment>Save lyrics to choice: .lrc/.elrc files beside the song (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsSaveTarget.Embedded" xml:space="preserve"><value>Inside the audio file</value><comment>Save lyrics to choice: the audio file's own tags (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsSaveTarget.Both" xml:space="preserve"><value>Both</value><comment>Save lyrics to choice: files and the audio file's tags (SettingsViewModel)</comment></data>
