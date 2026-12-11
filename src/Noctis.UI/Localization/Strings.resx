@@ -191,6 +191,7 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.ArtistTagSeparators" xml:space="preserve"><value>Artist Tag Separators</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TextSplitsOneArtist" xml:space="preserve"><value>Splits one artist tag into several. Remove one to keep names like &quot;Simon &amp; Garfunkel&quot; whole.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Reset" xml:space="preserve"><value>Reset</value><comment>Content in SettingsView.axaml</comment></data>
+  <data name="Settings.ResetToDefault" xml:space="preserve"><value>Reset to default</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
   <data name="Settings.Text" xml:space="preserve"><value>&#x2715;</value><comment>Content in SettingsView.axaml</comment></data>
   <data name="Settings.RemoveSeparatorTip" xml:space="preserve"><value>Remove separator</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.AddSeparatorEG" xml:space="preserve"><value>Add a separator, e.g. feat. or /</value><comment>Watermark in SettingsView.axaml</comment></data>
