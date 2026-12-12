@@ -86,6 +86,15 @@ public class AnimatedCoverFramingTests
     }
 
     [Fact]
+    public void ABlackBorderAllTheWayRound_IsPartOfTheCover_AndStays()
+    {
+        // A photo set in black on all four sides, clear edges: a design, not a letterbox.
+        var framing = FramingAfter(Frame(top: 40, bottom: 40, left: 40, right: 40));
+
+        Assert.Equal(new Rect(0, 0, Size, Size), framing.SourceRect(new Size(Size, Size), new Size(420, 420)));
+    }
+
+    [Fact]
     public void ACoverWithoutBars_IsDrawnWhole()
     {
         var framing = FramingAfter(Frame());

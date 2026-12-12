@@ -80,7 +80,10 @@ internal readonly record struct CoverBarMeasure(int Top, int Bottom, int Left, i
 /// <see cref="MaxBarsFraction"/>, and the picture begins with a lit line across most of its
 /// width (a dark cover with a small picture in the middle has no such line);</item>
 /// <item>after that they only ever shrink: a later frame that draws inside a bar shortens it,
-/// and one that reaches the edge ends the cropping for good.</item>
+/// and one that reaches the edge ends the cropping for good;</item>
+/// <item>bars on one axis only. Black on all four sides is a border the cover was designed
+/// with (a photo set in black), not a letterbox: it stays, so the loop keeps the size of the
+/// still cover it plays over.</item>
 /// </list>
 /// A black frame (a fade) says nothing and is skipped.
 /// </summary>
@@ -114,6 +117,8 @@ internal sealed class CoverBars
     {
         var rows = Inset(_rows, height);
         var columns = Inset(_columns, width);
+        // A border all the way round is part of the cover (see the class notes).
+        if (rows.First > 0 && columns.First > 0) rows = columns = (0, 0);
         return new CoverFraming(aspectRatio,
             Left: columns.First / (double)width, Top: rows.First / (double)height,
             Right: columns.Second / (double)width, Bottom: rows.Second / (double)height);
