@@ -129,11 +129,23 @@ public class DiscogsGenresDialogClickTests
             var tick = RowTick(win, row);
             Assert.False(tick.IsEffectivelyEnabled);
             Assert.True(tick.Opacity <= 0.35, $"a tick that cannot be used must look off (opacity {tick.Opacity})");
-            Assert.Equal(Noctis.Localization.Loc.T("DiscogsGenres.ReadyHint"), vm.StatusMessage);
+            // Owner 12-12: no "Press Find…" line before a run; Find, the round check (Apply, grey
+            // until a change is ticked) and the X sit in the header, and hovered they keep their sides.
+            Assert.Equal(string.Empty, vm.StatusMessage);
+            var actions = win.FindControl<StackPanel>("HeaderActions")!;
+            Assert.Same(actions, win.FindControl<Button>("StartButton")!.Parent);
+            var apply = win.FindControl<Button>("ApplyButton")!;
+            Assert.Contains("pill-round", apply.Classes);
+            Assert.False(apply.IsEffectivelyEnabled);
+            Assert.Contains("pill-round", win.FindControl<Button>("CloseButton")!.Classes);
+            RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win);
 
             Click(win, win.FindControl<Button>("StartButton")!);
             Assert.True(PumpUntil(() => row.State == BulkDiscogsGenresViewModel.RowState.Found && !vm.IsRunning), $"Find never finished: {row.State} / {vm.StatusMessage}");
             Assert.True(PumpUntil(() => tick.IsEffectivelyEnabled));
+            // Owner 12-12: no summary line under the list after a run; the credit is under the title.
+            Assert.False(win.FindControl<TextBlock>("ProblemText")!.IsEffectivelyVisible);
+            Assert.Equal(Noctis.Localization.Loc.T("DiscogsGenres.Attribution"), win.FindControl<TextBlock>("SubtitleText")!.Text);
             Assert.Equal(1, tick.Opacity);
             Assert.True(row.IsIncluded);
 

@@ -99,11 +99,19 @@ public partial class MusicVideoPickerViewModel : ObservableObject
     /// <summary>What the song plays now ("Your choice: …", "Automatic match: …", "No video for this song").</summary>
     [ObservableProperty] private string _currentText = string.Empty;
 
-    /// <summary>The user picked something for this song (offers "Back to automatic").</summary>
-    [ObservableProperty] private bool _hasUserChoice;
+    /// <summary>The user picked something for this song (a video, or no video).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUserVideo))]
+    private bool _hasUserChoice;
 
-    /// <summary>The user said "Don't use a video for this song" (its round button shows it on).</summary>
-    [ObservableProperty] private bool _isNoVideo;
+    /// <summary>The user said "Don't use a video for this song" (its button shows it on).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUserVideo))]
+    private bool _isNoVideo;
+
+    /// <summary>The user picked a video themselves: offers "Back to automatic" (owner 12-12; while
+    /// "No video" is on, pressing it again is the way back).</summary>
+    public bool HasUserVideo => HasUserChoice && !IsNoVideo;
 
     /// <summary>The page switch (owner 12-09): Results (the automatic search's list) or Link
     /// (paste a YouTube link). Results first.</summary>

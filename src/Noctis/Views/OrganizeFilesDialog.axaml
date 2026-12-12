@@ -45,14 +45,14 @@
          with a short window and stays bounded so the preview list virtualizes. -->
     <controls:PillDialogHost>
 
-    <Grid Width="680" MaxHeight="720" RowDefinitions="Auto,Auto,*,Auto">
+    <Grid Width="680" MaxHeight="720" RowDefinitions="Auto,Auto,*">
 
         <!-- Header: title, one-line purpose, Undo last where the editor has Find online. -->
         <Border Grid.Row="0"
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*,Auto">
+            <Grid ColumnDefinitions="56,16,*,Auto,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <controls:LineIcon x:Name="HeaderIcon" Data="{DynamicResource LineOrganizeFiles}" Width="22" Height="22" Opacity="0.6"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -67,13 +67,33 @@
                 <Button Grid.Column="3"
                         Classes="pill-secondary of-header-action"
                         BorderThickness="1.5"
-                        MinHeight="36"
-                        Padding="16,0"
+                        Height="34"
+                        MinHeight="0"
+                        Padding="14,0"
                         FontSize="12.5"
                         VerticalAlignment="Center"
                         Content="{loc:T OrganizeFiles.UndoLast}"
                         Command="{Binding UndoLastCommand}"
                         IsEnabled="{Binding CanUndo}" />
+                <!-- Owner 12-12: the other pop-ups' round buttons. The check moves the files (grey
+                     until the preview has a move), the X closes. No footer. -->
+                <StackPanel x:Name="HeaderActions" Grid.Column="4" Orientation="Horizontal" Spacing="8"
+                            Margin="8,0,0,0" VerticalAlignment="Center">
+                    <Button x:Name="ApplyButton" Classes="pill-primary pill-round pill-round-save"
+                            Command="{Binding ApplyCommand}" IsEnabled="{Binding HasApplicableMoves}"
+                            ToolTip.Tip="{loc:T OrganizeFiles.Apply}"
+                            AutomationProperties.Name="{loc:T OrganizeFiles.Apply}">
+                        <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="CloseButton" Classes="pill-secondary pill-round"
+                            Command="{Binding CloseCommand}"
+                            ToolTip.Tip="{loc:T OrganizeFiles.Close}"
+                            AutomationProperties.Name="{loc:T OrganizeFiles.Close}">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -133,11 +153,16 @@
              right gutter; of-preview-scroll insets its content presenter to the well (and
              10px top and bottom, so scrolled rows clip clear of the rounded corners) while
              the bar keeps the gutter. Pinned by OrganizeFilesDialogTests. -->
-        <Grid Grid.Row="2" Margin="28,18,0,12" RowDefinitions="Auto,*">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,28,8">
+        <Grid Grid.Row="2" Margin="28,18,0,16" RowDefinitions="Auto,*">
+            <!-- "Preview", then what the plan does ("4,333 to move · 0 in place") or what is
+                 happening; owner 12-12: the footer's status moved here, beside the list it is about. -->
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,10,*,Auto" Margin="0,0,28,8">
                 <TextBlock Grid.Column="0" Classes="of-label" Text="{loc:T OrganizeFiles.Preview}"
                            VerticalAlignment="Center" Margin="4,0,0,0" />
-                <Button Grid.Column="1"
+                <TextBlock x:Name="StatusText" Grid.Column="2" Classes="of-status" Text="{Binding StatusMessage}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"
+                           ToolTip.Tip="{Binding StatusMessage}" />
+                <Button Grid.Column="3"
                         Classes="pill-secondary"
                         MinHeight="30"
                         Padding="14,0"
@@ -185,29 +210,6 @@
                 </ScrollViewer>
             </Panel>
         </Grid>
-
-        <!-- Footer: count on the left, Close / Apply on the right (the editor's Cancel / Save). -->
-        <Border Grid.Row="3"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto">
-                <TextBlock Grid.Column="0" Classes="of-status" Text="{Binding StatusMessage}"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,0" />
-                <Button Grid.Column="1"
-                        Classes="pill-secondary"
-                        Content="{loc:T OrganizeFiles.Close}"
-                        Command="{Binding CloseCommand}"
-                        MinWidth="108"
-                        Margin="0,0,10,0" />
-                <Button Grid.Column="2"
-                        Classes="pill-primary"
-                        Content="{loc:T OrganizeFiles.Apply}"
-                        Command="{Binding ApplyCommand}"
-                        IsEnabled="{Binding HasApplicableMoves}"
-                        MinWidth="108" />
-            </Grid>
-        </Border>
     </Grid>
     </controls:PillDialogHost>
 </Window>

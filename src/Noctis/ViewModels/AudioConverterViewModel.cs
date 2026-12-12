@@ -201,6 +201,13 @@ public partial class AudioConverterViewModel : ViewModelBase
 
     [ObservableProperty] private string _statusMessage = string.Empty;
 
+    /// <summary>What went wrong (no ffmpeg, a failed run): the only line left at the bottom
+    /// (owner 12-12: "Converting" / "Finished" / "Cancelled" are the button's own animation).</summary>
+    [ObservableProperty] private string _problemMessage = string.Empty;
+
+    /// <summary>The last run went through to the end: the run button draws its check in.</summary>
+    [ObservableProperty] private bool _isCompleted;
+
     public event EventHandler? Closed;
 
     public AudioConverterViewModel(IReadOnlyList<Track> tracks, IAudioConverterService service, ILibraryService library,
@@ -238,7 +245,7 @@ public partial class AudioConverterViewModel : ViewModelBase
         if (prefs != null) ApplyPrefs(prefs);
 
         if (!HasFfmpeg)
-            StatusMessage = L("AudioConverter.NoFfmpeg");
+            StatusMessage = ProblemMessage = L("AudioConverter.NoFfmpeg");
     }
 
     /// <summary>
@@ -292,7 +299,7 @@ public partial class AudioConverterViewModel : ViewModelBase
         // Surface why nothing happens instead of silently ignoring the click.
         if (!HasFfmpeg)
         {
-            StatusMessage = L("AudioConverter.NoFfmpeg");
+            StatusMessage = ProblemMessage = L("AudioConverter.NoFfmpeg");
             return;
         }
         if (!CanStart) return;
@@ -310,6 +317,8 @@ public partial class AudioConverterViewModel : ViewModelBase
         // previous run's Done/Failed until their turn came round.
         foreach (var row in Jobs) row.Reset();
 
+        ProblemMessage = string.Empty;
+        IsCompleted = false;
         IsConverting = true;
         StatusMessage = L("AudioConverter.Converting");
         var cts = _cts = new CancellationTokenSource();
@@ -349,6 +358,7 @@ public partial class AudioConverterViewModel : ViewModelBase
                 await _library.ImportFilesAsync(summary.OutputPaths, ct);
 
             StatusMessage = BuildStatus(summary);
+            IsCompleted = true;
         }
         catch (OperationCanceledException)
         {
@@ -364,7 +374,7 @@ public partial class AudioConverterViewModel : ViewModelBase
             progress.Drain();
             DebugLog.Write("AudioConverter", ex);
             foreach (var row in Jobs) row.MarkFailedIfUnfinished(ex.Message);
-            StatusMessage = L("AudioConverter.FailedWith", ex.Message);
+            StatusMessage = ProblemMessage = L("AudioConverter.FailedWith", ex.Message);
         }
         finally
         {
@@ -454,8 +464,14 @@ public partial class AudioConverterViewModel : ViewModelBase
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(ChipText), nameof(IsWorking), nameof(IsSucceeded), nameof(IsSkipped),
-            nameof(IsFailedState), nameof(IsQuiet))]
+            nameof(IsFailedState), nameof(IsQuiet), nameof(ShowChip))]
         private JobState _state;
+
+        /// <summary>The explicit "E" badge after the title, as every track row has it.</summary>
+        public bool IsExplicit => Track?.IsExplicit == true;
+
+        /// <summary>No chip while waiting (owner 12-12: "Pending" on every row said nothing).</summary>
+        public bool ShowChip => State != JobState.Pending;
 
         public bool IsWorking => State == JobState.Working;
         public bool IsSucceeded => State == JobState.Done;

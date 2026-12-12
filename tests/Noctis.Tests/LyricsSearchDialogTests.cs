@@ -18,6 +18,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Noctis.Controls;
+using Noctis.Localization;
 using Noctis.Helpers;
 using Noctis.Models;
 using Noctis.Services;
@@ -354,11 +355,11 @@ public class LyricsSearchDialogTests
         Assert.True(PumpUntil(() => !vm.IsSearching));
     }
 
-    /// <summary>The footer's searching bar is a short 48 px dash before the status. Fluent gives
-    /// a horizontal ProgressBar MinWidth 200, which beat the Width, so a 200 px bar pushed
-    /// "Searching…" far to the right (real-Skia shots, lyrics-before/02-searching.png).</summary>
+    /// <summary>Owner 12-12: no footer. While it searches, the Search pill turns a small ring in
+    /// place of its magnifier and the preview pane says "Searching…"; the header carries the
+    /// round check (Use Lyrics, grey until a source with lyrics is picked) and the X.</summary>
     [AvaloniaFact]
-    public void SearchingBar_StaysAShortDash_BeforeTheStatus()
+    public void Searching_TurnsARingInTheSearchPill_AndThePaneSaysSo_NoFooter()
     {
         EnsureAppStyles();
         var vm = Vm(async (_, _, _, ct) => { await Task.Delay(Timeout.Infinite, ct); return Hits(); });
@@ -366,10 +367,14 @@ public class LyricsSearchDialogTests
         try
         {
             Assert.True(PumpUntil(() => CardSettledOpen(host) && vm.IsSearching));
-            var bar = win.GetVisualDescendants().OfType<ProgressBar>().Single();
-            Assert.True(bar.IsEffectivelyVisible);
-            _o.WriteLine($"bar {bar.Bounds}");
-            Assert.InRange(bar.Bounds.Width, 47.5, 48.5);
+            Assert.Empty(win.GetVisualDescendants().OfType<ProgressBar>());
+            Assert.True(win.FindControl<Noctis.Controls.LoadingSpinner>("SearchSpinner")!.IsEffectivelyVisible);
+            Assert.Equal(Loc.T("LyricsSearch.Searching"), win.FindControl<TextBlock>("PreviewPlaceholderText")!.Text);
+            var use = win.FindControl<Button>("SaveButton")!;
+            Assert.Contains("pill-round", use.Classes);
+            Assert.False(use.IsEffectivelyEnabled);
+            Assert.Contains("pill-round", win.FindControl<Button>("CloseButton")!.Classes);
+            RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win);
         }
         finally { win.Close(); PumpUntil(() => !win.IsVisible); }
     }
@@ -502,4 +507,5 @@ public class LyricsSearchDialogTests
         PumpUntil(() => false, 100);
         return owner;
     }
+
 }

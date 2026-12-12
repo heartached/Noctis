@@ -20,6 +20,10 @@ public partial class DuplicateFinderViewModel : ViewModelBase
 
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _statusMessage = string.Empty;
+
+    /// <summary>What a delete did ("Deleting…", "Deleted 768 files"): the one line under the
+    /// list (owner 12-12: no group count, the list shows the groups).</summary>
+    [ObservableProperty] private string _resultMessage = string.Empty;
     [ObservableProperty] private int _selectedCount;
     [ObservableProperty] private bool _hasSelection;
     /// <summary>False while scanning and when nothing was found: the list area then shows <see cref="ListMessage"/>.</summary>
@@ -77,6 +81,7 @@ public partial class DuplicateFinderViewModel : ViewModelBase
     {
         if (IsBusy) return;
         IsBusy = true;
+        ResultMessage = string.Empty;
         StatusMessage = ListMessage = L("DuplicateFinder.Scanning");
         Groups.Clear();
         Entries = Array.Empty<object>();
@@ -136,13 +141,13 @@ public partial class DuplicateFinderViewModel : ViewModelBase
         }
 
         IsBusy = true;
-        StatusMessage = L("DuplicateFinder.Deleting", Files(ids.Count));
+        StatusMessage = ResultMessage = L("DuplicateFinder.Deleting", Files(ids.Count));
         var n = await _service.DeleteAsync(ids);
         await RepointPlaylists(keptCopyOf);
         IsBusy = false;
 
         await ScanAsync();
-        StatusMessage = L("DuplicateFinder.Deleted", Files(n));
+        StatusMessage = ResultMessage = L("DuplicateFinder.Deleted", Files(n));
     }
 
     [RelayCommand]

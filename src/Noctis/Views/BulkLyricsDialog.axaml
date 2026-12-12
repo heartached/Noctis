@@ -36,10 +36,49 @@
         <Border Grid.Row="0" Padding="28,22,28,14"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <StackPanel Spacing="4">
-                <TextBlock Text="{Binding TitleText}" FontSize="18" FontWeight="Bold" />
-                <TextBlock Text="{Binding SubtitleText}" FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" />
-            </StackPanel>
+            <!-- Owner 12-12: the other pop-ups' header (Edit Playlist, descriptions). The run's action
+                 is the check (Fetch / Remove, or Save Selected while reviewing; grey while none is
+                 ticked), Stop replaces it while a run goes on, the X closes (hides a running fetch).
+                 Once the run is over the X is alone and takes the accent fill. -->
+            <Grid ColumnDefinitions="*,12,Auto">
+                <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" Text="{Binding TitleText}" FontSize="18" FontWeight="Bold" />
+                    <TextBlock x:Name="SubtitleText" Text="{Binding SubtitleText}" FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel x:Name="HeaderActions" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                    <Button x:Name="StopButton" Classes="pill-secondary pill-round"
+                            Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}"
+                            ToolTip.Tip="{loc:T BulkLyrics.Stop}"
+                            AutomationProperties.Name="{loc:T BulkLyrics.Stop}">
+                        <Path Classes="pill-glyph" Data="M4.5,4.5 L11.5,4.5 L11.5,11.5 L4.5,11.5 Z"
+                              Stroke="{Binding $parent[Button].Foreground}" Fill="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="StartButton" Classes="pill-primary pill-round pill-round-save"
+                            Command="{Binding StartCommand}" IsVisible="{Binding CanStart}"
+                            ToolTip.Tip="{Binding ActionText}"
+                            AutomationProperties.Name="{Binding ActionText}">
+                        <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="ApplyButton" Classes="pill-primary pill-round pill-round-save"
+                            Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}"
+                            IsVisible="{Binding IsReviewing}"
+                            ToolTip.Tip="{Binding ApplyText}"
+                            AutomationProperties.Name="{Binding ApplyText}">
+                        <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="CloseButton" Classes="pill-round"
+                            Classes.pill-secondary="{Binding !IsCloseOnly}"
+                            Classes.pill-primary="{Binding IsCloseOnly}"
+                            Command="{Binding CancelCommand}"
+                            ToolTip.Tip="{Binding CloseText}"
+                            AutomationProperties.Name="{Binding CloseText}">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                </StackPanel>
+            </Grid>
         </Border>
 
         <!-- Fetch options, before a run starts. -->
@@ -77,7 +116,8 @@
                        FontSize="12" Opacity="0.6" TextWrapping="Wrap" Margin="0,6,0,0" />
         </StackPanel>
 
-        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="28,8,28,8">
+        <!-- Bottom padding 20: with no footer (before a run) the list ends the card. -->
+        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="28,8,28,20">
             <ItemsControl ItemsSource="{Binding Rows}">
                 <!-- Virtualized: one row per track, so a whole library builds only what shows.
                      VirtualizingStackPanel has no Spacing; the gap is the job-row's bottom margin. -->
@@ -118,9 +158,9 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <Border Grid.Row="3" Padding="28,12,28,14"
+        <Border x:Name="Footer" Grid.Row="3" Padding="28,12,28,14"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
+                BorderThickness="0,1,0,0" IsVisible="{Binding ShowFooter}">
             <StackPanel Spacing="10">
                 <ProgressBar Value="{Binding Progress}" Minimum="0" Maximum="1" Height="4" CornerRadius="2"
                              IsVisible="{Binding IsRunning}" />
@@ -133,29 +173,17 @@
                                 Content="{loc:T BulkLyrics.OpenStudio}" Command="{Binding OpenStudioCommand}" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
-                    <!-- "Fetching" then a spinner while a run works; Left-aligned so the spinner hugs
-                         the text and a long status still trims. -->
-                    <DockPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center" HorizontalAlignment="Left">
-                        <controls:LoadingSpinner DockPanel.Dock="Right" Width="14" Height="14" Margin="8,0,0,0"
-                                                 Foreground="{DynamicResource AccentColorBrush}"
-                                                 IsVisible="{Binding IsRunning}" IsActive="{Binding IsRunning}" />
-                        <TextBlock Text="{Binding StatusMessage}" FontSize="12.5" Opacity="0.65"
-                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                   ToolTip.Tip="{Binding StatusMessage}" />
-                    </DockPanel>
-                    <Button x:Name="StopButton" Grid.Column="1" Classes="pill-secondary" Content="{loc:T BulkLyrics.Stop}"
-                            Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}"
-                            MinWidth="92" Margin="0,0,10,0" />
-                    <Button x:Name="CloseButton" Grid.Column="2" Classes="pill-secondary" Content="{Binding CloseText}"
-                            Command="{Binding CancelCommand}" MinWidth="100" Margin="0,0,10,0" />
-                    <Button x:Name="StartButton" Grid.Column="3" Classes="pill-primary" Content="{Binding ActionText}"
-                            Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}" MinWidth="108"
-                            IsVisible="{Binding !IsReviewing}" />
-                    <Button x:Name="ApplyButton" Grid.Column="3" Classes="pill-primary" Content="{Binding ApplyText}"
-                            Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" MinWidth="108"
-                            IsVisible="{Binding IsReviewing}" />
-                </Grid>
+                <!-- "Fetching" then a spinner while a run works, then its outcome. Left-aligned so the
+                     spinner hugs the text and a long status still trims. -->
+                <DockPanel VerticalAlignment="Center" HorizontalAlignment="Left"
+                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <controls:LoadingSpinner DockPanel.Dock="Right" Width="14" Height="14" Margin="8,0,0,0"
+                                             Foreground="{DynamicResource AccentColorBrush}"
+                                             IsVisible="{Binding IsRunning}" IsActive="{Binding IsRunning}" />
+                    <TextBlock x:Name="StatusText" Text="{Binding StatusMessage}" FontSize="12.5" Opacity="0.65"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding StatusMessage}" />
+                </DockPanel>
             </StackPanel>
         </Border>
     </Grid>

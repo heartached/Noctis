@@ -174,20 +174,33 @@ public class AudioConverterDialogTests
                 Assert.Equal("Bad Bunny - Song 1.dsf", vm.ExampleName);
                 vm.SelectedFormat = "mp3";
 
-                // Footer: Convert solid accent, Cancel quiet; both bound.
-                var convert = all.OfType<Button>().Single(b => b.Command == vm.StartCommand);
+                // Owner 12-12: the header's run button (the check, solid accent; a ring round a stop
+                // square only during a run) and X (quiet); no buttons at the bottom.
+                var runButton = win.FindControl<RunButton>("RunButton")!;
+                var convert = runButton.Button;
                 PillDialogHostTests.AssertSolidAccent(convert);
                 Assert.True(convert.IsEffectivelyEnabled);
-                var cancel = all.OfType<Button>().Single(b => b.Command == vm.CancelCommand);
+                Assert.Contains("pill-round", convert.Classes);
+                var cancel = win.FindControl<Button>("CloseButton")!;
                 Assert.Contains("pill-secondary", cancel.Classes);
+                Assert.Contains("pill-round", cancel.Classes);
                 Assert.Equal(Color.Parse("#1CFFFFFF"), AccentTestHarness.ColorOf(cancel.Background));
+                Assert.Equal(Loc.T("AudioConverter.Convert"), ToolTip.GetTip(convert));
+                Assert.Contains("away", runButton.FindControl<Avalonia.Controls.Shapes.Path>("StopGlyph")!.Classes);
+                var actions = win.FindControl<StackPanel>("HeaderActions")!;
+                Assert.Same(actions, runButton.Parent);
+                // Owner 12-12: hovered, the round buttons keep their whole circle.
+                RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win);
+                Assert.Same(actions, cancel.Parent);
                 Assert.Contains("pill-secondary", win.FindControl<Button>("BrowseButton")!.Classes);
 
-                // Queue rows are filled wells with a state chip.
+                // Queue rows are filled wells; owner 12-12: no "Pending" chip while waiting, and no
+                // status line at the bottom.
                 var list = all.OfType<ItemsControl>().Single(ic => ReferenceEquals(ic.ItemsSource, vm.Jobs));
                 Assert.Single(list.GetRealizedContainers());
                 var row = list.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("pill-well"));
-                Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Loc.T("AudioConverter.StatePending"));
+                Assert.DoesNotContain(row.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == Loc.T("AudioConverter.StatePending"));
+                Assert.False(win.FindControl<TextBlock>("ProblemText")!.IsEffectivelyVisible);
 
                 // Live example name follows the pattern and the format.
                 Assert.Equal("Bad Bunny - Song 1.mp3", vm.ExampleName);

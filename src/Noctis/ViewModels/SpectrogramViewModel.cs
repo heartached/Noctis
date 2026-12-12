@@ -224,7 +224,9 @@ public sealed partial class SpectrogramViewModel : ObservableObject, IDisposable
         VerdictText = Loc.T("Spectrogram.Verdict.Checking");
         VerdictDetail = string.Empty;
         IsCheckingVerdict = true;
-        HasVerdict = true;
+        // Owner 12-12: no "Checking..." pill. It flashed up for a moment and went again when the
+        // answer was "Can't tell" (no pill for that); the pill now shows only with an answer.
+        HasVerdict = false;
 
         var info = new SourceQualityInput(_track.IsLossless, ShortFormat(_track.Codec, _track.FilePath),
             _track.BitsPerSample, _track.Bitrate);
@@ -256,6 +258,9 @@ public sealed partial class SpectrogramViewModel : ObservableObject, IDisposable
         IsVerdictGood = tone > 0;
         IsVerdictWarn = tone < 0;
         IsCheckingVerdict = false;
+        // Owner 12-12: "Can't tell" says nothing, so no pill for it (a 24-bit file found padded
+        // from 16 bits still shows, as a warning).
+        HasVerdict = !(result.Verdict == SourceQualityVerdict.CantTell && tone == 0);
 
         // The dashed marker: only for a real shelf well below Nyquist.
         if (result.CutoffWellBelowNyquist && result.DropDbPerKhz >= SourceQualityDetector.SteepDbPerKhz

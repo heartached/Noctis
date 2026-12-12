@@ -222,12 +222,13 @@ public class MusicVideoSignInHeliumAndWrapTests : IDisposable
         finally { win.Close(); }
     }
 
-    /// <summary>Owner 12-09: the title alone, centred (no song line, no "Your choice: …"); a
-    /// Results | Link switch with the song's actions as round buttons on the top row; Close alone
-    /// at the bottom. "Don't use a video" is a switch: on, it shows the accent fill, and pressed
-    /// again the automatic match decides.</summary>
+    /// <summary>Owner 12-12 (over 12-09's layout): the title left and the X right in the header,
+    /// alone so in the accent (no Close at the bottom); the song's actions as labelled pills on
+    /// their own row; the Results | Link switch right above the pages. Still no song line and no
+    /// "Your choice: …" (owner 12-09). "No video" is a switch: on, it shows the accent fill and
+    /// "Back to automatic" hides (pressing "No video" again is the way back).</summary>
     [AvaloniaFact]
-    public void Dialog_TitleAlone_ResultsLinkSwitch_ActionsOnTheTopRow()
+    public void Dialog_XInTheHeader_LabelledActions_SwitchAboveThePages()
     {
         var store = new MusicVideoChoiceStore(Path.Combine(_dir, "choices.json"));
         var service = new MusicVideoStreamService(new NoSource(), store);
@@ -249,12 +250,44 @@ public class MusicVideoSignInHeliumAndWrapTests : IDisposable
             var card = win.FindControl<Grid>("CardContent")!;
             var texts = card.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToList();
             Assert.DoesNotContain(texts, t => (t.Text ?? t.Inlines?.Text ?? string.Empty).Contains("Rick Astley"));
-            var title = win.FindControl<TextBlock>("TitleText")!;
-            var mid = title.TranslatePoint(new Point(title.Bounds.Width / 2, 0), card)!.Value.X;
-            Assert.InRange(mid, card.Bounds.Width / 2 - 1, card.Bounds.Width / 2 + 1);
 
-            // Results first; Link shows the link box instead of the list.
+            // Header: title at the left edge, the X on its row at the right, in the accent.
+            var title = win.FindControl<TextBlock>("TitleText")!;
+            var close = win.FindControl<Button>("CloseButton")!;
+            var titleAt = title.TranslatePoint(default, card)!.Value;
+            var closeAt = close.TranslatePoint(default, card)!.Value;
+            Assert.InRange(titleAt.X, 20, 36);
+            Assert.True(closeAt.X + close.Bounds.Width > card.Bounds.Width - 40, $"X at {closeAt.X:0.#}");
+            Assert.True(Math.Abs(titleAt.Y + title.Bounds.Height / 2 - (closeAt.Y + close.Bounds.Height / 2)) < 4);
+            Assert.Contains("pill-round", close.Classes);
+            Assert.Contains("pill-primary", close.Classes);
+RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win); // owner 12-12: hovered, the circles keep their sides
+            // Nothing else is a Close button: the bottom one is gone.
+            Assert.Single(card.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Command == vm.CloseCommand);
+
+            // The actions: each a pill with its name written on it, above the switch.
+            var actions = win.FindControl<WrapPanel>("SongActions")!;
+            // Owner 12-12: "No video" sits beside the X, on the header's line.
+            var noVideoButton = win.FindControl<Button>("NoVideoButton")!;
+            Assert.Same(close.Parent, noVideoButton.Parent);
+            var noVideoAt = noVideoButton.TranslatePoint(default, card)!.Value;
+            Assert.True(Math.Abs(noVideoAt.Y + noVideoButton.Bounds.Height / 2 - (closeAt.Y + close.Bounds.Height / 2)) < 1);
+            Assert.True(noVideoAt.X < closeAt.X);
+            foreach (var name in new[] { "SaveVideoButton", "AutomaticButton" })
+            {
+                var b = win.FindControl<Button>(name)!;
+                Assert.Same(actions, b.Parent);
+                if (!b.IsEffectivelyVisible) continue;
+                Assert.Contains(b.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(t.Text));
+            }
+            Assert.True(win.FindControl<Button>("AutomaticButton")!.IsEffectivelyVisible);
+            Assert.Equal(Loc.T("MusicVideo.NoVideoShort"),
+                win.FindControl<Button>("NoVideoButton")!.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+
+            // Results first; Link shows the link box instead of the list. The switch shares the
+            // actions' row, above the pages.
             var link = win.FindControl<TextBox>("LinkBox")!;
+            var seg = win.FindControl<RadioButton>("ResultsPageSeg")!;
             Assert.True(vm.IsResultsPage);
             Assert.False(link.IsEffectivelyVisible);
             win.FindControl<RadioButton>("LinkPageSeg")!.IsChecked = true;
@@ -262,17 +295,10 @@ public class MusicVideoSignInHeliumAndWrapTests : IDisposable
             Assert.True(vm.IsLinkPage);
             Assert.True(link.IsEffectivelyVisible);
             Assert.False(win.FindControl<TextBlock>("SearchStatusText")!.IsEffectivelyVisible);
-
-            // The song's actions sit on the top row, above the pages; Close alone below.
-            var actions = win.FindControl<StackPanel>("SongActions")!;
-            var close = win.FindControl<Button>("CloseButton")!;
-            foreach (var name in new[] { "SaveVideoButton", "AutomaticButton", "NoVideoButton" })
-            {
-                var b = win.FindControl<Button>(name)!;
-                Assert.Same(actions, b.Parent);
-            }
-            Assert.True(actions.TranslatePoint(default, card)!.Value.Y < link.TranslatePoint(default, card)!.Value.Y);
-            Assert.Single(close.GetVisualAncestors().OfType<Border>().First().GetVisualDescendants().OfType<Button>());
+            var actionsY = actions.TranslatePoint(default, card)!.Value.Y;
+            var segY = seg.TranslatePoint(default, card)!.Value.Y;
+            Assert.True(Math.Abs(actionsY - segY) < 6, $"actions at {actionsY:0.#}, switch at {segY:0.#}");
+            Assert.True(segY < link.TranslatePoint(default, card)!.Value.Y);
 
             var noVideo = win.FindControl<Button>("NoVideoButton")!;
             Assert.False(noVideo.Classes.Contains("accent-pill"));
@@ -280,6 +306,8 @@ public class MusicVideoSignInHeliumAndWrapTests : IDisposable
             Assert.Equal(MusicVideoChoiceKind.NoVideo, service.GetChoice(track)?.Kind);
             var again = new MusicVideoPickerViewModel(track, service);
             Assert.True(again.IsNoVideo);
+            Assert.True(again.HasUserChoice);
+            Assert.False(again.HasUserVideo); // "Back to automatic" hides: "No video" again is the way back
             again.NoVideoCommand.Execute(null);
             Assert.Null(service.GetChoice(track));
         }

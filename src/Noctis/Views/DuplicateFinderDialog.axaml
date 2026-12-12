@@ -105,7 +105,7 @@
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*,Auto">
+            <Grid ColumnDefinitions="56,16,*,Auto,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <controls:LineIcon x:Name="HeaderIcon" Data="{DynamicResource LineDuplicates}" Width="22" Height="22" Opacity="0.6"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -120,8 +120,9 @@
                 <Button Grid.Column="3"
                         Classes="pill-secondary df-header-action"
                         BorderThickness="1.5"
-                        MinHeight="36"
-                        Padding="16,0"
+                        Height="34"
+                        MinHeight="0"
+                        Padding="14,0"
                         FontSize="12.5"
                         VerticalAlignment="Center"
                         Command="{Binding RescanCommand}">
@@ -146,35 +147,37 @@
                         <TextBlock Text="{loc:T DuplicateFinder.Rescan}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
+                <!-- Owner 12-12: the other pop-ups' header buttons. Delete keeps its words and the
+                     count (it trashes files; a bare check would not say so), as a red pill as tall
+                     as the round X. It still asks before anything is trashed. -->
+                <StackPanel x:Name="HeaderActions" Grid.Column="4" Orientation="Horizontal" Spacing="8"
+                            Margin="8,0,0,0" VerticalAlignment="Center">
+                    <Button x:Name="DeleteButton"
+                            Classes="pill-primary"
+                            Height="34" MinHeight="0" Padding="14,0" FontSize="12.5"
+                            VerticalAlignment="Center"
+                            Command="{Binding DeleteSelectedCommand}"
+                            IsEnabled="{Binding HasSelection}">
+                        <TextBlock>
+                            <Run Text="{loc:T DuplicateFinder.Delete}" /><Run Text=" " /><Run Text="{Binding SelectedCount}" />
+                        </TextBlock>
+                    </Button>
+                    <Button x:Name="CloseButton" Classes="pill-secondary pill-round"
+                            Command="{Binding CloseCommand}"
+                            ToolTip.Tip="{loc:T DuplicateFinder.Close}"
+                            AutomationProperties.Name="{loc:T DuplicateFinder.Close}">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Footer: group count on the left, Close / Delete N on the right (the editor's
-             Cancel / Save). Delete still asks before anything is trashed. -->
-        <Border Grid.Row="2"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto">
-                <TextBlock Grid.Column="0" Classes="df-status" Text="{Binding StatusMessage}"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,0" />
-                <Button Grid.Column="1"
-                        Classes="pill-secondary"
-                        Content="{loc:T DuplicateFinder.Close}"
-                        Command="{Binding CloseCommand}"
-                        MinWidth="108"
-                        Margin="0,0,10,0" />
-                <Button Grid.Column="2"
-                        Classes="pill-primary"
-                        Command="{Binding DeleteSelectedCommand}"
-                        IsEnabled="{Binding HasSelection}"
-                        MinWidth="108">
-                    <TextBlock>
-                        <Run Text="{loc:T DuplicateFinder.Delete}" /><Run Text=" " /><Run Text="{Binding SelectedCount}" />
-                    </TextBlock>
-                </Button>
-            </Grid>
-        </Border>
+        <!-- Under the list: only what a delete did ("Deleting…", "Deleted 768 files"); owner
+             12-12, no "516 groups" line and no footer buttons. -->
+        <TextBlock x:Name="StatusText" Grid.Row="2" Classes="df-status" Text="{Binding ResultMessage}"
+                   Margin="28,4,28,18" TextTrimming="CharacterEllipsis"
+                   IsVisible="{Binding ResultMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
         <!-- Scanning, or nothing found: say so where the list would be. -->
         <TextBlock Grid.Row="1"

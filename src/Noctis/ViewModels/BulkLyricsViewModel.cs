@@ -137,7 +137,7 @@ public partial class BulkLyricsViewModel : ViewModelBase
             if (artists.Count > MaxArtistNames) TooManyArtists = true;
             else foreach (var a in artists) ArtistNames.Add(new ArtistName(a));
         }
-        StatusMessage = remove ? L("BulkLyrics.NothingRemovedYet") : L("BulkLyrics.Ready");
+        // Owner 12-12: no "Ready." before a run; the footer shows only once there is something to say.
         RowStatusesLoaded = LoadRowStatusesAsync();
     }
 
@@ -158,7 +158,8 @@ public partial class BulkLyricsViewModel : ViewModelBase
             LyricsSaveTarget.Both => L("BulkLyrics.SaveBoth"),
             _ => L("BulkLyrics.SaveSidecar"),
         };
-        return $"{finds} {saves} {L("BulkLyrics.FollowsSettings")}";
+        // Owner 12-12: one short line ("Word-synced lyrics when possible, saved next to your songs").
+        return L("BulkLyrics.SubtitleJoin", finds, saves);
     }
 
     private static AppSettings CurrentSettings()
@@ -221,8 +222,20 @@ public partial class BulkLyricsViewModel : ViewModelBase
         if (!IsRunning && (IsDone || IsReviewing)) _closedAfterRun = true;
     }
 
+    /// <summary>The footer shows: a run is going, a status to read, or the Lyrics Studio offer.</summary>
+    public bool ShowFooter => IsRunning || CanTimeInStudio || !string.IsNullOrEmpty(StatusMessage);
+
+    /// <summary>Only the X is left in the header (the run is over): it takes the accent fill.</summary>
+    public bool IsCloseOnly => !CanStart && !IsReviewing && !IsRunning;
+
+    partial void OnStatusMessageChanged(string value) => OnPropertyChanged(nameof(ShowFooter));
+
+    partial void OnCanTimeInStudioChanged(bool value) => OnPropertyChanged(nameof(ShowFooter));
+
     partial void OnIsRunningChanged(bool value)
     {
+        OnPropertyChanged(nameof(ShowFooter));
+        OnPropertyChanged(nameof(IsCloseOnly));
         OnPropertyChanged(nameof(CanStart));
         OnPropertyChanged(nameof(CloseText));
         OnPropertyChanged(nameof(CanChangeOptions));
@@ -231,12 +244,14 @@ public partial class BulkLyricsViewModel : ViewModelBase
 
     partial void OnIsDoneChanged(bool value)
     {
+        OnPropertyChanged(nameof(IsCloseOnly));
         OnPropertyChanged(nameof(CanStart));
         OnPropertyChanged(nameof(CanChangeOptions));
     }
 
     partial void OnIsReviewingChanged(bool value)
     {
+        OnPropertyChanged(nameof(IsCloseOnly));
         OnPropertyChanged(nameof(CanStart));
         OnPropertyChanged(nameof(CanChangeOptions));
         OnPropertyChanged(nameof(CanApply));

@@ -102,7 +102,14 @@ public partial class LyricsSearchViewModel : ViewModelBase
     [ObservableProperty] private string _artist;
     [ObservableProperty] private string _title;
     [ObservableProperty] private bool _isSearching;
-    [ObservableProperty] private string _statusText = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewPlaceholder))]
+    private string _statusText = string.Empty;
+
+    /// <summary>The preview pane's line while it has nothing to show (owner 12-12: the footer's
+    /// status moved here): what the search says ("Searching…", nothing found, a failure), else
+    /// the pick-a-source hint.</summary>
+    public string PreviewPlaceholder => string.IsNullOrEmpty(StatusText) ? Loc.T("LyricsSearch.SelectToPreview") : StatusText;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PreviewText), nameof(HasPreview), nameof(PreviewDetail))]
@@ -174,8 +181,9 @@ public partial class LyricsSearchViewModel : ViewModelBase
             // A source that said it was busy answered: the connection works, so "check your
             // internet connection" would be wrong (lrc.red's 503, live 10-19).
             var busy = string.Join(", ", hits.Where(h => h.Busy).Select(h => h.Source));
+            // Owner 12-12: no "Best match: X" line, the row's Best badge says it.
             StatusText = best != null
-                ? (auto ? Loc.T("LyricsSearch.BestMatch", bestSource) : string.Empty)
+                ? string.Empty
                 : hits.Count > 0 && hits.All(h => h.Errored)
                     ? busy.Length > 0 ? Loc.T("LyricsSearch.BusyStatus", busy) : Loc.T("LyricsSearch.Failed")
                     : Loc.T("LyricsSearch.NotFound");

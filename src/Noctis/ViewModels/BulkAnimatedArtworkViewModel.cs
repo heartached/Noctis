@@ -24,7 +24,16 @@ public partial class BulkAnimatedArtworkViewModel : ViewModelBase
     [ObservableProperty] private bool _isRunning;
     [ObservableProperty] private bool _isDone;
     [ObservableProperty] private double _progress;
-    [ObservableProperty] private string _statusMessage = L("BulkLyrics.Ready");
+    // Owner 12-12: no "Ready." before a run; the footer shows only once there is something to say.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowFooter))]
+    private string _statusMessage = string.Empty;
+
+    /// <summary>The footer shows: a run is going or there is a status to read.</summary>
+    public bool ShowFooter => IsRunning || !string.IsNullOrEmpty(StatusMessage);
+
+    /// <summary>Only the X is left in the header (the run is over): it takes the accent fill.</summary>
+    public bool IsCloseOnly => !IsRunning && IsDone;
 
     private static string L(string key) => Noctis.Localization.Loc.T(key);
     private static string L(string key, params object[] args) => Noctis.Localization.Loc.T(key, args);
@@ -54,6 +63,8 @@ public partial class BulkAnimatedArtworkViewModel : ViewModelBase
 
     partial void OnIsRunningChanged(bool value)
     {
+        OnPropertyChanged(nameof(ShowFooter));
+        OnPropertyChanged(nameof(IsCloseOnly));
         OnPropertyChanged(nameof(CanStart));
         OnPropertyChanged(nameof(CanChangeOptions));
         OnPropertyChanged(nameof(CloseText));
@@ -61,6 +72,7 @@ public partial class BulkAnimatedArtworkViewModel : ViewModelBase
 
     partial void OnIsDoneChanged(bool value)
     {
+        OnPropertyChanged(nameof(IsCloseOnly));
         OnPropertyChanged(nameof(CanStart));
         OnPropertyChanged(nameof(CanChangeOptions));
     }
