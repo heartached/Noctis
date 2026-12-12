@@ -1532,6 +1532,117 @@
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
 
+        <!-- Equalizer, design A (owner 12-12). -->
+        <Style Selector="StackPanel#AudioTabPanel">
+            <Style.Resources>
+                <SolidColorBrush x:Key="EqTrackBrush" Color="#808080" Opacity="0.45"/>
+            </Style.Resources>
+        </Style>
+        <!-- The curve's box: an inset a shade off the card, on any theme. -->
+        <Style Selector="StackPanel#AudioTabPanel Border.eq-curve">
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Background" Value="#22000000"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+        </Style>
+        <!-- A row: clear until pointed at; the pre-amp's row (quiet) never lights. -->
+        <Style Selector="StackPanel#AudioTabPanel Border.eq-row">
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="0,2"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel Border.eq-row:pointerover">
+            <Setter Property="Background" Value="#14808080"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel Border.eq-row.quiet:pointerover">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel TextBlock.eq-unit">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Opacity" Value="0.5"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <!-- The gain slider's own track is clear: BipolarTrack under it draws the line and
+             the fill from 0 dB. The thumb stays the accent circle. -->
+        <Style Selector="Slider.accent-slider.eq-gain /template/ RepeatButton#PART_DecreaseButton /template/ Border">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Slider.accent-slider.eq-gain /template/ RepeatButton#PART_IncreaseButton /template/ Border">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <!-- Frequency and Q: a plain number; the field's fill only while pointed at, the
+             accent ring while edited (the pill boxes made twenty grey lozenges of ten bands). -->
+        <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number.eq-plain /template/ TextBox#PART_TextBox">
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Padding" Value="6,5"/>
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="HorizontalContentAlignment" Value="Right"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number.eq-plain /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number.eq-plain /template/ TextBox#PART_TextBox:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number.eq-plain /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement">
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
+        </Style>
+        <!-- A band's X: a small grey disc, there only on the row under the pointer (or while
+             it has the keyboard); red when pointed at itself. -->
+        <Style Selector="StackPanel#AudioTabPanel Border.eq-row Button.eq-remove">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="CornerRadius" Value="13"/>
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumHighBrush}"/>
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel Border.eq-row:pointerover Button.eq-remove">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel Border.eq-row Button.eq-remove:focus-visible">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel Border.eq-row Button.eq-remove:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel Border.eq-row Button.eq-remove:disabled">
+            <Setter Property="Opacity" Value="0"/>
+        </Style>
+        <!-- Add band: quiet text under the table. -->
+        <Style Selector="StackPanel#AudioTabPanel Button.eq-add">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel Button.eq-add /template/ ContentPresenter">
+            <Setter Property="CornerRadius" Value="999"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel Button.eq-add:disabled">
+            <Setter Property="Opacity" Value="0.45"/>
+        </Style>
+        <!-- Save's dot: the curve on screen is not a saved preset. -->
+        <Style Selector="StackPanel#AudioTabPanel Ellipse.eq-unsaved-dot">
+            <Setter Property="Width" Value="9"/>
+            <Setter Property="Height" Value="9"/>
+            <Setter Property="Fill" Value="{DynamicResource SystemControlHighlightAccentBrush}"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="Margin" Value="0,1,1,0"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+        </Style>
+
         <!-- Profile: name and account in one rounded box (owner 12-09). The box draws the field
              fill and, while the name is edited, the accent ring; the TextBox inside stays clear
              in every state so there is never a box in the box. -->
@@ -1705,6 +1816,20 @@
         <Style Selector="Button.settings-close:pointerover /template/ ContentPresenter, Button.eq-remove:pointerover /template/ ContentPresenter, Button.settings-close:pressed /template/ ContentPresenter, Button.eq-remove:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource AccentColorBrushDark1}"/>
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
+        </Style>
+        <!-- 12-12 (equalizer design A): a band's X inside a row is the quiet grey disc, not the
+             accent circle above; its glyph turns red when pointed at. After the rules above
+             on purpose, which match it too. -->
+        <Style Selector="StackPanel#AudioTabPanel Border.eq-row Button.eq-remove /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumHighBrush}"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel Border.eq-row Button.eq-remove:pointerover /template/ ContentPresenter, StackPanel#AudioTabPanel Border.eq-row Button.eq-remove:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}"/>
+        </Style>
+        <Style Selector="StackPanel#AudioTabPanel Button.eq-add:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
         </Style>
 
         <!-- ── Plugins page (card grid + a plugin's page). Last in this block on purpose: these
@@ -6300,8 +6425,9 @@
                                 IsEnabled="{Binding EqualizerEnabled}"
                                 Opacity="{Binding EqualizerControlsOpacity}">
                     <!-- Preset toolbar (GitHub #95): the picker on the left, its actions grouped on the
-                         right. Owner 12-09: Edit Info's Artwork page look, Save the accent pill and
-                         Delete / Restore / Reset round icon buttons (the name is the tooltip).
+                         right: Save / Delete / Restore / Reset, all round icon buttons (the name is
+                         the tooltip). Owner 12-12 (design A): Save was the accent pill; it is one of
+                         the round buttons now and carries a dot while the curve is not a saved preset.
                          The actions wrap rather than overflowing on a narrow Settings pane. -->
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                         <ComboBox x:Name="EqPresetCombo"
@@ -6313,25 +6439,13 @@
                                   VerticalAlignment="Center" />
                         <WrapPanel Grid.Column="1" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8"
                                    HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Panel x:Name="EqSavePresetHost" VerticalAlignment="Center">
                         <Button x:Name="EqSavePresetButton"
                                 AutomationProperties.Name="{loc:T Settings.SaveEqPreset}"
-                                Classes="accent-pill"
-                                CornerRadius="999"
-                                Height="34"
-                                MinHeight="0"
-                                Padding="16,0"
-                                Cursor="Hand"
-                                VerticalContentAlignment="Center"
-                                ToolTip.Tip="{loc:T Settings.SaveEqPresetTip}"
-                                VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <controls:LineIcon Data="{StaticResource MenuLineSave}" Width="15" Height="15"
-                                                   Foreground="{Binding $parent[Button].Foreground}" />
-                                <TextBlock Text="{loc:T Settings.SaveEqPreset}"
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
+                                Classes="icon-chip"
+                                ToolTip.Tip="{loc:T Settings.SaveEqPresetTip}">
+                            <controls:LineIcon Data="{StaticResource MenuLineSave}" Width="16" Height="16"
+                                               Foreground="{Binding $parent[Button].Foreground}" />
                             <Button.Flyout>
                                 <!-- One row: pill name box + Save. Fades/scales in and out like
                                      the custom theme editor (code-behind). -->
@@ -6366,6 +6480,8 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
+                        <Ellipse x:Name="EqUnsavedDot" Classes="eq-unsaved-dot" IsVisible="{Binding HasUnsavedEqCurve}"/>
+                        </Panel>
                         <!-- Only for a preset that can go (not "Custom"). -->
                         <Button x:Name="EqDeletePresetButton"
                                 Classes="icon-chip danger-ghost-pill"
@@ -6397,95 +6513,128 @@
                         </WrapPanel>
                     </Grid>
 
-                    <!-- One table (owner 11-26): Preamp, the column headers and every band share the
-                         same columns (frequency | gain slider | dB value | Q | remove), so each
-                         column lines up top to bottom. dB values are right-aligned tabular
-                         figures in a fixed column, so "+10.5 dB" and "0.0 dB" end on one edge. -->
+                    <!-- Owner 12-12, design A ("it looks very bland and messy with the buttons"):
+                         the response curve on top, then quiet rows. The curve is what the bands
+                         add up to (EqCurveView; a picture, it takes no input yet). -->
+                    <Border x:Name="EqCurveBox" Classes="eq-curve">
+                        <controls:EqCurveView x:Name="EqCurve" Height="170"
+                                              IsHitTestVisible="False"
+                                              Bands="{Binding EqBands}"
+                                              LineBrush="{DynamicResource SystemControlHighlightAccentBrush}"
+                                              GridBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                                              LabelBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+                    </Border>
+
+                    <!-- One table (owner 11-26): Preamp and every band share the same columns
+                         (frequency | gain slider | dB value | Q | remove), so each column lines up
+                         top to bottom. 12-12: the sliders fill from 0 dB (BipolarTrack under a
+                         Slider whose own track is clear), frequency and Q are plain numbers with a
+                         box only while pointed at or edited, and a band's X shows only on the row
+                         under the pointer (ten red discs before). No column headers: the units
+                         stand by the numbers. -->
                     <StackPanel>
                         <!-- Pre-amp: level relative to native, applied before the curve.
                              Negative values create the headroom that keeps boosted bands
                              from clipping — the post-mix volume slider cannot. -->
-                        <Grid ColumnDefinitions="104,*,64,76,28" ColumnSpacing="12" Height="36">
+                        <Border Classes="eq-row quiet">
+                        <Grid ColumnDefinitions="96,*,64,84,28" ColumnSpacing="12" Height="36">
                             <TextBlock Grid.Column="0"
                                        Text="{loc:T Settings.Preamp}"
                                        FontSize="13" FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1"
-                                    AutomationProperties.Name="{loc:T Settings.Preamp}"
-                                    Classes="accent-slider"
-                                    Minimum="-12" Maximum="6"
-                                    Value="{Binding EqPreampDb}"
-                                    DoubleTapped="OnEqPreampSliderDoubleTapped"
-                                    ToolTip.Tip="{loc:T Settings.LevelBeforeEQLowerTip}"
-                                    VerticalAlignment="Center"/>
+                                       Margin="8,0,0,0"
+                                       HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <controls:BipolarTrack Height="28" IsHitTestVisible="False"
+                                                       Minimum="-12" Maximum="6"
+                                                       Value="{Binding EqPreampDb}"
+                                                       TrackBrush="{DynamicResource EqTrackBrush}"
+                                                       FillBrush="{DynamicResource SystemControlHighlightAccentBrush}"/>
+                                <Slider x:Name="EqPreampSlider"
+                                        AutomationProperties.Name="{loc:T Settings.Preamp}"
+                                        Classes="accent-slider eq-gain"
+                                        Minimum="-12" Maximum="6"
+                                        Value="{Binding EqPreampDb}"
+                                        DoubleTapped="OnEqPreampSliderDoubleTapped"
+                                        ToolTip.Tip="{loc:T Settings.LevelBeforeEQLowerTip}"
+                                        VerticalAlignment="Center"/>
+                            </Panel>
                             <TextBlock Grid.Column="2"
                                        Text="{Binding EqPreampDb, StringFormat='{}{0:+0.0;-0.0;0.0} dB'}"
                                        FontSize="12" Opacity="0.7" FontFeatures="+tnum"
                                        VerticalAlignment="Center" HorizontalAlignment="Right" TextAlignment="Right"/>
                         </Grid>
+                        </Border>
 
-                        <Border Classes="sub-divider" Margin="0,12"/>
+                        <Border Classes="sub-divider" Margin="0,8"/>
 
                         <!-- Parametric band rows: frequency / gain / Q per band -->
-                        <Grid ColumnDefinitions="104,*,64,76,28" ColumnSpacing="12" Margin="0,0,0,6">
-                            <TextBlock Grid.Column="0" Text="{loc:T Settings.FREQUENCY}" FontSize="10" FontWeight="SemiBold" Opacity="0.45" HorizontalAlignment="Center"/>
-                            <TextBlock Grid.Column="1" Text="{loc:T Settings.GAIN}" FontSize="10" FontWeight="SemiBold" Opacity="0.45" HorizontalAlignment="Center"/>
-                            <TextBlock Grid.Column="3" Text="Q" FontSize="10" FontWeight="SemiBold" Opacity="0.45" HorizontalAlignment="Center"/>
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding EqBands}">
+                        <ItemsControl x:Name="EqBandRows" ItemsSource="{Binding EqBands}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:EqBandViewModel">
-                                    <Grid ColumnDefinitions="104,*,64,76,28" ColumnSpacing="12" Margin="0,3">
-                                        <NumericUpDown Grid.Column="0"
-                                                       AutomationProperties.Name="{loc:T Settings.FREQUENCY}"
-                                                       Classes="eq-pill-number"
-                                                       Value="{Binding FrequencyHz}"
-                                                       Minimum="20" Maximum="20000" Increment="10"
-                                                       FormatString="0"
-                                                       FontSize="12"
-                                                       ToolTip.Tip="{loc:T Settings.CenterFrequencyHzTypeTip}"
-                                                       VerticalAlignment="Center"/>
-                                        <Slider Grid.Column="1"
-                                                AutomationProperties.Name="{loc:T Settings.GAIN}"
-                                                Classes="accent-slider"
-                                                Minimum="-12" Maximum="12"
-                                                Value="{Binding GainDb}"
-                                                DoubleTapped="OnEqGainSliderDoubleTapped"
-                                                VerticalAlignment="Center"/>
+                                    <Border Classes="eq-row">
+                                    <Grid ColumnDefinitions="96,*,64,84,28" ColumnSpacing="12">
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                            <NumericUpDown AutomationProperties.Name="{loc:T Settings.FREQUENCY}"
+                                                           Classes="eq-pill-number eq-plain"
+                                                           Width="62"
+                                                           Value="{Binding FrequencyHz}"
+                                                           Minimum="20" Maximum="20000" Increment="10"
+                                                           FormatString="0"
+                                                           FontSize="13" FontWeight="SemiBold"
+                                                           ToolTip.Tip="{loc:T Settings.CenterFrequencyHzTypeTip}"
+                                                           VerticalAlignment="Center"/>
+                                            <TextBlock Classes="eq-unit" Text="Hz"/>
+                                        </StackPanel>
+                                        <Panel Grid.Column="1" VerticalAlignment="Center">
+                                            <controls:BipolarTrack Height="28" IsHitTestVisible="False"
+                                                                   Minimum="-12" Maximum="12"
+                                                                   Value="{Binding GainDb}"
+                                                                   TrackBrush="{DynamicResource EqTrackBrush}"
+                                                                   FillBrush="{DynamicResource SystemControlHighlightAccentBrush}"/>
+                                            <Slider AutomationProperties.Name="{loc:T Settings.GAIN}"
+                                                    Classes="accent-slider eq-gain"
+                                                    Minimum="-12" Maximum="12"
+                                                    Value="{Binding GainDb}"
+                                                    DoubleTapped="OnEqGainSliderDoubleTapped"
+                                                    VerticalAlignment="Center"/>
+                                        </Panel>
                                         <TextBlock Grid.Column="2"
                                                    Text="{Binding GainLabel}"
                                                    FontSize="12" Opacity="0.7" FontFeatures="+tnum"
                                                    VerticalAlignment="Center" HorizontalAlignment="Right" TextAlignment="Right"/>
-                                        <NumericUpDown Grid.Column="3"
-                                                       AutomationProperties.Name="Q"
-                                                       Classes="eq-pill-number"
-                                                       Value="{Binding Q}"
-                                                       Minimum="0.1" Maximum="10" Increment="0.1"
-                                                       FormatString="0.0#"
-                                                       FontSize="12"
-                                                       ToolTip.Tip="{loc:T Settings.QBandWidthHigherTip}"
-                                                       VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="3" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock Classes="eq-unit" Text="Q"/>
+                                            <NumericUpDown AutomationProperties.Name="Q"
+                                                           Classes="eq-pill-number eq-plain"
+                                                           Width="52"
+                                                           Value="{Binding Q}"
+                                                           Minimum="0.1" Maximum="10" Increment="0.1"
+                                                           FormatString="0.0#"
+                                                           FontSize="12" FontWeight="SemiBold"
+                                                           ToolTip.Tip="{loc:T Settings.QBandWidthHigherTip}"
+                                                           VerticalAlignment="Center"/>
+                                        </StackPanel>
                                         <Button Grid.Column="4" Classes="eq-remove"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                AutomationProperties.Name="{loc:T Settings.RemoveBandTip}"
                                                 IsEnabled="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).CanRemoveEqBand}"
                                                 Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveEqBandCommand}"
                                                 CommandParameter="{Binding}"
                                                 ToolTip.Tip="{loc:T Settings.RemoveBandTip}">
-                                            <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="22" Height="22" Margin="-5" StrokeThickness="1.9"/>
+                                            <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="20" Height="20" Margin="-5" StrokeThickness="1.9"
+                                                               Foreground="{Binding $parent[Button].Foreground}"/>
                                         </Button>
                                     </Grid>
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <!-- Left-aligned with the table, one row's gap below the last band. -->
-                        <Button Classes="pill-action"
+                        <!-- Left-aligned with the table, under the last band: quiet text, no pill. -->
+                        <Button x:Name="EqAddBandButton" Classes="eq-add"
                                 AutomationProperties.Name="{loc:T Settings.AddBand}"
                                 Command="{Binding AddEqBandCommand}"
                                 IsEnabled="{Binding CanAddEqBand}"
-                                CornerRadius="999"
-                                Padding="14,8"
-                                Margin="0,10,0,0"
-                                Cursor="Hand"
+                                Margin="0,8,0,0"
                                 HorizontalAlignment="Left">
                             <TextBlock Text="{loc:T Settings.AddBand}" FontSize="13" FontWeight="SemiBold"/>
                         </Button>

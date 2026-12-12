@@ -5559,6 +5559,7 @@ public partial class SettingsViewModel : ViewModelBase
         _suppressEqNotify = wasSuppressed;
         OnPropertyChanged(nameof(CanAddEqBand));
         OnPropertyChanged(nameof(CanRemoveEqBand));
+        RaiseEqCurveChanged();
     }
 
     // ── Theme commands ──
@@ -8351,6 +8352,7 @@ public partial class SettingsViewModel : ViewModelBase
 
     partial void OnEqPreampDbChanged(double value)
     {
+        OnPropertyChanged(nameof(HasUnsavedEqCurve));
         if (_suppressEqNotify) return;
         // A user preset stores its pre-amp, so moving it edits the preset's curve → Custom.
         // Built-ins don't: their pre-amp rides on top, as before.
@@ -8374,6 +8376,7 @@ public partial class SettingsViewModel : ViewModelBase
 
     partial void OnSelectedEqPresetNameChanged(string value)
     {
+        OnPropertyChanged(nameof(HasUnsavedEqCurve));
         if (_suppressEqNotify) return;
         if (string.IsNullOrEmpty(value)) return;
 
@@ -8417,6 +8420,7 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>A band's frequency / gain / Q was edited: switch to Custom, apply, save.</summary>
     private void OnEqBandEdited()
     {
+        RaiseEqCurveChanged();
         if (_suppressEqNotify) return;
 
         // A built-in or a user preset (index 0 with its own name) becomes Custom once edited.
