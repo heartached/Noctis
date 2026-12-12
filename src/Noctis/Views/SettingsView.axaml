@@ -6515,10 +6515,10 @@
 
                     <!-- Owner 12-12, design A ("it looks very bland and messy with the buttons"):
                          the response curve on top, then quiet rows. The curve is what the bands
-                         add up to (EqCurveView; a picture, it takes no input yet). -->
+                         add up to (EqCurveView); its points can be dragged: sideways for the
+                         frequency, up and down for the gain. -->
                     <Border x:Name="EqCurveBox" Classes="eq-curve">
                         <controls:EqCurveView x:Name="EqCurve" Height="170"
-                                              IsHitTestVisible="False"
                                               Bands="{Binding EqBands}"
                                               LineBrush="{DynamicResource SystemControlHighlightAccentBrush}"
                                               GridBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"

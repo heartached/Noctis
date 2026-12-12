@@ -7,6 +7,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Input;
 using Avalonia.Media;
 using Noctis.Models;
 using Noctis.Services;
@@ -17,9 +18,16 @@ namespace Noctis.Controls;
 /// <summary>
 /// The equalizer's response curve (owner 12-12, design A): what the bands add up to, from
 /// 20 Hz to 20 kHz on a logarithmic axis and from −12 to +12 dB, with a point at each band.
-/// A picture of the bands as set (<see cref="ParametricEqMath.CompositeResponseDb"/>); it
-/// takes no input. While it is on screen it listens to the band list and to each band, and
-/// draws again when a frequency, a gain or a Q changes or a band comes or goes.
+/// A picture of the bands as set (<see cref="ParametricEqMath.CompositeResponseDb"/>). While
+/// it is on screen it listens to the band list and to each band, and draws again when a
+/// frequency, a gain or a Q changes or a band comes or goes.
+/// <para>
+/// Each point can be dragged (step two, owner 12-12): sideways sets the band's frequency, up
+/// and down its gain, so that the point stays under the pointer (the band's gain is what is
+/// left after the other bands' share at that frequency). A double click puts the band back
+/// at 0 dB, as a double click on its slider does. The point under the pointer grows and says
+/// its frequency and gain.
+/// </para>
 /// </summary>
 public sealed class EqCurveView : Control
 {
@@ -151,6 +159,140 @@ public sealed class EqCurveView : Control
         return points;
     }
 
+    /// <summary>The frequency at <paramref name="x"/> (the inverse of <see cref="XOf"/>).</summary>
+    internal static double HzAt(double x, double width)
+        => width <= 0 ? MinHz : MinHz * Math.Pow(MaxHz / MinHz, Math.Clamp(x / width, 0, 1));
+
+    /// <summary>The level at <paramref name="y"/> (the inverse of <see cref="YOf"/>).</summary>
+    internal static double DbAt(double y, double height)
+    {
+        var span = Math.Max(1, height - 2 * EdgePad);
+        return Math.Clamp(RangeDb - (y - EdgePad) / span * 2 * RangeDb, -RangeDb, RangeDb);
+    }
+
+    /// <summary>A dragged frequency as a tidy number: three significant digits (123 Hz,
+    /// 1230 Hz, 12300 Hz), inside the bands' range.</summary>
+    internal static double RoundHz(double hz)
+    {
+        hz = Math.Clamp(hz, ParametricEqMath.MinFrequencyHz, ParametricEqMath.MaxFrequencyHz);
+        var step = Math.Pow(10, Math.Floor(Math.Log10(hz)) - 2);
+        return Math.Clamp(Math.Round(hz / step) * step, ParametricEqMath.MinFrequencyHz, ParametricEqMath.MaxFrequencyHz);
+    }
+
+    /// <summary>How near the pointer has to be to a point to take it.</summary>
+    internal const double GrabRadius = 14;
+
+    /// <summary>Which point is under <paramref name="at"/>: the nearest within
+    /// <see cref="GrabRadius"/>, or -1.</summary>
+    internal static int PointAt(IReadOnlyList<Point> points, Point at)
+    {
+        var best = -1;
+        var bestDistance = GrabRadius * GrabRadius;
+        for (var i = 0; i < points.Count; i++)
+        {
+            var dx = points[i].X - at.X;
+            var dy = points[i].Y - at.Y;
+            var d = dx * dx + dy * dy;
+            if (d <= bestDistance) { best = i; bestDistance = d; }
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// The gain to give band <paramref name="index"/> at <paramref name="hz"/> so that the
+    /// curve there reads <paramref name="targetDb"/>: a peaking band adds exactly its gain at
+    /// its own frequency, so it is the target less what the other bands add there.
+    /// </summary>
+    internal static double GainForPoint(IReadOnlyList<ParametricEqBand> bands, int index, double hz, double targetDb)
+    {
+        var others = 0.0;
+        for (var i = 0; i < bands.Count; i++)
+            if (i != index) others += ParametricEqMath.PeakingResponseDb(bands[i].FrequencyHz, bands[i].GainDb, bands[i].Q, hz);
+        return Math.Clamp(Math.Round((targetDb - others) * 10) / 10, ParametricEqMath.MinGainDb, ParametricEqMath.MaxGainDb);
+    }
+
+    private int _hover = -1;
+    private int _drag = -1;
+
+    private List<EqBandViewModel> BandList() => (Bands ?? Enumerable.Empty<EqBandViewModel>()).ToList();
+
+    private static List<ParametricEqBand> Snapshot(IEnumerable<EqBandViewModel> bands)
+        => bands.Select(b => new ParametricEqBand { FrequencyHz = b.FrequencyHz, GainDb = b.GainDb, Q = b.Q }).ToList();
+
+    private List<Point> BandPoints(IReadOnlyList<ParametricEqBand> bands)
+        => bands.Select(b => new Point(XOf(b.FrequencyHz, Bounds.Width),
+            YOf(ParametricEqMath.CompositeResponseDb(bands, b.FrequencyHz), Bounds.Height))).ToList();
+
+    private void SetHover(int index)
+    {
+        if (_hover == index) return;
+        _hover = index;
+        Cursor = index >= 0 ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (!IsEffectivelyEnabled) return;
+        var at = e.GetPosition(this);
+        var live = BandList();
+        if (_drag >= 0 && _drag < live.Count)
+        {
+            var band = live[_drag];
+            var hz = RoundHz(HzAt(at.X, Bounds.Width));
+            band.FrequencyHz = hz;
+            band.GainDb = GainForPoint(Snapshot(live), _drag, hz, DbAt(at.Y, Bounds.Height));
+            e.Handled = true;
+            return;
+        }
+        SetHover(PointAt(BandPoints(Snapshot(live)), at));
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (!IsEffectivelyEnabled || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        var live = BandList();
+        var index = PointAt(BandPoints(Snapshot(live)), e.GetPosition(this));
+        if (index < 0) return;
+        if (e.ClickCount == 2)
+        {
+            // Back to 0 dB, as a double click on the band's slider.
+            live[index].GainDb = 0;
+            e.Handled = true;
+            return;
+        }
+        _drag = index;
+        SetHover(index);
+        e.Pointer.Capture(this);
+        e.Handled = true;
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (_drag < 0) return;
+        _drag = -1;
+        e.Pointer.Capture(null);
+        InvalidateVisual();
+        e.Handled = true;
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (_drag < 0) return;
+        _drag = -1;
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        if (_drag < 0) SetHover(-1);
+    }
+
     private static string HzLabel(double hz) => hz >= 1000 ? (hz / 1000).ToString("0.#", CultureInfo.CurrentCulture) + "k" : hz.ToString("0", CultureInfo.CurrentCulture);
 
     public override void Render(DrawingContext context)
@@ -158,6 +300,9 @@ public sealed class EqCurveView : Control
         var w = Bounds.Width;
         var h = Bounds.Height;
         if (w < 40 || h < 40) return;
+
+        // Nothing is drawn over most of the box: a clear fill makes all of it take the pointer.
+        context.FillRectangle(Brushes.Transparent, new Rect(0, 0, w, h));
 
         var grid = GridBrush;
         var label = LabelBrush;
@@ -189,9 +334,8 @@ public sealed class EqCurveView : Control
             }
         }
 
-        var bands = (Bands ?? Enumerable.Empty<EqBandViewModel>())
-            .Select(b => new ParametricEqBand { FrequencyHz = b.FrequencyHz, GainDb = b.GainDb, Q = b.Q })
-            .ToList();
+        var live = BandList();
+        var bands = Snapshot(live);
         var points = CurvePoints(bands, w, h);
         var zero = YOf(0, h);
 
@@ -229,11 +373,30 @@ public sealed class EqCurveView : Control
         }
         context.DrawGeometry(null, new Pen(line, 2.2) { LineJoin = PenLineJoin.Round, LineCap = PenLineCap.Round }, curve);
 
-        // A point at each band, on the curve.
-        foreach (var band in bands)
+        // A point at each band, on the curve; the one under the pointer (or being dragged)
+        // larger, with a halo and its frequency and gain beside it.
+        var marks = BandPoints(bands);
+        var active = _drag >= 0 ? _drag : _hover;
+        for (var i = 0; i < marks.Count; i++)
         {
-            var at = new Point(XOf(band.FrequencyHz, w), YOf(ParametricEqMath.CompositeResponseDb(bands, band.FrequencyHz), h));
-            context.DrawEllipse(line, null, at, 4.5, 4.5);
+            if (i == active) continue;
+            context.DrawEllipse(line, null, marks[i], 4.5, 4.5);
+        }
+        if (active >= 0 && active < marks.Count)
+        {
+            var at = marks[active];
+            using (context.PushOpacity(0.28))
+                context.DrawEllipse(line, null, at, 12, 12);
+            context.DrawEllipse(Brushes.White, new Pen(line, 3), at, 6, 6);
+
+            var text = Text(live[active].FrequencyLabel + "   " + live[active].GainLabel, typeface, Brushes.White);
+            var box = new Rect(0, 0, text.Width + 20, 24);
+            // Left of the point where there is room, else right of it; above it, else below.
+            var x = at.X - box.Width - 14 >= 4 ? at.X - box.Width - 14 : Math.Min(w - box.Width - 4, at.X + 14);
+            var y = at.Y - 30 >= 4 ? at.Y - 30 : Math.Min(h - box.Height - 4, at.Y + 12);
+            box = box.Translate(new Vector(x, y));
+            context.DrawRectangle(new SolidColorBrush(Color.FromArgb(0xE6, 0x11, 0x11, 0x13)), null, box, 12, 12);
+            context.DrawText(text, new Point(box.X + 10, box.Y + (box.Height - text.Height) / 2));
         }
     }
 

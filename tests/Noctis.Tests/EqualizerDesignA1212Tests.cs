@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using Avalonia;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Noctis.Controls;
 using Noctis.Models;
@@ -60,6 +61,135 @@ public class EqualizerDesignA1212Tests : IDisposable
 
         var cut = EqCurveView.CurvePoints([new ParametricEqBand { FrequencyHz = 1000, GainDb = -6, Q = 1.41 }], 600, 170);
         Assert.Equal(EqCurveView.YOf(-6, 170), cut.MaxBy(p => p.Y).Y, 1.0);
+    }
+
+    // ── Dragging a point (step two) ──
+
+    [Theory]
+    [InlineData(20)]
+    [InlineData(170)]
+    [InlineData(1000)]
+    [InlineData(16000)]
+    public void APointsPlace_ReadsBackAsItsFrequencyAndLevel(double hz)
+    {
+        Assert.Equal(hz, EqCurveView.HzAt(EqCurveView.XOf(hz, 600), 600), 6);
+        foreach (var db in new[] { -12.0, -3.5, 0, 7, 12 })
+            Assert.Equal(db, EqCurveView.DbAt(EqCurveView.YOf(db, 170), 170), 6);
+        // Past the box: held at the ends.
+        Assert.Equal(20, EqCurveView.HzAt(-50, 600), 6);
+        Assert.Equal(20000, EqCurveView.HzAt(900, 600), 6);
+        Assert.Equal(12, EqCurveView.DbAt(-40, 170));
+        Assert.Equal(-12, EqCurveView.DbAt(400, 170));
+    }
+
+    [Theory]
+    [InlineData(61.37, 61.4)]
+    [InlineData(172.6, 173)]
+    [InlineData(1234.5, 1230)]
+    [InlineData(12345, 12300)]
+    [InlineData(3, 20)]         // inside the bands' range
+    [InlineData(99999, 20000)]
+    public void ADraggedFrequency_IsATidyNumber(double hz, double expected)
+        => Assert.Equal(expected, EqCurveView.RoundHz(hz), 6);
+
+    [Fact]
+    public void ThePointer_TakesTheNearestPointWithinReach()
+    {
+        var points = new[] { new Point(100, 80), new Point(120, 80), new Point(400, 40) };
+
+        Assert.Equal(0, EqCurveView.PointAt(points, new Point(104, 84)));
+        Assert.Equal(1, EqCurveView.PointAt(points, new Point(113, 80)));   // nearer the second
+        Assert.Equal(2, EqCurveView.PointAt(points, new Point(400 + EqCurveView.GrabRadius, 40)));
+        Assert.Equal(-1, EqCurveView.PointAt(points, new Point(400 + EqCurveView.GrabRadius + 1, 40)));
+        Assert.Equal(-1, EqCurveView.PointAt(points, new Point(250, 80)));
+    }
+
+    [Fact]
+    public void ADraggedPointsGain_IsWhatTheOtherBandsLeave()
+    {
+        var bands = new List<ParametricEqBand>
+        {
+            new() { FrequencyHz = 1000, GainDb = 0, Q = 1.41 },
+            new() { FrequencyHz = 1200, GainDb = 6, Q = 1.41 },   // a neighbour lifting 1 kHz too
+        };
+        var neighbour = ParametricEqMath.PeakingResponseDb(1200, 6, 1.41, 1000);
+        Assert.True(neighbour > 3);
+
+        var gain = EqCurveView.GainForPoint(bands, 0, 1000, 8);
+        Assert.Equal(Math.Round((8 - neighbour) * 10) / 10, gain, 6);
+        // So the curve at the point reads what the pointer asked for (to the 0.1 dB a gain is kept at).
+        bands[0].GainDb = gain;
+        Assert.Equal(8, ParametricEqMath.CompositeResponseDb(bands, 1000), 0.06);
+        // Never past what a band can do.
+        Assert.Equal(-12, EqCurveView.GainForPoint(bands, 0, 1000, -12));
+        Assert.Equal(12, EqCurveView.GainForPoint([new() { FrequencyHz = 1000, GainDb = 0, Q = 1.41 }], 0, 1000, 30));
+    }
+
+    [AvaloniaFact]
+    public void APoint_IsDragged_SidewaysForItsFrequency_UpAndDownForItsGain()
+    {
+        var edits = 0;
+        var bands = new System.Collections.ObjectModel.ObservableCollection<EqBandViewModel>
+        {
+            new(100, 0, 1.41, () => edits++),
+            new(1000, 0, 1.41, () => edits++),
+            new(8000, 3, 1.41, () => edits++),
+        };
+        var curve = new EqCurveView { Bands = bands };
+        var window = new Avalonia.Controls.Window { Width = 600, Height = 170, Content = curve };
+        window.Show();
+        try
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var w = curve.Bounds.Width;
+            var h = curve.Bounds.Height;
+            Assert.True(w > 500 && h > 150, $"curve {curve.Bounds}");
+            Point At(double hz, double db) => curve.TranslatePoint(new Point(EqCurveView.XOf(hz, w), EqCurveView.YOf(db, h)), window)!.Value;
+
+            // Press beside the curve: nothing is taken.
+            window.MouseDown(At(300, -9), Avalonia.Input.MouseButton.Left);
+            window.MouseMove(At(500, 9));
+            window.MouseUp(At(500, 9), Avalonia.Input.MouseButton.Left);
+            Assert.Equal(0, edits);
+
+            // The 1 kHz point, dragged to 2 kHz and +6 dB.
+            window.MouseDown(At(1000, 0), Avalonia.Input.MouseButton.Left);
+            window.MouseMove(At(2000, 6));
+            window.MouseUp(At(2000, 6), Avalonia.Input.MouseButton.Left);
+
+            Assert.Equal(EqCurveView.RoundHz(EqCurveView.HzAt(EqCurveView.XOf(2000, w), w)), bands[1].FrequencyHz);
+            Assert.InRange(bands[1].FrequencyHz, 1980, 2020);
+            var snapshot = bands.Select(b => new ParametricEqBand { FrequencyHz = b.FrequencyHz, GainDb = b.GainDb, Q = b.Q }).ToList();
+            Assert.Equal(6, ParametricEqMath.CompositeResponseDb(snapshot, bands[1].FrequencyHz), 0.1);
+            Assert.True(edits > 0);
+            // The others were not touched.
+            Assert.Equal((100.0, 0.0), (bands[0].FrequencyHz, bands[0].GainDb));
+            Assert.Equal((8000.0, 3.0), (bands[2].FrequencyHz, bands[2].GainDb));
+
+            // Released: moving on changes nothing more.
+            var kept = (bands[1].FrequencyHz, bands[1].GainDb);
+            window.MouseMove(At(5000, -6));
+            Assert.Equal(kept, (bands[1].FrequencyHz, bands[1].GainDb));
+
+            // Dragged past the box: held at what a band can be.
+            window.MouseDown(At(8000, 3), Avalonia.Input.MouseButton.Left);
+            window.MouseMove(new Point(w + 200, -80));
+            window.MouseUp(new Point(w + 200, -80), Avalonia.Input.MouseButton.Left);
+            Assert.Equal(20000, bands[2].FrequencyHz);
+            Assert.InRange(bands[2].GainDb, 11, 12);
+
+            // The equalizer off (the card's controls disabled): the points stay put.
+            curve.IsEnabled = false;
+            kept = (bands[0].FrequencyHz, bands[0].GainDb);
+            window.MouseDown(At(100, 0), Avalonia.Input.MouseButton.Left);
+            window.MouseMove(At(200, 6));
+            window.MouseUp(At(200, 6), Avalonia.Input.MouseButton.Left);
+            Assert.Equal(kept, (bands[0].FrequencyHz, bands[0].GainDb));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     // ── The slider's track ──
@@ -177,11 +307,11 @@ public class EqualizerDesignA1212Tests : IDisposable
         var doc = Settings();
         XElement Named(string name) => doc.Descendants().Single(e => (string?)e.Attribute(X + "Name") == name);
 
-        // The curve reads the bands (and listens to them itself); it takes no input.
+        // The curve reads the bands (and listens to them itself); its points take the pointer.
         var curve = Named("EqCurve");
         Assert.Equal("EqCurveView", curve.Name.LocalName);
         Assert.Equal("{Binding EqBands}", (string?)curve.Attribute("Bands"));
-        Assert.Equal("False", (string?)curve.Attribute("IsHitTestVisible"));
+        Assert.Null(curve.Attribute("IsHitTestVisible"));
 
         // Save is a round button like Reset (it was the accent pill), with the dot beside it.
         var save = Named("EqSavePresetButton");
