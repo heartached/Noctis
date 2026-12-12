@@ -380,7 +380,7 @@ public class ContextMenuV2ViewsTests
         Assert.DoesNotContain("danger", remove.Classes);
         Assert.Equal(Loc.T("Playlist.Remove"), remove.Header);
         Assert.NotNull(MenuV2.IconPath(remove.Icon)?.Data);
-        Assert.Same(MenuV2.FindGeometry(remove, "MenuLinePlaylistRemove"), MenuV2.IconPath(remove.Icon)?.Data);
+        Assert.Same(MenuV2.FindGeometry(remove, "MenuLineQueueRemove"), MenuV2.IconPath(remove.Icon)?.Data);
         AssertSeparatorsClean(menu.Items);
         menu.Close();
         win.Close();

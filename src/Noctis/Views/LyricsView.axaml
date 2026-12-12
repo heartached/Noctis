@@ -782,7 +782,8 @@
                         </StackPanel.IsVisible>
                         <ToolTip.Tip>
                             <StackPanel Width="220" Spacing="4">
-                                <TextBlock Text="{Binding Player.CurrentTrack.AudioQualityBadge}"
+                                <TextBlock Text="{Binding Player.CurrentTrack.AudioQualityHoverTitle, FallbackValue=''}"
+                                           IsVisible="{Binding Player.CurrentTrack.AudioQualityHoverTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue={x:False}}"
                                            FontSize="13"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" />

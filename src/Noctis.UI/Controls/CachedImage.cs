@@ -316,9 +316,27 @@ public class CachedImage : Image
         _slotHeight = height;
         _arrangedScaling = scaling;
         var result = base.ArrangeOverride(finalSize);
-        if (width > 0 && (_pendingLoad || _loadedForUnknownSize || (changed && !string.IsNullOrEmpty(SourcePath))))
+        // First arrange of a load that waited for its width, with the cover already cached:
+        // show it now, inside this layout pass. A Loaded post runs after the frame is drawn,
+        // so every cover of a freshly shown page (the playlist page: hero, backdrop, rows,
+        // artists) was drawn empty for one frame and then popped in, a flicker the owner saw
+        // on every open (12-11). A miss still waits for the post: its decode is sized from
+        // the size the layout ends on, not from a size it passes through.
+        if (width > 0 && _pendingLoad && _attached && IsCachedNow())
+            OnArranged();
+        else if (width > 0 && (_pendingLoad || _loadedForUnknownSize || (changed && !string.IsNullOrEmpty(SourcePath))))
             Dispatcher.UIThread.Post(OnArranged, DispatcherPriority.Loaded);
         return result;
+    }
+
+    /// <summary>A bitmap LoadCore would paint at once: the requested width, or any width.</summary>
+    private bool IsCachedNow()
+    {
+        var path = SourcePath;
+        if (string.IsNullOrEmpty(path)) return false;
+        var width = RequestedWidth();
+        return ArtworkCache.TryGet(path, width, PixelExact) != null
+               || ArtworkCache.TryGetAnyWidth(path, width, out _, PixelExact) != null;
     }
 
     private void OnArranged()
@@ -468,7 +486,8 @@ public class CachedImage : Image
         // A container in a virtualized list gets its DataContext (and so its
         // SourcePath) before it is arranged. Loading right away would size the
         // request for the cap; the first arrange (OnArranged) starts the load with
-        // the real width instead, in the same frame. The Background post is the
+        // the real width instead (inside that layout pass when the cover is cached, see
+        // ArrangeOverride; a Loaded post runs after the frame is drawn). The Background post is the
         // safety net for a control that is never arranged with a width of its own:
         // it loads at the cap.
         if (_slotWidth <= 0)

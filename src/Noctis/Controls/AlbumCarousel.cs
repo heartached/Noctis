@@ -875,7 +875,8 @@ public sealed class AlbumCarousel : Panel
         _genreDot.IsVisible = _genres.IsVisible && !string.IsNullOrEmpty(_details.Text);
         var badge = album.AudioQualityBadge;
         _qualityText.Text = badge;
-        _qualityTipTitle.Text = badge;
+        _qualityTipTitle.Text = album.AudioQualityHoverTitle;
+        _qualityTipTitle.IsVisible = _qualityTipTitle.Text.Length > 0;
         _qualityTipInfo.Text = album.AudioQualityDetailedInfo;
         _qualityTipDescription.Text = album.AudioQualityDescription;
         _quality.IsVisible = !string.IsNullOrEmpty(badge);

@@ -1132,6 +1132,13 @@ public partial class Track : ObservableObject
         }
     }
 
+    /// <summary>
+    /// The title line of the desktop quality hover: none for Lossless / Hi-Res Lossless (owner
+    /// 12-11: the badge the hover sits on already says it), the badge otherwise ("AAC").
+    /// </summary>
+    [JsonIgnore]
+    public string AudioQualityHoverTitle => IsLossless ? string.Empty : AudioQualityBadge;
+
     private static readonly Dictionary<string, string> EnglishQualityTexts = new()
     {
         ["Statistics.Lossless"] = "Lossless",

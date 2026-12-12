@@ -178,6 +178,8 @@
         <!-- Add to Queue / Add Songs chips: the glyph in the page's text colour, like the artist
              page's round Shuffle (white on a dark page, near-black on a light cover's tint). -->
         <Style Selector="Button.album-more-chip controls|LineIcon.album-chip-icon">
+            <!-- Owner 12-12: bold line icons in the round chips (2.25 read thin). -->
+            <Setter Property="StrokeThickness" Value="2.9" />
             <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
             <Setter Property="Opacity" Value="0.85" />
             <Setter Property="HorizontalAlignment" Value="Center" />
@@ -618,7 +620,8 @@
                         </Border.Styles>
                         <ToolTip.Tip>
                             <StackPanel Width="220" Spacing="4">
-                                <TextBlock Text="{Binding Album.AudioQualityBadge}"
+                                <TextBlock Text="{Binding Album.AudioQualityHoverTitle}"
+                                           IsVisible="{Binding Album.AudioQualityHoverTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                            FontSize="13"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
@@ -763,11 +766,15 @@
                             FontWeight="Bold"
                             Cursor="Hand"
                             ToolTip.Tip="{loc:T AlbumDetail.PlayTip}">
-                        <StackPanel Orientation="Horizontal" Spacing="3">
-                            <PathIcon Data="{StaticResource PlayIcon}"
-                                     Width="13" Height="13"
-                                     Foreground="{Binding $parent[Button].Foreground}"
-                                     VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <!-- Owner 12-12: a bold play icon, the rounded triangle filled and
+                                 stroked (2.6 grid units); Shuffle keeps its own glyph (owner took
+                                 its bold back). -->
+                            <controls:LineIcon Classes="hero-play-icon" Data="{StaticResource MenuLinePlay}"
+                                               Width="15" Height="15" StrokeThickness="2.6"
+                                               Foreground="{Binding $parent[Button].Foreground}"
+                                               Fill="{Binding $parent[Button].Foreground}"
+                                               VerticalAlignment="Center" />
                             <TextBlock Text="{loc:T AlbumDetail.PlayTip}"
                                        FontSize="14"
                                        FontWeight="Bold"

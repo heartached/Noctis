@@ -187,6 +187,12 @@ public class Album : ObservableObject
         ? Track.QualityText("Statistics.MixedMeaning")
         : GetRepresentativeQualityTrack()?.AudioQualityDescription ?? string.Empty;
 
+    /// <summary>The desktop hover's title: <see cref="Track.AudioQualityHoverTitle"/> of the
+    /// representative track (none for lossless), "Mixed" on a mixed album.</summary>
+    public string AudioQualityHoverTitle => IsMixedQuality
+        ? Track.QualityText("Statistics.MixedQuality")
+        : GetRepresentativeQualityTrack()?.AudioQualityHoverTitle ?? string.Empty;
+
     /// <summary>
     /// True when the album has at least one lossless track and at least one badged
     /// lossy track. A single lossless track used to label the whole album "Lossless".
@@ -503,6 +509,7 @@ public class Album : ObservableObject
         OnPropertyChanged(nameof(HeaderDurationFormatted));
         OnPropertyChanged(nameof(AudioQualityBadge));
         OnPropertyChanged(nameof(AudioQualityDescription));
+        OnPropertyChanged(nameof(AudioQualityHoverTitle));
         OnPropertyChanged(nameof(AudioQualityDetailedInfo));
     }
 

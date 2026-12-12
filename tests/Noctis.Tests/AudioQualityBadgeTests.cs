@@ -201,4 +201,20 @@ public class AudioQualityBadgeTests
         Assert.Contains("Compressed", lossy.AudioQualityDescription);
         Assert.Contains("Lossless", lossless.AudioQualityDescription);
     }
+
+    [Fact]
+    public void HoverTitle_NoneForLossless_KeptForLossyAndMixed()
+    {
+        var hiRes = MakeTrack(codec: "FLAC", filePath: "a.flac", sampleRate: 176400, bitsPerSample: 24);
+        var cd = MakeTrack(codec: "FLAC", filePath: "b.flac", sampleRate: 44100, bitsPerSample: 16);
+        var mp3 = MakeTrack(filePath: "c.mp3", bitrate: 320);
+        Assert.Equal(string.Empty, hiRes.AudioQualityHoverTitle);
+        Assert.Equal(string.Empty, cd.AudioQualityHoverTitle);
+        Assert.Equal("MP3", mp3.AudioQualityHoverTitle);
+        Assert.Equal(string.Empty, MakeAlbum(hiRes, cd).AudioQualityHoverTitle);
+        Assert.Equal("MP3", MakeAlbum(mp3).AudioQualityHoverTitle);
+        Assert.Equal("Mixed", MakeAlbum(cd, mp3).AudioQualityHoverTitle);
+        // The sentence under it stays.
+        Assert.Contains("Lossless", hiRes.AudioQualityDescription);
+    }
 }

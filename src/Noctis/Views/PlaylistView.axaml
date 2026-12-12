@@ -189,7 +189,7 @@
         <!-- Resting opacities live here, not on the elements: a local value outranks the
              :pointerover styles below, which left the swap dead (the grip never showed). -->
         <Style Selector="TextBlock.row-index">
-            <Setter Property="Opacity" Value="0.4" />
+            <Setter Property="Opacity" Value="0.5" />
         </Style>
         <Style Selector="controls|LineIcon.row-grip">
             <Setter Property="Opacity" Value="0" />
@@ -534,15 +534,17 @@
                                 Foreground="{DynamicResource AccentForegroundBrush}"
                                 BorderThickness="0"
                                 CornerRadius="999"
-                                Padding="24,8"
+                                Padding="26,8"
                                 FontWeight="Bold"
                                 Cursor="Hand"
                                 ToolTip.Tip="{loc:T Playlist.PlayTip}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <PathIcon Data="{StaticResource PlayIcon}"
-                                          Width="13" Height="13"
-                                          Foreground="{DynamicResource AccentForegroundBrush}"
-                                          VerticalAlignment="Center" />
+                                <!-- Owner 12-12: the album page's bold icons (see AlbumDetailView). -->
+                                <controls:LineIcon Classes="hero-play-icon" Data="{StaticResource MenuLinePlay}"
+                                                   Width="15" Height="15" StrokeThickness="2.6"
+                                                   Foreground="{DynamicResource AccentForegroundBrush}"
+                                                   Fill="{DynamicResource AccentForegroundBrush}"
+                                                   VerticalAlignment="Center" />
                                 <TextBlock Text="{loc:T Playlist.PlayTip}" VerticalAlignment="Center" FontSize="14" FontWeight="Bold" />
                             </StackPanel>
                         </Button>
@@ -553,7 +555,7 @@
                                 Foreground="{DynamicResource AccentForegroundBrush}"
                                 BorderThickness="0"
                                 CornerRadius="999"
-                                Padding="20,8"
+                                Padding="22,8"
                                 FontWeight="Bold"
                                 Cursor="Hand"
                                 ToolTip.Tip="{loc:T Playlist.ShuffleTip}">
@@ -573,8 +575,10 @@
                         </Button>
                         <!-- No star here (owner 10-09): starring lives in the Edit Playlist pop-up
                              ("Star — keep at the top of the sidebar") and the playlist tile menu. -->
-                        <Button Classes="glass-pill"
-                                Width="42" Height="34"
+                        <!-- Owner 12-12: a round chip, as the album page's "…". -->
+                        <Button x:Name="PlaylistOptionsButton"
+                                Classes="glass-pill"
+                                Width="34" Height="34"
                                 Padding="0"
                                 VerticalAlignment="Center"
                                 HorizontalContentAlignment="Center"
@@ -582,7 +586,7 @@
                                 Cursor="Hand"
                                 ToolTip.Tip="{loc:T Playlist.OptionsTip}">
                             <PathIcon Data="{StaticResource MoreDotsIcon}"
-                                      Width="13" Height="13" />
+                                      Width="15" Height="15" />
                             <!-- A MenuFlyout (not a ContextMenu opened from Click): the v2 menu look is global,
                                  and a flyout closes on a second click of its button, where the ContextMenu
                                  closed on the press and then reopened on the click. -->
@@ -666,8 +670,11 @@
                                 <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="SortLabel" /></MultiBinding></TextBlock.Text>
                             </TextBlock>
                                 <!-- Vector chevron: the Segoe Fluent glyph it replaces only exists on Windows. -->
-                                <PathIcon Data="{StaticResource ChevronDownThinIcon}"
-                                          Width="8" Height="8" Opacity="0.6" VerticalAlignment="Center" />
+                                <!-- Owner 12-12: a bold stroked chevron (the thin glyph read faint). -->
+                                <controls:LineIcon Data="{StaticResource MenuLineChevronDown}"
+                                                   Width="12" Height="12" StrokeThickness="3" Opacity="0.7"
+                                                   Foreground="{Binding $parent[Button].Foreground}"
+                                                   VerticalAlignment="Center" />
                             </StackPanel>
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft"
@@ -779,16 +786,18 @@
                                 <Grid ColumnDefinitions="34,48,2*,1.4*,Auto,Auto,64,40"
                                       Margin="0,1" Background="Transparent">
 
-                                    <!-- Row number; becomes a grip hint on hover when reorder is possible -->
+                                    <!-- Row number; becomes a grip hint on hover when reorder is possible.
+                                         Owner 12-12: the album page's track number size (14, at 0.5),
+                                         and the grip as big. -->
                                     <Panel Grid.Column="0" VerticalAlignment="Center">
                                         <TextBlock Classes="row-index"
-                                                   FontSize="11.5"
+                                                   FontSize="14"
                                                    HorizontalAlignment="Center" />
                                         <!-- Vector six-dot grip: the Segoe Fluent glyph it replaces only exists on Windows. -->
                                         <controls:LineIcon Classes="row-grip"
                                                            Data="{DynamicResource LineGrip}"
                                                            StrokeThickness="3.6"
-                                                           Width="12" Height="12"
+                                                           Width="14" Height="14"
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center" />
                                     </Panel>

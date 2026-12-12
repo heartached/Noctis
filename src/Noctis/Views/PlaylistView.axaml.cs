@@ -694,7 +694,9 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         _menuBuilder = new TrackContextMenuBuilder();
         _menuCulture = culture;
         var menu = _menuBuilder.Build(Noctis.Localization.Loc.T("Playlist.Remove"), null, this, v2: true, removeIsDanger: false);
-        _menuBuilder.Remove.Icon = MenuV2.LineIcon(this, "MenuLinePlaylistRemove");
+        // Owner 12-12: the Queue's "list with an ×" (take it off this list; the file stays). The
+        // old list-with-a-minus read as four lines; the bin stays for deleting.
+        _menuBuilder.Remove.Icon = MenuV2.LineIcon(this, "MenuLineQueueRemove");
         return menu;
     }
 
