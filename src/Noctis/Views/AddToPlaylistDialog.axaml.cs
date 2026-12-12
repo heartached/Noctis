@@ -119,8 +119,8 @@ public partial class AddToPlaylistDialog : Window
     }
 
     private Control[] Side(bool create) => create
-        ? new Control[] { CreateTitle, CreatePane, CreateFooter }
-        : new Control[] { ListTitle, ListPane, ListFooter };
+        ? new Control[] { CreateTitle, CreatePane, CreateActions }
+        : new Control[] { ListTitle, ListPane, ListActions };
 
     private Motion MotionOf(Control c)
     {

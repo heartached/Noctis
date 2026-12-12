@@ -30,7 +30,7 @@
          nothing. -->
     <controls:PillDialogHost>
 
-    <Grid Width="480" RowDefinitions="Auto,Auto,Auto">
+    <Grid Width="480" RowDefinitions="Auto,Auto">
 
         <!-- Header: title and the one-line purpose (the Playlists page "New" menu's words).
              Owner 10-09 "match the icons for the same action; same icon for different things →
@@ -40,7 +40,7 @@
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*">
+            <Grid ColumnDefinitions="56,16,*,12,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <controls:LineIcon x:Name="HeaderIcon"
                                        Data="{DynamicResource LineCreatePlaylist}"
@@ -51,6 +51,24 @@
                     <TextBlock Text="{loc:T CreatePlaylist.CreateNewPlaylist}" FontSize="18" FontWeight="Bold" />
                     <TextBlock Text="{loc:T CreatePlaylist.Subtitle}"
                                FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <!-- Owner 12-12: the other pop-ups' round buttons: the check creates (grey until
+                     there is a name), the X cancels. No footer. -->
+                <StackPanel x:Name="HeaderActions" Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="CreateButton" Classes="pill-primary pill-round pill-round-save"
+                            Command="{Binding CreateCommand}"
+                            ToolTip.Tip="{loc:T CreatePlaylist.Create}"
+                            AutomationProperties.Name="{loc:T CreatePlaylist.Create}">
+                        <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="CloseButton" Classes="pill-secondary pill-round"
+                            Command="{Binding CancelCommand}"
+                            ToolTip.Tip="{loc:T CreatePlaylist.Cancel}"
+                            AutomationProperties.Name="{loc:T CreatePlaylist.Cancel}">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
@@ -83,23 +101,6 @@
                          Watermark="{loc:T CreatePlaylist.Optional}" />
             </StackPanel>
         </StackPanel>
-
-        <!-- Footer: Cancel / Create on the right (the editor's Cancel / Save). -->
-        <Border Grid.Row="2"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                <Button Classes="pill-secondary"
-                        Content="{loc:T CreatePlaylist.Cancel}"
-                        Command="{Binding CancelCommand}"
-                        MinWidth="108" />
-                <Button Classes="pill-primary"
-                        Content="{loc:T CreatePlaylist.Create}"
-                        Command="{Binding CreateCommand}"
-                        MinWidth="108" />
-            </StackPanel>
-        </Border>
     </Grid>
     </controls:PillDialogHost>
 </Window>

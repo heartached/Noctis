@@ -158,6 +158,10 @@ public class CreatePlaylistDialogsTests
                 var cancel = all.OfType<Button>().Single(b => b.Command == vm.CancelCommand);
                 Assert.Contains("pill-secondary", cancel.Classes);
                 Assert.Equal(PillFill, AccentTestHarness.ColorOf(cancel.Background));
+                // Owner 12-12: round check and X in the header; hovered, they keep their sides.
+                Assert.Contains("pill-round", create.Classes);
+                Assert.Contains("pill-round", cancel.Classes);
+                RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win);
             }
             finally { win.Close(); PumpUntil(() => !win.IsVisible); }
         });

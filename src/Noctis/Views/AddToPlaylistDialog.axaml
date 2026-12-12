@@ -151,7 +151,7 @@
          eases the pane area's height between the two (AddToPlaylistDialog.SwapPanes). -->
     <ctrl:PillDialogHost>
 
-    <Grid Width="480" RowDefinitions="Auto,Auto,Auto">
+    <Grid Width="480" RowDefinitions="Auto,Auto">
 
         <!-- Header: the playlist glyph (the one the "+ New" menu and the track menu's Add to
              Playlist show), the title of the side on screen, and how many songs are going in. -->
@@ -159,7 +159,7 @@
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*">
+            <Grid ColumnDefinitions="56,16,*,12,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <!-- Owner 10-09 "match the icons for the same action": the track menu's
                          Add to Playlist line icon, and New Playlist's own on the create side
@@ -185,6 +185,47 @@
                                Text="{Binding TrackCountText}"
                                FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
+                <!-- Owner 12-12: the other pop-ups' round buttons, per side (they cross-fade with the
+                     title, ApplyMode). The list: the check adds to every ticked playlist (grey until
+                     one is ticked) and the X closes (alone, in the accent, with no playlists yet).
+                     The form: the check creates (grey until there is a name) and the arrow goes
+                     back to the list; Esc still closes from either side. The arrow is centred
+                     by its bounds, like every other glyph (owner 12-12: no optical nudge). -->
+                <Panel Grid.Column="4" VerticalAlignment="Center">
+                    <StackPanel x:Name="ListActions" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                        <Button x:Name="AddButton" Classes="pill-primary pill-round pill-round-save"
+                                Command="{Binding AddCheckedCommand}" IsVisible="{Binding HasPlaylists}"
+                                ToolTip.Tip="{Binding AddButtonText}"
+                                AutomationProperties.Name="{Binding AddButtonText}">
+                            <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                                  Stroke="{Binding $parent[Button].Foreground}" />
+                        </Button>
+                        <Button x:Name="CloseButton" Classes="pill-round"
+                                Classes.pill-secondary="{Binding HasPlaylists}" Classes.pill-primary="{Binding !HasPlaylists}" Command="{Binding CancelCommand}"
+                                ToolTip.Tip="{loc:T AddToPlaylist.Cancel}"
+                                AutomationProperties.Name="{loc:T AddToPlaylist.Cancel}">
+                            <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                                  Stroke="{Binding $parent[Button].Foreground}" />
+                        </Button>
+                    </StackPanel>
+                    <StackPanel x:Name="CreateActions" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right"
+                                IsVisible="False">
+                        <Button x:Name="CreateButton" Classes="pill-primary pill-round pill-round-save"
+                                Command="{Binding ConfirmCreateCommand}"
+                                ToolTip.Tip="{loc:T AddToPlaylist.Create}"
+                                AutomationProperties.Name="{loc:T AddToPlaylist.Create}">
+                            <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                                  Stroke="{Binding $parent[Button].Foreground}" />
+                        </Button>
+                        <Button x:Name="BackButton" Classes="pill-secondary pill-round"
+                                Command="{Binding CancelCreateCommand}"
+                                ToolTip.Tip="{loc:T AddToPlaylist.Back}"
+                                AutomationProperties.Name="{loc:T AddToPlaylist.Back}">
+                            <Path Classes="pill-glyph" Data="M10.25,3.5 L5.75,8 L10.25,12.5"
+                                  Stroke="{Binding $parent[Button].Foreground}" />
+                        </Button>
+                    </StackPanel>
+                </Panel>
             </Grid>
         </Border>
 
@@ -373,40 +414,6 @@
                 </StackPanel>
             </StackPanel>
         </Panel>
-
-        <!-- Footer: Cancel for the list; Back / Create for the form (Create stays disabled
-             until the name has something in it). -->
-        <Border Grid.Row="2"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Panel HorizontalAlignment="Right">
-                <StackPanel x:Name="ListFooter" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                    <Button Classes="pill-secondary"
-                            Content="{loc:T AddToPlaylist.Cancel}"
-                            Command="{Binding CancelCommand}"
-                            MinWidth="108" />
-                    <!-- Adds to every ticked playlist; greyed until one is ticked. -->
-                    <Button x:Name="AddButton"
-                            Classes="pill-primary"
-                            Content="{Binding AddButtonText}"
-                            Command="{Binding AddCheckedCommand}"
-                            IsVisible="{Binding HasPlaylists}"
-                            MinWidth="108" />
-                </StackPanel>
-                <StackPanel x:Name="CreateFooter" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right"
-                            IsVisible="False">
-                    <Button Classes="pill-secondary"
-                            Content="{loc:T AddToPlaylist.Back}"
-                            Command="{Binding CancelCreateCommand}"
-                            MinWidth="108" />
-                    <Button Classes="pill-primary"
-                            Content="{loc:T AddToPlaylist.Create}"
-                            Command="{Binding ConfirmCreateCommand}"
-                            MinWidth="108" />
-                </StackPanel>
-            </Panel>
-        </Border>
     </Grid>
     </ctrl:PillDialogHost>
 </Window>

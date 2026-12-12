@@ -1,16 +1,17 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 
 namespace Noctis.Views;
 
-/// <summary>GitHub #74: asks for a badge name. <see cref="Result"/> is null on cancel.</summary>
+/// <summary>
+/// GitHub #74: asks for a badge name. <see cref="Result"/> is null on cancel. Owner 12-12: in
+/// the rounded pill pop-up (PillDialogHost turns every Close() into the shared animated close,
+/// played once), with the header's round check and X.
+/// </summary>
 public partial class BadgeNameDialog : Window
 {
-    private bool _closing;
-
     public string? Result { get; private set; }
 
     public BadgeNameDialog()
@@ -21,22 +22,28 @@ public partial class BadgeNameDialog : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        Dispatcher.UIThread.Post(() =>
-        {
-            DialogOverlay.Opacity = 1;
-            DialogCard.RenderTransform = TransformOperations.Parse("scale(1)");
-            NameTextBox.Focus();
-        }, DispatcherPriority.Loaded);
+        // The card's open animation is PillDialogHost's; just put the caret in the name.
+        Dispatcher.UIThread.Post(() => NameTextBox.Focus(), DispatcherPriority.Loaded);
     }
+
+    /// <summary>The check is grey until there is a name to add.</summary>
+    private void OnNameChanged(object? sender, TextChangedEventArgs e) =>
+        AddButton.IsEnabled = !string.IsNullOrWhiteSpace(NameTextBox.Text);
 
     private void OnAddClick(object? sender, RoutedEventArgs e) => Accept();
 
-    private void OnCancelClick(object? sender, RoutedEventArgs e) => _ = CloseAnimatedAsync();
+    private void OnCancelClick(object? sender, RoutedEventArgs e) => Close();
 
     private void OnNameKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) { e.Handled = true; Accept(); }
-        else if (e.Key == Key.Escape) { e.Handled = true; _ = CloseAnimatedAsync(); }
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        // Esc closes from anywhere in the card, as the X does.
+        if (e.Key == Key.Escape) { e.Handled = true; Close(); return; }
+        base.OnKeyDown(e);
     }
 
     private void Accept()
@@ -44,20 +51,6 @@ public partial class BadgeNameDialog : Window
         var name = NameTextBox.Text?.Trim();
         if (string.IsNullOrEmpty(name)) { NameTextBox.Focus(); return; }
         Result = name;
-        _ = CloseAnimatedAsync();
-    }
-
-    private async Task CloseAnimatedAsync()
-    {
-        if (_closing) return;
-        _closing = true;
-        DialogOverlay.Opacity = 0;
-        DialogCard.RenderTransform = TransformOperations.Parse("scale(0.96)");
-        await Task.Delay(200);
         Close();
     }
-
-    private void OnOverlayPointerPressed(object? sender, PointerPressedEventArgs e) => e.Handled = true;
-
-    private void OnOverlayWheel(object? sender, PointerWheelEventArgs e) => e.Handled = true;
 }

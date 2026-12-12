@@ -154,12 +154,17 @@ public class SongsViewOptionsDialogTests
                 // The wells share one height, so the set reads as a row.
                 Assert.Single(wells.Select(w => Math.Round(w.Bounds.Height)).Distinct());
 
-                // Footer: Restore Defaults quiet, Done solid accent; no header ✕ (no pill dialog has one).
+                // Owner 12-12: no footer; in the header Restore Defaults quiet and Done the round X in
+                // the accent (alone among the round buttons). No old DismissIcon ✕.
                 var restore = Named<Button>(win, "RestoreDefaultsButton");
                 Assert.Contains("pill-secondary", restore.Classes);
                 Assert.Equal(PillFill, AccentTestHarness.ColorOf(restore.Background));
                 Assert.Same(vm.RestoreDefaultsCommand, restore.Command);
-                PillDialogHostTests.AssertSolidAccent(Named<Button>(win, "DoneButton"));
+                var done = Named<Button>(win, "DoneButton");
+                PillDialogHostTests.AssertSolidAccent(done);
+                Assert.Contains("pill-round", done.Classes);
+                Assert.Same(restore.Parent, done.Parent);
+                RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win);
                 Assert.Equal(2, win.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("pill-primary") || b.Classes.Contains("pill-secondary")));
                 Assert.DoesNotContain(win.GetVisualDescendants().OfType<PathIcon>(),
                     p => ReferenceEquals(p.Data, win.FindResource("DismissIcon")));

@@ -324,7 +324,6 @@ public class PillDialogGlass234Tests
             ["MainWindow"] = "the app itself; its Settings sheet is the GlassPanel the pop-ups copy",
             ["MiniPlayerWindow"] = "its own frosted player (MiniPlayerFrostedBackground)",
             ["ArtworkViewerDialog"] = "a full-window artwork viewer, no card",
-            ["BadgeNameDialog"] = "no blurred backdrop to frost (plain dim overlay)",
             ["LrcEditorDialog"] = "no blurred backdrop to frost (plain dim overlay)",
         };
         var others = Directory.GetFiles(ViewsDir(), "*.axaml")
