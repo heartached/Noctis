@@ -8548,6 +8548,95 @@
             </StackPanel>
             </Border>
 
+            <!-- Guests (Discord 12-10, Halil: Host/Client): accounts for friends that can browse
+                 and play this library and change nothing in it (NoctisServer.Guests.cs). One row
+                 a guest: the name, whether they may download, Remove (signs them out at once). -->
+            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Guests}" Margin="0,16,0,8"/>
+            <Border x:Name="GuestsCard" Classes="setting-card group-card">
+            <StackPanel>
+            <Border Classes="setting-row" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T Guests.Title}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Guests.Description}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Panel Grid.Column="1" VerticalAlignment="Center">
+                            <Button x:Name="AddGuestButton" Classes="pill-action account-action" Command="{Binding ToggleAddGuestCommand}"
+                                    IsVisible="{Binding !IsAddGuestVisible}" AutomationProperties.Name="{loc:T Guests.Add}">
+                                <TextBlock Text="{loc:T Guests.Add}"/>
+                            </Button>
+                            <Button x:Name="CancelGuestButton" Classes="pill-action account-action" Command="{Binding ToggleAddGuestCommand}"
+                                    IsVisible="{Binding IsAddGuestVisible}" AutomationProperties.Name="{loc:T Settings.Cancel}">
+                                <TextBlock Text="{loc:T Settings.Cancel}"/>
+                            </Button>
+                        </Panel>
+                    </Grid>
+
+                    <controls:CollapsibleContent IsOpen="{Binding ShowsGuestsNeedServer}" Lift="10" Motion="Glide">
+                        <TextBlock x:Name="GuestsNeedServerText" Text="{Binding GuestsNeedServerText}" FontSize="12" Opacity="0.6" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </controls:CollapsibleContent>
+
+                    <controls:CollapsibleContent IsOpen="{Binding IsAddGuestVisible}" Lift="10" Motion="Glide">
+                    <!-- As wide as the form below it (440 at most): with no wrapping text of its
+                         own the panel shrank to its watermarks. -->
+                    <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1000*" MaxWidth="440"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel x:Name="AddGuestForm" Spacing="10">
+                        <TextBox x:Name="GuestNameBox" Classes="account-field" Text="{Binding NewGuestName}"
+                                 AutomationProperties.Name="{loc:T Guests.Name}" Watermark="{loc:T Guests.Name}"/>
+                        <TextBox x:Name="GuestPasswordBox" Classes="account-field" Text="{Binding NewGuestPassword}" PasswordChar="•"
+                                 AutomationProperties.Name="{loc:T Guests.Password}" Watermark="{loc:T Guests.Password}">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding AddGuestCommand}"/>
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button x:Name="CreateGuestButton" Classes="accent-btn account-action" HorizontalAlignment="Left"
+                                AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding AddGuestCommand}"
+                                Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
+                            <TextBlock Text="{loc:T AccountSync.Create}" FontWeight="SemiBold"/>
+                        </Button>
+                    </StackPanel>
+                    </Grid>
+                    </controls:CollapsibleContent>
+
+                    <controls:CollapsibleContent IsOpen="{Binding GuestError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                        <TextBlock x:Name="GuestErrorText" Text="{Binding GuestError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    </controls:CollapsibleContent>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="setting-row divided" IsVisible="{Binding HasGuestAccounts}">
+                <ItemsControl x:Name="GuestAccountsList" ItemsSource="{Binding GuestAccounts}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingsViewModel+GuestAccountRow">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10" MinHeight="34">
+                                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="1" Text="{loc:T Guests.AllowDownloads}" FontSize="12" Opacity="0.6" VerticalAlignment="Center"/>
+                                <controls:LottieToggle Grid.Column="2" IsChecked="{Binding CanDownload}" VerticalAlignment="Center"
+                                                       AutomationProperties.Name="{loc:T Guests.AllowDownloads}"
+                                                       ToolTip.Tip="{loc:T Guests.AllowDownloadsTip}"/>
+                                <Button Grid.Column="3" Classes="pill-action" Cursor="Hand" Margin="6,0,0,0"
+                                        AutomationProperties.Name="{loc:T Server.Remove}"
+                                        ToolTip.Tip="{loc:T Guests.RemoveTip}"
+                                        Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveGuestCommand}"
+                                        CommandParameter="{Binding}">
+                                    <TextBlock Text="{loc:T Server.Remove}" FontSize="11" Foreground="{DynamicResource ErrorTextBrush}"/>
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+            </StackPanel>
+            </Border>
+
             <!-- Other computers: this computer signs in to another computer's Noctis (its phone
                  address and account, the security code compared by eye), then both keep the same
                  favorites, ratings, plays and playlists (ComputerLinkService). Signed out:

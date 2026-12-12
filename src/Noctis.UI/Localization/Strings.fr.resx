@@ -4874,4 +4874,17 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Metadata.SegSynced" xml:space="preserve"><value>Synchronisées</value><comment>Edit Info lyrics page switch: synced (timed) lyrics</comment></data>
   <data name="Metadata.SegTiming" xml:space="preserve"><value>Minutage</value><comment>Edit Info lyrics page switch: per-line timing editor (Timestamp Lyrics)</comment></data>
   <data name="Metadata.Search" xml:space="preserve"><value>Rechercher</value><comment>Edit Info artwork page: search button (artwork or animated artwork, per the switch)</comment></data>
+  <data name="Settings.Section.Guests" xml:space="preserve"><value>Invités</value><comment>Settings section label, Account &amp; Devices tab: guest accounts</comment></data>
+  <data name="Guests.Title" xml:space="preserve"><value>Comptes invités</value><comment>Guests card title</comment></data>
+  <data name="Guests.Description" xml:space="preserve"><value>Laissez un ami écouter votre bibliothèque depuis son propre Noctis ou n'importe quelle app Subsonic. Un invité peut parcourir et lire votre musique, mais ne peut rien modifier.</value><comment>Guests card subtitle</comment></data>
+  <data name="Guests.Add" xml:space="preserve"><value>Ajouter un invité</value><comment>Guests card button: opens the add form</comment></data>
+  <data name="Guests.Name" xml:space="preserve"><value>Nom de l'invité</value><comment>Guest name box watermark</comment></data>
+  <data name="Guests.Password" xml:space="preserve"><value>Mot de passe (8+ caractères)</value><comment>Guest password box watermark</comment></data>
+  <data name="Guests.AllowDownloads" xml:space="preserve"><value>Autoriser les téléchargements</value><comment>Guest row switch label</comment></data>
+  <data name="Guests.AllowDownloadsTip" xml:space="preserve"><value>Désactivé : cet invité peut lire votre musique, mais pas télécharger les fichiers.</value><comment>Guest row switch tooltip</comment></data>
+  <data name="Guests.RemoveTip" xml:space="preserve"><value>Retire cet invité et le déconnecte aussitôt.</value><comment>Guest row Remove button tooltip</comment></data>
+  <data name="Guests.NameNeeded" xml:space="preserve"><value>Saisissez un nom pour l'invité.</value><comment>Add guest form error: no name</comment></data>
+  <data name="Guests.PasswordTooShort" xml:space="preserve"><value>Utilisez un mot de passe d'au moins 8 caractères.</value><comment>Add guest form error: password under 8 characters</comment></data>
+  <data name="Guests.NameTaken" xml:space="preserve"><value>Ce nom est déjà utilisé.</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
+  <data name="Guests.NeedsServer" xml:space="preserve"><value>Les invités peuvent se connecter tant que « {0} » est activé.</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
 </root>

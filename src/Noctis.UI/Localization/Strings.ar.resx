@@ -9969,4 +9969,17 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Metadata.SegSynced" xml:space="preserve"><value>متزامنة</value><comment>Edit Info lyrics page switch: synced (timed) lyrics</comment></data>
   <data name="Metadata.SegTiming" xml:space="preserve"><value>التوقيت</value><comment>Edit Info lyrics page switch: per-line timing editor (Timestamp Lyrics)</comment></data>
   <data name="Metadata.Search" xml:space="preserve"><value>بحث</value><comment>Edit Info artwork page: search button (artwork or animated artwork, per the switch)</comment></data>
+  <data name="Settings.Section.Guests" xml:space="preserve"><value>الضيوف</value><comment>Settings section label, Account &amp; Devices tab: guest accounts</comment></data>
+  <data name="Guests.Title" xml:space="preserve"><value>حسابات الضيوف</value><comment>Guests card title</comment></data>
+  <data name="Guests.Description" xml:space="preserve"><value>اسمح لصديق بالاستماع إلى مكتبتك من Noctis الخاص به أو من أي تطبيق Subsonic. يستطيع الضيف تصفح موسيقاك وتشغيلها ولا يستطيع تغيير أي شيء.</value><comment>Guests card subtitle</comment></data>
+  <data name="Guests.Add" xml:space="preserve"><value>إضافة ضيف</value><comment>Guests card button: opens the add form</comment></data>
+  <data name="Guests.Name" xml:space="preserve"><value>اسم الضيف</value><comment>Guest name box watermark</comment></data>
+  <data name="Guests.Password" xml:space="preserve"><value>كلمة المرور (8 أحرف أو أكثر)</value><comment>Guest password box watermark</comment></data>
+  <data name="Guests.AllowDownloads" xml:space="preserve"><value>السماح بالتنزيل</value><comment>Guest row switch label</comment></data>
+  <data name="Guests.AllowDownloadsTip" xml:space="preserve"><value>متوقف: يستطيع هذا الضيف تشغيل موسيقاك دون تنزيل الملفات.</value><comment>Guest row switch tooltip</comment></data>
+  <data name="Guests.RemoveTip" xml:space="preserve"><value>يزيل هذا الضيف ويسجّل خروجه فورًا.</value><comment>Guest row Remove button tooltip</comment></data>
+  <data name="Guests.NameNeeded" xml:space="preserve"><value>أدخل اسمًا للضيف.</value><comment>Add guest form error: no name</comment></data>
+  <data name="Guests.PasswordTooShort" xml:space="preserve"><value>استخدم كلمة مرور من 8 أحرف على الأقل.</value><comment>Add guest form error: password under 8 characters</comment></data>
+  <data name="Guests.NameTaken" xml:space="preserve"><value>هذا الاسم مستخدم بالفعل.</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
+  <data name="Guests.NeedsServer" xml:space="preserve"><value>يستطيع الضيوف الاتصال ما دام «{0}» مفعّلًا.</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
 </root>

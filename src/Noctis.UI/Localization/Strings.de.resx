@@ -4865,4 +4865,17 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="Metadata.SegSynced" xml:space="preserve"><value>Synchron</value><comment>Edit Info lyrics page switch: synced (timed) lyrics</comment></data>
   <data name="Metadata.SegTiming" xml:space="preserve"><value>Timing</value><comment>Edit Info lyrics page switch: per-line timing editor (Timestamp Lyrics)</comment></data>
   <data name="Metadata.Search" xml:space="preserve"><value>Suchen</value><comment>Edit Info artwork page: search button (artwork or animated artwork, per the switch)</comment></data>
+  <data name="Settings.Section.Guests" xml:space="preserve"><value>Gäste</value><comment>Settings section label, Account &amp; Devices tab: guest accounts</comment></data>
+  <data name="Guests.Title" xml:space="preserve"><value>Gastkonten</value><comment>Guests card title</comment></data>
+  <data name="Guests.Description" xml:space="preserve"><value>Lass Freunde deine Bibliothek mit ihrem eigenen Noctis oder einer Subsonic-App hören. Gäste können deine Musik durchsuchen und abspielen, aber nichts ändern.</value><comment>Guests card subtitle</comment></data>
+  <data name="Guests.Add" xml:space="preserve"><value>Gast hinzufügen</value><comment>Guests card button: opens the add form</comment></data>
+  <data name="Guests.Name" xml:space="preserve"><value>Name des Gastes</value><comment>Guest name box watermark</comment></data>
+  <data name="Guests.Password" xml:space="preserve"><value>Passwort (8+ Zeichen)</value><comment>Guest password box watermark</comment></data>
+  <data name="Guests.AllowDownloads" xml:space="preserve"><value>Downloads erlauben</value><comment>Guest row switch label</comment></data>
+  <data name="Guests.AllowDownloadsTip" xml:space="preserve"><value>Aus: Dieser Gast kann deine Musik abspielen, aber die Dateien nicht herunterladen.</value><comment>Guest row switch tooltip</comment></data>
+  <data name="Guests.RemoveTip" xml:space="preserve"><value>Entfernt diesen Gast und meldet ihn sofort ab.</value><comment>Guest row Remove button tooltip</comment></data>
+  <data name="Guests.NameNeeded" xml:space="preserve"><value>Gib einen Namen für den Gast ein.</value><comment>Add guest form error: no name</comment></data>
+  <data name="Guests.PasswordTooShort" xml:space="preserve"><value>Verwende ein Passwort mit mindestens 8 Zeichen.</value><comment>Add guest form error: password under 8 characters</comment></data>
+  <data name="Guests.NameTaken" xml:space="preserve"><value>Dieser Name wird bereits verwendet.</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
+  <data name="Guests.NeedsServer" xml:space="preserve"><value>Gäste können sich verbinden, solange „{0}“ eingeschaltet ist.</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
 </root>

@@ -356,6 +356,23 @@ public sealed partial class NoctisServer : IAsyncDisposable
                 }
             }
 
+            // A guest browses and plays; everything else is refused here, before any handler runs.
+            if (ctx.Items["user"] is ServerUser { IsGuest: true } guest)
+            {
+                var verdict = GuestMay(method, guest);
+                if (verdict == GuestVerdict.Refused)
+                {
+                    await WriteAsync(ctx, SubsonicResponse.Error(SubsonicResponse.ErrNotAuthorized,
+                        "A guest account can browse and play this library, nothing else.", format, _serverVersion), 200).ConfigureAwait(false);
+                    return;
+                }
+                if (verdict == GuestVerdict.Ignored)
+                {
+                    await WriteAsync(ctx, SubsonicResponse.Ok(new JsonObject(), format, _serverVersion), 200).ConfigureAwait(false);
+                    return;
+                }
+            }
+
             if (await TryHandleBinaryAsync(ctx, method, p).ConfigureAwait(false)) return;
 
             var payload = await DispatchAsync(method, p, ctx).ConfigureAwait(false);
@@ -494,7 +511,7 @@ public sealed partial class NoctisServer : IAsyncDisposable
         if (users.FirstOrDefault(x => string.Equals(x.Name, typed, StringComparison.OrdinalIgnoreCase)) is { } match) return match.Name;
         var profile = _library.ProfileName?.Trim();
         if (string.IsNullOrEmpty(profile) || !string.Equals(profile, typed, StringComparison.OrdinalIgnoreCase)) return typed;
-        return (users.FirstOrDefault(x => x.IsAdmin) ?? users.FirstOrDefault())?.Name ?? typed;
+        return MainAccount(users)?.Name ?? typed;
     }
 
     /// <summary>The desktop's profile name for the phone's account header, or null when it has none.
@@ -850,9 +867,11 @@ public sealed partial class NoctisServer : IAsyncDisposable
             case "getstarred2":
             {
                 var key = method.Equals("getstarred", StringComparison.OrdinalIgnoreCase) ? "starred" : "starred2";
-                var starredTracks = snap.Tracks.Where(t => t.IsFavorite).ToList();
-                var starredAlbums = snap.Albums.Where(a => a.Tracks.Count > 0 && a.Tracks.All(t => t.IsFavorite)).ToList();
-                var starredArtists = snap.Artists.Where(a => a.IsFavorite).ToList();
+                // The favourites are the owner's: a guest has none here and is not shown theirs.
+                var ownFavorites = ctx.Items["user"] is not ServerUser { IsGuest: true };
+                var starredTracks = snap.Tracks.Where(t => ownFavorites && t.IsFavorite).ToList();
+                var starredAlbums = snap.Albums.Where(a => ownFavorites && a.Tracks.Count > 0 && a.Tracks.All(t => t.IsFavorite)).ToList();
+                var starredArtists = snap.Artists.Where(a => ownFavorites && a.IsFavorite).ToList();
                 return new JsonObject
                 {
                     [key] = new JsonObject
@@ -1247,12 +1266,12 @@ public sealed partial class NoctisServer : IAsyncDisposable
     private static JsonObject UserObject(ServerUser user) => new()
     {
         ["username"] = user.Name,
-        ["scrobblingEnabled"] = true,
+        ["scrobblingEnabled"] = !user.IsGuest,
         ["adminRole"] = user.IsAdmin,
         ["settingsRole"] = false,
-        ["downloadRole"] = true,
+        ["downloadRole"] = user.CanDownload,
         ["uploadRole"] = false,
-        ["playlistRole"] = true,
+        ["playlistRole"] = !user.IsGuest,
         ["coverArtRole"] = false,
         ["commentRole"] = false,
         ["podcastRole"] = false,

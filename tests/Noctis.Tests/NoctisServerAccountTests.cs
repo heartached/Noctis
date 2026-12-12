@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Noctis.Models;
 using Noctis.Services;
@@ -624,6 +625,173 @@ public class NoctisServerAccountTests : IAsyncLifetime
         Assert.Equal("ok", (await GetWithHeader("getAlbumList2", key, "type=frequent")).GetProperty("status").GetString());
     }
 
+    // ── Guest accounts (Discord 12-10, Halil: Host/Client) ──
+
+    private const string GuestAuth = "u=bob&p=guest pass 1";
+
+    private async Task<JsonElement> AsGuest(string method, string query = "")
+    {
+        var res = await _http.GetAsync($"rest/{method}.view?f=json&{GuestAuth}{(query.Length > 0 ? "&" + query : "")}", TestContext.Current.CancellationToken);
+        return Envelope(await res.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    private Task<HttpResponseMessage> GuestFile(string method) =>
+        _http.GetAsync($"rest/{method}.view?f=json&{GuestAuth}&id=tr-{_track.Id:N}", TestContext.Current.CancellationToken);
+
+    [Fact]
+    public async Task AGuest_BrowsesAndPlays()
+    {
+        _users.CreateGuest("bob", "guest pass 1");
+
+        Assert.Equal("ok", (await AsGuest("getAlbumList2", "type=alphabeticalByName")).GetProperty("status").GetString());
+        Assert.Equal("ok", (await AsGuest("getAlbum", $"id=al-{AlbumA:N}")).GetProperty("status").GetString());
+        Assert.Equal("ok", (await AsGuest("search3", "query=Alpha")).GetProperty("status").GetString());
+        Assert.Equal("ok", (await AsGuest("getPlaylists")).GetProperty("status").GetString());
+
+        var audio = await GuestFile("stream");
+        Assert.Equal(HttpStatusCode.OK, audio.StatusCode);
+        Assert.Equal(3000, (await audio.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)).Length);
+        var cover = await _http.GetAsync($"rest/getCoverArt.view?{GuestAuth}&id=al-{AlbumA:N}", TestContext.Current.CancellationToken);
+        Assert.Equal("image/png", cover.Content.Headers.ContentType?.MediaType);
+
+        var user = (await AsGuest("getUser")).GetProperty("user");
+        Assert.False(user.GetProperty("adminRole").GetBoolean());
+        Assert.False(user.GetProperty("playlistRole").GetBoolean());
+        Assert.False(user.GetProperty("downloadRole").GetBoolean());
+        Assert.False(user.GetProperty("scrobblingEnabled").GetBoolean());
+        Assert.True(user.GetProperty("streamRole").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("star", "id=tr-00000000000000000000000000000001")]
+    [InlineData("unstar", "id=tr-00000000000000000000000000000001")]
+    [InlineData("createPlaylist", "name=Mine")]
+    [InlineData("updatePlaylist", "playlistId=pl-00000000000000000000000000000001&name=Theirs")]
+    [InlineData("deletePlaylist", "id=pl-00000000000000000000000000000001")]
+    [InlineData("noctisSignIn", "deviceId=phone-0002&deviceName=Phone")]
+    [InlineData("noctisUploadTrack", "")]
+    [InlineData("noctisHasTracks", "")]
+    [InlineData("getNoctisSyncStatus", "")]
+    [InlineData("pushNoctisSyncChanges", "")]
+    [InlineData("noctisPlays", "")]
+    [InlineData("getNoctisRemote", "")]
+    [InlineData("noctisRemoteControl", "action=pause")]
+    [InlineData("getAvatar", "")]
+    [InlineData("aMethodAddedLater", "")]      // refused until it is named in the guest list
+    public async Task AGuest_ChangesNothing_AndReachesNothingElse(string method, string query)
+    {
+        _users.CreateGuest("bob", "guest pass 1", canDownload: true);
+
+        var r = await AsGuest(method, query);
+
+        Assert.Equal("failed", r.GetProperty("status").GetString());
+        Assert.Equal(SubsonicResponse.ErrNotAuthorized, ErrorCode(r));
+        Assert.Equal(0, _lib.Writes);
+        Assert.Empty(_users.Devices());
+    }
+
+    [Fact]
+    public async Task AGuestsPlayerCalls_AreAnswered_AndDropped()
+    {
+        _users.CreateGuest("bob", "guest pass 1");
+
+        Assert.Equal("ok", (await AsGuest("scrobble", $"id=tr-{_track.Id:N}&submission=true")).GetProperty("status").GetString());
+        Assert.Equal("ok", (await AsGuest("savePlayQueue", $"id=tr-{_track.Id:N}&current=tr-{_track.Id:N}")).GetProperty("status").GetString());
+        Assert.Equal("ok", (await AsGuest("getPlayQueue")).GetProperty("status").GetString());
+
+        Assert.Empty(_lib.Scrobbles);
+        Assert.Equal(0, _lib.QueueSaves);
+    }
+
+    [Fact]
+    public async Task AGuest_DownloadsOnlyWhenTheOwnerAllowsIt()
+    {
+        _users.CreateGuest("bob", "guest pass 1");
+
+        var refused = await GuestFile("download");
+        Assert.Equal(SubsonicResponse.ErrNotAuthorized, ErrorCode(Envelope(await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))));
+
+        Assert.True(_users.SetGuestDownloads("bob", true));
+        var allowed = await GuestFile("download");
+        Assert.Equal(3000, (await allowed.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)).Length);
+        Assert.True((await AsGuest("getUser")).GetProperty("user").GetProperty("downloadRole").GetBoolean());
+
+        // The switch is a guest's only: the owner's account always downloads, and is never changed here.
+        Assert.False(_users.SetGuestDownloads("alice", false));
+        Assert.True(_users.List().Single(u => u.Name == "alice").CanDownload);
+    }
+
+    [Fact]
+    public async Task AGuest_IsNotShownTheOwnersFavourites()
+    {
+        _users.CreateGuest("bob", "guest pass 1");
+        _track.IsFavorite = true;
+        var key = await SignInKey();
+
+        Assert.Equal(1, (await GetWithHeader("getStarred2", key)).GetProperty("starred2").GetProperty("song").GetArrayLength());
+        Assert.Equal(0, (await AsGuest("getStarred2")).GetProperty("starred2").GetProperty("song").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task RemovingAGuest_StopsThemAtOnce()
+    {
+        _users.CreateGuest("bob", "guest pass 1");
+        Assert.Equal("ok", (await AsGuest("getArtists")).GetProperty("status").GetString());
+
+        Assert.True(_users.Delete("bob"));
+
+        Assert.Equal(SubsonicResponse.ErrWrongCredentials, ErrorCode(await AsGuest("getArtists")));
+    }
+
+    [Fact]
+    public void AGuest_IsNeverTheMainAccount()
+    {
+        _users.CreateGuest("aaron", "guest pass 1");   // sorts before the owner
+        _lib.ProfileName = "heartached";
+
+        Assert.Equal("alice", NoctisServer.MainAccount(_users.List())!.Name);
+        Assert.Equal("alice", _server.ResolveSignInName("heartached"));
+
+        // The owner's account removed, the guest left: still no main account.
+        _users.Delete("alice");
+        Assert.Null(NoctisServer.MainAccount(_users.List()));
+        Assert.Equal("heartached", _server.ResolveSignInName("heartached"));
+    }
+
+    [Fact]
+    public void GuestAccounts_KeepTheOwnersRules_AndAnOlderDatabaseOpens()
+    {
+        Assert.Throws<ArgumentException>(() => _users.CreateGuest("", "guest pass 1"));
+        Assert.Throws<ArgumentException>(() => _users.CreateGuest("bob", "short"));
+        _users.CreateGuest("bob", "guest pass 1");
+        Assert.Throws<InvalidOperationException>(() => _users.CreateGuest("BOB", "guest pass 2"));
+        var bob = _users.List().Single(u => u.Name == "bob");
+        Assert.True(bob.IsGuest);
+        Assert.False(bob.IsAdmin);
+        Assert.False(bob.CanDownload);
+        Assert.True(_users.Verify("bob", "guest pass 1")!.IsGuest);
+        Assert.False(_users.List().Single(u => u.Name == "alice").IsGuest);
+
+        // A users.db from before guests: its accounts open as what they were.
+        var old = Path.Combine(_dir, "old.db");
+        using (var con = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={old}"))
+        {
+            con.Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = """
+                CREATE TABLE users (name TEXT PRIMARY KEY COLLATE NOCASE, salt BLOB NOT NULL, hash BLOB NOT NULL,
+                    iterations INTEGER NOT NULL, is_admin INTEGER NOT NULL DEFAULT 0, api_key_hash TEXT, created_utc TEXT NOT NULL);
+                INSERT INTO users (name, salt, hash, iterations, is_admin, created_utc) VALUES ('owner', x'00', x'00', 1, 1, '2026-11-01T00:00:00.0000000Z');
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        var store = new ServerUserStore(old);
+        var owner = Assert.Single(store.List());
+        Assert.True(owner is { Name: "owner", IsAdmin: true, IsGuest: false, CanDownload: true });
+        store.CreateGuest("friend", "guest pass 1", canDownload: true);
+        Assert.True(store.List().Single(u => u.Name == "friend") is { IsGuest: true, CanDownload: true });
+    }
+
     private sealed class FakeLibrary : IServerLibrary
     {
         public List<Track> Tracks { get; }
@@ -645,7 +813,15 @@ public class NoctisServerAccountTests : IAsyncLifetime
         public string? Avatar { get; set; }
         public List<string> AvatarAsks { get; } = new();
         public string? AvatarPath(string userName) { lock (AvatarAsks) AvatarAsks.Add(userName); return Avatar; }
-        public Task SetStarredAsync(IReadOnlyList<Guid> trackIds, IReadOnlyList<Guid> albumIds, IReadOnlyList<Guid> artistIds, bool starred) => Task.CompletedTask;
+        /// <summary>Calls that would change the library (star, playlists).</summary>
+        public int Writes;
+        public int QueueSaves;
+        public Task SavePlayQueueAsync(PhoneHandoff handoff) { Interlocked.Increment(ref QueueSaves); return Task.CompletedTask; }
+        public Task SetStarredAsync(IReadOnlyList<Guid> trackIds, IReadOnlyList<Guid> albumIds, IReadOnlyList<Guid> artistIds, bool starred)
+        {
+            Interlocked.Increment(ref Writes);
+            return Task.CompletedTask;
+        }
         public Task ScrobbleAsync(Guid trackId) => ScrobbleAsync(trackId, DateTime.UtcNow);
         public Task ScrobbleAsync(Guid trackId, DateTime playedUtc) { lock (Scrobbles) Scrobbles.Add((trackId, playedUtc)); return Task.CompletedTask; }
         /// <summary>The plays sent on to the desktop's Last.fm / ListenBrainz.</summary>
@@ -663,7 +839,11 @@ public class NoctisServerAccountTests : IAsyncLifetime
             return ScrobbleAsync(trackId, playedUtc, forward);
         }
         public (bool LastFm, bool ListenBrainz)? ScrobbleServices { get; set; }
-        public Task<Playlist> CreatePlaylistAsync(string name, IReadOnlyList<Guid> trackIds) => Task.FromResult(new Playlist { Name = name });
+        public Task<Playlist> CreatePlaylistAsync(string name, IReadOnlyList<Guid> trackIds)
+        {
+            Interlocked.Increment(ref Writes);
+            return Task.FromResult(new Playlist { Name = name });
+        }
         public Task<bool> UpdatePlaylistAsync(Guid id, string? name, IReadOnlyList<Guid> add, IReadOnlyList<int> removeIndexes) => Task.FromResult(false);
         public Task<bool> DeletePlaylistAsync(Guid id) => Task.FromResult(false);
         public Task ApplyTrackStateAsync(Guid trackId, Noctis.Services.Sync.TrackSyncState state) => Task.CompletedTask;

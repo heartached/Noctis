@@ -61,7 +61,7 @@ public sealed partial class NoctisServer
         if (ctx.Items["device"] is not ServerDevice device)
             throw new SubsonicException(SubsonicResponse.ErrNotAuthorized, "Only a signed-in phone can control this computer's player.");
         var users = _users.List();
-        var main = users.FirstOrDefault(u => u.IsAdmin) ?? users.FirstOrDefault();
+        var main = MainAccount(users);
         if (main is null || !string.Equals(main.Name, device.User, StringComparison.OrdinalIgnoreCase))
             throw new SubsonicException(SubsonicResponse.ErrNotAuthorized, "Only the computer's main account can control its player.");
         return remote;

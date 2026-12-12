@@ -2057,6 +2057,7 @@ public partial class SettingsViewModel : ViewModelBase
 
     partial void OnNoctisServerEnabledChanged(bool value)
     {
+        OnPropertyChanged(nameof(ShowsGuestsNeedServer));
         if (_settingsLoaded)
         {
             // The phone card's switch: sync comes on with it (unless switched off before), and
@@ -2250,7 +2251,8 @@ public partial class SettingsViewModel : ViewModelBase
             // No API key up front: the phone trades the password for its own device key, and a
             // key nobody asked for (shown once, in a card that may be folded) is just a live
             // credential lying around. "New API key" makes one for a Subsonic app when needed.
-            ServerUsers.Create(NewServerUserName, NewServerUserPassword, isAdmin: ServerUsersList.Count == 0);
+            // The owner's first account is the admin, also when a guest was made before it.
+            ServerUsers.Create(NewServerUserName, NewServerUserPassword, isAdmin: !ServerUsersList.Any(u => !u.IsGuest));
             NewServerUserName = string.Empty;
             NewServerUserPassword = string.Empty;
             RefreshServerUsers();

@@ -362,6 +362,85 @@ public class AccountDevicesPageTests : IDisposable
         Assert.False(vm.HasPrimaryAccount);
     }
 
+    /// <summary>Discord 12-10 (Halil, Host/Client): the Guests card. A guest is added with a
+    /// name and a password, may or may not download, and is removed in one click; the owner's
+    /// account stays the main one whatever the guests are called.</summary>
+    [AvaloniaFact]
+    public async Task Guests_AreAdded_Switched_AndRemoved_AndNeverTheMainAccount()
+    {
+        Assert.SkipUnless(AccountFeatures.Enabled, "account features are parked (AccountFeatures off)");
+        var persistence = new PersistenceService(_root);
+        var vm = new SettingsViewModel(persistence, new FakeLibraryService(), new NoOpPlayHistoryService());
+        await vm.LoadAsync();
+        var store = new ServerUserStore(Path.Combine(persistence.DataDirectory, "server", "users.db"));
+
+        // A guest made before the owner's account: not the main account, and the owner still becomes the admin.
+        vm.ToggleAddGuestCommand.Execute(null);
+        Assert.True(vm.IsAddGuestVisible);
+        vm.NewGuestName = " aaron ";
+        vm.NewGuestPassword = "guest pass 1";
+        vm.AddGuestCommand.Execute(null);
+
+        var guest = Assert.Single(vm.GuestAccounts);
+        Assert.Equal("aaron", guest.Name);
+        Assert.False(guest.CanDownload);
+        Assert.False(vm.IsAddGuestVisible);
+        Assert.Equal(string.Empty, vm.NewGuestPassword);
+        Assert.False(vm.HasPrimaryAccount);
+        Assert.True(Assert.Single(store.List()).IsGuest);
+
+        vm.NewServerUserName = "me@example.com";
+        vm.NewServerUserPassword = "correct horse";
+        vm.CreatePrimaryAccountCommand.Execute(null);
+        Assert.Equal("me@example.com", vm.PrimaryAccountName);
+        Assert.True(store.List().Single(u => u.Name == "me@example.com").IsAdmin);
+        Assert.Single(vm.GuestAccounts);
+
+        // The row's switch is saved at once.
+        vm.GuestAccounts[0].CanDownload = true;
+        Assert.True(store.List().Single(u => u.Name == "aaron").CanDownload);
+        vm.GuestAccounts[0].CanDownload = false;
+        Assert.False(store.List().Single(u => u.Name == "aaron").CanDownload);
+
+        // Guests reach the library through the server: off, the card says so.
+        Assert.True(vm.ShowsGuestsNeedServer);
+        Assert.Contains(Noctis.Localization.Loc.T("Phone.Title"), vm.GuestsNeedServerText);
+
+        vm.RemoveGuestCommand.Execute(vm.GuestAccounts[0]);
+        Assert.Empty(vm.GuestAccounts);
+        Assert.False(vm.HasGuestAccounts);
+        Assert.Equal("me@example.com", Assert.Single(store.List()).Name);
+        Assert.True(vm.HasPrimaryAccount);
+    }
+
+    [AvaloniaFact]
+    public async Task Guests_AFormThatCannotBeAnAccount_SaysWhy_AndAddsNothing()
+    {
+        Assert.SkipUnless(AccountFeatures.Enabled, "account features are parked (AccountFeatures off)");
+        var persistence = new PersistenceService(_root);
+        var vm = new SettingsViewModel(persistence, new FakeLibraryService(), new NoOpPlayHistoryService());
+        await vm.LoadAsync();
+        vm.NewServerUserName = "me@example.com";
+        vm.NewServerUserPassword = "correct horse";
+        vm.CreatePrimaryAccountCommand.Execute(null);
+        vm.ProfileName = "heartached";
+
+        void Try(string name, string password, string expected)
+        {
+            vm.NewGuestName = name;
+            vm.NewGuestPassword = password;
+            vm.AddGuestCommand.Execute(null);
+            Assert.Equal(expected, vm.GuestError);
+            Assert.Empty(vm.GuestAccounts);
+        }
+
+        Try("  ", "guest pass 1", "Enter a name for the guest.");
+        Try("bob", "short", "Use a password of at least 8 characters.");
+        Try("ME@example.com", "guest pass 1", "That name is already in use.");
+        // The profile name signs in to the owner's account: a guest cannot take it.
+        Try("Heartached", "guest pass 1", "That name is already in use.");
+    }
+
     [AvaloniaFact]
     public async Task PhoneSwitch_OnOffOnQuickly_EndsListening_AndOffQuicklyEndsStopped()
     {

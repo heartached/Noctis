@@ -9969,4 +9969,17 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Metadata.SegSynced" xml:space="preserve"><value>同步</value><comment>Edit Info lyrics page switch: synced (timed) lyrics</comment></data>
   <data name="Metadata.SegTiming" xml:space="preserve"><value>時間軸</value><comment>Edit Info lyrics page switch: per-line timing editor (Timestamp Lyrics)</comment></data>
   <data name="Metadata.Search" xml:space="preserve"><value>搜尋</value><comment>Edit Info artwork page: search button (artwork or animated artwork, per the switch)</comment></data>
+  <data name="Settings.Section.Guests" xml:space="preserve"><value>訪客</value><comment>Settings section label, Account &amp; Devices tab: guest accounts</comment></data>
+  <data name="Guests.Title" xml:space="preserve"><value>訪客帳號</value><comment>Guests card title</comment></data>
+  <data name="Guests.Description" xml:space="preserve"><value>讓朋友透過自己的 Noctis 或任何 Subsonic App 聆聽你的資料庫。訪客可以瀏覽和播放你的音樂，但無法更改任何內容。</value><comment>Guests card subtitle</comment></data>
+  <data name="Guests.Add" xml:space="preserve"><value>加入訪客</value><comment>Guests card button: opens the add form</comment></data>
+  <data name="Guests.Name" xml:space="preserve"><value>訪客名稱</value><comment>Guest name box watermark</comment></data>
+  <data name="Guests.Password" xml:space="preserve"><value>密碼（8+ 個字元）</value><comment>Guest password box watermark</comment></data>
+  <data name="Guests.AllowDownloads" xml:space="preserve"><value>允許下載</value><comment>Guest row switch label</comment></data>
+  <data name="Guests.AllowDownloadsTip" xml:space="preserve"><value>關閉：此訪客可以播放你的音樂，但無法下載檔案。</value><comment>Guest row switch tooltip</comment></data>
+  <data name="Guests.RemoveTip" xml:space="preserve"><value>移除此訪客並立即將其登出。</value><comment>Guest row Remove button tooltip</comment></data>
+  <data name="Guests.NameNeeded" xml:space="preserve"><value>請輸入訪客名稱。</value><comment>Add guest form error: no name</comment></data>
+  <data name="Guests.PasswordTooShort" xml:space="preserve"><value>請使用至少 8 個字元的密碼。</value><comment>Add guest form error: password under 8 characters</comment></data>
+  <data name="Guests.NameTaken" xml:space="preserve"><value>此名稱已被使用。</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
+  <data name="Guests.NeedsServer" xml:space="preserve"><value>「{0}」開啟時訪客才能連線。</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
 </root>

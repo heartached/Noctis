@@ -4874,4 +4874,17 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Metadata.SegSynced" xml:space="preserve"><value>همگام</value><comment>Edit Info lyrics page switch: synced (timed) lyrics</comment></data>
   <data name="Metadata.SegTiming" xml:space="preserve"><value>زمان‌بندی</value><comment>Edit Info lyrics page switch: per-line timing editor (Timestamp Lyrics)</comment></data>
   <data name="Metadata.Search" xml:space="preserve"><value>جستجو</value><comment>Edit Info artwork page: search button (artwork or animated artwork, per the switch)</comment></data>
+  <data name="Settings.Section.Guests" xml:space="preserve"><value>مهمان‌ها</value><comment>Settings section label, Account &amp; Devices tab: guest accounts</comment></data>
+  <data name="Guests.Title" xml:space="preserve"><value>حساب‌های مهمان</value><comment>Guests card title</comment></data>
+  <data name="Guests.Description" xml:space="preserve"><value>به دوستتان اجازه دهید از Noctis خودش یا هر برنامهٔ Subsonic به کتابخانهٔ شما گوش دهد. مهمان می‌تواند موسیقی شما را مرور و پخش کند و نمی‌تواند چیزی را تغییر دهد.</value><comment>Guests card subtitle</comment></data>
+  <data name="Guests.Add" xml:space="preserve"><value>افزودن مهمان</value><comment>Guests card button: opens the add form</comment></data>
+  <data name="Guests.Name" xml:space="preserve"><value>نام مهمان</value><comment>Guest name box watermark</comment></data>
+  <data name="Guests.Password" xml:space="preserve"><value>گذرواژه (حداقل 8 نویسه)</value><comment>Guest password box watermark</comment></data>
+  <data name="Guests.AllowDownloads" xml:space="preserve"><value>اجازهٔ دانلود</value><comment>Guest row switch label</comment></data>
+  <data name="Guests.AllowDownloadsTip" xml:space="preserve"><value>خاموش: این مهمان می‌تواند موسیقی شما را پخش کند اما نمی‌تواند فایل‌ها را دانلود کند.</value><comment>Guest row switch tooltip</comment></data>
+  <data name="Guests.RemoveTip" xml:space="preserve"><value>این مهمان را برمی‌دارد و بی‌درنگ او را خارج می‌کند.</value><comment>Guest row Remove button tooltip</comment></data>
+  <data name="Guests.NameNeeded" xml:space="preserve"><value>نامی برای مهمان وارد کنید.</value><comment>Add guest form error: no name</comment></data>
+  <data name="Guests.PasswordTooShort" xml:space="preserve"><value>گذرواژه‌ای با حداقل 8 نویسه به کار ببرید.</value><comment>Add guest form error: password under 8 characters</comment></data>
+  <data name="Guests.NameTaken" xml:space="preserve"><value>این نام از قبل استفاده شده است.</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
+  <data name="Guests.NeedsServer" xml:space="preserve"><value>مهمان‌ها تا وقتی «{0}» روشن است می‌توانند وصل شوند.</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
 </root>
