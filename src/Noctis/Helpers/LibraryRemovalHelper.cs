@@ -224,10 +224,8 @@ public static class LibraryRemovalHelper
         foreach (var audio in trashedAudioPaths)
         {
             foreach (var ext in SidecarExtensions)
+            foreach (var sidecar in LyricsSidecarLocator.CandidatePaths(audio, ext).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                string? sidecar;
-                try { sidecar = Path.ChangeExtension(audio, ext); }
-                catch { continue; }
                 if (!string.IsNullOrWhiteSpace(sidecar) && File.Exists(sidecar))
                     tryTrash(sidecar);
             }

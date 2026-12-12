@@ -758,8 +758,8 @@ public partial class MetadataViewModel : ViewModelBase
         if (!needed) return (null, false);
         try
         {
-            var path = Path.ChangeExtension(audioPath, extension);
-            return (File.Exists(path) ? File.ReadAllText(path) : null, false);
+            var path = LyricsSidecarLocator.CandidatePaths(audioPath, extension).FirstOrDefault(File.Exists);
+            return (path != null ? File.ReadAllText(path) : null, false);
         }
         catch
         {
@@ -2793,7 +2793,7 @@ public partial class MetadataViewModel : ViewModelBase
                 // not File.Delete, so a mistake is recoverable.
                 try
                 {
-                    var lrcPath = Path.ChangeExtension(audioPath, ".lrc");
+                    var lrcPath = LyricsSidecarLocator.ForWrite(audioPath, ".lrc");
                     if (!string.IsNullOrWhiteSpace(synced))
                     {
                         // Only a real change creates the file, and only when lyrics files are wanted:
@@ -2806,7 +2806,7 @@ public partial class MetadataViewModel : ViewModelBase
                         {
                             TrashSidecarsAboveLrc(audioPath);
                             if (ttml != null)
-                                File.WriteAllText(Path.ChangeExtension(audioPath, ".ttml"), ttml);
+                                File.WriteAllText(LyricsSidecarLocator.ForWrite(audioPath, ".ttml"), ttml);
                         }
                     }
                     else if (syncedRemoved)
@@ -2824,7 +2824,7 @@ public partial class MetadataViewModel : ViewModelBase
                 // no .txt; one already there is kept current.
                 try
                 {
-                    var txtPath = Path.ChangeExtension(audioPath, ".txt");
+                    var txtPath = LyricsSidecarLocator.ForWrite(audioPath, ".txt");
                     if (!string.IsNullOrWhiteSpace(plain) && (plainChanged || File.Exists(txtPath)))
                         File.WriteAllText(txtPath, plain);
                     else if (plainRemoved && File.Exists(txtPath))
@@ -3108,14 +3108,9 @@ public partial class MetadataViewModel : ViewModelBase
     private static void MoveLyricSidecars(string oldPath, string newPath)
     {
         foreach (var ext in RenamedSidecarExtensions)
+        foreach (var (oldSidecar, newSidecar) in LyricsSidecarLocator.RenamedPaths(oldPath, newPath, ext))
         {
-            try
-            {
-                var oldSidecar = Path.ChangeExtension(oldPath, ext);
-                var newSidecar = Path.ChangeExtension(newPath, ext);
-                if (File.Exists(oldSidecar) && !File.Exists(newSidecar))
-                    File.Move(oldSidecar, newSidecar);
-            }
+            try { LyricsSidecarLocator.MoveIfPresent(oldSidecar, newSidecar); }
             catch { /* Best effort — the audio rename already succeeded */ }
         }
     }
@@ -3128,9 +3123,10 @@ public partial class MetadataViewModel : ViewModelBase
         if (watcher == null) return;
         var paths = new List<string> { oldPath, newPath };
         foreach (var ext in RenamedSidecarExtensions)
+        foreach (var (oldSidecar, newSidecar) in LyricsSidecarLocator.RenamedPaths(oldPath, newPath, ext))
         {
-            paths.Add(Path.ChangeExtension(oldPath, ext));
-            paths.Add(Path.ChangeExtension(newPath, ext));
+            paths.Add(oldSidecar);
+            paths.Add(newSidecar);
         }
         watcher.SuppressPaths(paths, TimeSpan.FromSeconds(30));
     }
