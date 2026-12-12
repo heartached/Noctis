@@ -950,6 +950,7 @@
         <StackPanel x:Name="PageContent" Margin="0,0,16,115">
 
             <!-- ── Hero ─────────────────────────────────────────────── -->
+            <!-- 400 is the least height; code-behind grows it with the window (HeroHeightFor). -->
             <Grid x:Name="Hero" Height="400" Margin="0,0,-16,0" ClipToBounds="True">
                 <!-- Colour wash from the backdrop art's edge colour (VM, off-thread): the
                      ground when there is no portrait, and what shows through the fades. -->
@@ -1054,8 +1055,11 @@
                     </Rectangle.IsVisible>
                 </Rectangle>
                 <!-- Fade into the page: the page colour as a gradient (code-behind, HeroFadeBrush),
-                     not an OpacityMask, which redrew an offscreen layer with every video frame. -->
-                <Border x:Name="HeroPageFade" IsHitTestVisible="False" />
+                     not an OpacityMask, which redrew an offscreen layer with every video frame.
+                     Over the band's last 400 only (its whole height while the band was 400): a
+                     taller band (12-12, HeroHeightFor) keeps the video clear above it instead
+                     of fading from 40% down. -->
+                <Border x:Name="HeroPageFade" Height="400" VerticalAlignment="Bottom" IsHitTestVisible="False" />
                 <!-- Portrait (owner 12-06, like Apple Music's page of an artist without a wide
                      image): the picture as a round profile over the blurred copy of it behind.
                      Owner 12-07: in the centre and the middle of the band (the values below).

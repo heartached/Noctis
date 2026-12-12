@@ -90,10 +90,40 @@ public partial class ArtistDetailView : UserControl
             ? new SolidColorBrush(Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B))
             : page;
 
+    // ── The band's height ──
+
+    /// <summary>
+    /// The band's height (owner 12-12: "move the contents more down so users are able to
+    /// experience the background video and artist profile picture better ... like Apple
+    /// Music"). It was 400 whatever the window: a third of a tall window, with the name, the
+    /// buttons and the page's fade over most of the video. Now <see cref="HeroViewportShare"/>
+    /// of the page's height (Apple Music's header takes about three quarters of its window,
+    /// name and buttons included; here the tabs and the first rows stay in view under it),
+    /// never under the old 400 nor over <see cref="HeroMaxHeight"/>.
+    /// </summary>
+    internal const double HeroMinHeight = 400, HeroMaxHeight = 900, HeroViewportShare = 0.62;
+
+    internal static double HeroHeightFor(double viewportHeight)
+        => viewportHeight > 0 && double.IsFinite(viewportHeight)
+            ? Math.Round(Math.Clamp(viewportHeight * HeroViewportShare, HeroMinHeight, HeroMaxHeight))
+            : HeroMinHeight;
+
+    private void UpdateHeroHeight(double viewportHeight)
+    {
+        var height = HeroHeightFor(viewportHeight);
+        if (Hero.Height != height) Hero.Height = height;
+    }
+
     // ── The round picture (an artist without a wide header image) ──
 
-    /// <summary>The round picture's side.</summary>
+    /// <summary>The round picture's side in a band of the least height.</summary>
     internal const double HeroPortraitSize = 190;
+    /// <summary>The round picture grows with the band (the same share of it as 190 of 400), up to this.</summary>
+    internal const double HeroPortraitMaxSize = 300;
+
+    /// <summary>The round picture's side in a band <paramref name="band"/> high.</summary>
+    internal static double HeroPortraitSizeFor(double band)
+        => Math.Round(Math.Clamp(band * (HeroPortraitSize / HeroMinHeight), HeroPortraitSize, HeroPortraitMaxSize));
     /// <summary>The name block's left margin, the room kept between it and the picture, and the
     /// room kept to the band's right edge (the scroll bar's column and the pill's margin).</summary>
     internal const double HeroTextLeft = 32, HeroPortraitGap = 32, HeroPortraitRightMargin = 36;
@@ -111,7 +141,7 @@ public partial class ArtistDetailView : UserControl
     /// </summary>
     internal static (double Left, double Top) HeroPortraitPlace(double width, double height, double textWidth)
     {
-        const double size = HeroPortraitSize;
+        var size = HeroPortraitSizeFor(height);
         var centred = (width - size) / 2;
         var least = HeroTextLeft + Math.Max(0, textWidth) + HeroPortraitGap;
         var most = width - HeroPortraitRightMargin - size;
@@ -137,8 +167,9 @@ public partial class ArtistDetailView : UserControl
     /// of the band: its own width (the lines are laid out at the block's), never the column's.</summary>
     private double HeroTextWidthBesidePortrait(double band)
     {
-        var top = (band - HeroPortraitSize) / 2 - HeroPortraitClear;
-        var bottom = top + HeroPortraitSize + 2 * HeroPortraitClear;
+        var size = HeroPortraitSizeFor(band);
+        var top = (band - size) / 2 - HeroPortraitClear;
+        var bottom = top + size + 2 * HeroPortraitClear;
         double widest = 0;
         foreach (var line in HeroText.Children)
         {
@@ -155,6 +186,12 @@ public partial class ArtistDetailView : UserControl
         var band = Hero.Bounds.Height > 0 ? Hero.Bounds.Height : Hero.Height;
         if (width <= 0 || band <= 0) return;
         if (!HeroPortrait.IsVisible) return;
+        var size = HeroPortraitSizeFor(band);
+        if (HeroPortrait.Width != size)
+        {
+            HeroPortrait.Width = HeroPortrait.Height = size;
+            HeroPortrait.Clip = new EllipseGeometry(new Rect(0, 0, size, size));
+        }
         var (left, top) = HeroPortraitPlace(width, band, HeroTextWidthBesidePortrait(band));
         var margin = new Thickness(left, top, 0, 0);
         if (HeroPortrait.Margin == margin && HeroPortrait.HorizontalAlignment == Avalonia.Layout.HorizontalAlignment.Left) return;
@@ -715,6 +752,7 @@ public partial class ArtistDetailView : UserControl
     private void OnPageScrollViewerSizeChanged(object? sender, SizeChangedEventArgs e)
     {
         if (e.WidthChanged) UpdateWidthLayout(e.NewSize.Width);
+        if (e.HeightChanged) UpdateHeroHeight(e.NewSize.Height);
     }
 
     private void UpdateWidthLayout(double viewerWidth)
