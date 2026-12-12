@@ -1214,6 +1214,45 @@ public class ComputerLinkServiceTests : IAsyncLifetime
         Assert.DoesNotContain("english client text", Text(NoctisErrorKind.CertificateChanged));
     }
 
+    /// <summary>Owner 12-12: the card's red text leaves on its own after three seconds, and a
+    /// refresh of the card does not bring the same failure back.</summary>
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public async Task SettingsCard_TheRedText_LeavesOnItsOwn_AndIsNotSaidTwice()
+    {
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        var vm = new Noctis.ViewModels.SettingsViewModel(_b.Persistence, new FakeLibraryService(), new NoOpPlayHistory()) { ComputerLink = link };
+        Assert.Equal(TimeSpan.FromSeconds(3), vm.ComputerLinkErrorHold);
+        vm.ComputerLinkErrorHold = TimeSpan.FromMilliseconds(80);
+
+        _a.Settings.SyncEnabled = false;
+        await vm.SyncComputerLinkNowCommand.ExecuteAsync(null);
+        Assert.NotEqual(string.Empty, vm.ComputerLinkError);
+
+        for (var i = 0; i < 100 && vm.ComputerLinkError.Length > 0; i++)
+        {
+            await Task.Delay(30, TestContext.Current.CancellationToken);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+        Assert.Equal(string.Empty, vm.ComputerLinkError);
+
+        // The failure is still the last sync's outcome; the card does not say it again.
+        Assert.NotNull(link.LastError);
+        vm.RefreshComputerLinkState();
+        Assert.Equal(string.Empty, vm.ComputerLinkError);
+
+        // A new failure of another kind is said.
+        vm.ComputerLinkAddress = "not an address/at all";
+        await vm.SignOutComputerLinkCommand.ExecuteAsync(null);
+        await vm.ConnectComputerLinkCommand.ExecuteAsync(null);
+        Assert.NotEqual(string.Empty, vm.ComputerLinkError);
+
+        // Leaving Settings takes it away at once.
+        vm.OnSettingsLeft();
+        Assert.Equal(string.Empty, vm.ComputerLinkError);
+    }
+
     [Avalonia.Headless.XUnit.AvaloniaFact]
     public async Task SettingsCard_AFailedSync_LeavesTheCard_OnceASyncWorksAgain()
     {

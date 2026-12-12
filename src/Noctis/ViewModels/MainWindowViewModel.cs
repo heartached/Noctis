@@ -81,7 +81,14 @@ public partial class MainWindowViewModel : ViewModelBase
         // An artist page's hero video holds still under the sheet (ArtistDetailViewModel.IsCovered).
         UpdateArtistPageCovered();
         // A plugin view open in place of its page goes with the sheet (its control is released).
-        if (!value) Settings.LeavePluginView();
+        if (!value)
+        {
+            Settings.LeavePluginView();
+            // The sheet closing is leaving Settings (12-12): since Settings became a sheet this
+            // was only called for the old page, so Connect a phone stayed open with its QR
+            // code live behind the closed sheet, and old red texts were still there next time.
+            Settings.OnSettingsLeft();
+        }
     }
 
     /// <summary>A release kind (Album.ReleaseKindLabel, "LIVE ALBUM") as the artist page's captions

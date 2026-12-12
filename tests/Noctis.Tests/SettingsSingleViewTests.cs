@@ -58,6 +58,34 @@ public class SettingsSingleViewTests
         }
     }
 
+    /// <summary>12-12: closing the sheet is leaving Settings. It was only said for the old
+    /// Settings page, so Connect a phone stayed open (its sign-in code live) behind the closed
+    /// sheet and the Account &amp; Devices tab's red texts were still there on the way back.</summary>
+    [AvaloniaFact]
+    public void ClosingTheSheet_LeavesSettings_PairingFolds_AndRedTextsGo()
+    {
+        var vm = BuildShell();
+        try
+        {
+            Navigate(vm, "settings");
+            Assert.True(vm.IsSettingsModalOpen);
+            vm.Settings.IsPairingVisible = true;
+            vm.Settings.ComputerLinkError = "That address doesn't lead to Noctis on the other computer.";
+            vm.Settings.GuestError = "That name is already in use.";
+
+            vm.CloseSettingsCommand.Execute(null);
+
+            Assert.False(vm.Settings.IsPairingVisible);
+            Assert.Equal(string.Empty, vm.Settings.ComputerLinkError);
+            Assert.Equal(string.Empty, vm.Settings.GuestError);
+        }
+        finally
+        {
+            (App.Services as IDisposable)?.Dispose();
+            App.Services = null;
+        }
+    }
+
     [AvaloniaFact]
     public void PalettesGoToSettings_OpensTheSheet()
     {

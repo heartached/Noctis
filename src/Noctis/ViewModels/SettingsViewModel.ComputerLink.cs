@@ -1,3 +1,4 @@
+using Noctis.Helpers;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -123,8 +124,30 @@ public partial class SettingsViewModel
             : Localization.Loc.T("Phone.NotSyncedYet");
         // "Synced with" only once a sync has worked; before that, "Connected to".
         ComputerLinkStatus = Localization.Loc.T(account.LastSyncUtc is null ? "PcSync.ConnectedTo" : "PcSync.SyncedWith", name) + " · " + when;
-        // The last sync's outcome: a failure stays on the card until a sync works again.
-        if (!link.IsSyncing) ComputerLinkError = link.LastError is { } error ? ComputerLinkErrorText(error) : string.Empty;
+        // The last sync's outcome. A failure is said once, like any other message here (it
+        // stayed on the card until a sync worked again; owner 12-12: the red text leaves).
+        if (link.IsSyncing) return;
+        if (link.LastError is not { } error)
+        {
+            _computerLinkErrorSaid = null;
+            ComputerLinkError = string.Empty;
+        }
+        else if (ComputerLinkErrorText(error) is var text && text != _computerLinkErrorSaid) ShowComputerLinkError(text);
+    }
+
+    /// <summary>How long the card's red text stays (owner 12-12: three seconds); tests shorten it.</summary>
+    internal TimeSpan ComputerLinkErrorHold { get; set; } = TransientStatus.Duration;
+
+    // The failure last put on the card, so a refresh does not bring the same one back.
+    private string? _computerLinkErrorSaid;
+
+    /// <summary>Shows <paramref name="message"/> under the card; it leaves on its own after
+    /// <see cref="ComputerLinkErrorHold"/>, and at once when Settings is left
+    /// (<see cref="OnSettingsLeft"/>).</summary>
+    private void ShowComputerLinkError(string message)
+    {
+        _computerLinkErrorSaid = message;
+        TransientStatus.Show(nameof(ComputerLinkError), v => ComputerLinkError = v, message, ComputerLinkErrorHold);
     }
 
     [RelayCommand]
@@ -141,7 +164,7 @@ public partial class SettingsViewModel
             ComputerLinkCode = SecurityCode.Format(probe.Fingerprint);
             IsComputerLinkConfirming = true;
         }
-        catch (Exception ex) { ComputerLinkError = ComputerLinkErrorText(ex); }
+        catch (Exception ex) { ShowComputerLinkError(ComputerLinkErrorText(ex)); }
         finally { IsComputerLinkBusy = false; }
     }
 
@@ -160,7 +183,7 @@ public partial class SettingsViewModel
             RefreshComputerLinkState();
             await link.SyncNowAsync();
         }
-        catch (Exception ex) { ComputerLinkError = ComputerLinkErrorText(ex); }
+        catch (Exception ex) { ShowComputerLinkError(ComputerLinkErrorText(ex)); }
         finally
         {
             IsComputerLinkBusy = false;
@@ -184,7 +207,7 @@ public partial class SettingsViewModel
         ComputerLinkError = string.Empty;
         IsComputerLinkBusy = true;
         try { await link.SyncNowAsync(); }
-        catch (Exception ex) { ComputerLinkError = ComputerLinkErrorText(ex); }
+        catch (Exception ex) { ShowComputerLinkError(ComputerLinkErrorText(ex)); }
         finally
         {
             IsComputerLinkBusy = false;
@@ -203,7 +226,7 @@ public partial class SettingsViewModel
             await link.SignOutAsync(timeout.Token);
             ComputerLinkError = string.Empty;
         }
-        catch (Exception ex) { ComputerLinkError = ComputerLinkErrorText(ex); }
+        catch (Exception ex) { ShowComputerLinkError(ComputerLinkErrorText(ex)); }
         finally
         {
             IsComputerLinkBusy = false;

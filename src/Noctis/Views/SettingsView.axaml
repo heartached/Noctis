@@ -919,6 +919,47 @@
             <Setter Property="Padding" Value="16,10"/>
         </Style>
 
+        <!-- Owner 12-12: a Copy button says "Copied!" in its own label, with the motion of
+             Edit Info › File › Copy path (MetadataWindow's Button.copy-path): both labels (or
+             both icons) share one cell, so the button keeps the wider one's width; on the
+             class change the old one fades out rising and the new one fades in from below,
+             and back. Used by Local API, Web Remote, Connect a phone and the API key.
+             Labels and icons are named by type, never :is(Control) (AncestorClassSelectorLeakTests). -->
+        <Style Selector="Button.copy-swap TextBlock.copy-label, Button.copy-swap PathIcon.copy-label, Button.copy-swap TextBlock.copied-label, Button.copy-swap PathIcon.copied-label">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.copy-swap TextBlock.copy-label, Button.copy-swap PathIcon.copy-label">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="RenderTransform" Value="translateY(0px)"/>
+        </Style>
+        <Style Selector="Button.copy-swap.account-icon-btn PathIcon.copy-label">
+            <Setter Property="Opacity" Value="0.8"/>
+        </Style>
+        <Style Selector="Button.copy-swap TextBlock.copied-label, Button.copy-swap PathIcon.copied-label">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="RenderTransform" Value="translateY(6px)"/>
+        </Style>
+        <Style Selector="Button.copy-swap TextBlock.copied-label">
+            <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}"/>
+        </Style>
+        <Style Selector="Button.copy-swap PathIcon.copied-label">
+            <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}"/>
+        </Style>
+        <Style Selector="Button.copy-swap.copied TextBlock.copy-label, Button.copy-swap.copied PathIcon.copy-label">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="RenderTransform" Value="translateY(-6px)"/>
+        </Style>
+        <Style Selector="Button.copy-swap.copied TextBlock.copied-label, Button.copy-swap.copied PathIcon.copied-label">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="RenderTransform" Value="translateY(0px)"/>
+        </Style>
+
 
         <!-- About: four equal brand tiles, two by two (GitHub / Discord / Website / Supporter). The tile
              is a Button whose chrome is fully transparent; the wash Border underneath
@@ -8349,14 +8390,17 @@
                                                 <Border Classes="pair-value">
                                                     <SelectableTextBlock x:Name="PairAddressText" Text="{Binding NoctisServerUrl}" FontSize="14" FontWeight="SemiBold"/>
                                                 </Border>
-                                                <Button Classes="pill-action account-action" Command="{Binding CopyNoctisServerUrlCommand}" AutomationProperties.Name="{loc:T Settings.Copy}">
+                                                <Button x:Name="PairAddressCopyButton" Classes="pill-action account-action copy-swap" Classes.copied="{Binding NoctisServerUrlCopied}"
+                                                        Command="{Binding CopyNoctisServerUrlCommand}" AutomationProperties.Name="{loc:T Settings.Copy}">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                                        <PathIcon Data="{StaticResource CopyIcon}" IsVisible="{Binding !NoctisServerUrlCopied}"/>
-                                                        <PathIcon Data="{StaticResource CheckmarkIcon}" IsVisible="{Binding NoctisServerUrlCopied}"
-                                                                  Foreground="{DynamicResource AccentColorBrush}"/>
-                                                        <TextBlock Text="{loc:T Settings.Copy}" IsVisible="{Binding !NoctisServerUrlCopied}"/>
-                                                        <TextBlock Text="{loc:T Settings.Copied}" IsVisible="{Binding NoctisServerUrlCopied}"
-                                                                   Foreground="{DynamicResource AccentColorBrush}"/>
+                                                        <Panel>
+                                                            <PathIcon Classes="copy-label" Data="{StaticResource CopyIcon}"/>
+                                                            <PathIcon Classes="copied-label" Data="{StaticResource CheckmarkIcon}"/>
+                                                        </Panel>
+                                                        <Grid>
+                                                            <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}" HorizontalAlignment="Left"/>
+                                                            <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}" HorizontalAlignment="Left"/>
+                                                        </Grid>
                                                     </StackPanel>
                                                 </Button>
                                             </StackPanel>
@@ -8519,12 +8563,12 @@
                                                     <PathIcon Data="{StaticResource AccountEyeOffIcon}" IsVisible="{Binding IsIssuedApiKeyRevealed}"/>
                                                 </Panel>
                                             </Button>
-                                            <Button Grid.Column="2" x:Name="ApiKeyCopyButton" Classes="account-icon-btn" Command="{Binding CopyIssuedApiKeyCommand}"
+                                            <Button Grid.Column="2" x:Name="ApiKeyCopyButton" Classes="account-icon-btn copy-swap" Classes.copied="{Binding IssuedApiKeyCopied}"
+                                                    Command="{Binding CopyIssuedApiKeyCommand}"
                                                     ToolTip.Tip="{loc:T Settings.Copy}">
                                                 <Panel>
-                                                    <PathIcon Data="{StaticResource CopyIcon}" IsVisible="{Binding !IssuedApiKeyCopied}"/>
-                                                    <PathIcon Data="{StaticResource CheckmarkIcon}" IsVisible="{Binding IssuedApiKeyCopied}"
-                                                              Foreground="{DynamicResource AccentColorBrush}"/>
+                                                    <PathIcon Classes="copy-label" Data="{StaticResource CopyIcon}"/>
+                                                    <PathIcon Classes="copied-label" Data="{StaticResource CheckmarkIcon}"/>
                                                 </Panel>
                                             </Button>
                                         </Grid>
@@ -8566,10 +8610,18 @@
                                     IsVisible="{Binding !IsAddGuestVisible}" AutomationProperties.Name="{loc:T Guests.Add}">
                                 <TextBlock Text="{loc:T Guests.Add}"/>
                             </Button>
-                            <Button x:Name="CancelGuestButton" Classes="pill-action account-action" Command="{Binding ToggleAddGuestCommand}"
-                                    IsVisible="{Binding IsAddGuestVisible}" AutomationProperties.Name="{loc:T Settings.Cancel}">
-                                <TextBlock Text="{loc:T Settings.Cancel}"/>
-                            </Button>
+                            <!-- Owner 12-12: Create sits here beside Cancel, not under the form. -->
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsAddGuestVisible}">
+                                <Button x:Name="CreateGuestButton" Classes="accent-btn account-action"
+                                        AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding AddGuestCommand}"
+                                        Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
+                                    <TextBlock Text="{loc:T AccountSync.Create}" FontWeight="SemiBold"/>
+                                </Button>
+                                <Button x:Name="CancelGuestButton" Classes="pill-action account-action" Command="{Binding ToggleAddGuestCommand}"
+                                        AutomationProperties.Name="{loc:T Settings.Cancel}">
+                                    <TextBlock Text="{loc:T Settings.Cancel}"/>
+                                </Button>
+                            </StackPanel>
                         </Panel>
                     </Grid>
 
@@ -8594,11 +8646,6 @@
                                 <KeyBinding Gesture="Enter" Command="{Binding AddGuestCommand}"/>
                             </TextBox.KeyBindings>
                         </TextBox>
-                        <Button x:Name="CreateGuestButton" Classes="accent-btn account-action" HorizontalAlignment="Left"
-                                AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding AddGuestCommand}"
-                                Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
-                            <TextBlock Text="{loc:T AccountSync.Create}" FontWeight="SemiBold"/>
-                        </Button>
                     </StackPanel>
                     </Grid>
                     </controls:CollapsibleContent>
@@ -8647,10 +8694,21 @@
             <StackPanel>
             <Border Classes="setting-row" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
                 <StackPanel>
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="{loc:T PcSync.Title}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T PcSync.Description}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
+                    <!-- Owner 12-12: Connect sits top right, level with the title (as Add a guest
+                         does), while the form it sends is open. -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T PcSync.Title}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T PcSync.Description}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="ComputerLinkConnectButton" Classes="accent-btn account-action" VerticalAlignment="Center"
+                                AutomationProperties.Name="{loc:T PcSync.Connect}" Command="{Binding ConnectComputerLinkCommand}"
+                                IsVisible="{Binding IsComputerLinkFormVisible}"
+                                IsEnabled="{Binding !IsComputerLinkBusy}"
+                                Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
+                            <TextBlock Text="{loc:T PcSync.Connect}" FontWeight="SemiBold"/>
+                        </Button>
+                    </Grid>
 
                     <controls:CollapsibleContent IsOpen="{Binding IsComputerLinkFormVisible}" Lift="10" Motion="Glide">
                     <StackPanel x:Name="ComputerLinkForm" Spacing="10" MaxWidth="440" HorizontalAlignment="Left" Margin="0,14,0,0">
@@ -8665,12 +8723,6 @@
                                 <KeyBinding Gesture="Enter" Command="{Binding ConnectComputerLinkCommand}"/>
                             </TextBox.KeyBindings>
                         </TextBox>
-                        <Button x:Name="ComputerLinkConnectButton" Classes="accent-btn account-action" HorizontalAlignment="Left"
-                                AutomationProperties.Name="{loc:T PcSync.Connect}" Command="{Binding ConnectComputerLinkCommand}"
-                                IsEnabled="{Binding !IsComputerLinkBusy}"
-                                Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
-                            <TextBlock Text="{loc:T PcSync.Connect}" FontWeight="SemiBold"/>
-                        </Button>
                     </StackPanel>
                     </controls:CollapsibleContent>
 
@@ -8787,15 +8839,15 @@
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <SelectableTextBlock Text="{Binding WebRemoteDisplayUrl}" FontSize="14" FontWeight="SemiBold"
                                                              VerticalAlignment="Center"/>
-                                        <Button Classes="pill-action" Command="{Binding CopyWebRemoteUrlCommand}"
+                                        <Button x:Name="WebRemoteCopyButton" Classes="pill-action copy-swap" Classes.copied="{Binding WebRemoteUrlCopied}"
+                                                Command="{Binding CopyWebRemoteUrlCommand}"
                                                 AutomationProperties.Name="{loc:T Settings.Copy}"
                                                 ToolTip.Tip="{loc:T Settings.CopyFullLinkIncludingTip}">
-                                            <TextBlock Text="{loc:T Settings.Copy}" FontSize="11"/>
+                                            <Grid>
+                                                <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}" FontSize="11"/>
+                                                <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}" FontSize="11"/>
+                                            </Grid>
                                         </Button>
-                                        <TextBlock Text="{loc:T Settings.Copied}" FontSize="11"
-                                                   Foreground="{DynamicResource AccentColorBrush}"
-                                                   VerticalAlignment="Center"
-                                                   IsVisible="{Binding WebRemoteUrlCopied}"/>
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="6"
                                                 IsVisible="{Binding !WebRemotePhoneSeen}">
@@ -8877,18 +8929,18 @@
                                                        IsVisible="{Binding LocalApiTokenRevealed}"/>
                                         </Panel>
                                     </Button>
-                                    <Button Classes="pill-action" Command="{Binding CopyLocalApiTokenCommand}" AutomationProperties.Name="{loc:T Settings.Copy}">
-                                        <TextBlock Text="{loc:T Settings.Copy}" FontSize="11"/>
+                                    <Button x:Name="LocalApiCopyButton" Classes="pill-action copy-swap" Classes.copied="{Binding LocalApiTokenCopied}"
+                                            Command="{Binding CopyLocalApiTokenCommand}" AutomationProperties.Name="{loc:T Settings.Copy}">
+                                        <Grid>
+                                            <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}" FontSize="11"/>
+                                            <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}" FontSize="11"/>
+                                        </Grid>
                                     </Button>
                                     <Button Classes="pill-action" Command="{Binding RegenerateLocalApiTokenCommand}"
                                             AutomationProperties.Name="{loc:T Settings.LocalApiRegenerate}"
                                             ToolTip.Tip="{loc:T Settings.LocalApiRegenerateTip}">
                                         <TextBlock Text="{loc:T Settings.LocalApiRegenerate}" FontSize="11"/>
                                     </Button>
-                                    <TextBlock Text="{loc:T Settings.Copied}" FontSize="11"
-                                               Foreground="{DynamicResource AccentColorBrush}"
-                                               VerticalAlignment="Center"
-                                               IsVisible="{Binding LocalApiTokenCopied}"/>
                                 </StackPanel>
                                 <!-- Full token glides open under the row on Show and folds away on
                                      Hide; the row above never re-flows. -->

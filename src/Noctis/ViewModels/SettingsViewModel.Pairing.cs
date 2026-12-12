@@ -142,8 +142,15 @@ public partial class SettingsViewModel
         if (IsPairingVisible) RefreshPairingQr();
     }
 
-    /// <summary>The main window left Settings: the pairing panel folds, which kills its code.</summary>
-    public void OnSettingsLeft() => IsPairingVisible = false;
+    /// <summary>The main window left Settings: the pairing panel folds, which kills its code,
+    /// and the Account &amp; Devices tab's red texts go at once (owner 12-12: coming back to
+    /// Settings, an old "That address doesn't lead to Noctis" was still there).</summary>
+    public void OnSettingsLeft()
+    {
+        IsPairingVisible = false;
+        ComputerLinkError = string.Empty;
+        GuestError = string.Empty;
+    }
 
     private void SetPairingQr(Avalonia.Media.Imaging.Bitmap? qr)
     {
