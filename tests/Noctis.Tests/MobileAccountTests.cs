@@ -72,9 +72,13 @@ public class MobileAccountTests
         {
             Probes.Add(serverUrl);
             if (ProbeGate != null) await ProbeGate.Task.WaitAsync(ct);
+            if (ProbeErrors.TryGetValue(serverUrl, out var perUrl)) throw perUrl;
             if (ProbeError != null) throw ProbeError;
             return Fingerprint;
         }
+
+        /// <summary>The probe's error for one address only (the other port may answer).</summary>
+        public Dictionary<string, Exception> ProbeErrors { get; } = new();
 
         public Task SignInAsync(string serverUrl, string userName, string password, string confirmedFingerprint, CancellationToken ct = default)
         {
@@ -329,9 +333,32 @@ public class MobileAccountTests
     [InlineData("192.168.1.20:70000", null)]
     [InlineData("", null)]
     [InlineData("   ", null)]
+    // Discord 12-10 (Halil): a domain behind an https reverse proxy got ":4747" added and never connected.
+    [InlineData("https://example.com", "https://example.com:443")]
+    [InlineData("https://music.example.com/", "https://music.example.com:443")]
+    [InlineData("music.example.com", "https://music.example.com:443")]
+    [InlineData("https://example.com:4747", "https://example.com:4747")]   // a typed port is kept
+    [InlineData("https://example.com:8443", "https://example.com:8443")]
+    [InlineData("studio-pc", "https://studio-pc:4747")]                    // home-network names: the computer itself
+    [InlineData("https://studio-pc.lan", "https://studio-pc.lan:4747")]
+    [InlineData("https://192.168.1.20", "https://192.168.1.20:4747")]
+    [InlineData("https://203.0.113.7", "https://203.0.113.7:4747")]        // any IP is the computer (a port forward)
     public void NormalizeServerAddress_AcceptsAHostOrAnHttpsRootOnly(string typed, string? expected)
     {
         Assert.Equal(expected, AccountPageViewModel.NormalizeServerAddress(typed));
+    }
+
+    [Theory]
+    [InlineData("https://example.com", "https://example.com:443|https://example.com:4747")]
+    [InlineData("studio-pc.local", "https://studio-pc.local:4747|https://studio-pc.local:443")]
+    [InlineData("192.168.1.20", "https://192.168.1.20:4747")]
+    [InlineData("[fe80::1]", "https://[fe80::1]:4747")]
+    [InlineData("https://example.com:443", "https://example.com:443")]
+    [InlineData("example.com:4747", "https://example.com:4747")]
+    [InlineData("http://example.com", "")]
+    public void WithNoPortTyped_BothUsualPortsAreTried_BestGuessFirst(string typed, string expected)
+    {
+        Assert.Equal(expected, string.Join('|', AccountPageViewModel.ServerAddressCandidates(typed)));
     }
 
     [Fact]
@@ -449,6 +476,89 @@ public class MobileAccountTests
         Assert.False(page.IsBusy);
         Assert.False(page.IsConfirmingFingerprint);                       // a retry re-checks the fingerprint
         Assert.Equal(0, account.Syncs);
+    }
+
+    /// <summary>Discord 12-10 (Halil): "https://example.com" behind a reverse proxy is asked on
+    /// 443 and signs in there.</summary>
+    [Fact]
+    public async Task SignIn_ADomainWithoutAPort_GoesToTheProxyPort()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount();
+        var page = OpenAccount(ShellWith(rig, account));
+        page.ServerAddress = "https://music.example.com";
+        page.UserName = "owner";
+        page.Password = "pw";
+        await page.SignInCommand.ExecuteAsync(null);
+
+        Assert.Equal(new[] { "https://music.example.com:443" }, account.Probes);
+        Assert.True(page.IsConfirmingFingerprint);
+
+        await page.TrustAndSignInCommand.ExecuteAsync(null);
+        Assert.Equal("https://music.example.com:443", Assert.Single(account.SignIns).Url);
+    }
+
+    /// <summary>A domain forwarded straight to the computer (no proxy): nothing on 443, so the
+    /// server's own port is tried and the address that answered is the one signed in to.</summary>
+    [Theory]
+    [InlineData(NoctisErrorKind.Unreachable)]
+    [InlineData(NoctisErrorKind.NotNoctis)]
+    public async Task SignIn_ADomainWithoutAPort_FallsBackToTheServersPort(NoctisErrorKind onProxyPort)
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount();
+        account.ProbeErrors["https://home.example.com:443"] = new NoctisServerException(onProxyPort, "no");
+        var page = OpenAccount(ShellWith(rig, account));
+        page.ServerAddress = "home.example.com";
+        page.UserName = "owner";
+        page.Password = "pw";
+        await page.SignInCommand.ExecuteAsync(null);
+
+        Assert.Equal(new[] { "https://home.example.com:443", "https://home.example.com:4747" }, account.Probes);
+        Assert.False(page.HasError);
+        Assert.True(page.IsConfirmingFingerprint);
+        Assert.Equal("https://home.example.com:4747", page.ServerAddress);
+
+        await page.TrustAndSignInCommand.ExecuteAsync(null);
+        Assert.Equal("https://home.example.com:4747", Assert.Single(account.SignIns).Url);
+    }
+
+    [Fact]
+    public async Task SignIn_NeitherPortAnswers_SaysSoOnce_AboutTheBestGuess()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount();
+        account.ProbeErrors["https://home.example.com:443"] = new NoctisServerException(NoctisErrorKind.Unreachable, "no");
+        account.ProbeErrors["https://home.example.com:4747"] = new NoctisServerException(NoctisErrorKind.NotNoctis, "no");
+        var page = OpenAccount(ShellWith(rig, account));
+        page.ServerAddress = "home.example.com";
+        page.UserName = "owner";
+        page.Password = "pw";
+        await page.SignInCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, account.Probes.Count);
+        Assert.Equal(AccountPageViewModel.Describe(NoctisErrorKind.Unreachable, signedIn: false), page.ErrorText);
+        Assert.False(page.IsConfirmingFingerprint);
+        Assert.False(page.IsBusy);
+    }
+
+    /// <summary>A typed port, an IP address, or an error that is not about the port: one try.</summary>
+    [Theory]
+    [InlineData("https://home.example.com:443", NoctisErrorKind.Unreachable)]
+    [InlineData("192.168.1.20", NoctisErrorKind.Unreachable)]
+    [InlineData("home.example.com", NoctisErrorKind.UnknownHost)]
+    public async Task SignIn_NoSecondPort_WhenThePortWasTyped_OrIsNotTheProblem(string typed, NoctisErrorKind kind)
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount { ProbeError = new NoctisServerException(kind, "no") };
+        var page = OpenAccount(ShellWith(rig, account));
+        page.ServerAddress = typed;
+        page.UserName = "owner";
+        page.Password = "pw";
+        await page.SignInCommand.ExecuteAsync(null);
+
+        Assert.Single(account.Probes);
+        Assert.True(page.HasError);
     }
 
     [Fact]

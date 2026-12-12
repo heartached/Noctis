@@ -26,6 +26,10 @@ public sealed partial class AccountPageViewModel : MobilePage
     /// <summary>The desktop server's port when the address names none.</summary>
     internal const int DefaultPort = 4747;
 
+    /// <summary>The port of an https reverse proxy in front of the server (Caddy, nginx, a
+    /// tunnel): what a public domain typed without a port most likely means.</summary>
+    internal const int HttpsPort = 443;
+
     private readonly INoctisAccountService _account;
     private readonly Action<Action> _marshal;
     private string? _probedUrl;
@@ -278,7 +282,8 @@ public sealed partial class AccountPageViewModel : MobilePage
     {
         if (IsBusy) return;   // Enter on the password while the check already runs
         SetError(string.Empty);
-        var url = NormalizeServerAddress(ServerAddress);
+        var typed = ServerAddress;
+        var url = NormalizeServerAddress(typed);
         if (url == null)
         {
             SetError(Describe(NoctisErrorKind.InvalidAddress, signedIn: false), AccountField.Address);
@@ -290,11 +295,29 @@ public sealed partial class AccountPageViewModel : MobilePage
             return;
         }
         ServerAddress = url;
+        // No port typed: the best guess first, then the other usual port (ServerAddressCandidates).
+        var candidates = ServerAddressCandidates(typed);
         await RunAsync(Loc.T("Mobile.Account.Connecting"), async () =>
         {
-            var fingerprint = await _account.ProbeFingerprintAsync(url);
-            _probedUrl = url;
-            PendingFingerprint = fingerprint;
+            NoctisServerException? first = null;
+            foreach (var candidate in candidates)
+            {
+                try
+                {
+                    var fingerprint = await _account.ProbeFingerprintAsync(candidate);
+                    _probedUrl = candidate;
+                    ServerAddress = candidate;
+                    PendingFingerprint = fingerprint;
+                    return;
+                }
+                catch (NoctisServerException ex) when (ex.Kind is NoctisErrorKind.Unreachable or NoctisErrorKind.NotNoctis)
+                {
+                    // Nothing (or something else) on that port: the other port may be the one.
+                    // The error shown is the best guess's.
+                    first ??= ex;
+                }
+            }
+            throw first!;
         });
     }
 
@@ -847,11 +870,49 @@ public sealed partial class AccountPageViewModel : MobilePage
 
     /// <summary>
     /// The typed address as "https://host:port", or null. Accepts a bare host or IP (with an
-    /// optional port; <see cref="DefaultPort"/> when none) or an https URL of just that. A
-    /// path, query, fragment or user info is refused rather than dropped, as is any scheme but
-    /// https (the server speaks nothing else and cleartext is off).
+    /// optional port) or an https URL of just that. A path, query, fragment or user info is
+    /// refused rather than dropped, as is any scheme but https (the server speaks nothing else
+    /// and cleartext is off). With no port typed this is the best guess of
+    /// <see cref="ServerAddressCandidates"/>.
     /// </summary>
-    internal static string? NormalizeServerAddress(string? text)
+    internal static string? NormalizeServerAddress(string? text) =>
+        ServerAddressCandidates(text) is { Count: > 0 } candidates ? candidates[0] : null;
+
+    /// <summary>
+    /// The addresses to try for what was typed, best guess first; empty when it is no address.
+    /// A typed port is the only one tried. Without one:
+    /// <list type="bullet">
+    /// <item>an IP address is the computer itself: <see cref="DefaultPort"/> only;</item>
+    /// <item>a public domain ("music.example.com") is most likely an https reverse proxy in
+    /// front of the computer: <see cref="HttpsPort"/> first, then <see cref="DefaultPort"/>
+    /// (a port forward straight to the computer). Before 12-12 it was always 4747, so
+    /// "https://example.com" behind a proxy never connected (Discord, Halil 12-10);</item>
+    /// <item>a home-network name ("studio-pc", "studio-pc.local") is the computer:
+    /// <see cref="DefaultPort"/> first, then <see cref="HttpsPort"/>.</item>
+    /// </list>
+    /// </summary>
+    internal static IReadOnlyList<string> ServerAddressCandidates(string? text)
+    {
+        if (ParseServerAddress(text) is not { } address) return [];
+        if (address.Port is { } typedPort) return [$"https://{address.Host}:{typedPort}"];
+        if (address.IsIpAddress) return [$"https://{address.Host}:{DefaultPort}"];
+        return IsHomeNetworkName(address.Host)
+            ? [$"https://{address.Host}:{DefaultPort}", $"https://{address.Host}:{HttpsPort}"]
+            : [$"https://{address.Host}:{HttpsPort}", $"https://{address.Host}:{DefaultPort}"];
+    }
+
+    /// <summary>A name only a home network resolves: one label ("studio-pc"), or one under a
+    /// suffix routers and mDNS hand out.</summary>
+    internal static bool IsHomeNetworkName(string host)
+    {
+        host = host.TrimEnd('.');
+        if (!host.Contains('.')) return true;
+        foreach (var suffix in new[] { ".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain", ".localhost", ".fritz.box" })
+            if (host.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    private static (string Host, int? Port, bool IsIpAddress)? ParseServerAddress(string? text)
     {
         var s = (text ?? string.Empty).Trim();
         var scheme = s.IndexOf("://", StringComparison.Ordinal);
@@ -864,9 +925,8 @@ public sealed partial class AccountPageViewModel : MobilePage
         if (s.Length == 0 || s.EndsWith(':') || s.IndexOfAny(['/', '?', '#', '@', '\\', ' ']) >= 0) return null;
         var explicitPort = s.StartsWith('[') ? s.Contains("]:", StringComparison.Ordinal) : s.Contains(':');
         if (!Uri.TryCreate("https://" + s, UriKind.Absolute, out var uri) || string.IsNullOrEmpty(uri.Host)) return null;
-        var port = explicitPort ? uri.Port : DefaultPort;
-        if (port is <= 0 or > 65535) return null;
-        return $"https://{uri.Host}:{port}";
+        if (explicitPort && uri.Port is <= 0 or > 65535) return null;
+        return (uri.Host, explicitPort ? uri.Port : null, uri.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6);
     }
 
     /// <summary>The computer's security code, grouped exactly as the computer shows it (SecurityCode).</summary>
