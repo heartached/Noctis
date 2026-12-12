@@ -10,9 +10,11 @@ namespace Noctis.Controls;
 
 /// <summary>
 /// Plays a looping animated cover by showing frames decoded (via LibVLC video callbacks)
-/// into a <see cref="WriteableBitmap"/> in a plain <c>Image</c> element — so it composes
-/// inside transparent windows, clips to its parent's rounded border, and never spawns a
-/// native output window.
+/// into a <see cref="WriteableBitmap"/>, drawn by an <see cref="AnimatedCoverSurface"/> — so
+/// it composes inside transparent windows, clips to its parent's rounded border, and never
+/// spawns a native output window. The picture always fills the control: black bars baked
+/// into the file are cut away and a loop that is not square keeps its shape
+/// (<see cref="CoverFraming"/>).
 ///
 /// The decoding itself lives in <see cref="AnimatedCoverFeed"/>: every control showing the
 /// same file shares one decoder, and a control only holds a lease on it while it could be
@@ -65,7 +67,7 @@ public partial class AnimatedCoverImage : UserControl
         private set => SetAndRaise(HasFrameProperty, ref _hasFrame, value);
     }
 
-    private readonly Image _image;
+    private readonly AnimatedCoverSurface _image;
     private AnimatedCoverFeed? _feed;
     private readonly HostWindowWatch _hostWindow;
     private bool _attached;
@@ -89,7 +91,7 @@ public partial class AnimatedCoverImage : UserControl
     public AnimatedCoverImage()
     {
         InitializeComponent();
-        _image = this.FindControl<Image>("FrameImage")!;
+        _image = this.FindControl<AnimatedCoverSurface>("FrameImage")!;
         // Minimized/restored re-checks the lease. A hidden window (the main window while
         // the mini player is open) reaches us through the IsVisible class handler above.
         // Created before the handlers below so it has found the window by the time they run.
@@ -157,7 +159,7 @@ public partial class AnimatedCoverImage : UserControl
             _feed = null;
             // Let go of the shared frame: once the feed ends it belongs to the frame
             // cache, which may dispose it.
-            _image.Source = null;
+            _image.Show(null, default);
             HasFrame = false;
             feed.Release(this, linger);
         }
@@ -169,12 +171,14 @@ public partial class AnimatedCoverImage : UserControl
     }
 
     /// <summary>Called by the feed: show <paramref name="frame"/> (null = nothing yet, the
-    /// static cover underneath shows through). Must not change leases.</summary>
-    internal void ShowFrame(WriteableBitmap? frame)
+    /// static cover underneath shows through), the part of it <paramref name="framing"/>
+    /// names. Must not change leases.</summary>
+    internal void ShowFrame(WriteableBitmap? frame, CoverFraming framing = default)
     {
-        if (!ReferenceEquals(_image.Source, frame))
-            _image.Source = frame;
+        _image.Show(frame, framing);
         HasFrame = frame != null;
-        _image.InvalidateVisual();
     }
+
+    /// <summary>How the frame on show is cut (tests).</summary>
+    internal CoverFraming Framing => _image.Framing;
 }

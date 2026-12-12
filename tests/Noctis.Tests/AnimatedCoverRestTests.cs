@@ -62,6 +62,8 @@ public class AnimatedCoverRestTests
         var resting = sessionType.GetField("_restingApplied", flags)!;
         var pending = sessionType.GetField("_framePending", flags)!;
         var display = sessionType.GetMethod("OnDisplay", flags)!;
+        // No frame is shown before the video's real size is known (12-12); this session has no player to ask.
+        sessionType.GetField("_sizeKnown", flags)!.SetValue(session, true);
 
         resting.SetValue(session, true);
         display.Invoke(session, [IntPtr.Zero, IntPtr.Zero]);

@@ -28,7 +28,9 @@ namespace Noctis.Controls;
 internal sealed class AnimatedCoverFeed
 {
     // VLC scales every frame into a square RV32 (BGRA in memory) buffer of this size.
-    // Animated covers are square; a non-square source gets scaled to fit this square.
+    // Animated covers are square; a non-square source is squashed into this square (measured
+    // 12-12: an 800×600 clip's 200×200 block came out 150×200), so the session asks LibVLC
+    // for the video's real size and the frame is drawn back at that shape (CoverFraming).
     // Not sized per host: measured, a 400 px buffer cost the same RAM and CPU as 600 px —
     // decoding the 1080p/2160p source is the whole bill, not the scaled output.
     private const int RenderSize = 600;
@@ -65,6 +67,9 @@ internal sealed class AnimatedCoverFeed
 
     private Session? _session;          // current decoder (starting or running)
     private WriteableBitmap? _frame;    // what every consumer shows; owned by the feed
+    private CoverFraming _framing;      // the part of _frame that is the picture
+    private CoverBars _bars = new();    // black bars baked into this file, as found so far
+    private int _framesSeen;
     private bool _startQueued;
     private bool _closed;
     private int _lingerToken;
@@ -96,14 +101,20 @@ internal sealed class AnimatedCoverFeed
     {
         if (!s_feeds.TryGetValue(source, out var feed))
         {
-            feed = new AnimatedCoverFeed(source) { _frame = TakeCachedFrame(source) };
+            feed = new AnimatedCoverFeed(source);
+            if (TakeCachedFrame(source) is { } cached)
+            {
+                feed._frame = cached.Bitmap;
+                feed._framing = cached.Framing;
+                feed._bars = cached.Bars;
+            }
             s_feeds[source] = feed;
         }
 
         s_leases.Acquire(source, consumer);
         feed._lingerToken++; // cancels a pending linger stop
         feed._peakConsumers = Math.Max(feed._peakConsumers, s_leases.CountOf(source));
-        consumer.ShowFrame(feed._frame);
+        consumer.ShowFrame(feed._frame, feed._framing);
         feed.QueueStart();
         feed.UpdateRest();
         return feed;
@@ -229,7 +240,7 @@ internal sealed class AnimatedCoverFeed
         // never hand uninitialized pixels to the cache.
         session?.ShutDown(keep: frame, peakConsumers: _peakConsumers);
         if (frame != null)
-            CacheFrame(Source, frame);
+            CacheFrame(Source, frame, _framing, _bars);
     }
 
     /// <summary>UI thread: a decoded frame is waiting in <paramref name="session"/>'s buffer.
@@ -241,8 +252,14 @@ internal sealed class AnimatedCoverFeed
         var bitmap = session.CopyToNextBitmap();
         var previous = _frame;
         _frame = bitmap;
+        // Baked-in bars: every one of a loop's first frames is looked at, so the very first
+        // one is already drawn without them; after that a few a second are enough to notice
+        // a frame that draws inside a bar.
+        if (_framesSeen++ < BarCheckEveryFrame || _framesSeen % BarCheckInterval == 0)
+            _bars.Add(session.MeasureBars(), RenderSize, RenderSize);
+        _framing = _bars.Framing(session.AspectRatio, RenderSize, RenderSize);
         foreach (var consumer in s_leases.ConsumersOf(Source))
-            consumer.ShowFrame(bitmap);
+            consumer.ShowFrame(bitmap, _framing);
         // A loop (re)started while resting stops on its first frame.
         if (_resting) session.SetPace(1f, paused: true);
 
@@ -260,9 +277,14 @@ internal sealed class AnimatedCoverFeed
     // are owned by the cache and are not referenced by any Image while they sit here;
     // TakeCachedFrame transfers ownership out.
     private const int FrameCacheCapacity = 8;
-    private static readonly List<(string Source, WriteableBitmap Bitmap)> s_frameCache = new();
+    // With the frame: how it is cut and what is known about the file's bars, so a cover that
+    // comes back is drawn the same from its bridge frame on.
+    private static readonly List<(string Source, WriteableBitmap Bitmap, CoverFraming Framing, CoverBars Bars)> s_frameCache = new();
 
-    private static void CacheFrame(string source, WriteableBitmap bitmap)
+    private const int BarCheckEveryFrame = 10;
+    private const int BarCheckInterval = 10;
+
+    private static void CacheFrame(string source, WriteableBitmap bitmap, CoverFraming framing, CoverBars bars)
     {
         for (var i = 0; i < s_frameCache.Count; i++)
         {
@@ -276,7 +298,7 @@ internal sealed class AnimatedCoverFeed
             }
         }
 
-        s_frameCache.Add((source, bitmap));
+        s_frameCache.Add((source, bitmap, framing, bars));
         if (s_frameCache.Count > FrameCacheCapacity)
         {
             var evicted = s_frameCache[0].Bitmap;
@@ -285,15 +307,15 @@ internal sealed class AnimatedCoverFeed
         }
     }
 
-    private static WriteableBitmap? TakeCachedFrame(string source)
+    private static (WriteableBitmap Bitmap, CoverFraming Framing, CoverBars Bars)? TakeCachedFrame(string source)
     {
         for (var i = 0; i < s_frameCache.Count; i++)
         {
             if (s_frameCache[i].Source == source)
             {
-                var bitmap = s_frameCache[i].Bitmap;
+                var entry = s_frameCache[i];
                 s_frameCache.RemoveAt(i);
-                return bitmap;
+                return (entry.Bitmap, entry.Framing, entry.Bars);
             }
         }
 
@@ -323,6 +345,18 @@ internal sealed class AnimatedCoverFeed
         private volatile bool _framePending;             // coalesce UI copies
         private long _lastFrameTimestamp;                // VLC display thread only
         private int _dead;
+        // The video's real width / height. Asked from a worker on the first decoded frame
+        // (never inside the callback), and no frame is shown before the answer: a loop that
+        // is not square would flash squashed.
+        private int _sizeAsked;
+        private volatile bool _sizeKnown;
+        private double _aspectRatio = 1;
+
+        /// <summary>UI thread: the video's real width / height (1 when LibVLC could not say).</summary>
+        public double AspectRatio => Volatile.Read(ref _aspectRatio);
+
+        /// <summary>UI thread: the black bands at the edges of the frame in the buffer.</summary>
+        public CoverBarMeasure? MeasureBars() => CoverBars.Measure(_pixels, RenderSize, RenderSize, Stride);
 
         /// <summary>Whether <paramref name="bitmap"/> is one of this session's frame targets.</summary>
         public bool Owns(WriteableBitmap bitmap) => Array.IndexOf(_bitmaps, bitmap) >= 0;
@@ -388,6 +422,11 @@ internal sealed class AnimatedCoverFeed
         // thread drops frames instead of queueing them.
         private void OnDisplay(IntPtr opaque, IntPtr picture)
         {
+            if (!_sizeKnown)
+            {
+                if (Interlocked.Exchange(ref _sizeAsked, 1) == 0) ThreadPool.QueueUserWorkItem(_ => ReadVideoSize());
+                return;
+            }
             if (_framePending || IsDead || _restingApplied) return;
             var now = Stopwatch.GetTimestamp();
             if (!AnimatedCoverPolicy.AcceptFrame(now, _lastFrameTimestamp, Stopwatch.Frequency)) return;
@@ -402,6 +441,30 @@ internal sealed class AnimatedCoverFeed
                 if (IsDead) return;
                 _feed.OnFrame(this);
             }, DispatcherPriority.Render);
+        }
+
+        // Worker thread. Whatever happens the size counts as known afterwards, so frames flow.
+        private void ReadVideoSize()
+        {
+            try
+            {
+                lock (_playerGate)
+                {
+                    var player = _player;
+                    if (player == null || IsDead) return;
+                    uint width = 0, height = 0;
+                    if (player.Size(0, ref width, ref height) && width > 0 && height > 0)
+                        Volatile.Write(ref _aspectRatio, (double)width / height);
+                }
+            }
+            catch
+            {
+                // LibVLC could not say: the frame is drawn as a square, as before.
+            }
+            finally
+            {
+                _sizeKnown = true;
+            }
         }
 
         /// <summary>UI thread: the one per-frame copy, pinned buffer → the next bitmap in
