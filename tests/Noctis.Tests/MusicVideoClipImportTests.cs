@@ -32,9 +32,9 @@ public class MusicVideoClipImportTests : IDisposable
         public Task AppendAsync(AuditEvent auditEvent, CancellationToken ct = default) => Task.CompletedTask;
     }
 
-    private LibraryService NewLibrary()
+    private LibraryService NewLibrary(string? dataDir = null)
     {
-        var persistence = new PersistenceService(Path.Combine(_root, "data"));
+        var persistence = new PersistenceService(dataDir ?? Path.Combine(_root, "data"));
         return new LibraryService(new MetadataService(), persistence, new SqliteLibraryIndexService(persistence), new NoOpAudit(),
             fileSystem: new LocalFileSystemSource());
     }
@@ -104,6 +104,38 @@ public class MusicVideoClipImportTests : IDisposable
         Assert.Equal(song.Id, kept.Id);
         Assert.Equal(9, kept.PlayCount);
         Assert.True(kept.IsFavorite);
+    }
+
+    /// <summary>12-12: an album's animated cover beside its music (cover.mp4, the documented
+    /// place for a user's own loop) came in as a silent extra song in an album of its own.</summary>
+    [Fact]
+    public async Task Scan_LeavesTheAlbumsAnimatedCoverOut_AndDropsAnOldEntryForIt()
+    {
+        var ffmpeg = Ffmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on this machine");
+        var loopOnly = Path.Combine(_root, "music", "Loops");
+        Make(ffmpeg!, Path.Combine(loopOnly, "cover.mp4"), video: true);   // no song beside it: still a file to import
+        Make(ffmpeg!, Path.Combine(_music, "cover.mp4"), video: true);     // an old library: imported before its song came
+
+        var library = NewLibrary();
+        var roots = new[] { Path.Combine(_root, "music") };
+        await library.ScanAsync(roots, TestContext.Current.CancellationToken);
+        Assert.Equal(2, library.Tracks.Count);
+
+        Make(ffmpeg!, Path.Combine(_music, "Song.flac"), video: false);
+        await library.ScanAsync(roots, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new[] { Path.Combine("Album", "Song.flac"), Path.Combine("Loops", "cover.mp4") },
+            library.Tracks.Select(t => Path.GetRelativePath(Path.Combine(_root, "music"), t.FilePath)).OrderBy(n => n, StringComparer.Ordinal));
+        Assert.True(AnimatedCoverLocator.IsAlbumLoop(Path.Combine(_music, "COVER.MP4")));
+        Assert.False(AnimatedCoverLocator.IsAlbumLoop(Path.Combine(loopOnly, "cover.mp4")));
+        Assert.False(AnimatedCoverLocator.IsAlbumLoop(Path.Combine(_music, "Song.flac")));
+        Assert.False(LibraryWatcherService.IsAudio(Path.Combine(_music, "cover.mp4")));
+
+        // Dropped or added by hand with its songs: the songs only.
+        var other = NewLibrary(Path.Combine(_root, "data2"));
+        await other.ImportFilesAsync(Directory.GetFiles(_music), TestContext.Current.CancellationToken);
+        Assert.Equal(new[] { "Song.flac" }, Files(other));
     }
 
     [Fact]

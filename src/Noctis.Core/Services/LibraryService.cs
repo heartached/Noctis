@@ -1439,6 +1439,8 @@ public class LibraryService : ILibraryService
             .Where(p => !MetadataService.IsOwnTempFile(p))
             // A song's music video clip is played with its song, not imported as one (12-01).
             .Where(p => !MusicVideoClips.IsSongClip(p))
+            // Nor is an album's animated cover beside its music (12-12).
+            .Where(p => !AnimatedCoverLocator.IsAlbumLoop(p))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
