@@ -9015,26 +9015,28 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>
     /// The folder picker behind <see cref="AddMusicFolderCommand"/>: the main window's native
-    /// folder dialog, returning the picked path or null when cancelled. Internal for tests
+    /// folder dialog, returning the picked paths (none when cancelled). Several at once with
+    /// Ctrl or Shift (owner 12-11: one by one was annoying). Internal for tests
     /// (InternalsVisibleTo Noctis.Tests).
     /// </summary>
-    internal Func<Task<string?>> PickMusicFolder { get; set; } = PickMusicFolderFromMainWindowAsync;
+    internal Func<Task<IReadOnlyList<string>>> PickMusicFolders { get; set; } = PickMusicFoldersFromMainWindowAsync;
 
-    private static async Task<string?> PickMusicFolderFromMainWindowAsync()
+    private static async Task<IReadOnlyList<string>> PickMusicFoldersFromMainWindowAsync()
     {
         var owner = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
         var top = owner is null ? null : Avalonia.Controls.TopLevel.GetTopLevel(owner);
-        if (top is null) return null;
+        if (top is null) return Array.Empty<string>();
         var folders = await top.StorageProvider.OpenFolderPickerAsync(new Avalonia.Platform.Storage.FolderPickerOpenOptions
         {
             Title = Noctis.Localization.Loc.T("Picker.SelectMusicFolder"),
-            AllowMultiple = false
+            AllowMultiple = true
         });
-        return folders.Count > 0 ? folders[0].Path.LocalPath : null;
+        return folders.Select(f => f.Path.LocalPath).ToList();
     }
 
     /// <summary>
-    /// Add Folder: pick a folder, then <see cref="AddFolderPath"/> (register it and scan).
+    /// Add Folder: pick one folder or several, register each (<see cref="AddFolderPath"/>, which
+    /// skips one already in the list or inside another), then scan once for all of them.
     /// The one flow behind Settings › Library › Add Folder and Home's empty-library button.
     /// </summary>
     [RelayCommand]
@@ -9042,9 +9044,12 @@ public partial class SettingsViewModel : ViewModelBase
     {
         try
         {
-            var path = await PickMusicFolder();
-            if (path != null)
-                await AddFolderPath(path);
+            var added = false;
+            foreach (var path in await PickMusicFolders())
+                added |= await AddFolderPath(path, autoScan: false);
+            // One scan for the lot: a scan per folder would start while the last one ran.
+            if (added)
+                _ = RunLibraryScanAsync();
         }
         catch (Exception ex)
         {
@@ -9059,9 +9064,10 @@ public partial class SettingsViewModel : ViewModelBase
     /// and a scan running in parallel republishes its own authoritative track list, which
     /// overwrote the freshly imported tracks.
     /// </param>
-    public async Task AddFolderPath(string path, bool autoScan = true)
+    /// <returns>True when the folder was added (not already listed, inside or around another).</returns>
+    public async Task<bool> AddFolderPath(string path, bool autoScan = true)
     {
-        if (string.IsNullOrWhiteSpace(path)) return;
+        if (string.IsNullOrWhiteSpace(path)) return false;
 
         // The old guard was `MusicFolders.Contains(path)` — ordinal and case-sensitive.
         // On Windows that accepted C:\Music and c:\music\ as two separate scan roots for
@@ -9072,25 +9078,25 @@ public partial class SettingsViewModel : ViewModelBase
         if (!Directory.Exists(path))
         {
             SetScanStatus(Loc.T("Settings.FolderMissing"), autoClear: true);
-            return;
+            return false;
         }
 
         foreach (var existing in MusicFolders)
         {
             var norm = NormalizeFolderPath(existing);
             if (string.Equals(norm, path, StringComparison.OrdinalIgnoreCase))
-                return; // already a root — silent, the user just re-picked it
+                return false; // already a root — silent, the user just re-picked it
 
             if (IsUnder(path, norm))
             {
                 SetScanStatus(Loc.T("Settings.FolderAlreadyCovered", existing), autoClear: true);
-                return;
+                return false;
             }
 
             if (IsUnder(norm, path))
             {
                 SetScanStatus(Loc.T("Settings.FolderContainsExisting", existing), autoClear: true);
-                return;
+                return false;
             }
         }
 
@@ -9105,6 +9111,7 @@ public partial class SettingsViewModel : ViewModelBase
         // runs. The unchanged-file fast path means only the new folder is read.
         if (autoScan)
             _ = RunLibraryScanAsync();
+        return true;
     }
 
     /// <summary>Absolute, separator-normalized, no trailing separator. Falls back to the

@@ -6483,39 +6483,47 @@
                     </Grid>
 
                     <!-- Folder list -->
-                    <ItemsControl ItemsSource="{Binding MusicFolders}">
-                        <ItemsControl.Styles>
-                            <Style Selector="ItemsControl:empty">
-                                <Setter Property="IsVisible" Value="False"/>
-                            </Style>
-                        </ItemsControl.Styles>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="sys:String">
-                                <Border Padding="14,8" Margin="0,2" CornerRadius="12"
-                                        Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Grid.Column="0"
-                                                   Text="{Binding}"
-                                                   FontSize="13"
-                                                   VerticalAlignment="Center"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                        <Button Grid.Column="1"
-                                                Content="{loc:T Settings.Text}"
-                                                AutomationProperties.Name="{loc:T Settings.Remove}"
-                                                ToolTip.Tip="{loc:T Settings.Remove}"
-                                                Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveFolderCommand}"
-                                                CommandParameter="{Binding}"
-                                                Background="Transparent"
-                                                BorderThickness="0"
-                                                FontSize="14"
-                                                Opacity="0.5"
-                                                Cursor="Hand"
-                                                Padding="4"/>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <!-- Owner 12-12: about six folders show, then it scrolls inside the card (as the logs
+                         box does), so a long list neither floods the page nor builds every row. -->
+                    <ScrollViewer x:Name="MusicFoldersScroller" MaxHeight="244" Padding="0,0,12,0"
+                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding MusicFolders}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.Styles>
+                                <Style Selector="ItemsControl:empty">
+                                    <Setter Property="IsVisible" Value="False"/>
+                                </Style>
+                            </ItemsControl.Styles>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="sys:String">
+                                    <Border Padding="14,8" Margin="0,2" CornerRadius="12"
+                                            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding}"
+                                                       FontSize="13"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <Button Grid.Column="1"
+                                                    Content="{loc:T Settings.Text}"
+                                                    AutomationProperties.Name="{loc:T Settings.Remove}"
+                                                    ToolTip.Tip="{loc:T Settings.Remove}"
+                                                    Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveFolderCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    FontSize="14"
+                                                    Opacity="0.5"
+                                                    Cursor="Hand"
+                                                    Padding="4"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
                 </StackPanel>
             </Border>
             <!-- Folders hidden from the library in the Folders view (right-click a folder →
@@ -7340,47 +7348,55 @@
                                FontSize="13" Opacity="0.45"
                                IsVisible="{Binding !HasSnoozedTracks}"/>
 
-                    <ItemsControl ItemsSource="{Binding SnoozedTracks}">
-                        <ItemsControl.Styles>
-                            <Style Selector="ItemsControl:empty">
-                                <Setter Property="IsVisible" Value="False"/>
-                            </Style>
-                        </ItemsControl.Styles>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="models:Track">
-                                <Border Padding="14,8" Margin="0,2" CornerRadius="12"
-                                        Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-                                    <Grid ColumnDefinitions="*,Auto,Auto">
-                                        <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}"
-                                                       FontSize="13" FontWeight="SemiBold"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Artist}"
-                                                       FontSize="12" Opacity="0.55"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding SnoozedUntil, StringFormat='Until {0:MMM d, yyyy}'}"
-                                                   FontSize="12" Opacity="0.5"
-                                                   VerticalAlignment="Center"
-                                                   Margin="12,0"/>
-                                        <Button Grid.Column="2"
-                                                AutomationProperties.Name="{loc:T Settings.UnSnooze}"
-                                                Classes="pill-action"
-                                                Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).UnsnoozeCommand}"
-                                                CommandParameter="{Binding}"
-                                                Padding="12,6"
-                                                CornerRadius="14"
-                                                Cursor="Hand"
-                                                VerticalAlignment="Center">
-                                            <TextBlock Text="{loc:T Settings.UnSnooze}" FontSize="12"
-                                                       VerticalAlignment="Center"/>
-                                        </Button>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <!-- Owner 12-12: about six songs show, then it scrolls inside the card (as the logs
+                         box does), so a long list neither floods the page nor builds every row. -->
+                    <ScrollViewer x:Name="SnoozedTracksScroller" MaxHeight="330" Padding="0,0,12,0"
+                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding SnoozedTracks}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.Styles>
+                                <Style Selector="ItemsControl:empty">
+                                    <Setter Property="IsVisible" Value="False"/>
+                                </Style>
+                            </ItemsControl.Styles>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:Track">
+                                    <Border Padding="14,8" Margin="0,2" CornerRadius="12"
+                                            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
+                                            <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontSize="13" FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Artist}"
+                                                           FontSize="12" Opacity="0.55"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding SnoozedUntil, StringFormat='Until {0:MMM d, yyyy}'}"
+                                                       FontSize="12" Opacity="0.5"
+                                                       VerticalAlignment="Center"
+                                                       Margin="12,0"/>
+                                            <Button Grid.Column="2"
+                                                    AutomationProperties.Name="{loc:T Settings.UnSnooze}"
+                                                    Classes="pill-action"
+                                                    Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).UnsnoozeCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Padding="12,6"
+                                                    CornerRadius="14"
+                                                    Cursor="Hand"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:T Settings.UnSnooze}" FontSize="12"
+                                                           VerticalAlignment="Center"/>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
                 </StackPanel>
             </Border>
             <Border Classes="setting-row">
@@ -7395,43 +7411,51 @@
                                FontSize="13" Opacity="0.45"
                                IsVisible="{Binding !HasRemovedTracks}"/>
 
-                    <ItemsControl ItemsSource="{Binding RemovedTracks}">
-                        <ItemsControl.Styles>
-                            <Style Selector="ItemsControl:empty">
-                                <Setter Property="IsVisible" Value="False"/>
-                            </Style>
-                        </ItemsControl.Styles>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="models:RemovedTrackEntry">
-                                <Border Padding="14,8" Margin="0,2" CornerRadius="12"
-                                        Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}"
-                                                       FontSize="13" FontWeight="SemiBold"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Folder}"
-                                                       FontSize="12" Opacity="0.55"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
-                                        <Button Grid.Column="1"
-                                                AutomationProperties.Name="{loc:T Settings.Restore}"
-                                                Classes="pill-action"
-                                                Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RestoreRemovedTrackCommand}"
-                                                CommandParameter="{Binding}"
-                                                Padding="12,6"
-                                                CornerRadius="14"
-                                                Cursor="Hand"
-                                                Margin="12,0,0,0"
-                                                VerticalAlignment="Center">
-                                            <TextBlock Text="{loc:T Settings.Restore}" FontSize="12"
-                                                       VerticalAlignment="Center"/>
-                                        </Button>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <!-- Owner 12-12: about six songs show, then it scrolls inside the card (as the logs
+                         box does), so a long list neither floods the page nor builds every row. -->
+                    <ScrollViewer x:Name="RemovedTracksScroller" MaxHeight="330" Padding="0,0,12,0"
+                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding RemovedTracks}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.Styles>
+                                <Style Selector="ItemsControl:empty">
+                                    <Setter Property="IsVisible" Value="False"/>
+                                </Style>
+                            </ItemsControl.Styles>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:RemovedTrackEntry">
+                                    <Border Padding="14,8" Margin="0,2" CornerRadius="12"
+                                            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontSize="13" FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Folder}"
+                                                           FontSize="12" Opacity="0.55"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    AutomationProperties.Name="{loc:T Settings.Restore}"
+                                                    Classes="pill-action"
+                                                    Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RestoreRemovedTrackCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Padding="12,6"
+                                                    CornerRadius="14"
+                                                    Cursor="Hand"
+                                                    Margin="12,0,0,0"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:T Settings.Restore}" FontSize="12"
+                                                           VerticalAlignment="Center"/>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
                 </StackPanel>
             </Border>
             </StackPanel>

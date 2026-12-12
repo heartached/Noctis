@@ -63,6 +63,54 @@ public class DropImportFolderScanTests
         }
     }
 
+    /// <summary>Owner 12-11: Add Folder takes several folders at once (Ctrl / Shift in the
+    /// picker). Each is registered as before (a folder inside one just picked is skipped), and
+    /// the library is scanned once for all of them, not once per folder.</summary>
+    [Fact]
+    public async Task AddMusicFolder_SeveralPicked_AddsEach_SkipsANestedOne_ScansOnce()
+    {
+        var (vm, library) = MakeViewModel();
+        var root = Directory.CreateTempSubdirectory("noctis-multi-add-");
+        try
+        {
+            var drake = Directory.CreateDirectory(Path.Combine(root.FullName, "Drake")).FullName;
+            var sia = Directory.CreateDirectory(Path.Combine(root.FullName, "Sia")).FullName;
+            var nested = Directory.CreateDirectory(Path.Combine(drake, "Views")).FullName;
+            vm.PickMusicFolders = () => Task.FromResult<IReadOnlyList<string>>(new[] { drake, sia, nested });
+
+            await vm.AddMusicFolderCommand.ExecuteAsync(null);
+            await library.WaitForScanAsync();
+
+            Assert.Equal(new[] { drake, sia }, vm.MusicFolders.ToArray());
+            Assert.Equal(1, library.ScanCount);
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
+    [Fact]
+    public async Task AddMusicFolder_OnlyAlreadyListedFolders_DoesNotScan()
+    {
+        var (vm, library) = MakeViewModel();
+        var dir = Directory.CreateTempSubdirectory("noctis-multi-add-");
+        try
+        {
+            await vm.AddFolderPath(dir.FullName, autoScan: false);
+            vm.PickMusicFolders = () => Task.FromResult<IReadOnlyList<string>>(new[] { dir.FullName });
+
+            await vm.AddMusicFolderCommand.ExecuteAsync(null);
+
+            Assert.Single(vm.MusicFolders);
+            Assert.Equal(0, library.ScanCount);
+        }
+        finally
+        {
+            dir.Delete(true);
+        }
+    }
+
     private sealed class NoOpPlayHistoryService : IPlayHistoryService
     {
         public IReadOnlyList<PlayHistoryEvent> Events => Array.Empty<PlayHistoryEvent>();

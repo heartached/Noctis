@@ -221,7 +221,7 @@ public class HomeEmptyLibraryTests
         try
         {
             var picks = 0;
-            settings.PickMusicFolder = () => { picks++; return Task.FromResult<string?>(dir); };
+            settings.PickMusicFolders = () => { picks++; return Task.FromResult<IReadOnlyList<string>>(new[] { dir }); };
             await home.RefreshAsync();
             var (view, _) = Mount(home);
 
@@ -245,7 +245,7 @@ public class HomeEmptyLibraryTests
     {
         EnsureAppStyles();
         var (_, settings, _) = Build();
-        settings.PickMusicFolder = () => Task.FromResult<string?>(null);
+        settings.PickMusicFolders = () => Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
         await settings.AddMusicFolderCommand.ExecuteAsync(null);
         Assert.Empty(settings.MusicFolders);
     }
