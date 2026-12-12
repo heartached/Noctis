@@ -849,7 +849,7 @@ public class ArtistApplePictureTests : IDisposable
             Assert.True(portrait.IsVisible);
             Assert.Same(hero, portrait.Parent);
             var box = portrait.Bounds;
-            // 12-12: it grows with the band (265 in this 900 px window's 558 px band).
+            // 12-12: it grows with the band (244 in this 900 px window's 513 px band).
             var size = ArtistDetailView.HeroPortraitSizeFor(hero.Bounds.Height);
             Assert.True(size > ArtistDetailView.HeroPortraitSize, $"size {size} in a band of {hero.Bounds.Height}");
             // Owner 12-06: a round profile like Apple Music's, not the square photo with soft sides.
@@ -906,13 +906,14 @@ public class ArtistApplePictureTests : IDisposable
 
     /// <summary>Owner 12-12: "move the contents more down so users are able to experience the
     /// background video and artist profile picture better ... like apple music". The band was
-    /// 400 high whatever the window; it now takes 62% of the page's height (never under 400).</summary>
+    /// 400 high whatever the window; it now takes 57% of the page's height (never under 400;
+    /// 62% at first, then "just a little bit up").</summary>
     [Theory]
     [InlineData(600, 400)]     // a small window: the old height
-    [InlineData(645, 400)]
-    [InlineData(900, 558)]
-    [InlineData(1070, 663)]    // the owner's window (2560x1440 at 125%, maximized)
-    [InlineData(1440, 893)]
+    [InlineData(700, 400)]
+    [InlineData(900, 513)]
+    [InlineData(1070, 610)]    // the owner's window (2560x1440 at 125%, maximized)
+    [InlineData(1440, 821)]
     [InlineData(2160, 900)]    // capped
     [InlineData(0, 400)]
     [InlineData(double.NaN, 400)]
@@ -938,7 +939,7 @@ public class ArtistApplePictureTests : IDisposable
             Settle(win);
             Assert.True(scroller.Bounds.Height > 800, $"page {scroller.Bounds}");
             Assert.Equal(ArtistDetailView.HeroHeightFor(scroller.Bounds.Height), hero.Bounds.Height);
-            Assert.True(hero.Bounds.Height > 500, $"hero {hero.Bounds}");
+            Assert.True(hero.Bounds.Height > 480, $"hero {hero.Bounds}");
 
             // The fade into the page keeps its old depth at the band's foot: the video above it is clear.
             var fade = view.FindControl<Border>("HeroPageFade")!;

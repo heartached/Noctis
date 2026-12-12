@@ -99,9 +99,10 @@ public partial class ArtistDetailView : UserControl
     /// buttons and the page's fade over most of the video. Now <see cref="HeroViewportShare"/>
     /// of the page's height (Apple Music's header takes about three quarters of its window,
     /// name and buttons included; here the tabs and the first rows stay in view under it),
-    /// never under the old 400 nor over <see cref="HeroMaxHeight"/>.
+    /// never under the old 400 nor over <see cref="HeroMaxHeight"/>. The share was 0.62 at
+    /// first; the owner asked for the contents "just a little bit up" the same day.
     /// </summary>
-    internal const double HeroMinHeight = 400, HeroMaxHeight = 900, HeroViewportShare = 0.62;
+    internal const double HeroMinHeight = 400, HeroMaxHeight = 900, HeroViewportShare = 0.57;
 
     internal static double HeroHeightFor(double viewportHeight)
         => viewportHeight > 0 && double.IsFinite(viewportHeight)
