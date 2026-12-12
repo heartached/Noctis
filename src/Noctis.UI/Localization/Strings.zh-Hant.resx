@@ -9933,7 +9933,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>藝人影片</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>在藝人頁面背後播放其 Apple Music 影片。開啟藝人時 Noctis 會尋找影片。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>藝人影片畫質</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
-  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>設定藝人影片的清晰度。2160p 約佔用 1 GB 記憶體，並耗用更多處理器效能。</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>設定藝人影片的清晰度 (1080p, 2160p / 4K)。2160p 約佔用 1 GB 記憶體，並耗用更多處理器效能。</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>標準</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>移除藝人影片</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>正在載入影片…</value><comment>Text in ArtistDetailView.axaml</comment></data>

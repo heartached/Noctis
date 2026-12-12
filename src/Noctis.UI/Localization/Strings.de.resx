@@ -4829,7 +4829,7 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>Künstlervideos</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>Spielt das Apple-Music-Video eines Künstlers hinter seiner Seite ab. Noctis sucht es, wenn du den Künstler öffnest.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>Qualität der Künstlervideos</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
-  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>Legt fest, wie scharf Künstlervideos sind. 2160p braucht etwa 1 GB Arbeitsspeicher und mehr Prozessorleistung.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>Legt fest, wie scharf Künstlervideos sind (1080p, 2160p / 4K). 2160p braucht etwa 1 GB Arbeitsspeicher und mehr Prozessorleistung.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>Standard</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Künstlervideo entfernen</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Video wird geladen…</value><comment>Text in ArtistDetailView.axaml</comment></data>

@@ -4838,7 +4838,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>Видео исполнителей</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>Воспроизводит видео исполнителя из Apple Music за его страницей. Noctis ищет его, когда вы открываете исполнителя.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>Качество видео исполнителя</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
-  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>Задаёт чёткость видео исполнителей. 2160p занимает около 1 ГБ памяти и сильнее нагружает процессор.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>Задаёт чёткость видео исполнителей (1080p, 2160p / 4K). 2160p занимает около 1 ГБ памяти и сильнее нагружает процессор.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>Стандартное</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Удалить видео исполнителя</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Загрузка видео…</value><comment>Text in ArtistDetailView.axaml</comment></data>

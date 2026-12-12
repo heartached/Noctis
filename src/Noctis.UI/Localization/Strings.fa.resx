@@ -4838,7 +4838,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>ویدیوهای هنرمند</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>ویدیوی Apple Music هنرمند را پشت صفحهٔ او پخش می‌کند. Noctis هنگام باز کردن هنرمند آن را جستجو می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>کیفیت ویدیوی هنرمند</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
-  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>وضوح ویدیوهای هنرمند را تعیین می‌کند. 2160p حدود 1 GB حافظه و توان پردازندهٔ بیشتری مصرف می‌کند.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>وضوح ویدیوهای هنرمند را تعیین می‌کند (1080p, 2160p / 4K). 2160p حدود 1 GB حافظه و توان پردازندهٔ بیشتری مصرف می‌کند.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>استاندارد</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>حذف ویدیوی هنرمند</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>در حال بارگذاری ویدیو…</value><comment>Text in ArtistDetailView.axaml</comment></data>

@@ -9933,7 +9933,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>アーティストビデオ</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>アーティストの Apple Music ビデオをページの背景で再生します。アーティストを開くと Noctis が検索します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>アーティストビデオの画質</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
-  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>アーティスト動画の鮮明さを設定します。2160p は約 1 GB のメモリを使い、CPU の負荷も増えます。</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>アーティスト動画の鮮明さを設定します (1080p, 2160p / 4K)。2160p は約 1 GB のメモリを使い、CPU の負荷も増えます。</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>標準</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>アーティストビデオを削除</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>ビデオを読み込み中…</value><comment>Text in ArtistDetailView.axaml</comment></data>
