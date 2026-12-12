@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Noctis.Controls"
+             x:Class="Noctis.Views.RunButton"
+             ClipToBounds="False">
+    <!-- A tool pop-up's one action button (owner 12-12: Convert, Scan ReplayGain), in place of the
+         check, a separate Stop and a status line at the bottom. The accent disc of the header's
+         round check (PillDialog.axaml pill-round), showing what the run is doing:
+           ready      the check (grey while it can't start);
+           running    a white ring turning round a stop square; a press stops the run;
+           completed  the check drawing itself back in.
+         Glyphs cross-fade and scale between the states; nothing else in the pop-up moves.
+         ClipToBounds off: a UserControl clips by default, and the disc grows to scale(1.045) on
+         hover (Styles.axaml Button:pointerover), so its sides were cut flat (owner 12-12). -->
+    <UserControl.Styles>
+        <Style Selector="Path.rb-glyph, controls|LoadingSpinner.rb-ring">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Path.rb-glyph.away, controls|LoadingSpinner.rb-ring.away">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="RenderTransform" Value="scale(0.55)" />
+        </Style>
+    </UserControl.Styles>
+
+    <Button x:Name="ActionButton" Classes="pill-primary pill-round pill-round-save">
+        <Panel Width="34" Height="34">
+            <!-- Running: a ring just inside the disc's edge, in the disc's own foreground. -->
+            <controls:LoadingSpinner x:Name="Ring" Classes="rb-ring away"
+                                     Width="26" Height="26" Thickness="2.2"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                     IsActive="False"
+                                     Foreground="{Binding $parent[Button].Foreground}">
+                <controls:LoadingSpinner.Transitions>
+                    <Transitions>
+                        <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+                        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.24" Easing="CubicEaseOut" />
+                    </Transitions>
+                </controls:LoadingSpinner.Transitions>
+            </controls:LoadingSpinner>
+            <!-- Stop: a filled rounded square whose middle is the 16 px box's middle (8,8). -->
+            <Path x:Name="StopGlyph" Classes="pill-glyph rb-glyph away"
+                  Data="M5.5,5.5 L10.5,5.5 L10.5,10.5 L5.5,10.5 Z"
+                  StrokeThickness="2"
+                  Stroke="{Binding $parent[Button].Foreground}"
+                  Fill="{Binding $parent[Button].Foreground}">
+                <Path.Transitions>
+                    <Transitions>
+                        <DoubleTransition Property="Opacity" Duration="0:0:0.18" />
+                        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut" />
+                    </Transitions>
+                </Path.Transitions>
+            </Path>
+            <!-- The check. Its dashes are in stroke widths (2.4 px): the stroke is ~6.6 long, so
+                 one 7 dash with a 9 gap covers it at offset 0 and hides it, round caps and all,
+                 at offset 8; 8 → 0 draws it in from the short stroke to the long one. -->
+            <Path x:Name="CheckGlyph" Classes="pill-glyph rb-glyph"
+                  Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                  StrokeDashArray="7,9"
+                  StrokeDashOffset="0"
+                  Stroke="{Binding $parent[Button].Foreground}">
+                <Path.Transitions>
+                    <Transitions>
+                        <DoubleTransition Property="Opacity" Duration="0:0:0.18" />
+                        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut" />
+                        <DoubleTransition Property="StrokeDashOffset" Duration="0:0:0.42" Easing="CubicEaseOut" />
+                    </Transitions>
+                </Path.Transitions>
+            </Path>
+        </Panel>
+    </Button>
+</UserControl>

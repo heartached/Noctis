@@ -13,6 +13,10 @@
           Button.pill-primary                                solid accent fill
           Button.pill-secondary                              quiet filled pill (Cancel)
           Border.pill-popover                                a small card over the dialog (search pop-ups)
+          Button.pill-round (+ pill-primary / pill-secondary) a 34 px disc for one glyph: the
+                                                             header's check (Save) and X (owner 12-11)
+          Button.pill-round-save                             the check: a quiet grey disc while disabled
+          Path.pill-glyph                                    a bold stroked glyph in a 16 px box
     -->
 
     <Styles.Resources>
@@ -375,5 +379,35 @@
         <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+
+    <!-- ── Round header buttons: check (Save) and X (owner 12-11, design C) ──
+         After pill-primary / pill-secondary in this file, so these win where both match (the
+         pill's MinHeight 40, the accent fill while disabled). The glyphs are stroked Paths in a
+         16 px box whose middle (8,8) is the middle of each glyph's own bounds, so they sit dead
+         centre in the disc; they bind their Stroke to the Button's Foreground ($parent walks the
+         logical tree: the content's parent is the Button, not its ContentPresenter). -->
+    <Style Selector="Button.pill-round">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="17" />
+    </Style>
+    <Style Selector="Button.pill-round-save:disabled">
+        <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Path.pill-glyph">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="StrokeThickness" Value="2.4" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 </Styles>

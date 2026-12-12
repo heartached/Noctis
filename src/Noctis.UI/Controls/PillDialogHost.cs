@@ -335,6 +335,51 @@ public class PillDialogHost : ContentControl
         PlayOpen();
     }
 
+    /// <summary>
+    /// A smaller card shown over a pop-up's own card (the album description's "Discard
+    /// changes?", owner 12-11) opens and closes with the pop-up's own motion. Call once while
+    /// it is hidden: sets the hidden pose with no transitions attached (instant), then attaches
+    /// them, so <see cref="AnimateInnerCard"/> only moves values (the 2-step pattern
+    /// RenderTransform needs).
+    /// </summary>
+    public static void PrepareInnerCard(Control dim, Control card)
+    {
+        dim.Transitions = null;
+        card.Transitions = null;
+        dim.Opacity = 0;
+        card.Opacity = 0;
+        card.RenderTransformOrigin = RelativePoint.Center;
+        card.RenderTransform = CardHidden;
+        dim.Transitions = new Transitions { new DoubleTransition { Property = OpacityProperty } };
+        card.Transitions = new Transitions
+        {
+            new DoubleTransition { Property = OpacityProperty },
+            new TransformOperationsTransition { Property = RenderTransformProperty },
+        };
+    }
+
+    /// <summary>
+    /// Shows or hides a card prepared by <see cref="PrepareInnerCard"/>: the dim fades and the
+    /// card rises and grows in on the open timing and ease, and reverses over
+    /// <see cref="CloseDuration"/>. The caller makes the dim visible before showing and hides
+    /// it once the close has run.
+    /// </summary>
+    public static void AnimateInnerCard(Control dim, Control card, bool show)
+    {
+        var fade = show ? OpenFadeDuration : CloseDuration;
+        var move = show ? OpenMoveDuration : CloseDuration;
+        var ease = show ? OpenEase : CloseEase;
+        foreach (var transitions in new[] { dim.Transitions, card.Transitions })
+            foreach (var t in transitions ?? new Transitions())
+            {
+                if (t is DoubleTransition d) { d.Duration = fade; d.Easing = ease; }
+                else if (t is TransformOperationsTransition m) { m.Duration = move; m.Easing = ease; }
+            }
+        dim.Opacity = show ? 1 : 0;
+        card.Opacity = show ? 1 : 0;
+        card.RenderTransform = show ? CardShown : CardHidden;
+    }
+
     private void PlayOpen()
     {
         if (_closed || _closeAnimating || _card is null) return;
