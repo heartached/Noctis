@@ -297,17 +297,28 @@ public sealed partial class AccountPageViewModel : MobilePage
         ServerAddress = url;
         // No port typed: the best guess first, then the other usual port (ServerAddressCandidates).
         var candidates = ServerAddressCandidates(typed);
-        await RunAsync(Loc.T("Mobile.Account.Connecting"), async () =>
+        var signedInAtPublicAddress = false;
+        var answered = await RunAsync(Loc.T("Mobile.Account.Connecting"), async () =>
         {
             NoctisServerException? first = null;
             foreach (var candidate in candidates)
             {
                 try
                 {
-                    var fingerprint = await _account.ProbeFingerprintAsync(candidate);
-                    _probedUrl = candidate;
+                    var probe = await _account.ProbeAsync(candidate);
                     ServerAddress = candidate;
-                    PendingFingerprint = fingerprint;
+                    if (probe.WebTrusted)
+                    {
+                        // A public address behind the owner's proxy (12-12): its certificate is one
+                        // the phone already trusts for that name, as a browser does, so there is
+                        // no code on the computer to compare it with. Sign in at once.
+                        StatusText = Loc.T("Mobile.Account.SigningIn");
+                        await _account.SignInAtPublicAddressAsync(candidate, UserName.Trim(), Password, probe.Fingerprint);
+                        signedInAtPublicAddress = true;
+                        return;
+                    }
+                    _probedUrl = candidate;
+                    PendingFingerprint = probe.Fingerprint;
                     return;
                 }
                 catch (NoctisServerException ex) when (ex.Kind is NoctisErrorKind.Unreachable or NoctisErrorKind.NotNoctis)
@@ -319,6 +330,11 @@ public sealed partial class AccountPageViewModel : MobilePage
             }
             throw first!;
         });
+        if (!answered || !signedInAtPublicAddress) return;
+        // The service keeps only the device key; the password leaves memory with the field.
+        Password = string.Empty;
+        Refresh();
+        await SyncCoreAsync();
     }
 
     /// <summary>Scan QR Code is offered: the phone has a scanner (Android: Google's code scanner).</summary>

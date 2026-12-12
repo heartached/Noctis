@@ -16,6 +16,17 @@ public sealed record NoctisAccount
     /// <summary>The computer's other addresses from its QR code (it lists up to four), tried in
     /// turn when <see cref="ServerUrl"/> stops answering; empty for a password sign-in.</summary>
     public IReadOnlyList<string> OtherServerUrls { get; init; } = Array.Empty<string>();
+    /// <summary>
+    /// The computer's public address ("https://music.example.com"; 12-12), from its QR code or
+    /// typed at sign-in; null for a computer that has none. It is <see cref="ServerUrl"/> or one
+    /// of <see cref="OtherServerUrls"/>, and the one address trusted by its web certificate (a
+    /// reverse proxy's, renewed every few weeks) as well as by the pin: <see cref="IsPublic"/>.
+    /// </summary>
+    public string? PublicUrl { get; init; }
+
+    /// <summary>Whether <paramref name="url"/> is this account's public address.</summary>
+    public bool IsPublic(string? url) =>
+        !string.IsNullOrEmpty(PublicUrl) && string.Equals(url, PublicUrl, StringComparison.OrdinalIgnoreCase);
     public required string UserName { get; init; }
     /// <summary>The per-device API key ("nk_…") from noctisSignIn.</summary>
     public required string DeviceKey { get; init; }
@@ -102,14 +113,31 @@ public interface INoctisAccountService
     /// </summary>
     Task<string> ProbeFingerprintAsync(string serverUrl, CancellationToken ct = default);
 
+    /// <summary><see cref="ProbeFingerprintAsync"/>, and whether the platform trusts the certificate
+    /// for the address's name (a reverse proxy at a public domain; never the computer's own).</summary>
+    async Task<NoctisProbe> ProbeAsync(string serverUrl, CancellationToken ct = default)
+        => new(await ProbeFingerprintAsync(serverUrl, ct).ConfigureAwait(false), false);
+
     /// <summary>Signs in with the fingerprint the user confirmed; stores the device key.</summary>
     Task SignInAsync(string serverUrl, string userName, string password, string confirmedFingerprint,
         CancellationToken ct = default);
 
     /// <summary>
+    /// Signs in at a public address whose certificate the platform trusts (<see cref="NoctisProbe.WebTrusted"/>):
+    /// nothing to compare by eye, and the address is kept as the account's public one, so a
+    /// renewed certificate does not sign the phone out. <paramref name="seenFingerprint"/> is
+    /// the certificate the probe saw.
+    /// </summary>
+    Task SignInAtPublicAddressAsync(string serverUrl, string userName, string password, string seenFingerprint,
+        CancellationToken ct = default)
+        => SignInAsync(serverUrl, userName, password, seenFingerprint, ct);
+
+    /// <summary>
     /// Signs in with the desktop's QR code: tries its addresses in order, each through a client
     /// pinned to the code's fingerprint, so the one-time secret is only ever sent over a TLS
     /// connection to that certificate. Stores the device key and pin as a password sign-in does.
+    /// A code that names the computer's public address is tried there last (the phone is not at
+    /// home), over a connection the platform trusts for that name or that shows the pin.
     /// </summary>
     Task SignInWithPairingAsync(Noctis.Services.Server.PairingPayload pairing, CancellationToken ct = default);
 

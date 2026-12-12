@@ -638,6 +638,13 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>Port the Noctis server listens on.</summary>
     public int NoctisServerPort { get; set; } = 4747;
 
+    /// <summary>
+    /// The computer's public address ("https://music.example.com"; 12-12), empty for none: an
+    /// https reverse proxy the owner runs in front of Noctis. The pairing QR code carries it,
+    /// so a phone away from home can reach the library (Services.Server.PublicServerAddress).
+    /// </summary>
+    public string NoctisServerPublicUrl { get; set; } = string.Empty;
+
     // ── Account & Sync ──
 
     /// <summary>Sync favorites / ratings / play counts / playlists with devices that log into the Noctis server.</summary>

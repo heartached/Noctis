@@ -81,8 +81,22 @@ public sealed class NoctisServerException(NoctisErrorKind kind, string message, 
 }
 
 /// <summary>
-/// Builds the HTTP handler the account service talks through. The service passes a
-/// certificate check (true = accept); the platform wires it into its TLS stack. Windows and
-/// tests use a SocketsHttpHandler; Android an HttpClientHandler (AndroidMessageHandler).
+/// The account service's certificate check (true = accept). <paramref name="platformTrusted"/>
+/// is the platform's own verdict on the chain and the host name, as a browser would give it:
+/// ignored for the computer's pinned certificate (self-signed, so it always "fails"), and the
+/// only thing that counts at a public address (12-12, <see cref="NoctisServerClient"/>).
 /// </summary>
-public delegate HttpMessageHandler NoctisHandlerFactory(Func<X509Certificate2, bool> acceptCertificate);
+public delegate bool NoctisCertificateCheck(X509Certificate2 certificate, bool platformTrusted);
+
+/// <summary>
+/// Builds the HTTP handler the account service talks through. The service passes a
+/// certificate check; the platform wires it into its TLS stack and tells it what its own
+/// verdict was. Windows and tests use a SocketsHttpHandler; Android an HttpClientHandler
+/// (AndroidMessageHandler).
+/// </summary>
+public delegate HttpMessageHandler NoctisHandlerFactory(NoctisCertificateCheck acceptCertificate);
+
+/// <summary>First contact with an address: the certificate it showed ("AB:CD:…", empty for
+/// plain-http loopback) and whether the platform trusts it for that name (a certificate from a
+/// public authority, as a reverse proxy has; never the computer's own).</summary>
+public sealed record NoctisProbe(string Fingerprint, bool WebTrusted);

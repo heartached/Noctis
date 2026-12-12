@@ -9982,4 +9982,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Guests.PasswordTooShort" xml:space="preserve"><value>8文字以上のパスワードを使用してください。</value><comment>Add guest form error: password under 8 characters</comment></data>
   <data name="Guests.NameTaken" xml:space="preserve"><value>その名前はすでに使われています。</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
   <data name="Guests.NeedsServer" xml:space="preserve"><value>「{0}」がオンの間、ゲストは接続できます。</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
+  <data name="Phone.PublicAddress" xml:space="preserve"><value>公開アドレス</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
+  <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>任意。この PC の前に自分の HTTPS リバースプロキシを置いている場合は、そのアドレスを入力してください。QR コードが外出先でも使えるようになります。</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
+  <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>music.example.com のような https のドメイン名を入力してください。</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
 </root>

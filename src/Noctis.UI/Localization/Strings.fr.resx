@@ -4887,4 +4887,7 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Guests.PasswordTooShort" xml:space="preserve"><value>Utilisez un mot de passe d'au moins 8 caractères.</value><comment>Add guest form error: password under 8 characters</comment></data>
   <data name="Guests.NameTaken" xml:space="preserve"><value>Ce nom est déjà utilisé.</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
   <data name="Guests.NeedsServer" xml:space="preserve"><value>Les invités peuvent se connecter tant que « {0} » est activé.</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
+  <data name="Phone.PublicAddress" xml:space="preserve"><value>Adresse publique</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
+  <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>Facultatif. Si vous utilisez votre propre proxy inverse HTTPS devant ce PC, saisissez son adresse. Le code QR fonctionne alors aussi hors de chez vous.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
+  <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>Saisissez un nom de domaine https, comme music.example.com.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
 </root>

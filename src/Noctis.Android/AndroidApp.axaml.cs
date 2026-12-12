@@ -357,7 +357,8 @@ public partial class AndroidApp : Avalonia.Application, IThemeHost
                 var linked = account.IsSignedIn ? account.Account : null;
                 if (linked != null)
                 {
-                    AndroidStreamTrust.Install(linked.Fingerprint, new Uri(linked.ServerUrl).Host);
+                    AndroidStreamTrust.Install(linked.Fingerprint, new Uri(linked.ServerUrl).Host,
+                        webTrust: linked.IsPublic(linked.ServerUrl));
                     _player?.SetStreamAuth(linked.ServerUrl, linked.DeviceKey);
                 }
                 else

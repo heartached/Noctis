@@ -18,6 +18,11 @@ namespace Noctis.Services.Server;
 /// (PrivateClientsOnly), so a photo of the code is useless away from the owner's network.
 /// The QR also carries the certificate pin, and the phone checks it before sending the secret,
 /// so a look-alike server on the same network never receives a live code.
+/// With a public address set (12-12, the owner's own reverse proxy; PublicServerAddress) that
+/// changes, by the owner's choice: the proxy's connections count as home ones, so within its
+/// two minutes a code seen by someone else also works from anywhere, through that address;
+/// the phone sends the secret there only to a certificate its platform trusts for that name
+/// (or the pinned one). Everything else above still holds.
 /// A wrong or expired code fails the same way ("not valid"), so an attacker learns nothing
 /// about which; and a wrong guess does not burn the live code (a stranger on the network
 /// could otherwise keep the owner's code from ever working).

@@ -4887,4 +4887,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Guests.PasswordTooShort" xml:space="preserve"><value>گذرواژه‌ای با حداقل 8 نویسه به کار ببرید.</value><comment>Add guest form error: password under 8 characters</comment></data>
   <data name="Guests.NameTaken" xml:space="preserve"><value>این نام از قبل استفاده شده است.</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
   <data name="Guests.NeedsServer" xml:space="preserve"><value>مهمان‌ها تا وقتی «{0}» روشن است می‌توانند وصل شوند.</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
+  <data name="Phone.PublicAddress" xml:space="preserve"><value>نشانی عمومی</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
+  <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>اختیاری. اگر جلوی این رایانه پراکسی معکوس HTTPS خودتان را اجرا می‌کنید، نشانی آن را وارد کنید. به این ترتیب کد QR بیرون از خانه هم کار می‌کند.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
+  <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>یک نام دامنهٔ https وارد کنید، مانند music.example.com.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
 </root>

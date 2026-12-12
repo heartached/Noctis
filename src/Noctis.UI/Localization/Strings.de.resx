@@ -4878,4 +4878,7 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="Guests.PasswordTooShort" xml:space="preserve"><value>Verwende ein Passwort mit mindestens 8 Zeichen.</value><comment>Add guest form error: password under 8 characters</comment></data>
   <data name="Guests.NameTaken" xml:space="preserve"><value>Dieser Name wird bereits verwendet.</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
   <data name="Guests.NeedsServer" xml:space="preserve"><value>Gäste können sich verbinden, solange „{0}“ eingeschaltet ist.</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
+  <data name="Phone.PublicAddress" xml:space="preserve"><value>Öffentliche Adresse</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
+  <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>Optional. Wenn du einen eigenen HTTPS-Reverse-Proxy vor diesem PC betreibst, gib seine Adresse ein. Der QR-Code funktioniert dann auch unterwegs.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
+  <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>Gib einen https-Domainnamen ein, z. B. music.example.com.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
 </root>

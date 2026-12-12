@@ -9982,4 +9982,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Guests.PasswordTooShort" xml:space="preserve"><value>請使用至少 8 個字元的密碼。</value><comment>Add guest form error: password under 8 characters</comment></data>
   <data name="Guests.NameTaken" xml:space="preserve"><value>此名稱已被使用。</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
   <data name="Guests.NeedsServer" xml:space="preserve"><value>「{0}」開啟時訪客才能連線。</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
+  <data name="Phone.PublicAddress" xml:space="preserve"><value>公開位址</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
+  <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>選填。如果你在這台電腦前架設了自己的 HTTPS 反向代理，請輸入它的位址。這樣 QR 碼在外面也能使用。</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
+  <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>請輸入 https 網域名稱，例如 music.example.com。</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
 </root>

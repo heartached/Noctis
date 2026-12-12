@@ -185,6 +185,8 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.LyricsVisualizerStyle)] = _ => nameof(VisualizerStyle.Wave),
         [nameof(AppSettings.LyricsFlowingStyle)] = _ => FlowingStyles.Kawarp,
         [nameof(AppSettings.PlaybackBarSkipSeconds)] = _ => 30,
+        // Kept only when it reads as a public https name (PublicServerAddress): "zz" loads as none.
+        [nameof(AppSettings.NoctisServerPublicUrl)] = _ => "https://music.example.com",
         [nameof(AppSettings.PlaybackBarArtworkClick)] = _ => nameof(IslandArtworkClick.LyricsPage),
         [nameof(AppSettings.PlaybackBarQuickPlaylistIds)] = _ => new List<Guid> { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() },
         [nameof(AppSettings.SidebarPageOrder)] = _ => new List<string> { "songs", "home", "albums", "artists", "genres", "folders",

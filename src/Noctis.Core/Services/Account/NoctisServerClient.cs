@@ -66,14 +66,26 @@ internal sealed partial class NoctisServerClient : IDisposable
     /// <param name="baseUrl">Already normalised by <see cref="NormalizeServerUrl"/>.</param>
     /// <param name="fingerprint">The pinned "AB:CD:…" fingerprint; ignored for plain-http loopback.</param>
     /// <param name="deviceKey">Null until signed in.</param>
-    public NoctisServerClient(NoctisHandlerFactory handlerFactory, string baseUrl, string fingerprint, string? deviceKey)
+    /// <param name="webTrust">
+    /// <paramref name="baseUrl"/> is the computer's public address (<see cref="Noctis.Services.Server.PublicServerAddress"/>):
+    /// besides the pin, a certificate the platform trusts for that name is accepted, as a
+    /// browser would (a reverse proxy shows its own certificate, renewed every few weeks, so a
+    /// pin on it broke at each renewal). Never set for a home address: there the pin alone counts.
+    /// </param>
+    public NoctisServerClient(NoctisHandlerFactory handlerFactory, string baseUrl, string fingerprint, string? deviceKey, bool webTrust = false)
     {
         _baseUrl = baseUrl;
         _key = deviceKey;
-        var pin = baseUrl.StartsWith("https://", StringComparison.Ordinal) ? ParseFingerprint(fingerprint) : null;
-        var handler = handlerFactory(cert =>
+        var https = baseUrl.StartsWith("https://", StringComparison.Ordinal);
+        // A public address may be all there is (signed in away from home by typing it): no pin then.
+        var pin = https && !(webTrust && string.IsNullOrWhiteSpace(fingerprint)) ? ParseFingerprint(fingerprint) : null;
+        var handler = handlerFactory((cert, platformTrusted) =>
         {
-            if (pin is not null && cert is not null && PinMatches(cert, pin)) return true;
+            if (cert is not null)
+            {
+                if (pin is not null && PinMatches(cert, pin)) return true;
+                if (webTrust && https && platformTrusted) return true;
+            }
             Interlocked.Increment(ref _pinRejections);
             return false;
         });
@@ -159,11 +171,24 @@ internal sealed partial class NoctisServerClient : IDisposable
     /// connection. Plain-http loopback (tests) returns "".
     /// </summary>
     public static async Task<string> ProbeFingerprintAsync(NoctisHandlerFactory handlerFactory, string baseUrl, CancellationToken ct)
+        => (await ProbeAsync(handlerFactory, baseUrl, ct).ConfigureAwait(false)).Fingerprint;
+
+    /// <summary>
+    /// <see cref="ProbeFingerprintAsync"/>, and whether the platform trusts the certificate for
+    /// the address's name (<see cref="NoctisProbe.WebTrusted"/>): true behind a reverse proxy
+    /// with a certificate from a public authority, never for the computer's own.
+    /// </summary>
+    public static async Task<NoctisProbe> ProbeAsync(NoctisHandlerFactory handlerFactory, string baseUrl, CancellationToken ct)
     {
         string? seen = null;
-        var handler = handlerFactory(cert =>
+        var trusted = false;
+        var handler = handlerFactory((cert, platformTrusted) =>
         {
-            if (cert is not null) seen = Fingerprint(cert);
+            if (cert is not null)
+            {
+                seen = Fingerprint(cert);
+                trusted = platformTrusted;
+            }
             return true;
         });
         // The probe trusts any certificate, so whoever answers is unvetted: a ping answer is tiny.
@@ -192,8 +217,8 @@ internal sealed partial class NoctisServerClient : IDisposable
         {
             throw Log(ConnectFailure(ex), "probe", 0);
         }
-        if (!baseUrl.StartsWith("https://", StringComparison.Ordinal)) return string.Empty;
-        return seen ?? throw Log(new NoctisServerException(NoctisErrorKind.Server, "The server presented no certificate."), "probe", 0);
+        if (!baseUrl.StartsWith("https://", StringComparison.Ordinal)) return new NoctisProbe(string.Empty, false);
+        return new NoctisProbe(seen ?? throw Log(new NoctisServerException(NoctisErrorKind.Server, "The server presented no certificate."), "probe", 0), trusted);
     }
 
     // ── Account ──────────────────────────────────────────────────────────

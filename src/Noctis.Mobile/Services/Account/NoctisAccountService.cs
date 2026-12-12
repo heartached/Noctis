@@ -286,9 +286,41 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     // ── Sign-in / sign-out ────────────────────────────────────────────────
 
     public async Task<string> ProbeFingerprintAsync(string serverUrl, CancellationToken ct = default)
+        => (await ProbeAsync(serverUrl, ct).ConfigureAwait(false)).Fingerprint;
+
+    public async Task<NoctisProbe> ProbeAsync(string serverUrl, CancellationToken ct = default)
     {
         var url = NoctisServerClient.NormalizeServerUrl(serverUrl);
-        return await Task.Run(() => NoctisServerClient.ProbeFingerprintAsync(_handlerFactory, url, ct), ct).ConfigureAwait(false);
+        var probe = await Task.Run(() => NoctisServerClient.ProbeAsync(_handlerFactory, url, ct), ct).ConfigureAwait(false);
+        // The platform's trust only means something for a public name: a certificate that
+        // happens to validate at an IP or a home name is still compared by eye.
+        return probe with { WebTrusted = probe.WebTrusted && IsPublicAddress(url) };
+    }
+
+    /// <summary>Whether <paramref name="url"/> (normalised) is a public https name
+    /// (<see cref="Noctis.Services.Server.PublicServerAddress"/>).</summary>
+    internal static bool IsPublicAddress(string url)
+        => Noctis.Services.Server.PublicServerAddress.TryNormalize(url, out var normal)
+           && string.Equals(normal, url, StringComparison.OrdinalIgnoreCase);
+
+    public async Task SignInAtPublicAddressAsync(string serverUrl, string userName, string password, string seenFingerprint,
+        CancellationToken ct = default)
+    {
+        var url = NoctisServerClient.NormalizeServerUrl(serverUrl);
+        if (!IsPublicAddress(url))
+            throw new NoctisServerException(NoctisErrorKind.InvalidAddress, "Not a public address.");
+        var user = (userName ?? string.Empty).Trim();
+        if (user.Length == 0 || string.IsNullOrEmpty(password))
+            throw new NoctisServerException(NoctisErrorKind.BadCredentials, "Enter your user name and password.");
+        var fingerprint = NoctisServerClient.NormalizeFingerprint(seenFingerprint);
+
+        SignInResult result;
+        // The password goes only to a certificate the platform trusts for this name (or the
+        // one the probe saw): what a browser asks before it sends a password.
+        using (var client = new NoctisServerClient(_handlerFactory, url, fingerprint, deviceKey: null, webTrust: true))
+            result = await Task.Run(() => client.SignInAsync(user, password, _deviceId, DeviceName, ct), ct).ConfigureAwait(false);
+
+        CompleteSignIn(url, fingerprint, result, user, publicUrl: url);
     }
 
     public async Task SignInAsync(string serverUrl, string userName, string password, string confirmedFingerprint,
@@ -327,14 +359,40 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                     result = await Task.Run(() => client.PairSignInAsync(pairing.Secret, _deviceId, DeviceName, ct), ct).ConfigureAwait(false);
                 if (string.IsNullOrWhiteSpace(result.User))
                     throw new NoctisServerException(NoctisErrorKind.Server, "The server did not say which account signed in.");
-                CompleteSignIn(url, fingerprint, result, result.User!,
-                    pairing.ServerUrls.Where(u => !string.Equals(u, url, StringComparison.OrdinalIgnoreCase)).ToList());
+                // The public address joins the others, last: where the phone goes when it is not at home.
+                var others = pairing.ServerUrls.Where(u => !string.Equals(u, url, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (pairing.PublicUrl is { } known) others.Add(known);
+                CompleteSignIn(url, fingerprint, result, result.User!, others, pairing.PublicUrl);
                 return;
             }
             // Nothing reached a server that holds the pin there: the next address may.
             catch (NoctisServerException ex) when (ex.Kind == NoctisErrorKind.CertificateChanged)
             {
                 otherCertificate = ex;
+            }
+            catch (NoctisServerException ex) when (ex.Kind is NoctisErrorKind.Unreachable or NoctisErrorKind.NotNoctis or NoctisErrorKind.UnknownHost)
+            {
+                unreachable ??= ex;
+            }
+        }
+        // None of the home addresses: the phone is somewhere else (a photo of the code, a code
+        // on a shared screen). The public address, when the computer has one; the secret goes
+        // only over a connection the platform trusts for that name, or one that shows the pin.
+        if (pairing.PublicUrl is { } publicUrl)
+        {
+            try
+            {
+                SignInResult result;
+                using (var client = new NoctisServerClient(_handlerFactory, publicUrl, fingerprint, deviceKey: null, webTrust: true))
+                    result = await Task.Run(() => client.PairSignInAsync(pairing.Secret, _deviceId, DeviceName, ct), ct).ConfigureAwait(false);
+                if (string.IsNullOrWhiteSpace(result.User))
+                    throw new NoctisServerException(NoctisErrorKind.Server, "The server did not say which account signed in.");
+                CompleteSignIn(publicUrl, fingerprint, result, result.User!, pairing.ServerUrls.ToList(), publicUrl);
+                return;
+            }
+            catch (NoctisServerException ex) when (ex.Kind == NoctisErrorKind.CertificateChanged)
+            {
+                otherCertificate ??= ex;
             }
             catch (NoctisServerException ex) when (ex.Kind is NoctisErrorKind.Unreachable or NoctisErrorKind.NotNoctis or NoctisErrorKind.UnknownHost)
             {
@@ -349,12 +407,13 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
 
     /// <summary>A sign-in the server accepted (password or QR): the account is stored, with its pin.</summary>
     private void CompleteSignIn(string url, string fingerprint, SignInResult result, string user,
-        IReadOnlyList<string>? otherUrls = null)
+        IReadOnlyList<string>? otherUrls = null, string? publicUrl = null)
     {
         var account = new NoctisAccount
         {
             ServerUrl = url,
             OtherServerUrls = otherUrls ?? Array.Empty<string>(),
+            PublicUrl = publicUrl,
             UserName = string.IsNullOrWhiteSpace(result.User) ? user : result.User!,
             DeviceKey = result.ApiKey,
             Fingerprint = fingerprint,
@@ -515,7 +574,9 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     private NoctisServerClient GetClientLocked()
     {
         var account = _account ?? throw new NoctisServerException(NoctisErrorKind.SignedOut, "Not signed in.");
-        return _client ??= new NoctisServerClient(_handlerFactory, account.ServerUrl, account.Fingerprint, account.DeviceKey)
+        // At the account's public address the web certificate counts too; at home, the pin alone.
+        return _client ??= new NoctisServerClient(_handlerFactory, account.ServerUrl, account.Fingerprint, account.DeviceKey,
+            webTrust: account.IsPublic(account.ServerUrl))
         {
             StallTimeout = DownloadStallTimeout,
         };
@@ -628,16 +689,19 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         if (account is null) return false;
         foreach (var url in account.OtherServerUrls)
         {
-            string seen;
+            NoctisProbe seen;
             try
             {
-                seen = await NoctisServerClient.ProbeFingerprintAsync(_handlerFactory, url, ct).ConfigureAwait(false);
+                seen = await NoctisServerClient.ProbeAsync(_handlerFactory, url, ct).ConfigureAwait(false);
             }
             catch (NoctisServerException)
             {
                 continue;
             }
-            if (PinHex(seen) != PinHex(account.Fingerprint)) continue;
+            // The same pinned computer; or, at the account's public address only, whatever
+            // the platform trusts for that name (the owner's proxy in front of it).
+            var same = PinHex(seen.Fingerprint) == PinHex(account.Fingerprint) || (account.IsPublic(url) && seen.WebTrusted);
+            if (!same) continue;
             return MoveTo(account, url);
         }
         // A new address on the same network (the router handed the computer another one).

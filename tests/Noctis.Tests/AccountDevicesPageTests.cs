@@ -413,6 +413,43 @@ public class AccountDevicesPageTests : IDisposable
         Assert.True(vm.HasPrimaryAccount);
     }
 
+    /// <summary>12-12: the optional public address (Phone app › Advanced). Kept only once it
+    /// reads as an https domain name; a text that is not one says so and the last good one stays.</summary>
+    [AvaloniaFact]
+    public async Task PublicAddress_IsKeptOnceItIsOne_AndSaysWhenItIsNot()
+    {
+        var persistence = new PersistenceService(_root);
+        var vm = new SettingsViewModel(persistence, new FakeLibraryService(), new NoOpPlayHistoryService());
+        await vm.LoadAsync();
+        Assert.Equal(string.Empty, vm.NoctisServerPublicAddress);
+        Assert.Null(vm.NoctisServerPublicUrl);
+
+        vm.NoctisServerPublicAddress = " https://Music.Example.com/ ";
+        Assert.Equal(string.Empty, vm.NoctisServerPublicAddressError);
+        Assert.Equal("https://music.example.com", vm.NoctisServerPublicUrl);
+        await vm.SaveAsync();
+        Assert.Equal("https://music.example.com", (await persistence.LoadSettingsAsync()).NoctisServerPublicUrl);
+
+        // Not an address (an IP, a home name, half typed): said, and the saved one stays.
+        foreach (var bad in new[] { "203.0.113.7", "studio-pc.local", "http://music.example.com", "music" })
+        {
+            vm.NoctisServerPublicAddress = bad;
+            Assert.Equal("Enter an https domain name, like music.example.com.", vm.NoctisServerPublicAddressError);
+            Assert.Null(vm.NoctisServerPublicUrl);
+            await vm.SaveAsync();
+            Assert.Equal("https://music.example.com", (await persistence.LoadSettingsAsync()).NoctisServerPublicUrl);
+        }
+
+        // Read back as typed without "https://"; emptied, it is gone.
+        var again = new SettingsViewModel(new PersistenceService(_root), new FakeLibraryService(), new NoOpPlayHistoryService());
+        await again.LoadAsync();
+        Assert.Equal("music.example.com", again.NoctisServerPublicAddress);
+        again.NoctisServerPublicAddress = "";
+        Assert.Equal(string.Empty, again.NoctisServerPublicAddressError);
+        await again.SaveAsync();
+        Assert.Equal(string.Empty, (await persistence.LoadSettingsAsync()).NoctisServerPublicUrl);
+    }
+
     [AvaloniaFact]
     public async Task Guests_AFormThatCannotBeAnAccount_SaysWhy_AndAddsNothing()
     {

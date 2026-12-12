@@ -9982,4 +9982,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Guests.PasswordTooShort" xml:space="preserve"><value>8자 이상의 비밀번호를 사용하세요.</value><comment>Add guest form error: password under 8 characters</comment></data>
   <data name="Guests.NameTaken" xml:space="preserve"><value>이미 사용 중인 이름입니다.</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
   <data name="Guests.NeedsServer" xml:space="preserve"><value>“{0}”이(가) 켜져 있는 동안 게스트가 연결할 수 있습니다.</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
+  <data name="Phone.PublicAddress" xml:space="preserve"><value>공개 주소</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
+  <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>선택 사항. 이 PC 앞에 직접 운영하는 HTTPS 리버스 프록시가 있다면 그 주소를 입력하세요. 그러면 QR 코드가 집 밖에서도 작동합니다.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
+  <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>music.example.com과 같은 https 도메인 이름을 입력하세요.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
 </root>

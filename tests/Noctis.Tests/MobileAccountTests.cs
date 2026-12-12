@@ -80,6 +80,22 @@ public class MobileAccountTests
         /// <summary>The probe's error for one address only (the other port may answer).</summary>
         public Dictionary<string, Exception> ProbeErrors { get; } = new();
 
+        /// <summary>Addresses whose certificate the platform trusts (a public name behind a proxy).</summary>
+        public HashSet<string> WebTrusted { get; } = new();
+        public List<(string Url, string User, string Password, string Fingerprint)> PublicSignIns { get; } = new();
+
+        public async Task<NoctisProbe> ProbeAsync(string serverUrl, CancellationToken ct = default)
+            => new(await ProbeFingerprintAsync(serverUrl, ct), WebTrusted.Contains(serverUrl));
+
+        public Task SignInAtPublicAddressAsync(string serverUrl, string userName, string password, string seenFingerprint, CancellationToken ct = default)
+        {
+            PublicSignIns.Add((serverUrl, userName, password, seenFingerprint));
+            if (SignInError != null) return Task.FromException(SignInError);
+            Account = SignedInAs(userName) with { ServerUrl = serverUrl, Fingerprint = seenFingerprint, PublicUrl = serverUrl };
+            StateChanged?.Invoke(this, EventArgs.Empty);
+            return Task.CompletedTask;
+        }
+
         public Task SignInAsync(string serverUrl, string userName, string password, string confirmedFingerprint, CancellationToken ct = default)
         {
             SignIns.Add((serverUrl, userName, password, confirmedFingerprint));
@@ -496,6 +512,63 @@ public class MobileAccountTests
 
         await page.TrustAndSignInCommand.ExecuteAsync(null);
         Assert.Equal("https://music.example.com:443", Assert.Single(account.SignIns).Url);
+    }
+
+    /// <summary>12-12: a public address whose certificate the phone already trusts for that name
+    /// (the owner's reverse proxy) has no security code on the computer to compare with: the
+    /// sign-in goes straight through, and the address is kept as the account's public one.</summary>
+    [Fact]
+    public async Task SignIn_AtAPublicAddressTheWebVouchesFor_SkipsTheCodeToCompare()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount();
+        account.WebTrusted.Add("https://music.example.com:443");
+        var page = OpenAccount(ShellWith(rig, account));
+        page.ServerAddress = "https://music.example.com";
+        page.UserName = " owner ";
+        page.Password = "hunter2";
+        await page.SignInCommand.ExecuteAsync(null);
+
+        Assert.False(page.IsConfirmingFingerprint);
+        Assert.Empty(account.SignIns);
+        Assert.Equal(("https://music.example.com:443", "owner", "hunter2", Fingerprint), Assert.Single(account.PublicSignIns));
+        Assert.True(page.IsSignedIn);
+        Assert.Equal(string.Empty, page.Password);
+        Assert.Equal(1, account.Syncs);
+        Assert.False(page.HasError);
+        Assert.False(page.IsBusy);
+
+        // A wrong password there is said under the password, and nothing is kept.
+        using var rig2 = MobileFixtures.MakeRig();
+        var wrong = new FakeAccount { SignInError = new NoctisServerException(NoctisErrorKind.BadCredentials, "no") };
+        wrong.WebTrusted.Add("https://music.example.com:443");
+        var page2 = OpenAccount(ShellWith(rig2, wrong));
+        page2.ServerAddress = "music.example.com";
+        page2.UserName = "owner";
+        page2.Password = "nope";
+        await page2.SignInCommand.ExecuteAsync(null);
+        Assert.False(page2.IsSignedIn);
+        Assert.True(page2.HasError);
+        Assert.Equal(AccountField.Credentials, page2.ErrorField);
+        Assert.Equal(0, wrong.Syncs);
+    }
+
+    /// <summary>The computer's own address, or a name the platform does not vouch for: the
+    /// security code is compared as before.</summary>
+    [Fact]
+    public async Task SignIn_AtAnAddressTheWebDoesNotVouchFor_StillComparesTheCode()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount();
+        var page = OpenAccount(ShellWith(rig, account));
+        page.ServerAddress = "https://music.example.com";
+        page.UserName = "owner";
+        page.Password = "pw";
+        await page.SignInCommand.ExecuteAsync(null);
+
+        Assert.True(page.IsConfirmingFingerprint);
+        Assert.Empty(account.PublicSignIns);
+        Assert.False(page.IsSignedIn);
     }
 
     /// <summary>A domain forwarded straight to the computer (no proxy): nothing on 443, so the

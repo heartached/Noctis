@@ -2077,6 +2077,32 @@ public partial class SettingsViewModel : ViewModelBase
         if (NoctisServerEnabled) _ = UpdateNoctisServerStateAsync(restart: true);
     }
 
+    /// <summary>
+    /// The public address as typed (Account &amp; Devices › Phone app › Advanced; 12-12). Kept
+    /// and put in the QR code only once it reads as one (<see cref="PublicServerAddress"/>);
+    /// while it does not, <see cref="NoctisServerPublicAddressError"/> says so and the last
+    /// good address stays. Empty = none.
+    /// </summary>
+    [ObservableProperty] private string _noctisServerPublicAddress = string.Empty;
+
+    [ObservableProperty] private string _noctisServerPublicAddressError = string.Empty;
+
+    /// <summary>The public address in use ("https://music.example.com"), or null.</summary>
+    internal string? NoctisServerPublicUrl =>
+        PublicServerAddress.TryNormalize(NoctisServerPublicAddress, out var url) ? url : null;
+
+    partial void OnNoctisServerPublicAddressChanged(string value)
+    {
+        var empty = string.IsNullOrWhiteSpace(value);
+        var valid = PublicServerAddress.TryNormalize(value, out var url);
+        NoctisServerPublicAddressError = empty || valid ? string.Empty : Loc.T("Phone.PublicAddressInvalid");
+        if (!_settingsLoaded || !(empty || valid)) return;
+        _settings.NoctisServerPublicUrl = valid ? url : string.Empty;
+        _ = SaveAsync();
+        // The code on screen names the old address: a new one.
+        if (IsPairingVisible) RefreshPairingQr();
+    }
+
     /// <summary>One start/stop at a time: the phone card's switch flipped on, off, on used to
     /// let the first start finish after the stop (it awaits the certificate off the UI thread),
     /// leaving the server listening under a switch that read off. Each pass reads the switch
@@ -4096,6 +4122,8 @@ public partial class SettingsViewModel : ViewModelBase
             WebRemoteEnabled = _settings.WebRemoteEnabled;
             LocalApiEnabled = _settings.LocalApiEnabled;
             NoctisServerPort = _settings.NoctisServerPort;
+            NoctisServerPublicAddress = PublicServerAddress.TryNormalize(_settings.NoctisServerPublicUrl, out var publicUrl)
+                ? PublicServerAddress.ToCompact(publicUrl) : string.Empty;
             NoctisServerEnabled = AccountFeatures.Enabled && _settings.NoctisServerEnabled;
             LoadServerUsersAtStartup();
             ShowArtworkColumn = _settings.ShowArtworkColumn;
@@ -4777,6 +4805,9 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LocalApiEnabled = LocalApiEnabled;
         if (AccountFeatures.Enabled) _settings.NoctisServerEnabled = NoctisServerEnabled;
         _settings.NoctisServerPort = NoctisServerPort;
+        // A text that is not an address (still being typed) never replaces the saved one.
+        if (string.IsNullOrWhiteSpace(NoctisServerPublicAddress)) _settings.NoctisServerPublicUrl = string.Empty;
+        else if (NoctisServerPublicUrl is { } publicAddress) _settings.NoctisServerPublicUrl = publicAddress;
         _settings.ShowArtworkColumn = ShowArtworkColumn;
         _settings.ShowGenreColumn = ShowGenreColumn;
         _settings.ShowRatingColumn = ShowRatingColumn;
@@ -9595,6 +9626,7 @@ public partial class SettingsViewModel : ViewModelBase
             // Enabled first: a port change while the server still runs restarts it.
             NoctisServerEnabled = defaultSettings.NoctisServerEnabled;
             NoctisServerPort = defaultSettings.NoctisServerPort;
+            NoctisServerPublicAddress = defaultSettings.NoctisServerPublicUrl;
             CollapseAlbumEditions = defaultSettings.CollapseAlbumEditions;
             AlbumGroupingEnabled = defaultSettings.AlbumGroupingEnabled;
             AlbumGroupingWriteTags = defaultSettings.AlbumGroupingWriteTags;

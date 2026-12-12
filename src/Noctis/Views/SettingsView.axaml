@@ -8672,6 +8672,23 @@
                                          CornerRadius="999" Padding="14,8" BorderThickness="1.5" MinHeight="0"/>
                             </Grid>
 
+                            <!-- Public address (12-12, Halil's 5G post): for an owner who runs an https
+                                 reverse proxy in front of this PC. The QR code then names it, and a
+                                 phone away from home signs in and plays through it. -->
+                            <Grid x:Name="PublicAddressRow" Classes="sub-setting" ColumnDefinitions="140,*" Margin="0,16,0,0">
+                                <TextBlock Grid.Column="0" Text="{loc:T Phone.PublicAddress}" VerticalAlignment="Center" FontSize="13"/>
+                                <TextBox Grid.Column="1" x:Name="PublicAddressBox" Text="{Binding NoctisServerPublicAddress}"
+                                         MaxWidth="320" HorizontalAlignment="Left" MinWidth="220" MaxLength="270"
+                                         AutomationProperties.Name="{loc:T Phone.PublicAddress}"
+                                         Watermark="music.example.com"
+                                         CornerRadius="999" Padding="14,8" BorderThickness="1.5" MinHeight="0"/>
+                            </Grid>
+                            <TextBlock Text="{loc:T Phone.PublicAddressDesc}" FontSize="12" Opacity="0.55" TextWrapping="Wrap" Margin="140,6,0,0"/>
+                            <controls:CollapsibleContent IsOpen="{Binding NoctisServerPublicAddressError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                                <TextBlock x:Name="PublicAddressErrorText" Text="{Binding NoctisServerPublicAddressError}" FontSize="12"
+                                           Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="140,6,0,0"/>
+                            </controls:CollapsibleContent>
+
                             <controls:CollapsibleContent IsOpen="{Binding HasPrimaryAccount}" Lift="10" Motion="Glide">
                             <Grid Margin="0,16,0,0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">

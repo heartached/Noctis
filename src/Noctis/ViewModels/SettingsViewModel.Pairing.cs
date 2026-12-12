@@ -97,7 +97,9 @@ public partial class SettingsViewModel
                 return;
             }
             var secret = server.IssuePairingCode(account.Name, out var expiresUtc);
-            var payload = PairingPayload.Build(hosts, server.Port, NoctisServerFingerprint, secret);
+            // With the computer's public address when it has one: a phone that is not at home
+            // signs in through it (and needs the phone app of 12-12 or later to read the code).
+            var payload = PairingPayload.Build(hosts, server.Port, NoctisServerFingerprint, secret, NoctisServerPublicUrl);
             SetPairingQr(QrCodeBitmap.TryRender(payload));
             _pairingQrExpiresUtc = expiresUtc;
             UpdatePairingCountdown(renew: false);

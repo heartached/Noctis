@@ -4887,4 +4887,7 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Guests.PasswordTooShort" xml:space="preserve"><value>Usa una contraseña de al menos 8 caracteres.</value><comment>Add guest form error: password under 8 characters</comment></data>
   <data name="Guests.NameTaken" xml:space="preserve"><value>Ese nombre ya está en uso.</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
   <data name="Guests.NeedsServer" xml:space="preserve"><value>Los invitados pueden conectarse mientras «{0}» esté activado.</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
+  <data name="Phone.PublicAddress" xml:space="preserve"><value>Dirección pública</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
+  <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>Opcional. Si usas tu propio proxy inverso HTTPS delante de este PC, escribe su dirección. Así el código QR también funciona fuera de casa.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
+  <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>Escribe un nombre de dominio https, como music.example.com.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
 </root>
