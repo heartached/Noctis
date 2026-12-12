@@ -120,15 +120,6 @@
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
         </Style>
 
-        <Style Selector="TextBlock.change-summary">
-            <Setter Property="Opacity" Value="0.45" />
-        </Style>
-        <Style Selector="TextBlock.change-summary.has">
-            <Setter Property="Opacity" Value="0.9" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}" />
-        </Style>
-
         <Style Selector="TabItem.changed /template/ Border#ChangeDot">
             <Setter Property="IsVisible" Value="True" />
         </Style>
@@ -413,7 +404,7 @@
          It also swallows clicks/wheel on the dim area like the old overlay Border. -->
     <controls:PillDialogHost x:Name="DialogHost">
 
-    <Grid x:Name="EditorCard" Margin="0" Width="852" Height="740" RowDefinitions="Auto,*,Auto">
+    <Grid x:Name="EditorCard" Margin="0" Width="852" Height="740" RowDefinitions="Auto,*">
 
         <!-- Header: artwork + track title, artist, album. No band of its own: the card is
              one surface, split only by soft hairlines. -->
@@ -485,7 +476,8 @@
                                 IsVisible="{Binding HeaderAudioQualityBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <ToolTip.Tip>
                             <StackPanel Width="220" Spacing="4">
-                                <TextBlock Text="{Binding HeaderAudioQualityBadge}"
+                                <TextBlock Text="{Binding HeaderAudioQualityHoverTitle}"
+                                           IsVisible="{Binding HeaderAudioQualityHoverTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                            FontSize="13"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
@@ -511,9 +503,31 @@
                                    VerticalAlignment="Center"
                                    Opacity="0.5" />
                     </StackPanel>
+                    <!-- Save failures used to be swallowed: the dialog closed, the UI showed
+                         the new tags, and the next rescan reverted them. Surface it instead
+                         (in the footer until owner 12-11 removed it). -->
+                    <TextBlock x:Name="SaveErrorText"
+                               Text="{Binding SaveErrorMessage}"
+                               Foreground="{DynamicResource ErrorTextBrush}"
+                               FontSize="12"
+                               MaxWidth="380"
+                               TextWrapping="Wrap"
+                               Margin="0,4,0,0"
+                               IsVisible="{Binding HasSaveError}" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                <!-- Owner 12-11 (the album description's design C): no footer; the check (Save)
+                     and the X sit right after Find Metadata on its row. The check is grey until
+                     there is a change and the accent after; its tooltip is the old footer's line
+                     ("No changes yet" / "2 changes · applies to 22 files"); a spinner replaces
+                     the glyph while saving. The X closes, asking first when something changed.
+                     The favourite heart sits before Find Metadata so the three stay together. -->
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <!-- Favorite indicator -->
+                    <controls:HeartIcon Size="20" Margin="0,0,6,0" ShowWhenOff="False"
+                                    VerticalAlignment="Center" HorizontalAlignment="Right"
+                                    IsFavorite="{Binding HeaderIsFavorite}"
+                                    ToolTip.Tip="{loc:T Metadata.FavoritedTip}" />
                     <!-- Find Metadata (owner 10-08: Search metadata revamp; named "Find online"
                          until owner 12-05): the entry point lives in the header so it is one
                          click from every tab, not only Details. -->
@@ -528,79 +542,41 @@
                             AutomationProperties.Name="{loc:T MetadataSearch.FindMetadata}"
                             ToolTip.Tip="{loc:T MetadataSearch.FindMetadataTip}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <PathIcon Data="{StaticResource SearchIcon}" Width="12" Height="12"
-                                      Foreground="{DynamicResource AccentColorBrush}" />
+                            <!-- Owner 12-12: a bold stroked lens (the filled glyph read thin). -->
+                            <controls:LineIcon Data="{StaticResource MenuLineSearch}" Width="14" Height="14"
+                                               StrokeThickness="3.2" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource AccentColorBrush}" />
                             <TextBlock Text="{loc:T MetadataSearch.FindMetadata}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
-                    <!-- Favorite indicator -->
-                    <controls:HeartIcon Size="20" ShowWhenOff="False"
-                                    VerticalAlignment="Center" HorizontalAlignment="Right"
-                                    IsFavorite="{Binding HeaderIsFavorite}"
-                                    ToolTip.Tip="{loc:T Metadata.FavoritedTip}" />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- Bottom: Cancel / Save buttons -->
-        <Border Grid.Row="2" DockPanel.Dock="Bottom"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto">
-                <StackPanel Grid.Column="0"
-                            Orientation="Horizontal"
-                            Spacing="8"
-                            VerticalAlignment="Center">
-                    <!-- Save failures used to be swallowed: the dialog closed, the UI showed
-                         the new tags, and the next rescan reverted them. Surface it instead. -->
-                    <TextBlock Text="{Binding SaveErrorMessage}"
-                               Foreground="{DynamicResource ErrorTextBrush}"
-                               FontSize="12"
-                               MaxWidth="520"
-                               TextWrapping="Wrap"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding HasSaveError}" />
-                    <!-- Unsaved-edit summary: "No changes yet" / "2 changes · applies to 22 files" -->
-                    <TextBlock Text="{Binding ChangeSummary}"
-                               Classes="change-summary"
-                               Classes.has="{Binding HasChanges}"
-                               FontSize="12.5"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding !HasSaveError}" />
-                </StackPanel>
-                <Button Grid.Column="1"
-                        Classes="pill-secondary"
-                        Content="{loc:T Metadata.Cancel}"
-                        Command="{Binding CancelCommand}"
-                        MinWidth="108"
-                        Margin="0,0,10,0" />
-                <!-- Named outright: its label sits in a Panel, which the peer read as
-                     "Avalonia.Controls.Panel" (UIA 10-13). -->
-                <Button Grid.Column="2"
-                        Classes="pill-primary"
-                        Command="{Binding SaveCommand}"
-                        AutomationProperties.Name="{loc:T Metadata.Save}"
-                        MinWidth="108">
-                    <Panel>
-                        <TextBlock Text="{loc:T Metadata.Save}"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"
-                                   IsVisible="{Binding !IsSaving}" />
-                        <StackPanel Orientation="Horizontal"
-                                    Spacing="8"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    IsVisible="{Binding IsSaving}">
-                            <TextBlock Text="{loc:T Metadata.Saving}" VerticalAlignment="Center" />
-                            <!-- Own IsVisible mirrors the parent's so the
-                                 [IsVisible=True] animation gate can see it. -->
+                    <Button x:Name="SaveButton"
+                            Margin="4,0,0,0"
+                            Classes="pill-primary pill-round pill-round-save"
+                            Command="{Binding SaveCommand}"
+                            IsEnabled="{Binding HasChanges}"
+                            ToolTip.Tip="{Binding ChangeSummary}"
+                            ToolTip.ShowOnDisabled="True"
+                            AutomationProperties.Name="{loc:T Metadata.Save}">
+                        <Panel>
+                            <Path x:Name="SaveGlyph" Classes="pill-glyph"
+                                  Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                                  Stroke="{Binding $parent[Button].Foreground}"
+                                  IsVisible="{Binding !IsSaving}" />
                             <Ellipse Classes="loading-spinner"
                                      Stroke="{DynamicResource AccentForegroundBrush}"
                                      IsVisible="{Binding IsSaving}" />
-                        </StackPanel>
-                    </Panel>
-                </Button>
+                        </Panel>
+                    </Button>
+                    <Button x:Name="CloseButton"
+                            Classes="pill-secondary pill-round"
+                            Click="OnCloseClick"
+                            ToolTip.Tip="{loc:T Common.Close}"
+                            AutomationProperties.Name="{loc:T Common.Close}">
+                        <Path x:Name="CloseGlyph" Classes="pill-glyph"
+                              Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -2136,13 +2112,19 @@
             </TabItem>
         </TabControl>
 
-        <!-- Find Metadata panel: covers the tabs and the footer (it brings its own Back /
-             Apply), leaving the header so the track being matched stays in view. Shown and
-             animated from code-behind (OnSearchPanelOpenChanged). -->
+        <!-- Find Metadata panel: covers the tabs (it brings its own Back / Apply), leaving the
+             header so the track being matched stays in view. Shown and animated from
+             code-behind (OnSearchPanelOpenChanged). -->
         <views:MetadataSearchPanel x:Name="SearchPanelView"
-                                   Grid.Row="1" Grid.RowSpan="2"
+                                   Grid.Row="1"
                                    DataContext="{Binding SearchPanel}"
                                    IsVisible="False" />
+
+        <!-- X or Esc with unsaved edits asks first (owner 12-11): nothing is lost or saved by
+             accident. Over the whole card, last so it sits on top. -->
+        <views:DiscardQuestion x:Name="DiscardQuestion"
+                               Grid.Row="0" Grid.RowSpan="2"
+                               Body="{loc:T Metadata.DiscardBody}" />
     </Grid>
     </controls:PillDialogHost>
 </Window>

@@ -69,6 +69,7 @@ public class MetadataSheetLayoutProbeTests
         {
             var (vm, win) = OpenAlbumDialog();
             var all = win.GetVisualDescendants().ToList();
+RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win); // owner 12-12: hovered, the circles keep their sides
 
             // Rail groups: album scope shows Info + Playback; the Lyrics and File groups ride
             // hidden tabs and must not appear.
@@ -94,27 +95,32 @@ public class MetadataSheetLayoutProbeTests
             var scroller = boxes.First(b => b.Text == "nadie sabe lo que va a pasar mañana").GetVisualAncestors().OfType<ScrollViewer>().First();
             _o.WriteLine($"details extent {scroller.Extent.Height:0} vs viewport {scroller.Viewport.Height:0}");
 
-            // Footer before any edit.
-            var footer = all.OfType<TextBlock>().First(t => t.Classes.Contains("change-summary"));
-            Assert.Equal("No changes yet", footer.Text);
+            // Before any edit (owner 12-11: no footer; the summary is the check's tooltip and
+            // the check is off until there is something to save).
+            var save = all.OfType<Button>().First(b => b.Name == "SaveButton");
+            string? Summary() => ToolTip.GetTip(save) as string;
+            Assert.Equal("No changes yet", Summary());
+            Assert.False(save.IsEnabled); // follows HasChanges (the command also waits for the load)
             var detailsTab = all.OfType<TabItem>().First();
             Assert.DoesNotContain("changed", detailsTab.Classes);
             var dot = detailsTab.GetVisualDescendants().OfType<Border>().First(b => b.Name == "ChangeDot");
             Assert.False(dot.IsVisible);
 
-            // One edit: the Details dot lights, the footer counts it and names the file count.
+            // One edit: the Details dot lights, the summary counts it and names the file count.
             vm.Comment = "edited";
             Pump(2);
             Assert.Contains("changed", detailsTab.Classes);
             Assert.True(dot.IsVisible);
-            Assert.Equal("1 change · applies to 3 files", footer.Text);
-            _o.WriteLine("footer: " + footer.Text);
+            Assert.Equal("1 change · applies to 3 files", Summary());
+            Assert.True(save.IsEnabled);
+            _o.WriteLine("summary: " + Summary());
 
             // Reverting by hand clears it again.
             vm.Comment = string.Empty;
             Pump(2);
             Assert.DoesNotContain("changed", detailsTab.Classes);
-            Assert.Equal("No changes yet", footer.Text);
+            Assert.Equal("No changes yet", Summary());
+            Assert.False(save.IsEnabled); // follows HasChanges (the command also waits for the load)
 
             win.Close();
         });

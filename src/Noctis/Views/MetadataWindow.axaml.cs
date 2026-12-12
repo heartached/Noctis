@@ -68,6 +68,8 @@ public partial class MetadataWindow : Window
         VolumeAdjustSlider.PropertyChanged += OnVolumeAdjustSliderPropertyChanged;
         VolumeAdjustSlider.SizeChanged += (_, _) => UpdateVolumeAdjustVisual();
         DispatcherTimer.RunOnce(UpdateVolumeAdjustVisual, TimeSpan.FromMilliseconds(10));
+        // Closing without Save drops every edit (until Save nothing touched the tracks or files).
+        DiscardQuestion.Discarded += (_, _) => (DataContext as MetadataViewModel)?.CancelCommand.Execute(null);
 
         // Animate only user-driven tab switches — the initial SelectedIndex
         // binding settles before the window opens (the dialog has its own
@@ -513,16 +515,45 @@ public partial class MetadataWindow : Window
                 return;
             }
             // The Find Metadata panel is a step inside the editor: Esc backs out of it first.
+            // On the "Discard changes?" question, Esc means Keep Editing.
+            if (IsDiscardQuestionOpen)
+            {
+                DiscardQuestion.KeepEditing();
+                return;
+            }
             if (vm.SearchPanel.IsOpen)
             {
                 vm.SearchPanel.CloseCommand.Execute(null);
                 return;
             }
-            vm.CancelCommand.Execute(null);
+            RequestClose();
             return;
         }
         base.OnKeyDown(e);
     }
+
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => RequestClose();
+
+    /// <summary>
+    /// The X and Esc (owner 12-11, the album description's design): unchanged closes at once
+    /// (Cancel); a change asks "Discard changes?" first, so edits are never thrown away by one
+    /// press. Nothing mid-save (Save already closes the window and writes behind it).
+    /// </summary>
+    private void RequestClose()
+    {
+        if (DataContext is not MetadataViewModel vm || vm.IsSaving) return;
+        if (vm.HasChanges)
+        {
+            ShowDiscardQuestion();
+            return;
+        }
+        vm.CancelCommand.Execute(null);
+    }
+
+    /// <summary>The "Discard changes?" question is up (or opening).</summary>
+    internal bool IsDiscardQuestionOpen => DiscardQuestion.IsOpen;
+
+    private void ShowDiscardQuestion() => DiscardQuestion.Show();
 
     private void OnVolumeAdjustSliderDoubleTapped(object? sender, TappedEventArgs e)
     {

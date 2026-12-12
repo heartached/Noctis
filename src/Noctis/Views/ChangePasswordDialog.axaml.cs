@@ -16,7 +16,8 @@ namespace Noctis.Views;
 /// <see cref="SettingsViewModel.IsPasswordRevealed"/>; Save and Enter run
 /// <see cref="SettingsViewModel.ChangePrimaryPasswordCommand"/>, which turns
 /// <see cref="SettingsViewModel.IsChangePasswordVisible"/> off when the password is saved, and
-/// that closes the pop-up. Cancel, Esc and Alt+F4 close it and drop what was typed.
+/// that closes the pop-up. The X and Esc close it (asking first once something is typed), as
+/// does Alt+F4; closing drops what was typed.
 /// </summary>
 public partial class ChangePasswordDialog : Window
 {
@@ -25,6 +26,8 @@ public partial class ChangePasswordDialog : Window
     public ChangePasswordDialog()
     {
         InitializeComponent();
+        DiscardQuestion.FocusOnKeep = PasswordBox;
+        DiscardQuestion.Discarded += (_, _) => Close();
     }
 
     public ChangePasswordDialog(SettingsViewModel vm) : this()
@@ -64,14 +67,27 @@ public partial class ChangePasswordDialog : Window
         base.OnClosed(e);
     }
 
-    private void OnCancelClick(object? sender, RoutedEventArgs e) => Close();
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => RequestClose();
+
+    /// <summary>The X and Esc (owner 12-11): nothing typed closes at once; a typed password asks
+    /// "Discard changes?" first (closing drops it, OnClosed).</summary>
+    private void RequestClose()
+    {
+        if (!string.IsNullOrEmpty(_vm?.ChangePasswordValue)) DiscardQuestion.Show();
+        else Close();
+    }
+
+    /// <summary>The "Discard changes?" question is up (or opening).</summary>
+    internal bool IsDiscardQuestionOpen => DiscardQuestion.IsOpen;
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        // Esc is the X; on the "Discard changes?" question it means Keep Editing.
         if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
         {
             e.Handled = true;
-            Close();
+            if (IsDiscardQuestionOpen) DiscardQuestion.KeepEditing();
+            else RequestClose();
             return;
         }
         base.OnKeyDown(e);

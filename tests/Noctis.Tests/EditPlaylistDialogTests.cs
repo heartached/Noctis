@@ -351,11 +351,17 @@ public class EditPlaylistDialogTests
                 star.IsChecked = true;
                 Assert.True(vm.IsPinned);
 
+                // Owner 12-11: no footer; a round check (Save) and X in the header.
                 var save = Named<Button>(win, "SaveButton");
-                PillDialogHostTests.AssertSolidAccent(save);
-                Assert.Contains("pill-secondary", Named<Button>(win, "CancelButton").Classes);
+                Assert.Contains("pill-round", save.Classes);
+                var close = Named<Button>(win, "CloseButton");
+                Assert.Contains("pill-secondary", close.Classes);
+                Assert.Contains("pill-round", close.Classes);
+RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win); // owner 12-12: hovered, the circles keep their sides
                 PumpUntil(() => false, 30);
                 Assert.True(save.IsEffectivelyEnabled); // the star changed
+                Assert.True(PumpUntil(() => AccentTestHarness.ColorOf(save.Background) == AccentTestHarness.ResourceColor("AccentColorBrush")));
+                PillDialogHostTests.AssertSolidAccent(save);
                 star.IsChecked = false;
                 PumpUntil(() => false, 30);
                 Assert.False(save.IsEffectivelyEnabled); // back to what it opened with

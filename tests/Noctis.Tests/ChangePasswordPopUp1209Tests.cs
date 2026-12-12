@@ -102,15 +102,20 @@ public class ChangePasswordPopUp1209Tests : IDisposable
         var vm = await WithAccount();
         var users = new ServerUserStore(Path.Combine(new PersistenceService(_root).DataDirectory, "server", "users.db"));
 
-        // Cancel: closes, the typed password is gone, nothing changed.
+        // X (owner 12-11: no footer): with something typed it asks first; Discard closes, the
+        // typed password is gone, nothing changed.
         vm.ShowChangePasswordDialog = _ => Task.CompletedTask;
         vm.ToggleChangePasswordCommand.Execute(null);
         var win = new ChangePasswordDialog(vm) { RequestedThemeVariant = ThemeVariant.Dark, Width = 1000, Height = 760 };
         win.Show();
         Assert.True(PumpUntil(() => win.GetVisualDescendants().OfType<PillDialogHost>().Any()));
         vm.ChangePasswordValue = "half typed";
-        win.FindControl<Button>("CancelButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert.True(PumpUntil(() => !win.IsVisible), "Cancel should close the pop-up");
+        win.FindControl<Button>("CloseButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.True(win.IsDiscardQuestionOpen);
+        Assert.True(win.IsVisible);
+        win.FindControl<DiscardQuestion>("DiscardQuestion")!.FindControl<Button>("DiscardButton")!
+            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.True(PumpUntil(() => !win.IsVisible), "Discard should close the pop-up");
         Assert.False(vm.IsChangePasswordVisible);
         Assert.Equal(string.Empty, vm.ChangePasswordValue);
         Assert.NotNull(users.Verify("me@example.com", "correct horse"));
@@ -122,6 +127,7 @@ public class ChangePasswordPopUp1209Tests : IDisposable
         Assert.True(PumpUntil(() => win2.GetVisualDescendants().OfType<PillDialogHost>().Any()));
         vm.ChangePasswordValue = "battery staple";
         var save = win2.FindControl<Button>("SaveButton")!;
+RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win2); // owner 12-12: hovered, the circles keep their sides
         save.Command!.Execute(save.CommandParameter);
         Assert.True(PumpUntil(() => !win2.IsVisible), "a saved password should close the pop-up");
         Assert.NotNull(users.Verify("me@example.com", "battery staple"));

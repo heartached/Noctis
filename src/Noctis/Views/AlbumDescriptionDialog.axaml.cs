@@ -15,9 +15,10 @@ namespace Noctis.Views;
 /// The album's description pop-up (owner 10-08 redesign): the rounded pill pop-up with the
 /// blurred app behind, a compact header (cover, title, artist at the title's size) and one filled
 /// editor. Opened from "more" it shows the text ready to read, from "Edit Description" / "Add
-/// a description" with the caret in it. Save closes it (the view model's
-/// AlbumDescriptionSaved); Cancel, Esc and Alt+F4 close it and drop the edit; a click outside
-/// the card closes it only while the text is unchanged.
+/// a description" with the caret in it. Save (the check, top right) closes it (the view model's
+/// AlbumDescriptionSaved); the X and Esc close it, asking "Discard changes?" first when the text
+/// changed; Alt+F4 closes it and drops the edit; a click outside the card closes it only while
+/// the text is unchanged.
 /// </summary>
 public partial class AlbumDescriptionDialog : Window
 {
@@ -34,6 +35,9 @@ public partial class AlbumDescriptionDialog : Window
         DescriptionDialogs.CloseOnOutsidePress(this, CardRoot, DescriptionEditor,
             () => _vm?.SaveAlbumDescriptionEditCommand.IsRunning == true,
             () => _vm?.HasAlbumDescriptionChanges == true);
+        DiscardQuestion.FocusOnKeep = DescriptionEditor;
+        // Closing without the save drops the edit (OnClosed).
+        DiscardQuestion.Discarded += (_, _) => Close();
     }
 
     public AlbumDescriptionDialog(AlbumDetailViewModel vm) : this()
@@ -77,7 +81,27 @@ public partial class AlbumDescriptionDialog : Window
         Close();
     }
 
-    private void OnCancelClick(object? sender, RoutedEventArgs e) => Close();
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => RequestClose();
+
+    /// <summary>
+    /// The X and Esc (owner 12-11): unchanged text closes at once; an edit asks "Discard
+    /// changes?" first, so typing is never thrown away by one press. Nothing while a save runs.
+    /// </summary>
+    private void RequestClose()
+    {
+        if (_vm?.SaveAlbumDescriptionEditCommand.IsRunning == true) return;
+        if (_vm?.HasAlbumDescriptionChanges == true)
+        {
+            ShowDiscardQuestion();
+            return;
+        }
+        Close();
+    }
+
+    /// <summary>The "Discard changes?" question is up (or opening).</summary>
+    internal bool IsDiscardQuestionOpen => DiscardQuestion.IsOpen;
+
+    private void ShowDiscardQuestion() => DiscardQuestion.Show();
 
     private void OnCardKeyDown(object? sender, KeyEventArgs e)
     {
@@ -89,11 +113,12 @@ public partial class AlbumDescriptionDialog : Window
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        // Esc closes like Cancel (the host animates it out); not while a save is in flight.
+        // Esc is the X; on the "Discard changes?" question it means Keep Editing.
         if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
         {
             e.Handled = true;
-            if (_vm?.SaveAlbumDescriptionEditCommand.IsRunning != true) Close();
+            if (IsDiscardQuestionOpen) DiscardQuestion.KeepEditing();
+            else RequestClose();
             return;
         }
         base.OnKeyDown(e);

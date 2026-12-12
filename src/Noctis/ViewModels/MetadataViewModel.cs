@@ -449,6 +449,7 @@ public partial class MetadataViewModel : ViewModelBase
     public string HeaderAudioQualityBadge => _track.AudioQualityBadge;
     public string HeaderAudioQualityDetail => _track.AudioQualityDetailedInfo;
     public string HeaderAudioQualityDescription => _track.AudioQualityDescription;
+    public string HeaderAudioQualityHoverTitle => _track.AudioQualityHoverTitle;
 
     public bool ShowLyricsTab => !_albumScoped;
     public bool ShowSyncedLyricsTab => !_albumScoped;

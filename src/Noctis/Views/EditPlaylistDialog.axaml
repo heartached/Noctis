@@ -4,6 +4,7 @@
         xmlns:vm="using:Noctis.ViewModels"
         xmlns:conv="using:Noctis.Converters"
         xmlns:ctrl="using:Noctis.Controls"
+        xmlns:views="using:Noctis.Views"
         x:Class="Noctis.Views.EditPlaylistDialog"
         x:DataType="vm:EditPlaylistDialogViewModel"
         Title="{loc:T EditPlaylist.EditPlaylist}"
@@ -158,20 +159,20 @@
 
     <!-- Owner 10-09: the rounded pill pop-up of Create Playlist and the Metadata editor, with the
          blurred app behind. PillDialogHost draws the blurred, dimmed owner and the card, and
-         plays the open/close animation (every close path — Cancel, Save, Esc, Alt+F4 — animates
+         plays the open/close animation (every close path — X, Save, Esc, Alt+F4 — animates
          out once). The edit reaches the caller through the view model's PlaylistSaved event,
          never through Close(result), so the deferred close loses nothing. -->
     <ctrl:PillDialogHost>
 
-    <Grid Width="560" RowDefinitions="Auto,Auto,Auto">
+    <Grid Width="560" RowDefinitions="Auto,Auto">
 
         <!-- Header: the cover as it will look (custom picture, album collage or the playlist's
              colour) with its two actions, the title and the playlist's size. -->
         <Border Grid.Row="0"
-                Padding="28,24,28,18"
+                Padding="28,24,24,18"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="104,20,*">
+            <Grid ColumnDefinitions="104,20,*,12,Auto">
                 <Border x:Name="CoverTile"
                         Grid.Column="0"
                         Width="104" Height="104"
@@ -237,6 +238,30 @@
                                 Command="{Binding RemoveCoverArtCommand}"
                                 IsVisible="{Binding HasCustomArt}" />
                     </StackPanel>
+                </StackPanel>
+
+                <!-- Owner 12-11 (the album description's design): no footer; Save (check) and
+                     close (X) top right. The check stays grey until something changed and the
+                     name is not blank (SaveCommand's CanExecute). -->
+                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                    <Button x:Name="SaveButton"
+                            Classes="pill-primary pill-round pill-round-save"
+                            ToolTip.Tip="{loc:T EditPlaylist.Save}"
+                            AutomationProperties.Name="{loc:T EditPlaylist.Save}"
+                            Command="{Binding SaveCommand}">
+                        <Path x:Name="SaveGlyph" Classes="pill-glyph"
+                              Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="CloseButton"
+                            Classes="pill-secondary pill-round"
+                            ToolTip.Tip="{loc:T Common.Close}"
+                            AutomationProperties.Name="{loc:T Common.Close}"
+                            Click="OnCloseClick">
+                        <Path x:Name="CloseGlyph" Classes="pill-glyph"
+                              Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
@@ -357,25 +382,10 @@
             </ToggleButton>
         </StackPanel>
 
-        <!-- Footer: Cancel / Save on the right. Save stays greyed out until something changed
-             and the name is not blank (SaveCommand's CanExecute). -->
-        <Border Grid.Row="2"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                <Button x:Name="CancelButton"
-                        Classes="pill-secondary"
-                        Content="{loc:T EditPlaylist.Cancel}"
-                        Command="{Binding CancelCommand}"
-                        MinWidth="108" />
-                <Button x:Name="SaveButton"
-                        Classes="pill-primary"
-                        Content="{loc:T EditPlaylist.Save}"
-                        Command="{Binding SaveCommand}"
-                        MinWidth="108" />
-            </StackPanel>
-        </Border>
+        <!-- X or Esc with unsaved edits asks first (owner 12-11). -->
+        <views:DiscardQuestion x:Name="DiscardQuestion"
+                               Grid.Row="0" Grid.RowSpan="2"
+                               Body="{loc:T Metadata.DiscardBody}" />
     </Grid>
     </ctrl:PillDialogHost>
 </Window>
