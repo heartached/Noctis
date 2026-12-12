@@ -223,8 +223,8 @@ public static class SendToFolderPlanner
     {
         var found = new List<string>();
         var stems = new List<string> { Stem(source) };
-        if (LyricsSidecarLocator.Folder.Length > 0)
-            stems.Insert(0, Path.Combine(LyricsSidecarLocator.Folder, Path.GetFileNameWithoutExtension(source)));
+        if (LyricsSidecarLocator.WriteDirectory(source) is { Length: > 0 } lyricsDir && Path.GetDirectoryName(source) != lyricsDir)
+            stems.Insert(0, Path.Combine(lyricsDir, Path.GetFileNameWithoutExtension(source)));
         foreach (var spellings in LyricsExtensions)
         {
             foreach (var ext in spellings)

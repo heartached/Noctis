@@ -3110,11 +3110,7 @@ public partial class MetadataViewModel : ViewModelBase
         foreach (var ext in RenamedSidecarExtensions)
         foreach (var (oldSidecar, newSidecar) in LyricsSidecarLocator.RenamedPaths(oldPath, newPath, ext))
         {
-            try
-            {
-                if (File.Exists(oldSidecar) && !File.Exists(newSidecar))
-                    File.Move(oldSidecar, newSidecar);
-            }
+            try { LyricsSidecarLocator.MoveIfPresent(oldSidecar, newSidecar); }
             catch { /* Best effort — the audio rename already succeeded */ }
         }
     }

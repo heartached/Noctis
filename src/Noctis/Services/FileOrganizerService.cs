@@ -213,11 +213,7 @@ public sealed class FileOrganizerService : IFileOrganizerService
         foreach (var ext in SidecarExtensions)
         foreach (var (oldSidecar, newSidecar) in LyricsSidecarLocator.RenamedPaths(from, to, ext))
         {
-            try
-            {
-                if (File.Exists(oldSidecar) && !File.Exists(newSidecar))
-                    File.Move(oldSidecar, newSidecar);
-            }
+            try { LyricsSidecarLocator.MoveIfPresent(oldSidecar, newSidecar); }
             catch { /* best effort — the audio move already succeeded */ }
         }
     }
