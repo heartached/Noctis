@@ -734,8 +734,11 @@
         <!-- The tall cards (design C, owner 12-10) and Full Artwork: the cover alone; the
              controls and their frost / ramp come up while the pointer is over the card (and
              stay while the "…" menu or a drawer is open: chrome-hold, set in code). Before
-             12-10 only Full Artwork hid them; the tall card reached by size kept them shown. -->
-        <Style Selector=":is(Panel).hover-chrome :is(Control).hover-chrome-part">
+             12-10 only Full Artwork hid them; the tall card reached by size kept them shown.
+             The parts are named by type (a Border, a Button, a panel), never :is(Control): a
+             descendant selector on :is(Control) keeps every Viewbox container watching its
+             ancestors' classes after it left (AncestorClassSelectorLeakTests, RAM pass 11-30). -->
+        <Style Selector=":is(Panel).hover-chrome Border.hover-chrome-part, :is(Panel).hover-chrome Button.hover-chrome-part, :is(Panel).hover-chrome :is(Panel).hover-chrome-part">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="Transitions">
                 <Transitions>
@@ -743,10 +746,10 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector=":is(Panel).hover-chrome:pointerover :is(Control).hover-chrome-part">
+        <Style Selector=":is(Panel).hover-chrome:pointerover Border.hover-chrome-part, :is(Panel).hover-chrome:pointerover Button.hover-chrome-part, :is(Panel).hover-chrome:pointerover :is(Panel).hover-chrome-part">
             <Setter Property="Opacity" Value="1"/>
         </Style>
-        <Style Selector=":is(Panel).hover-chrome.chrome-hold :is(Control).hover-chrome-part">
+        <Style Selector=":is(Panel).hover-chrome.chrome-hold Border.hover-chrome-part, :is(Panel).hover-chrome.chrome-hold Button.hover-chrome-part, :is(Panel).hover-chrome.chrome-hold :is(Panel).hover-chrome-part">
             <Setter Property="Opacity" Value="1"/>
         </Style>
 
