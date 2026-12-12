@@ -14,7 +14,7 @@ namespace Noctis.Server;
 ///
 ///   noctis-server [serve] [--data DIR] [--music DIR[;DIR]] [--port N] [--no-tls] [--no-scan] [--no-sync] [--rescan-minutes N]
 ///   noctis-server scan   [--data DIR] [--music DIR[;DIR]]
-///   noctis-server user list|add NAME [--admin]|passwd NAME|apikey NAME|remove NAME
+///   noctis-server user list|add NAME [--admin | --guest [--downloads]]|passwd NAME|apikey NAME|remove NAME
 ///
 /// Environment (used when the option is absent): NOCTIS_DATA_DIR, NOCTIS_MUSIC,
 /// NOCTIS_PORT, NOCTIS_TLS=0, NOCTIS_RESCAN_MINUTES, NOCTIS_PASSWORD (non-interactive
@@ -85,6 +85,7 @@ public static class Program
         Console.WriteLine("  noctis-server scan   [--data DIR] [--music DIR[;DIR]]");
         Console.WriteLine("  noctis-server user list");
         Console.WriteLine("  noctis-server user add NAME [--admin]     (password: NOCTIS_PASSWORD or prompt)");
+        Console.WriteLine("  noctis-server user add NAME --guest [--downloads]   (a friend: browse and play only)");
         Console.WriteLine("  noctis-server user passwd NAME");
         Console.WriteLine("  noctis-server user apikey NAME            (prints a new API key)");
         Console.WriteLine("  noctis-server user remove NAME");
@@ -242,16 +243,19 @@ public static class Program
                 var list = users.List();
                 if (list.Count == 0) { Console.WriteLine("(no users)"); return 0; }
                 foreach (var u in list)
-                    Console.WriteLine($"{u.Name}{(u.IsAdmin ? "  (admin)" : "")}{(u.HasApiKey ? "  api-key" : "")}  created {u.CreatedUtc:yyyy-MM-dd}");
+                    Console.WriteLine($"{u.Name}{(u.IsAdmin ? "  (admin)" : "")}{(u.IsGuest ? (u.CanDownload ? "  (guest, downloads)" : "  (guest)") : "")}{(u.HasApiKey ? "  api-key" : "")}  created {u.CreatedUtc:yyyy-MM-dd}");
                 return 0;
 
             case "add":
-                if (string.IsNullOrWhiteSpace(name)) return Usage("user add NAME [--admin]");
+                if (string.IsNullOrWhiteSpace(name)) return Usage("user add NAME [--admin | --guest [--downloads]]");
+                if (options.Admin && options.Guest) { Console.Error.WriteLine("A guest cannot be an admin."); return 1; }
                 if (users.Exists(name)) { Console.Error.WriteLine($"User '{name}' already exists."); return 1; }
                 var password = ReadPassword("Password (8+ characters): ");
                 if (password is null || password.Length < 8) { Console.Error.WriteLine("Password must be at least 8 characters."); return 1; }
-                users.Create(name, password, options.Admin);
-                Console.WriteLine($"Created '{name}'{(options.Admin ? " (admin)" : "")}.");
+                // A guest browses and plays, nothing else (NoctisServer.Guests.cs).
+                if (options.Guest) users.CreateGuest(name, password, options.Downloads);
+                else users.Create(name, password, options.Admin);
+                Console.WriteLine($"Created '{name}'{(options.Admin ? " (admin)" : options.Guest ? (options.Downloads ? " (guest, may download)" : " (guest)") : "")}.");
                 return 0;
 
             case "passwd":
@@ -275,7 +279,7 @@ public static class Program
                 return 0;
 
             default:
-                return Usage("user list | add NAME [--admin] | passwd NAME | apikey NAME | remove NAME");
+                return Usage("user list | add NAME [--admin | --guest [--downloads]] | passwd NAME | apikey NAME | remove NAME");
         }
 
         static int Usage(string text)
@@ -329,6 +333,8 @@ public static class Program
         public bool NoScan;
         public bool NoSync;
         public bool Admin;
+        public bool Guest;
+        public bool Downloads;
         public bool Help;
         public int RescanMinutes = 60;
         public string? Error;
@@ -370,6 +376,8 @@ public static class Program
                     case "--no-scan": o.NoScan = true; break;
                     case "--no-sync": o.NoSync = true; break;
                     case "--admin": o.Admin = true; break;
+                    case "--guest": o.Guest = true; break;
+                    case "--downloads": o.Downloads = true; break;
                     default:
                         if (a.StartsWith("--", StringComparison.Ordinal)) { o.Error = $"Unknown option '{a}'"; break; }
                         if (first) { o.Command = a; first = false; }
