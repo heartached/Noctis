@@ -342,8 +342,11 @@ public class WrapDialogTests : IDisposable
                 var renders = vm.CardRenderCount;
                 swaps.Clear();
                 kindBox.SelectedItem = vm.Kinds.Single(k => k.Kind == segment);
-                // Straight after the click the old card is still on screen.
-                Dispatcher.UIThread.RunJobs();
+                // Straight after the click the old card is still on screen. Checked before the
+                // dispatcher runs: the new card may land within one RunJobs (the stats and the
+                // render run on the pool and post back; a 104 ms RunJobs in a loaded run took
+                // the whole swap, 12-13). How it lands is checked below (no null, one swap
+                // over the old card).
                 Assert.Same(old, front.Source);
 
                 Assert.True(PumpUntil(() => !vm.IsLoading && vm.Preview != null && !ReferenceEquals(vm.Preview, old) && vm.CardsSettled, 8000),

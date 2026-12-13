@@ -110,14 +110,21 @@ public class MiniPlayerFrameClockTests
         }
     }
 
-    /// <summary>Pumps frames until <paramref name="ms"/> of wall time passed (the easing is Stopwatch-based).</summary>
+    /// <summary>Pumps frames until <paramref name="ms"/> of wall time passed (the easing is Stopwatch-based).
+    /// Between frames the dispatcher's own loop runs, as in the app: a frame asked for while nothing
+    /// on screen changes (the glide's last steps round to the same whole-DIP height) comes from
+    /// MediaContext's 16 ms timer, and timers fire only in that loop, not from RunJobs. With a
+    /// sleep there, frames stopped once the window had nothing left to commit, and the drawer glide
+    /// never reached its last frame when no other window kept the compositor busy (alone it failed
+    /// every run, its frames stopping at 200-230 ms of the 240 ms glide; 12-13).</summary>
     private static void PumpFor(int ms)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         while (sw.ElapsedMilliseconds < ms)
         {
             Pump(1);
-            Thread.Sleep(4);
+            using var turn = new CancellationTokenSource(4);
+            Dispatcher.UIThread.MainLoop(turn.Token);
         }
         Pump(2);
     }

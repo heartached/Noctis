@@ -122,7 +122,7 @@ public sealed class Loc : INotifyPropertyChanged
     internal const string SweepPropertyName = "Sweep";
 
     private int _indexerReads;
-    private int _sweepQueued;
+    private Avalonia.Threading.Dispatcher? _sweepQueuedOn;
     private bool _sweeping;
 
     /// <summary>
@@ -136,10 +136,15 @@ public sealed class Loc : INotifyPropertyChanged
     /// </summary>
     private void QueueSweep()
     {
-        if (Interlocked.Exchange(ref _sweepQueued, 1) == 1) return;
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        // One sweep waits at a time, held by the dispatcher it was posted to. A dispatcher that is
+        // replaced drops its queued jobs (the headless test session starts every test on a new
+        // one): a plain flag stayed set by a sweep that never ran, and no sweep ran again for the
+        // rest of the session (207,847 slots late in a full test run, 12-13).
+        var dispatcher = Avalonia.Threading.Dispatcher.UIThread;
+        if (ReferenceEquals(Interlocked.Exchange(ref _sweepQueuedOn, dispatcher), dispatcher)) return;
+        dispatcher.Post(() =>
         {
-            Volatile.Write(ref _sweepQueued, 0);
+            Interlocked.CompareExchange(ref _sweepQueuedOn, null, dispatcher);
             _sweeping = true;
             try { PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(SweepPropertyName)); }
             finally { _sweeping = false; }

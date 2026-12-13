@@ -578,13 +578,20 @@ public class MobilePopMenuTests(ITestOutputHelper output)
         AssertWaveform(menu);
         Assert.DoesNotContain(menu.GetVisualDescendants().OfType<Control>(), c => c.Name is "Tiles" or "MenuAddToQueue" or "OptionItems");
 
-        // OK: only the card closes, with the menu's close.
+        // OK: only the card closes, with the menu's close. Its transitions are read as the close
+        // sets them: with real rendering (NOCTIS_TEST_SKIA=1) the tap's own frames took 446 ms, the
+        // 200 ms close had finished inside the tap and dropped them again (12-13).
+        Transitions? closeTransitions = null;
+        card.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Animatable.TransitionsProperty && e.NewValue is Transitions { Count: > 0 } set) closeTransitions = set;
+        };
         Tap(window, MobileFixtures.Named<Button>(menu, "QualityDone"));
         Assert.False(rig.Shell.IsMenuOpen);
         Assert.True(rig.Shell.IsNowPlayingOpen);
         Assert.False(menu.IsHitTestVisible);
         Assert.Equal(TimeSpan.FromMilliseconds(PopMenu.PopCloseMs),
-            Assert.IsType<TransformOperationsTransition>(Assert.Single(card.Transitions!)).Duration);
+            Assert.IsType<TransformOperationsTransition>(Assert.Single(closeTransitions!)).Duration);
         Pump(15);
         Assert.False(menu.IsVisible);
 
