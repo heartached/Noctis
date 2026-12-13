@@ -2,7 +2,7 @@ namespace Noctis.Views;
 
 /// <summary>
 /// Whether now is a moment where a one-off block of the UI thread (the Settings view let go,
-/// ~120-170 ms) cannot be seen (12-01). Not while the user has touched the app in the last
+/// ~120-170 ms; since 12-13 a page at a time, see SettingsView.ReleaseStepGap) cannot be seen (12-01). Not while the user has touched the app in the last
 /// <see cref="InputQuiet"/> (a scroll or a page switch may still be gliding), and not while
 /// something on screen moves with the music: the lyrics page or panel, the mini player's lyrics,
 /// Cover Flow or the visualizer while a song plays, or a video layer playing. The main window

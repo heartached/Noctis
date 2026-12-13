@@ -172,6 +172,63 @@ public class SettingsReleaseTests : IDisposable
         }
     }
 
+    /// <summary>12-13: the release no longer lets the whole view go in one block (489-774 ms in the
+    /// headless Debug probe): the visited pages leave the tree one per step, back to their start-up
+    /// state, the page that shows on the next open stays, and only then is the view let go. An open
+    /// part way through finds a whole view (the pages taken out wait for their visit again).</summary>
+    [AvaloniaFact]
+    public async Task Timer_TakesThePagesOutOneAStep_ThenAsks()
+    {
+        var keep = (SettingsView.ReleaseAfterClosed, SettingsView.ReleaseStepGap);
+        SettingsView.ReleaseAfterClosed = TimeSpan.FromMilliseconds(40);
+        SettingsView.ReleaseStepGap = TimeSpan.FromMilliseconds(150);
+        try
+        {
+            var (_, view, window) = await MountWithTabsVisited();
+            var asked = 0;
+            var deferredWhenAsked = -1;
+            view.ReleaseRequested += (_, _) => { asked++; deferredWhenAsked = view.DeferredTabsForTests.Count; };
+            view.IsVisible = false;
+            view.OnSheetClosed();
+
+            // Part way: some pages out, not asked yet; reopened, the shown page is there.
+            var deadline = Environment.TickCount64 + 3000;
+            while (view.DeferredTabsForTests.Count < 2 && Environment.TickCount64 < deadline)
+            {
+                await Task.Delay(20);
+                Pump();
+            }
+            Assert.InRange(view.DeferredTabsForTests.Count, 2, SettingsView.TabPanels.Length - 2);
+            Assert.Equal(0, asked);
+            Assert.True(InTree(view, SettingsViewModel.TabAudio));
+            view.IsVisible = true;
+            view.OnSheetOpened();
+            await Task.Delay(300);
+            Pump();
+            Assert.Equal(0, asked);
+            Assert.True(InTree(view, SettingsViewModel.TabAudio));
+
+            // Closed again: the steps go on to the end, then the window is asked once.
+            view.IsVisible = false;
+            view.OnSheetClosed();
+            SettingsView.ReleaseStepGap = TimeSpan.FromMilliseconds(30);
+            deadline = Environment.TickCount64 + 5000;
+            while (asked == 0 && Environment.TickCount64 < deadline)
+            {
+                await Task.Delay(20);
+                Pump();
+            }
+            Assert.Equal(1, asked);
+            Assert.Equal(SettingsView.TabPanels.Length - 1, deferredWhenAsked);
+            Assert.True(InTree(view, SettingsViewModel.TabAudio));
+            window.Close();
+        }
+        finally
+        {
+            (SettingsView.ReleaseAfterClosed, SettingsView.ReleaseStepGap) = keep;
+        }
+    }
+
     [AvaloniaFact]
     public async Task Timer_WaitsWhileWorkRuns_ThenAsks()
     {
