@@ -54,6 +54,14 @@ public static partial class LyricsSearchSelector
         return mine.Length > 0 && SplitCredit(candidate).Any(c => mine.Contains(c, StringComparer.OrdinalIgnoreCase));
     }
 
+    /// <summary>The first name of a credit split on every usual join (", " ";" "&amp;" "/" "feat."):
+    /// "Kendrick Lamar, SZA" → "Kendrick Lamar"; the credit itself when it names one artist.</summary>
+    public static string FirstCreditedArtist(string? credit)
+    {
+        var names = SplitCredit(credit);
+        return names.Length > 0 ? names[0] : (credit ?? string.Empty).Trim();
+    }
+
     private static string[] SplitCredit(string? credit) => string.IsNullOrWhiteSpace(credit)
         ? Array.Empty<string>()
         : CreditJoins().Split(credit).Select(a => a.Trim()).Where(a => a.Length > 1).ToArray();

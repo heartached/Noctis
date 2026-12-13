@@ -62,6 +62,88 @@ public class LrcLibLookupFallbackTests
     public void PlainTitles_AreLeftAlone(string title)
         => Assert.Equal(title, LrcLibLookup.SimplifiedQuery("A", title).Title);
 
+    // ── Discord 12-13: other spellings of the artist, for a word-synced answer ──
+
+    private static LrcLibResult WordHit(string title, string artist, double duration = 177) => new()
+    {
+        TrackName = title, ArtistName = artist, Duration = duration,
+        SyncedLyrics = "[00:01.00]<00:01.00>If <00:01.40>this <00:01.80>world", PlainLyrics = "If this world",
+    };
+
+    [Theory]
+    [InlineData("Kendrick Lamar, SZA", new[] { "Kendrick Lamar" })]
+    [InlineData("Kendrick Lamar; SZA", new[] { "Kendrick Lamar" })]
+    [InlineData("Drake & 21 Savage", new[] { "Drake" })]
+    [InlineData("$uicideboy$", new[] { "suicideboys" })]
+    [InlineData("P!nk", new[] { "Pink" })]
+    [InlineData("A$AP Rocky, Skepta", new[] { "A$AP Rocky", "AsAP Rocky, Skepta" })]
+    [InlineData("Panic! At The Disco", new string[0])]
+    [InlineData("Michael Jackson", new string[0])]
+    [InlineData("", new string[0])]
+    public void AlternateSpellings_AreTheFirstArtistAndTheLetterForm(string artist, string[] expected)
+        => Assert.Equal(expected, LrcLibLookup.AlternateArtists(artist));
+
+    [Theory]
+    [InlineData("Kendrick Lamar, SZA", "Kendrick Lamar", "Kendrick Lamar")]
+    [InlineData("$uicideboy$", "suicideboys", "Suicideboys")]
+    public async Task LineSyncedAnswer_IsAskedAgainUnderTheOtherSpelling_AndTheWordSyncedOneWins(
+        string tagged, string asked, string stored)
+    {
+        var lrcLib = new FakeLrcLib
+        {
+            Search = (a, _) => a == asked
+                ? new List<LrcLibResult> { WordHit("luther", stored) }
+                : new List<LrcLibResult> { Hit("luther", tagged, 177) },
+        };
+
+        var r = await LrcLibLookup.FetchAsync(lrcLib, tagged, "luther", 177, CancellationToken.None);
+
+        Assert.Equal(stored, r!.ArtistName);
+        Assert.Equal(LyricsSearchSelector.WordSyncedRank, LyricsSearchSelector.FormatRank(r));
+        Assert.Equal(new[] { (tagged, "luther"), (asked, "luther") }, lrcLib.Searches);
+    }
+
+    [Fact]
+    public async Task OtherSpelling_NeverReplacesAnAnswerWithAPoorerOne_OrAnotherSong()
+    {
+        // The other spelling has only line-synced lyrics, and a word-synced "luther" by someone else.
+        var lrcLib = new FakeLrcLib
+        {
+            Search = (a, _) => a == "Kendrick Lamar"
+                ? new List<LrcLibResult> { Hit("luther", "Kendrick Lamar", 177), WordHit("luther", "Luther Vandross"), WordHit("luther", "Kendrick Lamar", 300) }
+                : new List<LrcLibResult> { Hit("luther", "Kendrick Lamar, SZA", 177) },
+        };
+
+        var r = await LrcLibLookup.FetchAsync(lrcLib, "Kendrick Lamar, SZA", "luther", 177, CancellationToken.None);
+
+        Assert.Equal("Kendrick Lamar, SZA", r!.ArtistName);
+    }
+
+    [Fact]
+    public async Task WordSyncedAnswer_AndAPlainOneArtistName_AskNothingMore()
+    {
+        var word = new FakeLrcLib { Search = (a, _) => new List<LrcLibResult> { WordHit("luther", a) } };
+        await LrcLibLookup.FetchAsync(word, "Kendrick Lamar, SZA", "luther", 177, CancellationToken.None);
+        Assert.Single(word.Searches);
+
+        var plain = new FakeLrcLib { Search = (a, _) => new List<LrcLibResult> { Hit("Billie Jean", a, 294) } };
+        await LrcLibLookup.FetchAsync(plain, "Michael Jackson", "Billie Jean", 294, CancellationToken.None);
+        Assert.Single(plain.Searches);
+    }
+
+    [Fact]
+    public async Task NothingUnderTheTaggedSpelling_IsFoundUnderTheOther()
+    {
+        var lrcLib = new FakeLrcLib
+        {
+            Search = (a, _) => a == "suicideboys" ? new List<LrcLibResult> { Hit("The Invocation", "Suicideboys", 176) } : new List<LrcLibResult>(),
+        };
+
+        var r = await LrcLibLookup.FetchAsync(lrcLib, "$uicideboy$", "The Invocation", 176, CancellationToken.None);
+
+        Assert.Equal("Suicideboys", r!.ArtistName);
+    }
+
     [Fact]
     public async Task MovieSuffixMiss_IsAskedAgainWithoutIt_AndTheHitIsValidated()
     {
