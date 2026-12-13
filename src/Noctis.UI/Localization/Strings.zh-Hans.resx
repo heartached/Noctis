@@ -9986,7 +9986,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>可选。如果你在这台电脑前运行了自己的 HTTPS 反向代理，请输入它的地址。这样二维码在外面也能使用。</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>请输入 https 域名，例如 music.example.com。</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
   <data name="Settings.DiscordShowWhenPaused" xml:space="preserve"><value>在 Discord 上显示已暂停的歌曲</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
-  <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>歌曲暂停时仍保留在你的 Discord 卡片上，并标记为已暂停。关闭后，暂停时会撤下卡片。</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>歌曲暂停时仍保留在你的 Discord 卡片上。</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
   <data name="Settings.ResetToDefault" xml:space="preserve"><value>重置为默认值</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
   <data name="Settings.System" xml:space="preserve"><value>跟随系统</value><comment>Theme tile that follows the OS dark/light mode, in SettingsView.axaml</comment></data>
   <data name="Settings.SystemDarkTheme" xml:space="preserve"><value>深色模式主题</value><comment>Label of the picker shown under the System theme tile, in SettingsView.axaml</comment></data>

@@ -4909,5 +4909,5 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>Optional. If you run your own HTTPS reverse proxy in front of this PC, enter its address. The QR code then also works away from home.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>Enter an https domain name, like music.example.com.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
   <data name="Settings.DiscordShowWhenPaused" xml:space="preserve"><value>Show Paused Songs on Discord</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
-  <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>Keeps the song on your Discord card while it is paused, marked as paused. Off takes the card down on pause.</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>Keeps the song on your Discord card while it is paused.</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
 </root>
