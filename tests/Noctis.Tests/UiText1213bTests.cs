@@ -121,4 +121,93 @@ public class UiText1213bTests : IDisposable
                      "AccountSync.EmailTaken", "AccountSync.AccountGone", "Guests.NameTooLong", "Guests.PasswordTooShort" })
             Assert.NotEqual(Loc.English(key), Loc.T(key));
     }
+
+    // ── 2. Settings search behind every fold a switch in the same card opens ──
+
+    private static readonly string SettingsViewPath = Path.Combine(
+        AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Noctis", "Views", "SettingsView.axaml");
+
+    /// <summary>Folds opened by a switch in their own card that deliberately stay out of the search
+    /// while shut (IsOpen path -> why). None today.</summary>
+    private static readonly Dictionary<string, string> UnmarkedSwitchFolds = new();
+
+    /// <summary>Marked folds whose IsOpen is not itself a switch of the card, but follows its switches.</summary>
+    private static readonly Dictionary<string, string> MarkedDerivedFolds = new()
+    {
+        ["ShowAnimatedArtworkCacheOptions"] = "AnimatedArtworkAutoFetch || ArtistVideos, both switches of the Animated Artwork card",
+    };
+
+    private static string? BoundPath(string? binding)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(binding ?? "", @"^\{(?:Binding|CompiledBinding)\s+!*([\w.]+)\s*\}$");
+        return m.Success ? m.Groups[1].Value : null;
+    }
+
+    private static bool HasClass(XElement e, string cls) =>
+        ((string?)e.Attribute("Classes") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(cls);
+
+    [Fact]
+    public void EveryFoldASwitchInItsCardOpens_StaysSearchableWhileShut()
+    {
+        var doc = XDocument.Load(SettingsViewPath, LoadOptions.SetLineInfo);
+        var folds = doc.Descendants().Where(e => e.Name.LocalName == "CollapsibleContent").ToList();
+        Assert.True(folds.Count > 50, $"only {folds.Count} folds: did the view move?");
+        var switchFolds = new List<string>();
+        var missing = new List<string>();
+        foreach (var fold in folds)
+        {
+            var path = BoundPath((string?)fold.Attribute("IsOpen"));
+            var marked = HasClass(fold, SettingsSearchIndex.SearchWhileFoldedClass);
+            var line = ((IXmlLineInfo)fold).LineNumber;
+            var card = fold.Ancestors().FirstOrDefault(a => HasClass(a, SettingsSearchIndex.CardClass));
+            var switchOfCard = path != null && card != null && card.Descendants()
+                .Any(d => BoundPath((string?)d.Attribute("IsChecked")) == path);
+            if (switchOfCard)
+            {
+                switchFolds.Add(path!);
+                if (!marked && !UnmarkedSwitchFolds.ContainsKey(path!)) missing.Add($"line {line}: {path}");
+                if (marked) Assert.False(UnmarkedSwitchFolds.ContainsKey(path!), $"{path} is marked and allow-listed");
+            }
+            else if (marked)
+                // A status, a platform or Developer Mode gate must not be marked.
+                Assert.True(path != null && MarkedDerivedFolds.ContainsKey(path), $"line {line}: {(string?)fold.Attribute("IsOpen")} is marked but no switch of its card opens it");
+        }
+        Assert.True(missing.Count == 0, "switch folds without the search marker: " + string.Join(", ", missing));
+        foreach (var expected in new[] { "SongTransitionsEnabled", "DiscordRichPresenceEnabled", "SkipSilenceEnabled",
+                     "MusicVideosEnabled", "LyricsVisualizerEnabled", "ArtistVideos", "PlayPauseFadeEnabled" })
+            Assert.Contains(expected, switchFolds);
+        foreach (var key in UnmarkedSwitchFolds.Keys) Assert.Contains(key, switchFolds);
+    }
+
+    [AvaloniaFact]
+    public async Task SettingsSearch_FindsSkipSilenceAndMusicVideoOptions_WhileTheirSwitchIsOff()
+    {
+        var vm = new SettingsViewModel(new PersistenceService(_root), new FakeLibraryService(), new NoOpPlayHistory());
+        await vm.LoadAsync();
+        vm.SkipSilenceEnabled = false;
+        vm.MusicVideosEnabled = false;
+        vm.PlayPauseFadeEnabled = false;
+        var view = new SettingsView { DataContext = vm };
+        var window = new Window { Width = 920, Height = 720, Content = view };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var box = view.FindControl<TextBox>("SettingsSearchBox")!;
+            foreach (var (word, switchTitle) in new[]
+                     {
+                         (Loc.T("Settings.SilenceLevel"), Loc.T("Settings.SkipSilence")),
+                         (Loc.T("LyricsStudio.MusicVideoBehindLyrics"), Loc.T("LyricsStudio.ShowMusicVideos")),
+                     })
+            {
+                box.Text = word;
+                Dispatcher.UIThread.RunJobs();
+                var hit = view.SearchIndexForTests!.Query(word)
+                    .FirstOrDefault(e => e.Card.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == switchTitle));
+                Assert.True(hit != null, $"'{word}' did not find the card with '{switchTitle}'");
+                Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, hit!.Card.Classes);
+            }
+        }
+        finally { window.Close(); }
+    }
 }

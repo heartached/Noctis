@@ -3452,7 +3452,7 @@
             </Border>
             <!-- GitHub #167: fetch on opening an album into a size-capped cache (oldest loops go
                  first). Only while animated artwork is on; its cache options fold under it. -->
-            <controls:CollapsibleContent IsOpen="{Binding EnableAnimatedCovers}" Lift="10" Motion="Glide">
+            <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding EnableAnimatedCovers}" Lift="10" Motion="Glide">
             <!-- No Spacing: the rows fold with the glide (see the Crossfade block). -->
             <StackPanel>
             <Border Classes="setting-row divided">
@@ -3468,7 +3468,7 @@
                                           IsChecked="{Binding AnimatedArtworkAutoFetch}"
                                           VerticalAlignment="Center"/>
                 </Grid>
-                <controls:CollapsibleContent IsOpen="{Binding AnimatedArtworkAutoFetch}" Lift="10" Motion="Glide">
+                <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding AnimatedArtworkAutoFetch}" Lift="10" Motion="Glide">
                 <Border Classes="sub-card" Margin="0,12,0,0">
                 <StackPanel Classes="sub-setting">
                     <!-- GitHub #185: the quality fetched loops download at (also Find Animated
@@ -3513,7 +3513,7 @@
                 <!-- The stream artist videos are saved and shown at; folds under its switch like
                      Animated Artwork Quality. A cached video of another quality is replaced in
                      the background on its next visit (the old one plays meanwhile). -->
-                <controls:CollapsibleContent IsOpen="{Binding ArtistVideos}" Lift="10" Motion="Glide">
+                <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding ArtistVideos}" Lift="10" Motion="Glide">
                 <Border Classes="sub-card" Margin="0,12,0,0">
                 <StackPanel Classes="sub-setting">
                     <Grid ColumnDefinitions="*,Auto" Margin="0,12">
@@ -3541,7 +3541,7 @@
                 <!-- The cache (size, usage, Clear) serves both fetchers: album loops and artist videos
                      share the one size-capped cache, so it shows while either is on. The loop
                      quality belongs to album covers only and folds under their own switch. -->
-                <controls:CollapsibleContent IsOpen="{Binding ShowAnimatedArtworkCacheOptions}" Lift="10" Motion="Glide">
+                <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding ShowAnimatedArtworkCacheOptions}" Lift="10" Motion="Glide">
                 <!-- 11-26: the folded options sit in their own inset card (hairline between rows),
                      so they read as one group under the toggle; the usage bar is a pill. -->
                 <Border Classes="sub-card" Margin="0,0,0,14">
@@ -3609,7 +3609,7 @@
                 </Grid>
                 <!-- Tint strength (only while the page colour is on): how much of the cover
                      colour the page takes on; 100% is the full cover colour. -->
-                <controls:CollapsibleContent IsOpen="{Binding AlbumPageTintEnabled}" Lift="10" Motion="Glide">
+                <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding AlbumPageTintEnabled}" Lift="10" Motion="Glide">
                 <StackPanel Classes="sub-setting" Spacing="6" Margin="2,10,0,0">
                     <StackPanel Spacing="2">
                         <TextBlock Text="{loc:T Settings.AlbumPageTintStrength}" FontSize="13" FontWeight="SemiBold"/>
@@ -3671,7 +3671,7 @@
                                               IsChecked="{Binding AlbumTileSizeAuto}"
                                               VerticalAlignment="Center"/>
                     </Grid>
-                    <controls:CollapsibleContent IsOpen="{Binding !AlbumTileSizeAuto}" Lift="10" Motion="Glide">
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding !AlbumTileSizeAuto}" Lift="10" Motion="Glide">
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="0,12,0,0">
                         <TextBlock Grid.Column="0" Text="{loc:T Settings.Smaller}"
                                    FontSize="12" Opacity="0.7"
@@ -3808,7 +3808,7 @@
                                               IsChecked="{Binding PlaybackBarShowStop}"
                                               VerticalAlignment="Center"/>
                     </Grid>
-                    <controls:CollapsibleContent IsOpen="{Binding PlaybackBarShowStop}" Lift="10" Motion="Glide">
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding PlaybackBarShowStop}" Lift="10" Motion="Glide">
                     <Grid ColumnDefinitions="*,Auto" Margin="20,12,0,0" IsVisible="{Binding IsExclusiveAudioSupported}">
                         <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{loc:T Settings.StopOnlyInExclusive}" FontSize="13" FontWeight="SemiBold"/>
@@ -3869,7 +3869,7 @@
                                               IsChecked="{Binding PlaybackBarShowQuickPlaylist}"
                                               VerticalAlignment="Center"/>
                     </Grid>
-                    <controls:CollapsibleContent IsOpen="{Binding PlaybackBarShowQuickPlaylist}" Lift="10" Motion="Glide">
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding PlaybackBarShowQuickPlaylist}" Lift="10" Motion="Glide">
                     <StackPanel Spacing="8" Margin="0,12,0,0">
                         <ComboBox x:Name="QuickPlaylist1Combo"
                                   AutomationProperties.Name="{loc:T Settings.QuickPlaylist1}"
@@ -3909,7 +3909,7 @@
                                               IsChecked="{Binding PlaybackBarShowTrash}"
                                               VerticalAlignment="Center"/>
                     </Grid>
-                    <controls:CollapsibleContent IsOpen="{Binding PlaybackBarShowTrash}" Lift="10" Motion="Glide">
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding PlaybackBarShowTrash}" Lift="10" Motion="Glide">
                     <StackPanel Spacing="6" Margin="0,12,0,0">
                         <StackPanel Spacing="2">
                             <TextBlock Text="{loc:T Settings.TrashFolder}" FontSize="13" FontWeight="SemiBold"/>
@@ -4001,7 +4001,7 @@
                                               IsChecked="{Binding PlaybackBarShowSkipButtons}"
                                               VerticalAlignment="Center"/>
                     </Grid>
-                    <controls:CollapsibleContent IsOpen="{Binding PlaybackBarShowSkipButtons}" Lift="10" Motion="Glide">
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding PlaybackBarShowSkipButtons}" Lift="10" Motion="Glide">
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" Margin="0,12,0,0">
                         <RadioButton Grid.Column="0" Classes="transition-card medium-card"
                                      AutomationProperties.Name="{loc:T Settings.10Seconds}"
@@ -4880,7 +4880,7 @@
                          (owner 11-14). The row's panel is spacing-free so the 12px gap folds with the body.
                          The outer glide closes them while the feature is off: they would change nothing. -->
                     <controls:CollapsibleContent x:Name="LyricsVisualizerOptions" IsOpen="{Binding VisualizerEnabled}" Lift="10" Motion="Glide">
-                    <controls:CollapsibleContent IsOpen="{Binding LyricsVisualizerEnabled}" Lift="10" Motion="Glide">
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding LyricsVisualizerEnabled}" Lift="10" Motion="Glide">
                     <StackPanel Margin="0,12,0,0">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2">
@@ -5762,7 +5762,7 @@
                 </Grid>
             </Border>
             <!-- 11-26: folds open/shut like Discord Rich Presence's options. -->
-            <controls:CollapsibleContent IsOpen="{Binding MusicVideoUseBrowserCookies}" Lift="10" Motion="Glide">
+            <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding MusicVideoUseBrowserCookies}" Lift="10" Motion="Glide">
             <StackPanel>
             <Border Classes="setting-row divided">
                 <Grid ColumnDefinitions="*,Auto">
@@ -5823,7 +5823,7 @@
                                               IsChecked="{Binding MusicVideosEnabled}"
                                               VerticalAlignment="Center"/>
                     </Grid>
-                    <controls:CollapsibleContent IsOpen="{Binding MusicVideosEnabled}" Lift="10" Motion="Glide">
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding MusicVideosEnabled}" Lift="10" Motion="Glide">
                     <StackPanel>
                     <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
                         <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
@@ -6133,7 +6133,7 @@
                                               IsChecked="{Binding SkipSilenceEnabled}"
                                               VerticalAlignment="Center"/>
                     </Grid>
-                    <controls:CollapsibleContent IsOpen="{Binding SkipSilenceEnabled}" Lift="10" Motion="Glide">
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding SkipSilenceEnabled}" Lift="10" Motion="Glide">
                     <StackPanel Classes="sub-setting" Spacing="6" Margin="2,16,0,0">
                         <TextBlock Text="{loc:T Settings.SilenceLevel}" FontSize="13" FontWeight="SemiBold"/>
                         <TextBlock Text="{loc:T Settings.SilenceLevelHint}"
@@ -6173,7 +6173,7 @@
                                               IsChecked="{Binding PlayPauseFadeEnabled}"
                                               VerticalAlignment="Center"/>
                     </Grid>
-                    <controls:CollapsibleContent IsOpen="{Binding PlayPauseFadeEnabled}" Lift="10" Motion="Glide">
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding PlayPauseFadeEnabled}" Lift="10" Motion="Glide">
                     <StackPanel Classes="sub-setting" Spacing="6" Margin="2,16,0,0">
                         <TextBlock Text="{loc:T Settings.FadeDuration}" FontSize="13" FontWeight="SemiBold"/>
                         <Grid ColumnDefinitions="*,Auto,Auto">
@@ -7461,7 +7461,7 @@
                                           IsChecked="{Binding IgnoreLeadingWordsInArtistSort}"
                                           VerticalAlignment="Center"/>
                 </Grid>
-                <controls:CollapsibleContent IsOpen="{Binding IgnoreLeadingWordsInArtistSort}" Lift="10" Motion="Glide">
+                <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IgnoreLeadingWordsInArtistSort}" Lift="10" Motion="Glide">
                 <StackPanel Classes="sub-setting" Spacing="12" Margin="0,12,0,0">
                     <ItemsControl ItemsSource="{Binding ArtistSortIgnoredWords}">
                         <ItemsControl.ItemsPanel>
@@ -7529,7 +7529,7 @@
                                           IsChecked="{Binding HideSmallArtists}"
                                           VerticalAlignment="Center"/>
                 </Grid>
-                <controls:CollapsibleContent IsOpen="{Binding HideSmallArtists}" Lift="10" Motion="Glide">
+                <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding HideSmallArtists}" Lift="10" Motion="Glide">
                 <Grid Classes="sub-setting" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
                     <TextBlock Grid.Column="0" Text="{loc:T Settings.HideArtistsFewerThan}" FontSize="13" VerticalAlignment="Center"/>
                     <ComboBox Grid.Column="1"
