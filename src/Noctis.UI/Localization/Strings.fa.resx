@@ -3058,9 +3058,20 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="LyricsStudio.ReviewHint" xml:space="preserve"><value>روی یک زمان کلیک کنید تا آن خط را بشنوید. متن را همان‌جا ویرایش کنید. خطوط رنگی نیاز به بررسی دوباره دارند.</value><comment>Review pane hint</comment></data>
   <data name="LyricsStudio.NudgeEarlier" xml:space="preserve"><value>همهٔ خطوط 0.1 ثانیه زودتر · میان‌بر [</value><comment>Tooltip</comment></data>
   <data name="LyricsStudio.NudgeLater" xml:space="preserve"><value>همهٔ خطوط 0.1 ثانیه دیرتر · میان‌بر ]</value><comment>Tooltip</comment></data>
-  <data name="LyricsStudio.Redo" xml:space="preserve"><value>رونویسی به‌جای آن · آزمایشی</value><comment>Review "…" menu item</comment></data>
+  <data name="LyricsStudio.Redo" xml:space="preserve"><value>رونویسی به‌جای آن</value><comment>Review "…" menu item</comment></data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve"><value>این متن را نادیده بگیرید و بگذارید Lullaby آنچه را خوانده می‌شود بنویسد. آوازها اغلب ضعیف رونویسی می‌شوند؛ پیش از هم‌ترازی، کلمه‌ها را اصلاح می‌کنید.</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.Skip" xml:space="preserve"><value>رد کردن</value><comment>Review "…" menu item</comment></data>
+  <data name="LyricsStudio.Publish" xml:space="preserve"><value>انتشار در LRCLIB</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishTip" xml:space="preserve"><value>متن روی صفحه را در LRCLIB، یک پایگاه‌دادهٔ عمومی متن ترانه، بارگذاری می‌کند.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishConfirm" xml:space="preserve"><value>متن روی صفحه برای «{0}» در LRCLIB منتشر شود؟
+
+LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. متن با {1} · {2} ثبت می‌شود و هر کسی می‌تواند آن را دریافت کند. Noctis نمی‌تواند آن را پس بگیرد.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishNeedsTags" xml:space="preserve"><value>LRCLIB به عنوان، هنرمند، آلبوم و مدت نیاز دارد. ابتدا برچسب‌های جاافتاده را کامل کنید.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.Publishing" xml:space="preserve"><value>در حال انتشار در LRCLIB…</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedWord" xml:space="preserve"><value>در LRCLIB منتشر شد · زمان‌بندی واژه‌ها</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedLine" xml:space="preserve"><value>در LRCLIB منتشر شد · زمان‌بندی خط‌ها</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishBusy" xml:space="preserve"><value>LRCLIB شلوغ است. یک دقیقهٔ دیگر دوباره امتحان کنید.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishFailed" xml:space="preserve"><value>انتشار در LRCLIB ناموفق بود: {0}</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
   <data name="LyricsStudio.ClearLyrics" xml:space="preserve"><value>پاک کردن متن آهنگ</value><comment>Review "…" menu item: drop the lyrics on screen and paste your own</comment></data>
   <data name="LyricsStudio.ClearLyricsTip" xml:space="preserve"><value>متن اشتباه است؟ آن را پاک کنید و متن درست را جای‌گذاری کنید یا بنویسید؛ سپس Lullaby متن شما را زمان‌بندی می‌کند. تا ذخیره نکنید، چیزی روی دیسک تغییر نمی‌کند.</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.ClearLyricsConfirm" xml:space="preserve"><value>متن نمایش‌داده‌شده برای «{0}» پاک شود؟

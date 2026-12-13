@@ -3064,9 +3064,20 @@ Nothing is written to disk until you press Save lyrics.</value><comment>Confirm 
   <data name="LyricsStudio.ReviewHint" xml:space="preserve"><value>Click a time to hear that line. Edit text in place. Tinted lines need a second look.</value><comment>Review pane hint</comment></data>
   <data name="LyricsStudio.NudgeEarlier" xml:space="preserve"><value>All lines 0.1 s earlier · shortcut [</value><comment>Tooltip</comment></data>
   <data name="LyricsStudio.NudgeLater" xml:space="preserve"><value>All lines 0.1 s later · shortcut ]</value><comment>Tooltip</comment></data>
-  <data name="LyricsStudio.Redo" xml:space="preserve"><value>Transcribe instead · Experimental</value><comment>Review "…" menu item</comment></data>
+  <data name="LyricsStudio.Redo" xml:space="preserve"><value>Transcribe instead</value><comment>Review "…" menu item</comment></data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve"><value>Ignore these lyrics and let Lullaby write down what is sung. Sung vocals often transcribe poorly; you fix the words before they are aligned.</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.Skip" xml:space="preserve"><value>Skip</value><comment>Review "…" menu item</comment></data>
+  <data name="LyricsStudio.Publish" xml:space="preserve"><value>Publish to LRCLIB</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishTip" xml:space="preserve"><value>Uploads the lyrics on screen to LRCLIB, a public lyrics database.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishConfirm" xml:space="preserve"><value>Publish the lyrics on screen for “{0}” to LRCLIB?
+
+LRCLIB is a public lyrics database. They are filed under {1} · {2} and anyone can download them. Noctis can't take them back.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishNeedsTags" xml:space="preserve"><value>LRCLIB needs the title, artist, album and length. Fill in the missing tags first.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.Publishing" xml:space="preserve"><value>Publishing to LRCLIB…</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedWord" xml:space="preserve"><value>Published to LRCLIB · word timings</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedLine" xml:space="preserve"><value>Published to LRCLIB · line timings</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishBusy" xml:space="preserve"><value>LRCLIB is busy. Try again in a minute.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishFailed" xml:space="preserve"><value>Couldn't publish to LRCLIB: {0}</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
   <data name="LyricsStudio.ClearLyrics" xml:space="preserve"><value>Clear lyrics</value><comment>Review "…" menu item: drop the lyrics on screen and paste your own</comment></data>
   <data name="LyricsStudio.ClearLyricsTip" xml:space="preserve"><value>Wrong lyrics? Clear them and paste or type the right ones; Lullaby then times yours. Nothing changes on disk until you save.</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.ClearLyricsConfirm" xml:space="preserve"><value>Clear the lyrics shown for “{0}”?

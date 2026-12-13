@@ -3058,9 +3058,20 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="LyricsStudio.ReviewHint" xml:space="preserve"><value>Нажмите на время, чтобы прослушать строку. Текст можно править на месте. Подсвеченные строки стоит перепроверить.</value><comment>Review pane hint</comment></data>
   <data name="LyricsStudio.NudgeEarlier" xml:space="preserve"><value>Все строки на 0,1 с раньше · клавиша [</value><comment>Tooltip</comment></data>
   <data name="LyricsStudio.NudgeLater" xml:space="preserve"><value>Все строки на 0,1 с позже · клавиша ]</value><comment>Tooltip</comment></data>
-  <data name="LyricsStudio.Redo" xml:space="preserve"><value>Распознать вместо этого · Экспериментально</value><comment>Review "…" menu item</comment></data>
+  <data name="LyricsStudio.Redo" xml:space="preserve"><value>Распознать вместо этого</value><comment>Review "…" menu item</comment></data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve"><value>Игнорировать этот текст и дать Lullaby записать то, что поётся. Пение часто распознаётся плохо; вы исправите слова до выравнивания.</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.Skip" xml:space="preserve"><value>Пропустить</value><comment>Review "…" menu item</comment></data>
+  <data name="LyricsStudio.Publish" xml:space="preserve"><value>Опубликовать в LRCLIB</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishTip" xml:space="preserve"><value>Загружает текст на экране в LRCLIB, открытую базу текстов песен.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishConfirm" xml:space="preserve"><value>Опубликовать текст на экране для «{0}» в LRCLIB?
+
+LRCLIB — открытая база текстов песен. Текст сохраняется как {1} · {2}, и скачать его может любой. Noctis не сможет его удалить.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishNeedsTags" xml:space="preserve"><value>LRCLIB нужны название, исполнитель, альбом и длительность. Сначала заполните недостающие теги.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.Publishing" xml:space="preserve"><value>Публикация в LRCLIB…</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedWord" xml:space="preserve"><value>Опубликовано в LRCLIB · тайминги слов</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedLine" xml:space="preserve"><value>Опубликовано в LRCLIB · тайминги строк</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishBusy" xml:space="preserve"><value>LRCLIB занят. Повторите попытку через минуту.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishFailed" xml:space="preserve"><value>Не удалось опубликовать в LRCLIB: {0}</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
   <data name="LyricsStudio.ClearLyrics" xml:space="preserve"><value>Очистить текст</value><comment>Review "…" menu item: drop the lyrics on screen and paste your own</comment></data>
   <data name="LyricsStudio.ClearLyricsTip" xml:space="preserve"><value>Неправильный текст? Очистите его и вставьте или введите правильный; Lullaby расставит тайминг для вашего текста. На диске ничего не изменится, пока вы не сохраните.</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.ClearLyricsConfirm" xml:space="preserve"><value>Очистить текст, показанный для «{0}»?

@@ -7535,7 +7535,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <comment>Tooltip</comment>
   </data>
   <data name="LyricsStudio.Redo" xml:space="preserve">
-    <value>대신 받아쓰기 · 실험적</value>
+    <value>대신 받아쓰기</value>
     <comment>Review button</comment>
   </data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve">
@@ -7546,6 +7546,17 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>건너뛰기</value>
     <comment>Review button</comment>
   </data>
+  <data name="LyricsStudio.Publish" xml:space="preserve"><value>LRCLIB에 게시</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishTip" xml:space="preserve"><value>화면의 가사를 공개 가사 데이터베이스인 LRCLIB에 업로드합니다.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishConfirm" xml:space="preserve"><value>“{0}”의 화면 가사를 LRCLIB에 게시할까요?
+
+LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)로 등록되며 누구나 다운로드할 수 있습니다. Noctis에서는 되돌릴 수 없습니다.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishNeedsTags" xml:space="preserve"><value>LRCLIB에는 제목, 아티스트, 앨범, 길이가 필요합니다. 먼저 빠진 태그를 채워 주세요.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.Publishing" xml:space="preserve"><value>LRCLIB에 게시하는 중…</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedWord" xml:space="preserve"><value>LRCLIB에 게시됨 · 단어 타이밍</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedLine" xml:space="preserve"><value>LRCLIB에 게시됨 · 줄 타이밍</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishBusy" xml:space="preserve"><value>LRCLIB가 혼잡합니다. 1분 후에 다시 시도하세요.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishFailed" xml:space="preserve"><value>LRCLIB에 게시하지 못했습니다: {0}</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
   <data name="LyricsStudio.ClearLyrics" xml:space="preserve"><value>가사 지우기</value><comment>Review "…" menu item: drop the lyrics on screen and paste your own</comment></data>
   <data name="LyricsStudio.ClearLyricsTip" xml:space="preserve"><value>가사가 틀렸나요? 지운 다음 올바른 가사를 붙여 넣거나 입력하면 Lullaby가 그 가사의 타이밍을 맞춥니다. 저장하기 전까지는 디스크에서 아무것도 바뀌지 않습니다.</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.ClearLyricsConfirm" xml:space="preserve"><value>“{0}”에 표시된 가사를 지우시겠습니까?

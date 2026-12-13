@@ -994,6 +994,23 @@
                                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSkip}"/>
                                                     </MenuItem.Icon>
                                                 </MenuItem>
+                                                <!-- Discord 12-13: upload the lyrics on screen to LRCLIB's public database (asks first). -->
+                                                <MenuItem Command="{Binding PublishToLrcLibCommand}"
+                                                          AutomationProperties.Name="{loc:T LyricsStudio.Publish}"
+                                                          IsVisible="{Binding ShowPublish}" IsEnabled="{Binding CanPublish}"
+                                                          ToolTip.Tip="{loc:T LyricsStudio.PublishTip}">
+                                                    <!-- Owner 12-13: a red BETA badge after the name. The name takes the menu's font: the
+                                                         app-wide TextBlock style (Inter SemiBold) made it bolder than the rows around it. -->
+                                                    <MenuItem.Header>
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <TextBlock Text="{loc:T LyricsStudio.Publish}" VerticalAlignment="Center" FontFamily="{Binding $parent[MenuItem].FontFamily}" />
+                                                            <Border Classes="beta-badge"><TextBlock Text="{loc:T Settings.BETA}" /></Border>
+                                                        </StackPanel>
+                                                    </MenuItem.Header>
+                                                    <MenuItem.Icon>
+                                                        <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSendToFolder}"/>
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
                                                 <!-- Wrong lyrics (a same-titled song's): dump them and paste your own (Discord, Mistery 2026-10-10). -->
                                                 <MenuItem Header="{loc:T LyricsStudio.ClearLyrics}" Command="{Binding ClearLyricsCommand}"
                                                           IsEnabled="{Binding !IsRunning}" ToolTip.Tip="{loc:T LyricsStudio.ClearLyricsTip}">
@@ -1001,9 +1018,17 @@
                                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineTrash}"/>
                                                     </MenuItem.Icon>
                                                 </MenuItem>
-                                                <MenuItem Header="{loc:T LyricsStudio.Redo}" Command="{Binding RedoAsTranscriptionCommand}"
+                                                <MenuItem Command="{Binding RedoAsTranscriptionCommand}"
+                                                          AutomationProperties.Name="{loc:T LyricsStudio.Redo}"
                                                           IsVisible="{Binding !ReviewIsTranscription}" IsEnabled="{Binding CanTranscribeDraft}"
                                                           ToolTip.Tip="{loc:T LyricsStudio.RedoTip}">
+                                                    <!-- Owner 12-13: a red BETA badge after the name. -->
+                                                    <MenuItem.Header>
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <TextBlock Text="{loc:T LyricsStudio.Redo}" VerticalAlignment="Center" FontFamily="{Binding $parent[MenuItem].FontFamily}" />
+                                                            <Border Classes="beta-badge"><TextBlock Text="{loc:T Settings.BETA}" /></Border>
+                                                        </StackPanel>
+                                                    </MenuItem.Header>
                                                     <MenuItem.Icon>
                                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineMic}"/>
                                                     </MenuItem.Icon>

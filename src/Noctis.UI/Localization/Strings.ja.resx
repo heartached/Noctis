@@ -7535,7 +7535,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Tooltip</comment>
   </data>
   <data name="LyricsStudio.Redo" xml:space="preserve">
-    <value>代わりに書き起こす · 試験的</value>
+    <value>代わりに書き起こす</value>
     <comment>Review button</comment>
   </data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve">
@@ -7546,6 +7546,17 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>スキップ</value>
     <comment>Review button</comment>
   </data>
+  <data name="LyricsStudio.Publish" xml:space="preserve"><value>LRCLIB に公開</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishTip" xml:space="preserve"><value>画面の歌詞を公開歌詞データベース LRCLIB にアップロードします。</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishConfirm" xml:space="preserve"><value>「{0}」の画面の歌詞を LRCLIB に公開しますか？
+
+LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} として登録され、誰でもダウンロードできます。Noctis からは取り消せません。</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishNeedsTags" xml:space="preserve"><value>LRCLIB にはタイトル、アーティスト、アルバム、長さが必要です。先に不足しているタグを入力してください。</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.Publishing" xml:space="preserve"><value>LRCLIB に公開中…</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedWord" xml:space="preserve"><value>LRCLIB に公開しました · 単語タイミング</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedLine" xml:space="preserve"><value>LRCLIB に公開しました · 行タイミング</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishBusy" xml:space="preserve"><value>LRCLIB が混み合っています。1 分後にもう一度お試しください。</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishFailed" xml:space="preserve"><value>LRCLIB に公開できませんでした: {0}</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
   <data name="LyricsStudio.ClearLyrics" xml:space="preserve"><value>歌詞を消去</value><comment>Review "…" menu item: drop the lyrics on screen and paste your own</comment></data>
   <data name="LyricsStudio.ClearLyricsTip" xml:space="preserve"><value>歌詞が間違っていますか？消去して正しい歌詞を貼り付けるか入力すると、Lullaby がそのタイミングを合わせます。保存するまでディスク上では何も変わりません。</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.ClearLyricsConfirm" xml:space="preserve"><value>「{0}」に表示中の歌詞を消去しますか？

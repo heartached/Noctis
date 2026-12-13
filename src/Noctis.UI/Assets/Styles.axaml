@@ -449,6 +449,21 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
+    <!-- A small red "BETA" pill after a feature's name (owner 12-13: Lyrics Studio's Publish to
+         LRCLIB and Transcribe instead). Fixed red with white text on every theme and accent. -->
+    <Style Selector="Border.beta-badge">
+        <Setter Property="Background" Value="#E74856" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.beta-badge > TextBlock">
+        <Setter Property="FontSize" Value="9.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <!-- Shared explicit badge styling (keeps the E glyph centered in its gray box) -->
     <Style Selector="Border.explicit-badge">
         <Setter Property="Background" Value="#88888888" />

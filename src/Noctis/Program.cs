@@ -555,6 +555,7 @@ internal class Program
         services.AddSingleton<UpdateService>();
         services.AddSingleton<ShortcutService>();
         services.AddSingleton<ILrcLibService, LrcLibService>();
+        services.AddSingleton<Services.Lyrics.ILrcLibPublisher, Services.Lyrics.LrcLibPublisher>();
         services.AddSingleton<INetEaseService, NetEaseService>();
         services.AddSingleton<IMusixmatchService, MusixmatchService>();
         services.AddSingleton<IKugouLyricsService, KugouLyricsService>();

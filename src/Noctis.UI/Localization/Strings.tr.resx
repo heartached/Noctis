@@ -3077,9 +3077,20 @@ Sözleri kaydet'e basana kadar diske hiçbir şey yazılmaz.</value><comment>Con
   <data name="LyricsStudio.ReviewHint" xml:space="preserve"><value>Satırı dinlemek için bir zamana tıkla. Metni yerinde düzenle. Renkli satırlara bir daha bak.</value><comment>Review pane hint</comment></data>
   <data name="LyricsStudio.NudgeEarlier" xml:space="preserve"><value>Tüm satırlar 0,1 sn öne · kısayol [</value><comment>Tooltip</comment></data>
   <data name="LyricsStudio.NudgeLater" xml:space="preserve"><value>Tüm satırlar 0,1 sn sonraya · kısayol ]</value><comment>Tooltip</comment></data>
-  <data name="LyricsStudio.Redo" xml:space="preserve"><value>Bunun yerine yazıya dök · Deneysel</value><comment>Review button</comment></data>
+  <data name="LyricsStudio.Redo" xml:space="preserve"><value>Bunun yerine yazıya dök</value><comment>Review button</comment></data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve"><value>Bu sözleri yok say ve Lullaby söyleneni yazıya döksün. Şarkı vokalleri çoğu zaman kötü yazıya dökülür; kelimeleri hizalanmadan önce sen düzeltirsin.</value><comment>Tooltip</comment></data>
   <data name="LyricsStudio.Skip" xml:space="preserve"><value>Atla</value><comment>Review button</comment></data>
+  <data name="LyricsStudio.Publish" xml:space="preserve"><value>LRCLIB'de Yayınla</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishTip" xml:space="preserve"><value>Ekrandaki sözleri herkese açık bir şarkı sözü veritabanı olan LRCLIB'e yükler.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishConfirm" xml:space="preserve"><value>“{0}” için ekrandaki sözler LRCLIB'de yayınlansın mı?
+
+LRCLIB herkese açık bir şarkı sözü veritabanıdır. Sözler {1} · {2} altında kaydedilir ve herkes indirebilir. Noctis bunları geri alamaz.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishNeedsTags" xml:space="preserve"><value>LRCLIB başlık, sanatçı, albüm ve süre ister. Önce eksik etiketleri doldurun.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.Publishing" xml:space="preserve"><value>LRCLIB'de yayınlanıyor…</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedWord" xml:space="preserve"><value>LRCLIB'de yayınlandı · kelime zamanlamaları</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedLine" xml:space="preserve"><value>LRCLIB'de yayınlandı · satır zamanlamaları</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishBusy" xml:space="preserve"><value>LRCLIB meşgul. Bir dakika sonra yeniden deneyin.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishFailed" xml:space="preserve"><value>LRCLIB'de yayınlanamadı: {0}</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
   <data name="LyricsStudio.ClearLyrics" xml:space="preserve"><value>Sözleri temizle</value><comment>Review "…" menu item: drop the lyrics on screen and paste your own</comment></data>
   <data name="LyricsStudio.ClearLyricsTip" xml:space="preserve"><value>Sözler yanlış mı? Temizle ve doğrularını yapıştır ya da yaz; ardından Lullaby seninkileri zamanlar. Kaydedene kadar diskte hiçbir şey değişmez.</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.ClearLyricsConfirm" xml:space="preserve"><value>“{0}” için gösterilen sözler temizlensin mi?

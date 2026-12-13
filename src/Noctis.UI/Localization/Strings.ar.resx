@@ -7535,7 +7535,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Tooltip</comment>
   </data>
   <data name="LyricsStudio.Redo" xml:space="preserve">
-    <value>التفريغ الصوتي بدلًا من ذلك · تجريبي</value>
+    <value>التفريغ الصوتي بدلًا من ذلك</value>
     <comment>Review button</comment>
   </data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve">
@@ -7546,6 +7546,17 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>تخطي</value>
     <comment>Review button</comment>
   </data>
+  <data name="LyricsStudio.Publish" xml:space="preserve"><value>النشر على LRCLIB</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishTip" xml:space="preserve"><value>يرفع الكلمات المعروضة إلى LRCLIB، وهي قاعدة بيانات عامة لكلمات الأغاني.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishConfirm" xml:space="preserve"><value>هل تريد نشر الكلمات المعروضة لأغنية «{0}» على LRCLIB؟
+
+LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ الكلمات تحت {1} · {2} ويمكن لأي شخص تنزيلها. لا يستطيع Noctis سحبها.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishNeedsTags" xml:space="preserve"><value>يحتاج LRCLIB إلى العنوان والفنان والألبوم والمدة. أكمل الوسوم الناقصة أولاً.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.Publishing" xml:space="preserve"><value>جارٍ النشر على LRCLIB…</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedWord" xml:space="preserve"><value>تم النشر على LRCLIB · توقيت الكلمات</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedLine" xml:space="preserve"><value>تم النشر على LRCLIB · توقيت الأسطر</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishBusy" xml:space="preserve"><value>LRCLIB مشغول. حاول مرة أخرى بعد دقيقة.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishFailed" xml:space="preserve"><value>تعذّر النشر على LRCLIB: {0}</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
   <data name="LyricsStudio.ClearLyrics" xml:space="preserve"><value>مسح الكلمات</value><comment>Review "…" menu item: drop the lyrics on screen and paste your own</comment></data>
   <data name="LyricsStudio.ClearLyricsTip" xml:space="preserve"><value>كلمات خاطئة؟ امسحها والصق الصحيحة أو اكتبها؛ ثم يوقّت Lullaby كلماتك. لا يتغير شيء على القرص حتى تحفظ.</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.ClearLyricsConfirm" xml:space="preserve"><value>مسح الكلمات المعروضة لـ«{0}»؟

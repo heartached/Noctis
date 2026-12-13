@@ -3050,9 +3050,20 @@ Nichts landet auf der Platte, bis du auf Songtext speichern drückst.</value><co
   <data name="LyricsStudio.ReviewHint" xml:space="preserve"><value>Klicke eine Zeit, um diese Zeile zu hören. Text direkt bearbeiten. Getönte Zeilen brauchen einen zweiten Blick.</value><comment>Review pane hint</comment></data>
   <data name="LyricsStudio.NudgeEarlier" xml:space="preserve"><value>Alle Zeilen 0,1 s früher · Kürzel [</value><comment>Tooltip</comment></data>
   <data name="LyricsStudio.NudgeLater" xml:space="preserve"><value>Alle Zeilen 0,1 s später · Kürzel ]</value><comment>Tooltip</comment></data>
-  <data name="LyricsStudio.Redo" xml:space="preserve"><value>Stattdessen transkribieren · Experimentell</value><comment>Review "…" menu item</comment></data>
+  <data name="LyricsStudio.Redo" xml:space="preserve"><value>Stattdessen transkribieren</value><comment>Review "…" menu item</comment></data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve"><value>Ignoriere diesen Songtext und lass Lullaby aufschreiben, was gesungen wird. Gesungene Vocals transkribieren oft schlecht; du korrigierst die Wörter, bevor sie ausgerichtet werden.</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.Skip" xml:space="preserve"><value>Überspringen</value><comment>Review "…" menu item</comment></data>
+  <data name="LyricsStudio.Publish" xml:space="preserve"><value>Auf LRCLIB veröffentlichen</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishTip" xml:space="preserve"><value>Lädt den angezeigten Songtext zu LRCLIB hoch, einer öffentlichen Songtext-Datenbank.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishConfirm" xml:space="preserve"><value>Den angezeigten Songtext für „{0}“ auf LRCLIB veröffentlichen?
+
+LRCLIB ist eine öffentliche Songtext-Datenbank. Er wird unter {1} · {2} abgelegt und jeder kann ihn herunterladen. Noctis kann ihn nicht zurücknehmen.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishNeedsTags" xml:space="preserve"><value>LRCLIB braucht Titel, Künstler, Album und Länge. Ergänze zuerst die fehlenden Tags.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.Publishing" xml:space="preserve"><value>Wird auf LRCLIB veröffentlicht…</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedWord" xml:space="preserve"><value>Auf LRCLIB veröffentlicht · Wort-Timings</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedLine" xml:space="preserve"><value>Auf LRCLIB veröffentlicht · Zeilen-Timings</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishBusy" xml:space="preserve"><value>LRCLIB ist ausgelastet. Versuch es in einer Minute noch einmal.</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishFailed" xml:space="preserve"><value>Veröffentlichen auf LRCLIB fehlgeschlagen: {0}</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
   <data name="LyricsStudio.ClearLyrics" xml:space="preserve"><value>Songtext löschen</value><comment>Review "…" menu item: drop the lyrics on screen and paste your own</comment></data>
   <data name="LyricsStudio.ClearLyricsTip" xml:space="preserve"><value>Falscher Songtext? Lösche ihn und füge den richtigen ein oder tippe ihn; Lullaby timt dann deinen. Auf der Platte ändert sich nichts bis zum Speichern.</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.ClearLyricsConfirm" xml:space="preserve"><value>Den gezeigten Songtext für „{0}“ löschen?

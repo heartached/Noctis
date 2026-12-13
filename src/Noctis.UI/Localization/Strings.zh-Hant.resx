@@ -7535,7 +7535,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>Tooltip</comment>
   </data>
   <data name="LyricsStudio.Redo" xml:space="preserve">
-    <value>改為轉錄 · 實驗性</value>
+    <value>改為轉錄</value>
     <comment>Review button</comment>
   </data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve">
@@ -7546,6 +7546,17 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>略過</value>
     <comment>Review button</comment>
   </data>
+  <data name="LyricsStudio.Publish" xml:space="preserve"><value>發佈到 LRCLIB</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishTip" xml:space="preserve"><value>將畫面上的歌詞上傳到公開歌詞資料庫 LRCLIB。</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishConfirm" xml:space="preserve"><value>要將「{0}」在畫面上的歌詞發佈到 LRCLIB 嗎？
+
+LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任何人都可以下載。Noctis 無法撤回。</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishNeedsTags" xml:space="preserve"><value>LRCLIB 需要標題、藝人、專輯和長度。請先補齊缺少的標籤。</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.Publishing" xml:space="preserve"><value>正在發佈到 LRCLIB…</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedWord" xml:space="preserve"><value>已發佈到 LRCLIB · 逐字時間</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishedLine" xml:space="preserve"><value>已發佈到 LRCLIB · 逐行時間</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishBusy" xml:space="preserve"><value>LRCLIB 忙碌中。請一分鐘後再試。</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
+  <data name="LyricsStudio.PublishFailed" xml:space="preserve"><value>無法發佈到 LRCLIB：{0}</value><comment>Lyrics Studio review "…" menu: publish the lyrics on screen to LRCLIB (Discord 12-13)</comment></data>
   <data name="LyricsStudio.ClearLyrics" xml:space="preserve"><value>清除歌詞</value><comment>Review "…" menu item: drop the lyrics on screen and paste your own</comment></data>
   <data name="LyricsStudio.ClearLyricsTip" xml:space="preserve"><value>歌詞不對？清除後貼上或輸入正確的歌詞，Lullaby 會為你的歌詞計時。儲存前磁碟上的內容不會改變。</value><comment>Tooltip "Lullaby" is the model's name: keep it untranslated.</comment></data>
   <data name="LyricsStudio.ClearLyricsConfirm" xml:space="preserve"><value>要清除「{0}」目前顯示的歌詞嗎？
