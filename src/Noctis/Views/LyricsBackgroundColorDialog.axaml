@@ -107,19 +107,20 @@
     </Window.Styles>
 
     <!-- The shared rounded pop-up (PillDialogHost): card in the middle, open/close
-         animation, Esc / Done / a click outside close it. The app behind is blurred like
+         animation, Esc / the X / a click outside close it. The app behind is blurred like
          under every other pop-up; a pick repaints the lyrics page and the blur is re-taken
          right after it (code-behind), so the new colour shows through. -->
     <controls:PillDialogHost x:Name="Host">
 
-        <Grid x:Name="PickerCard" Width="560" RowDefinitions="Auto,Auto,Auto">
+        <Grid x:Name="PickerCard" Width="560" RowDefinitions="Auto,Auto">
 
-            <!-- Header: the menu's palette glyph, title, one-line purpose. -->
+            <!-- Header: the menu's palette glyph, title, one-line purpose, and the round X top
+                 right as in Edit Info (owner 12-13: it replaced the footer's Done). -->
             <Border Grid.Row="0"
                     Padding="28,22,28,16"
                     BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                     BorderThickness="0,0,0,1">
-                <Grid ColumnDefinitions="56,16,*">
+                <Grid ColumnDefinitions="56,16,*,16,Auto">
                     <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                         <controls:LineIcon Data="{DynamicResource MenuLinePalette}" Width="24" Height="24"
                                            Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
@@ -132,6 +133,16 @@
                         <TextBlock Text="{loc:T LyricsColor.Subtitle}"
                                    FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
+                    <!-- Every pick applies at once, so the X just closes. -->
+                    <Button x:Name="CloseButton" Grid.Column="4" VerticalAlignment="Top"
+                            Classes="pill-secondary pill-round"
+                            ToolTip.Tip="{loc:T Common.Close}"
+                            AutomationProperties.Name="{loc:T Common.Close}"
+                            Click="OnCloseClick">
+                        <Path x:Name="CloseGlyph" Classes="pill-glyph"
+                              Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
                 </Grid>
             </Border>
 
@@ -253,19 +264,6 @@
                            FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" Margin="4,0,0,0"
                            IsVisible="{Binding Player.LyricsBackgroundMediaPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
-
-            <!-- Footer: every pick applies at once, so Done just closes. -->
-            <Border Grid.Row="2"
-                    Padding="28,14"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                    BorderThickness="0,1,0,0">
-                <Button x:Name="DoneButton"
-                        HorizontalAlignment="Right"
-                        Classes="pill-primary"
-                        Content="{loc:T Common.Done}"
-                        MinWidth="108"
-                        Click="OnDoneClick" />
-            </Border>
         </Grid>
     </controls:PillDialogHost>
 </Window>

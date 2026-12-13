@@ -268,7 +268,9 @@ public class LyricsBackgroundColorDialogTests : IDisposable
             Assert.Equal(HorizontalAlignment.Center, host.Card!.HorizontalAlignment);
             Assert.Equal(VerticalAlignment.Center, host.Card.VerticalAlignment);
             Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Loc.T("PlaybackBar.BackgroundColor"));
-            Assert.Contains("pill-primary", Named<Button>(dialog, "DoneButton").Classes);
+            // Owner 12-13: the round X top right, as in Edit Info; no footer, no Done.
+            Assert.Contains("pill-round", Named<Button>(dialog, "CloseButton").Classes);
+            Assert.DoesNotContain(dialog.GetVisualDescendants().OfType<Button>(), b => b.Name == "DoneButton" || Equals(b.Content, Loc.T("Common.Done")));
 
             var segments = new[] { "ArtworkSegment", "SolidSegment", "GradientSegment" }.Select(n => Named<RadioButton>(dialog, n)).ToList();
             Assert.Equal(new[] { Loc.T("Lyrics.Artwork"), Loc.T("Lyrics.Solid"), Loc.T("Lyrics.Gradient") }, segments.Select(s => s.Content));
@@ -385,10 +387,10 @@ public class LyricsBackgroundColorDialogTests : IDisposable
     }
 
     /// <summary>Escape closes it (animated, once) without reaching the page's window, whose
-    /// keys work again right after; so do Done and a click outside the card. A click inside
+    /// keys work again right after; so do the X and a click outside the card. A click inside
     /// the card does not close it.</summary>
     [AvaloniaFact]
-    public void EscapeDoneAndOutsideClick_Close_AndThePageKeepsItsKeys()
+    public void EscapeTheXAndOutsideClick_Close_AndThePageKeepsItsKeys()
     {
         EnsureAppStyles();
         var (vm, _, _) = MakeViewModel();
@@ -412,10 +414,10 @@ public class LyricsBackgroundColorDialogTests : IDisposable
             owner.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
             Assert.Contains(Key.Space, ownerKeys);
 
-            // Done.
+            // The X.
             dialog = OpenFromMenu(vm, owner);
-            Named<Button>(dialog, "DoneButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.True(PumpUntil(() => !dialog.IsVisible), "Done never closed it");
+            Named<Button>(dialog, "CloseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(PumpUntil(() => !dialog.IsVisible), "the X never closed it");
 
             // Inside the card: stays. Outside: closes.
             dialog = OpenFromMenu(vm, owner);
