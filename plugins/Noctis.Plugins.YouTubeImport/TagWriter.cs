@@ -3,11 +3,12 @@ namespace Noctis.Plugins.YouTubeImport;
 /// <summary>
 /// Writes the tags a download gets, with TagLib# (the copy Noctis ships: the plugin package
 /// carries none). The same fields the app's import wrote: title, artist, album artist, album,
-/// year, the video link as the comment, no track/disc number, and the thumbnail as front cover.
+/// year, the video link as the comment, no disc number, a track number only for a song of an
+/// album playlist (1.0.5), and the thumbnail as front cover.
 /// </summary>
 internal static class TagWriter
 {
-    public static void WriteTags(string path, string title, string artist, string album, int year, string comment)
+    public static void WriteTags(string path, string title, string artist, string album, int year, string comment, int track = 0)
     {
         using var file = TagLib.File.Create(path);
         var tag = file.Tag;
@@ -17,7 +18,7 @@ internal static class TagWriter
         tag.Album = album;
         tag.Year = year > 0 ? (uint)year : 0;
         tag.Comment = comment;
-        tag.Track = 0;
+        tag.Track = track > 0 ? (uint)track : 0;
         tag.Disc = 0;
         file.Save();
     }

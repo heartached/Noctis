@@ -415,6 +415,17 @@ public sealed class YtDlpTool
             return info;
         }, null, ct);
 
+    /// <summary>The videos of a playlist (at most <paramref name="limit"/>), shallow like search
+    /// results; null when the link holds none. Some videos failing to list is not an error.</summary>
+    public Task<YouTubePlaylist?> ListPlaylistAsync(string url, int limit, CancellationToken ct) =>
+        RunWithBlockedRetryAsync("Playlist", async (exe, js) =>
+        {
+            var (code, stdout, stderr) = await RunLoggedAsync("Playlist", exe, YtDlpParsing.PlaylistArgs(url, limit, js), null, ct).ConfigureAwait(false);
+            var list = YtDlpParsing.ParsePlaylist(stdout, YtDlpParsing.ExtractPlaylistId(url));
+            if (list is null && code != 0) throw new YtDlpRunException(code, stderr, Tail(stderr) ?? "Could not read this playlist.");
+            return list;
+        }, null, ct);
+
     /// <summary>
     /// Downloads the audio for <paramref name="url"/> (in <paramref name="format"/>, default M4A) into a fresh temp folder under
     /// <paramref name="targetDir"/> and returns the one file it produced.
@@ -463,9 +474,58 @@ public sealed class YtDlpTool
         }
         catch
         {
-            try { Directory.Delete(scratch, true); } catch { }
+            await DeleteScratchAsync(scratch).ConfigureAwait(false);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Removes a download's temp folder, trying again for a moment: a stopped yt-dlp (and the
+    /// ffmpeg it started) still holds its file for an instant after it is killed, and one failed
+    /// delete left the folder, with the cut-off file under its final name (--no-part), inside
+    /// the music folder (seen 12-13 after "Stop").
+    /// </summary>
+    internal static async Task DeleteScratchAsync(string scratch)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            try
+            {
+                if (!Directory.Exists(scratch)) return;
+                Directory.Delete(scratch, true);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                await Task.Delay(200).ConfigureAwait(false);
+            }
+            catch { return; }
+        }
+    }
+
+    /// <summary>How old a download's temp folder must be before <see cref="SweepStaleScratch"/> takes it.</summary>
+    internal static readonly TimeSpan StaleScratchAge = TimeSpan.FromHours(6);
+
+    /// <summary>
+    /// Removes temp folders (<c>.noctis-download-…</c>) that an earlier run left in
+    /// <paramref name="targetDir"/> (Noctis closed or crashed mid-download). Only ones older
+    /// than <see cref="StaleScratchAge"/>: a download running now, here or in another window,
+    /// is younger.
+    /// </summary>
+    public static void SweepStaleScratch(string targetDir, DateTime nowUtc)
+    {
+        try
+        {
+            foreach (var dir in Directory.EnumerateDirectories(targetDir, ".noctis-download-*"))
+            {
+                try
+                {
+                    if (nowUtc - Directory.GetLastWriteTimeUtc(dir) >= StaleScratchAge) Directory.Delete(dir, true);
+                }
+                catch { /* in use or not ours to remove: next time */ }
+            }
+        }
+        catch { /* no such folder yet */ }
     }
 
     /// <summary>
@@ -559,17 +619,33 @@ public sealed class YtDlpTool
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("yt-dlp could not be started");
         using var reg = ct.Register(() => { try { if (!p.HasExited) p.Kill(true); } catch { } });
 
-        var stdout = new StringBuilder();
-        var stderrTask = p.StandardError.ReadToEndAsync(ct);
-        string? line;
-        while ((line = await p.StandardOutput.ReadLineAsync(ct).ConfigureAwait(false)) is not null)
+        try
         {
-            stdout.Append(line).Append('\n');
-            onStdoutLine?.Invoke(line);
+            var stdout = new StringBuilder();
+            var stderrTask = p.StandardError.ReadToEndAsync(ct);
+            string? line;
+            while ((line = await p.StandardOutput.ReadLineAsync(ct).ConfigureAwait(false)) is not null)
+            {
+                stdout.Append(line).Append('\n');
+                onStdoutLine?.Invoke(line);
+            }
+            var stderr = await stderrTask.ConfigureAwait(false);
+            await p.WaitForExitAsync(ct).ConfigureAwait(false);
+            return (p.ExitCode, stdout.ToString(), stderr);
         }
-        var stderr = await stderrTask.ConfigureAwait(false);
-        await p.WaitForExitAsync(ct).ConfigureAwait(false);
-        return (p.ExitCode, stdout.ToString(), stderr);
+        catch (OperationCanceledException)
+        {
+            // Stopped: the read ends at once, the process a moment later. Wait for it (and its
+            // ffmpeg) to be gone, so the caller can remove the file it was writing.
+            try
+            {
+                if (!p.HasExited) p.Kill(true);
+                using var gone = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                await p.WaitForExitAsync(gone.Token).ConfigureAwait(false);
+            }
+            catch { /* still dying: the delete retries */ }
+            throw;
+        }
     }
 
     private static string? Tail(string stderr)

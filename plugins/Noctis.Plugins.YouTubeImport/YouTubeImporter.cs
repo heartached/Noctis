@@ -54,6 +54,10 @@ public interface IYouTubeImporter
     /// <summary>Full metadata for a pasted link or a search result (search entries are shallow).</summary>
     Task<YouTubeTrackInfo?> ResolveAsync(string urlOrId, CancellationToken ct);
 
+    /// <summary>The videos of a playlist link (1.0.5), or null when it holds none. An importer
+    /// without playlists (a test's) answers null.</summary>
+    Task<YouTubePlaylist?> ListPlaylistAsync(string url, CancellationToken ct) => Task.FromResult<YouTubePlaylist?>(null);
+
     /// <summary>Download → tag → move into the download folder → add to the library. Returns the file.</summary>
     Task<YouTubeImportResult> ImportAsync(YouTubeTrackInfo info, AudioFormat format, IProgress<YouTubeImportProgress>? progress, CancellationToken ct);
 }
@@ -150,6 +154,9 @@ public sealed class YouTubeImporter : IYouTubeImporter
         return Tool.GetInfoAsync(url, ct);
     }
 
+    public Task<YouTubePlaylist?> ListPlaylistAsync(string url, CancellationToken ct) =>
+        Tool.ListPlaylistAsync(url.Trim(), YtDlpParsing.MaxPlaylistEntries, ct);
+
     public async Task<YouTubeImportResult> ImportAsync(YouTubeTrackInfo info, AudioFormat format, IProgress<YouTubeImportProgress>? progress, CancellationToken ct)
     {
         var folder = ResolveDownloadFolder();
@@ -159,14 +166,18 @@ public sealed class YouTubeImporter : IYouTubeImporter
         if (format.NeedsFfmpeg && ffmpeg is null)
             throw new InvalidOperationException($"{format.Label} needs ffmpeg, which Noctis could not find. Choose M4A, or put ffmpeg next to Noctis or on PATH.");
         Directory.CreateDirectory(folder);
+        YtDlpTool.SweepStaleScratch(folder, DateTime.UtcNow);
 
         // Search entries are shallow (no track/artist/album): fetch the full record first.
         if (info.Track is null && info.Artist is null && info.Album is null)
         {
             progress?.Report(new YouTubeImportProgress("Reading details", 0));
+            var listed = info;
             try { info = await Tool.GetInfoAsync(info.Url, ct).ConfigureAwait(false) ?? info; }
             catch (OperationCanceledException) { throw; }
             catch { /* tag from what we have */ }
+            // The place on the album comes from the playlist listing: the video's own record has none.
+            if (listed.TrackNumber is not null && info.TrackNumber is null) info = info with { TrackNumber = listed.TrackNumber };
         }
 
         // An import from before the plugin kept its index of downloads (ImportState): the file it
@@ -219,7 +230,7 @@ public sealed class YouTubeImporter : IYouTubeImporter
             var album = string.IsNullOrWhiteSpace(info.Album) ? title : info.Album!;
             await Task.Run(() =>
             {
-                try { TagWriter.WriteTags(final, title, artist, album, info.Year ?? 0, info.Url); }
+                try { TagWriter.WriteTags(final, title, artist, album, info.Year ?? 0, info.Url, info.TrackNumber ?? 0); }
                 catch (Exception ex) { Log("YouTube.TagFailed: " + ex.Message); }
             }, ct).ConfigureAwait(false);
 
