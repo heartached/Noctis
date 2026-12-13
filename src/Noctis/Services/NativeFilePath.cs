@@ -10,7 +10,8 @@ namespace Noctis.Services;
 /// .NET (the scan, TagLib, artwork) and FFmpeg read it fine. A "\\?\" path is no way around it:
 /// VLC turns it into "file://?/…", read as a host and a query. The file's 8.3 short name is: the
 /// same file under a path short enough. Every other path is returned unchanged, and so is a long
-/// one on a volume with 8.3 names turned off (nothing shorter exists there).
+/// one on a volume with 8.3 names turned off (nothing shorter exists there): the player reads
+/// that one through a .NET stream instead (<see cref="NeedsStream"/>, <see cref="LongPathInput"/>).
 /// </summary>
 internal static class NativeFilePath
 {
@@ -20,11 +21,24 @@ internal static class NativeFilePath
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetShortPathNameW(string longPath, StringBuilder? shortPath, uint bufferLength);
 
+    /// <summary>Test hook: every volume as if 8.3 names were turned off (no path has a short form).</summary>
+    internal static bool NoShortNamesForTests { get; set; }
+
+    /// <summary>The path is too long for native code to open unprefixed (Windows).</summary>
+    public static bool IsTooLong(string path) =>
+        OperatingSystem.IsWindows() && !string.IsNullOrEmpty(path) && path.Length > MaxUnprefixedLength;
+
+    /// <summary><paramref name="nativePath"/> (what <see cref="For"/> returned for <paramref name="path"/>)
+    /// still cannot be opened by native code: too long, and no short form exists.</summary>
+    public static bool NeedsStream(string path, string nativePath) =>
+        IsTooLong(path) && string.Equals(path, nativePath, StringComparison.Ordinal);
+
     /// <summary><paramref name="path"/>, or its 8.3 short form when it is too long to open unprefixed.</summary>
     public static string For(string path)
     {
         if (!OperatingSystem.IsWindows() || string.IsNullOrEmpty(path) || path.Length <= MaxUnprefixedLength)
             return path;
+        if (NoShortNamesForTests) return path;
         try
         {
             var full = Path.GetFullPath(path);

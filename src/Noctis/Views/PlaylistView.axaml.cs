@@ -177,6 +177,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PlaylistViewModel.RevealTrackId)) StartRevealIfAsked();
+        if (e.PropertyName == nameof(PlaylistViewModel.PlayingCopy)) StampPlayingRows();
 
         // Focus + select the inline rename box once it becomes visible.
         if (e.PropertyName == nameof(PlaylistViewModel.IsRenamingName)
@@ -239,6 +240,21 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             Dispatcher.UIThread.Post(RefreshAllRowVisuals, DispatcherPriority.Loaded);
     }
 
+    /// <summary>The playing row's fill on the one row that plays (a song listed twice is one
+    /// Track: binding its IsNowPlaying lit both copies). Every song start comes here.</summary>
+    private void StampPlayingRows()
+    {
+        if (DataContext is not PlaylistViewModel vm) return;
+        foreach (var container in TrackList.GetRealizedContainers())
+        {
+            if (container is not ListBoxItem item) continue;
+            var index = TrackList.IndexFromContainer(item);
+            if (index < 0) continue;
+            item.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains("row-body"))
+                ?.Classes.Set("now-playing", vm.IsPlayingRow(index));
+        }
+    }
+
     private void RefreshAllRowVisuals()
     {
         foreach (var container in TrackList.GetRealizedContainers())
@@ -279,6 +295,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         var rowBody = descendants.OfType<Border>()
             .FirstOrDefault(b => b.Classes.Contains("row-body"));
         rowBody?.Classes.Set("even", index % 2 == 1);
+        rowBody?.Classes.Set("now-playing", vm.IsPlayingRow(index));
 
         return UpdateAlbumRunHeader(descendants, vm, index, album, isRunStart: !sameAsPrevious);
     }

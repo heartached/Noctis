@@ -950,6 +950,57 @@ public class TrackListSelection1205Tests
         p.Win.Close();
     }
 
+    /// <summary>The rows painted as playing (the row body's now-playing fill).</summary>
+    private static int[] PlayingRows(Page p) => Enumerable.Range(0, p.Songs.Count)
+        .Where(i => RowAt(p, i).GetVisualDescendants().OfType<Border>()
+            .First(b => b.Classes.Contains("row-body")).Classes.Contains("now-playing"))
+        .ToArray();
+
+    /// <summary>12-13: with a song listed twice only the copy that plays shows as playing (both
+    /// did: the two rows are one Track). Started at either copy, reached by Next from the first,
+    /// started with Shuffle on; started elsewhere (its place unknown), the first copy only.</summary>
+    [AvaloniaFact]
+    public async Task ASongListedTwice_OnlyTheCopyPlaying_ShowsAsPlaying()
+    {
+        var p = await Mount("playlist", playlistOrder: Twice); // rows 1 and 4: the same song
+        var vm = p.PlaylistVm!;
+        Assert.Same(p.Songs[1], p.Songs[4]);
+
+        vm.PlayFromRow(vm.RowAt(4)!);
+        Pump();
+        Assert.Same(p.Songs[4], p.Player.CurrentTrack);
+        Assert.Equal(new[] { 4 }, PlayingRows(p));
+
+        vm.PlayFromRow(vm.RowAt(1)!);
+        Pump();
+        Assert.Equal(new[] { 1 }, PlayingRows(p));
+
+        // Next, Next, Next: rows 2, 3, then the second copy.
+        foreach (var expected in new[] { 2, 3, 4 })
+        {
+            p.Player.NextCommand.Execute(null);
+            Pump();
+            Assert.Equal(new[] { expected }, PlayingRows(p));
+        }
+        p.Player.PreviousCommand.Execute(null);
+        Pump();
+        Assert.Equal(new[] { 3 }, PlayingRows(p));
+
+        // Shuffle on: the clicked copy plays first.
+        p.Player.IsShuffleEnabled = true;
+        vm.PlayFromRow(vm.RowAt(4)!);
+        Pump();
+        Assert.Same(p.Songs[4], p.Player.CurrentTrack);
+        Assert.Equal(new[] { 4 }, PlayingRows(p));
+        p.Player.IsShuffleEnabled = false;
+
+        // Started somewhere else: the first copy.
+        p.Player.ReplaceQueueAndPlay(new[] { p.Songs[5], p.Songs[4] }, 1);
+        Pump();
+        Assert.Equal(new[] { 1 }, PlayingRows(p));
+        p.Win.Close();
+    }
+
     /// <summary>A drag of the second copy moves the second copy (it moved the first one);
     /// Ctrl+Z puts it back, Ctrl+Y moves it again.</summary>
     [AvaloniaFact]

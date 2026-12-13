@@ -250,4 +250,43 @@ public class WrapPeriodViewModelTests : IDisposable
         Assert.Equal(3, vm.Stats.TotalPlays);
         vm.Dispose();
     }
+
+    /// <summary>12-13: a week stays open, with the same numbers, after the capped play log trims
+    /// its plays (the trimmed days are saved, as MainWindowViewModel does on PlaysTrimmed).</summary>
+    [AvaloniaFact]
+    public void PastWeeks_StayOpen_AfterTheCappedLogTrimsThem()
+    {
+        var (lib, events) = SinceSeptember();
+        var song = lib.TrackList[0];
+        var byId = lib.TrackList.ToDictionary(t => t.Id);
+        var archive = new WrapArchiveService(ArchiveFile);
+        var log = new PlayHistoryService(Path.Combine(_dir, "play_history.json"), maxEvents: events.Count);
+        log.PlaysTrimmed += (before, count) =>
+            archive.ArchiveDays(before, byId, archive.MissingDays(before.Take(count).Select(e => e.PlayedAtUtc.ToLocalTime().Date)));
+        foreach (var e in events) log.RecordPlay(song, e.PlayedAtUtc);
+        var september = WrapPeriod.Containing(WrapPeriodKind.Week, new DateTime(2026, 9, 14), WrapPeriod.FirstDayOfWeek);
+
+        var vm = new WrapViewModel(log, lib, archive, _ => null, Today);
+        Settle(vm);
+        vm.SelectedPeriod = september;
+        Settle(vm);
+        var before = (vm.PeriodLabel, vm.Stats.TotalPlays, vm.Stats.TotalMinutes, vm.TopTracks.Single().Plays);
+        var weeks = vm.Periods.Select(o => o.Period).ToList();
+        vm.Dispose();
+        Assert.Equal(2, before.TotalPlays);
+
+        // Three plays on Dec 4 push September out of the capped log.
+        for (var h = 13; h <= 15; h++) log.RecordPlay(song, new DateTime(2026, 12, 4, h, 0, 0, DateTimeKind.Local).ToUniversalTime());
+        Assert.Equal(11, log.Events[0].PlayedAtUtc.ToLocalTime().Month);
+
+        vm = new WrapViewModel(log, lib, new WrapArchiveService(ArchiveFile), _ => null, Today);
+        Settle(vm);
+        Pick(vm, WrapPeriodKind.Week);
+        Assert.Contains(vm.Periods, o => o.Period == september);
+        Assert.True(weeks.All(w => vm.Periods.Any(o => o.Period == w)));
+        vm.SelectedPeriod = september;
+        Settle(vm);
+        Assert.Equal(before, (vm.PeriodLabel, vm.Stats.TotalPlays, vm.Stats.TotalMinutes, vm.TopTracks.Single().Plays));
+        vm.Dispose();
+    }
 }

@@ -1234,6 +1234,51 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// Repeat All ring wraps from the last up-next track to the oldest of these).</summary>
     public int PlayedInThisQueueCount => PlayedInThisQueue;
 
+    /// <summary>The song a queue started with and which copy of it in the list it was (a playlist
+    /// can list a song twice): what <see cref="CurrentCopyInSource"/> says for a shuffled start.</summary>
+    private Track? _startedTrack;
+    private int _startedCopy;
+
+    /// <summary>The copy a public start asked for, for the shuffled start it may become
+    /// (<see cref="PlayShuffled"/> takes the song, not its place). Used only for that song.</summary>
+    private (Track Track, int Copy)? _pendingStartCopy;
+
+    /// <summary>
+    /// Which copy of the playing song, in the list the queue was started from, is the one playing
+    /// (0: its first; a playlist can list a song twice), or -1 when that cannot be told: Shuffle
+    /// on past the first song, a queue edited so its place no longer lines up with the list. An
+    /// in-order queue plays the list in its order, so the playing place is the songs started past
+    /// plus the ones this queue played (each Repeat All pass starts the list again), or, counted
+    /// from the end, the list less the songs still up next (History keeps only the last 50); a
+    /// place is taken only when the list has the playing song there. The playlist page marks only
+    /// that row as playing.
+    /// </summary>
+    public int CurrentCopyInSource
+    {
+        get
+        {
+            if (CurrentTrack is not { } current) return -1;
+            var list = _repeatCycleTracks;
+            if (!IsShuffleEnabled && list.Count > 0)
+            {
+                var place = (_precedingInQueue.Count + PlayedInThisQueue) % list.Count;
+                if (ReferenceEquals(list[place], current)) return CopyAt(list, place);
+                place = list.Count - 1 - UpNext.Count;
+                if (place >= 0 && ReferenceEquals(list[place], current)) return CopyAt(list, place);
+            }
+            return PlayedInThisQueue == 0 && ReferenceEquals(_startedTrack, current) ? _startedCopy : -1;
+        }
+    }
+
+    /// <summary>How many copies of the song at <paramref name="index"/> come before it in <paramref name="list"/>.</summary>
+    private static int CopyAt(IList<Track> list, int index)
+    {
+        var copy = 0;
+        for (var i = 0; i < index; i++)
+            if (ReferenceEquals(list[i], list[index])) copy++;
+        return copy;
+    }
+
     /// <summary>Island speed menu; parameter is a percent ("75" … "200").</summary>
     [RelayCommand]
     private void SetPlaybackRate(string? percent)
@@ -2123,6 +2168,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         if (KeepsShuffle(tracks))
         {
             if (startIndex < 0 || startIndex >= tracks.Count) startIndex = 0;
+            _pendingStartCopy = (tracks[startIndex], CopyAt(tracks, startIndex));
             PlayShuffled(tracks, first: tracks[startIndex], avoidRecentlyPlayed: true);
             return;
         }
@@ -2156,7 +2202,10 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     public void PlayFromRow(IList<Track> tracks, int index)
     {
         if (IsShuffleEnabled && index >= 0 && index < tracks.Count)
+        {
+            _pendingStartCopy = (tracks[index], CopyAt(tracks, index));
             PlayShuffled(tracks, first: tracks[index], avoidRecentlyPlayed: true);
+        }
         else
             ReplaceQueueAndPlay(tracks, index);
     }
@@ -2266,8 +2315,12 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     private void ReplaceQueueAndPlay(IList<Track> tracks, int startIndex, IList<Track>? unshuffled)
     {
         DebugLogger.Info(DebugLogger.Category.Queue, "ReplaceQueueAndPlay", $"tracks={tracks.Count}, startIdx={startIndex}");
+        var pendingCopy = _pendingStartCopy;
+        _pendingStartCopy = null;
         if (tracks.Count == 0) { DropPendingPlaySource(); return; }
         if (startIndex < 0 || startIndex >= tracks.Count) startIndex = 0;
+        _startedTrack = tracks[startIndex];
+        _startedCopy = pendingCopy is { } asked && ReferenceEquals(asked.Track, _startedTrack) ? asked.Copy : CopyAt(tracks, startIndex);
         if (_resumeIsForPlay)
         {
             _resumePositionMs = -1;

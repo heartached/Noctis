@@ -172,20 +172,36 @@ public sealed class PlayHistoryService : IPlayHistoryService
             e.ServerAlbumKey = string.IsNullOrEmpty(track.SourceAlbumId) ? null : $"{track.SourceConnectionId}:{track.SourceAlbumId}";
             e.ServerAlbumIdentity = track.AlbumId;
         }
+        IReadOnlyList<PlayHistoryEvent>? trimmedFrom = null;
         lock (_lock)
         {
             EnsureLoaded();
+            // At the cap the oldest play goes: the window as it is now still holds it (its slots
+            // are never written again), for PlaysTrimmed.
+            if (_count >= _maxEvents) trimmedFrom = new ArraySegment<PlayHistoryEvent>(_buffer!, _start, _count);
             if (_count > 0 && playedUtc < _buffer![_start + _count - 1].PlayedAtUtc)
             {
-                InsertInOrder(e);
-                return;
+                if (!InsertInOrder(e)) trimmedFrom = null;
             }
-            Append(e);
-            _appended++;
+            else
+            {
+                Append(e);
+                _appended++;
 
-            PublishSnapshot();
-            ScheduleSave();
+                PublishSnapshot();
+                ScheduleSave();
+            }
         }
+        if (trimmedFrom != null) RaisePlaysTrimmed(trimmedFrom, 1);
+    }
+
+    public event Action<IReadOnlyList<PlayHistoryEvent>, int>? PlaysTrimmed;
+
+    private void RaisePlaysTrimmed(IReadOnlyList<PlayHistoryEvent> before, int count)
+    {
+        if (count <= 0 || PlaysTrimmed is not { } handler) return;
+        try { handler(before, count); }
+        catch (Exception ex) { DebugLogger.Error(DebugLogger.Category.Error, "PlayHistory.PlaysTrimmed", ex.Message); }
     }
 
     /// <summary>
@@ -193,9 +209,10 @@ public sealed class PlayHistoryService : IPlayHistoryService
     /// the log stays oldest first (PruneOlderThan cuts a prefix, the week and the rails read it in
     /// order). Into a new buffer, as ClearAsync does: slots inside a published snapshot are never
     /// written again. It lands inside what play_history.json holds, so the next save rewrites it.
-    /// Rare (a live play appends); one copy of the log each. Under _lock.
+    /// Rare (a live play appends); one copy of the log each. Under _lock. False: the play is older
+    /// than every one at the cap, so it was not kept (nothing was trimmed).
     /// </summary>
-    private void InsertInOrder(PlayHistoryEvent e)
+    private bool InsertInOrder(PlayHistoryEvent e)
     {
         // After every event at the same time or earlier: the first one later than it.
         int lo = 0, hi = _count;
@@ -207,7 +224,7 @@ public sealed class PlayHistoryService : IPlayHistoryService
         }
         // At the cap the oldest goes, as Append trims: a play older than all of them goes itself.
         var drop = _count >= _maxEvents ? 1 : 0;
-        if (drop == 1 && lo == 0) return;
+        if (drop == 1 && lo == 0) return false;
         var next = new PlayHistoryEvent[Capacity(_count + 1 - drop)];
         Array.Copy(_buffer!, _start + drop, next, 0, lo - drop);
         next[lo - drop] = e;
@@ -217,6 +234,7 @@ public sealed class PlayHistoryService : IPlayHistoryService
         _count += 1 - drop;
         _appended++;
         RewriteAfterRemoval();
+        return true;
     }
 
     /// <summary>Adds one event, trimming the oldest at the cap. Under _lock.</summary>
@@ -451,16 +469,19 @@ public sealed class PlayHistoryService : IPlayHistoryService
 
     public PlayMergeResult MergePlays(IReadOnlyList<PlayHistoryEvent> plays, IReadOnlyList<RemovedPlay> removed, string? ownDevice)
     {
-        var result = MergePlaysCore(plays, removed, ownDevice, out var arrived);
+        var result = MergePlaysCore(plays, removed, ownDevice, out var arrived, out var trimmedFrom, out var trimmed);
+        if (trimmedFrom != null) RaisePlaysTrimmed(trimmedFrom, trimmed);
         RaisePlaysChanged(result.Removed, arrived: false);
         if (arrived != null) RaisePlaysChanged(arrived, arrived: true);
         return result;
     }
 
     private PlayMergeResult MergePlaysCore(IReadOnlyList<PlayHistoryEvent> plays, IReadOnlyList<RemovedPlay> removed, string? ownDevice,
-        out List<PlayHistoryEvent>? arrived)
+        out List<PlayHistoryEvent>? arrived, out IReadOnlyList<PlayHistoryEvent>? trimmedFrom, out int trimmed)
     {
         arrived = null;
+        trimmedFrom = null;
+        trimmed = 0;
         lock (_lock)
         {
             EnsureLoaded();
@@ -530,6 +551,13 @@ public sealed class PlayHistoryService : IPlayHistoryService
             }
             while (j < added.Count) merged[k++] = added[j++];
             var skip = Math.Max(0, total - _maxEvents);
+            // The plays that count on their songs (PlaySync.Count): kept here (not trimmed at the
+            // cap at once) and another computer's (this computer counted its own when it played
+            // them). At the cap, a play older than every one here is one this log trimmed (its
+            // play is in the count already), not a new one.
+            var oldest = _count >= _maxEvents && _count > 0 ? _buffer![_start].PlayedAtUtc : DateTime.MinValue;
+            var capped = skip == 0 ? null : new HashSet<PlayHistoryEvent>(merged.Take(skip), ReferenceEqualityComparer.Instance);
+            var counted = added.Where(p => p.Device is not null && p.PlayedAtUtc >= oldest && capped?.Contains(p) != true).ToList();
             var next = new PlayHistoryEvent[Capacity(total - skip + 1)];
             Array.Copy(merged, skip, next, 0, total - skip);
             _buffer = next;
@@ -538,7 +566,9 @@ public sealed class PlayHistoryService : IPlayHistoryService
             _appended += added.Count;
             RewriteAfterRemoval();
             arrived = added;
-            return new PlayMergeResult(added.Count, updated, gone);
+            // The merged log before the cap took its oldest (a local array, never changed again).
+            if (skip > 0) (trimmedFrom, trimmed) = (merged, skip);
+            return new PlayMergeResult(added.Count, updated, gone, Counted: counted);
         }
     }
 

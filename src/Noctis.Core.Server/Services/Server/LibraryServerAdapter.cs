@@ -268,16 +268,19 @@ public sealed class LibraryServerAdapter : IServerLibrary
 
     /// <summary>A linked computer's plays into the log (on the calling thread: the log takes its own
     /// lock, and a merge of a large log is not the UI thread's work); a removed play comes off its
-    /// song's count on the library's thread like every other write, and the songs changed are saved.</summary>
+    /// song's count and an arriving one counts on it (PlaySync, counts) on the library's thread like
+    /// every other write, and the songs changed are saved.</summary>
     public async Task<Sync.PlayMergeResult> MergePlaysAsync(IReadOnlyList<PlayHistoryEvent> plays, IReadOnlyList<Sync.RemovedPlay> removed,
         IReadOnlyDictionary<string, string> devices, string? ownDevice)
     {
         if (devices.Count > 0) _playHistory.NameDevices(devices);
         var result = _playHistory.MergePlays(plays, removed, ownDevice);
-        if (result.Removed.Count > 0)
+        if (result.Removed.Count > 0 || result.Counted is { Count: > 0 })
             await Run(async () =>
             {
                 var changed = Sync.PlaySync.Uncount(_library.GetTrackById, result.Removed, _playHistory.Events);
+                foreach (var track in Sync.PlaySync.Count(_library.GetTrackById, result.Counted ?? Array.Empty<PlayHistoryEvent>()))
+                    if (!changed.Contains(track)) changed.Add(track);
                 result = result with { Recounted = changed };
                 if (changed.Count > 0) await _library.SaveTrackUserStateAsync(changed);
             }).ConfigureAwait(false);

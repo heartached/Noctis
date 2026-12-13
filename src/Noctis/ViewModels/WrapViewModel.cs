@@ -44,6 +44,7 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
     private readonly IReadOnlyList<Models.Track> _tracks;
     private Dictionary<Guid, Models.Track> _tracksById = new();
     private Dictionary<WrapPeriodKind, SortedSet<DateTime>>? _withPlays;
+    private IReadOnlyList<WrapDay> _savedDays = Array.Empty<WrapDay>();
     private readonly Task _initialized;
     private WrapStats _stats = new();
     private int _loadGeneration;
@@ -197,7 +198,17 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
             byId[t.Id] = t;
         _tracksById = byId;
         _archive.EnsureArchived(_events, _tracksById, _currentYear);
-        _withPlays = WrapPeriodIndex.PeriodsWithPlays(_events, _firstDayOfWeek);
+        _savedDays = _archive.Days;
+        var withPlays = WrapPeriodIndex.PeriodsWithPlays(_events, _firstDayOfWeek);
+        // The days saved before the capped log trimmed them: their weeks (and any other period)
+        // stay on offer, grouped by today's first day of the week.
+        foreach (var day in _savedDays)
+        {
+            if (day.Plays == 0) continue;
+            foreach (var (kind, starts) in withPlays)
+                starts.Add(WrapPeriod.Containing(kind, day.Date, _firstDayOfWeek).Start);
+        }
+        _withPlays = withPlays;
     }
 
     /// <summary>The running period of <paramref name="kind"/>.</summary>
@@ -294,7 +305,7 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
         if (!period.IsAllTime && period.End <= new DateTime(_currentYear, 1, 1)
             && _archive.GetPeriod(period) is { } saved)
             return (saved, !_archive.IsPeriodComplete(period));
-        return (WrapStatsBuilder.Build(_events, _tracksById, period, NowLocal()), false);
+        return (WrapStatsBuilder.Build(_events, _tracksById, period, NowLocal(), _savedDays), false);
     }
 
     /// <summary>Now, on the day the dialog opened for (tests pin the day).</summary>

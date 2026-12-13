@@ -16,9 +16,11 @@ public readonly record struct PlayDayDigest(int Day, int Plays, int Removed, ulo
 
 /// <summary>What merging another computer's plays did: plays added, plays already here whose skip
 /// or listening time moved on, and the plays its removals took out of this log. <paramref name="Recounted"/>:
-/// the songs whose count the removals lowered (set by the applier that saved them), for the caller
-/// to put in its sync ledger at once (see <see cref="PlaySync"/>, counts).</summary>
-public sealed record PlayMergeResult(int Added, int Updated, IReadOnlyList<PlayHistoryEvent> Removed, IReadOnlyList<Track>? Recounted = null)
+/// the songs whose count the removals lowered or the arriving plays raised (set by the applier that
+/// saved them), for the caller to put in its sync ledger at once (see <see cref="PlaySync"/>, counts).
+/// <paramref name="Counted"/>: the added plays that count on their songs here (see <see cref="PlaySync.Count"/>).</summary>
+public sealed record PlayMergeResult(int Added, int Updated, IReadOnlyList<PlayHistoryEvent> Removed, IReadOnlyList<Track>? Recounted = null,
+    IReadOnlyList<PlayHistoryEvent>? Counted = null)
 {
     public static readonly PlayMergeResult None = new(0, 0, Array.Empty<PlayHistoryEvent>());
     public int Changes => Added + Updated + Removed.Count;
@@ -39,14 +41,22 @@ public sealed record PlayPage(IReadOnlyList<int> Days, IReadOnlyList<PlayHistory
 /// no plays. A play keeps the device that logged it (<see cref="PlayHistoryEvent.Device"/>; a play
 /// of "this computer" goes out under the sender's sync device id).
 ///
-/// Play counts are not raised by plays from the other computer: a song's count already travels
-/// with its sync state (the higher count wins), so counting the arriving play too would count it
-/// twice. A removed play takes one off its song's count on every computer that had the play
-/// (<see cref="Uncount"/>). Plays sync before the songs' state, and the lowered count goes into the
+/// Counts: a song's count is the plays logged for it (each play once, paired by its id, whatever
+/// device logged it) plus a base no log holds (an imported Last.fm / play count total, plays from
+/// before the log, plays the log trimmed), the same on every computer. A play counts once on each
+/// computer, when it enters that computer's log: played here (PlayerViewModel), scrobbled by a
+/// phone, or arriving from the other computer (<see cref="Count"/>; a play the log already has, or
+/// removed, does not arrive). The song's sync state still travels with its count and the higher
+/// count wins: that carries the base, and keeps a computer from before arriving plays counted (it
+/// sends its lower count) in step. Until 12-13 an arriving play was not counted (the state was to
+/// bring it), so a song played on both computers between two syncs counted one of the two plays.
+/// A removed play takes one off its song's count on every computer that had the play
+/// (<see cref="Uncount"/>). Plays sync before the songs' state, and the changed counts go into the
 /// sync ledger at once (stamped now), not by the library save's background record: the state merge
-/// that follows then compares counts that already lack the removed play on both computers. With the
-/// record late, a computer sent its old, higher count, which won on the other one and came back:
-/// count 6 beside 5 logged plays (ComputerLinkServiceTests, a removal and a new play crossing).
+/// that follows then compares counts that already hold both computers' plays and lack the removed
+/// ones. With the record late, a computer sent its old, higher count, which won on the other one
+/// and came back: count 6 beside 5 logged plays (ComputerLinkServiceTests, a removal and a new
+/// play crossing).
 /// </summary>
 public static class PlaySync
 {
@@ -374,6 +384,27 @@ public static class PlaySync
                 else if (track.PlayCount == 0) track.LastPlayed = null;
             }
             if ((track.PlayCount, track.LastPlayed) != before) changed.Add(track);
+        }
+        return changed;
+    }
+
+    /// <summary>
+    /// Counts plays that arrived from another computer on their songs: one each on the play count,
+    /// and a "last played" moved on to the play when it is later. Returns the songs changed, for
+    /// the caller to save. A play of a song not in this library counts nowhere (its count arrives
+    /// with the song's state once it is paired).
+    /// </summary>
+    public static List<Track> Count(Func<Guid, Track?> lookup, IReadOnlyList<PlayHistoryEvent> arrived)
+    {
+        var changed = new List<Track>();
+        if (arrived.Count == 0) return changed;
+        foreach (var g in arrived.GroupBy(e => e.TrackId))
+        {
+            if (lookup(g.Key) is not { } track) continue;
+            var latest = g.Max(e => e.PlayedAtUtc);
+            track.PlayCount = (int)Math.Min(int.MaxValue, (long)track.PlayCount + g.Count());
+            if (track.LastPlayed is not { } last || latest > Utc(last)) track.LastPlayed = latest;
+            changed.Add(track);
         }
         return changed;
     }

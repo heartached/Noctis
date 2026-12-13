@@ -194,6 +194,45 @@ public class PlayHistorySyncTests : IDisposable
         Assert.Equal(t2, song.LastPlayed);
     }
 
+    /// <summary>
+    /// 12-13: the plays a merge adds that count on their songs (PlaySync.Count): another
+    /// computer's, new to this log. Not this computer's own sent back (counted when played), not
+    /// one already here or removed, and at the cap not one older than every play here (one this log
+    /// trimmed, already in the count).
+    /// </summary>
+    [Fact]
+    public void AMerge_CountsTheOtherComputersNewPlays_Once()
+    {
+        var now = DateTime.UtcNow;
+        var song = Song("One");
+        var log = new PlayHistoryService(Path.Combine(_dir, "c", "play_history.json"), maxEvents: 3);
+        log.RecordPlay(song, now.AddHours(-3));
+        log.RecordPlay(song, now.AddHours(-2));
+        var removed = log.Events[0].Id!.Value;
+        log.RemovePlays(new[] { removed });
+        PlayHistoryEvent Theirs(DateTime at, string device = "desktop-a", Guid? id = null) =>
+            new() { Id = id ?? Guid.NewGuid(), TrackId = song.Id, Title = "One", PlayedAtUtc = at, Device = device };
+        var known = PlaySync.Outgoing(log.Events[0], song.Id, "desktop-b");
+        var fresh = Theirs(now.AddHours(-1));
+        var mine = Theirs(now.AddMinutes(-30), "desktop-b");
+
+        var result = log.MergePlays(new[] { known, fresh, mine, Theirs(now.AddHours(-3), id: removed) }, Array.Empty<RemovedPlay>(), "desktop-b");
+
+        Assert.Equal(2, result.Added);
+        Assert.Equal(fresh.Id, Assert.Single(result.Counted!).Id);
+        Assert.Equal(3, log.Events.Count);
+        song.PlayCount = 2;
+        song.LastPlayed = now.AddHours(-2);
+        Assert.Same(song, Assert.Single(PlaySync.Count(id => id == song.Id ? song : null, result.Counted!)));
+        Assert.Equal((3, fresh.PlayedAtUtc), (song.PlayCount, song.LastPlayed));
+
+        // At the cap: an older play the log lacks went out of it here (trimmed), it does not count.
+        var trimmedBack = Theirs(now.AddDays(-1));
+        var newer = Theirs(now.AddMinutes(-1));
+        result = log.MergePlays(new[] { trimmedBack, newer }, Array.Empty<RemovedPlay>(), "desktop-b");
+        Assert.Equal(newer.Id, Assert.Single(result.Counted!).Id);
+    }
+
     /// <summary>A computer from before play sync answers "Unknown method" (error 0): the link
     /// reads that as too old and goes on with the rest of the sync.</summary>
     [Fact]

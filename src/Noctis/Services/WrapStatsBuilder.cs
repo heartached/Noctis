@@ -117,7 +117,7 @@ public sealed class WrapComparison
 /// Builds Noctis Wrap recaps from the persistent play log. Pure computation —
 /// events in, stats out — so it stays unit-testable.
 /// </summary>
-public static class WrapStatsBuilder
+public static partial class WrapStatsBuilder
 {
     private const int TopCount = 5;
 
