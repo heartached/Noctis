@@ -130,6 +130,7 @@ public partial class PlayerViewModel
         OnPropertyChanged(nameof(PlayingFromText));
         OnPropertyChanged(nameof(PlayingFromAccessibleName));
         OnPropertyChanged(nameof(TitleClickTip));
+        OnPropertyChanged(nameof(MusicVideoOffsetText)); // ⋯ › Video offset's value row
     }
 
     private void RaisePlaySourceState()

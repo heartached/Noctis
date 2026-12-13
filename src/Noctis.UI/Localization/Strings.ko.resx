@@ -1075,6 +1075,16 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="PlaybackBar.MusicVideoAudio" xml:space="preserve"><value>뮤직비디오 오디오</value><comment>Options menu toggle in PlaybackBarView.axaml, under Music video</comment></data>
   <data name="Settings.MusicVideoAudioHint" xml:space="preserve"><value>노래 파일 대신 영상 자체의 오디오를 재생합니다. 다음 노래부터 적용됩니다.</value><comment>Music video audio toggle tooltip (Lyrics Studio card and options menu)</comment></data>
   <data name="PlaybackBar.WatchMusicVideo" xml:space="preserve"><value>뮤직비디오 보기</value><comment>Options menu toggle in PlaybackBarView.axaml: the lyrics page plays the clip full size</comment></data>
+  <data name="MusicVideo.OffsetMenu" xml:space="preserve"><value>비디오 오프셋</value><comment>Options menu submenu in PlaybackBarView.axaml, under Watch music video: shifts the song's YouTube video against the song</comment></data>
+  <data name="MusicVideo.OffsetTip" xml:space="preserve"><value>이 뮤직비디오를 곡에 맞춰 앞뒤로 옮깁니다(예: 인트로 건너뛰기). 이 비디오에만 저장됩니다.</value><comment>Tooltip of the Video offset submenu (PlaybackBarView.axaml)</comment></data>
+  <data name="MusicVideo.OffsetInSync" xml:space="preserve"><value>비디오 동기화됨</value><comment>Value row of the Video offset submenu when the offset is 0 (PlayerViewModel)</comment></data>
+  <data name="MusicVideo.OffsetAhead" xml:space="preserve"><value>비디오 {0:0.0}초 빠름</value><comment>Value row of the Video offset submenu: the video runs ahead of the song (skips an intro); {0} = seconds</comment></data>
+  <data name="MusicVideo.OffsetBehind" xml:space="preserve"><value>비디오 {0:0.0}초 느림</value><comment>Value row of the Video offset submenu: the video runs behind the song; {0} = seconds</comment></data>
+  <data name="MusicVideo.OffsetForwardLarge" xml:space="preserve"><value>5초 앞으로</value><comment>Video offset submenu item: the video 5 seconds further ahead</comment></data>
+  <data name="MusicVideo.OffsetForwardSmall" xml:space="preserve"><value>0.5초 앞으로</value><comment>Video offset submenu item: the video half a second further ahead</comment></data>
+  <data name="MusicVideo.OffsetBackSmall" xml:space="preserve"><value>0.5초 뒤로</value><comment>Video offset submenu item: the video half a second further back</comment></data>
+  <data name="MusicVideo.OffsetBackLarge" xml:space="preserve"><value>5초 뒤로</value><comment>Video offset submenu item: the video 5 seconds further back</comment></data>
+  <data name="MusicVideo.OffsetReset" xml:space="preserve"><value>오프셋 초기화</value><comment>Video offset submenu item: back to 0</comment></data>
   <data name="Settings.MusicVideoBehindLyricsHint" xml:space="preserve"><value>커버 대신 가사 뒤에서 영상을 재생합니다.</value><comment>Behind lyrics toggle tooltip (Lyrics Studio card)</comment></data>
   <data name="Lyrics.MusicVideoAudioSide" xml:space="preserve"><value>오디오</value><comment>Lyrics page Audio / Video switch: the normal page (cover and lyrics)</comment></data>
   <data name="Lyrics.MusicVideoVideoSide" xml:space="preserve"><value>비디오</value><comment>Lyrics page Audio / Video switch: the music video full size</comment></data>

@@ -1831,6 +1831,42 @@
                                         <controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsWatchingMusicVideo}"/>
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <!-- 12-13: shifts the song's YouTube video (stream or saved copy) against
+                                     the song, e.g. past an intro; the value row on top, the steps stay
+                                     open for several clicks. Kept with that video's choice. -->
+                                <MenuItem Header="{loc:T MusicVideo.OffsetMenu}"
+                                          ToolTip.Tip="{loc:T MusicVideo.OffsetTip}"
+                                          IsVisible="{Binding CanAdjustMusicVideoOffset}">
+                                    <MenuItem.Icon>
+                                        <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineVideo}"/>
+                                    </MenuItem.Icon>
+                                    <MenuItem IsEnabled="False">
+                                        <MenuItem.Header>
+                                            <TextBlock FontSize="12" Opacity="0.7" Text="{Binding MusicVideoOffsetText}"/>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="{loc:T MusicVideo.OffsetForwardLarge}"
+                                              Command="{Binding NudgeMusicVideoOffsetCommand}"
+                                              CommandParameter="5000"
+                                              StaysOpenOnClick="True" />
+                                    <MenuItem Header="{loc:T MusicVideo.OffsetForwardSmall}"
+                                              Command="{Binding NudgeMusicVideoOffsetCommand}"
+                                              CommandParameter="500"
+                                              StaysOpenOnClick="True" />
+                                    <MenuItem Header="{loc:T MusicVideo.OffsetBackSmall}"
+                                              Command="{Binding NudgeMusicVideoOffsetCommand}"
+                                              CommandParameter="-500"
+                                              StaysOpenOnClick="True" />
+                                    <MenuItem Header="{loc:T MusicVideo.OffsetBackLarge}"
+                                              Command="{Binding NudgeMusicVideoOffsetCommand}"
+                                              CommandParameter="-5000"
+                                              StaysOpenOnClick="True" />
+                                    <Separator />
+                                    <MenuItem Header="{loc:T MusicVideo.OffsetReset}"
+                                              Command="{Binding ResetMusicVideoOffsetCommand}"
+                                              StaysOpenOnClick="True" />
+                                </MenuItem>
                                 <Separator />
                                 <MenuItem Header="{loc:T PlaybackBar.RemoveFromLibrary}" Classes="danger"
                                           Command="{Binding RemoveCurrentTrackFromLibraryCommand}">
