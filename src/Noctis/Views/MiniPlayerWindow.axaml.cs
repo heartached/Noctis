@@ -669,6 +669,19 @@ public partial class MiniPlayerWindow : Window
                 _lyricsScroll.LastScrolledIndex = -1;
                 CenterActiveLyric(animated: true);
                 break;
+            // Translation, romanization and background rows come and go on every line, so every
+            // line above the sung one changes height and the sung line leaves its anchor: jump back
+            // once the layout pass has run (the page's rule, LyricsView's _recenterOnNextLayout).
+            case nameof(LyricsViewModel.ShowTranslations) or nameof(LyricsViewModel.ShowRomanization)
+                    or nameof(LyricsViewModel.ShowBackgroundVocals)
+                when Vm is { IsLyricsForm: true, Lyrics: { IsSyncTabSelected: true, IsAutoFollowPaused: false, ScrollLineIndex: >= 0 } }:
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    if (Vm is not { IsLyricsForm: true, Lyrics: { IsSyncTabSelected: true, IsAutoFollowPaused: false } }) return;
+                    _lyricsScroll.LastScrolledIndex = -1;
+                    CenterActiveLyric(animated: false);
+                }, Avalonia.Threading.DispatcherPriority.Loaded);
+                break;
             case nameof(LyricsViewModel.IsColorModeArtwork):
                 UpdateFlowAnimationState();
                 break;

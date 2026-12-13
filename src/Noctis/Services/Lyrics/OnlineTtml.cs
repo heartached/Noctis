@@ -12,8 +12,10 @@ internal static class OnlineTtml
     /// <summary>(Synced ELRC/LRC or null when untimed, plain text); null when the TTML has no lines or does not parse.</summary>
     public static (string? Synced, string Plain)? Convert(string? ttml)
     {
-        // joinSplitWords off: the shipped default of Settings ▸ Join Split Words.
-        var (lines, plain) = TtmlParser.Parse(ttml, joinSplitWords: false);
+        // joinSplitWords off: the shipped default of Settings ▸ Join Split Words. A document with
+        // several translations keeps the one in the UI language, as a .ttml sidecar does.
+        var (lines, plain) = TtmlParser.Parse(ttml, joinSplitWords: false,
+            preferredLanguage: Noctis.Localization.Loc.Instance.Culture.Name);
         if (lines is not { Count: > 0 } || string.IsNullOrWhiteSpace(plain)) return null;
         var synced = lines.Any(l => l.Timestamp.HasValue) ? TtmlParser.ToLrc(lines) : null;
         return (string.IsNullOrWhiteSpace(synced) ? null : synced, plain);

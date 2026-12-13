@@ -79,6 +79,36 @@ public class TtmlLayerTests
         Assert.False(lines[1].HasTranslation);
     }
 
+    // Several inline translations on one line (one per language), as some TTML exports write them.
+    private const string MultiInlineDoc = """
+        <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xml:lang="ja">
+          <body><div>
+            <p begin="1.0" end="3.0"><span begin="1.0" end="3.0">例えば</span><span ttm:role="x-translation" xml:lang="en">For example</span><span ttm:role="x-translation" xml:lang="de">Zum Beispiel</span><span ttm:role="x-translation" xml:lang="es-MX">Por ejemplo</span><span ttm:role="x-translation">Untagged</span></p>
+          </div></body>
+        </tt>
+        """;
+
+    [Theory]
+    [InlineData("de", "Zum Beispiel")]
+    [InlineData("de-AT", "Zum Beispiel")]
+    [InlineData("es", "Por ejemplo")]
+    [InlineData("en-US", "For example")]
+    [InlineData("fr", "For example")] // no French: the first one in the file
+    [InlineData(null, "For example")]
+    public void SeveralInlineTranslations_PickTheUiLanguage_ElseTheFirst(string? ui, string expected)
+    {
+        var line = TtmlParser.Parse(MultiInlineDoc, preferredLanguage: ui).Lines![0];
+        Assert.Equal(expected, line.Translation);
+    }
+
+    [Fact]
+    public void SeveralInlineTranslations_ToLrcKeepsTheUiLanguage()
+    {
+        var lrc = TtmlParser.ToLrc(MultiInlineDoc, preferredLanguage: "de")!;
+        Assert.Contains("Zum Beispiel", lrc);
+        Assert.DoesNotContain("For example", lrc);
+    }
+
     [Fact]
     public void InlineTranslation_WinsOverHeadTranslation()
     {

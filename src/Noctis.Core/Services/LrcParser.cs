@@ -375,8 +375,9 @@ public static partial class LrcParser
 
     /// <summary>
     /// Puts each empty timed line on the first line after it (<see cref="LyricLine.BlankLineBefore"/>).
-    /// One at the same time as a line means nothing and is dropped, as is a trailing end marker
-    /// (no line after it); of several in one gap the earliest is kept: singing stopped there.
+    /// One at the same time as a line means nothing and is dropped; a trailing end marker (no
+    /// line after it) goes on the last timed line (<see cref="LyricLine.BlankLineAfter"/>), only
+    /// to be written back; of several in one gap the earliest is kept: singing stopped there.
     /// </summary>
     private static void AttachBlankLines(List<LyricLine> lines, List<TimeSpan> blankStamps)
     {
@@ -387,7 +388,12 @@ public static partial class LrcParser
         {
             // Lines are sorted with the synced ones first: the first one after the blank.
             while (li < lines.Count && lines[li].Timestamp is { } ts && ts < blank) li++;
-            if (li >= lines.Count || lines[li].Timestamp is not { } next) return;
+            if (li >= lines.Count || lines[li].Timestamp is not { } next)
+            {
+                // Trailing: after the last timed line, which starts before it.
+                if (li > 0 && lines[li - 1].Timestamp.HasValue) lines[li - 1].BlankLineAfter ??= blank;
+                return;
+            }
             if (next == blank || lines[li].BlankLineBefore.HasValue) continue;
             lines[li].BlankLineBefore = blank;
         }

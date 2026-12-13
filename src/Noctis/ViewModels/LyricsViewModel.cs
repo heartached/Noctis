@@ -868,6 +868,13 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         {
             IsAutoFollowPaused = false;
             _windowHeldUntil = 0;
+            // A seek is a new start: the clock anchors on it. Left running, a forward seek under
+            // LyricsPlaybackClock.SnapThresholdMs read as drift and was closed at its 8% slew, so a
+            // line clicked 0.3 s ahead lit seconds late. A drag's release (Seeked arrives after
+            // the debounce) already re-anchored when the slider moved: resetting again would step
+            // the clock back to the target it has since run past.
+            if (target.TotalMilliseconds != _dragTargetMs) _clock.Reset();
+            _dragTargetMs = double.NaN;
             _seekFloorMs = target.TotalMilliseconds;
         };
 
@@ -3017,7 +3024,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         a.Timestamp == b.Timestamp && a.EndTimestamp == b.EndTimestamp
         && (a.Text == b.Text || wrapInsensitive && SameWords(a.Text, b.Text)) && a.Voice == b.Voice
         && a.IsIntroPlaceholder == b.IsIntroPlaceholder && a.IsInterlude == b.IsInterlude && a.IsBackgroundOnly == b.IsBackgroundOnly
-        && a.BlankLineBefore == b.BlankLineBefore
+        && a.BlankLineBefore == b.BlankLineBefore && a.BlankLineAfter == b.BlankLineAfter
         && a.Translation == b.Translation && a.Transliteration == b.Transliteration
         && a.BackgroundEndTimestamp == b.BackgroundEndTimestamp && a.TransliterationEndTimestamp == b.TransliterationEndTimestamp
         && SameWords(a.Words, b.Words) && SameWords(a.BackgroundWords, b.BackgroundWords)
@@ -3436,10 +3443,26 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             SearchFailedMessage = string.Empty;
         }
 
+        // The timeline being dragged (or clicked): its release commits a seek to this position,
+        // but the player's Seeked comes only after the seek debounce. Anchor and floor the clock
+        // here so the first frames after the release do not take the output latency off the
+        // target and light the line above the one dropped on.
+        if (e.PropertyName == nameof(PlayerViewModel.Position) && _player.IsSeeking)
+        {
+            _clock.Reset();
+            _seekFloorMs = _dragTargetMs = _player.Position.TotalMilliseconds;
+        }
+
         // Manage the sync timer based on playback state changes.
         // Only run the timer when synced tab is active.
         if (e.PropertyName == nameof(PlayerViewModel.State))
         {
+            // Play after a pause: the paused page showed the raw position, and the clock restarts
+            // the output latency behind it, so a line starting at the pause point gave way to the
+            // line above for that long. Held at the paused position until the clock passes it,
+            // as after a seek (at most the latency).
+            if (_player.State == Models.PlaybackState.Playing && double.IsNaN(_seekFloorMs))
+                _seekFloorMs = _player.Position.TotalMilliseconds;
             if (_player.State == Models.PlaybackState.Playing && _hasSyncedLyrics && IsSyncTabSelected)
                 _lyricsSyncTimer.Start();
             else
@@ -4675,6 +4698,9 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
 
     // Where the last committed seek went (ms), until the clock has passed it; NaN when none.
     private double _seekFloorMs = double.NaN;
+
+    // Where the timeline drag last put the position (ms) until its Seeked arrives; NaN when none.
+    private double _dragTargetMs = double.NaN;
 
     // A seek can land a frame or so before its target; the floor still holds then.
     private const double SeekFloorSlackMs = 50;
