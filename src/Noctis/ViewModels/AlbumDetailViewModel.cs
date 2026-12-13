@@ -887,6 +887,48 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
             .ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+    /// <summary><paramref name="tracks"/> of <paramref name="album"/> in play order: by disc and
+    /// track number, or, for an edition whose linked songs were given places their numbers do
+    /// not name (<see cref="Album.EditionRenumbered"/>, 12-13), in the edition's own order.</summary>
+    internal static List<Track> InAlbumOrder(Album? album, IEnumerable<Track> tracks)
+    {
+        if (album is not { EditionRenumbered: true }) return InAlbumOrder(tracks);
+        var place = new Dictionary<Track, int>(ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < album.EditionTracks.Count; i++) place.TryAdd(album.EditionTracks[i], i);
+        return tracks
+            .OrderBy(t => t.DiscNumber <= 0 ? 1 : t.DiscNumber)
+            .ThenBy(t => place.TryGetValue(t, out var p) ? p : int.MaxValue)
+            .ToList();
+    }
+
+    /// <summary>The number a row shows: the tag's track number, or the row's place on its disc
+    /// when the edition is <see cref="Album.EditionRenumbered"/> ("07 Blonde" on FLXTRA, whose
+    /// linked file is tagged 01).</summary>
+    /// <summary>The row's number cell: (the row's Track, this page, the tag's number as a
+    /// change trigger) → <see cref="DisplayNumberOf"/>.</summary>
+    public static readonly Avalonia.Data.Converters.IMultiValueConverter RowNumberConverter =
+        new Avalonia.Data.Converters.FuncMultiValueConverter<object?, string>(values =>
+        {
+            var v = values as IList<object?> ?? values.ToList();
+            return v.Count >= 2 && v[0] is Track track
+                ? (v[1] is AlbumDetailViewModel page ? page.DisplayNumberOf(track) : track.TrackNumber).ToString()
+                : string.Empty;
+        });
+
+    public int DisplayNumberOf(Track track)
+    {
+        if (Album is not { EditionRenumbered: true } album) return track.TrackNumber;
+        var disc = track.DiscNumber <= 0 ? 1 : track.DiscNumber;
+        var n = 0;
+        foreach (var t in album.EditionTracks)
+        {
+            if ((t.DiscNumber <= 0 ? 1 : t.DiscNumber) != disc) continue;
+            n++;
+            if (ReferenceEquals(t, track)) return n;
+        }
+        return track.TrackNumber;
+    }
+
     private void UpdateCurrentPlayingTrack()
     {
         CurrentPlayingTrackId = _player.CurrentTrack?.Id;
@@ -896,7 +938,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     private void PlayAll()
     {
         if (Tracks.Count == 0) return;
-        var tracks = InAlbumOrder(Tracks);
+        var tracks = InAlbumOrder(Album, Tracks);
         DebugLogger.Info(DebugLogger.Category.Queue, "Album.Play", $"tracks={tracks.Count}, startIdx=0");
         _player.WithSource(PlaySource.ForAlbum(Album)).PlayAll(tracks);
     }
@@ -905,13 +947,13 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     private void ShufflePlay()
     {
         if (Tracks.Count == 0) return;
-        _player.WithSource(PlaySource.ForAlbum(Album)).PlayShuffled(InAlbumOrder(Tracks));
+        _player.WithSource(PlaySource.ForAlbum(Album)).PlayShuffled(InAlbumOrder(Album, Tracks));
     }
 
     [RelayCommand]
     private void PlayFrom(Track track)
     {
-        var tracks = InAlbumOrder(Tracks);
+        var tracks = InAlbumOrder(Album, Tracks);
         var idx = tracks.FindIndex(t => t.Id == track.Id);
         if (idx < 0) idx = 0;
         DebugLogger.Info(DebugLogger.Category.Queue, "Album.PlayFrom", $"tracks={tracks.Count}, startIdx={idx}, track={track.Title}");
@@ -943,7 +985,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     private List<Track> DiscTracks(DiscGroup? disc) =>
         disc == null
             ? new List<Track>()
-            : InAlbumOrder(Tracks.Where(t => (t.DiscNumber <= 0 ? 1 : t.DiscNumber) == disc.DiscNumber));
+            : InAlbumOrder(Album, Tracks.Where(t => (t.DiscNumber <= 0 ? 1 : t.DiscNumber) == disc.DiscNumber));
 
     /// <summary>Navigates to a related album shown in Other Versions / More By Artist.</summary>
     [RelayCommand]
@@ -1167,7 +1209,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     private async Task AddAlbumToQueue()
     {
         if (Tracks.Count == 0) return;
-        _player.AddRangeToQueue(InAlbumOrder(Tracks), Album.Name);
+        _player.AddRangeToQueue(InAlbumOrder(Album, Tracks), Album.Name);
 
         var generation = ++_albumAddedGeneration;
         AlbumAddedToQueue = true;
@@ -1316,7 +1358,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     private async Task AddAlbumToNewPlaylist()
     {
         if (Tracks.Count == 0) return;
-        await _sidebar.CreatePlaylistWithTracksAsync(InAlbumOrder(Tracks));
+        await _sidebar.CreatePlaylistWithTracksAsync(InAlbumOrder(Album, Tracks));
     }
 
     [RelayCommand]
@@ -1407,7 +1449,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     private void PlayRelatedAlbum(Album? album)
     {
         if (album == null || album.Tracks.Count == 0) return;
-        _player.WithSource(PlaySource.ForAlbum(album)).PlayAll(InAlbumOrder(album.EditionTracks));
+        _player.WithSource(PlaySource.ForAlbum(album)).PlayAll(InAlbumOrder(album, album.EditionTracks));
     }
 
     /// <summary>Related tile hover button: Pause/resume when this album is the loaded one,
@@ -1424,7 +1466,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     private void ShuffleRelatedAlbum(Album? album)
     {
         if (album == null || album.Tracks.Count == 0) return;
-        _player.WithSource(PlaySource.ForAlbum(album)).PlayShuffled(InAlbumOrder(album.EditionTracks));
+        _player.WithSource(PlaySource.ForAlbum(album)).PlayShuffled(InAlbumOrder(album, album.EditionTracks));
     }
 
     [RelayCommand]
@@ -1432,21 +1474,21 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     {
         if (album == null || album.Tracks.Count == 0) return;
         // AddNextRange keeps album order when the batch goes in up front.
-        _player.AddNextRange(InAlbumOrder(album.EditionTracks), album.Name);
+        _player.AddNextRange(InAlbumOrder(album, album.EditionTracks), album.Name);
     }
 
     [RelayCommand]
     private void AddRelatedAlbumToQueue(Album? album)
     {
         if (album == null || album.Tracks.Count == 0) return;
-        _player.AddRangeToQueue(InAlbumOrder(album.EditionTracks), album.Name);
+        _player.AddRangeToQueue(InAlbumOrder(album, album.EditionTracks), album.Name);
     }
 
     [RelayCommand]
     private async Task AddRelatedAlbumToNewPlaylist(Album? album)
     {
         if (album == null || album.Tracks.Count == 0) return;
-        await _sidebar.CreatePlaylistWithTracksAsync(InAlbumOrder(album.EditionTracks));
+        await _sidebar.CreatePlaylistWithTracksAsync(InAlbumOrder(album, album.EditionTracks));
     }
 
     [RelayCommand]
@@ -1455,7 +1497,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         if (parameters == null || parameters.Length != 2) return;
         if (parameters[0] is not Album album || parameters[1] is not Playlist playlist) return;
         if (album.Tracks.Count == 0) return;
-        await _sidebar.AddTracksToPlaylist(playlist.Id, InAlbumOrder(album.EditionTracks));
+        await _sidebar.AddTracksToPlaylist(playlist.Id, InAlbumOrder(album, album.EditionTracks));
     }
 
     [RelayCommand]

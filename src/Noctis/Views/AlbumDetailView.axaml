@@ -1116,12 +1116,21 @@
                                     </MultiBinding>
                                 </controls:EqVisualizer.IsVisible>
                             </controls:EqVisualizer>
-                            <TextBlock Text="{Binding TrackNumber}"
-                                       Opacity="0.5"
+                            <!-- The tag's number, or the row's place on an edition whose linked songs
+                                 were given other places than their numbers (12-13, DisplayNumberOf). -->
+                            <TextBlock Opacity="0.5"
                                        FontSize="14"
                                        HorizontalAlignment="Right"
                                        VerticalAlignment="Center"
-                                       IsVisible="{Binding !#RowEq.IsVisible}" />
+                                       IsVisible="{Binding !#RowEq.IsVisible}">
+                                <TextBlock.Text>
+                                    <MultiBinding Converter="{x:Static vm:AlbumDetailViewModel.RowNumberConverter}">
+                                        <Binding />
+                                        <Binding Path="$parent[UserControl].DataContext" />
+                                        <Binding Path="TrackNumber" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
                         </Panel>
 
                         <!-- Title + artist + explicit badge -->

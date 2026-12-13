@@ -16,8 +16,16 @@ namespace Noctis.Services;
 ///     chains, no cycles.
 ///   * A linked song keeps its own disc and track number (an edition lists the original's songs
 ///     at their places, bonus tracks after them); on a tie the edition's own file comes first.
-///   * The edition's own copy of a song (same title, disc and track) wins over the linked one,
-///     so a song kept in both folders is not listed twice.
+///   * Discord (Halil, 12-13): when the edition's own numbers and the linked ones name the same
+///     places (FLXTRA: bonus tracks 01-06, then the original from 07), the numbers no longer
+///     say where a linked song goes. The edition's own songs keep their places when their tags
+///     count more tracks than the edition has files ("3 of 23": the linked songs fill the free
+///     places in their order); else they are a bonus set and follow the linked songs. Such an
+///     edition is <see cref="Album.EditionRenumbered"/>: rows show their place, not the tag.
+///   * The edition's own copy of a song wins over the linked one, so a song kept in both
+///     folders is not listed twice: same title, disc and track, or (12-13) same title and
+///     length within <see cref="SameSongSeconds"/> whatever its number (a deluxe renumbers).
+///     Two sources' copies of one song (the album and its single) are listed once too.
 /// </summary>
 public static class AlbumLinks
 {
@@ -34,6 +42,8 @@ public static class AlbumLinks
 
             var seen = new HashSet<Guid>(album.Tracks.Select(t => t.Id));
             var ownKeys = new HashSet<string>(album.Tracks.Select(SongKey), StringComparer.Ordinal);
+            var listed = album.Tracks.ToLookup(t => SearchText.Normalize(t.Title), StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
             var linked = new List<Track>();
             var sources = new List<Guid>();
             foreach (var link in group)
@@ -42,16 +52,20 @@ public static class AlbumLinks
                 sources.Add(source.Id);
                 foreach (var t in source.Tracks)
                 {
-                    if (ownKeys.Contains(SongKey(t)) || !seen.Add(t.Id)) continue;
+                    if (ownKeys.Contains(SongKey(t)) || IsListed(listed, t) || !seen.Add(t.Id)) continue;
                     linked.Add(t);
+                    var title = SearchText.Normalize(t.Title);
+                    if (!listed.TryGetValue(title, out var same)) listed[title] = same = new List<Track>();
+                    same.Add(t);
                 }
             }
             if (sources.Count == 0) continue;
 
-            var edition = InAlbumOrder(album.Tracks, linked);
+            var edition = InAlbumOrder(album.Tracks, linked, out var renumbered);
 
             album.LinkedTracks = linked;
             album.LinkedAlbumIds = sources;
+            album.EditionRenumbered = renumbered;
             album.EditionTracks = edition;
             album.TrackCount = edition.Count;
             album.TotalDuration = TimeSpan.FromTicks(edition.Sum(t => t.Duration.Ticks));
@@ -61,15 +75,66 @@ public static class AlbumLinks
     /// <summary>An edition's list: its own songs and the linked ones by disc and track number, the
     /// own file first on a tie (the rules above). The phone server lists a linked album the same way.</summary>
     public static List<Track> InAlbumOrder(IEnumerable<Track> own, IEnumerable<Track> linked)
+        => InAlbumOrder(own, linked, out _);
+
+    /// <summary>How far apart two copies of one song may be in length (Find Duplicates' tolerance).</summary>
+    public const int SameSongSeconds = 2;
+
+    /// <inheritdoc cref="InAlbumOrder(IEnumerable{Track}, IEnumerable{Track})"/>
+    /// <param name="renumbered">The own and the linked numbers named the same places, so the
+    /// list is in edition order and a row's place is not its tag's number (the rules above).</param>
+    public static List<Track> InAlbumOrder(IEnumerable<Track> own, IEnumerable<Track> linked, out bool renumbered)
     {
         var ownList = own.ToList();
+        var linkedList = linked.ToList();
         var owned = new HashSet<Track>(ownList, ReferenceEqualityComparer.Instance);
-        return ownList.Concat(linked)
-            .OrderBy(t => t.DiscNumber <= 0 ? 1 : t.DiscNumber)
+        List<Track> Sorted(IEnumerable<Track> tracks) => tracks
+            .OrderBy(Disc)
             .ThenBy(t => t.TrackNumber <= 0 ? int.MaxValue : t.TrackNumber)
             .ThenBy(t => owned.Contains(t) ? 0 : 1)
             .ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+        var ownPlaces = new HashSet<(int, int)>(ownList.Where(t => t.TrackNumber > 0).Select(t => (Disc(t), t.TrackNumber)));
+        renumbered = linkedList.Any(t => t.TrackNumber > 0 && ownPlaces.Contains((Disc(t), t.TrackNumber)));
+        if (!renumbered) return Sorted(ownList.Concat(linkedList));
+
+        var ownSorted = Sorted(ownList);
+        var linkedSorted = Sorted(linkedList);
+        // The own songs' tags count a longer list than the files here: they are numbered within
+        // the whole edition, on one disc. They keep their places; the linked songs take the rest.
+        var claimed = ownList.Count == 0 ? 0 : ownList.Max(t => t.TrackCount);
+        var oneDisc = ownList.Concat(linkedList).All(t => Disc(t) == 1);
+        if (!oneDisc || claimed <= ownList.Count)
+            return linkedSorted.Concat(ownSorted).ToList();
+
+        var slots = new Track?[Math.Max(claimed, ownList.Count + linkedList.Count)];
+        var unplaced = new List<Track>();
+        foreach (var t in ownSorted)
+        {
+            if (t.TrackNumber > 0 && t.TrackNumber <= slots.Length && slots[t.TrackNumber - 1] == null) slots[t.TrackNumber - 1] = t;
+            else unplaced.Add(t);
+        }
+        var next = 0;
+        foreach (var t in linkedSorted.Concat(unplaced))
+        {
+            while (next < slots.Length && slots[next] != null) next++;
+            if (next < slots.Length) slots[next] = t;
+        }
+        return slots.OfType<Track>().ToList();
+    }
+
+    private static int Disc(Track t) => t.DiscNumber <= 0 ? 1 : t.DiscNumber;
+
+    /// <summary>A song of this title and length (within <see cref="SameSongSeconds"/>) is in the
+    /// list already. A length unknown on either side proves nothing: no match.</summary>
+    private static bool IsListed(Dictionary<string, List<Track>> listed, Track t)
+    {
+        if (t.Duration <= TimeSpan.Zero || !listed.TryGetValue(SearchText.Normalize(t.Title), out var same)) return false;
+        foreach (var other in same)
+            if (other.Duration > TimeSpan.Zero && Math.Abs((other.Duration - t.Duration).TotalSeconds) <= SameSongSeconds)
+                return true;
+        return false;
     }
 
     /// <summary>

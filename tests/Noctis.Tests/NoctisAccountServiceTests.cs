@@ -397,7 +397,8 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         await svc.SyncNowAsync(ct);
 
         var edition = _phoneLibrary.GetAlbumById(AlbumB)!;
-        Assert.Equal(new[] { _t3.Id, _t1.Id, _t2.Id }, edition.EditionTracks.Select(t => t.Id));
+        // The edition's own song (track 1, no count of a longer list) follows the linked ones (12-13).
+        Assert.Equal(new[] { _t1.Id, _t2.Id, _t3.Id }, edition.EditionTracks.Select(t => t.Id));
         Assert.Equal(3, edition.TrackCount);
         Assert.Equal(new[] { _t1.Id, _t2.Id }, _phoneLibrary.GetAlbumById(AlbumA)!.EditionTracks.Select(t => t.Id));
         Assert.Equal((AlbumB, AlbumA), _phoneLibrary.AlbumLinks.Select(l => (l.AlbumId, l.SourceAlbumId)).Single());

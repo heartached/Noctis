@@ -96,14 +96,104 @@ public class AlbumLinksTests : IDisposable
     }
 
     [Fact]
-    public void Attach_OnATie_TheOwnFileComesFirst()
+    public void Attach_OnATie_ABonusSetWithNoCountOfItsOwn_FollowsTheLinkedSongs()
     {
+        // 12-13: the same place named twice. A bonus file whose tags do not count a longer list
+        // ("1", or "1 of 1") is a bonus set: after the original's songs. It came first before.
         var music = AlbumOf(Song("MUSIC", 1, "A song"));
         var deluxe = AlbumOf(Song("MUSIC - SORRY 4 DA WAIT", 1, "Z bonus"));
 
         AlbumLinks.Attach(Index(music, deluxe), new[] { Link(deluxe, music) });
 
-        Assert.Equal(new[] { "Z bonus", "A song" }, deluxe.EditionTracks.Select(t => t.Title));
+        Assert.Equal(new[] { "A song", "Z bonus" }, deluxe.EditionTracks.Select(t => t.Title));
+        Assert.True(deluxe.EditionRenumbered);
+    }
+
+    // ── Discord (Halil, 12-13): shifted and reordered track numbers ──
+
+    private static Track Of(Track t, int total)
+    {
+        t.TrackCount = total;
+        return t;
+    }
+
+    /// <summary>FLXTRA: the deluxe prepends its bonus tracks (01-06 of 9) and the original's
+    /// songs follow from 07. The linked files are still tagged 01-03.</summary>
+    [Fact]
+    public void Attach_ADeluxeThatPrependsItsBonusTracks_ListsThemFirst_ThenTheOriginalInItsOrder()
+    {
+        var flex = AlbumOf(Song("Flex Musix", 1, "Blonde"), Song("Flex Musix", 2, "Second"), Song("Flex Musix", 3, "Third"));
+        var flxtra = AlbumOf(Enumerable.Range(1, 6).Select(i => Of(Song("Flex Musix (FLXTRA)", i, $"Bonus {i}"), 9)).ToArray());
+
+        AlbumLinks.Attach(Index(flex, flxtra), new[] { Link(flxtra, flex) });
+
+        Assert.Equal(new[] { "Bonus 1", "Bonus 2", "Bonus 3", "Bonus 4", "Bonus 5", "Bonus 6", "Blonde", "Second", "Third" },
+            flxtra.EditionTracks.Select(t => t.Title));
+        Assert.True(flxtra.EditionRenumbered);
+        // Play order follows the edition, not the tags' numbers (Blonde is tagged 01).
+        Assert.Equal(flxtra.EditionTracks, AlbumDetailViewModel.InAlbumOrder(flxtra, flxtra.EditionTracks.AsEnumerable().Reverse()));
+        // The original album is as it was.
+        Assert.False(flex.EditionRenumbered);
+    }
+
+    /// <summary>New songs set between the original's ("3 of 5", "5 of 5"): they keep their
+    /// places and the linked songs fill the free ones in their order.</summary>
+    [Fact]
+    public void Attach_OwnSongsNumberedWithinTheWholeEdition_KeepTheirPlaces()
+    {
+        var original = AlbumOf(Song("Album", 1, "One"), Song("Album", 2, "Two"), Song("Album", 3, "Three"));
+        var edition = AlbumOf(Of(Song("Album (Reloaded)", 3, "New A"), 5), Of(Song("Album (Reloaded)", 5, "New B"), 5));
+
+        AlbumLinks.Attach(Index(original, edition), new[] { Link(edition, original) });
+
+        Assert.Equal(new[] { "One", "Two", "New A", "Three", "New B" }, edition.EditionTracks.Select(t => t.Title));
+    }
+
+    /// <summary>The classic deluxe (bonus tracks numbered after the original's) is untouched.</summary>
+    [Fact]
+    public void Attach_NumbersThatDoNotCollide_StayInNumberOrder_AndAreNotRenumbered()
+    {
+        var music = AlbumOf(Song("MUSIC", 1, "POP MUSIC"), Song("MUSIC", 2, "EVIL J0RDAN"));
+        var deluxe = AlbumOf(Of(Song("MUSIC - SORRY 4 DA WAIT", 3, "BACKD00R"), 3));
+
+        AlbumLinks.Attach(Index(music, deluxe), new[] { Link(deluxe, music) });
+
+        Assert.Equal(new[] { "POP MUSIC", "EVIL J0RDAN", "BACKD00R" }, deluxe.EditionTracks.Select(t => t.Title));
+        Assert.False(deluxe.EditionRenumbered);
+    }
+
+    /// <summary>A deluxe folder that holds its own copies at shifted numbers: the same title and
+    /// length is the same song whatever its number, so nothing is listed twice. Another
+    /// recording under the same title (a live take of another length) is another song.</summary>
+    [Fact]
+    public void Attach_TheSameTitleAndLength_IsTheSameSong_WhateverItsNumber()
+    {
+        var flex = AlbumOf(Song("Flex Musix", 1, "Blonde", 181), Song("Flex Musix", 2, "Second", 200), Song("Flex Musix", 3, "Live One", 240));
+        var flxtra = AlbumOf(
+            Song("Flex Musix (FLXTRA)", 1, "Bonus", 150),
+            Song("Flex Musix (FLXTRA)", 7, "BLONDE", 182),     // its own copy, renumbered, 1 s apart
+            Song("Flex Musix (FLXTRA)", 9, "Live One", 300));  // another recording
+
+        AlbumLinks.Attach(Index(flex, flxtra), new[] { Link(flxtra, flex) });
+
+        Assert.Equal(1, flxtra.EditionTracks.Count(t => string.Equals(t.Title, "Blonde", StringComparison.OrdinalIgnoreCase)));
+        Assert.Contains(flxtra.Tracks[1], flxtra.EditionTracks);          // the deluxe's own copy is the one listed
+        Assert.Equal(2, flxtra.EditionTracks.Count(t => t.Title == "Live One"));
+        Assert.Contains(flex.Tracks[1], flxtra.EditionTracks);            // "Second" is linked in
+    }
+
+    /// <summary>The album and its single both linked into a compilation: one song, listed once.</summary>
+    [Fact]
+    public void Attach_TwoSourcesCopiesOfOneSong_AreListedOnce()
+    {
+        var album = AlbumOf(Song("Album", 1, "Hit", 200), Song("Album", 2, "Deep Cut", 210));
+        var single = AlbumOf(Song("Hit - Single", 1, "Hit", 201));
+        var best = AlbumOf(Song("Best Of", 9, "New Song", 190));
+
+        AlbumLinks.Attach(Index(album, single, best), new[] { Link(best, album), Link(best, single) });
+
+        Assert.Equal(1, best.EditionTracks.Count(t => t.Title == "Hit"));
+        Assert.Equal(3, best.EditionTracks.Count);
     }
 
     [Fact]

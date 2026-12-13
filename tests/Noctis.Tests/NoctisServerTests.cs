@@ -205,8 +205,9 @@ public class NoctisServerTests : IAsyncLifetime
 
         var album = (await Get("getAlbum", $"id=al-{AlbumB:N}")).GetProperty("album");
         var songs = album.GetProperty("song").EnumerateArray().ToList();
-        // Gamma is Second's own track 1: on a tie the edition's own file comes first.
-        Assert.Equal(new[] { "Gamma", "Alpha", "Beta" }, songs.Select(s => s.GetProperty("title").GetString()).ToArray());
+        // Gamma is Second's own track 1 with no count of a longer list: the same place as Alpha's,
+        // so it is a bonus set and follows the linked songs (12-13; it came first before).
+        Assert.Equal(new[] { "Alpha", "Beta", "Gamma" }, songs.Select(s => s.GetProperty("title").GetString()).ToArray());
         Assert.Equal(first, songs[1].GetProperty("albumId").GetString());
         Assert.Equal(3, album.GetProperty("songCount").GetInt32());
         Assert.Equal(350, album.GetProperty("duration").GetInt32());

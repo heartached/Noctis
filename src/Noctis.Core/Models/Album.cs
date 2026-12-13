@@ -93,6 +93,12 @@ public class Album : ObservableObject
     /// <summary>Some of <see cref="EditionTracks"/> belong to another album.</summary>
     public bool HasLinkedTracks => LinkedTracks.Count > 0;
 
+    /// <summary><see cref="EditionTracks"/> is in an order the songs' own track numbers do not
+    /// give (the linked songs' numbers named the same places as this album's own: see
+    /// <see cref="Services.AlbumLinks"/>). The album page then plays in that order and shows
+    /// each row's place on its disc instead of the tag's number.</summary>
+    public bool EditionRenumbered { get; set; }
+
     private bool _isCurrent;
     private bool _isNowPlaying;
 
