@@ -157,11 +157,11 @@ public sealed class AlbumContextMenuBuilder
 
         // Lyrics Background Video ▸ — one clip for every song on this album (a song's own
         // clip still wins). Static commands; see Helpers.LyricsBackgroundOverrides.
-        LyricsBackground = new MenuItem { Header = "Lyrics Background Video" };
+        LyricsBackground = new MenuItem { Header = Loc.T("AlbumDetail.LyricsBackgroundVideo") };
         LyricsBackground.Icon = TrackContextMenuBuilder.CreatePngIcon("avares://Noctis.UI/Assets/Icons/Lyrics%20ICON.png");
-        LyricsBackgroundChoose = new MenuItem { Header = "Choose video for this album", Command = LyricsBackgroundOverrides.ChooseForAlbumCommand };
+        LyricsBackgroundChoose = new MenuItem { Header = Loc.T("AlbumDetail.ChooseAlbumVideo"), Command = LyricsBackgroundOverrides.ChooseForAlbumCommand };
         LyricsBackground.Items.Add(LyricsBackgroundChoose);
-        LyricsBackgroundClear = new MenuItem { Header = "Use default video", Command = LyricsBackgroundOverrides.ClearForAlbumCommand };
+        LyricsBackgroundClear = new MenuItem { Header = Loc.T("AlbumDetail.UseDefaultVideo"), Command = LyricsBackgroundOverrides.ClearForAlbumCommand };
         LyricsBackground.Items.Add(LyricsBackgroundClear);
         items.Add(LyricsBackground);
         items.Add(BuildCarouselStyle(resourceHost));
