@@ -1613,6 +1613,12 @@ public class AppSettings : IJsonOnDeserializing
     /// decided by the clip's length (Helpers.LyricsVideoSync). Album and default clips loop.</summary>
     public Dictionary<string, string>? LyricsBackgroundSyncModes { get; set; }
 
+    /// <summary>The ⋯ menu's Video offset for a song's LOCAL music video (12-13): "track:{id}" →
+    /// the clip (beside the song, or the song's own lyrics background clip in step) and how far
+    /// it runs ahead of the song. A YouTube video keeps its offset on its music video choice
+    /// instead. Kept for that clip only; missing (older files): 0.</summary>
+    public Dictionary<string, LocalMusicVideoOffset>? LocalMusicVideoOffsets { get; set; }
+
     /// <summary>Freeze the lyrics background video while playback is paused (off = keep looping).</summary>
     public bool LyricsBackgroundPausesWithPlayback { get; set; }
 
@@ -2032,6 +2038,16 @@ public class AppSettings : IJsonOnDeserializing
     /// that version. Not saved.</summary>
     [JsonIgnore]
     public string? OpenedFromNewerVersion { get; set; }
+}
+
+/// <summary>A song's local music video and its Video offset (<see cref="AppSettings.LocalMusicVideoOffsets"/>).</summary>
+public sealed class LocalMusicVideoOffset
+{
+    /// <summary>The clip the offset belongs to (full path); another clip for the song starts at 0.</summary>
+    public string Clip { get; set; } = string.Empty;
+
+    /// <summary>How far the clip runs ahead of the song, in ms (positive skips an intro that long).</summary>
+    public int OffsetMs { get; set; }
 }
 
 /// <summary>Names of the flowing-lyrics-background styles. Plugins add their own by layer name.</summary>
