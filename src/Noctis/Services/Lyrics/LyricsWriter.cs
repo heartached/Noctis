@@ -327,7 +327,7 @@ public sealed class LyricsWriter
             }
             replaced = true;
         }
-        if (Path.GetDirectoryName(sidecarPath) is { Length: > 0 } sidecarDir) Directory.CreateDirectory(sidecarDir);
+        LyricsSidecarLocator.EnsureDirectory(sidecarPath);
         WriteAllTextAtomic(sidecarPath, Normalize(content));
         _registry.Add(sidecarPath);
         written = true;

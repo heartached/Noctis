@@ -215,7 +215,9 @@ public partial class SettingsViewModel
                         {
                             var target = Path.Combine(targetDir, Path.GetFileName(file));
                             if (File.Exists(target)) { skipped++; continue; }
-                            Directory.CreateDirectory(targetDir);
+                            LyricsSidecarLocator.EnsureDirectory(target);
+                            // Still no folder: the song's own folder is gone. Its lyrics stay put.
+                            if (!Directory.Exists(targetDir)) { skipped++; continue; }
                             File.Move(file, target);
                             if (registry.Remove(file)) registry.Add(target);
                             moved++;

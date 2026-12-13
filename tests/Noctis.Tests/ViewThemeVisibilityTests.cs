@@ -281,7 +281,10 @@ public class ViewThemeVisibilityTests
                 new[] { Settings + "|Value=\"{Binding DownloadFraction}\"|TrackBrush", "SystemControlBackgroundListLowBrush" }),
             new Case(Settings, "IsVisible=\"{Binding IsActive}\"/>", "BorderBrush", 3.0, SettingsCard),
             new Case(Settings, "IsVisible=\"{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).IsCustomAccentSelected}\"/>", "BorderBrush", 3.0, SettingsCard),
-            new Case(Settings, "<Border Width=\"64\" Height=\"40\" CornerRadius=\"6\"@9", "BorderBrush", 1.3, themeTile),
+            // The System tile (GitHub #292) is the 7th preview. The "+" tile is the 10th now, past
+            // what "@n" can count, so it is found by its own two lines.
+            new Case(Settings, "<Border Width=\"64\" Height=\"40\" CornerRadius=\"6\"@7", "BorderBrush", 1.3, themeTile),
+            new Case(Settings, "<Border Width=\"64\" Height=\"40\" CornerRadius=\"6\"\n                                        BorderBrush=\"{DynamicResource", "BorderBrush", 1.3, themeTile),
             new Case(Settings, "IsVisible=\"{Binding HasMatches}\"", "Background", 1.1, new[] { "SystemControlBackgroundListLowBrush" }),
             new Case(Settings, "MaxHeight=\"190\" Margin=\"0,12,0,0\"", "Background", 1.1, SettingsCard),
             new Case(Settings, "Padding=\"10,8\" Margin=\"0,8,0,0\"", "Background", 1.1, SettingsCard),

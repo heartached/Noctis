@@ -146,6 +146,23 @@ public class LyricsFolderTests : IDisposable
         Assert.Equal(LyricsLocationMode.Subfolder, LyricsSidecarLocator.ParseMode("subfolder"));
     }
 
+    /// <summary>The standalone server sets the location once at start, from the stored settings.</summary>
+    [Fact]
+    public void Configure_TakesTheStoredSettings_AndFallsBackOnAnythingUnusable()
+    {
+        LyricsSidecarLocator.Configure("CentralMirrored", "words", _lyrics, new[] { _library, " " });
+        Assert.Equal(LyricsLocationMode.CentralMirrored, LyricsSidecarLocator.Mode);
+        Assert.Equal("words", LyricsSidecarLocator.SubfolderName);
+        Assert.Equal(new[] { _library }, LyricsSidecarLocator.MusicRoots);
+        Assert.Equal(Path.Combine(_lyrics, "Dance", "Artist - Title.lrc"), LyricsSidecarLocator.PathFor(_audio, ".lrc"));
+
+        LyricsSidecarLocator.Configure("CentralFlat", "a/b", null, null);
+        Assert.Equal(LyricsLocationMode.Beside, LyricsSidecarLocator.Mode);
+        Assert.Equal("lyrics", LyricsSidecarLocator.SubfolderName);
+        Assert.Equal(string.Empty, LyricsSidecarLocator.Folder);
+        Assert.Empty(LyricsSidecarLocator.MusicRoots);
+    }
+
     [Fact]
     public void ForWrite_KeepsAnExistingFileWhereItIs_AndCreatesNoFolder()
     {
@@ -163,6 +180,45 @@ public class LyricsFolderTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(_dance, "lyrics")));
         LyricsSidecarLocator.EnsureDirectory(wanted);
         Assert.True(Directory.Exists(Path.Combine(_dance, "lyrics")));
+    }
+
+    /// <summary>Only lyrics folders are made. A song whose own folder is gone (deleted, drive
+    /// unplugged) gets no folder back: the write fails as before, and so does a subfolder in it.</summary>
+    [Fact]
+    public void EnsureDirectory_NeverCreatesASongsOwnFolder()
+    {
+        var gone = Path.Combine(_library, "Gone", "X - Y.mp3");
+
+        LyricsSidecarLocator.EnsureDirectory(LyricsSidecarLocator.PathFor(gone, ".lrc"));
+        Assert.False(Directory.Exists(Path.Combine(_library, "Gone")));
+
+        LyricsSidecarLocator.Mode = LyricsLocationMode.Subfolder;
+        LyricsSidecarLocator.EnsureDirectory(LyricsSidecarLocator.PathFor(gone, ".lrc"));
+        Assert.False(Directory.Exists(Path.Combine(_library, "Gone")));
+
+        // The central folder mirrors the music folders: that copy is the app's own to make.
+        Use(LyricsLocationMode.CentralMirrored);
+        LyricsSidecarLocator.EnsureDirectory(LyricsSidecarLocator.PathFor(gone, ".lrc"));
+        Assert.True(Directory.Exists(Path.Combine(_lyrics, "Gone")));
+        Assert.False(Directory.Exists(Path.Combine(_library, "Gone")));
+    }
+
+    /// <summary>Back to Beside while a song's folder is gone: its lyrics stay where they are.</summary>
+    [Fact]
+    public void Move_ToASongFolderThatIsGone_SkipsInsteadOfRecreatingIt()
+    {
+        Use(LyricsLocationMode.Beside);
+        var gone = Path.Combine(_library, "Gone", "X - Y.mp3");
+        var central = Path.Combine(_lyrics, "Gone");
+        Directory.CreateDirectory(central);
+        File.WriteAllText(Path.Combine(central, "X - Y.lrc"), "kept");
+
+        var (moved, skipped) = SettingsViewModel.MoveLyricsFilesToLocation(new[] { gone },
+            new AppWrittenSidecarRegistry(Path.Combine(_root, "registry.json")));
+
+        Assert.Equal((0, 1), (moved, skipped));
+        Assert.Equal("kept", File.ReadAllText(Path.Combine(central, "X - Y.lrc")));
+        Assert.False(Directory.Exists(Path.Combine(_library, "Gone")));
     }
 
     [Fact]

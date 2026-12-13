@@ -2653,6 +2653,9 @@
                                    FontSize="12" Opacity="0.5"/>
                     </StackPanel>
 
+                    <!-- Spacing-free pair: the dark theme picker's gap sits inside its fold, so the
+                         fold closing doesn't snap the card by the panel's Spacing on its last frame. -->
+                    <StackPanel>
                     <WrapPanel Orientation="Horizontal">
                         <WrapPanel.Styles>
                             <Style Selector="Button.theme-btn">
@@ -2937,7 +2940,7 @@
                     </WrapPanel>
                     <!-- GitHub #292: which dark theme System uses; unfolds only while System is the theme. -->
                     <controls:CollapsibleContent IsOpen="{Binding IsSystemTheme}" Lift="10" Motion="Glide">
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,4">
                         <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
                             <TextBlock Text="{loc:T Settings.SystemDarkTheme}" FontSize="13" FontWeight="SemiBold"/>
                             <TextBlock Text="{loc:T Settings.SystemDarkThemeHint}"
@@ -2954,6 +2957,7 @@
                                   Padding="14,8"/>
                     </Grid>
                     </controls:CollapsibleContent>
+                    </StackPanel>
                 </StackPanel>
             </Border>
             <!-- App Icon: the window/taskbar/tray icon, swapped live (AppIconService). Each

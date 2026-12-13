@@ -35,6 +35,17 @@ public static class LyricsSidecarLocator
         set => _mode = (int)value;
     }
 
+    /// <summary>Takes the stored Lyrics location settings in one go. The desktop's Settings sets
+    /// the parts as they change; the standalone server calls this once at start, or it would
+    /// look beside the songs only and miss lyrics kept in a named subfolder or the central folder.</summary>
+    public static void Configure(string? mode, string? subfolderName, string? folder, IEnumerable<string>? musicRoots)
+    {
+        Mode = ParseMode(mode);
+        SubfolderName = subfolderName ?? DefaultSubfolderName;
+        Folder = folder ?? string.Empty;
+        MusicRoots = musicRoots?.ToArray() ?? Array.Empty<string>();
+    }
+
     /// <summary>The stored setting as a mode; anything unknown is <see cref="LyricsLocationMode.Beside"/>.</summary>
     public static LyricsLocationMode ParseMode(string? value) =>
         Enum.TryParse<LyricsLocationMode>(value, ignoreCase: true, out var mode) && Enum.IsDefined(mode)
@@ -157,10 +168,24 @@ public static class LyricsSidecarLocator
     public static string ForWrite(string audioPath, string extension) =>
         CandidatePaths(audioPath, extension).FirstOrDefault(File.Exists) ?? PathFor(audioPath, extension);
 
-    /// <summary>Creates the folder a sidecar is about to be written into.</summary>
+    /// <summary>
+    /// Creates the lyrics folder a sidecar is about to be written into: a song's lyrics subfolder
+    /// (only inside a song folder that exists) or a folder under the central one. A song's own
+    /// folder is never created: when it is gone (the song was deleted, its drive unplugged) the
+    /// write fails as it always did, instead of leaving a new folder holding one lyrics file.
+    /// </summary>
     public static void EnsureDirectory(string sidecarPath)
     {
-        if (Path.GetDirectoryName(sidecarPath) is { Length: > 0 } dir) Directory.CreateDirectory(dir);
+        if (Path.GetDirectoryName(sidecarPath) is not { Length: > 0 } dir || Directory.Exists(dir)) return;
+        if (IsStrictlyInside(dir, _folder))
+        {
+            Directory.CreateDirectory(dir);
+            return;
+        }
+        var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(dir));
+        if (PathComparer.Equals(Path.GetFileName(Path.TrimEndingDirectorySeparator(dir)), _subfolderName)
+            && !string.IsNullOrEmpty(parent) && Directory.Exists(parent))
+            Directory.CreateDirectory(dir);
     }
 
     /// <summary>Old and new sidecar paths for a renamed or moved song, one pair per place a

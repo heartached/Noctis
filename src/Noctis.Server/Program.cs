@@ -113,6 +113,8 @@ public static class Program
         }
         // Server-side sync is what makes "newest change wins" work across the
         // signed-in devices; the flag lives in the same settings file the desktop uses.
+        // Settings > Lyrics > Lyrics location (GitHub #302): where this server looks for lyrics files.
+        LyricsSidecarLocator.Configure(settings.LyricsLocationMode, settings.LyricsSubfolderName, settings.LyricsFolder, settings.MusicFolders);
         settings.SyncEnabled = !options.NoSync;
         if (string.IsNullOrWhiteSpace(settings.SyncDeviceName))
             settings.SyncDeviceName = Environment.MachineName;
