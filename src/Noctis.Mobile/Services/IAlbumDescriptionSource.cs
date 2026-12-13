@@ -17,8 +17,8 @@ public interface IAlbumDescriptionSource
 }
 
 /// <summary>
-/// The desktop's source: Last.fm's album wiki, looked up by the phone itself (artist and album
-/// name only), through the shared <see cref="LastFmAlbumDescriptions"/>: same cleaning, same
+/// The desktop's source: Apple Music's editorial text, then Last.fm's album wiki, looked up by
+/// the phone itself (artist and album name only), through the shared <see cref="LastFmAlbumDescriptions"/>: same cleaning, same
 /// cache format and keys, kept in the phone's data directory so a description seen once reads
 /// offline. A failed or slow lookup (<see cref="DefaultTimeout"/>) yields null and is not cached, so a
 /// later visit asks again. Last.fm files a collaboration under one name: when the album's full
@@ -43,7 +43,8 @@ public sealed class LastFmAlbumDescriptionSource : IAlbumDescriptionSource
     /// under <paramref name="dataDirectory"/> (the desktop's name, under its data root).</summary>
     public static LastFmAlbumDescriptionSource Create(string dataDirectory, HttpClient http) =>
         new(new LastFmAlbumDescriptions(http, Path.Combine(dataDirectory, "cache", "lastfm_album_descriptions.json"),
-            rememberFailedLookups: false));
+            rememberFailedLookups: false,
+            apple: new AppleMusicDescriptions(http, () => Noctis.Localization.Loc.Instance.Culture.Name)));
 
     public async Task<string?> GetDescriptionAsync(string artist, string album, CancellationToken ct)
     {
