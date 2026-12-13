@@ -272,7 +272,7 @@ public static partial class ExistingLyricsLoader
         var rows = text.TrimStart('﻿').Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
         // The page shows the song by the offset, so the Studio times and saves it there too: read
         // bare, every line was 0.5 s off the page for "[offset:+500]", and a save moved them.
-        var offset = TimeSpan.FromMilliseconds(LrcParser.ParseLrcOffsetMilliseconds(rows));
+        var offset = TimeSpan.FromMilliseconds(LrcParser.OffsetShiftMilliseconds(rows));
         var blanks = new List<TimeSpan>();
         foreach (var rawLine in rows)
         {

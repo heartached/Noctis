@@ -207,6 +207,12 @@ public partial class LrcEditorViewModel : ViewModelBase
     /// </summary>
     public static (List<(TimeSpan? Time, string Text, TimeSpan? WordAnchor)> Rows, Dictionary<int, List<string>> Background) SplitBackgroundLines(string text)
     {
+        // The file's [offset:] goes into every stamp, as on the lyrics page (LrcParser) and in the
+        // Lyrics Studio: its line was dropped with the header tags and the stamps kept bare, so the
+        // rows sat off the page by the offset and a save (rows written back, no tag) moved the song.
+        var shift = LrcParser.OffsetShiftMilliseconds(text.Split('\n'));
+        if (shift != 0) text = LyricsTextHelper.ShiftAllTimestamps(text, TimeSpan.FromMilliseconds(shift));
+
         var background = new Dictionary<int, List<string>>();
         var kept = new List<string>();
         // Rows ParseLrc makes of the kept lines so far: blank lines count once text follows them

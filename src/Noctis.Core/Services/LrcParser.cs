@@ -221,7 +221,7 @@ public static partial class LrcParser
     {
         var lines = new List<LyricLine>();
         var rawLines = content.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
-        var offsetMs = ParseLrcOffsetMilliseconds(rawLines);
+        var offsetMs = OffsetShiftMilliseconds(rawLines);
 
         // "[bg: …]" lines attach to a main line instead of adding one, but still
         // spend the line budget so a file of them cannot run unbounded.
@@ -538,12 +538,17 @@ public static partial class LrcParser
         TimeSpan Shift(TimeSpan t) => t + delta < TimeSpan.Zero ? TimeSpan.Zero : t + delta;
     }
 
-    /// <summary>The file's global [offset:±ms] (the first one), 0 when none: added to every line and word time.</summary>
-    internal static int ParseLrcOffsetMilliseconds(string[] rawLines)
+    /// <summary>
+    /// The shift the file's global [offset:±ms] (the first one) puts on every line and word time,
+    /// 0 when none. The common rule (foobar2000, MiniLyrics, most players): a positive offset
+    /// shows the lyrics earlier, so the shift is the offset taken away; a negative one, later.
+    /// </summary>
+    internal static int OffsetShiftMilliseconds(string[] rawLines)
     {
         foreach (var rawLine in rawLines)
         {
-            var trimmed = rawLine.Trim();
+            // The BOM as in Parse: left on the first line it hid the tag, which Parse still skipped.
+            var trimmed = rawLine.Trim().TrimStart('\uFEFF').TrimStart();
             if (string.IsNullOrEmpty(trimmed))
                 continue;
 
@@ -551,7 +556,7 @@ public static partial class LrcParser
             if (match.Success &&
                 int.TryParse(match.Groups["offset"].Value, out var parsed))
             {
-                return parsed;
+                return parsed == int.MinValue ? int.MaxValue : -parsed;
             }
         }
 

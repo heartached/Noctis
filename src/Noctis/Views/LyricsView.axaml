@@ -1327,8 +1327,10 @@
                                              another with the gap's progress (LyricLine.InterludeProgress,
                                              a per-frame value: plain bindings, no transitions), and while
                                              the row is the active line it breathes slowly in scale (Joy
-                                             Tunes measured 0.78-1.0 on a ~4.25 s period; gentler here).
-                                             Inactive, every dot is full and the row dims as a line. -->
+                                             Tunes measured 0.78-1.0 on a ~4.25 s period; gentler here),
+                                             only while the song plays (GitHub #283): paused it holds its
+                                             size (DotsBreath). Inactive, every dot is full and the row
+                                             dims as a line. -->
                                         <StackPanel Orientation="Horizontal"
                                                     Spacing="8"
                                                     HorizontalAlignment="Left"
@@ -1338,8 +1340,14 @@
                                                     Opacity="{Binding LineOpacity}"
                                                     IsVisible="{Binding IsIntroPlaceholder}"
                                                     Classes.active="{Binding IsActive}"
-                                                    Classes.playing="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).Player.IsPlaying}"
+                                                    helpers:DotsBreath.IsPlaying="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).Player.IsPlaying}"
                                                     RenderTransformOrigin="0%,50%">
+                                            <helpers:DotsBreath.IsActive>
+                                                <MultiBinding Converter="{x:Static BoolConverters.And}" FallbackValue="{x:False}">
+                                                    <Binding Path="IsActive"/>
+                                                    <Binding Path="IsIntroPlaceholder"/>
+                                                </MultiBinding>
+                                            </helpers:DotsBreath.IsActive>
                                             <StackPanel.RenderTransform>
                                                 <ScaleTransform/>
                                             </StackPanel.RenderTransform>
@@ -1348,25 +1356,6 @@
                                                     <DoubleTransition Property="Opacity" Duration="0:0:0.5" Easing="CubicEaseInOut"/>
                                                 </Transitions>
                                             </StackPanel.Transitions>
-                                            <StackPanel.Styles>
-                                                <!-- Only while the song plays (GitHub #283): stopped at 0:00 on a song
-                                                     whose words start late, or paused in a break, the breathing
-                                                     redrew the whole page every frame for nothing. -->
-                                                <Style Selector="StackPanel.interlude-dots.active.playing">
-                                                    <Style.Animations>
-                                                        <Animation Duration="0:0:2.1" IterationCount="INFINITE" PlaybackDirection="Alternate" Easing="SineEaseInOut">
-                                                            <KeyFrame Cue="0%">
-                                                                <Setter Property="ScaleTransform.ScaleX" Value="1.0"/>
-                                                                <Setter Property="ScaleTransform.ScaleY" Value="1.0"/>
-                                                            </KeyFrame>
-                                                            <KeyFrame Cue="100%">
-                                                                <Setter Property="ScaleTransform.ScaleX" Value="0.88"/>
-                                                                <Setter Property="ScaleTransform.ScaleY" Value="0.88"/>
-                                                            </KeyFrame>
-                                                        </Animation>
-                                                    </Style.Animations>
-                                                </Style>
-                                            </StackPanel.Styles>
                                             <Ellipse Width="12" Height="12" Fill="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsControlFill}"
                                                      Opacity="{Binding InterludeProgress, Converter={StaticResource InterludeDot}, ConverterParameter=0}"/>
                                             <Ellipse Width="12" Height="12" Fill="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsControlFill}"

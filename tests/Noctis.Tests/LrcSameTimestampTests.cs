@@ -116,7 +116,7 @@ public class LrcSameTimestampTests
     [Fact]
     public void Offset_AppliesToTheGroup()
     {
-        var lines = LrcParser.Parse("[offset:+500]\n[00:01.00]main\n[00:01.00]trans");
+        var lines = LrcParser.Parse("[offset:-500]\n[00:01.00]main\n[00:01.00]trans");
 
         var line = Assert.Single(lines);
         Assert.Equal(TimeSpan.FromSeconds(1.5), line.Timestamp);
