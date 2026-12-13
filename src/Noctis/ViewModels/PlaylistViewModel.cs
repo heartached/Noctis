@@ -69,6 +69,12 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     [ObservableProperty] private bool _isSmartPlaylist;
     [ObservableProperty] private string? _playlistArtworkPath;
     [ObservableProperty] private Guid? _currentPlayingTrackId;
+
+    /// <summary>Which copy of the playing song shows as playing (a playlist can list a song
+    /// twice; both copies are one Track, so its IsNowPlaying lit both rows): the copy the player
+    /// plays when this playlist started the queue (PlayerViewModel.CurrentCopyInSource), else the
+    /// first. Raised again on every song start, so the rows are painted again.</summary>
+    [ObservableProperty] private int _playingCopy;
     [ObservableProperty] private bool _isPlayerPlaying;
     [ObservableProperty] private string _playlistDescription = string.Empty;
     [ObservableProperty] private bool _isDescriptionOpen;
@@ -282,11 +288,15 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
 
         // Track the currently playing song
         CurrentPlayingTrackId = _player.CurrentTrack?.Id;
+        RefreshPlayingCopy();
         IsPlayerPlaying = _player.State == PlaybackState.Playing;
         _playerPropertyChangedHandler = (_, e) =>
         {
             if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack))
+            {
                 CurrentPlayingTrackId = _player.CurrentTrack?.Id;
+                RefreshPlayingCopy();
+            }
             if (e.PropertyName == nameof(PlayerViewModel.State))
                 IsPlayerPlaying = _player.State == PlaybackState.Playing;
         };
@@ -824,6 +834,28 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         var idx = NthIndexOf(tracks, row.Track, row.Copy);
         if (idx < 0) { PlayFrom(row.Track); return; }
         _player.WithSource(PlaySource.ForPlaylist(_playlist)).ReplaceQueueAndPlay(tracks, idx);
+    }
+
+    // ── The playing row ──
+
+    private void RefreshPlayingCopy()
+    {
+        var copy = _player.PlaySource is { Kind: PlaySourceKind.Playlist } source && source.Id == _playlist.Id.ToString()
+            && _player.IsCurrentFromPlaySource
+            ? _player.CurrentCopyInSource
+            : -1;
+        PlayingCopy = Math.Max(0, copy);
+        // The same copy number for another song (or the same song again) still moves the row.
+        OnPropertyChanged(nameof(PlayingCopy));
+    }
+
+    /// <summary>The row at <paramref name="index"/> shows as playing: the playing song's copy
+    /// <see cref="PlayingCopy"/>, or its first copy when that one is not shown.</summary>
+    public bool IsPlayingRow(int index)
+    {
+        if (index < 0 || index >= Tracks.Count || !Tracks[index].IsNowPlaying) return false;
+        var copy = Copies()[index];
+        return copy == PlayingCopy || (copy == 0 && NthIndexOf(Tracks, Tracks[index], PlayingCopy) < 0);
     }
 
     // ── Places (PlaylistRow) ──

@@ -780,8 +780,9 @@
                                                VerticalAlignment="Center" />
                                 </StackPanel>
 
+                                <!-- now-playing: stamped per row (PlaylistView.StampPlaying), not bound to
+                                     the song's IsNowPlaying: a song listed twice lit both copies. -->
                                 <Border Classes="row-body"
-                                        Classes.now-playing="{Binding IsNowPlaying}"
                                         Classes.reorderable="{Binding $parent[UserControl].((vm:PlaylistViewModel)DataContext).CanReorder}">
                                 <Grid ColumnDefinitions="34,48,2*,1.4*,Auto,Auto,64,40"
                                       Margin="0,1" Background="Transparent">
