@@ -120,4 +120,37 @@ public class GlassPanelIdleTests
         }
         finally { window.Close(); }
     }
+    /// <summary>
+    /// 12-13: the Settings card's frost kept its GPU copy of the page under it after the sheet
+    /// closed (it only stops drawing at fade 0), for the rest of the session. The sheet's close now
+    /// lets it go; shown again, the panel takes a new one.
+    /// </summary>
+    [AvaloniaFact]
+    public void ReleaseBackdropCopy_LetsTheCopyGo_AndTheNextShowTakesANewOne()
+    {
+        var panel = new CountingGlassPanel
+        {
+            UseAppGlass = false, IsGlassActive = true, BlurRadius = 14,
+            Width = 200, Height = 60, Background = Brushes.Gray,
+        };
+        var window = new Window { Width = 300, Height = 120, Content = panel };
+        window.Show();
+        try
+        {
+            Ticks(3);
+            Assert.True(panel.HoldsBackdropCopy);
+            panel.Fade = 0; // the sheet closed
+            Ticks(3);
+            Assert.True(panel.HoldsBackdropCopy); // what it did before: kept for good
+            panel.ReleaseBackdropCopy();
+            Assert.False(panel.HoldsBackdropCopy);
+            Ticks(3);
+            Assert.False(panel.HoldsBackdropCopy); // faded out: nothing taken again
+
+            panel.Fade = 1; // opened again
+            Ticks(3);
+            Assert.True(panel.HoldsBackdropCopy);
+        }
+        finally { window.Close(); }
+    }
 }

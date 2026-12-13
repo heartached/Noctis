@@ -25,8 +25,9 @@ public static partial class MusicVideoMatcher
     /// <summary>Bumped when the scoring changes enough that remembered automatic matches should be
     /// searched again (2: 12-01, the official upload over exact-length re-uploads; 3: 12-01 b,
     /// also when the search gave no channel data; 4: 12-13, the song's version and the video's must
-    /// be the same: an a cappella or live song had taken the standard video).</summary>
-    public const int Version = 4;
+    /// be the same: an a cappella or live song had taken the standard video; 5: 12-13 b, results
+    /// without channel data that could still win are looked up one by one, <see cref="ToLookUp"/>).</summary>
+    public const int Version = 5;
 
     /// <summary>Words that make a result a different kind of video than the song's music video.</summary>
     private static readonly string[] Decoys =
@@ -192,6 +193,35 @@ public static partial class MusicVideoMatcher
             if (s > bestScore + 1e-9) { best = r; bestScore = s; }
         }
         return bestScore >= Threshold ? best : null;
+    }
+
+    /// <summary>Most channel-data look-ups one automatic match may make (<see cref="ToLookUp"/>).</summary>
+    public const int MaxLookUps = 3;
+
+    /// <summary>What channel data can add to a score: the artist's (or a VEVO) channel 0.1, a
+    /// verified channel 0.1, a view count of a million or more 0.05.</summary>
+    public const double ChannelDataWeight = 0.25;
+
+    /// <summary>
+    /// The results to look up one by one before picking (12-13 b). A flat search sometimes comes
+    /// back without channel data (the "hello" fixture: no channel, no views); then the official
+    /// upload and a re-upload titled like it tie on title and length, and YouTube's order picked
+    /// (Take On Me's results of 12-13 without their channel data and the 314 px re-upload ranked
+    /// first: the re-upload won, 0.95 against 0.95). Each one's own page has the channel, the
+    /// verified flag and the views. Returned: the results without a channel that channel data
+    /// could still make the pick (within <see cref="ChannelDataWeight"/> of the best, and able to
+    /// reach <see cref="Threshold"/> with it), best first, at most <see cref="MaxLookUps"/>; none
+    /// when there is no contest (one contender already past the threshold). Pure.
+    /// </summary>
+    public static IReadOnlyList<YouTubeVideoInfo> ToLookUp(IReadOnlyList<YouTubeVideoInfo> results, string? artist, string? title, double trackSeconds)
+    {
+        if (results.Count == 0) return Array.Empty<YouTubeVideoInfo>();
+        var scored = results.Select((r, i) => (r, i, s: Score(r, artist, title, trackSeconds)))
+            .OrderByDescending(x => x.s).ThenBy(x => x.i).ToList();
+        var best = scored[0].s;
+        var contenders = scored.Where(x => x.s >= best - ChannelDataWeight - 1e-9 && x.s + ChannelDataWeight >= Threshold - 1e-9).ToList();
+        if (contenders.Count == 0 || contenders.Count == 1 && best >= Threshold) return Array.Empty<YouTubeVideoInfo>();
+        return contenders.Where(x => string.IsNullOrWhiteSpace(x.r.Channel)).Take(MaxLookUps).Select(x => x.r).ToList();
     }
 
     /// <summary>Results best first (the "Wrong video?" list).</summary>

@@ -192,6 +192,7 @@ public sealed class MusicVideoStreamService
         }
 
         ct.ThrowIfCancellationRequested();
+        results = await FillChannelDataAsync(results, track, ct).ConfigureAwait(false);
         var best = MusicVideoMatcher.PickBest(results, track.Artist, track.Title, track.Duration.TotalSeconds);
         // The user may have picked meanwhile (the dialog): theirs stays.
         if (_store.Get(track.Id)?.Source == MusicVideoChoiceSource.User) return null;
@@ -201,6 +202,40 @@ public sealed class MusicVideoStreamService
             best is null ? $"none of {results.Count}" : $"{best.Id} of {results.Count}");
         if (best is null) return null;
         return await StreamForAsync(best.Id, isUser: false, track, forget: true, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// A search that came back without channel data (12-13 b): the results that could still win
+    /// (<see cref="MusicVideoMatcher.ToLookUp"/>) are read from their own pages, which carry the
+    /// channel, the verified flag and the views, so the official upload is told from a re-upload
+    /// titled like it. A look-up that fails keeps the search's entry.
+    /// </summary>
+    private async Task<IReadOnlyList<YouTubeVideoInfo>> FillChannelDataAsync(IReadOnlyList<YouTubeVideoInfo> results, Track track, CancellationToken ct)
+    {
+        var missing = MusicVideoMatcher.ToLookUp(results, track.Artist, track.Title, track.Duration.TotalSeconds);
+        if (missing.Count == 0) return results;
+        var filled = results.ToList();
+        var found = 0;
+        foreach (var r in missing)
+        {
+            try
+            {
+                var info = await _source.GetInfoAsync(YouTubeLinks.WatchUrl(r.Id), ct).ConfigureAwait(false);
+                var at = filled.IndexOf(r);
+                if (info?.Id == r.Id && at >= 0)
+                {
+                    filled[at] = info;
+                    found++;
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                DebugLogger.Warn(DebugLogger.Category.State, "MusicVideo.LookUpFailed", ex.Message);
+            }
+        }
+        DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.ChannelLookUps", $"{found} of {missing.Count} looked up ({results.Count} results)");
+        return filled;
     }
 
     /// <summary>The same video again with a fresh URL (the old one is about to expire).</summary>

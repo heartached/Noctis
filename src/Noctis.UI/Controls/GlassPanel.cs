@@ -326,6 +326,18 @@ public class GlassPanel : Decorator
     }
 
     /// <summary>
+    /// Lets the GPU copy of what lies under the panel go now (12-13). A panel faded out for good
+    /// stops drawing but kept its copy until glass was turned off or the window closed: the
+    /// Settings card's, about its device size x 4 bytes (6.5 MB at 150 %, 11.6 MB at 200 %), for
+    /// the rest of the session after Settings was first opened with Liquid Glass on. The next
+    /// frame that shows the panel takes a new copy.
+    /// </summary>
+    public void ReleaseBackdropCopy() => ReleaseBackdrop();
+
+    /// <summary>Tests: whether the panel holds a copy of what lies under it.</summary>
+    internal bool HoldsBackdropCopy => _backdrop != null;
+
+    /// <summary>
     /// Laid over the ring the blur reads around the panel. The compositor replays a visual's
     /// drawing only where its layout bounds meet the frame's dirty rect, so a change right
     /// beside the panel (content scrolling past the rail's edge, a tile next to the island)

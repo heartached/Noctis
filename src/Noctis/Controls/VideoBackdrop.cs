@@ -313,14 +313,66 @@ public sealed class VideoBackdrop : Control
         set => SetValue(PauseInBackgroundProperty, value);
     }
 
-    private bool _covered, _windowHidden, _windowInactive, _wasOutOfView;
+    private bool _covered, _windowHidden, _windowInactive, _wasOutOfView, _occluded;
 
     /// <summary>
     /// Nobody can see the clip (12-01): the window is minimized or hidden (tray), the Settings
     /// sheet's still copy covers it (<see cref="SheetCover"/>; the music video kept decoding under
-    /// it, 11-30), or, with <see cref="PauseInBackground"/>, another app is in front.
+    /// it, 11-30), other windows cover all of it or it is on another virtual desktop (12-13,
+    /// <see cref="WindowOcclusion"/>), or, with <see cref="PauseInBackground"/>, another app is in front.
     /// </summary>
-    internal bool IsOutOfView => _hostWindow.IsMinimized || _windowHidden || _covered || PauseInBackground && _windowInactive;
+    internal bool IsOutOfView => _hostWindow.IsMinimized || _windowHidden || _covered || _occluded || PauseInBackground && _windowInactive;
+
+    /// <summary>How often a window with a video that wants to play is checked for being fully covered.</summary>
+    internal static TimeSpan OcclusionPollInterval { get; set; } = TimeSpan.FromSeconds(1);
+
+    /// <summary>Whether a top-level window (its handle) is fully covered: true, false, or null for
+    /// "cannot tell" (= visible). Windows only; null elsewhere turns the poll off. Tests swap it.</summary>
+    internal static Func<IntPtr, bool?>? OcclusionCheck { get; set; } =
+        OperatingSystem.IsWindows() ? WindowOcclusion.IsCovered : null;
+
+    private DispatcherTimer? _occlusionPoll;
+
+    /// <summary>
+    /// Polls <see cref="OcclusionCheck"/> while this backdrop wants a player (playing, held, or
+    /// parked waiting to be seen) and its window is up; stops otherwise. A covered window holds
+    /// the clip like a minimized one (and lets its player go after <see cref="ParkDelay"/>);
+    /// uncovered, it lines up with the song at once. The last answer is kept while not polling:
+    /// the next start checks again within a tick.
+    /// </summary>
+    private void UpdateOcclusionPoll()
+    {
+        var want = OcclusionCheck != null && _viewWindow != null && (_countedActive || _parked);
+        if (want == (_occlusionPoll != null)) return;
+        if (!want)
+        {
+            _occlusionPoll!.Stop();
+            _occlusionPoll = null;
+            return;
+        }
+        _occlusionPoll = new DispatcherTimer(OcclusionPollInterval, DispatcherPriority.Background, (_, _) => PollOcclusion());
+        _occlusionPoll.Start();
+        // At once (posted: this runs inside Refresh/Teardown) so a stale answer lasts no longer.
+        Dispatcher.UIThread.Post(PollOcclusion, DispatcherPriority.Background);
+    }
+
+    private void PollOcclusion()
+    {
+        if (_occlusionPoll == null || OcclusionCheck is not { } check || _viewWindow is not { } window) return;
+        // Minimized or hidden is already out of view (and the walk cannot judge it).
+        if (_hostWindow.IsMinimized || _windowHidden) return;
+        var handle = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        var occluded = check(handle) == true;
+        if (occluded == _occluded) return;
+        _occluded = occluded;
+        OnViewChanged();
+    }
+
+    /// <summary>Tests: one poll now, as the timer would.</summary>
+    internal void PollOcclusionForTests() => PollOcclusion();
+
+    /// <summary>Tests: whether the cover check is being polled.</summary>
+    internal bool IsPollingOcclusion => _occlusionPoll != null;
 
     /// <summary>A synced clip out of view this long lets its player go (its decoder memory with
     /// it); the last frame stays up as a still, and coming back starts it again at the song's
@@ -476,6 +528,7 @@ public sealed class VideoBackdrop : Control
         if (_viewWindow != null) _viewWindow.PropertyChanged -= OnWindowPropertyChanged;
         SheetCover.Changed -= OnSheetCoverChanged;
         _viewWindow = null;
+        _occluded = false;
         if (on)
         {
             _viewWindow = _hostWindow.Window;
@@ -486,6 +539,7 @@ public sealed class VideoBackdrop : Control
         _windowHidden = on && _viewWindow is { IsVisible: false };
         _windowInactive = on && _viewWindow is { IsActive: false };
         _wasOutOfView = IsOutOfView;
+        UpdateOcclusionPoll();
     }
 
     private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -518,7 +572,7 @@ public sealed class VideoBackdrop : Control
         ApplyHold();
         if (outOfView == _wasOutOfView) return;
         _wasOutOfView = outOfView;
-        if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} outOfView={outOfView} (min={_hostWindow.IsMinimized} hidden={_windowHidden} covered={_covered} inactive={_windowInactive}) parked={_parked}");
+        if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} outOfView={outOfView} (min={_hostWindow.IsMinimized} hidden={_windowHidden} covered={_covered} occluded={_occluded} inactive={_windowInactive}) parked={_parked}");
         if (SyncPosition is null) return;
         _parkTimer?.Dispose();
         _parkTimer = null;
@@ -539,6 +593,7 @@ public sealed class VideoBackdrop : Control
         if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} parked: player let go, still kept");
         Teardown(keepStill: true);
         _parked = true;
+        UpdateOcclusionPoll();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -652,6 +707,7 @@ public sealed class VideoBackdrop : Control
         {
             if (MusicVideoTrace.IsOn) MusicVideoTrace.Write($"{TraceName} out of view: start deferred");
             _parked = true;
+            UpdateOcclusionPoll();
             return;
         }
         if (MusicVideoTrace.IsOn && (active || !string.IsNullOrEmpty(source)))
@@ -661,6 +717,7 @@ public sealed class VideoBackdrop : Control
         _countedActive = true;
         Interlocked.Increment(ref s_active);
         Register(this, true);
+        UpdateOcclusionPoll();
         if (SkipDecoderForTests) return;
 
         // A music video starts once the placement switch it is part of is over: the placement
@@ -858,6 +915,7 @@ public sealed class VideoBackdrop : Control
         else
             session?.ShutDown(keep);
         InvalidateVisual();
+        UpdateOcclusionPoll();
     }
 
     // ── Handing a music video's player to another placement (12-01) ──
