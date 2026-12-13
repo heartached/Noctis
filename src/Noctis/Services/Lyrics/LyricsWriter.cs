@@ -101,7 +101,7 @@ public sealed class LyricsWriter
         {
             // Inside the audio file only: every lyrics file the page reads before the tags would hide them.
             if (!string.IsNullOrWhiteSpace(ttml))
-                WriteSidecar(Path.ChangeExtension(path, ".ttml"), ttml, replaceForeignSidecar, ref sidecarWritten, ref replaced, ref kept);
+                WriteSidecar(LyricsSidecarLocator.PathFor(path, ".ttml"), ttml, replaceForeignSidecar, ref sidecarWritten, ref replaced, ref kept);
             foreach (var ext in new[] { ".lyricsfile", ".ttml", ".elrc", ".lrc" })
             {
                 if (ext == ".ttml" && !string.IsNullOrWhiteSpace(ttml)) continue;
@@ -111,8 +111,8 @@ public sealed class LyricsWriter
         }
         else if (hasSynced && isLocal)
         {
-            var lrcPath = Path.ChangeExtension(path, ".lrc");
-            var elrcPath = Path.ChangeExtension(path, ".elrc");
+            var lrcPath = LyricsSidecarLocator.PathFor(path, ".lrc");
+            var elrcPath = LyricsSidecarLocator.PathFor(path, ".elrc");
             var isWordLevel = LyricsFormatDetector.Detect(null, synced) == LyricsFormat.Elrc;
             if (isWordLevel)
             {
@@ -133,7 +133,7 @@ public sealed class LyricsWriter
                     RemoveSidecar(stale, replaceForeignSidecar, ref replaced, ref kept);
             }
 
-            var ttmlPath = Path.ChangeExtension(path, ".ttml");
+            var ttmlPath = LyricsSidecarLocator.PathFor(path, ".ttml");
             if (!string.IsNullOrWhiteSpace(ttml))
                 WriteSidecar(ttmlPath, ttml, replaceForeignSidecar, ref sidecarWritten, ref replaced, ref kept);
             else
@@ -247,13 +247,16 @@ public sealed class LyricsWriter
         var found = new List<string>();
         try
         {
-            var dir = Path.GetDirectoryName(audioPath);
             var stem = Path.GetFileNameWithoutExtension(audioPath);
-            if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(stem) || !Directory.Exists(dir)) return found;
-            foreach (var file in Directory.EnumerateFiles(dir, stem + ".*"))
-                if (string.Equals(Path.GetFileNameWithoutExtension(file), stem, StringComparison.Ordinal)
-                    && string.Equals(Path.GetExtension(file), ext, StringComparison.OrdinalIgnoreCase))
-                    found.Add(file);
+            if (string.IsNullOrEmpty(stem)) return found;
+            foreach (var dir in LyricsSidecarLocator.SearchDirectories(audioPath))
+            {
+                if (!Directory.Exists(dir)) continue;
+                foreach (var file in Directory.EnumerateFiles(dir, stem + ".*"))
+                    if (string.Equals(Path.GetFileNameWithoutExtension(file), stem, StringComparison.Ordinal)
+                        && string.Equals(Path.GetExtension(file), ext, StringComparison.OrdinalIgnoreCase))
+                        found.Add(file);
+            }
         }
         catch { /* folder unreadable: nothing found */ }
         return found;
@@ -276,8 +279,8 @@ public sealed class LyricsWriter
         if (!string.IsNullOrWhiteSpace(path))
         {
             foreach (var ext in new[] { ".ttml", ".elrc", ".lrc" })
+            foreach (var sidecar in LyricsSidecarLocator.CandidatePaths(path, ext))
             {
-                var sidecar = Path.ChangeExtension(path, ext);
                 if (!_registry.Contains(sidecar)) continue;
                 if (!File.Exists(sidecar) || TrashFile(sidecar))
                     _registry.Remove(sidecar);
@@ -319,6 +322,7 @@ public sealed class LyricsWriter
             }
             replaced = true;
         }
+        if (Path.GetDirectoryName(sidecarPath) is { Length: > 0 } sidecarDir) Directory.CreateDirectory(sidecarDir);
         WriteAllTextAtomic(sidecarPath, Normalize(content));
         _registry.Add(sidecarPath);
         written = true;

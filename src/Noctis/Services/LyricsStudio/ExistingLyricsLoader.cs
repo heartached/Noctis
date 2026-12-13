@@ -145,19 +145,25 @@ public static partial class ExistingLyricsLoader
             ct.ThrowIfCancellationRequested();
             var track = tracks[i];
             var path = track.FilePath;
-            string? dir = null, stem = null;
+            string? stem = null;
+            IReadOnlyList<string> dirs = Array.Empty<string>();
             if (!string.IsNullOrWhiteSpace(path))
             {
-                try { dir = System.IO.Path.GetDirectoryName(path); stem = System.IO.Path.GetFileNameWithoutExtension(path); }
+                try { dirs = LyricsSidecarLocator.SearchDirectories(path); stem = System.IO.Path.GetFileNameWithoutExtension(path); }
                 catch { /* malformed path: fall through to stored lyrics */ }
             }
-            if (!string.IsNullOrEmpty(dir) && !string.IsNullOrEmpty(stem))
+            var found = false;
+            if (!string.IsNullOrEmpty(stem))
             {
-                if (!byDir.TryGetValue(dir, out var sidecars))
-                    byDir[dir] = sidecars = ListSidecars(dir);
-                if (sidecars is not null && TryDetectSidecar(sidecars, stem, out var timed))
-                { result[i] = timed; detected?.Invoke(i, timed); continue; }
+                foreach (var dir in dirs)
+                {
+                    if (!byDir.TryGetValue(dir, out var sidecars))
+                        byDir[dir] = sidecars = ListSidecars(dir);
+                    if (sidecars is not null && TryDetectSidecar(sidecars, stem, out var timed))
+                    { result[i] = timed; detected?.Invoke(i, timed); found = true; break; }
+                }
             }
+            if (found) continue;
             result[i] = LyricsFormatDetector.Detect(track.Lyrics, track.SyncedLyrics);
             detected?.Invoke(i, result[i]);
         }
@@ -232,10 +238,10 @@ public static partial class ExistingLyricsLoader
 
     public static string? FindSidecar(string trackFilePath, string[] extensions)
     {
-        var dir = System.IO.Path.GetDirectoryName(trackFilePath);
         var stem = System.IO.Path.GetFileNameWithoutExtension(trackFilePath);
-        if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(stem)) return null;
+        if (string.IsNullOrEmpty(stem)) return null;
         foreach (var ext in extensions)
+        foreach (var dir in LyricsSidecarLocator.SearchDirectories(trackFilePath))
         {
             var candidate = System.IO.Path.Combine(dir, stem + ext);
             if (File.Exists(candidate)) return candidate;

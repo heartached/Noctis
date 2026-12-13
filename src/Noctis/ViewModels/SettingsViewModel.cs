@@ -1653,6 +1653,8 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedSystemDarkThemeOption));
         LyricsSaveTargetOptions = BuildLyricsSaveTargetOptions();
         OnPropertyChanged(nameof(SelectedLyricsSaveTargetOption));
+        LyricsLocationOptions = BuildLyricsLocationOptions();
+        OnPropertyChanged(nameof(SelectedLyricsLocationOption));
         RelabelPlaylistNewBadgeDays();
         RebuildArtworkClickOptions();
         MiniPlayerLayerOptions = BuildMiniPlayerLayerOptions();
@@ -3771,7 +3773,7 @@ public partial class SettingsViewModel : ViewModelBase
         _playHistory = playHistory;
         _mediaServer = mediaServer;
         _settings = new AppSettings();
-
+        MusicFolders.CollectionChanged += (_, _) => SyncLyricsMusicRoots();
         // Rebindable keys live in the shared service (MainWindow matches against it); the
         // view-model only owns persistence. Saved through the same debounce as every toggle.
         ShortcutService = shortcuts ?? new ShortcutService();
@@ -4191,6 +4193,10 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsBackgroundBehindSidebar = _settings.LyricsBackgroundBehindSidebar;
             LyricsPanelPlainBackground = _settings.LyricsPanelPlainBackground;
             LyricsSaveTarget = LyricsSaveOptions.ParseTarget(_settings.LyricsSaveTarget).ToString();
+            LyricsFolder = _settings.LyricsFolder ?? string.Empty;
+            LyricsLocationMode = _settings.LyricsLocationMode ?? nameof(Services.LyricsLocationMode.Beside);
+            LyricsSubfolderName = _settings.LyricsSubfolderName ?? LyricsSidecarLocator.DefaultSubfolderName;
+            SyncLyricsLocator();
             LyricsAutoDownload = _settings.LyricsAutoDownload;
             LyricsPreferredType = LyricsSaveOptions.ParsePreferredType(_settings.LyricsPreferredType).ToString();
             LyricsUpgradePlain = _settings.LyricsUpgradePlain;
@@ -4880,6 +4886,9 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LyricsBackgroundBehindSidebar = LyricsBackgroundBehindSidebar;
         _settings.LyricsPanelPlainBackground = LyricsPanelPlainBackground;
         _settings.LyricsSaveTarget = LyricsSaveOptions.ParseTarget(LyricsSaveTarget).ToString();
+        _settings.LyricsFolder = LyricsFolder ?? string.Empty;
+        _settings.LyricsLocationMode = LyricsLocationMode;
+        _settings.LyricsSubfolderName = LyricsSubfolderName;
         _settings.LyricsAutoDownload = LyricsAutoDownload;
         _settings.LyricsPreferredType = LyricsSaveOptions.ParsePreferredType(LyricsPreferredType).ToString();
         _settings.LyricsUpgradePlain = LyricsUpgradePlain;
@@ -9837,6 +9846,9 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsBackgroundBehindSidebar = defaultSettings.LyricsBackgroundBehindSidebar;
             LyricsPanelPlainBackground = defaultSettings.LyricsPanelPlainBackground;
             LyricsSaveTarget = defaultSettings.LyricsSaveTarget;
+            LyricsFolder = defaultSettings.LyricsFolder;
+            LyricsLocationMode = defaultSettings.LyricsLocationMode;
+            LyricsSubfolderName = defaultSettings.LyricsSubfolderName;
             LyricsAutoDownload = defaultSettings.LyricsAutoDownload;
             LyricsPreferredType = defaultSettings.LyricsPreferredType;
             LyricsUpgradePlain = defaultSettings.LyricsUpgradePlain;

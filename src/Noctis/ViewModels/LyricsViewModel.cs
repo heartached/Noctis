@@ -2445,8 +2445,8 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        var lrcPath = Path.ChangeExtension(trackPath, ".lrc");
-        var elrcPath = Path.ChangeExtension(trackPath, ".elrc");
+        var lrcPath = LyricsSidecarLocator.PathFor(trackPath, ".lrc");
+        var elrcPath = LyricsSidecarLocator.PathFor(trackPath, ".elrc");
         var canWriteSidecar = !string.IsNullOrWhiteSpace(synced);
         var isWordLevel = canWriteSidecar && EnhancedLrcParser.ContainsWordTags(synced);
         var lrcText = isWordLevel ? Services.Lyrics.LyricsWriter.LineLevelProjection(synced!) : synced;
@@ -2489,9 +2489,10 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                     return;
                 }
 
-                var sidecarExists = File.Exists(lrcPath);
+                var existingLrcs = LyricsSidecarLocator.CandidatePaths(trackPath, ".lrc").Where(File.Exists).ToList();
+                var sidecarExists = existingLrcs.Count > 0;
                 var replaceAppSidecar = canWriteSidecar && sidecarExists && allowReplaceAppSidecar
-                    && SidecarRegistry.Contains(lrcPath);
+                    && existingLrcs.All(SidecarRegistry.Contains);
                 // An explicit switch on a song whose page already showed a file the probe reads
                 // before .lrc — a .lyricsfile, a .ttml, or the user's own .elrc — must not write
                 // here: the new files stayed hidden under it, cluttered the folder, and the track
@@ -2534,6 +2535,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                     return;
                 }
 
+                if (Path.GetDirectoryName(lrcPath) is { Length: > 0 } lrcDir) Directory.CreateDirectory(lrcDir);
                 File.WriteAllText(lrcPath, NormalizeLyricsForLrc(lrcText!), new UTF8Encoding(false));
                 SidecarRegistry.Add(lrcPath);
 
@@ -2597,11 +2599,11 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     /// .ttml, or an .elrc this app didn't write (the app's own .elrc is replaced along with the .lrc).</summary>
     private static bool HigherSidecarHidesLrc(string trackPath)
     {
-        if (File.Exists(Path.ChangeExtension(trackPath, ".lyricsfile"))
-            || File.Exists(Path.ChangeExtension(trackPath, ".ttml")))
+        if (LyricsSidecarLocator.CandidatePaths(trackPath, ".lyricsfile").Any(File.Exists)
+            || LyricsSidecarLocator.CandidatePaths(trackPath, ".ttml").Any(File.Exists))
             return true;
-        var elrcPath = Path.ChangeExtension(trackPath, ".elrc");
-        return File.Exists(elrcPath) && !SidecarRegistry.Contains(elrcPath);
+        return LyricsSidecarLocator.CandidatePaths(trackPath, ".elrc")
+            .Any(p => File.Exists(p) && !SidecarRegistry.Contains(p));
     }
 
     // Sidecars this app created itself. RemoveLyrics deletes only these, so a user's
@@ -2744,8 +2746,8 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                     // user-owned — Remove would then never touch it again.
                     // .ttml: Lyrics Studio's "Also save as TTML" writes one, read before the rest.
                     foreach (var ext in new[] { ".ttml", ".elrc", ".lrc" })
+                    foreach (var lrcPath in LyricsSidecarLocator.CandidatePaths(trackPath, ext))
                     {
-                        var lrcPath = Path.ChangeExtension(trackPath, ext);
                         if (!SidecarRegistry.Contains(lrcPath)) continue;
                         if (!File.Exists(lrcPath) || TrashSidecarFile(lrcPath))
                             SidecarRegistry.Remove(lrcPath);
@@ -4121,11 +4123,11 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     /// <summary>Reads the first matching sidecar file for a track; returns null on any failure or no match.</summary>
     private static string? TryReadSidecar(string trackFilePath, string[] extensions)
     {
-        var dir = Path.GetDirectoryName(trackFilePath);
         var nameWithoutExt = Path.GetFileNameWithoutExtension(trackFilePath);
-        if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(nameWithoutExt)) return null;
+        if (string.IsNullOrEmpty(nameWithoutExt)) return null;
 
         foreach (var ext in extensions)
+        foreach (var dir in LyricsSidecarLocator.SearchDirectories(trackFilePath))
         {
             var path = Path.Combine(dir, nameWithoutExt + ext);
             if (File.Exists(path))
