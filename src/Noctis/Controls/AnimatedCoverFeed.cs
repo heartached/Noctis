@@ -170,18 +170,35 @@ internal sealed class AnimatedCoverFeed
     }
 
     /// <summary>
-    /// UI thread, on any lease or consumer pause change: with every consumer's song paused the
+    /// UI thread, on any lease, consumer pause or sheet cover change: with every consumer's song paused the
     /// loop keeps its pace for a moment, slows down and stops on its frame, so a paused lyrics
     /// page stops decoding video (a 1080 px cover measured 17-18% of a core while paused,
-    /// 11-30); play resumes it at full pace from there.
+    /// 11-30); play resumes it at full pace from there. With every consumer under the Settings
+    /// sheet's still copy it stops at once, and the sheet lifting resumes it.
     /// </summary>
     internal void UpdateRest()
     {
         if (_closed) return;
         var consumers = s_leases.ConsumersOf(Source);
         var paused = new bool[consumers.Count];
-        for (var i = 0; i < paused.Length; i++) paused[i] = consumers[i].IsPaused;
+        var allCovered = paused.Length > 0;
+        for (var i = 0; i < paused.Length; i++)
+        {
+            // A consumer under the Settings sheet's still copy counts as paused: it can't be seen.
+            var covered = consumers[i].IsCovered;
+            paused[i] = consumers[i].IsPaused || covered;
+            allCovered &= covered;
+        }
         var wanted = AnimatedCoverPolicy.ShouldRest(paused);
+        if (wanted && allCovered && !_resting)
+        {
+            // Nobody can see the slow-down: stop on the frame at once, not after the hold and ease.
+            _restWanted = true;
+            _restTimer?.Stop();
+            _resting = true;
+            if (_frame != null) _session?.SetPace(1f, paused: true);
+            return;
+        }
         if (wanted == _restWanted) return;
         _restWanted = wanted;
         if (wanted)

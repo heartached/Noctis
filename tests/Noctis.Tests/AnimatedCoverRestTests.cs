@@ -86,4 +86,46 @@ public class AnimatedCoverRestTests
         art.AnimatedPaused = false;
         Assert.All(names, n => Assert.False(art.FindControl<AnimatedCoverImage>(n)!.IsPaused));
     }
+    /// <summary>12-13: under the Settings sheet's still copy the lyrics page's cover went on decoding
+    /// (~22 frames a second in the probe) and every frame asked the copy for a retake (33 in 5 s).
+    /// Covered, the decoder stops on its frame at once (no hold and ease: nobody sees it), and the
+    /// sheet lifting resumes it; a consumer that can still be seen keeps it going.</summary>
+    [AvaloniaFact]
+    public void ACoveredCover_RestsAtOnce_AndPlaysOnWhenTheSheetLifts()
+    {
+        var file = Path.Combine(Path.GetTempPath(), "noctis-covered-" + Guid.NewGuid().ToString("N") + ".mp4");
+        File.WriteAllBytes(file, new byte[16]);
+        var cover = new AnimatedCoverImage { Width = 100, Height = 100, Source = file, IsActive = true };
+        var host = new Panel { Children = { cover } };
+        var other = new AnimatedCoverImage { Width = 100, Height = 100, Source = file, IsActive = true, IsVisible = false };
+        var window = new Window { Width = 300, Height = 300, Content = new Panel { Children = { host, other } } };
+        window.Show();
+        try
+        {
+            var feedType = typeof(AnimatedCoverImage).Assembly.GetType("Noctis.Controls.AnimatedCoverFeed")!;
+            var feeds = (System.Collections.IDictionary)feedType.GetField("s_feeds",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.GetValue(null)!;
+            var feed = feeds[file]!;
+            bool Resting() => (bool)feedType.GetField("_resting",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(feed)!;
+
+            Assert.False(Resting());
+            Noctis.Helpers.SheetCover.Set(host, true);
+            Assert.True(cover.IsCovered);
+            Assert.True(Resting());
+            Noctis.Helpers.SheetCover.Set(host, false);
+            Assert.False(Resting());
+
+            // A second surface showing the same file outside the cover keeps the loop going.
+            other.IsVisible = true;
+            Noctis.Helpers.SheetCover.Set(host, true);
+            Assert.False(Resting());
+        }
+        finally
+        {
+            Noctis.Helpers.SheetCover.Set(host, false);
+            window.Close();
+            try { File.Delete(file); } catch { }
+        }
+    }
 }

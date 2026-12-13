@@ -104,6 +104,7 @@ public partial class AnimatedCoverImage : UserControl
         {
             _attached = true;
             s_attached.Add(this);
+            Helpers.SheetCover.Changed += OnSheetCoverChanged;
             _wasEffectivelyVisible = IsEffectivelyVisible;
             UpdateLease(linger: true);
         };
@@ -111,6 +112,7 @@ public partial class AnimatedCoverImage : UserControl
         {
             _attached = false;
             s_attached.Remove(this);
+            Helpers.SheetCover.Changed -= OnSheetCoverChanged;
             UpdateLease(linger: true);
         };
     }
@@ -124,6 +126,16 @@ public partial class AnimatedCoverImage : UserControl
         _wasEffectivelyVisible = visible;
         UpdateLease(linger: true);
     }
+
+    /// <summary>
+    /// Hidden behind the Settings sheet's still copy (<see cref="Helpers.SheetCover"/>): nothing of
+    /// it can be seen, so the shared decoder may stop on its frame (12-13: under the sheet a 1080 px
+    /// cover went on decoding ~14 frames a second, and each frame asked the sheet's copy for a
+    /// retake, about 5 a second).
+    /// </summary>
+    internal bool IsCovered => Helpers.SheetCover.IsCovered(this);
+
+    private void OnSheetCoverChanged(object? sender, EventArgs e) => _feed?.UpdateRest();
 
     /// <summary>True while this control holds a lease on a decoder (tests, diagnostics).</summary>
     internal bool IsDecoding => _feed != null;
