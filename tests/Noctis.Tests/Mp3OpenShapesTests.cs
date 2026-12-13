@@ -209,6 +209,59 @@ public class Mp3OpenShapesTests
         }
     }
 
+    /// <summary>
+    /// The fuzz shape that held a song silent (12-13, item "a corrupt MP3 hung playback for 8 s"):
+    /// a megabyte of junk between the ID3 tag and the audio, opening with a frame header (MPEG-1
+    /// Layer III, 320 kbps). FFmpeg's MP3 demuxer, which the player forces, chews such junk at about
+    /// 250 KB a second before the first sound: 4.0 s for this file (1.5 s for 512 KB, 8.6 s for
+    /// 2 MB; VLC's own MP3 demuxer takes 43 ms). The song is served from its first run of frames
+    /// instead: it sounds within a second, at its own length, and ends.
+    /// </summary>
+    [Fact]
+    public void JunkBetweenTheTagAndTheAudio_DoesNotHoldTheSongSilent()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3open-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var tone = File.ReadAllBytes(MakeTone(ffmpeg!, dir, "plain.mp3", seconds: 3));
+            var tag = (int)Mp3GaplessInfo.Id3v2TotalSize(tone);
+            var junk = new byte[1 << 20];
+            new Random(42).NextBytes(junk);
+            byte[] header = [0xFF, 0xFB, 0xE0, 0x64];
+            header.CopyTo(junk, 0);
+            var path = Path.Combine(dir, "junk after tag.mp3");
+            File.WriteAllBytes(path, [.. tone.AsSpan(0, tag), .. junk, .. tone.AsSpan(tag)]);
+
+            using var player = new VlcAudioPlayer();
+            long heard = 0;
+            string? error = null;
+            var ended = 0;
+            player.PositionChanged += (_, p) => Interlocked.Exchange(ref heard, (long)p.TotalMilliseconds);
+            player.PlaybackError += (_, e) => error = e;
+            player.TrackEnded += (_, _) => Interlocked.Increment(ref ended);
+            var sw = Stopwatch.StartNew();
+            player.Play(path);
+            while (Interlocked.Read(ref heard) <= 0 && error == null && sw.ElapsedMilliseconds < 10000) Thread.Sleep(5);
+            var firstSoundMs = sw.ElapsedMilliseconds;
+            _o.WriteLine($"first sound after {firstSoundMs} ms, error={error}, length {player.Duration}");
+            Assert.Null(error);
+            Assert.True(firstSoundMs < 1000, $"silent for {firstSoundMs} ms");
+            Assert.InRange(player.Duration.TotalMilliseconds, 2800, 3400);
+            sw.Restart();
+            while (Volatile.Read(ref ended) == 0 && sw.ElapsedMilliseconds < 10000) Thread.Sleep(20);
+            Assert.Equal(1, Volatile.Read(ref ended));
+            Assert.Null(error);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
     /// <summary>1000 bytes of tag junk holding one pair of back-to-back MPEG-1 Layer III headers
     /// (128 kbps, 44.1 kHz: 417 bytes each) and nothing after them.</summary>
     private static byte[] TagJunkWithAFramePair()
