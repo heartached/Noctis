@@ -48,6 +48,11 @@ public sealed class MusicVideoChoice
     /// <summary>The YouTube video <see cref="SavedFile"/> is a copy of (it may differ from
     /// <see cref="VideoId"/> only between a new pick and the copy's removal).</summary>
     public string? SavedVideoId { get; set; }
+
+    /// <summary>The ⋯ menu's Video offset (12-13): how far <see cref="VideoId"/> runs ahead of the
+    /// song, in ms (positive skips an intro that long). It belongs to this video: another video
+    /// for the song starts at 0. Missing in older files: 0.</summary>
+    public int VideoOffsetMs { get; set; }
 }
 
 /// <summary>
@@ -89,6 +94,24 @@ public sealed class MusicVideoChoiceStore
         {
             if (!Load().Remove(KeyFor(trackId))) return false;
             Save();
+            return true;
+        }
+    }
+
+    /// <summary>The offset of the song's video <paramref name="videoId"/>; false (nothing written)
+    /// when the song's choice is no longer that video.</summary>
+    public bool SetVideoOffset(Guid trackId, string videoId, int offsetMs)
+    {
+        lock (_lock)
+        {
+            if (!Load().TryGetValue(KeyFor(trackId), out var c) || c.Kind != MusicVideoChoiceKind.Video
+                || !string.Equals(c.VideoId, videoId, StringComparison.Ordinal))
+                return false;
+            if (c.VideoOffsetMs != offsetMs)
+            {
+                c.VideoOffsetMs = offsetMs;
+                Save();
+            }
             return true;
         }
     }
@@ -168,5 +191,6 @@ public sealed class MusicVideoChoiceStore
         MatcherVersion = c.MatcherVersion,
         SavedFile = c.SavedFile,
         SavedVideoId = c.SavedVideoId,
+        VideoOffsetMs = c.VideoOffsetMs,
     };
 }
