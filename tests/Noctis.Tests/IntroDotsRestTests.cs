@@ -135,4 +135,56 @@ public class IntroDotsRestTests
             window.Close();
         }
     }
+    /// <summary>The mini player's dots (same lines): paused they hold their size and nothing
+    /// runs; playing they breathe, and paused again mid-breath they keep that size (they used an
+    /// infinite style animation that ran on while paused).</summary>
+    [AvaloniaFact]
+    public async Task MiniPlayer_dots_hold_their_size_while_paused_and_breathe_while_playing()
+    {
+        using var l = await LongLyricsWindowTests.LoadSidecar(LateStartLrc);
+        var vm = l.Vm;
+        var player = l.Player;
+        player.State = PlaybackState.Paused;
+        LongLyricsWindowTests.PlayAt(vm, TimeSpan.Zero);
+        Assert.True(vm.LyricLines[0].IsIntroPlaceholder && vm.LyricLines[0].IsActive, "the intro dots are the active line at 0:00");
+
+        var app = Avalonia.Application.Current!;
+        if (!app.Resources.TryGetResource("SearchIcon", null, out _))
+            app.Resources.MergedDictionaries.Add(new Avalonia.Markup.Xaml.Styling.ResourceInclude((Uri?)null) { Source = new Uri("avares://Noctis.UI/Assets/Icons.axaml") });
+        var library = new FakeLibraryService();
+        var settings = new Noctis.ViewModels.SettingsViewModel(new TestPersistenceService(), library, new ContentPackThemeTests.NoOpHistory());
+        var mini = new Noctis.ViewModels.MiniPlayerViewModel(player, vm, settings, library);
+        var win = new MiniPlayerWindow { DataContext = mini, Width = 340, Height = 432 };
+        try
+        {
+            win.Show();
+            await Frames(150);
+            mini.ToggleLyricsFormCommand.Execute(null);
+            await Frames(700);
+            var dots = win.GetVisualDescendants().OfType<StackPanel>()
+                .First(p => p.Classes.Contains("mini-intro-dots") && ReferenceEquals(p.DataContext, vm.LyricLines[0]) && p.IsEffectivelyVisible);
+            double Scale() => ((ScaleTransform)dots.RenderTransform!).ScaleX;
+
+            var still = await Scales(dots, 1500);
+            Assert.True(still.Max() - still.Min() < 0.001, $"paused: the mini dots kept breathing ({still.Min():F3}..{still.Max():F3})");
+            Assert.Equal(1.0, still[^1], 3);
+
+            player.State = PlaybackState.Playing;
+            var until = Environment.TickCount64 + 4000;
+            while (Scale() > 0.95 && Environment.TickCount64 < until)
+                await Frames(15);
+            var beforePause = Scale();
+            Assert.True(beforePause <= 0.95, $"playing: the mini dots did not breathe in ({beforePause:F3})");
+
+            player.State = PlaybackState.Paused;
+            var held = await Scales(dots, 1000);
+            Assert.True(Math.Abs(held[0] - beforePause) < 0.015, $"the mini dots jumped on pause: {beforePause:F3} → {held[0]:F3}");
+            Assert.True(held.Max() - held.Min() < 0.001, $"paused: the mini dots kept breathing ({held.Min():F3}..{held.Max():F3})");
+        }
+        finally
+        {
+            win.Close();
+            mini.Dispose();
+        }
+    }
 }
