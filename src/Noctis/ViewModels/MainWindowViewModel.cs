@@ -1481,13 +1481,15 @@ public partial class MainWindowViewModel : ViewModelBase
         Services.MemoryTrim.RequestAfterIdle("startup");
 
         // Per-song covers stored once per picture: songs sharing a picture share its file
-        // (SharedTrackCovers). Two minutes in, at background priority, a pause between files.
+        // (SharedTrackCovers), and so do albums with the same cover (12-13). Two minutes in, at
+        // background priority, a pause between files, one folder after the other.
         var trackCovers = Path.GetDirectoryName(_persistence.GetTrackArtworkPath(Guid.Empty));
-        if (!string.IsNullOrEmpty(trackCovers))
-            Services.SharedTrackCovers.StartInBackground(trackCovers, TimeSpan.FromMinutes(2), TimeSpan.FromMilliseconds(15),
-                (result, error) => Services.DebugLog.Write("Artwork", error != null
+        var albumCovers = Path.GetDirectoryName(_persistence.GetArtworkPath(Guid.Empty));
+        if (!string.IsNullOrEmpty(trackCovers) && !string.IsNullOrEmpty(albumCovers))
+            Services.SharedTrackCovers.StartInBackground(new[] { trackCovers, albumCovers }, TimeSpan.FromMinutes(2), TimeSpan.FromMilliseconds(15),
+                (folder, result, error) => Services.DebugLog.Write("Artwork", error != null
                     ? $"shared covers: stopped ({error.Message})"
-                    : $"shared covers: {result!.Relinked} of {result.Files} song covers now share a file, " +
+                    : $"shared covers: {result!.Relinked} of {result.Files} {(folder == trackCovers ? "song" : "album")} covers now share a file, " +
                       $"{result.BytesFreed / 1048576} MB freed, {result.Skipped} left as they were, " +
                       $"{result.LeftoversRemoved} unfinished links removed, {result.Elapsed.TotalSeconds:F1} s"));
 

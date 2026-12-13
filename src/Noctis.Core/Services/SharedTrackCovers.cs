@@ -345,6 +345,16 @@ public static class SharedTrackCovers
     /// which is safe at any point. <paramref name="done"/> gets the result (or the exception).
     /// </summary>
     public static void StartInBackground(string folder, TimeSpan delay, TimeSpan pause, Action<Result?, Exception?> done)
+        => StartInBackground([folder], delay, pause, (_, result, error) => done(result, error));
+
+    /// <summary>
+    /// As above for several folders, one after the other on the one thread (a busy disk reads
+    /// one folder at a time): the per-song covers, then the album covers (12-13: albums with the
+    /// same picture, a two-disc set split in two or a single beside its album, each kept a copy;
+    /// every writer of an album cover replaces its file by a rename, so a shared one is never
+    /// written through). <paramref name="done"/> gets each folder's result (or exception).
+    /// </summary>
+    public static void StartInBackground(IReadOnlyList<string> folders, TimeSpan delay, TimeSpan pause, Action<string, Result?, Exception?> done)
     {
         if (!OperatingSystem.IsWindows()) return;
         var thread = new Thread(() =>
@@ -354,12 +364,18 @@ public static class SharedTrackCovers
             {
                 Thread.Sleep(delay);
                 background = SetThreadPriority(GetCurrentThread(), ThreadModeBackgroundBegin);
-                var result = Run(folder, CancellationToken.None, () => Thread.Sleep(pause));
-                done(result, null);
-            }
-            catch (Exception ex)
-            {
-                done(null, ex);
+                foreach (var folder in folders)
+                {
+                    try
+                    {
+                        var result = Run(folder, CancellationToken.None, () => Thread.Sleep(pause));
+                        done(folder, result, null);
+                    }
+                    catch (Exception ex)
+                    {
+                        done(folder, null, ex);
+                    }
+                }
             }
             finally
             {

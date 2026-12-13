@@ -428,6 +428,50 @@ public class SharedTrackCoversTests : IDisposable
     {
         public Task AppendAsync(AuditEvent auditEvent, CancellationToken ct = default) => Task.CompletedTask;
     }
+
+    /// <summary>
+    /// 12-13: album covers are shared too (the two folders one after the other on the one
+    /// background thread). An album's cover replaced afterwards (SaveArtwork, a rename) changes
+    /// that album only; the album still sharing the old picture keeps it.
+    /// </summary>
+    [Fact]
+    public void AlbumCovers_AreSharedAfterTheSongCovers_AndReplacingOneLeavesTheOther()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var persistence = new PersistenceService(_dir);
+        var albums = Path.GetDirectoryName(persistence.GetArtworkPath(Guid.Empty))!;
+        var songs = Path.GetDirectoryName(((IPersistenceService)persistence).GetTrackArtworkPath(Guid.Empty))!;
+        Directory.CreateDirectory(songs);
+        var disc1 = Guid.NewGuid();
+        var disc2 = Guid.NewGuid();
+        var picture = Picture(7, 64 * 1024);
+        persistence.SaveArtwork(disc1, picture);
+        persistence.SaveArtwork(disc2, picture);
+        persistence.SaveArtwork(Guid.NewGuid(), Picture(8, 64 * 1024));
+        File.WriteAllBytes(Path.Combine(songs, Guid.NewGuid() + ".jpg"), Picture(9));
+        File.WriteAllBytes(Path.Combine(songs, Guid.NewGuid() + ".jpg"), Picture(9));
+
+        var results = new System.Collections.Concurrent.ConcurrentQueue<(string Folder, SharedTrackCovers.Result? Result, Exception? Error)>();
+        using var finished = new CountdownEvent(2);
+        SharedTrackCovers.StartInBackground(new[] { songs, albums }, TimeSpan.Zero, TimeSpan.Zero, (folder, result, error) =>
+        {
+            results.Enqueue((folder, result, error));
+            finished.Signal();
+        });
+        Assert.True(finished.Wait(TimeSpan.FromSeconds(30)));
+        var list = results.ToList();
+        Assert.Equal([songs, albums], list.Select(r => r.Folder));
+        Assert.All(list, r => Assert.Null(r.Error));
+        Assert.Equal(1, list[0].Result!.Relinked);
+        Assert.Equal(1, list[1].Result!.Relinked);
+        Assert.Equal(picture.Length, list[1].Result!.BytesFreed);
+        Assert.True(HardLinks.SameFile(persistence.GetArtworkPath(disc1), persistence.GetArtworkPath(disc2)));
+
+        var newCover = Picture(10, 32 * 1024);
+        persistence.SaveArtwork(disc2, newCover);
+        Assert.Equal(newCover, File.ReadAllBytes(persistence.GetArtworkPath(disc2)));
+        Assert.Equal(picture, File.ReadAllBytes(persistence.GetArtworkPath(disc1)));
+    }
 }
 
 /// <summary>The thumbnail cache keys a cover by its size and write time: a re-pointed name takes the
