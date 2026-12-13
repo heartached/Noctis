@@ -111,7 +111,7 @@ public sealed class ScrobbleSettingsTests : IDisposable
             (Task)typeof(MainWindowViewModel).GetField("_pendingScrobbles", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Vm)!;
     }
 
-    internal static Shell BuildShell()
+    internal static Shell BuildShell(IPersistenceService? persistence = null)
     {
         AddToPlaylistDialogTests.EnsureAppStyles();
         var lastFm = new RecordingLastFm();
@@ -122,7 +122,7 @@ public sealed class ScrobbleSettingsTests : IDisposable
             .GetMethod("ConfigureServices", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [services]);
         services.AddSingleton<IAudioPlayer>(new FakeAudioPlayer());
         services.AddSingleton<ILibraryService>(library);
-        services.AddSingleton<IPersistenceService>(new TestPersistenceService());
+        services.AddSingleton<IPersistenceService>(persistence ?? new TestPersistenceService());
         services.AddSingleton<ILastFmService>(lastFm);
         services.AddSingleton<IListenBrainzService>(listenBrainz);
         var provider = services.BuildServiceProvider();
@@ -330,6 +330,61 @@ public sealed class ScrobbleSettingsTests : IDisposable
         Assert.Equal(2, plays.Count);
         Assert.InRange(plays[1].Timestamp - plays[0].Timestamp, 78, 82);
         Assert.Equal(2, shell.ListenBrainz.Sent.Count(p => p.Title == "Twice"));
+    }
+
+    /// <summary>
+    /// Found by reading the code: the shutdown scrobbles the playing song when it is past the
+    /// rule, and Play at the next start resumes it there and starts a new listen, so the last
+    /// 8 minutes of a 20-minute song left at 12 were a second scrobble (4 minutes played). The
+    /// listen counted at the quit goes on now; one left before the scrobble point still counts
+    /// once its rest is heard. Two sessions over one data folder, as the app has them.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(12, 1, 0)] // counted at the quit: the resumed rest is not a second play
+    [InlineData(2, 0, 1)]  // not counted at the quit: the resumed 8 minutes count
+    public async Task QuitPastTheScrobblePoint_ResumedAtTheNextStart_IsScrobbledOnce(int quitAtMinutes, int atQuit, int afterResume)
+    {
+        var data = Path.Combine(_dir, "data-" + quitAtMinutes);
+        var song = Song("Long Song", TimeSpan.FromMinutes(20));
+        var after = Song("After", TimeSpan.FromMinutes(3));
+
+        using (var first = BuildShell(new PersistenceService(data)))
+        {
+            first.Library.TrackList.AddRange(new[] { song, after });
+            first.Vm.Player.ReplaceQueueAndPlay(new[] { song, after }, 0);
+            Dispatcher.UIThread.RunJobs();
+            first.Played(TimeSpan.FromMinutes(quitAtMinutes));
+            first.Vm.Player.Position = TimeSpan.FromMinutes(quitAtMinutes);
+            var shutdown = first.Vm.ShutdownAsync();
+            while (!shutdown.IsCompleted) { Dispatcher.UIThread.RunJobs(); await Task.Delay(20); }
+            await shutdown;
+            Assert.Equal(atQuit, first.LastFm.Sent.Count(p => p.Title == "Long Song"));
+        }
+
+        using var second = BuildShell(new PersistenceService(data));
+        second.Library.TrackList.AddRange(new[] { song, after });
+        await second.Vm.Player.RestoreQueueStateAsync();
+        Assert.Equal(song.Id, second.Vm.Player.CurrentTrack?.Id);
+        second.Vm.Player.PlayPauseCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(PlaybackState.Playing, second.Vm.Player.State);
+        Assert.Equal(TimeSpan.FromMinutes(quitAtMinutes), second.Vm.Player.Position); // resumed where it was left
+        second.Played(TimeSpan.FromMinutes(20 - quitAtMinutes));
+        second.Vm.Player.NextCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        await second.Pending.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(afterResume, second.LastFm.Sent.Count(p => p.Title == "Long Song"));
+        Assert.Equal(afterResume, second.ListenBrainz.Sent.Count(p => p.Title == "Long Song"));
+
+        // The next listen of it is a play of its own again.
+        second.Vm.Player.ReplaceQueueAndPlay(new[] { song, after }, 0);
+        Dispatcher.UIThread.RunJobs();
+        second.Played(TimeSpan.FromMinutes(11));
+        second.Vm.Player.NextCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        await second.Pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(afterResume + 1, second.LastFm.Sent.Count(p => p.Title == "Long Song"));
     }
 
     /// <summary>A restart while paused starts the new listen paused: the paused time is not played time.</summary>

@@ -1165,6 +1165,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
                     CountPlay(restarted);
                     ScheduleLibrarySave();
                 }
+                CurrentListenScrobbled = false;
                 TrackRestarted?.Invoke(this, restarted);
             }
         }
@@ -2791,6 +2792,14 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     // their own start for the queue they begin, and keep it.
     private bool _resumeIsForPlay;
 
+    /// <summary>
+    /// The current song's listen was already scrobbled: set by the shell when the app closes
+    /// past the scrobble point, saved in queue.json, and kept only when Play resumes that song
+    /// where it was left (the same listen going on). Any other start, and a restart, clears it:
+    /// a quit past half a long song and its last minutes the next day were two scrobbles.
+    /// </summary>
+    public bool CurrentListenScrobbled { get; set; }
+
     // Serializes background queue snapshots so rapid track changes can't race
     // the temp-file rename in PersistenceService (latest snapshot wins).
     private readonly object _queueSaveLock = new();
@@ -2817,7 +2826,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             OriginalOrderIds = _originalQueue.Select(t => t.Id).ToList(),
             ExternalTrackPaths = BuildExternalTrackPaths(),
             CurrentClearedFromQueue = _currentClearedFromQueue && CurrentTrack != null,
-            PlaySource = PlaySource
+            PlaySource = PlaySource,
+            CurrentScrobbled = CurrentListenScrobbled && CurrentTrack != null
         };
         await _persistence.SaveQueueStateAsync(state);
     }
@@ -2879,7 +2889,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
                 OriginalOrderIds = _originalQueue.Select(t => t.Id).ToList(),
                 ExternalTrackPaths = BuildExternalTrackPaths(),
                 CurrentClearedFromQueue = _currentClearedFromQueue && CurrentTrack != null,
-                PlaySource = PlaySource
+                PlaySource = PlaySource,
+                CurrentScrobbled = CurrentListenScrobbled && CurrentTrack != null
             };
         }
         catch
@@ -3028,6 +3039,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
                 _resumePositionMs = (long)(positionSeconds * 1000);
                 _resumeTrackId = track.Id;
                 _resumeIsForPlay = true;
+                CurrentListenScrobbled = state.CurrentScrobbled && !usedUpNextFallback;
 
                 // Still off the queue after Clear Queue (GitHub #188): set after CurrentTrack,
                 // whose change resets it. Not for the Up Next song that stood in for a lost one.
@@ -3669,6 +3681,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     private void PlayTrackCore(Track track)
     {
         var playTrackStart = Stopwatch.GetTimestamp();
+        var listenScrobbled = CurrentListenScrobbled;
         _seekDebounceTimer?.Dispose();
         _seekDebounceTimer = null;
         CancelNaturalEndFallback();
@@ -3778,6 +3791,9 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
 
         _musicVideoAudioPath = string.Equals(playPath, track.FilePath, StringComparison.Ordinal) ? null : playPath;
         MusicVideoAudioLengthDiffers = false;
+
+        // Only the restored song resumed where it was left goes on with its listen.
+        CurrentListenScrobbled = listenScrobbled && seekSource == "restore";
 
         _sessionBeforeLastPlay = _audioPlayer.CurrentSessionId;
         if (_musicVideoAudioPath == null)
