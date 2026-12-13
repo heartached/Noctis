@@ -279,7 +279,7 @@ public class Mp3OpenShapesTests
             // Once: the second play goes straight to VLC's own demuxers.
             var line = Assert.Single(lines);
             Assert.Contains("parse=Failed", line);
-            Assert.Contains("plays on VLC's own demuxers", line);
+            Assert.Contains("plays on avformat told it is MP3", line);
             Assert.DoesNotContain(dir, line, StringComparison.OrdinalIgnoreCase);
             // VLC's own account follows, from a separate verbose open (a pre-parse logs nothing).
             string? said = null;
@@ -368,6 +368,133 @@ public class Mp3OpenShapesTests
     }
 
     /// <summary>
+    /// A VBR MP3 without a Xing table that needs the second open (here: its ID3 size written as a
+    /// plain number, so FFmpeg's guess lands inside the tag). Opened on VLC's own MP3 demuxer, its
+    /// seeks landed by an estimate (12-13, measured on a 4-minute file: 142 to 1090 ms off the
+    /// target while the timeline showed the target, its length read 1:18). The second open now
+    /// tries avformat told it is MP3 first: every seek lands where the timeline says, within 150 ms
+    /// (the audio the engine renders, found in a reference decode of the file).
+    /// </summary>
+    [Fact]
+    public void VbrNeedingTheSecondOpen_SeeksLandWhereTheTimelineSays()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3open-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            // Quiet low noise (low bitrate) around loud white noise (high bitrate): VBR, no Xing.
+            var vbr = Path.Combine(dir, "vbr.mp3");
+            Ffmpeg(ffmpeg!, "-f", "lavfi", "-i", "anoisesrc=d=40:c=brown:r=48000:a=0.5:seed=1",
+                "-f", "lavfi", "-i", "anoisesrc=d=80:c=white:r=48000:a=0.3:seed=2",
+                "-f", "lavfi", "-i", "anoisesrc=d=60:c=brown:r=48000:a=0.5:seed=3",
+                "-filter_complex", "[0][1][2]concat=n=3:v=0:a=1,aformat=channel_layouts=stereo",
+                "-c:a", "libmp3lame", "-q:a", "4", "-write_xing", "0", "-metadata", "title=Noise", vbr);
+            var refRaw = Path.Combine(dir, "ref.raw");
+            Ffmpeg(ffmpeg!, "-i", vbr, "-ac", "1", "-ar", "48000", "-f", "s16le", refRaw);
+            var rb = File.ReadAllBytes(refRaw);
+            var reference = new float[rb.Length / 2];
+            for (var i = 0; i < reference.Length; i++) reference[i] = BitConverter.ToInt16(rb, i * 2) / 32768f;
+            // The tag size written as a plain number (see TagSizeNotSyncsafe_Plays).
+            var bytes = File.ReadAllBytes(vbr);
+            var tag = (int)Mp3GaplessInfo.Id3v2TotalSize(bytes);
+            var body = bytes.AsSpan(10, tag - 10).ToArray().Concat(new byte[573 - (tag - 10)]).ToArray();
+            var path = Path.Combine(dir, "vbr second open.mp3");
+            File.WriteAllBytes(path, [.. "ID3"u8, 3, 0, 0, 0, 0, 0x02, 0x3D, .. body, .. bytes.AsSpan(tag)]);
+
+            var clock = Stopwatch.StartNew();
+            var render = new List<(long Ms, float[] L)>();
+            NullWavePlayer.Tap = (buffer, count, format) =>
+            {
+                var now = clock.ElapsedMilliseconds;
+                var ch = format.Channels;
+                var isFloat = format.Encoding == NAudio.Wave.WaveFormatEncoding.IeeeFloat;
+                var l = new float[count / (isFloat ? 4 : 2) / ch];
+                for (var i = 0; i < l.Length; i++)
+                    l[i] = isFloat ? BitConverter.ToSingle(buffer, i * 4 * ch) : BitConverter.ToInt16(buffer, i * 2 * ch) / 32768f;
+                lock (render) render.Add((now, l));
+            };
+            var positions = new List<(long Wall, long Ms)>();
+            var targets = new long[] { 150000, 60000, 110000 };
+            var seekWalls = new List<long>();
+            string? error = null;
+            try
+            {
+                using var player = new VlcAudioPlayer();
+                player.Volume = 100;
+                player.PositionChanged += (_, p) => { lock (positions) positions.Add((clock.ElapsedMilliseconds, (long)p.TotalMilliseconds)); };
+                player.PlaybackError += (_, e) => error = e;
+                player.Play(path);
+                var sw = Stopwatch.StartNew();
+                while (sw.ElapsedMilliseconds < 10000 && error == null) { lock (positions) if (positions.Count > 0 && positions[^1].Ms > 1000) break; Thread.Sleep(10); }
+                Assert.Null(error);
+                foreach (var t in targets)
+                {
+                    seekWalls.Add(clock.ElapsedMilliseconds);
+                    player.Seek(TimeSpan.FromMilliseconds(t));
+                    Thread.Sleep(1500);
+                }
+                player.Stop();
+            }
+            finally
+            {
+                NullWavePlayer.Tap = null;
+            }
+            Assert.Null(error);
+            var line = DebugLog.Snapshot().Split('\n').LastOrDefault(l => l.Contains("could not open vbr second open.mp3", StringComparison.Ordinal));
+            _o.WriteLine(line ?? "(no line)");
+            Assert.NotNull(line);
+
+            // 800 ms after each seek: where the rendered audio is in the file, against the position shown then.
+            var offs = new List<double>();
+            for (var s = 0; s < targets.Length; s++)
+            {
+                (long Ms, float[] L) block;
+                var window = new List<float>();
+                lock (render)
+                {
+                    var bi = render.FindIndex(b => b.Ms >= seekWalls[s] + 800);
+                    block = render[bi];
+                    for (var k = bi; k < render.Count && window.Count < 2048; k++) window.AddRange(render[k].L);
+                }
+                var w = window.Take(2048).ToArray();
+                (long Wall, long Ms) pos;
+                lock (positions) pos = positions.Last(p => p.Wall <= block.Ms);
+                var shown = pos.Ms + (block.Ms - pos.Wall);
+                var center = (int)(shown * 48);
+                double best = double.MinValue; var at = -1;
+                for (var p = Math.Max(0, center - 48 * 3000); p < Math.Min(reference.Length - w.Length, center + 48 * 3000); p++)
+                {
+                    double acc = 0, e = 0;
+                    for (var i = 0; i < w.Length; i++) { var r = reference[p + i]; acc += w[i] * r; e += r * r; }
+                    var score = acc / Math.Sqrt(e + 1e-9);
+                    if (score > best) { best = score; at = p; }
+                }
+                var off = at / 48.0 - shown;
+                offs.Add(off);
+                _o.WriteLine($"seek {targets[s]} ms: shown {shown} ms, audio from the file at {at / 48.0:F0} ms, off by {off:F0} ms");
+            }
+            Assert.All(offs, off => Assert.InRange(off, -150, 150));
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    private static void Ffmpeg(string ffmpeg, params string[] args)
+    {
+        var psi = new ProcessStartInfo(ffmpeg) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+        foreach (var a in new[] { "-hide_banner", "-loglevel", "error", "-y" }.Concat(args)) psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        var err = p.StandardError.ReadToEnd();
+        p.WaitForExit();
+        Assert.True(p.ExitCode == 0, err);
+    }
+
+    /// <summary>
     /// The gapless prepare takes the same second rung: the next song that ties in avformat's
     /// guess is staged on VLC's own demuxers and the handoff needs no cold open.
     /// </summary>
@@ -418,7 +545,7 @@ public class Mp3OpenShapesTests
                 Assert.Equal(2, Volatile.Read(ref ends));
                 lock (log)
                 {
-                    Assert.Contains(log, l => l.StartsWith("AutoMix.DualPrepareReopened", StringComparison.Ordinal) && l.Contains("ownDemuxers=Done", StringComparison.Ordinal));
+                    Assert.Contains(log, l => l.StartsWith("AutoMix.DualPrepareReopened", StringComparison.Ordinal) && l.Contains("secondOpen=Done", StringComparison.Ordinal));
                     Assert.Contains(log, l => l.StartsWith("AutoMix.DualPrepared", StringComparison.Ordinal));
                     Assert.DoesNotContain(log, l => l.StartsWith("Gapless.ColdFallback", StringComparison.Ordinal));
                 }

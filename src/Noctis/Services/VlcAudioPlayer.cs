@@ -331,8 +331,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // Files that wedged mpg123: opened on FFmpeg's MP3 decoder from then on (this session and
     // the next ones), which resyncs over damaged data instead of failing every frame after it.
     private readonly Mp3DecoderFallbackList _avcodecMp3Paths = new(DecoderFallbackListPathAtLaunch);
-    // Files the forced avformat demuxer could not open and VLC's own demuxers could (see
-    // OpenWithoutForcedDemux): every later open of them this session goes straight there.
+    // Files the forced avformat demuxer could not open on its own guess and the second open
+    // could (see OpenWithoutForcedDemux), with the rung that opened them (SecondOpenAsMp3 or
+    // SecondOpenOwnDemuxers): every later open of them this session goes straight there.
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _demuxLiftedPaths = new(StringComparer.OrdinalIgnoreCase);
     private int _demuxDiagnosticsLeft = MaxDemuxDiagnostics;
     // The wedge's audible edges (Discord 11-03, a "crunch" at the damaged spot): the last
@@ -3200,7 +3201,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     ShouldReopenWithoutForcedDemux(_avformatDemux, IsDemuxLifted(normalizedPath), IsCallbackMedia(media),
                         parseTask.Result, parsed && HasAudioTrack(media)))
                 {
-                    var reopened = OpenWithoutForcedDemux(normalizedPath, cancel, out var reopenStatus, out var reopenCancelled);
+                    var reopened = OpenWithoutForcedDemux(normalizedPath, cancel, out var reopenStatus, out var reopenCancelled, out var reopenRung);
                     if (reopenCancelled)
                     {
                         DebugLogger.Info(DebugLogger.Category.Playback, "AutoMix.DualPrepareCancelled", "parse superseded by skip");
@@ -3208,7 +3209,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                         return;
                     }
                     DebugLogger.Info(DebugLogger.Category.Playback, "AutoMix.DualPrepareReopened",
-                        $"path={LogName(normalizedPath)}, parse={parseTask.Result}, ownDemuxers={(reopened != null ? "Done" : reopenStatus)}");
+                        $"path={LogName(normalizedPath)}, parse={parseTask.Result}, secondOpen={(reopened != null ? "Done" : reopenStatus)}, as={SecondOpenName(reopenRung)}");
                     if (reopened != null)
                     {
                         media.Dispose();
@@ -3220,7 +3221,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                             media.AddOption(":audio-replay-gain-default=-7.0");
                         }
                         onAvcodec = ApplyMp3DecoderFallback(media, normalizedPath);
-                        mp3TailTrimFrames = NoMp3Trim; // VLC's MP3 demuxer trims a LAME file itself
+                        mp3TailTrimFrames = SecondOpenMp3Trim(normalizedPath, reopenRung);
                         parsed = true;
                     }
                 }
@@ -3912,7 +3913,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             {
                 var firstMs = (long)Stopwatch.GetElapsedTime(parseStarted).TotalMilliseconds;
                 var reopenStarted = Stopwatch.GetTimestamp();
-                var reopened = OpenWithoutForcedDemux(filePath, openCancel, out var reopenStatus, out var reopenCancelled);
+                var reopened = OpenWithoutForcedDemux(filePath, openCancel, out var reopenStatus, out var reopenCancelled, out var reopenRung);
                 if (reopenCancelled)
                 {
                     DebugLogger.Info(DebugLogger.Category.Playback, "VLC.Play.Aborted",
@@ -3922,15 +3923,15 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 }
                 var reopenMs = (long)Stopwatch.GetElapsedTime(reopenStarted).TotalMilliseconds;
                 LogParseNotDone(filePath, parseResult, firstMs, reopened != null
-                    ? $"plays on VLC's own demuxers (parsed in {reopenMs} ms)"
-                    : $"VLC's own demuxers: parse={(reopenStatus == MediaParsedStatus.Done ? "Done, no audio stream" : reopenStatus)}");
+                    ? $"plays on {SecondOpenName(reopenRung)} (parsed in {reopenMs} ms)"
+                    : $"second open: parse={(reopenStatus == MediaParsedStatus.Done ? "Done, no audio stream" : reopenStatus)}");
                 LogForcedDemuxDiagnosticsLater(filePath);
                 if (reopened != null)
                 {
                     media.Dispose();
                     media = reopened;
                     parseResult = MediaParsedStatus.Done;
-                    mp3TailTrimFrames = NoMp3Trim; // VLC's MP3 demuxer trims a LAME file itself
+                    mp3TailTrimFrames = SecondOpenMp3Trim(filePath, reopenRung);
                 }
                 else if (parseResult == MediaParsedStatus.Failed)
                 {
@@ -5817,12 +5818,14 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// </summary>
     private Func<int, int> ApplyMp3Demux(Media media, string path, long startMs)
     {
+        var secondOpen = SecondOpenOf(path);
         if (!_avformatDemux || IsPathlessMedia(path) ||
             !string.Equals(Path.GetExtension(path), ".mp3", StringComparison.OrdinalIgnoreCase) ||
-            IsDemuxLifted(path) ||
+            secondOpen == SecondOpenOwnDemuxers ||
             !Mp3GaplessInfo.TryRead(path, out var info))
             return NoMp3Trim;
-        if (UseNativeMp3Demux(_avformatDemux, hasGaplessInfo: true, startMs, info.FrameOffset))
+        // A file opened as MP3 by the second open stays on avformat (its own guess failed there).
+        if (secondOpen != SecondOpenAsMp3 && UseNativeMp3Demux(_avformatDemux, hasGaplessInfo: true, startMs, info.FrameOffset))
         {
             media.AddOption(":demux=es");
             // An in-place seek would lose the end trim (and land seconds off on VBR):
@@ -5906,6 +5909,26 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     private bool IsDemuxLifted(string path) => _demuxLiftedPaths.ContainsKey(DemuxLiftKey(path));
 
+    /// <summary>The media option that names the format to the forced avformat demuxer instead of
+    /// letting FFmpeg guess it: "mp3" for the second open of a file named .mp3.</summary>
+    internal const string ForceMp3FormatOption = ":avformat-format=mp3";
+
+    // The rung of the second open that opened a file (see OpenWithoutForcedDemux).
+    private const byte NoSecondOpen = 0xFF, SecondOpenOwnDemuxers = 0, SecondOpenAsMp3 = 1;
+
+    private byte SecondOpenOf(string path) =>
+        _demuxLiftedPaths.TryGetValue(DemuxLiftKey(path), out var rung) ? rung : NoSecondOpen;
+
+    private static string SecondOpenName(byte rung) => rung == SecondOpenAsMp3 ? "avformat told it is MP3" : "VLC's own demuxers";
+
+    /// <summary>The engine's MP3 tail trim for a file the second open opened: on avformat told
+    /// it is MP3 the engine cuts the LAME padding (as ApplyMp3Demux does on avformat); VLC's own
+    /// MP3 demuxer trims a LAME file itself.</summary>
+    private Func<int, int> SecondOpenMp3Trim(string path, byte rung) =>
+        rung == SecondOpenAsMp3 && _gaplessSink != null && Mp3GaplessInfo.TryRead(path, out var info)
+            ? info.TailTrimFrames
+            : NoMp3Trim;
+
     /// <summary>A local file's media: on VLC's own demuxers when the forced one failed on it
     /// this session (see <see cref="ShouldReopenWithoutForcedDemux"/>). A path LibVLC cannot open
     /// (too long, no 8.3 short form) is read through a .NET stream (<see cref="LongPathInput"/>).
@@ -5934,9 +5957,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             media.AddOption(":avformat-format=" + surround);
             DebugLogger.Info(DebugLogger.Category.Playback, "Open.RawSurround", $"path={LogName(path)}, format={surround}");
         }
-        else if (_avformatDemux && IsDemuxLifted(path))
+        else if (_avformatDemux && SecondOpenOf(path) is var secondOpen && secondOpen != NoSecondOpen)
         {
-            media.AddOption(LiftForcedDemuxOption);
+            media.AddOption(secondOpen == SecondOpenAsMp3 ? ForceMp3FormatOption : LiftForcedDemuxOption);
         }
         return media;
     }
@@ -5950,8 +5973,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// ("couldn't guess format", parse Failed in ~15 ms: 22 of 6720 real-music openings); an
     /// ID3 tag whose size was written wrong is probed from inside the tag ("tiertexseq", which
     /// then fails to open); an AC-3 file named .mp3 is guessed as nothing; and a guess can win
-    /// with no audio stream at all (VVC, JPEG, PNG: parse Done, nothing to play). VLC's own
-    /// demuxers open every one of them. Not for a timeout (that is the disk, not the guess),
+    /// with no audio stream at all (VVC, JPEG, PNG: parse Done, nothing to play). The second open
+    /// (<see cref="OpenWithoutForcedDemux"/>) opens every one of them. Not for a timeout (that is the disk, not the guess),
     /// nor for callback media (never pre-parsed). Pure; internal for tests.
     /// </summary>
     internal static bool ShouldReopenWithoutForcedDemux(bool avformatForced, bool alreadyLifted, bool callbackMedia,
@@ -5961,38 +5984,51 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     /// <summary>
     /// The second rung of a local file's open (see <see cref="ShouldReopenWithoutForcedDemux"/>):
-    /// the same file with the forced demuxer lifted and none of the first media's demux or start
-    /// options, pre-parsed again. Returns it when it parses with an audio stream (and remembers
-    /// the file, so later opens and seeks go straight there), else null.
+    /// the same file, without the first media's demux or start options, pre-parsed again. A file
+    /// named .mp3 is first opened on avformat told it is MP3 (<see cref="ForceMp3FormatOption"/>),
+    /// then with the forced demuxer lifted; any other file only the latter. On VLC's own MP3
+    /// demuxer a VBR file without a Xing table seeks by an estimate (12-13, a 4-minute VBR file:
+    /// seeks landed up to 1.1 s off, its length read 1:18), where avformat lands within a frame.
+    /// Returns the media that parses with an audio stream (and remembers the file and the rung in
+    /// <paramref name="rung"/>, so later opens and seeks go straight there), else null.
     /// <paramref name="cancelled"/>: a newer Play/Stop superseded the open meanwhile.
     /// </summary>
-    private Media? OpenWithoutForcedDemux(string path, CancellationToken cancel, out MediaParsedStatus status, out bool cancelled)
+    private Media? OpenWithoutForcedDemux(string path, CancellationToken cancel, out MediaParsedStatus status, out bool cancelled, out byte rung)
     {
         cancelled = false;
-        var media = new Media(_libVlc, NativeFilePath.For(path), FromType.FromPath);
-        media.AddOption(LiftForcedDemuxOption);
-        ApplyReadAhead(media);
-        if (!_gaplessEngine)
-            media.AddOption(":audio-time-stretch");
-        try
+        status = MediaParsedStatus.Skipped;
+        var rungs = string.Equals(Path.GetExtension(path), ".mp3", StringComparison.OrdinalIgnoreCase)
+            ? new[] { SecondOpenAsMp3, SecondOpenOwnDemuxers }
+            : new[] { SecondOpenOwnDemuxers };
+        foreach (var r in rungs)
         {
-            var task = media.Parse(MediaParseOptions.ParseLocal, timeout: 8000);
-            task.Wait(cancel);
-            status = task.Result;
-        }
-        catch (OperationCanceledException)
-        {
+            rung = r;
+            var media = new Media(_libVlc, NativeFilePath.For(path), FromType.FromPath);
+            media.AddOption(r == SecondOpenAsMp3 ? ForceMp3FormatOption : LiftForcedDemuxOption);
+            ApplyReadAhead(media);
+            if (!_gaplessEngine)
+                media.AddOption(":audio-time-stretch");
+            try
+            {
+                var task = media.Parse(MediaParseOptions.ParseLocal, timeout: 8000);
+                task.Wait(cancel);
+                status = task.Result;
+            }
+            catch (OperationCanceledException)
+            {
+                media.Dispose();
+                status = MediaParsedStatus.Skipped;
+                cancelled = true;
+                return null;
+            }
+            if (status == MediaParsedStatus.Done && HasAudioTrack(media))
+            {
+                _demuxLiftedPaths[DemuxLiftKey(path)] = r;
+                return media;
+            }
             media.Dispose();
-            status = MediaParsedStatus.Skipped;
-            cancelled = true;
-            return null;
         }
-        if (status == MediaParsedStatus.Done && HasAudioTrack(media))
-        {
-            _demuxLiftedPaths[DemuxLiftKey(path)] = 0;
-            return media;
-        }
-        media.Dispose();
+        rung = NoSecondOpen;
         return null;
     }
 
