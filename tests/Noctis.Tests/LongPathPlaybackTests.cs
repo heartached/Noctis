@@ -28,11 +28,11 @@ public sealed class LongPathPlaybackTests : IDisposable
         try { Directory.Delete(_root, recursive: true); } catch { }
     }
 
-    private string MakeSong()
+    private string MakeSong(int seconds = 3)
     {
         var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
         Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
-        File.Copy(Mp3OpenShapesTests.MakeTone(ffmpeg!, _root, "tone.mp3", seconds: 3), _path);
+        File.Copy(Mp3OpenShapesTests.MakeTone(ffmpeg!, _root, "tone.mp3", seconds: seconds), _path);
         Assert.True(_path.Length > 260, $"path is {_path.Length} chars");
         return _path;
     }
@@ -88,5 +88,71 @@ public sealed class LongPathPlaybackTests : IDisposable
         Assert.True(Interlocked.Read(ref heard) >= 1000, $"never played ({heard} ms)");
         Assert.InRange(player.Duration.TotalSeconds, 2.5, 3.5);
         player.Stop();
+    }
+
+    /// <summary>
+    /// 12-13: a long path on a volume with 8.3 short names turned off still did not play (nothing
+    /// shorter exists there, so LibVLC got the long path and could not open it). It is read through
+    /// a .NET stream now: it plays, seeks, ends normally, and the file is let go afterwards (it can
+    /// be opened alone and deleted). The volume's 8.3 setting is not touched: the test hook makes
+    /// every path report no short name. Every other path still goes to LibVLC as a path.
+    /// </summary>
+    [Fact]
+    public void NoShortName_PlaysThroughAStream_Seeks_Ends_AndLetsTheFileGo()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths");
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var path = MakeSong(seconds: 8);
+        var tone = Path.Combine(_root, "tone.mp3");
+        Assert.False(NativeFilePath.NeedsStream(tone, NativeFilePath.For(tone))); // a normal path: as before
+        NativeFilePath.NoShortNamesForTests = true;
+        try
+        {
+            Assert.Equal(path, NativeFilePath.For(path));
+            Assert.True(NativeFilePath.NeedsStream(path, NativeFilePath.For(path)));
+            Assert.False(NativeFilePath.NeedsStream(tone, NativeFilePath.For(tone)));
+
+            string? error = null;
+            var ended = 0;
+            long heard = 0;
+            var openWhilePlaying = 0;
+            using (var player = new VlcAudioPlayer())
+            {
+                player.PlaybackError += (_, e) => error = e;
+                player.TrackEnded += (_, _) => Interlocked.Increment(ref ended);
+                player.PositionChanged += (_, p) => Interlocked.Exchange(ref heard, Math.Max(Interlocked.Read(ref heard), (long)p.TotalMilliseconds));
+                player.Play(path);
+                var sw = Stopwatch.StartNew();
+                while (error == null && Interlocked.Read(ref heard) < 800 && sw.ElapsedMilliseconds < 10000) Thread.Sleep(10);
+                Assert.Null(error);
+                Assert.True(Interlocked.Read(ref heard) >= 800, $"never played ({heard} ms)");
+                openWhilePlaying = LongPathInput.OpenFiles;
+
+                // Seek near the end: the position follows and the song ends on its own.
+                player.Seek(TimeSpan.FromSeconds(6));
+                sw.Restart();
+                while (error == null && Interlocked.Read(ref heard) < 6200 && sw.ElapsedMilliseconds < 10000) Thread.Sleep(10);
+                Assert.True(Interlocked.Read(ref heard) >= 6200, $"the seek did not land ({heard} ms)");
+                sw.Restart();
+                while (error == null && Volatile.Read(ref ended) == 0 && sw.ElapsedMilliseconds < 15000) Thread.Sleep(10);
+                Assert.Null(error);
+                Assert.Equal(1, Volatile.Read(ref ended));
+                Assert.InRange(player.Duration.TotalSeconds, 7.5, 8.5);
+                player.Stop();
+            }
+            Assert.True(openWhilePlaying >= 1, "the song was not read through the stream");
+
+            // The file is let go: it opens with no sharing at all, and deletes.
+            var released = Stopwatch.StartNew();
+            while (LongPathInput.OpenFiles > 0 && released.ElapsedMilliseconds < 5000) Thread.Sleep(20);
+            Assert.Equal(0, LongPathInput.OpenFiles);
+            using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+            File.Delete(path);
+            Assert.False(File.Exists(path));
+        }
+        finally
+        {
+            NativeFilePath.NoShortNamesForTests = false;
+        }
     }
 }

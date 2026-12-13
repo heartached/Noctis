@@ -5859,10 +5859,14 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     private bool IsDemuxLifted(string path) => _demuxLiftedPaths.ContainsKey(DemuxLiftKey(path));
 
     /// <summary>A local file's media: on VLC's own demuxers when the forced one failed on it
-    /// this session (see <see cref="ShouldReopenWithoutForcedDemux"/>).</summary>
+    /// this session (see <see cref="ShouldReopenWithoutForcedDemux"/>). A path LibVLC cannot open
+    /// (too long, no 8.3 short form) is read through a .NET stream (<see cref="LongPathInput"/>).</summary>
     private Media CreateLocalMedia(string path)
     {
-        var media = new Media(_libVlc, NativeFilePath.For(path), FromType.FromPath);
+        var native = NativeFilePath.For(path);
+        var media = NativeFilePath.NeedsStream(path, native)
+            ? LongPathInput.CreateMedia(_libVlc, path)
+            : new Media(_libVlc, native, FromType.FromPath);
         if (_avformatDemux && IsDemuxLifted(path))
             media.AddOption(LiftForcedDemuxOption);
         return media;
@@ -6084,9 +6088,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             ? ContainerTrimInput.TryCreateMedia(_libVlc, path)
             : null;
 
-    /// <summary>Media read through callbacks (DSD, trimmed AAC/Opus/Vorbis): LibVLC 3 never pre-parses those.</summary>
+    /// <summary>Media read through callbacks (DSD, trimmed AAC/Opus/Vorbis, a path too long for
+    /// LibVLC): LibVLC 3 never pre-parses those.</summary>
     private static bool IsCallbackMedia(Media media) =>
-        DsdPcmInput.IsDsdMedia(media) || ContainerTrimInput.IsTrimMedia(media);
+        DsdPcmInput.IsDsdMedia(media) || ContainerTrimInput.IsTrimMedia(media) || LongPathInput.IsLongPathMedia(media);
 
     /// <summary>The engine's head and tail trims at a given rate: a trimmed AAC/Opus/Vorbis
     /// media's priming and padding plus an MP3's padding (<paramref name="mp3Tail"/>).</summary>
