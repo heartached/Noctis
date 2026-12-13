@@ -287,6 +287,8 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         {
             if (_isActive == value) return;
             _isActive = value;
+            // Back from history: a loop the start-up merge moved meanwhile is read again (12-13).
+            if (value) ResolveAnimatedCoverIfGone();
             if (value && _refreshPending)
             {
                 // Posted: this runs inside the navigation that shows the page, and a refresh

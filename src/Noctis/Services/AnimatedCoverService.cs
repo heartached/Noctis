@@ -40,6 +40,14 @@ public class AnimatedCoverService : IAnimatedCoverService
         // moment "Music videos" was switched off, and every album tile play it (Discord,
         // aaron 2026-09-21). Animated covers are cover.mp4/.webm beside the album or the
         // app's own animated_covers cache.
+        // The song's own loop first: it is kept only when it differs from the album's (ImportAsync),
+        // and looked at after cover.mp4 beside the music it never showed (12-13).
+        foreach (var ext in SupportedExtensions)
+        {
+            var p = _persistence.GetAnimatedCoverPath(track.AlbumId, track.Id, ext);
+            if (File.Exists(p)) return p;
+        }
+
         var folder = Path.GetDirectoryName(track.FilePath);
         if (!string.IsNullOrEmpty(folder))
         {
@@ -48,12 +56,6 @@ public class AnimatedCoverService : IAnimatedCoverService
                 var p = Path.Combine(folder, "cover" + ext);
                 if (File.Exists(p)) return p;
             }
-        }
-
-        foreach (var ext in SupportedExtensions)
-        {
-            var p = _persistence.GetAnimatedCoverPath(track.AlbumId, track.Id, ext);
-            if (File.Exists(p)) return p;
         }
 
         foreach (var ext in SupportedExtensions)
@@ -162,6 +164,11 @@ public class AnimatedCoverService : IAnimatedCoverService
             if (File.Exists(cached)) try { File.Delete(cached); } catch { }
             // The album's new loop: the songs' copies of the same bytes are not needed any more.
             await Task.Run(() => DeleteSongCopiesOf(track.AlbumId, dst)).ConfigureAwait(false);
+        }
+        else
+        {
+            // Another song of the album kept the same loop of its own: one file for both (12-13).
+            await Task.Run(() => ShareWithOtherSongs(track.AlbumId, dst)).ConfigureAwait(false);
         }
         RaiseLoopStored(dst);
         return dst;
@@ -321,6 +328,57 @@ public class AnimatedCoverService : IAnimatedCoverService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
+    /// <summary>A song's own loop just saved at <paramref name="songLoop"/>: when another song of the
+    /// album keeps the same bytes as its own loop, the name becomes a second name of that file
+    /// (<see cref="SharedTrackCovers.LinkOver"/>, the per-song covers' hard links). Each song keeps
+    /// its own name, so replacing or removing one song's loop leaves the other's. Off Windows, or on
+    /// a volume without hard links, the copy stays as before.</summary>
+    private void ShareWithOtherSongs(Guid albumId, string songLoop)
+    {
+        try
+        {
+            foreach (var other in SongLoopFiles(albumId))
+            {
+                if (string.Equals(Path.GetFullPath(other), Path.GetFullPath(songLoop), StringComparison.OrdinalIgnoreCase)) continue;
+                if (Noctis.Helpers.HardLinks.SameFile(other, songLoop)) return;
+                if (!AnimatedCoverLocator.SameBytes(other, songLoop)) continue;
+                if (SharedTrackCovers.LinkOver(other, songLoop))
+                    LogReclaimed(1, new FileInfo(songLoop).Length);
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Songs of one album that hold the same loop of their own (not the album's): one file
+    /// for them all, through hard links (see <see cref="ShareWithOtherSongs"/>). Names already one
+    /// file are left alone; one changed since it was read is never re-pointed.</summary>
+    private static (int Files, long Bytes) LinkSameSongLoops(IEnumerable<Fingerprint> songs)
+    {
+        int files = 0;
+        long bytes = 0;
+        foreach (var bySize in songs.Where(s => File.Exists(s.Path)).GroupBy(s => s.Length))
+        {
+            var pool = bySize.ToList();
+            while (pool.Count > 1)
+            {
+                var first = pool[0];
+                pool.RemoveAt(0);
+                foreach (var copy in pool.ToList())
+                {
+                    if (Noctis.Helpers.HardLinks.SameFile(first.Path, copy.Path)) { pool.Remove(copy); continue; }
+                    if (!copy.SameBytes(first)) continue;
+                    pool.Remove(copy);
+                    if (!copy.Unchanged() || !first.Unchanged()) continue;
+                    if (!SharedTrackCovers.LinkOver(first.Path, copy.Path)) continue;
+                    files++;
+                    bytes += copy.Length;
+                }
+            }
+        }
+        return (files, bytes);
+    }
+
     private static void LogReclaimed(int files, long bytes)
         => DebugLog.Write("AnimatedCover", $"merged {files} duplicate loop file(s), {bytes:N0} bytes reclaimed");
 
@@ -333,7 +391,7 @@ public class AnimatedCoverService : IAnimatedCoverService
     /// Run off the UI thread (start-up). Returns the files deleted and the bytes they took.
     /// <paramref name="inUse"/> (full paths): loops on screen; their albums are skipped.
     /// </summary>
-    public (int Files, long Bytes) ReclaimDuplicates(Func<string, bool>? inUse = null)
+    public (int Files, long Bytes) ReclaimDuplicates(Func<string, bool>? inUse = null, Func<Guid, bool>? albumHasLoopBesideMusic = null)
     {
         int files = 0;
         long bytes = 0;
@@ -341,7 +399,8 @@ public class AnimatedCoverService : IAnimatedCoverService
         {
             if (!Directory.Exists(LoopFolder)) return (0, 0);
             // A save a crash or a killed app cut short (ImportAsync's ".part"); a running one is fresh.
-            foreach (var stale in Directory.EnumerateFiles(LoopFolder, "*.part"))
+            // And a link to a shared loop that one cut short (SharedTrackCovers.LinkOver's ".sharing").
+            foreach (var stale in Directory.EnumerateFiles(LoopFolder, "*.part").Concat(Directory.EnumerateFiles(LoopFolder, "*.sharing")))
                 try { if (File.GetLastWriteTimeUtc(stale) < DateTime.UtcNow - AnimatedArtworkCache.StalePartAge) File.Delete(stale); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             var songLoops = new Dictionary<Guid, List<string>>();
@@ -359,7 +418,7 @@ public class AnimatedCoverService : IAnimatedCoverService
             {
                 try
                 {
-                    var (f, b) = ReclaimAlbum(album, paths, inUse);
+                    var (f, b) = ReclaimAlbum(album, paths, inUse, albumHasLoopBesideMusic);
                     files += f;
                     bytes += b;
                 }
@@ -377,7 +436,7 @@ public class AnimatedCoverService : IAnimatedCoverService
         return (files, bytes);
     }
 
-    private (int Files, long Bytes) ReclaimAlbum(Guid album, List<string> songPaths, Func<string, bool>? inUse)
+    private (int Files, long Bytes) ReclaimAlbum(Guid album, List<string> songPaths, Func<string, bool>? inUse, Func<Guid, bool>? hasLoopBesideMusic)
     {
         // A loop on screen is left alone, and so is the rest of its album: the cover feed opens its
         // file letting it be moved or deleted (probe: the merge moved the playing copy away), and
@@ -407,12 +466,29 @@ public class AnimatedCoverService : IAnimatedCoverService
         var saved = SupportedExtensions.Select(ext => _persistence.GetAnimatedCoverPath(album, null, ext))
             .Select(Print).OfType<Fingerprint>().FirstOrDefault();
 
+        void Link(IEnumerable<Fingerprint> rest)
+        {
+            var (f, b) = LinkSameSongLoops(rest);
+            files += f;
+            bytes += b;
+        }
+
         if (saved != null)
         {
             foreach (var song in songs.Where(s => s.SameBytes(saved)))
                 Delete(song);
             // The saved loop outranks the fetched one, which never shows beside it.
             if (cache != null && cache.SameBytes(saved)) Delete(cache);
+            // Songs sharing a loop other than the album's: one file for them (12-13).
+            Link(songs);
+            return (files, bytes);
+        }
+
+        // A cover.mp4 beside the music shows before the album's saved loop: songs' loops made the
+        // saved one would only be hidden (12-13: they lost their pick). They stay the songs' own.
+        if (hasLoopBesideMusic?.Invoke(album) == true)
+        {
+            Link(songs);
             return (files, bytes);
         }
 
@@ -437,7 +513,11 @@ public class AnimatedCoverService : IAnimatedCoverService
                 }
             }
         }
-        if (best == null) return (0, 0);
+        if (best == null)
+        {
+            Link(songs);
+            return (files, bytes);
+        }
 
         var keeper = best[0];
         if (!keeper.Unchanged()) return (0, 0);
@@ -453,6 +533,8 @@ public class AnimatedCoverService : IAnimatedCoverService
         foreach (var copy in best.Skip(1))
             Delete(copy);
         if (matchesCache) Delete(cache!);
+        // The other songs sharing a loop of their own (not the one that became the album's).
+        Link(songs.Where(s => !best.Contains(s)));
         return (files, bytes);
     }
 

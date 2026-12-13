@@ -540,6 +540,44 @@ public class LyricSharePageModeTests
             : serviceType == typeof(IPersistenceService) ? persistence : null;
     }
 
+    /// <summary>12-13: the app registers no IAnimatedCoverService, only the persistence (as here):
+    /// the dialog asked for the first alone and never offered a song's animated cover.</summary>
+    [AvaloniaFact]
+    public void The_songs_animated_cover_is_offered_with_only_the_apps_own_services()
+    {
+        var dir = System.IO.Directory.CreateTempSubdirectory("noctis-page-loop-").FullName;
+        var previous = App.Services;
+        using var settings = new MemorySettings();
+        try
+        {
+            var song = System.IO.Path.Combine(dir, "01.flac");
+            System.IO.File.WriteAllBytes(song, new byte[] { 1 });
+            var clip = System.IO.Path.Combine(dir, "cover.mp4");
+            System.IO.File.WriteAllBytes(clip, new byte[] { 1 });
+            App.Services = new OnlyPersistence(settings);
+
+            var lines = Enumerable.Range(0, 4).Select(i => $"line {i}").ToList();
+            var stamps = Enumerable.Range(0, 4).Select(i => (TimeSpan?)TimeSpan.FromSeconds(i * 2)).ToList();
+            var vm = new LyricShareViewModel(Song(filePath: song), lines, stamps, null);
+            try
+            {
+                Assert.Equal(clip, vm.AnimatedCoverPath);
+                Assert.True(vm.AnimatedCoverAvailable);
+            }
+            finally { vm.Detach(); }
+        }
+        finally
+        {
+            App.Services = previous;
+            try { System.IO.Directory.Delete(dir, true); } catch { /* best effort */ }
+        }
+    }
+
+    private sealed class OnlyPersistence(IPersistenceService persistence) : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => serviceType == typeof(IPersistenceService) ? persistence : null;
+    }
+
     /// <summary>The dialog reads the remembered background and readability on open, offers the
     /// track's animated cover, and writes the choices back.</summary>
     [AvaloniaFact]

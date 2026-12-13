@@ -76,6 +76,11 @@ public class MusicVideoSyncRequestTests : IDisposable
     /// Needs real pixels (NOCTIS_TEST_SKIA=1).
     /// </summary>
     [AvaloniaTheory]
+    // 12-13: the pause reaching the player after the second seek (SeekAgainWhilePaused, 400 ms
+    // later; a busy thread pool can hold the queued pause that long): the clip played on from the
+    // seek until the pause landed, past the black first second here, and kept that picture
+    // (the "old picture" seen about 1 in 38 runs). Now the pause seeks once more after it.
+    [InlineData(1300)]
     [InlineData(300)]
     [InlineData(40)]
     [InlineData(0)]
@@ -111,6 +116,9 @@ public class MusicVideoSyncRequestTests : IDisposable
             video.IsPaused = true;
             video.SyncPosition = TimeSpan.FromMilliseconds(300);
             Assert.True(PumpUntil(() => Luma(video) < 50, 3000), $"the paused clip kept the old picture (luma {Luma(video)})");
+            // And it stays there once the pause has landed (12-13: it could play on past it first).
+            Pump(pauseLagMs + 1500);
+            Assert.True(Luma(video) < 50, $"the paused clip moved on from the sought picture (luma {Luma(video)}, decoder at {video.DecoderTimeForTests} ms)");
         }
         finally
         {

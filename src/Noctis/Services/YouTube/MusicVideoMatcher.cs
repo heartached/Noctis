@@ -24,8 +24,9 @@ public static partial class MusicVideoMatcher
 
     /// <summary>Bumped when the scoring changes enough that remembered automatic matches should be
     /// searched again (2: 12-01, the official upload over exact-length re-uploads; 3: 12-01 b,
-    /// also when the search gave no channel data).</summary>
-    public const int Version = 3;
+    /// also when the search gave no channel data; 4: 12-13, the song's version and the video's must
+    /// be the same: an a cappella or live song had taken the standard video).</summary>
+    public const int Version = 4;
 
     /// <summary>Words that make a result a different kind of video than the song's music video.</summary>
     private static readonly string[] Decoys =
@@ -84,6 +85,13 @@ public static partial class MusicVideoMatcher
                 break; // one is enough to say "not the music video"; more only stack noise
             }
         }
+        // Another performance than the song's, either way, is a gate like a far-off length (12-13):
+        // an a cappella, instrumental or live recording is not the standard video's, and the
+        // standard song not an "(A Cappella)", "(アカペラ)" or "(Live)" video's, however official.
+        // Read with the version words Other Versions uses.
+        var songPerformance = SongPerformance(title);
+        if (!songPerformance.SetEquals(VideoPerformance(video.Title, core, songPerformance)))
+            score -= 1.0;
 
         // Who posted it.
         if (ch.EndsWith(" topic", StringComparison.Ordinal)) score -= 0.5; // auto-generated art track: a still image
@@ -109,6 +117,48 @@ public static partial class MusicVideoMatcher
         }
         return score;
     }
+
+    /// <summary>Versions (MetadataSearch.MatchText's markers) that are another performance than the
+    /// standard recording, so another picture. Edits, mixes and remasters are not: the music video
+    /// is usually the radio edit.</summary>
+    private static readonly HashSet<string> PerformanceMarkers = new(StringComparer.Ordinal)
+    {
+        "live", "acapella", "instrumental", "karaoke", "acoustic", "remix", "demo", "unplugged",
+        "slowed", "sped up", "nightcore", "lullaby", "drumless", "cover", "rehearsal",
+    };
+
+    private static string PerformanceWord(string marker) => marker == "remixed" ? "remix" : marker;
+
+    /// <summary>The performance the song's title names ("Song (A Cappella)" → acapella), from its
+    /// version suffixes only: "Live Forever" is not live.</summary>
+    internal static HashSet<string> SongPerformance(string? title) =>
+        Noctis.Services.MetadataSearch.MatchText.AnalyzeTitle(title).Markers
+            .Select(PerformanceWord).Where(PerformanceMarkers.Contains).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>The performance a video's title names: its bracketed notes read like a song's
+    /// ("(Acapella)", "(アカペラ)", "(Off Vocal)"), and a plain word anywhere that is not part of the
+    /// song's own title ("Song LIVE"). A video title is "Artist - Song (…)", so its dash is not a
+    /// version suffix.</summary>
+    internal static HashSet<string> VideoPerformance(string videoTitle, string normalizedCore, IReadOnlySet<string> songPerformance)
+    {
+        var kinds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (System.Text.RegularExpressions.Match m in BracketNoteRegex().Matches(videoTitle))
+            kinds.UnionWith(SongPerformance("x (" + m.Groups[1].Value + ")"));
+        var vt = Pad(Normalize(BracketRegex().Replace(videoTitle, " ")));
+        var core = Pad(normalizedCore);
+        foreach (var marker in PerformanceMarkers)
+        {
+            var w = Pad(marker);
+            // A word of the song's title counts only when the song names that version itself
+            // ("Song - Live" keeps "live" in its title; "Live Forever" is not live).
+            if (vt.Contains(w, StringComparison.Ordinal)
+                && (songPerformance.Contains(marker) || !core.Contains(w, StringComparison.Ordinal))) kinds.Add(marker);
+        }
+        return kinds;
+    }
+
+    [GeneratedRegex(@"[\(\[（［【]([^\)\]）］】]*)[\)\]）］】]")]
+    private static partial Regex BracketNoteRegex();
 
     /// <summary>How much longer than the song an official video may run (intro, outro) and still count as its length.</summary>
     public const double OfficialExtraSeconds = 150;

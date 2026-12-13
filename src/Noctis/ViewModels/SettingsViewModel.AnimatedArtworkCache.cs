@@ -225,22 +225,45 @@ public partial class SettingsViewModel
         if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
             foreach (var source in Controls.AnimatedCoverFeed.Sources())
                 try { showing.Add(Path.GetFullPath(source)); } catch (ArgumentException) { }
+        // A cover.mp4 beside an album's music shows before its saved loop: the merge keeps that
+        // album's songs' loops their own (AnimatedCoverService.ReclaimDuplicates).
+        var albums = _library.Albums;
         _ = RefreshAnimatedArtworkCacheUsageAsync(() =>
         {
             files.DeleteStaleParts();
-            if (covers.ReclaimDuplicates(showing.Contains).Files > 0)
+            if (covers.ReclaimDuplicates(showing.Contains, id => HasLoopBesideMusic(albums, id)).Files > 0)
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                    ResolveCoversAgainAfterMerge(App.Services?.GetService<MainWindowViewModel>()?.Player));
+                {
+                    var main = App.Services?.GetService<MainWindowViewModel>();
+                    ResolveCoversAgainAfterMerge(main?.Player, main?.CurrentView as AlbumDetailViewModel);
+                });
         });
+    }
+
+    /// <summary>Whether album <paramref name="albumId"/> has <c>cover.mp4</c> / <c>cover.webm</c>
+    /// beside one of its songs.</summary>
+    internal static bool HasLoopBesideMusic(IReadOnlyList<Models.Album> albums, Guid albumId)
+    {
+        try
+        {
+            var album = albums.FirstOrDefault(a => a.Id == albumId);
+            if (album == null) return false;
+            foreach (var folder in album.Tracks.Select(t => Path.GetDirectoryName(t.FilePath)).Where(f => !string.IsNullOrEmpty(f)).Distinct(StringComparer.OrdinalIgnoreCase))
+                if (AnimatedCoverLocator.SidecarNames.Any(n => File.Exists(Path.Combine(folder!, n)))) return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { }
+        return false;
     }
 
     /// <summary>
     /// After the start-up merge moved or deleted a loop: the player's cover, resolved a moment
     /// before (the restored song), would open a file that is gone and stay still until the next
-    /// song. Resolved again (to the album's loop), through the same refresh an edit uses.
+    /// song. Resolved again (to the album's loop), through the same refresh an edit uses. So is
+    /// the album page on screen (12-13: its header kept a song's loop the merge had moved).
     /// </summary>
-    internal static void ResolveCoversAgainAfterMerge(PlayerViewModel? player)
+    internal static void ResolveCoversAgainAfterMerge(PlayerViewModel? player, AlbumDetailViewModel? albumPage = null)
     {
+        albumPage?.ResolveAnimatedCoverIfGone();
         if (player?.CurrentAnimatedCoverPath is not { Length: > 0 } path || File.Exists(path)) return;
         player.RefreshAnimatedCover();
     }

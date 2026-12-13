@@ -122,7 +122,8 @@ public static partial class MatchText
     private static partial Regex ArtistSeparators();
 
     /// <summary>Lower-case letters and digits only, diacritics folded ("Beyoncé" == "beyonce"),
-    /// "&amp;" read as "and". Non-Latin scripts keep their letters.</summary>
+    /// "&amp;" read as "and". Non-Latin scripts keep their letters, kana their voicing marks: パ and
+    /// バ are other sounds than ハ, not an accented ハ ("パート", part, is not "ハート", heart, 12-13).</summary>
     public static string Fold(string? s)
     {
         if (string.IsNullOrWhiteSpace(s)) return string.Empty;
@@ -130,11 +131,19 @@ public static partial class MatchText
         var sb = new StringBuilder(decomposed.Length);
         foreach (var ch in decomposed)
         {
+            if (IsKanaVoicingMark(ch))
+            {
+                sb.Append(ch);
+                continue;
+            }
             if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark) continue;
             if (char.IsLetterOrDigit(ch)) sb.Append(char.ToLowerInvariant(ch));
         }
         return sb.ToString();
     }
+
+    /// <summary>The combining dakuten (U+3099) and handakuten (U+309A) a voiced kana decomposes into.</summary>
+    public static bool IsKanaVoicingMark(char ch) => ch is '゙' or '゚';
 
     /// <summary>Removes featured-artist credits from a title.</summary>
     public static string StripFeaturing(string? title)
@@ -269,8 +278,22 @@ public static partial class MatchText
         }
         if (run.Length == 0) return tail;
         var words = new List<string>();
-        return SplitKnownKatakana(run, 0, words) ? " " + string.Join(" ", words) + " " + tail : run + tail;
+        if (SplitKnownKatakana(run, 0, words)) return " " + string.Join(" ", words) + " " + tail;
+        // An unknown word glued to a version word: "ウルトラリミックス" (12-13).
+        foreach (var (form, word) in GluedEndMarkers)
+            if (run.Length > form.Length && run.EndsWith(form, StringComparison.Ordinal))
+                return " " + run[..^form.Length] + " " + word + " " + tail;
+        return run + tail;
     }
+
+    // Version words that end a katakana word after any other word and still mean that version. Only
+    // long ones no ordinary word ends in: ライブ ends ドライブ (drive) and アライブ (alive), インスト
+    // ends nothing yet but starts インストール (install), so those two keep the whole-word rule.
+    private static readonly (string Form, string Word)[] GluedEndMarkers =
+    {
+        ("リミックス", "remix"), ("アカペラ", "acapella"), ("カラオケ", "karaoke"),
+        ("アコースティック", "acoustic"), ("インストゥルメンタル", "instrumental"),
+    };
 
     // True when run[start..] is entirely known forms (trying every split: "インストアライブ" is
     // インストア + ライブ, not インスト + アライブ); their words are added to <paramref name="words"/>.

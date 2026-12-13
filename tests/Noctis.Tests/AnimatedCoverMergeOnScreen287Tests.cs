@@ -99,6 +99,64 @@ public class AnimatedCoverMergeOnScreen287Tests : IDisposable
         Assert.True(File.Exists(player.CurrentAnimatedCoverPath));
     }
 
+    private sealed class NoLastFm : ILastFmService
+    {
+        public bool IsAuthenticated => false;
+        public string? Username => null;
+        public void Configure(string? sessionKey) { }
+        public Task<string> GetAuthUrlAsync() => Task.FromResult(string.Empty);
+        public Task<bool> CompleteAuthAsync() => Task.FromResult(false);
+        public string? GetSessionKey() => null;
+        public void Logout() { }
+        public Task ScrobbleAsync(Track track, DateTime startedAt) => Task.CompletedTask;
+        public Task UpdateNowPlayingAsync(Track track) => Task.CompletedTask;
+        public Task<string?> GetAlbumDescriptionAsync(string a, string b, CancellationToken ct = default) => Task.FromResult<string?>(null);
+        public Task<string?> GetAlbumDescriptionFullAsync(string a, string b, CancellationToken ct = default) => Task.FromResult<string?>(null);
+        public Task SetAlbumDescriptionOverrideAsync(string a, string b, string? d, CancellationToken ct = default) => Task.CompletedTask;
+        public Task ClearAlbumDescriptionOverrideAsync(string a, string b, CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    private AlbumDetailViewModel AlbumPage()
+    {
+        var lib = new FakeLibraryService();
+        lib.TrackList.AddRange(_songs);
+        var album = new Album { Id = _albumId, Name = "Album", Artist = "Artist", Tracks = _songs.ToList() };
+        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, _persistence, new FakeAnimatedCoverService());
+        var page = new AlbumDetailViewModel(album, player, _persistence, lib, new SidebarViewModel(_persistence, lib), new NoLastFm());
+        Dispatcher.UIThread.RunJobs();
+        return page;
+    }
+
+    [AvaloniaFact]
+    public void TheOpenAlbumPagesLoop_MovedByTheMerge_IsResolvedAgain()
+    {
+        // 12-13: the page's header showed its first song's own copy; the merge made that the
+        // album's loop and the header kept a path that was gone (only the player was refreshed).
+        SeedCopies(Loop);
+        var page = AlbumPage();
+        Assert.Equal(SongLoop(_songs[0]), page.AnimatedCoverPath);
+
+        Assert.True(_svc.ReclaimDuplicates().Files > 0);
+        Assert.False(File.Exists(page.AnimatedCoverPath));
+
+        SettingsViewModel.ResolveCoversAgainAfterMerge(null, page);
+
+        Assert.Equal(AlbumLoop, page.AnimatedCoverPath);
+    }
+
+    [AvaloniaFact]
+    public void AnAlbumPageInHistory_ReadsItsLoopAgain_WhenShown()
+    {
+        SeedCopies(Loop);
+        var page = AlbumPage();
+        page.IsActive = false;                       // another page on top, this one kept for Back
+
+        Assert.True(_svc.ReclaimDuplicates().Files > 0);
+        page.IsActive = true;                        // Back
+
+        Assert.Equal(AlbumLoop, page.AnimatedCoverPath);
+    }
+
     [AvaloniaFact]
     public void ThePlayersLoop_ThatStillExists_IsNotTouched()
     {

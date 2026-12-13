@@ -98,10 +98,13 @@ public static class SongVersions
 
         baseKey = MatchText.AnalyzeTitle(track.Title).Base;
         if (baseKey.Length == 0 || IsGeneric(baseKey)) return false;
-        // The base without Fold's "&" → "and", i.e. in SearchText.Normalize's terms.
+        // The base without Fold's "&" → "and", i.e. in SearchText.Normalize's terms (which also
+        // drops the kana voicing marks Fold keeps).
         prefixKey = track.Title.Contains('&')
             ? MatchText.AnalyzeTitle(track.Title.Replace('&', ' ')).Base
             : baseKey;
+        if (prefixKey.Any(MatchText.IsKanaVoicingMark))
+            prefixKey = new string(prefixKey.Where(c => !MatchText.IsKanaVoicingMark(c)).ToArray());
         return prefixKey.Length > 0;
     }
 

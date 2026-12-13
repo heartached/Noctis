@@ -50,6 +50,37 @@ public static class MusicVideoClips
                && HasAudioNamed(parent, stem);
     }
 
+    /// <summary>
+    /// The desktop scan's two rules (<see cref="IsSongClip"/>, <see cref="AnimatedCoverLocator.IsAlbumLoop"/>)
+    /// for a scan that lists folders itself and has no paths to look at (the phone's SAF folders,
+    /// 12-13): true when <paramref name="name"/>, a file of a folder holding <paramref name="folderNames"/>,
+    /// is a song's clip (a clip named like an audio file there, or, in a <see cref="SubFolders"/>
+    /// folder named <paramref name="folderName"/>, like one of <paramref name="parentNames"/>, the
+    /// folder above) or the album's loop (<c>cover.mp4</c> / <c>.webm</c> beside a song).
+    /// </summary>
+    public static bool IsNotASongInListing(string name, IReadOnlyCollection<string> folderNames,
+        string? folderName = null, IReadOnlyCollection<string>? parentNames = null)
+    {
+        if (string.IsNullOrEmpty(name) || !IsClipExtension(Path.GetExtension(name))) return false;
+        if (AnimatedCoverLocator.SidecarNames.Any(n => n.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            return folderNames.Any(IsAudioName);
+        var stem = Path.GetFileNameWithoutExtension(name);
+        if (stem.Length == 0) return false;
+        if (HasAudioNamed(folderNames, stem)) return true;
+        return parentNames != null && folderName != null
+               && SubFolders.Any(s => s.Equals(folderName, StringComparison.OrdinalIgnoreCase))
+               && HasAudioNamed(parentNames, stem);
+    }
+
+    private static bool IsAudioName(string name)
+    {
+        var ext = Path.GetExtension(name);
+        return MetadataService.SupportedExtensions.Contains(ext) && !IsClipExtension(ext) && !MetadataService.IsOwnTempFile(name);
+    }
+
+    private static bool HasAudioNamed(IEnumerable<string> names, string stem)
+        => names.Any(n => IsAudioName(n) && Path.GetFileNameWithoutExtension(n).Equals(stem, StringComparison.OrdinalIgnoreCase));
+
     private static bool HasAudioNamed(string folder, string stem)
     {
         try
