@@ -120,6 +120,45 @@ public sealed class SettingsSearchIndex
             if (hide) e.Card.Classes.Add(HiddenClass);
             else e.Card.Classes.Remove(HiddenClass);
         }
+        HideEmptySectionTitles(tokens.Length > 0);
+    }
+
+    public const string SectionTitleClass = "section-title";
+
+    /// <summary>
+    /// A section title whose cards the search all hid goes with them (12-13: "Scrobbling" stood
+    /// alone under the Discord card a search had found). Its cards are the ones between it and
+    /// the next title in the same panel; a title set inside something else (a header row with
+    /// buttons) is left as it is.
+    /// </summary>
+    private void HideEmptySectionTitles(bool searching)
+    {
+        foreach (var panel in _entries.Select(e => e.Panel).Distinct())
+        {
+            foreach (var title in panel.GetLogicalDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains(SectionTitleClass)))
+            {
+                var hide = false;
+                if (searching && title.Parent is Panel host)
+                {
+                    var cards = host.Children.SkipWhile(c => !ReferenceEquals(c, title)).Skip(1)
+                        .TakeWhile(c => !HasSectionTitle(c))
+                        .SelectMany(CardsOf).ToList();
+                    hide = cards.Count > 0 && cards.All(c => c.Classes.Contains(HiddenClass) || !c.IsVisible);
+                }
+                if (hide) title.Classes.Add(HiddenClass);
+                else title.Classes.Remove(HiddenClass);
+            }
+        }
+    }
+
+    private static bool HasSectionTitle(Control c) =>
+        c.Classes.Contains(SectionTitleClass)
+        || c.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Classes.Contains(SectionTitleClass));
+
+    private static IEnumerable<Border> CardsOf(Control c)
+    {
+        if (c is Border self && self.Classes.Contains(CardClass)) return new[] { self };
+        return c.GetLogicalDescendants().OfType<Border>().Where(b => b.Classes.Contains(CardClass));
     }
 
     public IReadOnlyDictionary<string, int> CountByTab(string query)

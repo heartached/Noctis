@@ -101,6 +101,41 @@ public class SettingsSearchIndexTests
         Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, anim.Classes);
     }
 
+    /// <summary>12-13: a search that found the Discord card left "Scrobbling" standing alone
+    /// under it. A title goes when the search hid every card up to the next title.</summary>
+    [AvaloniaFact]
+    public void Apply_HidesASectionTitle_WhoseCardsAreAllHidden_AndRestores()
+    {
+        TextBlock Title(string text)
+        {
+            var t = new TextBlock { Text = text };
+            t.Classes.Add(SettingsSearchIndex.SectionTitleClass);
+            return t;
+        }
+        var panel = new StackPanel();
+        var discordTitle = Title("Discord");
+        var discord = Card("Discord Rich Presence");
+        var scrobblingTitle = Title("Scrobbling");
+        var lastFm = Card("Last.fm Scrobbling");
+        var listenBrainz = Card("ListenBrainz");
+        foreach (var c in new Control[] { discordTitle, discord, scrobblingTitle, lastFm, listenBrainz })
+            panel.Children.Add(c);
+        var index = SettingsSearchIndex.Build(new[] { ("Integrations", (Control)panel) });
+
+        index.Apply("rich presence");
+        Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, discordTitle.Classes);
+        Assert.Contains(SettingsSearchIndex.HiddenClass, scrobblingTitle.Classes);
+
+        // One of its cards matches: the title stays.
+        index.Apply("listenbrainz");
+        Assert.Contains(SettingsSearchIndex.HiddenClass, discordTitle.Classes);
+        Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, scrobblingTitle.Classes);
+
+        index.Apply("");
+        Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, discordTitle.Classes);
+        Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, scrobblingTitle.Classes);
+    }
+
     /// <summary>End to end through the real SettingsView: typing in the rail's search box
     /// filters cards, badges the rail, and jumps to the first section with hits.</summary>
     [AvaloniaFact]

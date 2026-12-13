@@ -1397,6 +1397,9 @@
         </Style>
         <!-- Settings search hides non-matching cards through a class (see
              SettingsSearchIndex) so cards whose IsVisible is bound keep that binding. -->
+        <Style Selector="TextBlock.section-title.search-hidden">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
         <Style Selector="Border.setting-card.search-hidden">
             <Setter Property="IsVisible" Value="False"/>
             <!-- A card whose IsVisible is bound (platform / Developer Mode gates) keeps
