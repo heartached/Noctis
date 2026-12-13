@@ -31,14 +31,19 @@ public partial class SettingsViewModel
 
     private ContentCatalog? PackContent => Plugins?.Content;
 
+    /// <summary>The accent the active pack theme set (null: it names none), for its going to undo.</summary>
+    private string? _activePackThemeAccent;
+
     [RelayCommand]
     private void ApplyPackTheme(string? key)
     {
         if (key is null || PackContent?.FindTheme(key) is not { } theme) return;
 
+        RememberAccentBeforeTheme();
         ActiveCustomThemeId = null;
         foreach (var t in CustomThemes) t.IsActive = false;
         ActivePackThemeKey = theme.Key;
+        _activePackThemeAccent = theme.Accent;
         foreach (var t in PackThemes) t.IsActive = string.Equals(t.Key, theme.Key, StringComparison.OrdinalIgnoreCase);
         SetActiveThemeFlags("__Custom"); // clears every built-in flag
 
@@ -108,10 +113,12 @@ public partial class SettingsViewModel
         {
             if (PackContent?.FindTheme(key) is null)
             {
-                // The pack was switched off or removed: back to the default theme and accent.
+                // The pack was switched off or removed: back to the default theme, and to the
+                // accent from before the theme (as when a custom theme is deleted).
                 ActivePackThemeKey = null;
                 SetActiveThemeFlags("Gray");
-                ApplyAccent("#E74856", "Crimson");
+                PutBackAccentBeforeTheme(_activePackThemeAccent);
+                _activePackThemeAccent = null;
                 ThemeChanged?.Invoke(this, ResolveActiveThemeKey());
                 if (_settingsLoaded) _ = SaveAsync();
             }
@@ -173,6 +180,7 @@ public partial class SettingsViewModel
         if (PackContent?.FindTheme(key) is { } theme)
         {
             ActivePackThemeKey = theme.Key;
+            _activePackThemeAccent = theme.Accent;
             SetActiveThemeFlags("__Custom");
         }
         else

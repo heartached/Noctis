@@ -837,23 +837,6 @@
             </Setter>
         </Style>
 
-        <!-- Intro / interlude dots: the active row breathes slowly in scale, as on the
-             lyrics page (the per-dot fill comes from InterludeProgress). -->
-        <Style Selector="StackPanel.mini-intro-dots.active">
-            <Style.Animations>
-                <Animation Duration="0:0:2.1" IterationCount="INFINITE" PlaybackDirection="Alternate" Easing="SineEaseInOut">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="ScaleTransform.ScaleX" Value="1.0"/>
-                        <Setter Property="ScaleTransform.ScaleY" Value="1.0"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="ScaleTransform.ScaleX" Value="0.88"/>
-                        <Setter Property="ScaleTransform.ScaleY" Value="0.88"/>
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
-
         <!-- Resize grips: invisible hit areas along edges/corners -->
         <Style Selector="Border.resize-grip">
             <Setter Property="Background" Value="Transparent"/>
@@ -1614,18 +1597,27 @@
 
                                                 <!-- Intro / interlude dots, the page's: they fill one after another
                                                      with the gap's progress (InterludeProgress) and the active row
-                                                     breathes in scale; sized to the mini's type (the page's 12 / 8 /
-                                                     10 at its 46px, here 7 / 5 / 6). -->
+                                                     breathes in scale, only while the song plays (GitHub #283): paused
+                                                     it holds its size and nothing runs (DotsBreath, as the page's);
+                                                     sized to the mini's type (the page's 12 / 8 / 10 at its 46px,
+                                                     here 7 / 5 / 6). -->
                                                 <StackPanel Orientation="Horizontal"
                                                             Spacing="5"
                                                             Classes="mini-intro-dots"
                                                             Classes.active="{Binding IsActive}"
+                                                            helpers:DotsBreath.IsPlaying="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Player.IsPlaying}"
                                                             HorizontalAlignment="Left"
                                                             VerticalAlignment="Center"
                                                             Margin="6,5,0,5"
                                                             RenderTransformOrigin="0%,50%"
                                                             Opacity="{Binding LineOpacity}"
                                                             IsVisible="{Binding IsIntroPlaceholder}">
+                                                    <helpers:DotsBreath.IsActive>
+                                                        <MultiBinding Converter="{x:Static BoolConverters.And}" FallbackValue="{x:False}">
+                                                            <Binding Path="IsActive"/>
+                                                            <Binding Path="IsIntroPlaceholder"/>
+                                                        </MultiBinding>
+                                                    </helpers:DotsBreath.IsActive>
                                                     <StackPanel.RenderTransform>
                                                         <ScaleTransform/>
                                                     </StackPanel.RenderTransform>

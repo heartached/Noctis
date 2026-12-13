@@ -496,6 +496,9 @@ public class MarqueeTextBlock : UserControl
         if (_scroller != null)
             _scroller.ScrollChanged += OnHostScrollChanged;
 
+        // Back with the fade still on (moved in the tree): its new ancestors.
+        SyncAncestorOpacity();
+
         // Schedule measurement after layout
         Dispatcher.UIThread.Post(RecalcAndStart, DispatcherPriority.Render);
     }
@@ -503,6 +506,8 @@ public class MarqueeTextBlock : UserControl
     private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
     {
         UnwatchCover();
+        // Lets go of every ancestor watched and parent asked.
+        SyncAncestorOpacity(attached: false);
         GlobalSettingsChanged -= OnGlobalSettingsChanged;
         if (_scroller != null)
             _scroller.ScrollChanged -= OnHostScrollChanged;
@@ -577,7 +582,87 @@ public class MarqueeTextBlock : UserControl
         return masked ? 1 : requested;
     }
 
-    private void SyncMaskedOpacity() => CoerceValue(OpacityProperty);
+    private void SyncMaskedOpacity()
+    {
+        CoerceValue(OpacityProperty);
+        SyncAncestorOpacity();
+    }
+
+    // ── Translucent ancestors under the edge fade ──
+    // The same doubling hits an Opacity set on an ANCESTOR (the Cover Flow page's link button at
+    // 0.7 on hover, a row dimmed as a whole): Skia multiplies a plain Opacity into every paint
+    // below it, the mask's included, so the masked text came out at the square of it. Avalonia
+    // draws a visual's Opacity as a layer instead (counted once, the mask inside it at full
+    // strength) when the visual's PARENT asks for full opacity handling (PressOpacity on the
+    // phone measured the same). So while the fade is on, the parent of each translucent ancestor
+    // asks for it, and is put back to its own setting once the fade is off or the marquee leaves.
+    private readonly List<Visual> _watchedAncestors = new();
+    private readonly HashSet<Visual> _groupingParents = new();
+    private static readonly Dictionary<Visual, (int Count, bool? Own)> GroupedParents = new();
+
+    /// <summary>Tests: the parents asked to draw their translucent child as a layer right now.</summary>
+    internal IReadOnlyCollection<Visual> GroupingParents => _groupingParents;
+
+    private void SyncAncestorOpacity(bool attached = true)
+    {
+        var masked = attached && _viewport?.OpacityMask != null && VisualRoot != null;
+        if (masked && _watchedAncestors.Count == 0)
+        {
+            foreach (var ancestor in this.GetVisualAncestors())
+            {
+                ancestor.PropertyChanged += OnAncestorPropertyChanged;
+                _watchedAncestors.Add(ancestor);
+            }
+        }
+        else if (!masked && _watchedAncestors.Count > 0)
+        {
+            foreach (var ancestor in _watchedAncestors) ancestor.PropertyChanged -= OnAncestorPropertyChanged;
+            _watchedAncestors.Clear();
+        }
+
+        HashSet<Visual>? wanted = null;
+        foreach (var ancestor in _watchedAncestors)
+            if (ancestor.Opacity < 1 && ancestor.GetVisualParent() is { } parent)
+                (wanted ??= new HashSet<Visual>()).Add(parent);
+
+        if (_groupingParents.Count > 0)
+            foreach (var parent in _groupingParents.ToArray())
+                if (wanted == null || !wanted.Contains(parent))
+                {
+                    _groupingParents.Remove(parent);
+                    ReleaseGrouping(parent);
+                }
+        if (wanted != null)
+            foreach (var parent in wanted)
+                if (_groupingParents.Add(parent))
+                    EngageGrouping(parent);
+    }
+
+    private void OnAncestorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == OpacityProperty) SyncAncestorOpacity();
+    }
+
+    private static void EngageGrouping(Visual parent)
+    {
+        var (count, own) = GroupedParents.TryGetValue(parent, out var held)
+            ? held
+            : (0, RenderOptions.GetRequiresFullOpacityHandling(parent));
+        GroupedParents[parent] = (count + 1, own);
+        if (count == 0) RenderOptions.SetRequiresFullOpacityHandling(parent, true);
+    }
+
+    private static void ReleaseGrouping(Visual parent)
+    {
+        if (!GroupedParents.TryGetValue(parent, out var held)) return;
+        if (held.Count > 1)
+        {
+            GroupedParents[parent] = (held.Count - 1, held.Own);
+            return;
+        }
+        GroupedParents.Remove(parent);
+        RenderOptions.SetRequiresFullOpacityHandling(parent, held.Own);
+    }
 
     private void OnGlobalSettingsChanged(object? sender, EventArgs e) => ResetAndRecalc();
 

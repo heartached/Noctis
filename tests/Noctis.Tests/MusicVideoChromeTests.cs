@@ -89,7 +89,7 @@ public class MusicVideoChromeTests
             => Task.FromResult<LrcLibResult?>(null);
     }
 
-    private static (Window Window, LyricsView View, PlayerViewModel Player) Mount(double width = 1400, double height = 850)
+    internal static (Window Window, LyricsView View, PlayerViewModel Player) Mount(double width = 1400, double height = 850, double interfaceSize = 1)
     {
         var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(),
             new TestPersistenceService(), new FakeAnimatedCoverService())
@@ -109,14 +109,17 @@ public class MusicVideoChromeTests
         {
             [typeof(LyricsViewModel)] = () => new LyricsView(),
         }));
-        var win = new Window { Width = width, Height = height, Content = host };
+        // Interface Size scales the window's content (UiScaleHost is a LayoutTransformControl).
+        Control content = interfaceSize == 1 ? host
+            : new LayoutTransformControl { LayoutTransform = new ScaleTransform(interfaceSize, interfaceSize), Child = host };
+        var win = new Window { Width = width, Height = height, Content = content };
         win.Show();
         host.Content = vm;
         Pump();
         return (win, win.GetVisualDescendants().OfType<LyricsView>().Single(), player);
     }
 
-    private static void Pump()
+    internal static void Pump()
     {
         for (var i = 0; i < 4; i++)
         {
@@ -127,7 +130,7 @@ public class MusicVideoChromeTests
 
     /// <summary>A stream behind the lyrics, with its first picture: the switch comes with the
     /// picture, not the address (12-01 b, MusicVideoSwitchAfterPictureTests).</summary>
-    private static void Stream(LyricsView view, PlayerViewModel player)
+    internal static void Stream(LyricsView view, PlayerViewModel player)
     {
         player.CurrentMusicVideoPath = StreamUrl;
         player.IsStreamingMusicVideo = true;

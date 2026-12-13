@@ -124,7 +124,9 @@ public partial class PlayerViewModel
     // in the lyrics offset's half-second steps (plus 5 s ones for a long intro). It is kept on
     // the song's music video choice, so it belongs to that YouTube video (its stream and its
     // saved copy): another video for the song starts at 0. No automatic guess: an intro and an
-    // outro cannot be told apart from the lengths alone.
+    // outro cannot be told apart from the lengths alone. A local clip (beside the song, or the
+    // song's own lyrics background clip in step) has one too, kept per song for that clip in
+    // Settings (AppSettings.LocalMusicVideoOffsets).
 
     internal const int MusicVideoOffsetStepMs = LyricsViewModel.LyricsOffsetStepMs;
     internal const int MusicVideoOffsetLargeStepMs = 5_000;
@@ -137,8 +139,36 @@ public partial class PlayerViewModel
     public int MusicVideoOffsetMs => _musicVideoOffsetMs;
 
     /// <summary>The ⋯ menu's Video offset shows: the video on screen is the song's YouTube video
-    /// (a stream, or its saved copy), which is where the offset is kept.</summary>
-    public bool CanAdjustMusicVideoOffset => MusicVideoOffsetVideoId() != null;
+    /// (a stream, or its saved copy), or a local clip of the song's (see LocalMusicVideoOffsetClip).</summary>
+    public bool CanAdjustMusicVideoOffset => MusicVideoOffsetVideoId() != null || LocalMusicVideoOffsetClip() != null;
+
+    private Dictionary<string, LocalMusicVideoOffset> _localVideoOffsets = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Settings hands over the stored offsets of the songs' local clips.</summary>
+    public void SetLocalMusicVideoOffsets(IReadOnlyDictionary<string, LocalMusicVideoOffset>? offsets)
+    {
+        _localVideoOffsets = offsets == null
+            ? new Dictionary<string, LocalMusicVideoOffset>(StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, LocalMusicVideoOffset>(offsets, StringComparer.OrdinalIgnoreCase);
+        RefreshMusicVideoOffset();
+    }
+
+    /// <summary>A local clip's offset was changed in the menu, for Settings to keep: the song's key,
+    /// the clip, and the offset in ms (0: no entry).</summary>
+    public event Action<string, string, int>? LocalMusicVideoOffsetChanged;
+
+    /// <summary>The local clip on screen the offset belongs to: the clip beside the song, or the
+    /// song's own lyrics background clip in step. Null for a YouTube stream or saved copy (their
+    /// offset is on the choice) and with no video.</summary>
+    private string? LocalMusicVideoOffsetClip()
+    {
+        if (!HasMusicVideo || IsStreamingMusicVideo || IsSavedMusicVideoPlaying || CurrentTrack == null) return null;
+        var path = CurrentMusicVideoPath;
+        return string.Equals(path, _resolvedMusicVideoPath, StringComparison.Ordinal)
+               || string.Equals(path, _ownLyricsVideoInStep, StringComparison.Ordinal)
+            ? path
+            : null;
+    }
 
     /// <summary>The current value, the first (disabled) row of the Video offset menu.</summary>
     public string MusicVideoOffsetText => _musicVideoOffsetMs switch
@@ -168,6 +198,10 @@ public partial class PlayerViewModel
         if (videoId != null && CurrentTrack is { } track && _musicVideoStreams?.GetChoice(track) is { Kind: MusicVideoChoiceKind.Video } choice
             && string.Equals(choice.VideoId, videoId, StringComparison.Ordinal))
             offset = choice.VideoOffsetMs;
+        else if (videoId == null && LocalMusicVideoOffsetClip() is { } clip
+                 && _localVideoOffsets.TryGetValue(Helpers.LyricsBackgroundOverrides.KeyForTrack(CurrentTrack!), out var local)
+                 && string.Equals(local.Clip, clip, StringComparison.OrdinalIgnoreCase))
+            offset = Math.Clamp(local.OffsetMs, -MaxMusicVideoOffsetMs, MaxMusicVideoOffsetMs);
         ApplyMusicVideoOffset(offset);
         OnPropertyChanged(nameof(CanAdjustMusicVideoOffset));
     }
@@ -199,10 +233,19 @@ public partial class PlayerViewModel
 
     private void SetMusicVideoOffset(int offset)
     {
-        if (MusicVideoOffsetVideoId() is not { } videoId || CurrentTrack is not { } track || _musicVideoStreams is not { } service)
+        if (CurrentTrack is not { } track) return;
+        if (MusicVideoOffsetVideoId() is { } videoId)
+        {
+            if (_musicVideoStreams is { } service && service.Store.SetVideoOffset(track.Id, videoId, offset))
+                ApplyMusicVideoOffset(offset);
             return;
-        if (service.Store.SetVideoOffset(track.Id, videoId, offset))
-            ApplyMusicVideoOffset(offset);
+        }
+        if (LocalMusicVideoOffsetClip() is not { } clip) return;
+        var key = Helpers.LyricsBackgroundOverrides.KeyForTrack(track);
+        if (offset == 0) _localVideoOffsets.Remove(key);
+        else _localVideoOffsets[key] = new LocalMusicVideoOffset { Clip = clip, OffsetMs = offset };
+        ApplyMusicVideoOffset(offset);
+        LocalMusicVideoOffsetChanged?.Invoke(key, clip, offset);
     }
 
     private MusicVideoSaver? _musicVideoSaver;

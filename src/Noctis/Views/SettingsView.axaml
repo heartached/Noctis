@@ -9526,8 +9526,9 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- Options (when connected) -->
-                    <controls:CollapsibleContent IsOpen="{Binding IsLastFmConnected}" Lift="10" Motion="Glide">
+                    <!-- Options (when connected). Searchable while signed out: a search for one finds
+                         the card and its Connect button. -->
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IsLastFmConnected}" Lift="10" Motion="Glide">
                     <Border Classes="sub-card" Margin="0,14,0,2">
                     <StackPanel>
                     <Grid ColumnDefinitions="*,Auto" Classes="scrobble-option">
@@ -9745,8 +9746,8 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- Options (when connected), same anatomy as Last.fm's -->
-                    <controls:CollapsibleContent IsOpen="{Binding IsListenBrainzConnected}" Lift="10" Motion="Glide">
+                    <!-- Options (when connected), same anatomy and search rule as Last.fm's -->
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IsListenBrainzConnected}" Lift="10" Motion="Glide">
                     <Border Classes="sub-card" Margin="0,14,0,2">
                     <StackPanel>
                     <Grid ColumnDefinitions="*,Auto" Classes="scrobble-option">

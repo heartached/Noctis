@@ -1699,6 +1699,8 @@ public partial class SettingsViewModel : ViewModelBase
     private Dictionary<string, string> _lyricsBackgroundOverrides = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Per-song in step / loop choices for the song's own clip; see AppSettings.LyricsBackgroundSyncModes.</summary>
     private Dictionary<string, string> _lyricsBackgroundSyncModes = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Video offsets of the songs' local music videos; see AppSettings.LocalMusicVideoOffsets.</summary>
+    private Dictionary<string, LocalMusicVideoOffset> _localMusicVideoOffsets = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>"Don't scrobble" keys (Helpers.ScrobbleExclusionKeys); see AppSettings.ScrobbleExcludedKeys.</summary>
     private HashSet<string> _scrobbleExclusions = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Freeze the lyrics background video while playback is paused.</summary>
@@ -3938,6 +3940,7 @@ public partial class SettingsViewModel : ViewModelBase
     public void SetPlayer(PlayerViewModel player)
     {
         _player = player;
+        player.LocalMusicVideoOffsetChanged += OnLocalMusicVideoOffsetChanged;
         // The island's drag limit sizes the Player page width slider.
         player.PropertyChanged += (_, e) =>
         {
@@ -4192,6 +4195,9 @@ public partial class SettingsViewModel : ViewModelBase
             _lyricsBackgroundSyncModes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var (key, mode) in _settings.LyricsBackgroundSyncModes ?? new Dictionary<string, string>())
                 if (LyricsVideoSync.ParseMode(mode) != null) _lyricsBackgroundSyncModes[key] = mode;
+            _localMusicVideoOffsets = new Dictionary<string, LocalMusicVideoOffset>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (key, local) in _settings.LocalMusicVideoOffsets ?? new Dictionary<string, LocalMusicVideoOffset>())
+                if (local is { OffsetMs: not 0, Clip.Length: > 0 }) _localMusicVideoOffsets[key] = local;
             _scrobbleExclusions = new HashSet<string>(
                 (_settings.ScrobbleExcludedKeys ?? new List<string>()).Where(k => !string.IsNullOrWhiteSpace(k)),
                 StringComparer.OrdinalIgnoreCase);
@@ -4892,6 +4898,9 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LyricsBackgroundSyncModes = _lyricsBackgroundSyncModes.Count > 0
             ? new Dictionary<string, string>(_lyricsBackgroundSyncModes)
             : null;
+        _settings.LocalMusicVideoOffsets = _localMusicVideoOffsets.Count > 0
+            ? new Dictionary<string, LocalMusicVideoOffset>(_localMusicVideoOffsets)
+            : null;
         _settings.ScrobbleExcludedKeys = _scrobbleExclusions.Count > 0 ? _scrobbleExclusions.ToList() : null;
         _settings.LyricsBackgroundPausesWithPlayback = LyricsBackgroundPausesWithPlayback;
         _settings.LyricsBackgroundPreloadsVideo = LyricsBackgroundPreloadsVideo;
@@ -5457,6 +5466,7 @@ public partial class SettingsViewModel : ViewModelBase
         _player.SetLyricsBackgroundSources(LyricsBackgroundMediaPath ?? string.Empty,
             new Dictionary<string, string>(_lyricsBackgroundOverrides, StringComparer.OrdinalIgnoreCase),
             new Dictionary<string, string>(_lyricsBackgroundSyncModes, StringComparer.OrdinalIgnoreCase));
+        _player.SetLocalMusicVideoOffsets(_localMusicVideoOffsets);
         _player.LyricsBackgroundPausesWithPlayback = LyricsBackgroundPausesWithPlayback;
         _player.LyricsBackgroundPreloadsVideo = LyricsBackgroundPreloadsVideo;
         _player.MusicVideosEnabled = MusicVideosEnabled;
@@ -5749,19 +5759,41 @@ public partial class SettingsViewModel : ViewModelBase
     private string? _accentBeforeCustomThemeHex;
     private string? _accentBeforeCustomThemeName;
 
+    /// <summary>The accent the user had before a custom or pack theme took over, for the theme's
+    /// going (deleted, its pack switched off or removed) to put back. Switching between such
+    /// themes keeps the first one.</summary>
+    private void RememberAccentBeforeTheme()
+    {
+        if (!string.IsNullOrEmpty(ActiveCustomThemeId) || !string.IsNullOrEmpty(ActivePackThemeKey)) return;
+        _accentBeforeCustomThemeHex = ActiveAccentHex;
+        _accentBeforeCustomThemeName = ActiveAccentName;
+    }
+
+    /// <summary>A custom or pack theme went away: its accent goes with it, back to the one picked
+    /// before the theme (else Crimson). An accent picked while the theme was on stays.</summary>
+    private void PutBackAccentBeforeTheme(string? themeAccentHex)
+    {
+        if (themeAccentHex != null
+            && string.Equals(ActiveAccentName, "Custom", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(ActiveAccentHex, themeAccentHex, StringComparison.OrdinalIgnoreCase))
+        {
+            var before = NormalizeAccentHex(_accentBeforeCustomThemeHex ?? string.Empty);
+            if (before != null)
+                ApplyAccent(before, string.IsNullOrWhiteSpace(_accentBeforeCustomThemeName) ? "Custom" : _accentBeforeCustomThemeName!);
+            else
+                ApplyAccent("#E74856", "Crimson");
+        }
+        _accentBeforeCustomThemeHex = null;
+        _accentBeforeCustomThemeName = null;
+    }
+
     [RelayCommand]
     private void ApplyCustomTheme(string id)
     {
         var tile = CustomThemes.FirstOrDefault(t => t.Id == id);
         if (tile == null) return;
 
-        // The accent the user had before custom themes took over, for a delete of the theme to
-        // put back (switching between custom themes keeps the first one).
-        if (string.IsNullOrEmpty(ActiveCustomThemeId))
-        {
-            _accentBeforeCustomThemeHex = ActiveAccentHex;
-            _accentBeforeCustomThemeName = ActiveAccentName;
-        }
+        RememberAccentBeforeTheme();
         foreach (var t in CustomThemes) t.IsActive = t.Id == id;
         ActiveCustomThemeId = id;
         ActivePackThemeKey = null;
@@ -5785,19 +5817,7 @@ public partial class SettingsViewModel : ViewModelBase
         {
             ActiveCustomThemeId = null;
             SetActiveThemeFlags("Gray");
-            // The theme's accent goes with it: back to the one picked before the theme (it went
-            // to Crimson). An accent picked while the theme was on stays.
-            if (string.Equals(ActiveAccentName, "Custom", StringComparison.OrdinalIgnoreCase)
-                && string.Equals(ActiveAccentHex, tile.AccentHex, StringComparison.OrdinalIgnoreCase))
-            {
-                var before = NormalizeAccentHex(_accentBeforeCustomThemeHex ?? string.Empty);
-                if (before != null)
-                    ApplyAccent(before, string.IsNullOrWhiteSpace(_accentBeforeCustomThemeName) ? "Custom" : _accentBeforeCustomThemeName!);
-                else
-                    ApplyAccent("#E74856", "Crimson");
-            }
-            _accentBeforeCustomThemeHex = null;
-            _accentBeforeCustomThemeName = null;
+            PutBackAccentBeforeTheme(tile.AccentHex);
             ThemeChanged?.Invoke(this, ResolveActiveThemeKey());
         }
 
@@ -7059,8 +7079,9 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsVideoSync.ReadLength(target);
         });
         _lyricsBackgroundOverrides[key] = target;
-        // Another clip: in step or loop is decided by its length again.
+        // Another clip: in step or loop is decided by its length again, and it starts in sync.
         _lyricsBackgroundSyncModes.Remove(key);
+        ForgetLocalMusicVideoOffset(key, target);
         // Same file picked again for the song that is playing: bounce through empty so the
         // backdrop restarts on the new copy (same trick as the default clip).
         if (_player != null && string.Equals(_player.LyricsBackgroundMediaPath, target, StringComparison.OrdinalIgnoreCase))
@@ -7074,8 +7095,25 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (!_lyricsBackgroundOverrides.Remove(key, out var path)) return;
         _lyricsBackgroundSyncModes.Remove(key);
+        ForgetLocalMusicVideoOffset(key, path);
         _ = Task.Run(() => { try { File.Delete(path); } catch { } });
         ApplyPlayerSettings();
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    /// <summary>The song's own clip is replaced or dropped: an offset kept for that file goes.</summary>
+    private void ForgetLocalMusicVideoOffset(string key, string clip)
+    {
+        if (_localMusicVideoOffsets.TryGetValue(key, out var local)
+            && string.Equals(local.Clip, clip, StringComparison.OrdinalIgnoreCase))
+            _localMusicVideoOffsets.Remove(key);
+    }
+
+    /// <summary>⋯ › Video offset on a local clip: kept for the song and that clip, and saved.</summary>
+    private void OnLocalMusicVideoOffsetChanged(string key, string clip, int offsetMs)
+    {
+        if (offsetMs == 0) _localMusicVideoOffsets.Remove(key);
+        else _localMusicVideoOffsets[key] = new LocalMusicVideoOffset { Clip = clip, OffsetMs = offsetMs };
         if (_settingsLoaded) _ = SaveAsync();
     }
 
@@ -9898,6 +9936,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsBackgroundMediaPath = defaultSettings.LyricsBackgroundMediaPath;
             _lyricsBackgroundOverrides.Clear(); // ApplyPlayerSettings below pushes the empty map
             _lyricsBackgroundSyncModes.Clear();
+            _localMusicVideoOffsets.Clear();
             // "Don't scrobble" choices: SyncToSettings writes the set back, so it survived the reset.
             _scrobbleExclusions.Clear();
             LyricsBackgroundPausesWithPlayback = defaultSettings.LyricsBackgroundPausesWithPlayback;

@@ -19,6 +19,9 @@ namespace Noctis.Controls;
 /// A line built from Runs ("{loc} " + a bound count) has no Text: its direction comes from the
 /// Runs' text together, and follows a Run's text as it changes (12-13: such lines stayed left to
 /// right in Persian; the sleep timer line had been rewritten as one Text to get round it).
+/// Whatever decides the direction, a left-to-right line keeps a Persian or Arabic word with a
+/// joiner (ZWNJ) in order: "Love می‌خواهم", an English lyric line with a Persian word showed its
+/// halves swapped (<see cref="TextDirection.IsolateJoinedRightToLeft"/>).
 /// </summary>
 public static class AutoTextDirection
 {
@@ -55,6 +58,11 @@ public static class AutoTextDirection
         {
             if (t.GetValue(IsEnabledProperty)) Update(t);
         });
+        // A direction set elsewhere (a lyric line's binding, an ancestor's) can make it left to right.
+        Visual.FlowDirectionProperty.Changed.AddClassHandler<TextBlock>((t, _) =>
+        {
+            if (t.GetValue(IsEnabledProperty)) KeepJoinedWordsInOrder(t);
+        });
         // A Run's text arrives or changes (a binding), or an inline joins or leaves its line.
         Run.TextProperty.Changed.AddClassHandler<Run>((run, _) => UpdateLineOf(run));
         StyledElement.ParentProperty.Changed.AddClassHandler<Inline>((_, e) =>
@@ -87,6 +95,22 @@ public static class AutoTextDirection
     }
 
     internal static void Update(TextBlock t)
+    {
+        UpdateDirection(t);
+        KeepJoinedWordsInOrder(t);
+    }
+
+    /// <summary>A left-to-right line's Persian or Arabic words with a joiner, isolated so they keep
+    /// their order. SetCurrentValue: a binding on Text stays and its next value is isolated again.</summary>
+    private static void KeepJoinedWordsInOrder(TextBlock t)
+    {
+        if (t.FlowDirection != FlowDirection.LeftToRight || t.Inlines is { Count: > 0 }) return;
+        var text = t.Text;
+        var isolated = TextDirection.IsolateJoinedRightToLeft(text);
+        if (!ReferenceEquals(isolated, text)) t.SetCurrentValue(TextBlock.TextProperty, isolated);
+    }
+
+    private static void UpdateDirection(TextBlock t)
     {
         var turned = t.GetValue(IntendedAlignmentProperty) is not null;
         // Someone else sets this text's direction (a binding, a style, code): theirs to decide.

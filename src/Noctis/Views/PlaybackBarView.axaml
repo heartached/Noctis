@@ -1831,9 +1831,10 @@
                                         <controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsWatchingMusicVideo}"/>
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <!-- 12-13: shifts the song's YouTube video (stream or saved copy) against
-                                     the song, e.g. past an intro; the value row on top, the steps stay
-                                     open for several clicks. Kept with that video's choice. -->
+                                <!-- 12-13: shifts the song's YouTube video (stream or saved copy) or its
+                                     local clip against the song, e.g. past an intro; the value row on top,
+                                     the steps stay open for several clicks. Kept with that video's choice,
+                                     or per song for the local clip. -->
                                 <MenuItem Header="{loc:T MusicVideo.OffsetMenu}"
                                           ToolTip.Tip="{loc:T MusicVideo.OffsetTip}"
                                           IsVisible="{Binding CanAdjustMusicVideoOffset}">
