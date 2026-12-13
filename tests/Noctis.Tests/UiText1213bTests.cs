@@ -210,4 +210,70 @@ public class UiText1213bTests : IDisposable
         }
         finally { window.Close(); }
     }
+
+    // ── 3. A line built from Runs reads right to left in Persian ──
+
+    /// <summary>App.axaml's rule (the headless test app loads only the Fluent theme).</summary>
+    private static Style AppTextDirection() => new(x => x.OfType<TextBlock>())
+    {
+        Setters = { new Setter(AutoTextDirection.IsEnabledProperty, true) },
+    };
+
+    [AvaloniaFact]
+    public void ALineOfRuns_FollowsItsRunsText_AsTheyArriveAndChange()
+    {
+        var label = new Run("Delete");
+        var count = new Run();
+        var line = new TextBlock();
+        line.Inlines!.Add(label);
+        line.Inlines.Add(new Run(" "));
+        line.Inlines.Add(count);
+        AutoTextDirection.SetIsEnabled(line, true);
+        var window = new Window { Content = line };
+        window.Show();
+        try
+        {
+            Assert.Equal(FlowDirection.LeftToRight, line.FlowDirection);
+            label.Text = "حذف";              // the language changes under a loc:T Run
+            Assert.Equal(FlowDirection.RightToLeft, line.FlowDirection);
+            Assert.Equal(TextAlignment.End, line.TextAlignment);   // still at the layout's left edge
+            count.Text = "3";                 // a bound Run's value arrives
+            Assert.Equal(FlowDirection.RightToLeft, line.FlowDirection);
+            label.Text = "Delete";
+            Assert.Equal(FlowDirection.LeftToRight, line.FlowDirection);
+            Assert.Equal(TextAlignment.Start, line.TextAlignment);
+
+            // Runs added and removed while the line is on screen.
+            var persian = new Run("پخش ");
+            line.Inlines.Insert(0, persian);
+            Assert.Equal(FlowDirection.RightToLeft, line.FlowDirection);
+            line.Inlines.Remove(persian);
+            Assert.Equal(FlowDirection.LeftToRight, line.FlowDirection);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void RealLines_OfALocalizedAndABoundRun_ReadFromTheRight_InPersian()
+    {
+        Loc.Instance.SetCulture("fa");
+        AssertReadsFromTheRight(new DuplicateFinderDialog(), Loc.T("DuplicateFinder.Delete"));   // "Delete {n}"
+        AssertReadsFromTheRight(new WrapDialog(), Loc.T("Wrap.NoctisWrap"));                     // "Noctis Wrap {period}"
+        AssertReadsFromTheRight(new Window { Content = new ArtistAboutSheetView() }, Loc.T("ArtistDetail.AboutTitle"));  // "About {artist}"
+    }
+
+    private static void AssertReadsFromTheRight(Window window, string localizedRun)
+    {
+        window.Styles.Add(AppTextDirection());
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var line = window.GetLogicalDescendants().OfType<TextBlock>()
+                .Single(t => t.Inlines is { Count: > 1 } inlines && inlines.OfType<Run>().Any(r => r.Text == localizedRun));
+            Assert.True(string.IsNullOrEmpty(line.Text), "the line is Runs, not a Text");
+            Assert.Equal(FlowDirection.RightToLeft, line.FlowDirection);
+        }
+        finally { window.Close(); }
+    }
 }
