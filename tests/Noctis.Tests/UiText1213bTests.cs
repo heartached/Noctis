@@ -276,4 +276,43 @@ public class UiText1213bTests : IDisposable
         }
         finally { window.Close(); }
     }
+
+    // ── 5. The idle pill's surface while the library still loads ──
+
+    /// <summary>The library load (MainWindowViewModel.InitializeAsync, at its playlists) held
+    /// until released; the settings load before it as usual.</summary>
+    private sealed class LibraryLoadHeld : TestPersistenceService
+    {
+        public readonly TaskCompletionSource<List<Playlist>> Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override Task<List<Playlist>> LoadPlaylistsAsync() => Gate.Task;
+    }
+
+    /// <summary>UiBatch1213Tests.IdlePill_NothingPlaying_ReadsAt45 failed once in the full run
+    /// with no surface colour: the window set the pill's (and the rail's) surface up only after
+    /// MainWindowViewModel.InitializeAsync, while the pill already showed. Here the load is held
+    /// on purpose, as a loaded machine (or a big library) holds it.</summary>
+    [AvaloniaFact]
+    public void IdlePillAndRail_HaveTheirSurface_WhileTheLibraryIsStillLoading()
+    {
+        var persistence = new LibraryLoadHeld();
+        try
+        {
+            using var b = LyricsPanelDockTests.Start(persistence, 1366, 768, Avalonia.Styling.ThemeVariant.Light);
+            try
+            {
+                b.Vm.Settings.PlaybackBarShowIdlePill = true;
+                ArtistAboutSheetTests.Pump();
+                Assert.True(b.Vm.IsIdleIslandVisible);
+                Assert.False(persistence.Gate.Task.IsCompleted);
+                Assert.True(b.Window.IdleIslandSurfaceColor.HasValue, "the idle pill has no surface while the library loads");
+                Assert.True(b.Window.SidebarSurfaceColor.HasValue, "the rail has no surface while the library loads");
+            }
+            finally
+            {
+                persistence.Gate.TrySetResult(new List<Playlist>());
+                ArtistAboutSheetTests.Pump();
+            }
+        }
+        finally { persistence.Dispose(); }
+    }
 }

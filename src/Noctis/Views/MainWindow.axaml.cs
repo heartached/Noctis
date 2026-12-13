@@ -897,6 +897,13 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                 if (App.StartMinimizedAtLogin)
                     _ = SettleStartMinimizedAsync();
 
+                // Owner 12-08: the rail in the player bar's colours, on every theme; the idle
+                // "Nothing playing" pill in readable colours too. Before the library load, not
+                // after it: both show from the first frame, and the pill (its setting loads first
+                // thing in InitializeAsync) read in the theme's uncorrected colours until the
+                // load finished (12-13, a test that read its surface early found none).
+                InitializeSidebarSurface(vm);
+
                 await vm.InitializeAsync();
                 Services.StartupTrace.Mark("initialize-async-done");
                 Services.StartupTrace.Flush();
@@ -1061,8 +1068,6 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                 // at start (the same catch-up: it may have opened during InitializeAsync).
                 InitializeLyricsPanelLayout(vm);
 
-                // Owner 12-08: the rail in the player bar's colours, on every theme.
-                InitializeSidebarSurface(vm);
                 // 12-13: the "Playing Next" pill rides above a page's selection bar.
                 InitializeToastLane(vm);
 
