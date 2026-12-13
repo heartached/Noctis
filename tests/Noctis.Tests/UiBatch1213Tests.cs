@@ -326,4 +326,37 @@ public class UiBatch1213Tests
         Assert.False(b.Vm.IsSelectionBarUp);
         Assert.Null(host.RenderTransform);
     }
+
+    // ── 7. Full-screen window buttons over the page's corner buttons ───────────────────────
+
+    /// <summary>Albums page in full screen, the window's buttons down (as when full screen
+    /// starts): no page corner button lies under them, and they go back when the buttons go.</summary>
+    [AvaloniaFact]
+    public void FullScreenCaption_LeavesThePageCornerButtonsUncovered()
+    {
+        if (OperatingSystem.IsMacOS()) return; // macOS keeps its title bar in full screen
+        var persistence = new LyricsPanelDockTests.MemorySettingsPersistence();
+        using var b = LyricsPanelDockTests.Start(persistence, 1366, 768);
+        Navigate(b.Vm, "albums");
+        ArtistAboutSheetTests.Pump(6);
+        var corner = b.Window.FindControl<StackPanel>("CornerActions")!;
+        var caption = b.Window.FindControl<Avalonia.Controls.Border>("FullScreenCaption")!;
+        var cornerMargin = corner.Margin;
+        b.Window.WindowState = WindowState.FullScreen;
+        ArtistAboutSheetTests.Pump(6);
+        Assert.Equal(WindowState.FullScreen, b.Window.WindowState);
+        Assert.True(caption.IsVisible, "the buttons show when full screen starts");
+
+        var captionRect = InWindow(caption, b.Window);
+        var buttons = corner.GetVisualDescendants().OfType<Button>().Where(x => x.IsEffectivelyVisible && x.Bounds.Width > 0).ToList();
+        Assert.NotEmpty(buttons);
+        var covered = buttons.Select(x => (x, r: InWindow(x, b.Window))).Where(t => t.r.Intersects(captionRect)).ToList();
+        File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
+            $"full screen: caption {captionRect}, corner margin {cornerMargin} -> {corner.Margin}, last button {InWindow(buttons[^1], b.Window)}, covered {covered.Count}\n");
+        Assert.Empty(covered);
+
+        b.Window.WindowState = WindowState.Normal;
+        ArtistAboutSheetTests.Pump(6);
+        Assert.Equal(cornerMargin, corner.Margin);
+    }
 }

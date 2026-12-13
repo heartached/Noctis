@@ -1521,7 +1521,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             && this.FindControl<Border>("FullScreenRevealEdge") is { } fullScreenEdge
             && this.FindControl<Border>("FullScreenCaption") is { } fullScreenBar)
             _fullScreenCaption = new FullScreenCaption(fullScreenEdge, fullScreenBar,
-                () => WindowState == WindowState.FullScreen);
+                () => WindowState == WindowState.FullScreen, this.FindControl<Control>("CornerActions"));
 
         // Discord 12-08: in full screen the pointer hides when it rests on the lyrics page, in
         // Cover Flow (the top bar's Cover Flow page) or on the Albums page in its Cover Flow
