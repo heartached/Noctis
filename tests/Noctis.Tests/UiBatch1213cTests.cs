@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
+using Noctis.Controls;
 using Xunit;
 
 namespace Noctis.Tests;
@@ -90,6 +92,81 @@ public class UiBatch1213cTests
             parent.Child = null;
             Assert.Empty(m.GroupingParents);
             Assert.Null(RenderOptions.GetRequiresFullOpacityHandling(grand));
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
+    // ── 8. A Persian word with a ZWNJ inside left-to-right text kept its halves in order ──
+
+    /// <summary>The helper: a right-to-left stretch with a joiner is isolated once (twice changes
+    /// nothing), its marks stay with it, text without a joiner is the same string.</summary>
+    [Fact]
+    public void IsolateJoinedRightToLeft_WrapsOnlyJoinedStretches_Once()
+    {
+        const string plain = "Love تو and you";
+        Assert.Same(plain, TextDirection.IsolateJoinedRightToLeft(plain));
+        Assert.Null(TextDirection.IsolateJoinedRightToLeft(null));
+
+        var once = TextDirection.IsolateJoinedRightToLeft("I want می\u200Cخواهم تو tonight")!;
+        Assert.Equal("I want \u2067می\u200Cخواهم تو\u2069 tonight", once);
+        Assert.Same(once, TextDirection.IsolateJoinedRightToLeft(once));
+
+        // Harakat on the last letter stay inside; a second stretch after Latin is its own.
+        Assert.Equal("a \u2067خانه\u200Cهاَ\u2069 b \u2067مر\u200Cحبا\u2069",
+            TextDirection.IsolateJoinedRightToLeft("a خانه\u200Cهاَ b مر\u200Cحبا"));
+        // A line break ends a stretch.
+        Assert.Equal("x \u2067می\u200Cخواهم\u2069\nتو y", TextDirection.IsolateJoinedRightToLeft("x می\u200Cخواهم\nتو y"));
+    }
+
+    /// <summary>Real Skia (NOCTIS_TEST_SKIA=1): a title, an artist line and an English lyric line
+    /// (its direction set by its own binding, LyricTextBlock) holding a Persian word with a ZWNJ
+    /// read left to right, and the Persian stretch's letters sit where a single right-to-left
+    /// TextLayout of that stretch puts them (before: "می" and "خواهم" swapped places).</summary>
+    [AvaloniaTheory]
+    [InlineData("Love می\u200Cخواهم", "می\u200Cخواهم")]
+    [InlineData("I want می\u200Cخواهم تو tonight", "می\u200Cخواهم تو")]
+    [InlineData("Ghost (خانه\u200Cها) feat. Sia", "خانه\u200Cها")]
+    public void JoinedPersianWord_KeepsItsOrder_InLeftToRightText(string text, string phrase)
+    {
+        if (!HeadlessTestApp.RealRendering) return; // needs real shaping
+        var title = new TextBlock { Text = text, FontSize = 20 };
+        AutoTextDirection.SetIsEnabled(title, true);
+        var lyric = new LyricTextBlock { Text = text, FontSize = 20, FlowDirection = FlowDirection.LeftToRight, TextWrapping = TextWrapping.Wrap };
+        AutoTextDirection.SetIsEnabled(lyric, true);
+        var panel = new StackPanel { Spacing = 10 };
+        panel.Children.Add(title);
+        panel.Children.Add(lyric);
+        var win = new Window { Width = 700, Height = 200, Content = panel };
+        win.Show();
+        try
+        {
+            ArtistAboutSheetTests.Pump(4);
+            using var reference = new TextLayout(phrase, title.FontFamily is { } f ? new Typeface(f) : Typeface.Default, 20, Brushes.White,
+                flowDirection: FlowDirection.RightToLeft);
+            foreach (var block in new TextBlock[] { title, lyric })
+            {
+                Assert.Equal(FlowDirection.LeftToRight, block.FlowDirection);
+                var shown = block.Text!;
+                Assert.Equal(text, shown.Replace("\u2067", "").Replace("\u2069", ""));
+                var at = shown.IndexOf(phrase, StringComparison.Ordinal);
+                Assert.True(at >= 0, shown);
+                var layout = block.TextLayout;
+                double? blockOrigin = null, refOrigin = null;
+                for (var k = 0; k < phrase.Length; k++)
+                {
+                    if (!char.IsLetter(phrase[k])) continue;
+                    var x = layout.HitTestTextPosition(at + k).X;
+                    var r = reference.HitTestTextPosition(k).X;
+                    blockOrigin ??= x;
+                    refOrigin ??= r;
+                    Assert.True(Math.Abs((x - blockOrigin.Value) - (r - refOrigin.Value)) < 0.6,
+                        $"{block.GetType().Name} '{text}': letter {k} at {x - blockOrigin:F1}, a right-to-left layout of '{phrase}' puts it at {r - refOrigin:F1}");
+                }
+                // The Latin start stays on the left of the stretch.
+                Assert.True(layout.HitTestTextPosition(0).X < layout.HitTestTextPosition(at).X);
+            }
         }
         finally
         {
