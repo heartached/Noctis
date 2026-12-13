@@ -1380,6 +1380,20 @@ public partial class MainWindowViewModel : ViewModelBase
                 Debug.WriteLine($"[MainWindowVM] Wrap archive failed: {ex.Message}");
             }
         });
+        // Once: counts a sync with another computer left below the plays in the log (a song played
+        // on both computers between two syncs counted one play before 12-13) are raised to them.
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await PlayCountRepair.RunOnceAsync(_library, _playHistory, _persistence,
+                    action => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(action).GetTask());
+            }
+            catch (Exception ex)
+            {
+                DebugLog.Write("PlayCountRepair", $"failed: {ex.GetType().Name}: {ex.Message}");
+            }
+        });
         // Plays removed in Statistics › Play History, or removed / added by a sync with another
         // computer, change the saved Wrap of a finished year: rebuild what they touch from the log.
         _playHistory.PlaysChanged -= OnPlaysChangedForWrap;

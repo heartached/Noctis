@@ -1523,6 +1523,10 @@ public class AppSettings : IJsonOnDeserializing
     /// </summary>
     public int MetadataSchemaVersion { get; set; }
 
+    /// <summary>The one-time play count repair that ran on this library (<see cref="Services.PlayCountRepair"/>);
+    /// 0 in older files: it runs once.</summary>
+    public int PlayCountRepairVersion { get; set; }
+
     // ── Cache / Offline ──
 
     /// <summary>Enable stream-first on-demand cache.</summary>
