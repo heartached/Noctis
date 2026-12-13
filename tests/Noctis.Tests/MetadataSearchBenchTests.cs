@@ -99,7 +99,9 @@ public class MetadataSearchBenchTests
     private static string BaseTitle(string? s)
     {
         if (string.IsNullOrWhiteSpace(s)) return "";
-        var t = System.Text.RegularExpressions.Regex.Replace(s, @"[\(\[（［【][^\)\]）］】]*[\)\]）］】]", " ");
+        // Balanced, as MatchText reads brackets (12-13): "紅蓮華 (COCKTAiL PARTY [SWEET] Live Version)"
+        // is 紅蓮華 live, not "紅蓮華 Live Version)".
+        var t = System.Text.RegularExpressions.Regex.Replace(s, @"[\(\[（［【](?>[^\(\[（［【\)\]）］】]+|[\(\[（［【](?<d>)|[\)\]）］】](?<-d>))*(?(d)(?!))[\)\]）］】]", " ");
         var dash = t.IndexOf(" - ", StringComparison.Ordinal);
         if (dash > 0) t = t[..dash];
         // Japanese releases wrap the version in dashes or wave dashes: "Gurenge -TV version-".
