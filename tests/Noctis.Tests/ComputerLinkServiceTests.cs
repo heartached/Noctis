@@ -436,6 +436,42 @@ public class ComputerLinkServiceTests : IAsyncLifetime
         Assert.Equal(_a.History.Events.OrderBy(e => e.PlayedAtUtc).Select(e => e.Id), _a.History.Events.Select(e => e.Id));
     }
 
+    /// <summary>
+    /// 12-13 check of "a song played on both computers between two syncs counts once": each
+    /// computer counts its own play, and the merge must end with both plays in the log and in the
+    /// count (5 + 1 + 1 = 7), on both computers, however many syncs follow. Measured 12-13: the log
+    /// holds 7 on both, the count ends at 6 on one (the song's state is last-writer-wins and an
+    /// arriving play is not counted, by design, as an imported Last.fm total may already hold it).
+    /// Left for an owner decision on the count model; see the 12-13 report.
+    /// </summary>
+    [Fact(Skip = "Known: a play on each computer between two syncs counts once (owner decision, 12-13)")]
+    public async Task ASongPlayedOnBothComputers_BetweenTwoSyncs_CountsBothPlays()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        for (var i = 5; i >= 1; i--) await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10 * i));
+        await link.SyncNowAsync(ct);
+        await Task.Delay(300);
+        await link.SyncNowAsync(ct);
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((5, 5), (pc.History.Events.Count, pc.Song("One").PlayCount));
+
+        await Tick();
+        await _a.PlayAsync("One");
+        await Tick();
+        await _b.PlayAsync("One");
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((7, 7), (pc.History.Events.Count, pc.Song("One").PlayCount));
+    }
+
     [Fact]
     public async Task APlayRemovedOnOneComputer_GoesOnTheOther_AndNeverComesBack()
     {
