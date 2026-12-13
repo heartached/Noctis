@@ -73,7 +73,9 @@ public static partial class MatchText
         "the", "a", "an", "of", "and", "from", "for", "by", "in", "on", "at", "to", "with", "s",
     };
 
-    [GeneratedRegex(@"\s*[\(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s+[^\)\]]*[\)\]]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // Balanced (the d group counts open brackets inside), so "(feat. X (Remix))" is one credit:
+    // up to the first ")" it left "Song )" behind and lost the "(Remix)" inside it.
+    [GeneratedRegex(@"\s*[\(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s+(?<in>(?>[^\(\)\[\]]+|[\(\[](?<d>)|[\)\]](?<-d>))*(?(d)(?!)))[\)\]]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex BracketFeaturing();
 
     [GeneratedRegex(@"\s+(?:feat\.?|ft\.?|featuring)\s+.*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -82,8 +84,9 @@ public static partial class MatchText
     // Full-width brackets too: "Song（Instrumental）", "Song【Live】" (GitHub #263), and the angle
     // and tortoise-shell ones of Japanese releases: "リョウメンシダ <弾き語り ver.>",
     // "イレヴン〔ライヴ・ヴァージョン〕" (GitHub #288). Those only close with their own bracket, so a
-    // heart in "DENIAL </3 (demo)" is not read as one.
-    [GeneratedRegex(@"[\(\[（［【](?<s>[^\)\]）］】]*)[\)\]）］】]|<(?<s>[^<>]*)>|＜(?<s>[^＜＞]*)＞|〔(?<s>[^〔〕]*)〕", RegexOptions.CultureInvariant)]
+    // heart in "DENIAL </3 (demo)" is not read as one. Brackets nest: "Song (Remix (Live))" is one
+    // segment, "Remix (Live)" (up to the first closer it was "Remix (Live", cut off in the label).
+    [GeneratedRegex(@"[\(\[（［【](?<s>(?>[^\(\[（［【\)\]）］】]+|[\(\[（［【](?<d>)|[\)\]）］】](?<-d>))*(?(d)(?!)))[\)\]）］】]|<(?<s>[^<>]*)>|＜(?<s>[^＜＞]*)＞|〔(?<s>[^〔〕]*)〕", RegexOptions.CultureInvariant)]
     private static partial Regex BracketSegment();
 
     // "Song - Live", and the unclosed wave dash of Japanese releases: "愛がすべて~ア・カペラ Ver.".
@@ -140,7 +143,12 @@ public static partial class MatchText
     public static string StripFeaturing(string? title)
     {
         if (string.IsNullOrWhiteSpace(title)) return string.Empty;
-        var s = BracketFeaturing().Replace(title, string.Empty);
+        // A bracket inside the credit stays: "(feat. X (Remix))" is "(Remix)" by X.
+        var s = BracketFeaturing().Replace(title, m =>
+        {
+            var inner = BracketSegment().Matches(m.Groups["in"].Value);
+            return inner.Count == 0 ? string.Empty : " " + string.Join(" ", inner.Select(x => x.Value));
+        });
         return TrailingFeaturing().Replace(s, string.Empty).Trim();
     }
 
