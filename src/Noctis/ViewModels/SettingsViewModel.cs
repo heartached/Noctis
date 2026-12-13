@@ -5749,19 +5749,41 @@ public partial class SettingsViewModel : ViewModelBase
     private string? _accentBeforeCustomThemeHex;
     private string? _accentBeforeCustomThemeName;
 
+    /// <summary>The accent the user had before a custom or pack theme took over, for the theme's
+    /// going (deleted, its pack switched off or removed) to put back. Switching between such
+    /// themes keeps the first one.</summary>
+    private void RememberAccentBeforeTheme()
+    {
+        if (!string.IsNullOrEmpty(ActiveCustomThemeId) || !string.IsNullOrEmpty(ActivePackThemeKey)) return;
+        _accentBeforeCustomThemeHex = ActiveAccentHex;
+        _accentBeforeCustomThemeName = ActiveAccentName;
+    }
+
+    /// <summary>A custom or pack theme went away: its accent goes with it, back to the one picked
+    /// before the theme (else Crimson). An accent picked while the theme was on stays.</summary>
+    private void PutBackAccentBeforeTheme(string? themeAccentHex)
+    {
+        if (themeAccentHex != null
+            && string.Equals(ActiveAccentName, "Custom", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(ActiveAccentHex, themeAccentHex, StringComparison.OrdinalIgnoreCase))
+        {
+            var before = NormalizeAccentHex(_accentBeforeCustomThemeHex ?? string.Empty);
+            if (before != null)
+                ApplyAccent(before, string.IsNullOrWhiteSpace(_accentBeforeCustomThemeName) ? "Custom" : _accentBeforeCustomThemeName!);
+            else
+                ApplyAccent("#E74856", "Crimson");
+        }
+        _accentBeforeCustomThemeHex = null;
+        _accentBeforeCustomThemeName = null;
+    }
+
     [RelayCommand]
     private void ApplyCustomTheme(string id)
     {
         var tile = CustomThemes.FirstOrDefault(t => t.Id == id);
         if (tile == null) return;
 
-        // The accent the user had before custom themes took over, for a delete of the theme to
-        // put back (switching between custom themes keeps the first one).
-        if (string.IsNullOrEmpty(ActiveCustomThemeId))
-        {
-            _accentBeforeCustomThemeHex = ActiveAccentHex;
-            _accentBeforeCustomThemeName = ActiveAccentName;
-        }
+        RememberAccentBeforeTheme();
         foreach (var t in CustomThemes) t.IsActive = t.Id == id;
         ActiveCustomThemeId = id;
         ActivePackThemeKey = null;
@@ -5785,19 +5807,7 @@ public partial class SettingsViewModel : ViewModelBase
         {
             ActiveCustomThemeId = null;
             SetActiveThemeFlags("Gray");
-            // The theme's accent goes with it: back to the one picked before the theme (it went
-            // to Crimson). An accent picked while the theme was on stays.
-            if (string.Equals(ActiveAccentName, "Custom", StringComparison.OrdinalIgnoreCase)
-                && string.Equals(ActiveAccentHex, tile.AccentHex, StringComparison.OrdinalIgnoreCase))
-            {
-                var before = NormalizeAccentHex(_accentBeforeCustomThemeHex ?? string.Empty);
-                if (before != null)
-                    ApplyAccent(before, string.IsNullOrWhiteSpace(_accentBeforeCustomThemeName) ? "Custom" : _accentBeforeCustomThemeName!);
-                else
-                    ApplyAccent("#E74856", "Crimson");
-            }
-            _accentBeforeCustomThemeHex = null;
-            _accentBeforeCustomThemeName = null;
+            PutBackAccentBeforeTheme(tile.AccentHex);
             ThemeChanged?.Invoke(this, ResolveActiveThemeKey());
         }
 
