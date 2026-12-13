@@ -183,8 +183,6 @@ public class UiBatch1213Tests
             var label = Color.Parse("#66FFFFFF");
             var labelBefore = Contrast(Over(label, before), before);
             var labelAfter = Contrast(Over(label, after), after);
-            File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
-                $"visualizer light={light}: page {page} backdrop before {before} after {after}; NOW PLAYING {labelBefore:F2} -> {labelAfter:F2}\n");
             if (light)
             {
                 Assert.Equal(Color.Parse("#0D0D0D"), after);
@@ -226,8 +224,6 @@ public class UiBatch1213Tests
         var fg = Over(BrushColor(label.Foreground), surface);
         var ratio = Contrast(fg, surface) ;
         var oldFg = Color.FromArgb((byte)Math.Round(0.6 * 255), 0xF0, 0xF0, 0xF0);
-        File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
-            $"idle pill light={light}: surface {surface} label {label.Foreground} {ratio:F2} (old #F0F0F0 @0.6: {Contrast(Over(oldFg, surface), surface):F2})\n");
         Assert.True(label.Opacity == 1);
         Assert.True(ratio >= 4.5, $"{ratio:F2}");
     }
@@ -261,8 +257,6 @@ public class UiBatch1213Tests
             var tint = ((ISolidColorBrush)vm.BackgroundBrush!).Color;
             Assert.True(vm.IsLightTint);
             var onTint = Contrast(Over(BrushColor(vm.PageHoverBrush), tint), tint);
-            File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
-                $"album hover: plain Light {plain:F2} (old {Contrast(Over(oldWash, white), white):F2}), light tint {tint} {onTint:F2} (old {Contrast(Over(oldWash, tint), tint):F2})\n");
             Assert.True(plain >= 1.1, $"plain {plain:F2}");
             Assert.True(onTint >= 1.1, $"tint {onTint:F2}");
 
@@ -316,8 +310,6 @@ public class UiBatch1213Tests
         var host = b.Window.FindControl<Control>("QueueToastHost")!;
         var barRect = InWindow(bar, b.Window);
         var toastRect = InWindow(host, b.Window);
-        File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
-            $"toast lane: bar {barRect} toast {toastRect} (untransformed toast bottom {b.Window.Bounds.Height - host.Margin.Bottom})\n");
         Assert.True(barRect.Height > 0 && toastRect.Height > 0);
         Assert.True(toastRect.Bottom <= barRect.Top - Noctis.Views.MainWindow.ToastAboveBarGap + 0.5,
             $"pill {toastRect} overlaps bar {barRect}");
@@ -353,8 +345,6 @@ public class UiBatch1213Tests
         var buttons = corner.GetVisualDescendants().OfType<Button>().Where(x => x.IsEffectivelyVisible && x.Bounds.Width > 0).ToList();
         Assert.NotEmpty(buttons);
         var covered = buttons.Select(x => (x, r: InWindow(x, b.Window))).Where(t => t.r.Intersects(captionRect)).ToList();
-        File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
-            $"full screen: caption {captionRect}, corner margin {cornerMargin} -> {corner.Margin}, last button {InWindow(buttons[^1], b.Window)}, covered {covered.Count}\n");
         Assert.Empty(covered);
 
         b.Window.WindowState = WindowState.Normal;
@@ -471,8 +461,6 @@ public class UiBatch1213Tests
             var ring = FocusRing(win, button);
             Assert.NotEmpty(ring);
             var outer = ring[0];
-            File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
-                $"focus ring {size}x34 r{radius}: " + string.Join("; ", ring.Select(r => $"margin {r.Margin} thickness {r.BorderThickness} radius {r.CornerRadius} bounds {r.Bounds} brush {r.BorderBrush}")) + "\n");
             // Each ring sits outside the button by its margin: its radius grows by as much, so
             // its corners stay concentric with the button's (a pill stays a pill).
             var effective = Math.Min(radius, Math.Min(size, 34) / 2);
@@ -547,8 +535,6 @@ public class UiBatch1213Tests
             var b = moving.TranslatePoint(default, win)!.Value;
             var stillMax = Brightest(win, new Rect(a.X, a.Y, still.Bounds.Width, still.Bounds.Height));
             var movingMax = Brightest(win, new Rect(b.X, b.Y, 120, moving.Bounds.Height));
-            File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
-                $"marquee opacity 0.5: fitting text peak {stillMax} at {a} {still.Bounds}, scrolling text peak {movingMax} at {b} {moving.Bounds}\n");
             Assert.InRange(stillMax, 110, 145);
             Assert.True(Math.Abs(movingMax - stillMax) <= 6, $"scrolling {movingMax} vs fitting {stillMax}");
         }
@@ -744,8 +730,6 @@ public class UiBatch1213Tests
             var carousel = Lit(win, path, G("AlbumCarouselIcon"));
             var old = Lit(win, path, Geometry.Parse(OldAlbumCarouselIcon));
             var (cf, oldA, newA) = (MainShapeAspect(coverFlow), MainShapeAspect(old), MainShapeAspect(carousel));
-            File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
-                $"main shape height/width: Cover Flow {cf:F2}, old carousel {oldA:F2}, new carousel {newA:F2}\n");
             if (Environment.GetEnvironmentVariable("NOCTIS_1213_SHOTS") is { Length: > 0 } dir)
             {
                 path.Data = G("AlbumCarouselIcon");

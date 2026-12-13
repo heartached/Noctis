@@ -108,13 +108,13 @@ public class SongTransitionsFoldTests
             Pump(40);
             SaveShot(window, view, "Audio Song Transitions off.png");
 
-            // Search, as for every other fold (Artist Video Quality, Skip Silence's level): the
-            // words of a shut block do not make its card a hit; open, they do.
+            // Search (12-13): the words of this shut block still find its card, whose own switch
+            // opens it ("AutoMix" and "Crossfade" found nothing while Song Transitions was off).
             var box = view.FindControl<TextBox>("SettingsSearchBox")!;
             var word = Noctis.Localization.Loc.T("Settings.AutoMix");
             box.Text = word;
             Pump(2);
-            Assert.DoesNotContain(view.SearchIndexForTests!.Query(word), e => e.Card.GetLogicalDescendants().Contains(p.Block));
+            Assert.Contains(view.SearchIndexForTests!.Query(word), e => e.Card.GetLogicalDescendants().Contains(p.Block));
             vm.SongTransitionsEnabled = true;
             Pump(40);
             Assert.Contains(view.SearchIndexForTests!.Query(word), e => e.Card.GetLogicalDescendants().Contains(p.Block));
