@@ -280,6 +280,126 @@ public class DiscordStatusDisplayTests : IDisposable
         }
     }
 
+    // ── Discord ask 12-13 (Riri): the card's own title, "Listening to Noctis" ──
+
+    private static async Task<DiscordPresenceService> NamingServiceAsync(FakeDiscordPipe pipe)
+    {
+        DiscordPresenceService? service = null;
+        service = new DiscordPresenceService(() => new DiscordRpcClient("1470224696976085096", client: service!.WrapPipe(pipe)));
+        Assert.True(await service.ConnectAsync());
+        return service;
+    }
+
+    /// <summary>
+    /// Artist or Song as Card Title: the activity goes out with "name" set to the artist or the
+    /// song title, as Status on Discord picks (App name: no name, Discord shows "Noctis"). Off,
+    /// no name is sent. Each change goes out at once, here while paused, where nothing else in
+    /// the activity differs. The paused marker stays on the state line only.
+    /// </summary>
+    [Fact]
+    public async Task CardTitleOption_SendsTheArtistOrTheSongAsTheActivityName()
+    {
+        var pipe = new FakeDiscordPipe();
+        using var service = await NamingServiceAsync(pipe);
+        var song = new DiscordPresenceTrack("Janice STFU", "Drake", "ICEMAN");
+        var at = TimeSpan.FromSeconds(30);
+        var length = TimeSpan.FromMinutes(3);
+
+        await service.UpdateAsync(song, at, length, isPlaying: false);
+        var off = await NextActivityAsync(pipe);
+        Assert.Null(off["name"]);
+        Assert.Equal("Janice STFU", (string?)off["details"]);
+
+        await service.UpdateAsync(song with { SongInfoAsCardTitle = true }, at, length, isPlaying: false);
+        var artist = await NextActivityAsync(pipe);
+        Assert.Equal("Drake", (string?)artist["name"]);
+        Assert.Equal("\u23F8 Drake \u00B7 0:30", (string?)artist["state"]);
+        Assert.Equal("Janice STFU", (string?)artist["details"]);
+        Assert.Equal(1, (int)artist["status_display_type"]!);
+        Assert.Equal(2, (int)artist["type"]!);
+
+        await service.UpdateAsync(song with { SongInfoAsCardTitle = true, StatusDisplay = DiscordStatusDisplay.Title }, at, length, isPlaying: false);
+        Assert.Equal("Janice STFU", (string?)(await NextActivityAsync(pipe))["name"]);
+
+        await service.UpdateAsync(song with { SongInfoAsCardTitle = true, StatusDisplay = DiscordStatusDisplay.AppName }, at, length, isPlaying: false);
+        Assert.Null((await NextActivityAsync(pipe))["name"]);
+
+        await service.UpdateAsync(song with { SongInfoAsCardTitle = true }, at, length, isPlaying: false);
+        Assert.Equal("Drake", (string?)(await NextActivityAsync(pipe))["name"]);
+
+        // Switched off while paused: one activity, without the name.
+        await service.UpdateAsync(song, at, length, isPlaying: false);
+        Assert.Null((await NextActivityAsync(pipe))["name"]);
+
+        // The next song takes its own artist.
+        await service.UpdateAsync(new DiscordPresenceTrack("Espresso", "Sabrina Carpenter", null, SongInfoAsCardTitle: true), at, length, isPlaying: true);
+        var next = await NextActivityAsync(pipe);
+        Assert.Equal("Sabrina Carpenter", (string?)next["name"]);
+        Assert.NotNull(next["timestamps"]);
+    }
+
+    [Fact]
+    public void ActivityName_IsOnlyAddedToAnActivity_AndLeavesTheRestAsWritten()
+    {
+        const string set = """{"cmd":"SET_ACTIVITY","args":{"pid":7,"activity":{"type":2,"details":"2020-01-01T00:00:00Z","state":"A","timestamps":{"start":1765600000000,"end":1765600180000}}},"nonce":"5"}""";
+        var named = JObject.Parse(DiscordPresenceService.WithActivityName(set, "Drake"));
+        Assert.Equal("Drake", (string?)named["args"]!["activity"]!["name"]);
+        var expected = JObject.Parse(set);
+        ((JObject)expected["args"]!["activity"]!)["name"] = "Drake";
+        Assert.True(JToken.DeepEquals(expected, named), named.ToString());
+        Assert.Contains("\"details\":\"2020-01-01T00:00:00Z\"", DiscordPresenceService.WithActivityName(set, "Drake"));
+
+        // No name, a clear, another command, not JSON: the same text back.
+        Assert.Same(set, DiscordPresenceService.WithActivityName(set, null));
+        const string clear = """{"cmd":"SET_ACTIVITY","args":{"pid":7,"activity":null},"nonce":"6"}""";
+        Assert.Same(clear, DiscordPresenceService.WithActivityName(clear, "Drake"));
+        const string other = """{"cmd":"SUBSCRIBE","evt":"ACTIVITY_JOIN","args":{"note":"SET_ACTIVITY"},"nonce":"7"}""";
+        Assert.Same(other, DiscordPresenceService.WithActivityName(other, "Drake"));
+        Assert.Same("SET_ACTIVITY {", DiscordPresenceService.WithActivityName("SET_ACTIVITY {", "Drake"));
+    }
+
+    [Theory]
+    [InlineData(false, DiscordStatusDisplay.Artist, null)]
+    [InlineData(true, DiscordStatusDisplay.Artist, "Drake")]
+    [InlineData(true, DiscordStatusDisplay.Title, "Janice STFU")]
+    [InlineData(true, DiscordStatusDisplay.AppName, null)]
+    public void ActivityName_FollowsTheStatusLinesChoice(bool on, DiscordStatusDisplay choice, string? expected) =>
+        Assert.Equal(expected, DiscordPresenceService.ActivityName(
+            new DiscordPresenceTrack("Janice STFU", "Drake", null, StatusDisplay: choice, SongInfoAsCardTitle: on), "Janice STFU", "Drake"));
+
+    /// <summary>Off by default, saved, reloaded, reset; flipping it re-publishes the playing song.</summary>
+    [AvaloniaFact]
+    public async Task CardTitleOption_IsOffByDefault_Survives_AndRepublishesAtOnce()
+    {
+        Assert.False(new AppSettings().DiscordSongInfoAsCardTitle);
+        var vm = NewVm();
+        await vm.LoadAsync();
+        Assert.False(vm.DiscordSongInfoAsCardTitle);
+        var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
+        vm.SetPlayer(player);
+        var discord = new RecordingDiscord();
+        vm.SetDiscordPresence(discord);
+        player.ReplaceQueueAndPlay(new List<Track> { new() { Title = "Janice STFU", Artist = "Drake", FilePath = "a.flac" } }, 0);
+
+        vm.DiscordSongInfoAsCardTitle = true;
+        Assert.True(Assert.Single(discord.Updates).SongInfoAsCardTitle);
+        // Another option's re-publish carries it along.
+        vm.DiscordShowAlbum = false;
+        Assert.True(discord.Updates[^1].SongInfoAsCardTitle);
+        vm.DiscordSongInfoAsCardTitle = false;
+        Assert.False(discord.Updates[^1].SongInfoAsCardTitle);
+        vm.DiscordSongInfoAsCardTitle = true;
+        await vm.SaveAsync();
+
+        var reloaded = NewVm();
+        await reloaded.LoadAsync();
+        Assert.True(reloaded.DiscordSongInfoAsCardTitle);
+        Assert.True(reloaded.GetSettings().DiscordSongInfoAsCardTitle);
+        reloaded.ResetSettingsToDefaults(new AppSettings());
+        Assert.False(reloaded.DiscordSongInfoAsCardTitle);
+        GC.KeepAlive(player);
+    }
+
     [Fact]
     public async Task ChangingTheChoiceWhilePlaying_WritesTheNewStatusDisplayType()
     {

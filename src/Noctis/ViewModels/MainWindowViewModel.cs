@@ -4276,7 +4276,8 @@ public partial class MainWindowViewModel : ViewModelBase
                 track.Album,
                 artworkUrl,
                 ShowAlbum: Settings.DiscordShowAlbum,
-                StatusDisplay: DiscordPresenceOptions.ParseStatusDisplay(Settings.DiscordStatusDisplay));
+                StatusDisplay: DiscordPresenceOptions.ParseStatusDisplay(Settings.DiscordStatusDisplay),
+                SongInfoAsCardTitle: Settings.DiscordSongInfoAsCardTitle);
             // Music video audio: the clip's length, as the engine reports it, not the song file's.
             var duration = Player.IsPlayingMusicVideoAudio ? Player.Duration : track.Duration;
             await _discord.UpdateAsync(dto, position, duration, isPlaying);

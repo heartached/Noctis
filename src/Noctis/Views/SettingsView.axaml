@@ -9405,6 +9405,22 @@
                               Padding="14,8"/>
                 </Grid>
             </Border>
+            <!-- Discord ask 12-13: the card's own title ("Listening to Noctis") reads the artist or
+                 the song, whichever Status on Discord picks. -->
+            <Border Classes="setting-row divided">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.DiscordSongInfoAsCardTitle}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.DiscordSongInfoAsCardTitleHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.DiscordSongInfoAsCardTitle}"
+                                          IsChecked="{Binding DiscordSongInfoAsCardTitle}"
+                                          VerticalAlignment="Center"
+                                          Margin="12,0,0,0"/>
+                </Grid>
+            </Border>
             </StackPanel>
             </controls:CollapsibleContent>
             </StackPanel>

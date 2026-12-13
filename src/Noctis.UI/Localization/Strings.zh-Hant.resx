@@ -9989,6 +9989,8 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>歌曲暫停時仍保留在你的 Discord 卡片上。</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
   <data name="Settings.DiscordAnimatedArtwork" xml:space="preserve"><value>在 Discord 上顯示動態封面</value><comment>Settings ▸ Integrations ▸ Discord toggle (owner 12-13), SettingsView.axaml</comment></data>
   <data name="Settings.DiscordAnimatedArtworkHint" xml:space="preserve"><value>在你的 Discord 卡片上顯示動態專輯封面。</value><comment>Settings ▸ Integrations ▸ Discord toggle hint, SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordSongInfoAsCardTitle" xml:space="preserve"><value>以藝人或歌曲作為卡片標題</value><comment>Settings ▸ Integrations ▸ Discord toggle (Discord ask 12-13), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordSongInfoAsCardTitleHint" xml:space="preserve"><value>在你的 Discord 卡片上顯示藝人或歌曲，而不是「Noctis」。</value><comment>Settings ▸ Integrations ▸ Discord toggle hint; "Status on Discord" is the setting Settings.DiscordStatusDisplay</comment></data>
   <data name="Settings.ResetToDefault" xml:space="preserve"><value>重設為預設值</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
   <data name="Settings.System" xml:space="preserve"><value>跟隨系統</value><comment>Theme tile that follows the OS dark/light mode, in SettingsView.axaml</comment></data>
   <data name="Settings.SystemDarkTheme" xml:space="preserve"><value>深色模式主題</value><comment>Label of the picker shown under the System theme tile, in SettingsView.axaml</comment></data>

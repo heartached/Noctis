@@ -1411,6 +1411,11 @@ public class AppSettings : IJsonOnDeserializing
     /// "AppName" (see <see cref="Models.DiscordStatusDisplay"/>). Discord ask, 2026-10-14.</summary>
     public string DiscordStatusDisplay { get; set; } = nameof(Models.DiscordStatusDisplay.Artist);
 
+    /// <summary>Discord ask 12-13 (Riri): the top of the card reads "Listening to [artist]" (or the
+    /// song title, whichever <see cref="DiscordStatusDisplay"/> picks) instead of "Listening to
+    /// Noctis": the activity goes out under that name. Off by default.</summary>
+    public bool DiscordSongInfoAsCardTitle { get; set; }
+
     /// <summary>Loon server URL for Discord cover art (e.g. "wss://loon.example.com").</summary>
     public string LoonServerUrl { get; set; } = "https://noctis-loon.duckdns.org";
 
@@ -1615,7 +1620,8 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>Share Lyrics › Lyrics Page: readability tint strength, 0–100.</summary>
     public int ShareLyricsPageBackgroundStrength { get; set; } = 70;
 
-    /// <summary>Share Lyrics: draw the Noctis wordmark on the card and its video (off = no watermark).</summary>
+    /// <summary>No longer read (the Share Lyrics watermark option was removed 12-13; cards carry
+    /// no wordmark). Kept so older settings files load and save unchanged.</summary>
     public bool ShareLyricsShowWordmark { get; set; } = true;
 
     /// <summary>Share Lyrics: the dialog opens following playback (off = the user turned Follow

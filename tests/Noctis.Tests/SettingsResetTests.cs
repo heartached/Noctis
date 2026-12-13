@@ -76,6 +76,7 @@ public class SettingsResetTests : IDisposable
             MusicVideoUseVideoAudio = true,
             MusicVideoAsBackground = true,
             DiscordShowAlbum = false,
+            DiscordSongInfoAsCardTitle = true,
             DiscordStatusDisplay = "Title",
             NoctisServerPort = 5050,
             ShowGenreColumn = false,

@@ -4912,4 +4912,6 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>Keeps the song on your Discord card while it is paused.</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
   <data name="Settings.DiscordAnimatedArtwork" xml:space="preserve"><value>Animated Artwork on Discord</value><comment>Settings ▸ Integrations ▸ Discord toggle (owner 12-13), SettingsView.axaml</comment></data>
   <data name="Settings.DiscordAnimatedArtworkHint" xml:space="preserve"><value>Shows moving album covers on your Discord card.</value><comment>Settings ▸ Integrations ▸ Discord toggle hint, SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordSongInfoAsCardTitle" xml:space="preserve"><value>Artist or Song as Card Title</value><comment>Settings ▸ Integrations ▸ Discord toggle (Discord ask 12-13), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordSongInfoAsCardTitleHint" xml:space="preserve"><value>Shows the artist or song instead of “Noctis” on your Discord card.</value><comment>Settings ▸ Integrations ▸ Discord toggle hint; "Status on Discord" is the setting Settings.DiscordStatusDisplay</comment></data>
 </root>

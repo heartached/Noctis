@@ -9989,6 +9989,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>곡이 일시 정지된 동안에도 Discord 카드에 남겨 둡니다.</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
   <data name="Settings.DiscordAnimatedArtwork" xml:space="preserve"><value>Discord에 움직이는 아트워크 표시</value><comment>Settings ▸ Integrations ▸ Discord toggle (owner 12-13), SettingsView.axaml</comment></data>
   <data name="Settings.DiscordAnimatedArtworkHint" xml:space="preserve"><value>움직이는 앨범 커버를 Discord 카드에 표시합니다.</value><comment>Settings ▸ Integrations ▸ Discord toggle hint, SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordSongInfoAsCardTitle" xml:space="preserve"><value>아티스트 또는 곡을 카드 제목으로</value><comment>Settings ▸ Integrations ▸ Discord toggle (Discord ask 12-13), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordSongInfoAsCardTitleHint" xml:space="preserve"><value>Discord 카드에 “Noctis” 대신 아티스트 또는 곡을 표시합니다.</value><comment>Settings ▸ Integrations ▸ Discord toggle hint; "Status on Discord" is the setting Settings.DiscordStatusDisplay</comment></data>
   <data name="Settings.ResetToDefault" xml:space="preserve"><value>기본값으로 초기화</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
   <data name="Settings.System" xml:space="preserve"><value>시스템</value><comment>Theme tile that follows the OS dark/light mode, in SettingsView.axaml</comment></data>
   <data name="Settings.SystemDarkTheme" xml:space="preserve"><value>다크 모드 테마</value><comment>Label of the picker shown under the System theme tile, in SettingsView.axaml</comment></data>

@@ -3365,6 +3365,8 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _discordShowWhenPaused;
     /// <summary>The album's animated cover on the Discord card; see <see cref="AppSettings.DiscordAnimatedArtwork"/>.</summary>
     [ObservableProperty] private bool _discordAnimatedArtwork;
+    /// <summary>The card's title reads the artist or song instead of "Noctis"; see <see cref="AppSettings.DiscordSongInfoAsCardTitle"/>.</summary>
+    [ObservableProperty] private bool _discordSongInfoAsCardTitle;
     /// <summary>Discord status line: "Artist", "Title" or "AppName"; see <see cref="AppSettings.DiscordStatusDisplay"/>.</summary>
     [ObservableProperty] private string _discordStatusDisplay = nameof(Models.DiscordStatusDisplay.Artist);
     [ObservableProperty] private bool _lastFmScrobblingEnabled;
@@ -4427,6 +4429,7 @@ public partial class SettingsViewModel : ViewModelBase
             DiscordShowAlbum = _settings.DiscordShowAlbum;
             DiscordShowWhenPaused = _settings.DiscordShowWhenPaused;
             DiscordAnimatedArtwork = _settings.DiscordAnimatedArtwork;
+            DiscordSongInfoAsCardTitle = _settings.DiscordSongInfoAsCardTitle;
             DiscordStatusDisplay = DiscordPresenceOptions.ParseStatusDisplay(_settings.DiscordStatusDisplay).ToString();
             LastFmScrobblingEnabled = _settings.LastFmScrobblingEnabled;
             LastFmUsername = _settings.LastFmUsername;
@@ -5074,6 +5077,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.DiscordShowAlbum = DiscordShowAlbum;
         _settings.DiscordShowWhenPaused = DiscordShowWhenPaused;
         _settings.DiscordAnimatedArtwork = DiscordAnimatedArtwork;
+        _settings.DiscordSongInfoAsCardTitle = DiscordSongInfoAsCardTitle;
         _settings.DiscordStatusDisplay = DiscordPresenceOptions.ParseStatusDisplay(DiscordStatusDisplay).ToString();
         _settings.LastFmScrobblingEnabled = LastFmScrobblingEnabled;
         _settings.LastFmUsername = LastFmUsername;
@@ -8077,7 +8081,8 @@ public partial class SettingsViewModel : ViewModelBase
             Album: track.Album,
             ArtworkUrl: artworkUrl,
             ShowAlbum: DiscordShowAlbum,
-            StatusDisplay: DiscordPresenceOptions.ParseStatusDisplay(DiscordStatusDisplay));
+            StatusDisplay: DiscordPresenceOptions.ParseStatusDisplay(DiscordStatusDisplay),
+            SongInfoAsCardTitle: DiscordSongInfoAsCardTitle);
 
         // The length the window's own publish uses (MainWindowViewModel.UpdateDiscordPresenceAsync),
         // so the re-sent bar ends where the shown one does.
@@ -8090,6 +8095,14 @@ public partial class SettingsViewModel : ViewModelBase
         if (_suspendSettingPersistence) return;
         _ = SaveAsync();
         // Re-send the current track so the card reflects the flip without a song change.
+        _ = RepublishDiscordPresenceAsync();
+    }
+
+    partial void OnDiscordSongInfoAsCardTitleChanged(bool value)
+    {
+        if (_suspendSettingPersistence) return;
+        _ = SaveAsync();
+        // The card's title changes now, not at the next song.
         _ = RepublishDiscordPresenceAsync();
     }
 
@@ -10064,6 +10077,7 @@ public partial class SettingsViewModel : ViewModelBase
             DiscordShowAlbum = defaultSettings.DiscordShowAlbum;
             DiscordShowWhenPaused = defaultSettings.DiscordShowWhenPaused;
             DiscordAnimatedArtwork = defaultSettings.DiscordAnimatedArtwork;
+            DiscordSongInfoAsCardTitle = defaultSettings.DiscordSongInfoAsCardTitle;
             DiscordStatusDisplay = DiscordPresenceOptions.ParseStatusDisplay(defaultSettings.DiscordStatusDisplay).ToString();
             LastFmScrobblingEnabled = defaultSettings.LastFmScrobblingEnabled;
             LastFmUsername = "";

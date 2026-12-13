@@ -11,4 +11,5 @@ public record DiscordPresenceTrack(
     string? Album,
     string? ArtworkUrl = null,
     bool ShowAlbum = true,
-    DiscordStatusDisplay StatusDisplay = DiscordStatusDisplay.Artist);
+    DiscordStatusDisplay StatusDisplay = DiscordStatusDisplay.Artist,
+    bool SongInfoAsCardTitle = false);
