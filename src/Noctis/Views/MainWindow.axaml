@@ -1153,12 +1153,15 @@
                                                    Foreground="{DynamicResource QueueDrawerForeground}"
                                                    IsVisible="{Binding !Player.KeepPlayedInQueue}"/>
                                 <controls:LineIcon Data="{StaticResource MenuLineHistory}" Width="14" Height="14"
-                                                   Foreground="{DynamicResource AccentColorBrush}"
+                                                   Foreground="{DynamicResource IslandIconAccent}"
                                                    IsVisible="{Binding Player.KeepPlayedInQueue}"/>
                             </Panel>
                         </Button>
                         <!-- GitHub #144: Repeat in the panel too (the island's Repeat is opt-in),
-                             Off → All → One like everywhere else; the tooltip names the mode. -->
+                             Off → All → One like everywhere else; the tooltip names the mode. The lit
+                             glyphs here and on Show Played take the island's readable accent
+                             (IslandIconAccent): the raw one vanished on the dark drawer with a
+                             near-black custom accent (12-13). -->
                         <Button x:Name="QueueRepeatButton"
                                 Classes="queue-clear-played"
                                 Command="{Binding Player.CycleRepeatCommand}"
@@ -1176,10 +1179,10 @@
                                           Foreground="{DynamicResource QueueDrawerForeground}"
                                           IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.Off}}"/>
                                 <PathIcon Data="{StaticResource RepeatAllIcon}" Width="13" Height="13"
-                                          Foreground="{DynamicResource AccentColorBrush}"
+                                          Foreground="{DynamicResource IslandIconAccent}"
                                           IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.All}}"/>
                                 <PathIcon Data="{StaticResource RepeatOneIcon}" Width="13" Height="13"
-                                          Foreground="{DynamicResource AccentColorBrush}"
+                                          Foreground="{DynamicResource IslandIconAccent}"
                                           IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.One}}"/>
                             </Panel>
                         </Button>
@@ -2150,19 +2153,23 @@
             BorderBrush="{DynamicResource IslandOutlineBrush}"
             BorderThickness="1.5"
             ZIndex="30">
-        <controls:GlassPanel CornerRadius="999" BlurRadius="14" EdgeThickness="0">
+        <controls:GlassPanel x:Name="IdleIslandGlass" CornerRadius="999" BlurRadius="14" EdgeThickness="0">
             <controls:GlassPanel.Background>
                 <SolidColorBrush Color="{DynamicResource IslandBackgroundColor}" Opacity="{Binding Player.IslandBackgroundOpacity}"/>
             </controls:GlassPanel.Background>
-            <Panel>
+            <!-- IdleIslandScope: MainWindow.UpdateIdleIslandSurface writes IslandContrast's dark
+                 family here when the theme's island text would not read on the pill (Light). -->
+            <Panel x:Name="IdleIslandScope">
             <!-- The island's dark-theme wash in place of a ring (see IslandLift in PlaybackBarView). -->
             <Border CornerRadius="999" Background="{DynamicResource IslandLiftBrush}" IsHitTestVisible="False"/>
             <StackPanel Orientation="Horizontal" Spacing="14" Margin="20,0,6,0" VerticalAlignment="Center">
-                <TextBlock Text="{loc:T Main.NothingPlaying}"
+                <!-- The island's secondary text colour, which IslandContrast keeps at 4.5:1 (the
+                     old IslandForeground at Opacity 0.6 could not be: 3.5:1 even flipped dark). -->
+                <TextBlock x:Name="IdleIslandLabel"
+                           Text="{loc:T Main.NothingPlaying}"
                            FontSize="13"
                            FontWeight="SemiBold"
-                           Foreground="{DynamicResource IslandForeground}"
-                           Opacity="0.6"
+                           Foreground="{DynamicResource IslandForegroundSecondary}"
                            VerticalAlignment="Center" />
                 <Button Classes="accent-pill"
                         Command="{Binding Player.ShowQueueCommand}"

@@ -150,6 +150,11 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     [ObservableProperty] private IBrush _pageForegroundBrush = Brushes.White;
     [ObservableProperty] private IBrush _pageSubtleForegroundBrush = new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF));
     [ObservableProperty] private IBrush _pageDividerBrush = new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF));
+    /// <summary>Hover / press washes of the header's link buttons and quality badge, in the
+    /// page's text polarity: the old white washes were invisible on the Light page and on a
+    /// light cover's tint (12-13).</summary>
+    [ObservableProperty] private IBrush _pageHoverBrush = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
+    [ObservableProperty] private IBrush _pagePressedBrush = new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
 
     // Header controls on a tint (AlbumTintPalette.ForPage): only read by the view's on-tint
     // styles, so the untinted page keeps its accent resources untouched.
@@ -704,6 +709,12 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         PageDividerBrush = new SolidColorBrush(light
             ? Color.FromArgb(0x1F, 0x00, 0x00, 0x00)
             : Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF));
+        PageHoverBrush = new SolidColorBrush(light
+            ? Color.FromArgb(0x14, 0x00, 0x00, 0x00)
+            : Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
+        PagePressedBrush = new SolidColorBrush(light
+            ? Color.FromArgb(0x22, 0x00, 0x00, 0x00)
+            : Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
     }
 
     /// <summary>The album block's fill for a tint: the cover's edge colour, flat, the way

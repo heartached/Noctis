@@ -9,7 +9,22 @@
              Background="{DynamicResource AppMainBackground}">
 
     <UserControl.Resources>
-        <conv:PreBlurredArtworkConverter x:Key="PreBlurArt"/>
+        <ResourceDictionary>
+            <!-- No cover: the scrim alone over the Light theme's white page was a mid-grey slab
+                 (#595959) under the white caption, "NOW PLAYING" at 2.5:1 (12-13). The page is a
+                 dark stage on every theme (white text, white-wash look picker), so on Light it
+                 gets the Gray theme's page under the scrim, the same empty look as the default
+                 theme. Dark themes keep their own page. -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="VisualizerNoCoverStage" Color="Transparent"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="VisualizerNoCoverStage" Color="#252525"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <conv:PreBlurredArtworkConverter x:Key="PreBlurArt"/>
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <UserControl.Styles>
@@ -56,7 +71,10 @@
                 <ScaleTransform ScaleX="1.18" ScaleY="1.18"/>
             </Image.RenderTransform>
         </Image>
-        <Rectangle Fill="#A6000000"/>
+        <Rectangle x:Name="NoCoverStage"
+                   Fill="{DynamicResource VisualizerNoCoverStage}"
+                   IsVisible="{Binding Player.AlbumArt, Converter={x:Static ObjectConverters.IsNull}}"/>
+        <Rectangle x:Name="BackdropScrim" Fill="#A6000000"/>
 
         <!-- Minimal layout (09-17): the spectrum owns the lower half of the pane on thin,
              round-capped bars; the caption and the look picker sit on one footer line

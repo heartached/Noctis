@@ -89,7 +89,7 @@ public class MusicVideoChromeTests
             => Task.FromResult<LrcLibResult?>(null);
     }
 
-    private static (Window Window, LyricsView View, PlayerViewModel Player) Mount(double width = 1400)
+    private static (Window Window, LyricsView View, PlayerViewModel Player) Mount(double width = 1400, double height = 850)
     {
         var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(),
             new TestPersistenceService(), new FakeAnimatedCoverService())
@@ -109,7 +109,7 @@ public class MusicVideoChromeTests
         {
             [typeof(LyricsViewModel)] = () => new LyricsView(),
         }));
-        var win = new Window { Width = width, Height = 850, Content = host };
+        var win = new Window { Width = width, Height = height, Content = host };
         win.Show();
         host.Content = vm;
         Pump();
@@ -331,6 +331,38 @@ public class MusicVideoChromeTests
             Assert.True(title.TranslatePoint(default, view)!.Value.Y >= pillBottom,
                 $"title top {title.TranslatePoint(default, view)} above the switch's bottom {pillBottom}");
             Assert.True(cover.TranslatePoint(default, view)!.Value.Y >= pillBottom);
+
+            player.IsStreamingMusicVideo = false;
+            player.CurrentMusicVideoPath = null;
+            Pump();
+            Assert.Equal(before, cover.TranslatePoint(default, view)!.Value.Y, 0.5);
+        }
+        finally { win.Close(); }
+    }
+
+    /// <summary>12-13: the wide layout in a short window (960 x 560): the cover stack is taller
+    /// than the page, so it began at the panel's 42 px top padding, 6 px under the switch's
+    /// bottom (48). The cover now starts below the switch while the song has a video, and goes
+    /// back without one.</summary>
+    [AvaloniaTheory]
+    [InlineData(960, 560)]
+    [InlineData(1100, 600)]
+    [InlineData(1400, 850)]
+    public void WideShortWindow_TheCoverStartsBelowTheSwitch(double width, double height)
+    {
+        var (win, view, player) = Mount(width, height);
+        try
+        {
+            var cover = view.FindControl<Border>("AlbumArtBorder")!;
+            var before = cover.TranslatePoint(default, view)!.Value.Y;
+            Stream(view, player);
+            var pill = view.FindControl<Border>("MusicVideoSwitch")!;
+            var pillBottom = pill.TranslatePoint(new Point(0, pill.Bounds.Height), view)!.Value.Y;
+            var coverTop = cover.TranslatePoint(default, view)!.Value.Y;
+            File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
+                $"lyrics {width}x{height}: switch bottom {pillBottom}, cover top {coverTop} (no video {before})\n");
+            Assert.True(pillBottom > 0);
+            Assert.True(coverTop >= pillBottom, $"cover top {coverTop} above the switch's bottom {pillBottom}");
 
             player.IsStreamingMusicVideo = false;
             player.CurrentMusicVideoPath = null;

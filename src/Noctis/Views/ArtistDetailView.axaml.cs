@@ -137,7 +137,8 @@ public partial class ArtistDetailView : UserControl
     /// picture's height (the genre line, the name or logo, the fans line; the buttons are under
     /// the picture). In the centre and the middle (owner 12-07); where the name runs under the
     /// centre, in the middle still and as far right of the name as it has to go. The name's
-    /// column ends 300 px before the band does, so there is always room right of it; a band too
+    /// column ends far enough before the band does (HeroTextColumnRightFor) that there is always
+    /// room right of it; a band too
     /// narrow for that (narrower than the window can be) keeps the centre.
     /// </summary>
     internal static (double Left, double Top) HeroPortraitPlace(double width, double height, double textWidth)
@@ -181,11 +182,24 @@ public partial class ArtistDetailView : UserControl
         return widest;
     }
 
+    /// <summary>The name block's column ends this far before the band's right edge (the XAML's).</summary>
+    internal const double HeroTextColumnRight = 300;
+
+    /// <summary>The column's right margin: 300, or room for the round picture beside it once the
+    /// picture has grown past what 300 leaves (190 + 32 + 36 fit, a 244 or 300 px one did not:
+    /// with a long name in a narrow window the picture fell back to the centre, under the name,
+    /// 12-13). The name then wraps or trims before the picture.</summary>
+    internal static double HeroTextColumnRightFor(double band, bool portrait)
+        => portrait ? Math.Max(HeroTextColumnRight, HeroPortraitSizeFor(band) + HeroPortraitGap + HeroPortraitRightMargin) : HeroTextColumnRight;
+
     internal void UpdateHeroPortrait()
     {
         var width = Hero.Bounds.Width;
         var band = Hero.Bounds.Height > 0 ? Hero.Bounds.Height : Hero.Height;
         if (width <= 0 || band <= 0) return;
+        var right = HeroTextColumnRightFor(band, HeroPortrait.IsVisible);
+        if (HeroTextColumn.Margin.Right != right)
+            HeroTextColumn.Margin = new Thickness(HeroTextColumn.Margin.Left, HeroTextColumn.Margin.Top, right, HeroTextColumn.Margin.Bottom);
         if (!HeroPortrait.IsVisible) return;
         var size = HeroPortraitSizeFor(band);
         if (HeroPortrait.Width != size)

@@ -2017,7 +2017,7 @@
         </Style>
         <Style Selector="Button.plugin-danger-row">
             <Setter Property="Padding" Value="0,14"/>
-            <Setter Property="Foreground" Value="#E74856"/>
+            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
         </Style>
         <Style Selector="Button.plugin-danger-row:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.plugin-danger-row:pressed /template/ ContentPresenter#PART_ContentPresenter">
@@ -4284,10 +4284,13 @@
                                      IsChecked="{Binding IsMiniStyleClassic, Mode=TwoWay}"
                                      ToolTip.Tip="{loc:T Settings.ResizableGlassCardIconTip}">
                             <StackPanel Spacing="8">
+                                <!-- The tall card (design C, 12-10): the cover fills it, the seek line over
+                                     its foot. It drew the old card, a small cover up top and an empty
+                                     band under it, which the window has not had since (12-13). -->
                                 <Canvas Classes="medium-glyph">
                                     <Rectangle Canvas.Left="5" Canvas.Top="2" Width="18" Height="24" RadiusX="5" RadiusY="5"
                                                Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    <Rectangle Canvas.Left="9" Canvas.Top="6" Width="10" Height="10" RadiusX="3" RadiusY="3" Opacity="0.45"
+                                    <Rectangle Canvas.Left="8" Canvas.Top="20" Width="12" Height="2" RadiusX="1" RadiusY="1" Opacity="0.45"
                                                Fill="{DynamicResource SystemControlBackgroundAltHighBrush}"/>
                                 </Canvas>
                                 <TextBlock Text="{loc:T Settings.Classic}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>

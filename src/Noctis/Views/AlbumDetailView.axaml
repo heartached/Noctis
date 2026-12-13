@@ -197,11 +197,13 @@
         <Style Selector="Button.no-hover-scale:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
+        <!-- The header links' hover / press wash in the page's text polarity (a white wash was
+             invisible on the Light page and on a light cover's tint, 12-13). -->
         <Style Selector="Button.no-hover-scale:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#22FFFFFF" />
+            <Setter Property="Background" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageHoverBrush}" />
         </Style>
         <Style Selector="Button.no-hover-scale:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#33FFFFFF" />
+            <Setter Property="Background" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PagePressedBrush}" />
         </Style>
         <!-- Whole-page tint: related-section text takes the page colour (dark on light
              covers). Classed, not every TextBlock: the tiles' context menus and the "E"
@@ -615,7 +617,7 @@
                         </Border.Transitions>
                         <Border.Styles>
                             <Style Selector="Border.quality-pill:pointerover">
-                                <Setter Property="Background" Value="#22FFFFFF" />
+                                <Setter Property="Background" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageHoverBrush}" />
                             </Style>
                         </Border.Styles>
                         <ToolTip.Tip>

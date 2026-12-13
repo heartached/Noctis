@@ -1063,6 +1063,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
                 // Owner 12-08: the rail in the player bar's colours, on every theme.
                 InitializeSidebarSurface(vm);
+                // 12-13: the "Playing Next" pill rides above a page's selection bar.
+                InitializeToastLane(vm);
 
                 // Sidebar hover expand/collapse
                 if (_sidebarWrapper != null)
@@ -1519,7 +1521,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             && this.FindControl<Border>("FullScreenRevealEdge") is { } fullScreenEdge
             && this.FindControl<Border>("FullScreenCaption") is { } fullScreenBar)
             _fullScreenCaption = new FullScreenCaption(fullScreenEdge, fullScreenBar,
-                () => WindowState == WindowState.FullScreen);
+                () => WindowState == WindowState.FullScreen, this.FindControl<Control>("CornerActions"));
 
         // Discord 12-08: in full screen the pointer hides when it rests on the lyrics page, in
         // Cover Flow (the top bar's Cover Flow page) or on the Albums page in its Cover Flow

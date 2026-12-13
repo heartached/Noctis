@@ -83,6 +83,9 @@ public partial class LyricsView : UserControl
         InitializeComponent();
 
         RightPanel.SizeChanged += (_, _) => UpdateFollowPillMargin();
+        // Wide mode's clear band under the Audio / Video switch follows the column's real height.
+        LeftPanel.SizeChanged += (_, _) => ApplyNarrowHeaderPadding();
+        LeftContentStack.SizeChanged += (_, _) => ApplyNarrowHeaderPadding();
         LyricsContentHost.SizeChanged += (_, _) => UpdateLyricsEdgeMask();
 
         // Detect manual scroll (scrollbar, keys, touch) to pause auto-follow; the wheel is
@@ -339,7 +342,8 @@ public partial class LyricsView : UserControl
                 Grid.SetColumnSpan(LeftPanel, 1);
                 Grid.SetRow(LeftPanel, 0);
                 Grid.SetRowSpan(LeftPanel, 2);
-                LeftPanel.Padding = new Thickness(48, 42);
+                LeftPanel.Padding = new Thickness(WidePanelPadding.Left, WidePanelPadding.Top);
+                ApplyNarrowHeaderPadding();
 
                 Grid.SetColumn(RightPanel, 1);
                 Grid.SetColumnSpan(RightPanel, 1);
@@ -392,13 +396,45 @@ public partial class LyricsView : UserControl
     /// and its round buttons are: while the song has a music video the row starts below them, or
     /// they were drawn over the song's title (12-01 b; a page under 900 px is a small window, or
     /// 200 % Interface Size on a 1080p screen). Wide mode centres the column well clear of it.</summary>
+    /// <remarks>Wide mode (12-13): the column is centred, but a short window (960 x 560) leaves
+    /// no room to centre it and it starts at the panel's 42 px top padding, under the switch's
+    /// bottom (48). While the song has a video the column then moves down just enough to clear
+    /// the switch, the padding it takes from the top given back at the bottom, so a column that
+    /// already clears it (any taller window) does not move.</remarks>
     private void ApplyNarrowHeaderPadding()
     {
-        if (!_isNarrowMode) return;
+        if (!_isNarrowMode)
+        {
+            ApplyWideHeaderClearance();
+            return;
+        }
         var top = MusicVideoChromeOnPage
             ? MusicVideoPillBottom + MusicVideoPillGap
             : 20;
         LeftPanel.Padding = new Thickness(30, top, 30, 20);
+    }
+
+    /// <summary>Wide mode's panel padding (the XAML's).</summary>
+    private static readonly Thickness WidePanelPadding = new(48, 42);
+
+    private void ApplyWideHeaderClearance()
+    {
+        var top = WidePanelPadding.Top;
+        var bottom = WidePanelPadding.Bottom;
+        if (MusicVideoChromeOnPage && LeftPanel.Bounds.Height > 0)
+        {
+            // Where the centred column's top lands: pinned to the padding when it does not fit.
+            var free = LeftPanel.Bounds.Height - top - bottom - LeftContentStack.DesiredSize.Height;
+            var columnTop = top + Math.Max(0, free / 2);
+            var shift = MusicVideoPillBottom + MusicVideoPillGap - columnTop;
+            if (shift > 0)
+            {
+                top += shift;
+                bottom = Math.Max(0, bottom - shift);
+            }
+        }
+        var padding = new Thickness(WidePanelPadding.Left, top, WidePanelPadding.Right, bottom);
+        if (LeftPanel.Padding != padding) LeftPanel.Padding = padding;
     }
 
     /// <summary>Lowest the Audio / Video pill reaches on the page (its 14px top margin and

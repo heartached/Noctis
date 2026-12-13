@@ -2022,12 +2022,19 @@
                                ShouldUseOverlayLayer="True"
                                WindowManagerAddShadowHint="False">
                             <Panel x:Name="VolumeFlyoutRoot" Width="136" Height="34">
+                                <!-- 12-13: the output device's name (Discord 12-10) was only in the
+                                     Volume button's tip, which never got to show: the pop-up opens
+                                     over the button after 110 ms and switches that tip off (#96).
+                                     The pop-up itself names it, above the capsule. -->
                                 <Border x:Name="VolumeCapsule"
                                         HorizontalAlignment="Right"
                                         Width="34"
                                         Height="34"
                                         CornerRadius="17"
                                         ClipToBounds="True"
+                                        ToolTip.Tip="{Binding OutputDeviceName}"
+                                        ToolTip.Placement="Top"
+                                        ToolTip.ServiceEnabled="{Binding OutputDeviceName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                         PointerEntered="OnVolumeFlyoutPointerEntered"
                                         PointerExited="OnVolumeFlyoutPointerExited"
                                         PointerWheelChanged="OnVolumeWheelChanged">

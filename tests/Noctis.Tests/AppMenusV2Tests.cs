@@ -183,7 +183,9 @@ public class AppMenusV2Tests
         try
         {
             Assert.Same(Res(item, "MenuV2IconBrush"), ((LineIcon)item.Icon!).Foreground);
-            Assert.Equal(Color.Parse("#E74856"), ((ISolidColorBrush)((LineIcon)danger.Icon!).Foreground!).Color);
+            // The danger row's glyph is its label's red (DangerTextBrush, 12-13: the theme's red
+            // that clears 4.5:1 on the menu, #E74856 did not).
+            Assert.Same(Res(danger, "DangerTextBrush"), ((LineIcon)danger.Icon!).Foreground);
 
             var check = new LineIcon { Classes = { "mv2-icon", "mv2-check" }, Data = Geometry.Parse("M0 0L1 1") };
             item.Icon = check;

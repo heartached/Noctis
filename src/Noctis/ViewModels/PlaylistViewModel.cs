@@ -500,11 +500,18 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
             var filter = _currentFilter;
             var sortMode = SortMode;
             var library = _library;
+            // The Suggested rows come with the songs (12-13): their library scan used to start
+            // only after this pass had landed, a second trip off the UI thread, so the three
+            // rows (and with them, for a playlist with no Featured Artists, the whole rail)
+            // popped in a moment after the page. Same picks, same pass as the songs now.
+            var suggestionKey = !isSmart && ShowSideRail ? string.Join(",", trackIds!) : null;
+            var pickSuggestions = suggestionKey != null && suggestionKey != _lastSuggestionKey;
 
             // Smart-playlist eval and filter/sort are full-list passes; run them off the
             // UI thread like LibrarySongsViewModel.ApplyFilterAndSort does.
-            var (allResolvedTracks, sorted, unfiltered) = await Task.Run(() =>
+            var (allResolvedTracks, sorted, unfiltered, picks) = await Task.Run(() =>
             {
+                var suggested = pickSuggestions ? PickSuggestions(library, trackIds!) : null;
                 IEnumerable<Track> resolved = isSmart
                     ? SmartPlaylistEvaluator.Evaluate(playlist, library.Tracks)
                     : trackIds!.Select(id => library.GetTrackById(id)).OfType<Track>();
@@ -512,13 +519,23 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
                 var all = resolved.ToList();
 
                 if (string.IsNullOrWhiteSpace(filter))
-                    return (all, SortTracks(all, sortMode, addedAt), (IReadOnlyList<Track>?)null);
+                    return (all, SortTracks(all, sortMode, addedAt), (IReadOnlyList<Track>?)null, suggested);
 
                 var filtered = all.Where(Noctis.Helpers.SearchQuery.Parse(filter).Matches).ToList();
-                return (all, SortTracks(filtered, sortMode, addedAt), SortTracks(all, sortMode, addedAt));
+                return (all, SortTracks(filtered, sortMode, addedAt), SortTracks(all, sortMode, addedAt), suggested);
             });
 
             if (generation != _loadGeneration) return;
+
+            if (picks != null && ShowSideRail && suggestionKey != _lastSuggestionKey)
+            {
+                _lastSuggestionKey = suggestionKey;
+                Interlocked.Increment(ref _suggestionGeneration); // an older scan still running loses
+                SuggestedTracks.Clear();
+                foreach (var pick in picks)
+                    SuggestedTracks.Add(pick);
+                OnPropertyChanged(nameof(HasSuggestions));
+            }
 
             TrackAddedAt = addedAt; // before the rows, so their Added / NEW read this load's dates
             _unfilteredTracks = unfiltered;
@@ -573,26 +590,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
             var generation = Interlocked.Increment(ref _suggestionGeneration);
             var library = _library;
 
-            var picks = await Task.Run(() =>
-            {
-                var inPlaylist = new HashSet<Guid>(trackIds);
-                var playlistArtists = new HashSet<string>(
-                    trackIds
-                        .Select(id => library.GetTrackById(id))
-                        .OfType<Track>()
-                        .SelectMany(t => Track.ParseArtistTokens(t.Artist)),
-                    StringComparer.OrdinalIgnoreCase);
-
-                if (playlistArtists.Count == 0) return new List<Track>();
-
-                var candidates = library.Tracks
-                    .Where(t => !inPlaylist.Contains(t.Id)
-                                && !t.IsSnoozed // snoozed = hidden from suggestions (owner 10-10)
-                                && Track.ParseArtistTokens(t.Artist).Any(playlistArtists.Contains))
-                    .ToList();
-
-                return candidates.OrderBy(_ => Random.Shared.Next()).Take(3).ToList();
-            });
+            var picks = await Task.Run(() => PickSuggestions(library, trackIds));
 
             if (generation != _suggestionGeneration) return;
 
@@ -606,6 +604,29 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         {
             Debug.WriteLine($"[PlaylistVM] Suggestion rebuild failed: {ex.Message}");
         }
+    }
+
+    /// <summary>Three random library songs by the playlist's artists, not in it and not snoozed.
+    /// Runs ParseArtistTokens (regex) over every library track: off the UI thread only.</summary>
+    private static List<Track> PickSuggestions(ILibraryService library, List<Guid> trackIds)
+    {
+        var inPlaylist = new HashSet<Guid>(trackIds);
+        var playlistArtists = new HashSet<string>(
+            trackIds
+                .Select(id => library.GetTrackById(id))
+                .OfType<Track>()
+                .SelectMany(t => Track.ParseArtistTokens(t.Artist)),
+            StringComparer.OrdinalIgnoreCase);
+
+        if (playlistArtists.Count == 0) return new List<Track>();
+
+        var candidates = library.Tracks
+            .Where(t => !inPlaylist.Contains(t.Id)
+                        && !t.IsSnoozed // snoozed = hidden from suggestions (owner 10-10)
+                        && Track.ParseArtistTokens(t.Artist).Any(playlistArtists.Contains))
+            .ToList();
+
+        return candidates.OrderBy(_ => Random.Shared.Next()).Take(3).ToList();
     }
 
     [RelayCommand]

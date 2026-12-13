@@ -20,11 +20,21 @@ internal sealed class FullScreenCaption
     private readonly Func<bool> _isFullScreen;
     private int _epoch;
 
-    public FullScreenCaption(Border edge, Border bar, Func<bool> isFullScreen)
+    /// <summary>The page's corner buttons (MainWindow's CornerActions) and their own margin: while
+    /// the window's buttons are down they step left of them instead of lying under them (12-13).</summary>
+    private readonly Control? _corner;
+    private readonly Thickness _cornerMargin;
+
+    /// <summary>Room left between the page's last corner button and the window's buttons.</summary>
+    public const double CornerGap = 8;
+
+    public FullScreenCaption(Border edge, Border bar, Func<bool> isFullScreen, Control? corner = null)
     {
         _edge = edge;
         _bar = bar;
         _isFullScreen = isFullScreen;
+        _corner = corner;
+        _cornerMargin = corner?.Margin ?? default;
         _edge.PropertyChanged += OnPointerOverChanged;
         _bar.PropertyChanged += OnPointerOverChanged;
     }
@@ -54,6 +64,20 @@ internal sealed class FullScreenCaption
         if (!announce) return;
         Reveal(true);
         QueueHide(IntroDuration);
+    }
+
+    private void MakeRoomInTheCorner(bool on)
+    {
+        if (_corner == null) return;
+        var margin = _cornerMargin;
+        if (on)
+        {
+            // The buttons' footprint from the window's right edge (their own margin included).
+            _bar.Measure(Size.Infinity);
+            margin = new Thickness(_cornerMargin.Left, _cornerMargin.Top,
+                Math.Max(_cornerMargin.Right, _bar.DesiredSize.Width + CornerGap), _cornerMargin.Bottom);
+        }
+        if (_corner.Margin != margin) _corner.Margin = margin;
     }
 
     private void OnPointerOverChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -89,6 +113,7 @@ internal sealed class FullScreenCaption
         if (on)
         {
             _bar.IsVisible = true;
+            MakeRoomInTheCorner(true);
             // A frame later, so the slide down plays from where it rests hidden.
             Dispatcher.UIThread.Post(() =>
             {
@@ -97,6 +122,7 @@ internal sealed class FullScreenCaption
             return;
         }
         _bar.Classes.Remove("revealed");
+        MakeRoomInTheCorner(false);
         if (!animate)
         {
             _bar.IsVisible = false;

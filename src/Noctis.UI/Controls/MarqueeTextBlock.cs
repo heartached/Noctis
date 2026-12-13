@@ -89,6 +89,13 @@ public class MarqueeTextBlock : UserControl
 
     // ── Styled properties ──
 
+    static MarqueeTextBlock()
+    {
+        // See CoerceOpacity: the caller's Opacity moves under the edge fade while it is on.
+        OpacityProperty.OverrideMetadata<MarqueeTextBlock>(
+            new StyledPropertyMetadata<double>(1.0, coerce: CoerceOpacity));
+    }
+
     public static readonly StyledProperty<string?> TextProperty =
         AvaloniaProperty.Register<MarqueeTextBlock, string?>(nameof(Text));
 
@@ -552,7 +559,25 @@ public class MarqueeTextBlock : UserControl
             false => TrailingFade,
             true => BothEndsFade,
         };
+        SyncMaskedOpacity();
     }
+
+    /// <summary>
+    /// An Opacity on a visual that carries an OpacityMask below it is applied twice by the
+    /// renderer: a scrolling title at Opacity 0.5 drew at ~0.25 (measured with real Skia, 12-13;
+    /// the album page's genres hit the same and moved their 0.5 onto the items). While the fade
+    /// is on, the caller's Opacity is coerced to 1 here and drawn by the moving text instead,
+    /// under the mask, where it counts once; with the fade off it is the control's again.
+    /// </summary>
+    private static double CoerceOpacity(AvaloniaObject o, double requested)
+    {
+        if (o is not MarqueeTextBlock m) return requested;
+        var masked = m._viewport?.OpacityMask != null && requested < 1;
+        if (m._contentPanel != null) m._contentPanel.Opacity = masked ? requested : 1;
+        return masked ? 1 : requested;
+    }
+
+    private void SyncMaskedOpacity() => CoerceValue(OpacityProperty);
 
     private void OnGlobalSettingsChanged(object? sender, EventArgs e) => ResetAndRecalc();
 

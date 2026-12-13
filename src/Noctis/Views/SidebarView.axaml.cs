@@ -480,6 +480,10 @@ public partial class SidebarView : UserControl
     private bool StartPlaylistDrag(PointerEventArgs e)
     {
         if (_vm == null || _dragItem == null) return false;
+        // Sorted: the sort places every playlist, so a dropped one jumped straight back (12-13).
+        // As a folder here and a song on a sorted playlist page: no drag, the press stays a click.
+        // "Move to Folder" in the row's menu still files it.
+        if (_vm.PlaylistsSortMode != PlaylistOrder.Default) return false;
         var source = _vm.SidebarRows.IndexOf(_dragItem);
         if (source < 0 || PlaylistList.ContainerFromIndex(source) is not ListBoxItem row) return false;
 
