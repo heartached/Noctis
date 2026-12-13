@@ -65,7 +65,7 @@ public class UndoGrouping1127Tests : IDisposable
         f.Tag.DiscCount = discCount;
         f.Tag.Year = year;
         more?.Invoke(f);
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 
@@ -285,7 +285,7 @@ public class UndoGrouping1127Tests : IDisposable
         Assert.True(AlbumUndo.Applies(Song(library, a)));
 
         // Re-tagged in another app: the file's new album wins and the record is gone.
-        using (var f = TagLib.File.Create(a)) { f.Tag.Album = "Elsewhere"; f.Save(); }
+        using (var f = TagLib.File.Create(a)) { f.Tag.Album = "Elsewhere"; TestTagFiles.Save(f); }
         foreach (var t in library.AllTracks) t.LastModified = default;
         await library.ScanAsync(new[] { Music });
         Assert.Null(Song(library, a).GroupUndo);

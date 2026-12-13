@@ -367,7 +367,7 @@ public class DsdTests : IDisposable
                 new TagLib.Picture(new TagLib.ByteVector(new byte[] { 0x89, 0x50, 0x4E, 0x47, 1, 2, 3, 4 }))
                     { Type = TagLib.PictureType.FrontCover, MimeType = "image/png" },
             };
-            f.Save();
+            TestTagFiles.Save(f);
         }
         var track = new MetadataService().ReadTrackMetadata(path, out var art);
         Assert.NotNull(track);

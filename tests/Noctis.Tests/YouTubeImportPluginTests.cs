@@ -390,7 +390,7 @@ public class YouTubeImportPluginTests : IDisposable
         var mp3 = ReplayGainWriteTests.CreateMp3WithId3v2Only(folder);
         var existing = Path.Combine(folder, "Artist - Song.mp3");
         File.Move(mp3, existing);
-        using (var f = TagLib.File.Create(existing)) { f.Tag.Comment = "https://www.youtube.com/watch?v=vid"; f.Save(); }
+        using (var f = TagLib.File.Create(existing)) { f.Tag.Comment = "https://www.youtube.com/watch?v=vid"; TestTagFiles.Save(f); }
         var before = File.ReadAllBytes(existing);
         var importer = new YouTubeImporter(DownloadingTool(runs), library, new HttpClient(new NoNetwork()), () => "", () => null);
 
@@ -403,7 +403,7 @@ public class YouTubeImportPluginTests : IDisposable
         Assert.Single(Directory.GetFiles(folder));
 
         // Another video that happens to have the same name is downloaded.
-        using (var f = TagLib.File.Create(existing)) { f.Tag.Comment = "https://www.youtube.com/watch?v=other"; f.Save(); }
+        using (var f = TagLib.File.Create(existing)) { f.Tag.Comment = "https://www.youtube.com/watch?v=other"; TestTagFiles.Save(f); }
         var second = await importer.ImportAsync(Info("vid", "Artist - Song (Official Video)", "Artist"), AudioFormat.M4a, null, CancellationToken.None);
         Assert.False(second.AlreadyDownloaded);
     }

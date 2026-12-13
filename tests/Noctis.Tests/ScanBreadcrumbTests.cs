@@ -86,7 +86,7 @@ public class ScanBreadcrumbTests : IDisposable
         {
             f.Tag.Album = "New Album";
             f.Tag.Performers = new[] { "Breadcrumb Artist" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var saveError = "library save " + Guid.NewGuid().ToString("N");

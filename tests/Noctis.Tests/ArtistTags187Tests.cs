@@ -205,7 +205,7 @@ public class ArtistTags187Tests : IDisposable
         f.Tag.Title = title;
         f.Tag.Performers = performers;
         f.Tag.Album = "Album";
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

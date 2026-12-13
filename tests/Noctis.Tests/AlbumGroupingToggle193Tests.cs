@@ -49,7 +49,7 @@ public class AlbumGroupingToggle193Tests : IDisposable
         f.Tag.Performers = performers;
         if (albumArtists != null) f.Tag.AlbumArtists = albumArtists;
         if (album != null) f.Tag.Album = album;
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 
@@ -449,7 +449,7 @@ public class AlbumGroupingToggle193Tests : IDisposable
         {
             using var f = TagLib.File.Create(path);
             ExtendedTagIO.WriteIsCompilation(f, true);
-            f.Save();
+            TestTagFiles.Save(f);
         }
         var files = new List<string>
         {
@@ -557,7 +557,7 @@ public class AlbumGroupingToggle193Tests : IDisposable
         f.Tag.Title = Path.GetFileNameWithoutExtension(path);
         f.Tag.Performers = new[] { performer };
         f.Tag.Album = album;
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

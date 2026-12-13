@@ -33,7 +33,7 @@ public class ReplayGainLibraryFieldTests : IDisposable
             if (gain != null) xiph.SetField("REPLAYGAIN_TRACK_GAIN", gain);
             if (peak != null) xiph.SetField("REPLAYGAIN_TRACK_PEAK", peak);
             if (album != null) xiph.SetField("REPLAYGAIN_ALBUM_GAIN", album);
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }
@@ -46,7 +46,7 @@ public class ReplayGainLibraryFieldTests : IDisposable
         var id3 = (TagLib.Id3v2.Tag)f.GetTag(TagLib.TagTypes.Id3v2, true);
         id3.AddFrame(new TagLib.Id3v2.UserTextInformationFrame("REPLAYGAIN_TRACK_GAIN") { Text = new[] { gain } });
         id3.AddFrame(new TagLib.Id3v2.UserTextInformationFrame("replaygain_track_peak") { Text = new[] { peak } });
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

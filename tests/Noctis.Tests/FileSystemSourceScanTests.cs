@@ -48,7 +48,7 @@ public class FileSystemSourceScanTests : IDisposable
             for (int i = 0; i < 40; i++) fs.Write(frame, 0, frame.Length);
         using var f = TagLib.File.Create(path);
         f.Tag.Title = title; f.Tag.Performers = new[] { artist }; f.Tag.Album = album;
-        f.Save();
+        TestTagFiles.Save(f);
     }
 
     private (LibraryService Library, PersistenceService Persistence) MakeLibrary(IFileSystemSource source, bool scanPastUnavailable = false)

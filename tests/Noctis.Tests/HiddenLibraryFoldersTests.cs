@@ -242,7 +242,7 @@ public class HiddenLibraryFoldersTests : IDisposable
             for (int i = 0; i < 40; i++) fs.Write(frame, 0, frame.Length);
         using var f = TagLib.File.Create(path);
         f.Tag.Title = title; f.Tag.Performers = new[] { "Tester" }; f.Tag.Album = title + " Album";
-        f.Save();
+        TestTagFiles.Save(f);
     }
 
     [Fact]

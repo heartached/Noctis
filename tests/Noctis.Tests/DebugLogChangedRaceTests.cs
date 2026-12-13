@@ -79,7 +79,7 @@ public class DebugLogChangedRaceTests
             for (int i = 0; i < 40; i++) fs.Write(frame, 0, frame.Length);
         using var f = TagLib.File.Create(path);
         f.Tag.Title = title; f.Tag.Performers = new[] { "Tester" }; f.Tag.Album = "Fixture Album";
-        f.Save();
+        TestTagFiles.Save(f);
     }
 
     /// <summary>The symptom: a scan run right after an [AvaloniaFact], dev log on, finds every song.</summary>

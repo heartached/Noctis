@@ -223,7 +223,7 @@ public class AlbumAddSongs282Tests : IDisposable
         f.Tag.Album = album;
         f.Tag.Track = track;
         f.Tag.Year = 2020;
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

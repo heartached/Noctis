@@ -61,7 +61,7 @@ public class MultiGenreTagTests : IDisposable
                 ((TagLib.Mpeg4.AppleTag)f.GetTag(TagLib.TagTypes.Apple, true)).SetText(GenBox, genres);
                 break;
         }
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

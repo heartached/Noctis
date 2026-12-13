@@ -137,7 +137,7 @@ public class ReplayGainWriteTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             ((TagLib.Ape.Tag)f.GetTag(TagLib.TagTypes.Ape, true)).SetValue("REPLAYGAIN_TRACK_GAIN", "+9.00 dB");
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var (ok, error) = ReplayGainScannerService.WriteReplayGainTags(path, -2.25, 0.5, null, null);
@@ -176,7 +176,7 @@ public class ReplayGainWriteTests : IDisposable
             var ape = (TagLib.Ape.Tag)f.GetTag(TagLib.TagTypes.Ape, true);
             ape.Pictures = new[] { cover };
             ape.SetValue("REPLAYGAIN_TRACK_GAIN", "+9.00 dB");
-            f.Save();
+            TestTagFiles.Save(f);
         }
         var damagedSize = new FileInfo(path).Length;
 
@@ -202,7 +202,7 @@ public class ReplayGainWriteTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             ((TagLib.Ape.Tag)f.GetTag(TagLib.TagTypes.Ape, true)).Pictures = new[] { cover };
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var (ok, error) = ReplayGainScannerService.WriteReplayGainTags(path, -2.25, 0.5, null, null);
@@ -277,7 +277,7 @@ public class ReplayGainWriteTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             AdvancedTagIO.WriteAdvisory(f, 1);
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var types = TagTypesOnDisk(path);

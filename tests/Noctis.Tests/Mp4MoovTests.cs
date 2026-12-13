@@ -75,7 +75,7 @@ public class Mp4MoovTests : IDisposable
                 new Random(7).NextBytes(png);
                 f.Tag.Pictures = [new TagLib.Picture(new TagLib.ByteVector(png)) { MimeType = "image/png" }];
             }
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }

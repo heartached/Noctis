@@ -50,7 +50,7 @@ public class GenreBackfillTests : IDisposable
             id3.Version = 4;
             TagLib.Id3v2.TextInformationFrame.Get(id3, "TCON", true).Text = genres;
         }
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

@@ -41,7 +41,7 @@ public class MetadataTagRoundTripTests : IDisposable
             f.Tag.Title = "Song";
             f.Tag.Performers = new[] { "Artist" };
             f.Tag.Genres = new[] { "Rock", "Jazz" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var svc = new MetadataService();
@@ -66,7 +66,7 @@ public class MetadataTagRoundTripTests : IDisposable
             f.Tag.Title = "Song";
             var id3 = (TagLib.Id3v2.Tag)f.GetTag(TagLib.TagTypes.Id3v2, true);
             TagLib.Id3v2.TextInformationFrame.Get(id3, "TDRC", true).Text = new[] { "2004-02-10" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var svc = new MetadataService();
@@ -91,7 +91,7 @@ public class MetadataTagRoundTripTests : IDisposable
             f.Tag.Title = "Song";
             var id3 = (TagLib.Id3v2.Tag)f.GetTag(TagLib.TagTypes.Id3v2, true);
             TagLib.Id3v2.TextInformationFrame.Get(id3, "TDRC", true).Text = new[] { "2004-02-10" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var svc = new MetadataService();
@@ -112,7 +112,7 @@ public class MetadataTagRoundTripTests : IDisposable
         {
             f.Tag.Title = "Song";
             f.Tag.Genres = new[] { "Rock", "Jazz" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var svc = new MetadataService();
@@ -137,7 +137,7 @@ public class MetadataTagRoundTripTests : IDisposable
                 new TagLib.Picture(new TagLib.ByteVector(JpegBytes))
                     { Type = TagLib.PictureType.BackCover, MimeType = "image/jpeg" }
             };
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var svc = new MetadataService();
@@ -167,7 +167,7 @@ public class MetadataTagRoundTripTests : IDisposable
                 new TagLib.Picture(new TagLib.ByteVector(JpegBytes))
                     { Type = TagLib.PictureType.BackCover, MimeType = "image/jpeg" }
             };
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var svc = new MetadataService();

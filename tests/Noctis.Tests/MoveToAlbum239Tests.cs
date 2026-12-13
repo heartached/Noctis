@@ -64,7 +64,7 @@ public class MoveToAlbum239Tests : IDisposable
         f.Tag.DiscCount = discCount;
         f.Tag.Year = year;
         more?.Invoke(f);
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 
@@ -195,7 +195,7 @@ public class MoveToAlbum239Tests : IDisposable
             f.Tag.Album = "Old";
             f.Tag.MusicBrainzReleaseId = "rel-old";
             f.Tag.AlbumSort = "Old, The";
-            f.Save();
+            TestTagFiles.Save(f);
         }
         var (library, _) = await NewLibraryAsync(2);
         var track = library.AllTracks.Single(t => t.FilePath == song);

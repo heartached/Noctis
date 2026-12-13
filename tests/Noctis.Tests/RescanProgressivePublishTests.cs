@@ -97,7 +97,7 @@ public class RescanProgressivePublishTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             f.Tag.Title = title;
-            f.Save();
+            TestTagFiles.Save(f);
         }
         // A rescan notices a change by size + mtime; make sure the clock moved.
         File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(1));
@@ -112,7 +112,7 @@ public class RescanProgressivePublishTests : IDisposable
             for (int i = 0; i < 40; i++) fs.Write(frame, 0, frame.Length);
         using var f = TagLib.File.Create(path);
         f.Tag.Title = title; f.Tag.Performers = new[] { artist }; f.Tag.Album = album;
-        f.Save();
+        TestTagFiles.Save(f);
     }
 
     /// <summary>The fixture folder as pathless "fake://" entries, yielded with a pause each.</summary>

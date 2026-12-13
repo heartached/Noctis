@@ -177,7 +177,7 @@ public class AlbumLinksTests : IDisposable
         f.Tag.AlbumArtists = new[] { "Playboi Carti" };
         f.Tag.Album = album;
         f.Tag.Track = number;
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

@@ -67,7 +67,7 @@ public class MetadataFolderFallbackTests : IDisposable
             f.Tag.Album = "Real Album";
             f.Tag.Title = "Real Title";
             f.Tag.Track = 9;
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var track = new MetadataService().ReadTrackMetadata(path);
