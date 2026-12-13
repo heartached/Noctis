@@ -3,13 +3,20 @@ namespace Noctis.Services.Loon;
 // ── Server → Client messages ──
 
 /// <summary>
-/// The subset of the relay's Constraints this client acts on. accepted_content_types is
-/// skipped, because every response is re-encoded to JPEG (always in the accepted set).
+/// The subset of the relay's Constraints this client acts on.
 /// </summary>
 internal sealed class Constraints
 {
     public ulong ChunkSize { get; init; }
     public ulong MaxContentSize { get; init; }
+
+    /// <summary>
+    /// The content types the relay lets a response carry (it ends the connection over any
+    /// other). Covers are always re-encoded to JPEG, which every relay takes; an animated cover
+    /// is a GIF, which the default relay does not list (12-13: image/png, image/jpeg,
+    /// image/webp), see <see cref="LoonClient.MotionContentType"/>.
+    /// </summary>
+    public IReadOnlyList<string> AcceptedContentTypes { get; init; } = Array.Empty<string>();
 
     /// <summary>
     /// Seconds the relay is willing to advertise in Cache-Control, and the ceiling it applies
@@ -138,6 +145,7 @@ internal static class LoonMessageCodec
     {
         ulong chunkSize = 0, maxSize = 0;
         uint cacheDuration = 0;
+        var accepted = new List<string>();
 
         while (r.HasMore)
         {
@@ -146,8 +154,9 @@ internal static class LoonMessageCodec
             {
                 case 1: chunkSize = r.ReadUInt64(); break;
                 case 2: maxSize = r.ReadUInt64(); break;
+                case 3: accepted.Add(r.ReadString()); break;   // accepted_content_types
                 case 4: cacheDuration = r.ReadUInt32(); break;
-                default: r.Skip(w); break;   // accepted_content_types
+                default: r.Skip(w); break;
             }
         }
 
@@ -155,6 +164,7 @@ internal static class LoonMessageCodec
         {
             ChunkSize = chunkSize,
             MaxContentSize = maxSize,
+            AcceptedContentTypes = accepted,
             CacheDuration = cacheDuration,
         };
     }

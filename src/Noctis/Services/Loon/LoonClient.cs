@@ -15,6 +15,7 @@ namespace Noctis.Services.Loon;
 public sealed class LoonClient : IDisposable
 {
     private readonly string _artworkDirectory;
+    private readonly string? _motionDirectory;
     private readonly HttpClient? _http;
     private ClientWebSocket? _ws;
     private CancellationTokenSource? _cts;
@@ -27,6 +28,7 @@ public sealed class LoonClient : IDisposable
     private ulong _chunkSize;
     private ulong _maxContentSize;
     private uint _cacheDuration;
+    private IReadOnlyList<string> _acceptedContentTypes = Array.Empty<string>();
 
     private volatile bool _connected;
     private volatile bool _disposed;
@@ -79,10 +81,15 @@ public sealed class LoonClient : IDisposable
     /// <param name="http">
     /// Used only to warm the relay's cache with the client's own URLs. Null disables warming.
     /// </param>
-    public LoonClient(string artworkDirectory, HttpClient? http = null)
+    /// <param name="motionDirectory">
+    /// The folder of the animated covers made for Discord (<see cref="DiscordMotionCovers"/>),
+    /// served as they are under "motion/". Null: none are served.
+    /// </param>
+    public LoonClient(string artworkDirectory, HttpClient? http = null, string? motionDirectory = null)
     {
         _artworkDirectory = artworkDirectory;
         _http = http;
+        _motionDirectory = motionDirectory;
     }
 
     /// <summary>
@@ -177,6 +184,76 @@ public sealed class LoonClient : IDisposable
         return ReportArtworkOutcome($"Handed Discord a cover URL for {fileName}.", url);
     }
 
+    // ── Animated covers ──
+
+    private const string MotionPrefix = "motion/";
+
+    /// <summary>
+    /// The content type an animated cover (a GIF) goes out under, or null when this relay can
+    /// carry none. A relay that lists image/gif gets it. The default relay does not, and ends
+    /// the connection over a type it does not list (probe 12-13: 504 for the fetch, socket
+    /// closed), so there the GIF is labelled image/png: the relay passes the bytes on unread,
+    /// and Discord's image proxy goes by the bytes, not the label (same probe: it answered
+    /// image/gif with all 225 frames).
+    /// </summary>
+    internal static string? MotionContentType(IReadOnlyList<string> accepted)
+    {
+        if (accepted.Contains("image/gif", StringComparer.OrdinalIgnoreCase)) return "image/gif";
+        if (accepted.Contains("image/png", StringComparer.OrdinalIgnoreCase)) return "image/png";
+        return null;
+    }
+
+    /// <summary>
+    /// Returns a public URL for an animated cover made for Discord (a .gif in the motion
+    /// folder), or null when it cannot be served. The link ends in ".gif", which Discord needs
+    /// to show it moving.
+    /// </summary>
+    public string? GetMotionUrl(string? gifPath)
+    {
+        if (!_connected || _baseUrl == null || _clientId == null || _secret == null) return null;
+        if (_motionDirectory == null || string.IsNullOrWhiteSpace(gifPath)) return null;
+        if (!gifPath.EndsWith(".gif", StringComparison.OrdinalIgnoreCase)) return null;
+        if (!IsDirectlyIn(_motionDirectory, gifPath) || !File.Exists(gifPath)) return null;
+        if (MotionContentType(_acceptedContentTypes) == null)
+            return ReportArtworkOutcome("No animated cover for Discord: this artwork relay takes neither GIF nor PNG.", null);
+        long size;
+        try { size = new FileInfo(gifPath).Length; }
+        catch { return null; }
+        if (size <= 0 || (_maxContentSize > 0 && (ulong)size > _maxContentSize)) return null;
+
+        var path = $"{MotionPrefix}{ArtworkVersion(gifPath)}/{Path.GetFileName(gifPath)}";
+        var hash = ComputeHmac(_clientId, path, _secret);
+        var url = $"{_baseUrl}/{_clientId}/{hash}/{path}";
+        // Up the line now, while the song starts, not when a viewer first opens the card.
+        _ = Task.Run(() => WarmRelayCacheAsync(url, "image/*"));
+        return ReportArtworkOutcome($"Handed Discord an animated cover URL ({size / 1024:N0} KB).", url);
+    }
+
+    /// <summary>
+    /// Resolves a relay-requested "motion/{version}/{file}.gif" to a file in
+    /// <paramref name="motionDirectory"/>, or null: any other shape, a dot segment, a deeper
+    /// path, or a file type other than .gif (the relay supplies the string).
+    /// </summary>
+    internal static string? ResolveMotionPath(string? motionDirectory, string requestPath)
+    {
+        if (string.IsNullOrEmpty(motionDirectory) || string.IsNullOrEmpty(requestPath)) return null;
+        if (!requestPath.StartsWith(MotionPrefix, StringComparison.Ordinal)) return null;
+        var rest = requestPath[MotionPrefix.Length..];
+        if (rest.Contains("..", StringComparison.Ordinal) || rest.Contains('\\')) return null;
+        var slash = rest.IndexOf('/');
+        if (slash <= 0) return null;                       // the version segment is always there
+        var fileName = rest[(slash + 1)..];
+        if (fileName.Length == 0 || fileName.Contains('/') || fileName.Contains(':')) return null;
+        if (!fileName.EndsWith(".gif", StringComparison.OrdinalIgnoreCase)) return null;
+
+        var root = Path.GetFullPath(motionDirectory);
+        string fullPath;
+        try { fullPath = Path.GetFullPath(Path.Combine(root, fileName)); }
+        catch { return null; }
+        var rootWithSep = root.EndsWith(Path.DirectorySeparatorChar) ? root : root + Path.DirectorySeparatorChar;
+        return fullPath.StartsWith(rootWithSep, StringComparison.Ordinal) ? fullPath : null;
+    }
+
     /// <summary>
     /// Decodes the cover, then asks the relay for it so the cache in front of the relay holds
     /// the bytes before Discord ever asks.
@@ -211,7 +288,9 @@ public sealed class LoonClient : IDisposable
     /// self-request is the only way to get the upload off the render path. Best effort
     /// throughout: every failure here just leaves the previous behaviour in place.
     /// </summary>
-    private async Task WarmRelayCacheAsync(string url)
+    /// <param name="accept">What the request says it takes: the relay answers 406 when the
+    /// content's type is not in it.</param>
+    private async Task WarmRelayCacheAsync(string url, string accept = "image/jpeg")
     {
         if (_http == null || _warmUnsupported || !_connected) return;
 
@@ -223,7 +302,7 @@ public sealed class LoonClient : IDisposable
             // The shared client defaults to Accept: application/json, which is not what this
             // endpoint serves.
             request.Headers.Accept.Clear();
-            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("image/jpeg"));
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(accept));
 
             using var response = await _http
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token)
@@ -398,6 +477,7 @@ public sealed class LoonClient : IDisposable
             _chunkSize = hello.Constraints.ChunkSize;
             _maxContentSize = hello.Constraints.MaxContentSize;
             _cacheDuration = hello.Constraints.CacheDuration;
+            _acceptedContentTypes = hello.Constraints.AcceptedContentTypes;
         }
         catch
         {
@@ -631,6 +711,12 @@ public sealed class LoonClient : IDisposable
     {
         try
         {
+            if (request.Path.StartsWith(MotionPrefix, StringComparison.Ordinal))
+            {
+                await HandleMotionRequestAsync(ws, request, ct).ConfigureAwait(false);
+                return;
+            }
+
             // path is like "artwork/abc123.jpg". The relay supplies this string, so guard
             // against path traversal ("artwork/../../secret") before touching the filesystem —
             // otherwise a malicious or compromised relay could read arbitrary local files.
@@ -668,50 +754,81 @@ public sealed class LoonClient : IDisposable
                 return;
             }
 
-            var fileBytes = thumbnail;
-            const string contentType = "image/jpeg";
-
-            var contentSize = (ulong)fileBytes.Length;
-            if (_maxContentSize > 0 && contentSize > _maxContentSize)
-            {
-                Debug.WriteLine($"[Loon] File too large ({contentSize} > {_maxContentSize}): {filePath}");
-                await AnswerEmptyAsync(ws, request.Id, ct);
-                return;
-            }
-
-            // Send ContentHeader
-            if (!await SendAsync(ws, LoonMessageCodec.EncodeContentHeader(
-                    request.Id, contentType, contentSize, RequestedCacheSeconds), ct))
-                return;
-
-            // Send ContentChunks
-            var chunkSize = (int)(_chunkSize > 0 ? _chunkSize : 65536);
-            ulong sequence = 0;
-            var offset = 0;
-
-            while (offset < fileBytes.Length)
-            {
-                var remaining = fileBytes.Length - offset;
-                var size = Math.Min(chunkSize, remaining);
-                var chunk = new byte[size];
-                Buffer.BlockCopy(fileBytes, offset, chunk, 0, size);
-
-                // Stop at the first failed chunk instead of grinding through the rest
-                // against a socket that is already gone.
-                if (!await SendAsync(ws, LoonMessageCodec.EncodeContentChunk(request.Id, sequence, chunk), ct))
-                    return;
-
-                offset += size;
-                sequence++;
-            }
-
-            Debug.WriteLine($"[Loon] Served {fileName} ({contentSize} bytes, {sequence} chunks)");
+            await SendContentAsync(ws, request.Id, thumbnail, "image/jpeg", fileName, ct);
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"[Loon] Error handling request {request.Id}: {ex.Message}");
             try { await SendAsync(ws, LoonMessageCodec.EncodeCloseResponse(request.Id), ct); } catch { }
         }
+    }
+
+    /// <summary>An animated cover: the GIF as it is on disk (it was made small already).</summary>
+    private async Task HandleMotionRequestAsync(ClientWebSocket ws, RequestMessage request, CancellationToken ct)
+    {
+        var filePath = ResolveMotionPath(_motionDirectory, request.Path);
+        var contentType = MotionContentType(_acceptedContentTypes);
+        if (filePath == null || contentType == null || !File.Exists(filePath))
+        {
+            Debug.WriteLine($"[Loon] No animated cover for request {request.Id}: {request.Path}");
+            await AnswerEmptyAsync(ws, request.Id, ct);
+            return;
+        }
+
+        byte[] bytes;
+        try { bytes = await File.ReadAllBytesAsync(filePath, ct).ConfigureAwait(false); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await AnswerEmptyAsync(ws, request.Id, ct);
+            return;
+        }
+        // Only ever a GIF, whatever sits under that name.
+        if (bytes.Length < 6 || bytes[0] != (byte)'G' || bytes[1] != (byte)'I' || bytes[2] != (byte)'F')
+        {
+            await AnswerEmptyAsync(ws, request.Id, ct);
+            return;
+        }
+        await SendContentAsync(ws, request.Id, bytes, contentType, Path.GetFileName(filePath), ct);
+    }
+
+    /// <summary>Answers a request with <paramref name="fileBytes"/>: the header, then the chunks.</summary>
+    private async Task SendContentAsync(ClientWebSocket ws, ulong requestId, byte[] fileBytes, string contentType, string fileName, CancellationToken ct)
+    {
+        var contentSize = (ulong)fileBytes.Length;
+        if (contentSize == 0 || (_maxContentSize > 0 && contentSize > _maxContentSize))
+        {
+            Debug.WriteLine($"[Loon] File too large or empty ({contentSize}, limit {_maxContentSize}): {fileName}");
+            await AnswerEmptyAsync(ws, requestId, ct);
+            return;
+        }
+
+        // Send ContentHeader
+        if (!await SendAsync(ws, LoonMessageCodec.EncodeContentHeader(
+                requestId, contentType, contentSize, RequestedCacheSeconds), ct))
+            return;
+
+        // Send ContentChunks
+        var chunkSize = (int)(_chunkSize > 0 ? _chunkSize : 65536);
+        ulong sequence = 0;
+        var offset = 0;
+
+        while (offset < fileBytes.Length)
+        {
+            var remaining = fileBytes.Length - offset;
+            var size = Math.Min(chunkSize, remaining);
+            var chunk = new byte[size];
+            Buffer.BlockCopy(fileBytes, offset, chunk, 0, size);
+
+            // Stop at the first failed chunk instead of grinding through the rest
+            // against a socket that is already gone.
+            if (!await SendAsync(ws, LoonMessageCodec.EncodeContentChunk(requestId, sequence, chunk), ct))
+                return;
+
+            offset += size;
+            sequence++;
+        }
+
+        Debug.WriteLine($"[Loon] Served {fileName} ({contentSize} bytes, {sequence} chunks)");
     }
 
     // ── WebSocket I/O ──

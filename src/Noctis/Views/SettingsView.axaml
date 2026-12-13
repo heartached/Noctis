@@ -9372,6 +9372,21 @@
                                           Margin="12,0,0,0"/>
                 </Grid>
             </Border>
+            <!-- Owner 12-13: an album's animated cover moves on the Discord card (a GIF made from the loop). -->
+            <Border Classes="setting-row divided">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.DiscordAnimatedArtwork}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.DiscordAnimatedArtworkHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.DiscordAnimatedArtwork}"
+                                          IsChecked="{Binding DiscordAnimatedArtwork}"
+                                          VerticalAlignment="Center"
+                                          Margin="12,0,0,0"/>
+                </Grid>
+            </Border>
             <Border Classes="setting-row divided">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">

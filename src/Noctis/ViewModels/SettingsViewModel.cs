@@ -3363,6 +3363,8 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _discordShowAlbum = true;
     /// <summary>A paused song keeps its Discord card; see <see cref="AppSettings.DiscordShowWhenPaused"/>.</summary>
     [ObservableProperty] private bool _discordShowWhenPaused;
+    /// <summary>The album's animated cover on the Discord card; see <see cref="AppSettings.DiscordAnimatedArtwork"/>.</summary>
+    [ObservableProperty] private bool _discordAnimatedArtwork;
     /// <summary>Discord status line: "Artist", "Title" or "AppName"; see <see cref="AppSettings.DiscordStatusDisplay"/>.</summary>
     [ObservableProperty] private string _discordStatusDisplay = nameof(Models.DiscordStatusDisplay.Artist);
     [ObservableProperty] private bool _lastFmScrobblingEnabled;
@@ -3930,6 +3932,11 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Sets the loon client reference for Discord cover art.</summary>
     public void SetLoonClient(LoonClient loon) => _loon = loon;
 
+    private DiscordArtworkPicker? _discordArtwork;
+
+    /// <summary>Sets what picks the Discord card's picture (the cover or the animated cover).</summary>
+    public void SetDiscordArtwork(DiscordArtworkPicker picker) => _discordArtwork = picker;
+
     /// <summary>Sets the Last.fm service reference.</summary>
     public void SetLastFm(ILastFmService lastFm)
     {
@@ -4419,6 +4426,7 @@ public partial class SettingsViewModel : ViewModelBase
             DiscordRichPresenceEnabled = _settings.DiscordRichPresenceEnabled;
             DiscordShowAlbum = _settings.DiscordShowAlbum;
             DiscordShowWhenPaused = _settings.DiscordShowWhenPaused;
+            DiscordAnimatedArtwork = _settings.DiscordAnimatedArtwork;
             DiscordStatusDisplay = DiscordPresenceOptions.ParseStatusDisplay(_settings.DiscordStatusDisplay).ToString();
             LastFmScrobblingEnabled = _settings.LastFmScrobblingEnabled;
             LastFmUsername = _settings.LastFmUsername;
@@ -5065,6 +5073,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.DiscordRichPresenceEnabled = DiscordRichPresenceEnabled;
         _settings.DiscordShowAlbum = DiscordShowAlbum;
         _settings.DiscordShowWhenPaused = DiscordShowWhenPaused;
+        _settings.DiscordAnimatedArtwork = DiscordAnimatedArtwork;
         _settings.DiscordStatusDisplay = DiscordPresenceOptions.ParseStatusDisplay(DiscordStatusDisplay).ToString();
         _settings.LastFmScrobblingEnabled = LastFmScrobblingEnabled;
         _settings.LastFmUsername = LastFmUsername;
@@ -8061,7 +8070,7 @@ public partial class SettingsViewModel : ViewModelBase
             return;
         }
 
-        var artworkUrl = _loon?.GetArtworkUrl(track.AlbumArtworkPath);
+        var artworkUrl = _discordArtwork != null ? _discordArtwork.UrlFor(track) : _loon?.GetArtworkUrl(track.AlbumArtworkPath);
         var dto = new DiscordPresenceTrack(
             Title: track.Title ?? "Unknown",
             Artist: track.ArtistCreditDisplay,
@@ -8091,6 +8100,14 @@ public partial class SettingsViewModel : ViewModelBase
         // Flipped while paused: the card goes up, or comes down, now and not at the next play.
         if (_player?.State == PlaybackState.Paused)
             _ = RepublishDiscordPresenceAsync(clearWhenIdle: true);
+    }
+
+    partial void OnDiscordAnimatedArtworkChanged(bool value)
+    {
+        if (_suspendSettingPersistence) return;
+        _ = SaveAsync();
+        // The card's picture changes now: the moving cover (once made), or back to the still one.
+        _ = RepublishDiscordPresenceAsync();
     }
 
     partial void OnDiscordStatusDisplayChanged(string value)
@@ -10044,6 +10061,7 @@ public partial class SettingsViewModel : ViewModelBase
             DiscordRichPresenceEnabled = false;
             DiscordShowAlbum = defaultSettings.DiscordShowAlbum;
             DiscordShowWhenPaused = defaultSettings.DiscordShowWhenPaused;
+            DiscordAnimatedArtwork = defaultSettings.DiscordAnimatedArtwork;
             DiscordStatusDisplay = DiscordPresenceOptions.ParseStatusDisplay(defaultSettings.DiscordStatusDisplay).ToString();
             LastFmScrobblingEnabled = defaultSettings.LastFmScrobblingEnabled;
             LastFmUsername = "";

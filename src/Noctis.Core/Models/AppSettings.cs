@@ -1402,6 +1402,11 @@ public class AppSettings : IJsonOnDeserializing
     /// position as text. Off by default: a pause then clears the card, as before.</summary>
     public bool DiscordShowWhenPaused { get; set; }
 
+    /// <summary>Owner 12-13: an album's animated cover shows moving on the Discord card (a small
+    /// GIF made from the loop, see DiscordMotionCovers). Off by default: the GIF is some hundred
+    /// KB to a few MB up the user's line where a still cover is under 100 KB.</summary>
+    public bool DiscordAnimatedArtwork { get; set; }
+
     /// <summary>What Discord's status line reads after "Listening to": "Artist", "Title" or
     /// "AppName" (see <see cref="Models.DiscordStatusDisplay"/>). Discord ask, 2026-10-14.</summary>
     public string DiscordStatusDisplay { get; set; } = nameof(Models.DiscordStatusDisplay.Artist);

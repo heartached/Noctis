@@ -433,6 +433,42 @@ public class DiscordStatusDisplayTests : IDisposable
     public void PausedLine_CarriesTheMarkerAndThePosition(int seconds, string expected) =>
         Assert.Equal(expected, DiscordPresenceService.BuildPausedState(" Artist ", TimeSpan.FromSeconds(seconds)));
 
+    /// <summary>
+    /// "Animated Artwork on Discord" (owner 12-13): switched on while a song with an animated
+    /// cover plays, the card is sent again with the moving cover's link, and with the still
+    /// cover's again when switched off. Off by default.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task AnimatedArtworkSwitch_ResendsTheCard_WithTheMovingCover_AndBackAgain()
+    {
+        var (vm, player, pipe, service) = await PlayingThroughThePipeAsync();
+        using var _ = service;
+        var first = await NextActivityAsync(pipe);
+        Assert.Equal("https://loon.example/a.jpg", (string?)first["assets"]!["large_image"]);
+        Assert.False(vm.DiscordAnimatedArtwork);
+
+        // The album's loop, with its GIF made already.
+        var folder = Path.Combine(_root, "discord_covers");
+        Directory.CreateDirectory(folder);
+        var loop = Path.Combine(_root, "loop.mp4");
+        File.WriteAllBytes(loop, new byte[] { 1, 2, 3 });
+        File.WriteAllBytes(Path.Combine(folder, DiscordMotionCovers.KeyFor(loop) + ".gif"), "GIF89a"u8.ToArray());
+        vm.SetDiscordArtwork(new DiscordArtworkPicker(() => vm.DiscordAnimatedArtwork, _ => loop,
+            _ => "https://loon.example/a.jpg", gif => "https://loon.example/motion/v/" + Path.GetFileName(gif),
+            new DiscordMotionCovers(folder, () => null)));
+
+        vm.DiscordAnimatedArtwork = true;
+        var moving = await NextActivityAsync(pipe);
+        Assert.StartsWith("https://loon.example/motion/v/", (string?)moving["assets"]!["large_image"]);
+        Assert.EndsWith(".gif", (string?)moving["assets"]!["large_image"]);
+        Assert.Equal("Espresso", (string?)moving["details"]);
+        Assert.NotNull(moving["timestamps"]);
+
+        vm.DiscordAnimatedArtwork = false;
+        var still = await NextActivityAsync(pipe);
+        Assert.Equal("https://loon.example/a.jpg", (string?)still["assets"]!["large_image"]);
+    }
+
     private async Task<(SettingsViewModel Vm, PlayerViewModel Player, FakeDiscordPipe Pipe, DiscordPresenceService Service)> PlayingThroughThePipeAsync()
     {
         var vm = NewVm();

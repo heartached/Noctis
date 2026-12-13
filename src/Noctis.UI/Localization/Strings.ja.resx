@@ -9987,6 +9987,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>music.example.com のような https のドメイン名を入力してください。</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
   <data name="Settings.DiscordShowWhenPaused" xml:space="preserve"><value>一時停止中の曲を Discord に表示</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
   <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>一時停止中も曲を Discord カードに残します。</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordAnimatedArtwork" xml:space="preserve"><value>Discord でアニメーションアートワークを表示</value><comment>Settings ▸ Integrations ▸ Discord toggle (owner 12-13), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordAnimatedArtworkHint" xml:space="preserve"><value>動くアルバムカバーを Discord カードに表示します。新しいカバーは表示まで数秒かかります。</value><comment>Settings ▸ Integrations ▸ Discord toggle hint, SettingsView.axaml</comment></data>
   <data name="Settings.ResetToDefault" xml:space="preserve"><value>デフォルトに戻す</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
   <data name="Settings.System" xml:space="preserve"><value>システム</value><comment>Theme tile that follows the OS dark/light mode, in SettingsView.axaml</comment></data>
   <data name="Settings.SystemDarkTheme" xml:space="preserve"><value>ダークモードのテーマ</value><comment>Label of the picker shown under the System theme tile, in SettingsView.axaml</comment></data>

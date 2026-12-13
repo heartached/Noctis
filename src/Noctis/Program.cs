@@ -519,8 +519,12 @@ internal class Program
         {
             var persistence = sp.GetRequiredService<IPersistenceService>();
             var artworkDir = Path.Combine(persistence.DataDirectory, "artwork");
-            return new LoonClient(artworkDir, sp.GetRequiredService<HttpClient>());
+            return new LoonClient(artworkDir, sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<DiscordMotionCovers>().Folder);
         });
+        // Animated covers for the Discord card: small GIFs made from the albums' loops.
+        services.AddSingleton(sp => new DiscordMotionCovers(
+            Path.Combine(sp.GetRequiredService<IPersistenceService>().DataDirectory, "cache", "discord_covers"),
+            () => sp.GetService<IAudioConverterService>()?.GetFfmpegPath()));
         services.AddSingleton<IDiscordPresenceService, DiscordPresenceService>();
         services.AddSingleton<ILastFmService, LastFmService>();
         // GitHub #177: Home's Last.fm mixes and Discover (read-only account charts, cached 12 h).

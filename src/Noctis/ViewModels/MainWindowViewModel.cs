@@ -35,6 +35,8 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly ISyncService _syncService;
     private readonly ArtistImageService _artistImageService;
     private readonly LoonClient _loon;
+    /// <summary>The Discord card's picture: the cover, or the animated cover when that is switched on.</summary>
+    private readonly DiscordArtworkPicker _discordArtwork;
     private readonly IPlayHistoryService _playHistory;
 
     // ── Settings modal ──
@@ -630,6 +632,16 @@ public partial class MainWindowViewModel : ViewModelBase
             Player.SetWaveformService(waveforms);
         Settings.SetDiscordPresence(discord);
         Settings.SetLoonClient(loon);
+        var coversForDiscord = new AnimatedCoverService(persistence);
+        _discordArtwork = new DiscordArtworkPicker(
+            () => Settings.DiscordAnimatedArtwork,
+            coversForDiscord.Resolve,
+            loon.GetArtworkUrl,
+            loon.GetMotionUrl,
+            App.Services?.GetService<DiscordMotionCovers>()
+                ?? new DiscordMotionCovers(Path.Combine(persistence.DataDirectory, "cache", "discord_covers"), () => null));
+        _discordArtwork.AnimatedReady += OnDiscordAnimatedCoverReady;
+        Settings.SetDiscordArtwork(_discordArtwork);
         Settings.SetLastFm(lastFm);
         Settings.SetListenBrainz(listenBrainz);
         Settings.SetScrobbleQueue(_scrobbleQueue);
@@ -4192,6 +4204,16 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void OnLoonDisconnected() => _discord.InvalidateArtworkCache();
 
+    /// <summary>The playing song's animated cover was just made (a few seconds after the song
+    /// started): send its card again, now with the moving cover.</summary>
+    private void OnDiscordAnimatedCoverReady(Track track) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (!_discord.IsConnected || Player.CurrentTrack is not { } current || current.Id != track.Id) return;
+            if (!DiscordPresenceOptions.ShowsCard(Player.State, Settings.DiscordShowWhenPaused)) return;
+            _ = UpdateDiscordPresenceAsync(current, Player.Position, Player.State == PlaybackState.Playing);
+        });
+
     /// <summary>Discord was opened after Noctis (or Rich Presence was just switched on): show the
     /// song that is playing now. Every other publish waits for a play, pause, seek or track
     /// change, so the card stayed empty until then.</summary>
@@ -4223,7 +4245,7 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         try
         {
-            var artworkUrl = _loon.GetArtworkUrl(track.AlbumArtworkPath);
+            var artworkUrl = _discordArtwork.UrlFor(track);
 
             var dto = new DiscordPresenceTrack(
                 track.Title ?? "Unknown",
