@@ -1920,14 +1920,16 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// <inheritdoc />
     public bool MultichannelOutputActive { get; }
 
-    /// <summary>The first audio track's channel count of a parsed Media (0 = unknown);
-    /// DSD media, which is never parsed, from its own header.</summary>
-    private static int SourceChannelsOf(Media media)
+    /// <summary>The first audio track's channel count of a parsed Media (0 = unknown); media read
+    /// through callbacks, which is never parsed, from what its input read (DSD, trimmed
+    /// AAC/Opus/Vorbis, a file served through a .NET stream).</summary>
+    internal static int SourceChannelsOf(Media media)
     {
         try
         {
             if (DsdPcmInput.TryGetFormat(media, out _, out var dsdChannels)) return dsdChannels;
             if (ContainerTrimInput.TryGetChannels(media, out var trimChannels)) return trimChannels;
+            if (LongPathInput.TryGetFormat(media, out _, out var streamChannels)) return streamChannels;
             foreach (var t in media.Tracks)
                 if (t.TrackType == TrackType.Audio) return (int)t.Data.Audio.Channels;
         }
@@ -1936,13 +1938,15 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     }
 
     /// <summary>The rate LibVLC decodes a media at (0 = unknown): the first audio track's of a
-    /// parsed Media; DSD and trimmed AAC/Opus/Vorbis media, which are never parsed, from their headers.</summary>
-    private static int SourceRateOf(Media media)
+    /// parsed Media; DSD, trimmed AAC/Opus/Vorbis and stream media, which are never parsed, from
+    /// what their inputs read.</summary>
+    internal static int SourceRateOf(Media media)
     {
         try
         {
             if (DsdPcmInput.TryGetFormat(media, out var dsdRate, out _)) return dsdRate;
             if (ContainerTrimInput.TryGetRate(media, out var trimRate)) return trimRate;
+            if (LongPathInput.TryGetFormat(media, out var streamRate, out _)) return streamRate;
             foreach (var t in media.Tracks)
                 if (t.TrackType == TrackType.Audio) return (int)t.Data.Audio.Rate;
         }
@@ -2356,6 +2360,31 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     }
 
     /// <summary>
+    /// The source format an exclusive stream opens at for <paramref name="media"/>: its first audio
+    /// track's rate and channels from the pre-parse; media read through callbacks is never
+    /// pre-parsed, so DSD tells its own PCM format and a file served through a .NET stream the
+    /// format read from it; 44.1 kHz stereo when nothing says. Internal for tests.
+    /// </summary>
+    internal static (int Rate, int Channels) ExclusiveSourceFormat(Media media)
+    {
+        int rate = 44100, channels = 2;
+        foreach (var t in media.Tracks)
+        {
+            if (t.TrackType != TrackType.Audio) continue;
+            if (t.Data.Audio.Rate > 0) rate = (int)t.Data.Audio.Rate;
+            if (t.Data.Audio.Channels > 0) channels = (int)t.Data.Audio.Channels;
+            break;
+        }
+        // DSD media is never parsed (callback input); its PCM format is ours to tell.
+        if (DsdPcmInput.TryGetFormat(media, out var dsdRate, out var dsdChannels))
+            (rate, channels) = (dsdRate, dsdChannels);
+        // A long path read through a stream, or an MP3 served from its first frame: read here.
+        else if (LongPathInput.TryGetFormat(media, out var streamRate, out var streamChannels))
+            (rate, channels) = (streamRate, streamChannels > 0 ? streamChannels : channels);
+        return (rate, channels);
+    }
+
+    /// <summary>
     /// Exclusive mode, per track before Play: open (or reuse) the sink at the
     /// track's source rate and pin LibVLC's output format to it. On an exclusive
     /// open failure falls back to a shared-mode sink so playback continues,
@@ -2376,17 +2405,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     {
         try
         {
-            int rate = 44100, channels = 2;
-            foreach (var t in media.Tracks)
-            {
-                if (t.TrackType != TrackType.Audio) continue;
-                if (t.Data.Audio.Rate > 0) rate = (int)t.Data.Audio.Rate;
-                if (t.Data.Audio.Channels > 0) channels = (int)t.Data.Audio.Channels;
-                break;
-            }
-            // DSD media is never parsed (callback input); its PCM format is ours to tell.
-            if (DsdPcmInput.TryGetFormat(media, out var dsdRate, out var dsdChannels))
-                (rate, channels) = (dsdRate, dsdChannels);
+            var (rate, channels) = ExclusiveSourceFormat(media);
             // amem delivers the wrong amount of audio from 262144 Hz up (see AmemRate), so a
             // 352.8/384 kHz source opens the device at 176.4/192 kHz and VLC resamples 2:1.
             // The sink renders at most stereo (LibVLC downmixes to what we pin below), or with

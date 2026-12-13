@@ -9,7 +9,8 @@ namespace Noctis.Services;
 /// LibVLC through callbacks from a .NET stream, which opens long paths. Seekable; the file is
 /// open only while LibVLC has the media open, and shared for reading, writing and deleting, as
 /// <see cref="ContainerTrimInput"/> opens its files. Like every media read through callbacks it
-/// is never pre-parsed.
+/// is never pre-parsed, so it carries the source format read here (<see cref="TryGetFormat"/>)
+/// for what a pre-parse would have told.
 /// </summary>
 internal sealed class LongPathInput : MediaInput
 {
@@ -21,21 +22,56 @@ internal sealed class LongPathInput : MediaInput
     private int _opens;
     private bool _released;
 
-    private LongPathInput(string path)
+    private LongPathInput(string path, int rate, int channels)
     {
         _path = path;
+        Rate = rate;
+        Channels = channels;
         CanSeek = true;
     }
 
-    /// <summary>The media for <paramref name="path"/>, read through a .NET stream.</summary>
+    /// <summary>The source's sample rate and channel count (0 = unknown).</summary>
+    public int Rate { get; }
+    public int Channels { get; }
+
+    /// <summary>The media for <paramref name="path"/>, read through a .NET stream, with the
+    /// source format TagLib reads from the file (it opens long paths too).</summary>
     public static Media CreateMedia(LibVLC libVlc, string path)
     {
-        DebugLogger.Info(DebugLogger.Category.Playback, "LongPath.StreamOpen", $"file={Path.GetFileName(path)}, length={path.Length}");
-        return new LongPathMedia(libVlc, new LongPathInput(path));
+        var (rate, channels) = ReadFormat(path);
+        DebugLogger.Info(DebugLogger.Category.Playback, "LongPath.StreamOpen",
+            $"file={Path.GetFileName(path)}, length={path.Length}, rate={rate}, channels={channels}");
+        return new LongPathMedia(libVlc, new LongPathInput(path, rate, channels));
     }
 
     /// <summary>True for media made by <see cref="CreateMedia"/>.</summary>
     public static bool IsLongPathMedia(Media? media) => media is LongPathMedia;
+
+    /// <summary>The source format such a media carries (false when it is not one, or the rate is unknown).</summary>
+    public static bool TryGetFormat(Media? media, out int rate, out int channels)
+    {
+        rate = channels = 0;
+        if (media is not LongPathMedia m) return false;
+        rate = m.Input.Rate;
+        channels = m.Input.Channels;
+        return rate > 0;
+    }
+
+    /// <summary>A file's sample rate and channel count as TagLib reads them; (0, 0) when it cannot.</summary>
+    internal static (int Rate, int Channels) ReadFormat(string path)
+    {
+        try
+        {
+            using var file = TagLib.File.Create(path, TagLib.ReadStyle.Average);
+            var p = file.Properties;
+            return p == null ? (0, 0) : (Math.Max(0, p.AudioSampleRate), Math.Max(0, p.AudioChannels));
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Warn(DebugLogger.Category.Playback, "LongPath.FormatUnread", $"{ex.GetType().Name}: {ex.Message}");
+            return (0, 0);
+        }
+    }
 
     /// <summary>Test hook: how many inputs hold their file open right now.</summary>
     internal static int OpenFiles => Volatile.Read(ref s_openFiles);
