@@ -5208,7 +5208,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             // silent jump to the next one, Discord 12-05). One line per run, counted up.
             var count = ++_consecutivePlaybackErrors;
             MissingTracksNotice?.Invoke(this, DescribeUnplayableRun(count, CurrentTrack?.Title,
-                stopped: count >= MaxConsecutivePlaybackErrors || UpNext.Count == 0));
+                stopped: count >= MaxConsecutivePlaybackErrors || UpNext.Count == 0,
+                inUse: message.StartsWith(VlcAudioPlayer.FileInUseError, StringComparison.Ordinal)));
             if (count >= MaxConsecutivePlaybackErrors)
             {
                 DebugLogger.Error(DebugLogger.Category.Playback, "PlaybackError.CascadeStop",

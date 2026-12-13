@@ -586,6 +586,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Queue.UnplayableSkippedMany" xml:space="preserve"><value>{0} آهنگ پشت سر هم که قابل پخش نبودند رد شد</value><comment>Notice when several songs in a row that can't be played were skipped; {0} = count</comment></data>
   <data name="Queue.UnplayableStoppedOne" xml:space="preserve"><value>پخش متوقف شد: «{0}» قابل پخش نیست</value><comment>Notice when playback stopped on a song that can't be played (last in the queue); {0} = song title</comment></data>
   <data name="Queue.UnplayableStoppedMany" xml:space="preserve"><value>پخش متوقف شد: {0} آهنگ پشت سر هم قابل پخش نیستند</value><comment>Notice when playback stopped after several songs in a row couldn't be played; {0} = count</comment></data>
+  <data name="Queue.UnplayableInUseSkippedOne" xml:space="preserve"><value>«{0}» رد شد: برنامهٔ دیگری فایل را باز کرده است</value><comment>Notice when one song was skipped because another program holds its file open without sharing it (Windows sharing violation); {0} = song title</comment></data>
+  <data name="Queue.UnplayableInUseStoppedOne" xml:space="preserve"><value>پخش متوقف شد: برنامهٔ دیگری «{0}» را باز کرده است</value><comment>Notice when playback stopped on a song whose file another program holds open without sharing it (last in the queue); {0} = song title</comment></data>
   <data name="Queue.Played" xml:space="preserve"><value>پخش‌شده</value><comment>Text in MainWindow.axaml</comment></data>
   <data name="MiniPlayer.Played" xml:space="preserve"><value>پخش‌شده</value><comment>Text in MiniPlayerWindow.axaml</comment></data>
   <data name="Settings.ExplicitContent" xml:space="preserve"><value>محتوای صریح</value><comment>Text in SettingsView.axaml</comment></data>

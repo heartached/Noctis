@@ -111,11 +111,14 @@ public partial class PlayerViewModel
 
     /// <summary>The notice line for the <paramref name="count"/>th song in a row that could not
     /// be played (a playback error): skipped, or playback stopped there (the error breaker,
-    /// or nothing left in the queue).</summary>
+    /// or nothing left in the queue). <paramref name="inUse"/>: the one song is held open by
+    /// another program (see VlcAudioPlayer.FileInUseError), which the line then says.</summary>
     /// <remarks>Internal for tests (InternalsVisibleTo Noctis.Tests).</remarks>
-    internal static string DescribeUnplayableRun(int count, string? title, bool stopped)
+    internal static string DescribeUnplayableRun(int count, string? title, bool stopped, bool inUse = false)
     {
         var name = string.IsNullOrWhiteSpace(title) ? Loc.T("QueueToast.OneSong") : title!;
+        if (count <= 1 && inUse)
+            return Loc.T(stopped ? "Queue.UnplayableInUseStoppedOne" : "Queue.UnplayableInUseSkippedOne", name);
         return count <= 1
             ? Loc.T(stopped ? "Queue.UnplayableStoppedOne" : "Queue.UnplayableSkippedOne", name)
             : Loc.T(stopped ? "Queue.UnplayableStoppedMany" : "Queue.UnplayableSkippedMany", count);

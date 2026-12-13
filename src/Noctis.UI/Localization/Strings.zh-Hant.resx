@@ -1415,6 +1415,8 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Queue.UnplayableSkippedMany" xml:space="preserve"><value>已連續略過 {0} 首無法播放的歌曲</value><comment>Notice when several songs in a row that can't be played were skipped; {0} = count</comment></data>
   <data name="Queue.UnplayableStoppedOne" xml:space="preserve"><value>播放已停止：無法播放「{0}」</value><comment>Notice when playback stopped on a song that can't be played (last in the queue); {0} = song title</comment></data>
   <data name="Queue.UnplayableStoppedMany" xml:space="preserve"><value>播放已停止：連續 {0} 首歌曲無法播放</value><comment>Notice when playback stopped after several songs in a row couldn't be played; {0} = count</comment></data>
+  <data name="Queue.UnplayableInUseSkippedOne" xml:space="preserve"><value>已略過「{0}」：另一個程式正在使用該檔案</value><comment>Notice when one song was skipped because another program holds its file open without sharing it (Windows sharing violation); {0} = song title</comment></data>
+  <data name="Queue.UnplayableInUseStoppedOne" xml:space="preserve"><value>播放已停止：另一個程式正在使用「{0}」</value><comment>Notice when playback stopped on a song whose file another program holds open without sharing it (last in the queue); {0} = song title</comment></data>
   <data name="Queue.Played" xml:space="preserve">
     <value>已播放</value>
     <comment>Text in MainWindow.axaml</comment>
