@@ -1042,18 +1042,33 @@ public class MetadataService : IMetadataService
     private static bool SaveTagsAtomically(string targetFilePath, Action<TagLib.File> applyTags, out string? error)
     {
         error = null;
-        try
+        for (var attempt = 0; ; attempt++)
         {
-            SaveTagsAtomicallyOrThrow(targetFilePath, applyTags);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            error = ex.Message;
-            DebugLog.Write("Metadata", $"Tag save failed for '{targetFilePath}': {ex.Message}");
-            return false;
+            try
+            {
+                SaveTagsAtomicallyOrThrow(targetFilePath, applyTags);
+                return true;
+            }
+            catch (Exception ex) when (attempt < BusyFileWaitsMs.Length && IsFileBusy(ex))
+            {
+                // A file written a moment ago (a download, a copy, a conversion) is held for
+                // some tens of ms by whatever scans new files: the save said "Couldn't write
+                // tags" for it (12-13: 5 such saves in one full test run, each file free again
+                // within 21-48 ms). A failed save leaves nothing behind, so it is made again.
+                Thread.Sleep(BusyFileWaitsMs[attempt]);
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                DebugLog.Write("Metadata", $"Tag save failed for '{targetFilePath}': {ex.Message}");
+                return false;
+            }
         }
     }
+
+    /// <summary>How long a tag save waits before each new try at a file that is briefly held
+    /// (a sharing or lock violation only), 750 ms in all.</summary>
+    private static readonly int[] BusyFileWaitsMs = { 50, 100, 200, 400 };
 
     /// <summary>
     /// The temp-copy + atomic-rename save behind <see cref="SaveTagsAtomically(string, Action{TagLib.File})"/>,
