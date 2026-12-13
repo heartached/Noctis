@@ -249,7 +249,11 @@ public partial class MetadataWindow : Window
                 return;
             }
             // From hidden: pin the hidden pose instantly, then animate to the shown one. From a
-            // panel still playing its exit: reverse from where it is.
+            // panel still playing its exit: reverse from where it is. The animation starts after
+            // the frame that lays the panel out (Loaded runs after that render, as PillDialogHost's
+            // own open): started before it (Render priority), the panel's first layout fell inside
+            // the animation's first step, and when that frame was long the fade and rise were
+            // already over by the next one (164 ms in a loaded test run, 12-13: it never showed).
             if (!panel.IsVisible)
             {
                 panel.Transitions = null;
@@ -264,7 +268,7 @@ public partial class MetadataWindow : Window
                 panel.Opacity = 1;
                 panel.RenderTransform = SearchPanelShown;
                 panel.FocusQuery();
-            }, DispatcherPriority.Render);
+            }, DispatcherPriority.Loaded);
         }
         else
         {
