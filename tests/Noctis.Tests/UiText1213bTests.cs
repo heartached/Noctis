@@ -137,6 +137,15 @@ public class UiText1213bTests : IDisposable
         ["ShowAnimatedArtworkCacheOptions"] = "AnimatedArtworkAutoFetch || ArtistVideos, both switches of the Animated Artwork card",
     };
 
+    /// <summary>Marked folds opened by signing in, not by a switch: the card's Connect button shows
+    /// while they are shut (IsVisible bound to the fold's path negated), so a search for one of
+    /// their options finds the card with the way to open them (IsOpen path -> why).</summary>
+    private static readonly Dictionary<string, string> MarkedConnectFolds = new()
+    {
+        ["IsLastFmConnected"] = "Last.fm options, opened by Connect in the same card",
+        ["IsListenBrainzConnected"] = "ListenBrainz options, opened by Connect in the same card",
+    };
+
     private static string? BoundPath(string? binding)
     {
         var m = System.Text.RegularExpressions.Regex.Match(binding ?? "", @"^\{(?:Binding|CompiledBinding)\s+!*([\w.]+)\s*\}$");
@@ -153,6 +162,7 @@ public class UiText1213bTests : IDisposable
         var folds = doc.Descendants().Where(e => e.Name.LocalName == "CollapsibleContent").ToList();
         Assert.True(folds.Count > 50, $"only {folds.Count} folds: did the view move?");
         var switchFolds = new List<string>();
+        var connectFolds = new List<string>();
         var missing = new List<string>();
         foreach (var fold in folds)
         {
@@ -169,9 +179,18 @@ public class UiText1213bTests : IDisposable
                 if (marked) Assert.False(UnmarkedSwitchFolds.ContainsKey(path!), $"{path} is marked and allow-listed");
             }
             else if (marked)
-                // A status, a platform or Developer Mode gate must not be marked.
-                Assert.True(path != null && MarkedDerivedFolds.ContainsKey(path), $"line {line}: {(string?)fold.Attribute("IsOpen")} is marked but no switch of its card opens it");
+            {
+                // A status, a platform or Developer Mode gate must not be marked; a sign-in fold
+                // only with its Connect button in the same card.
+                var connectOpened = path != null && MarkedConnectFolds.ContainsKey(path) && card != null && card.Descendants()
+                    .Any(d => d.Name.LocalName == "Button" && (string?)d.Attribute("IsVisible") is { } v
+                              && v.Contains('!') && BoundPath(v) == path);
+                if (connectOpened) connectFolds.Add(path!);
+                Assert.True(path != null && (MarkedDerivedFolds.ContainsKey(path) || connectOpened),
+                    $"line {line}: {(string?)fold.Attribute("IsOpen")} is marked but no switch of its card opens it");
+            }
         }
+        Assert.Equal(MarkedConnectFolds.Keys.Order(), connectFolds.Order());
         Assert.True(missing.Count == 0, "switch folds without the search marker: " + string.Join(", ", missing));
         foreach (var expected in new[] { "SongTransitionsEnabled", "DiscordRichPresenceEnabled", "SkipSilenceEnabled",
                      "MusicVideosEnabled", "LyricsVisualizerEnabled", "ArtistVideos", "PlayPauseFadeEnabled" })
@@ -206,6 +225,39 @@ public class UiText1213bTests : IDisposable
                     .FirstOrDefault(e => e.Card.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == switchTitle));
                 Assert.True(hit != null, $"'{word}' did not find the card with '{switchTitle}'");
                 Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, hit!.Card.Classes);
+            }
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>Signed out of Last.fm and ListenBrainz, a search for one of their options (shown
+    /// only once signed in) finds the scrobbling card with its Connect buttons.</summary>
+    [AvaloniaFact]
+    public async Task SettingsSearch_FindsScrobblingOptions_WhileSignedOut()
+    {
+        var vm = new SettingsViewModel(new PersistenceService(_root), new FakeLibraryService(), new NoOpPlayHistory());
+        await vm.LoadAsync();
+        Assert.False(vm.IsLastFmConnected);
+        Assert.False(vm.IsListenBrainzConnected);
+        var view = new SettingsView { DataContext = vm };
+        var window = new Window { Width = 920, Height = 720, Content = view };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var box = view.FindControl<TextBox>("SettingsSearchBox")!;
+            foreach (var word in new[] { Loc.T("Settings.LastFmTaste.Title"), Loc.T("Settings.PlayCountImport.Sync.Title") })
+            {
+                box.Text = word;
+                Dispatcher.UIThread.RunJobs();
+                var hit = view.SearchIndexForTests!.Query(word)
+                    .FirstOrDefault(e => e.Card.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == Loc.T("Settings.LastFmScrobbling")));
+                Assert.True(hit != null, $"'{word}' did not find the scrobbling card");
+                Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, hit!.Card.Classes);
+                var connects = hit.Card.GetLogicalDescendants().OfType<Button>()
+                    .Where(b => Equals(b.Content, Loc.T("Settings.Connect"))).ToList();
+                Assert.Equal(2, connects.Count);
+                Assert.All(connects, b => Assert.True(b.IsVisible));
             }
         }
         finally { window.Close(); }
