@@ -28,8 +28,8 @@ public sealed class LyricsPageMotion
     /// <summary>Line blur radius (page px at a 46 px font) by distance; the last entry from 4 on.</summary>
     public static readonly double[] BlurByDistance = { 0, 4, 6, 8, 10 };
 
-    /// <summary>The dots' breathing: down to this scale and back (LyricsView.axaml's
-    /// 2.1 s alternate SineEaseInOut animation).</summary>
+    /// <summary>The dots' breathing: down to this scale and back (the page's
+    /// <see cref="Noctis.Helpers.DotsBreath"/>: 2.1 s sine in-out each way).</summary>
     private const double DotsMinScale = 0.88;
     private const double DotsBreathSeconds = 2.1;
 

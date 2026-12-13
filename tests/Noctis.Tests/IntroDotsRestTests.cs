@@ -18,6 +18,8 @@ namespace Noctis.Tests;
 /// scale animation) - so the whole page was redrawn every frame for as long as it stayed
 /// stopped; the same happened paused in an instrumental break. The dots now breathe only while
 /// the song plays; stopped or paused they rest at full size.
+/// 12-13: paused mid-breath they jumped back to full size (the animation was removed); now the
+/// breath only stops advancing, so they keep their size and go on from it.
 /// </summary>
 public class IntroDotsRestTests
 {
@@ -78,6 +80,55 @@ public class IntroDotsRestTests
             player.State = PlaybackState.Playing;
             var moving = await Scales(dots, 1500);
             Assert.True(moving.Max() - moving.Min() > 0.02, $"playing: the dots did not breathe ({moving.Min():F3}..{moving.Max():F3})");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Paused_mid_breath_the_dots_keep_their_size_and_go_on_from_there()
+    {
+        using var l = await LongLyricsWindowTests.LoadSidecar(LateStartLrc);
+        var vm = l.Vm;
+        var player = l.Player;
+        player.State = PlaybackState.Playing;
+        LongLyricsWindowTests.PlayAt(vm, TimeSpan.Zero);
+        Assert.True(vm.LyricLines[0].IsIntroPlaceholder && vm.LyricLines[0].IsActive, "the intro dots are the active line at 0:00");
+
+        var view = new LyricsView { DataContext = vm };
+        var window = new Window { Width = 1280, Height = 800, Content = view };
+        window.Show();
+        try
+        {
+            await Frames(100);
+            var dots = Dots(view);
+            double Scale() => ((ScaleTransform)dots.RenderTransform!).ScaleX;
+
+            // Well into the breath (1 → 0.88 over 2.1 s).
+            var until = Environment.TickCount64 + 4000;
+            while (Scale() > 0.95 && Environment.TickCount64 < until)
+                await Frames(15);
+            var beforePause = Scale();
+            Assert.True(beforePause <= 0.95, $"precondition: the dots did not breathe in ({beforePause:F3})");
+
+            player.State = PlaybackState.Paused;
+            var held = await Scales(dots, 1000);
+            Assert.True(Math.Abs(held[0] - beforePause) < 0.015,
+                $"the dots jumped on pause: {beforePause:F3} → {held[0]:F3}");
+            Assert.True(held.Max() - held.Min() < 0.001, $"paused, the dots kept breathing ({held.Min():F3}..{held.Max():F3})");
+
+            // Playing again, the breath goes on from the held size.
+            player.State = PlaybackState.Playing;
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(16);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(Math.Abs(Scale() - held[^1]) < 0.015, $"the dots jumped on play: {held[^1]:F3} → {Scale():F3}");
+            var moving = await Scales(dots, 1200);
+            Assert.True(moving.Max() - moving.Min() > 0.02, $"playing again: the dots did not breathe ({moving.Min():F3}..{moving.Max():F3})");
         }
         finally
         {
