@@ -2,8 +2,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Avalonia.Controls.Presenters;
 using Avalonia.Media.TextFormatting;
+using Avalonia.VisualTree;
 using Noctis.Controls;
+using Noctis.ViewModels;
+using Noctis.Views;
 using Xunit;
 
 namespace Noctis.Tests;
@@ -166,6 +170,47 @@ public class UiBatch1213cTests
                 }
                 // The Latin start stays on the left of the stretch.
                 Assert.True(layout.HitTestTextPosition(0).X < layout.HitTestTextPosition(at).X);
+            }
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
+    // ── 9. Tab hover fills that do not wait on a transition ──
+
+    /// <summary>The Settings rail's hover fill is the style's value the moment the row is hovered:
+    /// nothing glides it from a stale start (a BrushTransition on it, started by the pointer, does
+    /// not finish headless and would leave the start colour here), and the row's presenter has no
+    /// Background transition at all. The artist page's tabs are checked with a real pointer by
+    /// ArtistDetailTabPills1126Tests.</summary>
+    [AvaloniaFact]
+    public void SettingsRail_HoverFill_IsTheStylesAtOnce()
+    {
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        var vm = new SettingsViewModel(new TestPersistenceService(), new FakeLibraryService(), new ContentPackThemeTests.NoOpHistory());
+        var view = new SettingsView { DataContext = vm };
+        var win = new Window { Width = 1100, Height = 760, Content = view };
+        win.Show();
+        try
+        {
+            ArtistAboutSheetTests.Pump(4);
+            var rows = view.GetVisualDescendants().OfType<Button>()
+                .Where(b => b.Classes.Contains("rail-item") && !b.Classes.Contains("active") && b.IsEffectivelyVisible).ToList();
+            Assert.True(rows.Count > 5, $"{rows.Count} rail rows");
+            Assert.True(view.TryFindResource("SystemControlBackgroundListMediumBrush", view.ActualThemeVariant, out var hover));
+            foreach (var row in rows.Take(4))
+            {
+                var presenter = row.GetVisualDescendants().OfType<ContentPresenter>().First();
+                Assert.DoesNotContain(presenter.Transitions ?? new Avalonia.Animation.Transitions(),
+                    t => t is Avalonia.Animation.BrushTransition { Property.Name: "Background" });
+                Assert.Equal(0, AccentTestHarness.ColorOf(presenter.Background).A);
+                ((Avalonia.Controls.IPseudoClasses)row.Classes).Set(":pointerover", true);
+                ArtistAboutSheetTests.Pump(2);
+                Assert.Equal(AccentTestHarness.ColorOf(hover as IBrush), AccentTestHarness.ColorOf(presenter.Background));
+                ((Avalonia.Controls.IPseudoClasses)row.Classes).Set(":pointerover", false);
+                ArtistAboutSheetTests.Pump(2);
+                Assert.Equal(0, AccentTestHarness.ColorOf(presenter.Background).A);
             }
         }
         finally
