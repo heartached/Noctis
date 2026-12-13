@@ -1380,6 +1380,10 @@ public partial class MainWindowViewModel : ViewModelBase
         // computer, change the saved Wrap of a finished year: rebuild what they touch from the log.
         _playHistory.PlaysChanged -= OnPlaysChangedForWrap;
         _playHistory.PlaysChanged += OnPlaysChangedForWrap;
+        // The capped log trimming its oldest plays: their days are saved first, so the weeks
+        // (and every other period) the log no longer holds still open in Wrap.
+        _playHistory.PlaysTrimmed -= OnPlaysTrimmedForWrap;
+        _playHistory.PlaysTrimmed += OnPlaysTrimmedForWrap;
 
         // GitHub #160/#182: "Keep play counts in sync" — every startup, after a short delay.
         _ = Settings.SyncPlayCountsOnStartupAsync();
@@ -4425,6 +4429,31 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         try { await _pendingScrobbles.WaitAsync(TimeSpan.FromSeconds(3)); }
         catch (Exception ex) { Debug.WriteLine($"[MainWindowVM] Final scrobble flush: {ex.Message}"); }
+    }
+
+    /// <summary>The capped log took its oldest plays out (see
+    /// <see cref="Noctis.Services.IPlayHistoryService.PlaysTrimmed"/>): their days are saved for
+    /// the Wrap from <paramref name="before"/>, the log that still holds them, off the UI thread.
+    /// At the cap every play trims one, so the days already saved are checked first.</summary>
+    private void OnPlaysTrimmedForWrap(IReadOnlyList<PlayHistoryEvent> before, int count)
+    {
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var archive = App.Services?.GetService<IWrapArchiveService>() ?? new WrapArchiveService();
+                var dates = new HashSet<DateTime>();
+                for (var i = 0; i < count && i < before.Count; i++) dates.Add(before[i].PlayedAtUtc.ToLocalTime().Date);
+                var missing = archive.MissingDays(dates);
+                if (missing.Count == 0) return;
+                var tracksById = _library.Tracks.ToDictionary(t => t.Id);
+                archive.ArchiveDays(before, tracksById, missing);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Error(DebugLogger.Category.Error, "WrapArchive.PlaysTrimmed", ex.Message);
+            }
+        });
     }
 
     /// <summary>The play log lost or gained plays of a time span (see

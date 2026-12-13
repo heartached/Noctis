@@ -107,13 +107,33 @@ public interface IWrapArchiveService
     /// <summary>Forgets every archived year and deletes the file (Settings › Reset Everything).
     /// The default does nothing (test doubles).</summary>
     void Clear() { }
+
+    /// <summary>The days saved before the capped play log trimmed them (<see cref="ArchiveDays"/>),
+    /// oldest first: what a week, or any period, the log no longer holds is built from
+    /// (<see cref="WrapStatsBuilder.Build(IReadOnlyList{PlayHistoryEvent}, IReadOnlyDictionary{Guid, Track}, WrapPeriod, DateTime?, IReadOnlyList{WrapDay}?)"/>).
+    /// The default has none (test doubles).</summary>
+    IReadOnlyList<WrapDay> Days => Array.Empty<WrapDay>();
+
+    /// <summary>Which of <paramref name="dates"/> (local) are not saved yet. The default: none (test doubles).</summary>
+    IReadOnlyList<DateTime> MissingDays(IEnumerable<DateTime> dates) => Array.Empty<DateTime>();
+
+    /// <summary>
+    /// Saves <paramref name="dates"/> (local days) from <paramref name="log"/>, the log as it was
+    /// before the cap trimmed them: per day, the plays and listening time, the short plays, plays
+    /// per hour and plays per song. A day already saved is kept as it is. The default does nothing
+    /// (test doubles).
+    /// </summary>
+    void ArchiveDays(IReadOnlyList<PlayHistoryEvent> log, IReadOnlyDictionary<Guid, Track> tracksById, IReadOnlyCollection<DateTime> dates) { }
 }
 
 /// <summary>
 /// JSON-file-backed archive of yearly Wrap recaps under the Noctis data directory.
 /// The live play log is capped (PlayHistoryService.MaxEvents), so finished years are
-/// snapshotted here to survive long-term, with their months, quarters and halves (weeks are
-/// not: their first day follows the UI language).
+/// snapshotted here to survive long-term, with their months, quarters and halves. Weeks are
+/// not (their first day follows the UI language): the days the cap trims are saved instead, one
+/// record per day in wrap_archive.days.json (<see cref="ArchiveDays"/>), and a week the log no
+/// longer holds is built from them, whichever day it starts on. A separate file, so
+/// wrap_archive.json keeps the shape every build reads.
 /// </summary>
 public sealed class WrapArchiveService : IWrapArchiveService
 {
@@ -121,9 +141,15 @@ public sealed class WrapArchiveService : IWrapArchiveService
     private readonly string _filePath;
     private List<ArchivedWrap>? _entries;
 
+    private readonly string _daysPath;
+    private List<WrapDay>? _days;
+    private Dictionary<string, JsonElement>? _daysFileExtra;
+    private HashSet<DateTime>? _dayDates;
+
     public WrapArchiveService(string? filePath = null)
     {
         _filePath = filePath ?? Path.Combine(AppPaths.DataRoot, "wrap_archive.json");
+        _daysPath = Path.ChangeExtension(_filePath, ".days.json");
     }
 
     public IReadOnlyList<int> ArchivedYears
@@ -345,9 +371,168 @@ public sealed class WrapArchiveService : IWrapArchiveService
             // Held in memory once loaded, so deleting only the file kept the old years (and the
             // next archive pass wrote them back).
             _entries = new List<ArchivedWrap>();
-            try { File.Delete(_filePath); }
+            _days = new List<WrapDay>();
+            _dayDates = new HashSet<DateTime>();
+            try
+            {
+                File.Delete(_filePath);
+                File.Delete(_daysPath);
+            }
             catch (Exception ex) { DebugLogger.Error(DebugLogger.Category.Error, "WrapArchive.Clear", ex.Message); }
         }
+    }
+
+    // ── Days the capped log trimmed (weeks are built from them) ──
+
+    public IReadOnlyList<WrapDay> Days
+    {
+        get
+        {
+            lock (_lock)
+            {
+                EnsureDaysLoaded();
+                return _days!.ToArray();
+            }
+        }
+    }
+
+    public IReadOnlyList<DateTime> MissingDays(IEnumerable<DateTime> dates)
+    {
+        lock (_lock)
+        {
+            EnsureDaysLoaded();
+            return dates.Select(d => d.Date).Distinct().Where(d => !_dayDates!.Contains(d)).ToList();
+        }
+    }
+
+    public void ArchiveDays(IReadOnlyList<PlayHistoryEvent> log, IReadOnlyDictionary<Guid, Track> tracksById, IReadOnlyCollection<DateTime> dates)
+    {
+        if (dates.Count == 0 || log.Count == 0) return;
+        lock (_lock)
+        {
+            EnsureDaysLoaded();
+            var wanted = dates.Select(d => d.Date).Where(d => !_dayDates!.Contains(d)).ToHashSet();
+            if (wanted.Count == 0) return;
+            var added = false;
+            foreach (var day in WrapStatsBuilder.DaysOf(log, tracksById, onlyDates: wanted))
+            {
+                if (!_dayDates!.Add(day.Date)) continue;
+                _days!.Add(day);
+                added = true;
+            }
+            if (!added) return;
+            _days!.Sort((a, b) => a.Date.CompareTo(b.Date));
+            SaveDays();
+        }
+    }
+
+    private void EnsureDaysLoaded()
+    {
+        if (_days != null) return;
+        _days = new List<WrapDay>();
+        _dayDates = new HashSet<DateTime>();
+        try
+        {
+            if (!File.Exists(_daysPath)) return;
+            var file = JsonSerializer.Deserialize<DaysFile>(File.ReadAllText(_daysPath));
+            _daysFileExtra = file?.ExtensionData;
+            if (file?.Days == null) return;
+            var tracks = file.Tracks ?? new List<string[]>();
+            foreach (var d in file.Days)
+            {
+                if (d == null || !DateTime.TryParseExact(d.D, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None, out var parsed)) continue;
+                // A local date, as the log's days are (PlayedAtUtc.ToLocalTime().Date).
+                var date = DateTime.SpecifyKind(parsed, DateTimeKind.Local);
+                if (!_dayDates.Add(date)) continue;
+                var day = new WrapDay { Date = date, Plays = d.P, Minutes = d.M, ShortPlays = d.S, ExtensionData = d.ExtensionData };
+                if (d.H is { Length: 24 } hours) day.Hours = hours;
+                foreach (var t in d.T ?? new List<int[]>())
+                {
+                    if (t is not { Length: >= 3 } || t[0] < 0 || t[0] >= tracks.Count || tracks[t[0]] is not { Length: >= 3 } info) continue;
+                    day.Tracks.Add(new WrapDayTrack
+                    {
+                        TrackId = Guid.TryParse(info[0], out var id) ? id : Guid.Empty,
+                        Title = info[1] ?? string.Empty,
+                        Artist = info[2] ?? string.Empty,
+                        Plays = t[1],
+                        LastSecond = t[2],
+                    });
+                }
+                _days.Add(day);
+            }
+            _days.Sort((a, b) => a.Date.CompareTo(b.Date));
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Error(DebugLogger.Category.Error, "WrapArchive.LoadDays", ex.Message);
+        }
+    }
+
+    /// <summary>Compact on disk: each song (id, title, artist) once in a table, a day's songs as
+    /// [table index, plays, second of the last play].</summary>
+    private void SaveDays()
+    {
+        try
+        {
+            var table = new List<string[]>();
+            var index = new Dictionary<(Guid, string, string), int>();
+            var file = new DaysFile { ExtensionData = _daysFileExtra, Version = 1, Tracks = table, Days = new List<DayRecord>(_days!.Count) };
+            foreach (var day in _days!)
+            {
+                var record = new DayRecord
+                {
+                    ExtensionData = day.ExtensionData,
+                    D = day.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    P = day.Plays,
+                    M = day.Minutes,
+                    S = day.ShortPlays,
+                    H = day.Hours,
+                    T = new List<int[]>(day.Tracks.Count),
+                };
+                foreach (var t in day.Tracks)
+                {
+                    var key = (t.TrackId, t.Title, t.Artist);
+                    if (!index.TryGetValue(key, out var i))
+                    {
+                        i = table.Count;
+                        index[key] = i;
+                        table.Add(new[] { t.TrackId.ToString("N"), t.Title, t.Artist });
+                    }
+                    record.T.Add(new[] { i, t.Plays, t.LastSecond });
+                }
+                file.Days.Add(record);
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(_daysPath)!);
+            var tmp = _daysPath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(file));
+            File.Move(tmp, _daysPath, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Error(DebugLogger.Category.Error, "WrapArchive.SaveDays", ex.Message);
+        }
+    }
+
+    private sealed class DaysFile
+    {
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public Dictionary<string, JsonElement>? ExtensionData { get; set; }
+        public int Version { get; set; }
+        public List<string[]>? Tracks { get; set; }
+        public List<DayRecord>? Days { get; set; }
+    }
+
+    private sealed class DayRecord
+    {
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public Dictionary<string, JsonElement>? ExtensionData { get; set; }
+        public string D { get; set; } = string.Empty;
+        public int P { get; set; }
+        public double M { get; set; }
+        public int S { get; set; }
+        public int[]? H { get; set; }
+        public List<int[]>? T { get; set; }
     }
 
     private void EnsureLoaded()

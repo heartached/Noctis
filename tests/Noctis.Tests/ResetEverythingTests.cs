@@ -44,7 +44,7 @@ public class ResetEverythingTests : IDisposable
     private static readonly string[] SeededFiles =
     {
         "indexes.json", "crash.log", "crashlog-20261101-120000.log", "play_history.recent.json",
-        "wrap_archive.json", "favorite_artists.json", "phone_handoff.json", "queue-position.json",
+        "wrap_archive.json", "wrap_archive.days.json", "favorite_artists.json", "phone_handoff.json", "queue-position.json",
         "animated_artwork_bulk_ledger.json", "lyrics_bulk_ledger.json", "mp3_decoder_fallback.txt", "whats_new_cache.json",
         "animated_artwork_no_autofetch.json", "animated_artwork_autofetch_ledger.json",
         "artist_video_no_autofetch.json", "artist_video_autofetch_ledger.json", "artist_video_index.json",
@@ -190,6 +190,8 @@ public class ResetEverythingTests : IDisposable
             ["lastfm_album_descriptions.json"] = "cache/", ["lastfm_taste.json"] = "cache/",
             ["lastfm_stats.json"] = "cache/", ["events.jsonl"] = "audit/",
             ["shared_covers.json"] = "artwork/tracks/ (shared per-song covers' hashes)",
+            // The extension WrapArchiveService puts on wrap_archive.json for its days file.
+            [".days.json"] = "wrap_archive.days.json (cleared)",
             // Kept on purpose (SettingsViewModel.Reset.cs, KEPT).
             [".instance.lock"] = "kept", ["session.log"] = "kept", ["local-api.json"] = "kept",
             ["auto-update.json"] = "kept", ["app_written_sidecars.json"] = "kept", ["users.db"] = "kept",
