@@ -496,6 +496,7 @@ public partial class LrcEditorViewModel : ViewModelBase
                     // Write via a temp file so a failure part-way through can't leave a
                     // truncated sidecar where a complete one used to be.
                     var tempPath = lrcPath + ".tmp";
+                    LyricsSidecarLocator.EnsureDirectory(lrcPath);
                     File.WriteAllText(tempPath, lrc, new UTF8Encoding(false));
                     File.Move(tempPath, lrcPath, overwrite: true);
                 }

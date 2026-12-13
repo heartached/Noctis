@@ -222,9 +222,10 @@ public static class SendToFolderPlanner
     private static List<string> FindLyrics(string source, Func<string, FileProbe?> probe)
     {
         var found = new List<string>();
-        var stems = new List<string> { Stem(source) };
-        if (LyricsSidecarLocator.WriteDirectory(source) is { Length: > 0 } lyricsDir && Path.GetDirectoryName(source) != lyricsDir)
-            stems.Insert(0, Path.Combine(lyricsDir, Path.GetFileNameWithoutExtension(source)));
+        // Every place the song's lyrics can be (Settings > Lyrics > Lyrics location), in read order.
+        var name = Path.GetFileNameWithoutExtension(source);
+        var stems = LyricsSidecarLocator.SearchDirectories(source).Select(dir => Path.Combine(dir, name)).ToList();
+        if (stems.Count == 0) stems.Add(Stem(source));
         foreach (var spellings in LyricsExtensions)
         {
             foreach (var ext in spellings)

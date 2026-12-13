@@ -287,6 +287,9 @@ public sealed class LyricsWriter
                 else
                     DebugLogger.Error(DebugLogger.Category.Error, "Lyrics.SidecarTrashFailed", sidecar);
             }
+            // A lyrics subfolder left empty by the removal goes with it.
+            foreach (var dir in LyricsSidecarLocator.SearchDirectories(path))
+                LyricsSidecarLocator.RemoveIfEmptied(dir);
         }
 
         track.Lyrics = string.Empty;

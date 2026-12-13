@@ -2910,18 +2910,26 @@ public partial class MetadataViewModel : ViewModelBase
                         // used to gain a .lrc beside the song on any save, a title fix included. One
                         // already there is kept up to date, as before — it is read before the tags.
                         if (File.Exists(lrcPath) || (syncedChanged && lyricsTarget.WritesSidecars()))
+                        {
+                            LyricsSidecarLocator.EnsureDirectory(lrcPath);
                             File.WriteAllText(lrcPath, synced);
+                        }
                         if (syncedChanged)
                         {
                             TrashSidecarsAboveLrc(audioPath);
                             if (ttml != null)
-                                File.WriteAllText(LyricsSidecarLocator.ForWrite(audioPath, ".ttml"), ttml);
+                            {
+                                var ttmlPath = LyricsSidecarLocator.ForWrite(audioPath, ".ttml");
+                                LyricsSidecarLocator.EnsureDirectory(ttmlPath);
+                                File.WriteAllText(ttmlPath, ttml);
+                            }
                         }
                     }
                     else if (syncedRemoved)
                     {
                         if (File.Exists(lrcPath)) TrashFile(lrcPath);
                         TrashSidecarsAboveLrc(audioPath);
+                        LyricsSidecarLocator.RemoveIfEmptied(Path.GetDirectoryName(lrcPath));
                     }
                 }
                 catch { /* Best effort — sidecar write is non-fatal */ }
@@ -2935,9 +2943,15 @@ public partial class MetadataViewModel : ViewModelBase
                 {
                     var txtPath = LyricsSidecarLocator.ForWrite(audioPath, ".txt");
                     if (!string.IsNullOrWhiteSpace(plain) && (plainChanged || File.Exists(txtPath)))
+                    {
+                        LyricsSidecarLocator.EnsureDirectory(txtPath);
                         File.WriteAllText(txtPath, plain);
+                    }
                     else if (plainRemoved && File.Exists(txtPath))
+                    {
                         Helpers.RecycleBin.TryMoveToTrash(txtPath);
+                        LyricsSidecarLocator.RemoveIfEmptied(Path.GetDirectoryName(txtPath));
+                    }
                 }
                 catch { /* Best effort — sidecar write is non-fatal */ }
             });

@@ -150,6 +150,7 @@ public class SettingsResetTests : IDisposable
     {
         [nameof(AppSettings.Theme)] = _ => "Dark",
         [nameof(AppSettings.SystemDarkTheme)] = _ => "Midnight",
+        [nameof(AppSettings.LyricsLocationMode)] = _ => nameof(Noctis.Services.LyricsLocationMode.Subfolder),
         [nameof(AppSettings.Language)] = _ => "de",
         [nameof(AppSettings.PlaylistsSortMode)] = _ => "name", // GitHub #285: unknown names load as "default"
         [nameof(AppSettings.AppIcon)] = _ => "ruby",

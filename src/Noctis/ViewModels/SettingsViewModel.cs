@@ -4887,7 +4887,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LyricsPanelPlainBackground = LyricsPanelPlainBackground;
         _settings.LyricsSaveTarget = LyricsSaveOptions.ParseTarget(LyricsSaveTarget).ToString();
         _settings.LyricsFolder = LyricsFolder ?? string.Empty;
-        _settings.LyricsLocationMode = LyricsLocationMode;
+        _settings.LyricsLocationMode = LyricsSidecarLocator.ParseMode(LyricsLocationMode).ToString();
         _settings.LyricsSubfolderName = LyricsSubfolderName;
         _settings.LyricsAutoDownload = LyricsAutoDownload;
         _settings.LyricsPreferredType = LyricsSaveOptions.ParsePreferredType(LyricsPreferredType).ToString();

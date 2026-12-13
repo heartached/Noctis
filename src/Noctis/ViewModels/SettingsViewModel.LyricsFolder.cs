@@ -7,7 +7,8 @@ using Noctis.Services;
 
 namespace Noctis.ViewModels;
 
-/// <summary>Settings ▸ Lyrics ▸ Lyrics location: beside the song, a subfolder, or one central folder.</summary>
+/// <summary>Settings ▸ Lyrics ▸ Lyrics location (GitHub #302): beside the song, a subfolder of
+/// its folder, or one central folder that mirrors the music folders.</summary>
 public partial class SettingsViewModel
 {
     private static readonly string[] MovableLyricsExtensions = { ".lrc", ".elrc", ".ttml", ".lyricsfile" };
@@ -22,19 +23,17 @@ public partial class SettingsViewModel
 
     [ObservableProperty] private bool _isMovingLyricsFiles;
 
-    private Services.LyricsLocationMode ParsedLyricsLocationMode =>
-        Enum.TryParse<Services.LyricsLocationMode>(LyricsLocationMode, out var mode) ? mode : Services.LyricsLocationMode.Beside;
+    private Services.LyricsLocationMode ParsedLyricsLocationMode => LyricsSidecarLocator.ParseMode(LyricsLocationMode);
 
     public bool IsLyricsLocationSubfolder => ParsedLyricsLocationMode == Services.LyricsLocationMode.Subfolder;
 
-    public bool IsLyricsLocationCentral =>
-        ParsedLyricsLocationMode is Services.LyricsLocationMode.CentralFlat or Services.LyricsLocationMode.CentralMirrored;
-
-    public bool IsLyricsLocationMirrored => ParsedLyricsLocationMode == Services.LyricsLocationMode.CentralMirrored;
+    public bool IsLyricsLocationCentral => ParsedLyricsLocationMode == Services.LyricsLocationMode.CentralMirrored;
 
     public bool HasLyricsFolder => !string.IsNullOrWhiteSpace(LyricsFolder);
 
-    public bool CanChooseLyricsMove => ParsedLyricsLocationMode != Services.LyricsLocationMode.Beside;
+    /// <summary>One folder is chosen as the mode but no folder is picked yet: lyrics stay beside
+    /// the songs until one is, and the row says so.</summary>
+    public bool ShowLyricsFolderNeededHint => IsLyricsLocationCentral && !HasLyricsFolder;
 
     public IReadOnlyList<LyricsChoiceOption> LyricsLocationOptions
     {
@@ -69,7 +68,22 @@ public partial class SettingsViewModel
         OnLyricsLocationInputChanged();
     }
 
-    partial void OnLyricsSubfolderNameChanged(string value) => OnLyricsLocationInputChanged();
+    partial void OnLyricsSubfolderNameChanged(string? oldValue, string newValue)
+    {
+        // One plain folder name only. Anything else ("a/b", "..", "CON", empty) is not taken:
+        // the box goes back to the name in use, so it never shows a name lyrics are not saved to.
+        if (!LyricsSidecarLocator.IsPlainName(newValue))
+        {
+            LyricsSubfolderName = LyricsSidecarLocator.IsPlainName(oldValue) ? oldValue!.Trim() : LyricsSidecarLocator.DefaultSubfolderName;
+            return;
+        }
+        if (newValue != newValue.Trim())
+        {
+            LyricsSubfolderName = newValue.Trim();
+            return;
+        }
+        OnLyricsLocationInputChanged();
+    }
 
     partial void OnLyricsFolderChanged(string value)
     {
@@ -82,12 +96,12 @@ public partial class SettingsViewModel
     private void OnLyricsLocationInputChanged()
     {
         SyncLyricsLocator();
+        LyricsFolderStatus = string.Empty;
         OnPropertyChanged(nameof(IsLyricsLocationSubfolder));
         OnPropertyChanged(nameof(IsLyricsLocationCentral));
-        OnPropertyChanged(nameof(IsLyricsLocationMirrored));
-        OnPropertyChanged(nameof(CanChooseLyricsMove));
+        OnPropertyChanged(nameof(ShowLyricsFolderNeededHint));
         MoveLyricsFilesCommand.NotifyCanExecuteChanged();
-        if (_settingsLoaded) _ = SaveAsync();
+        if (_settingsLoaded && !_suspendSettingPersistence) _ = SaveAsync();
     }
 
     private void SyncLyricsLocator()
@@ -130,11 +144,7 @@ public partial class SettingsViewModel
     }
 
     [RelayCommand]
-    private void ClearLyricsFolder()
-    {
-        LyricsFolder = string.Empty;
-        LyricsFolderStatus = string.Empty;
-    }
+    private void ClearLyricsFolder() => LyricsFolder = string.Empty;
 
     [RelayCommand(CanExecute = nameof(CanMoveLyricsFiles))]
     private async Task MoveLyricsFilesAsync()
@@ -148,7 +158,9 @@ public partial class SettingsViewModel
         try
         {
             var (moved, skipped) = await Task.Run(() => MoveLyricsFilesToLocation(audioPaths));
-            LyricsFolderStatus = Loc.T("Settings.LyricsFolderMoved", moved, skipped);
+            LyricsFolderStatus = moved == 0 && skipped == 0
+                ? Loc.T("Settings.LyricsFolderNothingToMove")
+                : Loc.T("Settings.LyricsFolderMoved", moved, skipped);
         }
         catch (Exception ex)
         {
@@ -161,18 +173,15 @@ public partial class SettingsViewModel
         }
     }
 
-    private bool CanMoveLyricsFiles() =>
-        !IsMovingLyricsFiles
-        && ParsedLyricsLocationMode switch
-        {
-            Services.LyricsLocationMode.Beside => false,
-            Services.LyricsLocationMode.Subfolder => true,
-            _ => HasLyricsFolder,
-        };
+    /// <summary>Any mode can gather the files: Beside brings them back beside the songs. One
+    /// folder needs its folder picked first.</summary>
+    private bool CanMoveLyricsFiles() => !IsMovingLyricsFiles && !ShowLyricsFolderNeededHint;
 
     /// <summary>
-    /// Moves lyrics files beside the songs to where the chosen location puts them; a name already
-    /// taken there is skipped, never overwritten.
+    /// Moves each song's lyrics files from every other place the setting can name to the place
+    /// it names now; a name already taken there is skipped, never overwritten. A plain .txt is
+    /// only taken out of a lyrics folder, never from beside a song (there it may be the user's
+    /// own notes). A lyrics folder the move empties is removed.
     /// </summary>
     internal static (int Moved, int Skipped) MoveLyricsFilesToLocation(IEnumerable<string> audioPaths,
         AppWrittenSidecarRegistry? registry = null)
@@ -186,24 +195,40 @@ public partial class SettingsViewModel
             {
                 var beside = Path.GetDirectoryName(audio);
                 var stem = Path.GetFileNameWithoutExtension(audio);
-                if (string.IsNullOrEmpty(beside) || string.IsNullOrEmpty(stem) || !Directory.Exists(beside)) continue;
-                if (PathComparison.Comparer.Equals(Path.GetFullPath(beside), Path.GetFullPath(LyricsSidecarLocator.WriteDirectory(audio)))) continue;
+                if (string.IsNullOrEmpty(beside) || string.IsNullOrEmpty(stem)) continue;
+                var targetDir = Path.GetFullPath(LyricsSidecarLocator.WriteDirectory(audio));
 
-                foreach (var file in Directory.EnumerateFiles(beside, stem + ".*").ToList())
+                foreach (var source in LyricsSidecarLocator.SearchDirectories(audio))
                 {
-                    if (!string.Equals(Path.GetFileNameWithoutExtension(file), stem, StringComparison.Ordinal)) continue;
-                    var ext = Path.GetExtension(file);
-                    if (!MovableLyricsExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase)) continue;
+                    if (PathComparison.Comparer.Equals(Path.GetFullPath(source), targetDir) || !Directory.Exists(source)) continue;
+                    var fromBeside = PathComparison.Comparer.Equals(Path.GetFullPath(source), Path.GetFullPath(beside));
 
-                    var target = LyricsSidecarLocator.PathFor(audio, ext);
-                    if (File.Exists(target)) { skipped++; continue; }
-                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                    File.Move(file, target);
-                    if (registry.Remove(file)) registry.Add(target);
-                    moved++;
+                    foreach (var file in Directory.EnumerateFiles(source, stem + ".*").ToList())
+                    {
+                        if (!string.Equals(Path.GetFileNameWithoutExtension(file), stem, StringComparison.Ordinal)) continue;
+                        var ext = Path.GetExtension(file);
+                        var lyrics = MovableLyricsExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase)
+                                     || (!fromBeside && ext.Equals(".txt", StringComparison.OrdinalIgnoreCase));
+                        if (!lyrics) continue;
+
+                        try
+                        {
+                            var target = Path.Combine(targetDir, Path.GetFileName(file));
+                            if (File.Exists(target)) { skipped++; continue; }
+                            Directory.CreateDirectory(targetDir);
+                            File.Move(file, target);
+                            if (registry.Remove(file)) registry.Add(target);
+                            moved++;
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        {
+                            skipped++;
+                        }
+                    }
+                    LyricsSidecarLocator.RemoveIfEmptied(source);
                 }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
                 skipped++;
             }

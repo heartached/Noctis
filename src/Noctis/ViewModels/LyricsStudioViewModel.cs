@@ -581,8 +581,9 @@ public partial class LyricsStudioViewModel : ViewModelBase
             var text = LyricsStudioEngine.FirstText(track.Lyrics);
             if (text is null && !string.IsNullOrWhiteSpace(track.FilePath))
             {
-                var txt = Path.ChangeExtension(track.FilePath, ".txt");
-                if (File.Exists(txt)) text = LyricsStudioEngine.FirstText(File.ReadAllText(txt));
+                // Edit Info saves the plain .txt where the Lyrics location setting says.
+                var txt = LyricsSidecarLocator.CandidatePaths(track.FilePath, ".txt").FirstOrDefault(File.Exists);
+                if (txt != null) text = LyricsStudioEngine.FirstText(File.ReadAllText(txt));
             }
             return text is null ? null : string.Join('\n', text);
         }

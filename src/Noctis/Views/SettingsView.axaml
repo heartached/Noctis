@@ -5296,7 +5296,9 @@
                 </Grid>
             </Border>
             <Border Classes="setting-row">
-                <StackPanel Spacing="8">
+                <!-- Spacing-free: each fold carries its own gap inside its animated height, so a closing
+                     block doesn't snap the row by the panel's Spacing on its last frame. -->
+                <StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
                             <TextBlock Text="{loc:T Settings.LyricsLocation}" FontSize="15" FontWeight="SemiBold"/>
@@ -5313,17 +5315,21 @@
                                   CornerRadius="999"
                                   Padding="14,8"/>
                     </Grid>
-                    <StackPanel Spacing="4" IsVisible="{Binding IsLyricsLocationSubfolder}">
+                    <controls:CollapsibleContent IsOpen="{Binding IsLyricsLocationSubfolder}" Lift="10" Motion="Glide">
+                    <StackPanel Spacing="4" Margin="0,10,0,0">
                         <TextBlock Text="{loc:T Settings.LyricsSubfolderName}" FontSize="13" FontWeight="SemiBold"/>
+                        <!-- Taken when the box is left: a name half typed must not become a folder. -->
                         <TextBox AutomationProperties.Name="{loc:T Settings.LyricsSubfolderName}"
-                                 Text="{Binding LyricsSubfolderName}"
+                                 Text="{Binding LyricsSubfolderName, UpdateSourceTrigger=LostFocus}"
                                  MaxLength="64"
                                  CornerRadius="999"
                                  Padding="14,8"
                                  BorderThickness="1.5"
                                  MinHeight="0" />
                     </StackPanel>
-                    <StackPanel Spacing="4" IsVisible="{Binding IsLyricsLocationCentral}">
+                    </controls:CollapsibleContent>
+                    <controls:CollapsibleContent IsOpen="{Binding IsLyricsLocationCentral}" Lift="10" Motion="Glide">
+                    <StackPanel Spacing="4" Margin="0,10,0,0">
                         <TextBlock Text="{loc:T Settings.LyricsFolder}" FontSize="13" FontWeight="SemiBold"/>
                         <Grid ColumnDefinitions="*,Auto,Auto">
                             <TextBox Grid.Column="0"
@@ -5352,16 +5358,19 @@
                                     Cursor="Hand"/>
                         </Grid>
                     </StackPanel>
+                    </controls:CollapsibleContent>
+                    <!-- Every mode can gather the files (Beside brings them back beside the songs). -->
                     <Button Content="{loc:T Settings.LyricsFolderMove}"
                             Command="{Binding MoveLyricsFilesCommand}"
-                            IsVisible="{Binding CanChooseLyricsMove}"
                             HorizontalAlignment="Left"
+                            Margin="0,12,0,0"
                             Padding="14,8"
                             CornerRadius="999"
                             Cursor="Hand"/>
-                    <TextBlock Text="{Binding LyricsFolderStatus}"
-                               IsVisible="{Binding LyricsFolderStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    <controls:CollapsibleContent IsOpen="{Binding LyricsFolderStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                    <TextBlock Text="{Binding LyricsFolderStatus}" Margin="0,8,0,0"
                                FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+                    </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
             <Border Classes="setting-row">
