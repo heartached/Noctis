@@ -8105,6 +8105,8 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnDiscordAnimatedArtworkChanged(bool value)
     {
         if (_suspendSettingPersistence) return;
+        // In the log: a card that went back to the still cover is then told apart from a switch-off.
+        DebugLog.Write("Discord", value ? "Animated Artwork on Discord switched on." : "Animated Artwork on Discord switched off.");
         _ = SaveAsync();
         // The card's picture changes now: the moving cover (once made), or back to the still one.
         _ = RepublishDiscordPresenceAsync();

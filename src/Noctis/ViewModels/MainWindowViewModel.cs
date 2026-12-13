@@ -37,6 +37,8 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly LoonClient _loon;
     /// <summary>The Discord card's picture: the cover, or the animated cover when that is switched on.</summary>
     private readonly DiscordArtworkPicker _discordArtwork;
+    /// <summary>The song the Discord card was last sent for.</summary>
+    private Guid _discordCardTrackId;
     private readonly IPlayHistoryService _playHistory;
 
     // ── Settings modal ──
@@ -641,6 +643,12 @@ public partial class MainWindowViewModel : ViewModelBase
             App.Services?.GetService<DiscordMotionCovers>()
                 ?? new DiscordMotionCovers(Path.Combine(persistence.DataDirectory, "cache", "discord_covers"), () => null));
         _discordArtwork.AnimatedReady += OnDiscordAnimatedCoverReady;
+        // A loop saved or fetched: its GIF is made now, so the first song played from that album
+        // has the moving cover from the start.
+        AnimatedCoverService.LoopStored += loop =>
+        {
+            if (Settings.DiscordRichPresenceEnabled) _discordArtwork.PrepareLoop(loop);
+        };
         Settings.SetDiscordArtwork(_discordArtwork);
         Settings.SetLastFm(lastFm);
         Settings.SetListenBrainz(listenBrainz);
@@ -4107,6 +4115,8 @@ public partial class MainWindowViewModel : ViewModelBase
         if (_discord.IsConnected)
         {
             _ = UpdateDiscordPresenceAsync(track, TimeSpan.Zero, true);
+            // The next song's moving cover is made while this one plays.
+            if (Player.UpNext.Count > 0) _discordArtwork.Prepare(Player.UpNext[0]);
         }
 
         StartScrobbleListen(track);
@@ -4185,6 +4195,16 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             _ = UpdateDiscordPresenceAsync(clipTrack, Player.Position, true);
         }
+        // The playing song's animated cover was just added, replaced or removed (the editor, a
+        // fetch on opening its album): the card follows now. Before, nothing sent it again, so a
+        // cover saved while its album played stayed still on Discord until the next song (owner
+        // 12-13). Only for the song the card is up for: a song change sends its own card.
+        else if (e.PropertyName == nameof(Player.CurrentAnimatedCoverPath) && Settings.DiscordAnimatedArtwork &&
+                 _discord.IsConnected && Player.CurrentTrack is { } coverTrack && coverTrack.Id == _discordCardTrackId &&
+                 DiscordPresenceOptions.ShowsCard(Player.State, Settings.DiscordShowWhenPaused))
+        {
+            _ = UpdateDiscordPresenceAsync(coverTrack, Player.Position, Player.State == PlaybackState.Playing);
+        }
     }
 
     private void OnPlayerSeekedForIntegrations(object? sender, TimeSpan newPosition)
@@ -4204,13 +4224,14 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void OnLoonDisconnected() => _discord.InvalidateArtworkCache();
 
-    /// <summary>The playing song's animated cover was just made (a few seconds after the song
-    /// started): send its card again, now with the moving cover.</summary>
-    private void OnDiscordAnimatedCoverReady(Track track) =>
+    /// <summary>A loop's GIF was just made: when it is the playing song's loop, send its card
+    /// again, now with the moving cover.</summary>
+    private void OnDiscordAnimatedCoverReady(string loop) =>
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            if (!_discord.IsConnected || Player.CurrentTrack is not { } current || current.Id != track.Id) return;
+            if (!_discord.IsConnected || Player.CurrentTrack is not { } current) return;
             if (!DiscordPresenceOptions.ShowsCard(Player.State, Settings.DiscordShowWhenPaused)) return;
+            if (!string.Equals(_discordArtwork.LoopOf(current), loop, StringComparison.OrdinalIgnoreCase)) return;
             _ = UpdateDiscordPresenceAsync(current, Player.Position, Player.State == PlaybackState.Playing);
         });
 
@@ -4245,6 +4266,7 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         try
         {
+            _discordCardTrackId = track.Id;
             var artworkUrl = _discordArtwork.UrlFor(track);
 
             var dto = new DiscordPresenceTrack(

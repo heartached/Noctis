@@ -4911,5 +4911,5 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="Settings.DiscordShowWhenPaused" xml:space="preserve"><value>Show Paused Songs on Discord</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
   <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>Keeps the song on your Discord card while it is paused.</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
   <data name="Settings.DiscordAnimatedArtwork" xml:space="preserve"><value>Animated Artwork on Discord</value><comment>Settings ▸ Integrations ▸ Discord toggle (owner 12-13), SettingsView.axaml</comment></data>
-  <data name="Settings.DiscordAnimatedArtworkHint" xml:space="preserve"><value>Shows moving album covers on your Discord card. A new one takes a few seconds to appear.</value><comment>Settings ▸ Integrations ▸ Discord toggle hint, SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordAnimatedArtworkHint" xml:space="preserve"><value>Shows moving album covers on your Discord card.</value><comment>Settings ▸ Integrations ▸ Discord toggle hint, SettingsView.axaml</comment></data>
 </root>

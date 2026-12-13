@@ -66,7 +66,12 @@ public sealed class AnimatedArtworkCache
     }
 
     /// <summary>Moves a finished download into the cache as the album's loop.</summary>
-    internal string Commit(Guid albumId, string partPath) => CommitFile(PathFor(albumId), partPath);
+    internal string Commit(Guid albumId, string partPath)
+    {
+        var path = CommitFile(PathFor(albumId), partPath);
+        AnimatedCoverService.RaiseLoopStored(path);
+        return path;
+    }
 
     /// <summary>Moves a finished download into the cache at <paramref name="path"/>.</summary>
     internal string CommitFile(string path, string partPath)

@@ -90,9 +90,16 @@ public sealed class DiscordMotionCovers
         }
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Length, long Ticks, string Key)> KeyMemo = new(StringComparer.OrdinalIgnoreCase);
+    private const int KeySampleBytes = 16 * 1024;
+
     /// <summary>
-    /// A name for the loop's bytes as they are now: the path, size and write time. A replaced
-    /// loop gets a new GIF (and so a new link, which Discord then fetches). Null when the file
+    /// A name for the loop's bytes as they are now: the path, the size, and the first and last
+    /// 16 KB. A replaced loop gets a new GIF (and so a new link, which Discord then fetches).
+    /// Not the write time: Noctis sets that itself each time a fetched loop is used (so the
+    /// cache drops it last, AnimatedArtworkCache.Touch), and with it in the name every visit to
+    /// the album page threw the GIF away and put the still cover back on the card. The write
+    /// time only saves reading the file again while it has not changed. Null when the file
     /// cannot be read.
     /// </summary>
     internal static string? KeyFor(string loopPath)
@@ -101,8 +108,28 @@ public sealed class DiscordMotionCovers
         {
             var file = new FileInfo(loopPath);
             if (!file.Exists) return null;
-            var identity = $"{file.FullName.ToUpperInvariant()}|{file.Length}|{file.LastWriteTimeUtc.Ticks}|v1";
-            return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity)))[..24];
+            var full = file.FullName;
+            var length = file.Length;
+            var ticks = file.LastWriteTimeUtc.Ticks;
+            if (KeyMemo.TryGetValue(full, out var known) && known.Length == length && known.Ticks == ticks) return known.Key;
+
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            hash.AppendData(Encoding.UTF8.GetBytes($"{full.ToUpperInvariant()}|{length}|v2"));
+            using (var fs = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                var buffer = new byte[KeySampleBytes];
+                var n = fs.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
+                hash.AppendData(buffer, 0, n);
+                if (length > KeySampleBytes * 2L)
+                {
+                    fs.Seek(-KeySampleBytes, SeekOrigin.End);
+                    n = fs.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
+                    hash.AppendData(buffer, 0, n);
+                }
+            }
+            var key = Convert.ToHexStringLower(hash.GetHashAndReset())[..24];
+            KeyMemo[full] = (length, ticks, key);
+            return key;
         }
         catch { return null; }
     }
@@ -267,8 +294,10 @@ public sealed class DiscordMotionCovers
 /// <summary>
 /// Picks the picture a song's Discord card gets: the album cover, or the album's animated cover
 /// as a GIF when "Animated Artwork on Discord" is on and the album has one. The GIF of a loop
-/// seen for the first time takes a few seconds to make: the card goes up with the still cover at
-/// once, and <see cref="AnimatedReady"/> says when to send it again.
+/// takes a few seconds to make, so it is made ahead where that is known: when a loop is saved or
+/// fetched (<see cref="PrepareLoop"/>) and for the next song in the queue (<see cref="Prepare"/>).
+/// A loop met unprepared goes up with the still cover at once, and <see cref="AnimatedReady"/>
+/// says when to send the card again.
 /// </summary>
 public sealed class DiscordArtworkPicker
 {
@@ -280,9 +309,9 @@ public sealed class DiscordArtworkPicker
     private readonly object _gate = new();
     private readonly HashSet<string> _making = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>A song's animated cover was just made: its card can be sent again. Raised on a
-    /// worker thread.</summary>
-    public event Action<Models.Track>? AnimatedReady;
+    /// <summary>A loop's GIF was just made (the loop's path): the card of a song that has this
+    /// loop (<see cref="LoopOf"/>) can be sent again. Raised on a worker thread.</summary>
+    public event Action<string>? AnimatedReady;
 
     /// <param name="animatedOn">The setting.</param>
     /// <param name="loopOf">The song's animated cover file, or null (IAnimatedCoverService.Resolve).</param>
@@ -298,26 +327,45 @@ public sealed class DiscordArtworkPicker
         _motion = motion;
     }
 
+    /// <summary>The song's animated cover file, or null.</summary>
+    public string? LoopOf(Models.Track track)
+    {
+        try { return _loopOf(track); }
+        catch { return null; }
+    }
+
     public string? UrlFor(Models.Track track)
     {
         if (!_animatedOn()) return _stillUrl(track.AlbumArtworkPath);
 
-        string? loop;
-        try { loop = _loopOf(track); }
-        catch { loop = null; }
+        var loop = LoopOf(track);
         if (loop is null) return _stillUrl(track.AlbumArtworkPath);
 
         if (_motion.TryGet(loop) is { } gif && _motionUrl(gif) is { } url) return url;
 
         var still = _stillUrl(track.AlbumArtworkPath);
-        if (_motion.TryGet(loop) is null && !_motion.IsKnownUnusable(loop)) Make(track, loop);
+        PrepareLoop(loop);
         return still;
     }
 
-    private void Make(Models.Track track, string loop)
+    /// <summary>Makes the GIF of this song's loop ahead of its turn (the next song in the queue).</summary>
+    public void Prepare(Models.Track track)
     {
+        if (!_animatedOn()) return;
+        if (LoopOf(track) is { } loop) PrepareLoop(loop);
+    }
+
+    /// <summary>
+    /// Makes the loop's GIF now, when the setting is on and it is not made yet: called when a loop
+    /// is saved or fetched, so the first song played from that album has its moving cover at
+    /// once instead of the still one for the seconds the GIF takes (owner 12-13).
+    /// </summary>
+    public void PrepareLoop(string loop)
+    {
+        if (!_animatedOn() || string.IsNullOrWhiteSpace(loop)) return;
+        if (_motion.TryGet(loop) is not null || _motion.IsKnownUnusable(loop)) return;
         lock (_gate)
-            if (!_making.Add(loop)) return;   // a seek or a pause asked again meanwhile
+            if (!_making.Add(loop)) return;   // being made already (a seek or a pause asked again)
         _ = Task.Run(async () =>
         {
             string? gif = null;
@@ -325,7 +373,7 @@ public sealed class DiscordArtworkPicker
             catch { /* the still cover stays */ }
             finally { lock (_gate) _making.Remove(loop); }
             if (gif is null) return;
-            try { AnimatedReady?.Invoke(track); }
+            try { AnimatedReady?.Invoke(loop); }
             catch (Exception ex) { Debug.WriteLine($"[Discord] AnimatedReady handler: {ex.Message}"); }
         });
     }

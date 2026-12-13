@@ -362,7 +362,8 @@ public class DiscordAnimatedCoverTests : IDisposable
         public bool On;
         public string? Loop;
         public bool RelayUp = true;
-        public readonly List<Track> Ready = new();
+        /// <summary>The loops said ready, in order.</summary>
+        public readonly List<string> Ready = new();
         public DiscordArtworkPicker Picker = null!;
     }
 
@@ -375,7 +376,7 @@ public class DiscordAnimatedCoverTests : IDisposable
             cover => cover is null ? null : "https://relay/artwork/" + Path.GetFileName(cover),
             gif => box.RelayUp ? "https://relay/motion/" + Path.GetFileName(gif) : null,
             covers);
-        box.Picker.AnimatedReady += t => { lock (box.Ready) box.Ready.Add(t); };
+        box.Picker.AnimatedReady += loop => { lock (box.Ready) box.Ready.Add(loop); };
         return box;
     }
 
@@ -427,7 +428,7 @@ public class DiscordAnimatedCoverTests : IDisposable
         ffmpeg.Gate.SetResult();
         Assert.True(await WaitFor(() => box.Ready.Count > 0), "never said the moving cover was ready");
         await Task.Delay(100);
-        Assert.Same(Song, Assert.Single(box.Ready));
+        Assert.Equal(box.Loop, Assert.Single(box.Ready));
         Assert.Equal(2, ffmpeg.Runs.Count);
 
         var url = box.Picker.UrlFor(Song);
@@ -458,6 +459,183 @@ public class DiscordAnimatedCoverTests : IDisposable
         await Task.Delay(150);
         Assert.Equal(runs, ffmpeg.Runs.Count);
         Assert.Empty(box.Ready);
+    }
+
+    // ── Owner 12-13: "it still shows the regular artwork" ──
+
+    /// <summary>
+    /// A fetched loop's write time is set by Noctis each time the loop is used (the cache keeps
+    /// the ones used last). With the write time in the GIF's name, every visit to the album page
+    /// threw the GIF away: the card went back to the still cover and the loop was converted again.
+    /// </summary>
+    [Fact]
+    public async Task ALoopThatIsUsedAgain_KeepsItsGif()
+    {
+        var loop = NewLoop(bytes: 50_000);
+        var ffmpeg = new FakeFfmpeg(100_000);
+        var covers = NewCovers(ffmpeg);
+        var gif = await covers.EnsureAsync(loop);
+        Assert.NotNull(gif);
+
+        File.SetLastWriteTimeUtc(loop, DateTime.UtcNow.AddHours(1));   // AnimatedArtworkCache.Touch
+
+        Assert.Equal(gif, covers.TryGet(loop));
+        Assert.Equal(gif, await covers.EnsureAsync(loop));
+        Assert.Equal(2, ffmpeg.Runs.Count);
+    }
+
+    [Fact]
+    public void TheGifsName_FollowsTheLoopsBytes_NotItsWriteTime()
+    {
+        var loop = NewLoop(bytes: 50_000);
+        var key = DiscordMotionCovers.KeyFor(loop);
+        File.SetLastWriteTimeUtc(loop, DateTime.UtcNow.AddDays(-3));
+        Assert.Equal(key, DiscordMotionCovers.KeyFor(loop));
+
+        // Another loop of the very same size, saved over it: a new GIF. The start, then the end.
+        var bytes = new byte[50_000];
+        bytes[10] = 7;
+        File.WriteAllBytes(loop, bytes);
+        var changedStart = DiscordMotionCovers.KeyFor(loop);
+        Assert.NotEqual(key, changedStart);
+        bytes[10] = 0;
+        bytes[^10] = 7;
+        File.WriteAllBytes(loop, bytes);
+        Assert.NotEqual(key, DiscordMotionCovers.KeyFor(loop));
+        Assert.NotEqual(changedStart, DiscordMotionCovers.KeyFor(loop));
+
+        // The same bytes elsewhere are another album's loop.
+        var copy = Path.Combine(_root, "copy.mp4");
+        File.Copy(loop, copy);
+        Assert.NotEqual(DiscordMotionCovers.KeyFor(loop), DiscordMotionCovers.KeyFor(copy));
+    }
+
+    /// <summary>
+    /// A loop saved or fetched is made into its GIF right then (PrepareLoop), so the first song
+    /// played from that album gets the moving cover with its first card. Before, the GIF was
+    /// only started by that first card, which went up still.
+    /// </summary>
+    [Fact]
+    public async Task ALoopPreparedWhenItIsSaved_TheFirstCardIsAlreadyMoving()
+    {
+        var ffmpeg = new FakeFfmpeg(100_000);
+        var box = NewPicker(NewCovers(ffmpeg));
+        box.On = true;
+        var loop = NewLoop();
+
+        box.Picker.PrepareLoop(loop);                                  // the save
+        Assert.True(await WaitFor(() => box.Ready.Count == 1), "the saved loop was never made");
+        Assert.Equal(loop, box.Ready[0]);
+
+        box.Loop = loop;                                               // a song of that album starts
+        var first = box.Picker.UrlFor(Song);
+        Assert.StartsWith("https://relay/motion/", first);
+        Assert.EndsWith(".gif", first);
+        Assert.Equal(2, ffmpeg.Runs.Count);
+
+        // Saved again, or said twice: made once.
+        box.Picker.PrepareLoop(loop);
+        await Task.Delay(100);
+        Assert.Equal(2, ffmpeg.Runs.Count);
+        Assert.Single(box.Ready);
+    }
+
+    [Fact]
+    public async Task SwitchedOff_ASavedLoopIsNotConverted()
+    {
+        var ffmpeg = new FakeFfmpeg(100_000);
+        var box = NewPicker(NewCovers(ffmpeg));
+        var loop = NewLoop();
+        box.Loop = loop;
+
+        box.Picker.PrepareLoop(loop);
+        box.Picker.Prepare(Song);
+        await Task.Delay(150);
+
+        Assert.Empty(ffmpeg.Runs);
+        Assert.Empty(box.Ready);
+    }
+
+    /// <summary>The next song in the queue: its loop is made while the song before it plays.</summary>
+    [Fact]
+    public async Task TheNextSongsLoop_IsMadeAhead()
+    {
+        var ffmpeg = new FakeFfmpeg(100_000);
+        var box = NewPicker(NewCovers(ffmpeg));
+        box.On = true;
+        box.Loop = NewLoop();
+
+        box.Picker.Prepare(Song);
+        Assert.True(await WaitFor(() => box.Ready.Count == 1));
+        Assert.StartsWith("https://relay/motion/", box.Picker.UrlFor(Song));
+
+        // A song without a loop: nothing to make.
+        box.Loop = null;
+        box.Picker.Prepare(Song);
+        await Task.Delay(100);
+        Assert.Equal(2, ffmpeg.Runs.Count);
+    }
+
+    /// <summary>
+    /// The song starts while its loop is still being made for another reason (saved a moment
+    /// ago, or queued next): its card goes up still, and the ready call names the loop, so the
+    /// playing song's card is sent again whoever asked for the GIF first.
+    /// </summary>
+    [Fact]
+    public async Task ASongThatStartsWhileItsLoopIsBeingMade_IsStillToldWhenItIsReady()
+    {
+        var ffmpeg = new FakeFfmpeg(100_000) { Gate = new TaskCompletionSource() };
+        var box = NewPicker(NewCovers(ffmpeg));
+        box.On = true;
+        var loop = NewLoop();
+
+        box.Picker.PrepareLoop(loop);                                  // saved: ffmpeg starts
+        Assert.True(await WaitFor(() => ffmpeg.Runs.Count == 1));
+        box.Loop = loop;
+        Assert.Equal("https://relay/artwork/album.jpg", box.Picker.UrlFor(Song));   // the song starts meanwhile
+        Assert.Equal(loop, box.Picker.LoopOf(Song));
+
+        ffmpeg.Gate.SetResult();
+        Assert.True(await WaitFor(() => box.Ready.Count == 1));
+        await Task.Delay(100);
+        Assert.Equal(loop, Assert.Single(box.Ready));
+        Assert.StartsWith("https://relay/motion/", box.Picker.UrlFor(Song));
+    }
+
+    /// <summary>Saving a loop (the editor, a song's pick) and fetching one (opening an album) both
+    /// say which file was stored, which is what starts its GIF.</summary>
+    [Fact]
+    public async Task SavingOrFetchingALoop_SaysWhichFileWasStored()
+    {
+        using var persistence = new TestPersistenceService();
+        var stored = new List<string>();
+        void OnStored(string path)
+        {
+            // Other tests store loops at the same time: only this test's data folder counts.
+            if (path.StartsWith(persistence.DataDirectory, StringComparison.OrdinalIgnoreCase)) lock (stored) stored.Add(path);
+        }
+        AnimatedCoverService.LoopStored += OnStored;
+        try
+        {
+            var folder = Path.Combine(_root, "music");
+            Directory.CreateDirectory(folder);
+            var track = new Track { Title = "Song", Artist = "Artist", Album = "Album", AlbumId = Guid.NewGuid(), FilePath = Path.Combine(folder, "song.flac") };
+            var src = NewLoop("picked.mp4");
+
+            var saved = await new AnimatedCoverService(persistence).ImportAsync(track, src, AnimatedCoverScope.Album);
+            Assert.Equal(new[] { saved }, stored);
+
+            stored.Clear();
+            var part = NewLoop("fetched.part");
+            var other = Guid.NewGuid();
+            persistence.EnsureAnimatedCoverDir();
+            var cache = new AnimatedArtworkCache(persistence, null);
+            Directory.CreateDirectory(Path.GetDirectoryName(cache.PathFor(other))!);
+            var fetched = cache.Commit(other, part);
+            Assert.Equal(new[] { fetched }, stored);
+            Assert.Equal(cache.PathFor(other), fetched);
+        }
+        finally { AnimatedCoverService.LoopStored -= OnStored; }
     }
 
     [Fact]

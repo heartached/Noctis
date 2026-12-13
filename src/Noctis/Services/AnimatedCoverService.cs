@@ -13,6 +13,19 @@ public class AnimatedCoverService : IAnimatedCoverService
         _persistence = persistence;
     }
 
+    /// <summary>
+    /// A loop was just saved (the editor, a song's pick) or fetched (opening an album): its path.
+    /// The Discord card's animated cover is made from it right away (DiscordArtworkPicker).
+    /// Raised on the thread that stored it; handlers must not throw.
+    /// </summary>
+    public static event Action<string>? LoopStored;
+
+    internal static void RaiseLoopStored(string path)
+    {
+        try { LoopStored?.Invoke(path); }
+        catch (Exception ex) { DebugLog.Write("AnimatedCover", $"LoopStored handler: {ex.Message}"); }
+    }
+
     /// <summary>Tests: opens the source of <see cref="ImportAsync"/> (a stream that fails midway).</summary>
     internal Func<string, Stream>? OpenSource { get; init; }
 
@@ -150,6 +163,7 @@ public class AnimatedCoverService : IAnimatedCoverService
             // The album's new loop: the songs' copies of the same bytes are not needed any more.
             await Task.Run(() => DeleteSongCopiesOf(track.AlbumId, dst)).ConfigureAwait(false);
         }
+        RaiseLoopStored(dst);
         return dst;
     }
 
