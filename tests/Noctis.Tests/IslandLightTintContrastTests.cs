@@ -239,6 +239,12 @@ public class IslandLightTintContrastTests
         Assert.Null(MainWindowViewModel.IslandBackdropFor(null, page));
         // ...unless the whole window is tinted.
         Assert.Equal(LavenderHaze, MainWindowViewModel.IslandBackdropFor(new SolidColorBrush(LavenderHaze), page));
+
+        // 12-13 (seen live on Light): the Visualizer is a dark stage on every theme, so the island
+        // over it reads its colours from that, not from the theme's white page.
+        var visualizer = new VisualizerViewModel(null!, null!);
+        Assert.Equal(VisualizerViewModel.StageColor, MainWindowViewModel.IslandBackdropFor(null, visualizer));
+        Assert.True(VisualizerViewModel.StageColor.R < 0x30);
     }
 
     private static double DominantLuminance(Color c) => Noctis.Services.DominantColorExtractor.GetRelativeLuminance(c);

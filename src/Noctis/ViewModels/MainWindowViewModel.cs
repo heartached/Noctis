@@ -276,6 +276,10 @@ public partial class MainWindowViewModel : ViewModelBase
     internal static Color? IslandBackdropFor(IBrush? windowTint, ViewModelBase? view) => view switch
     {
         LyricsViewModel => null,
+        // The Visualizer is a dark stage on every theme (the cover under a 65 % black scrim, or
+        // the dark base with no cover): on Light the island kept the white page's dark text and
+        // icons over it and could not be read (seen live 12-13).
+        VisualizerViewModel => VisualizerViewModel.StageColor,
         AlbumDetailViewModel { HasTint: true, TintUnderPlayerBar: true, BackgroundBrush: ISolidColorBrush page } => page.Color,
         _ => (windowTint as ISolidColorBrush)?.Color,
     };
