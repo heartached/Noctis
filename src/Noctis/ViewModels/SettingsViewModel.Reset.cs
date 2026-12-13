@@ -74,6 +74,8 @@ public partial class SettingsViewModel
         "indexes.json", "crash.log", "play_history.json", "play_history.recent.json",
         // The play log's sync side file: removed plays and device names (12-05).
         "play_history.sync.json",
+        // What each play count import already holds (12-13); the instance forgets its copy below.
+        "play_count_import.json",
         "wrap_archive.json", "wrap_archive.days.json", "favorite_artists.json", "phone_handoff.json", "playlist_folders.json",
         // GitHub #279: the Wishlist. The service forgets its copy below (and the sidebar entry goes).
         "wishlist.json",
@@ -198,6 +200,7 @@ public partial class SettingsViewModel
         await StepSync("TIDAL sign-in", () => { _tidal?.Disconnect(); IsTidalConnected = false; });
         await StepSync("music video choices", () => services?.GetService<Services.YouTube.MusicVideoStreamService>()?.ClearChoices());
         await StepSync("wishlist", () => services?.GetService<WishlistService>()?.Clear());
+        await StepSync("play count import marks", () => PlayCountImportMarks.For(_persistence.DataDirectory).Clear());
         // Favorite artists are held by the Artists page: MainWindowViewModel clears them on SettingsReset.
 
         // Then the folder. Task.Run: recursive deletes scale with the library (one cover per

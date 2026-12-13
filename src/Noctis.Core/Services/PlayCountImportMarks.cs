@@ -60,6 +60,18 @@ public sealed class PlayCountImportMarks
 
     public PlayCountImportMarks(string path) => _path = path;
 
+    /// <summary>Settings › Reset Everything: forgets every mark, in memory and on disk (the play
+    /// counts they belong to are gone with the library).</summary>
+    public void Clear()
+    {
+        lock (_lock)
+        {
+            _file = new FileShape();
+            try { File.Delete(_path); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
     /// <summary>A copy of a song's mark, or null.</summary>
     public Mark? Get(Guid trackId)
     {
