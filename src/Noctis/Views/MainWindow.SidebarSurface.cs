@@ -20,6 +20,8 @@ public partial class MainWindow
 {
     private GlassPanel? _sidebarGlass;
     private Border? _sidebarScope;
+    private GlassPanel? _idleIslandGlass;
+    private Panel? _idleIslandScope;
     private bool _sidebarSurfacePosted;
 
     /// <summary>The colour the rail shows over the theme's page, wash included.</summary>
@@ -31,6 +33,7 @@ public partial class MainWindow
 
     private void InitializeSidebarSurface(MainWindowViewModel vm)
     {
+        InitializeIdleIslandSurface(vm);
         _sidebarGlass = this.FindControl<GlassPanel>("SidebarGlass");
         _sidebarScope = this.FindControl<Border>("SidebarScope");
         if (_sidebarGlass == null || _sidebarScope == null) return;
@@ -100,6 +103,63 @@ public partial class MainWindow
         SetSidebarSurfaceKey(res, "SecondaryTextBrush", Color.FromArgb(0x80, ink.R, ink.G, ink.B));
         SetSidebarSurfaceKey(res, "SidebarSelectedHoverBrush",
             AlbumTintPalette.Flatten(Color.FromArgb(0x30, ink.R, ink.G, ink.B), shown));
+    }
+
+    /// <summary>
+    /// The idle "Nothing playing" pill (GitHub #92) has the island's fill: on the Light theme
+    /// 40 % #202020 over the white page, light grey under the theme's #F0F0F0 text (1.6:1 at the
+    /// label's old 0.6 opacity, 12-13). Like the island and the rail it flips its text through
+    /// IslandContrast where the theme's colours would not read on what it shows.
+    /// </summary>
+    private void InitializeIdleIslandSurface(MainWindowViewModel vm)
+    {
+        _idleIslandGlass = this.FindControl<GlassPanel>("IdleIslandGlass");
+        _idleIslandScope = this.FindControl<Panel>("IdleIslandScope");
+        if (_idleIslandGlass == null || _idleIslandScope == null) return;
+        AppGlass.Changed += (_, _) => QueueIdleIslandSurface();
+        ActualThemeVariantChanged += (_, _) => QueueIdleIslandSurface();
+        _idleIslandGlass.ResourcesChanged += (_, _) => QueueIdleIslandSurface();
+        vm.Player.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PlayerViewModel.IslandBackgroundOpacity)) QueueIdleIslandSurface();
+        };
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(MainWindowViewModel.IslandBackdropColor) or nameof(MainWindowViewModel.IsIdleIslandVisible))
+                QueueIdleIslandSurface();
+        };
+        UpdateIdleIslandSurface();
+    }
+
+    private bool _idleIslandSurfacePosted;
+
+    private void QueueIdleIslandSurface()
+    {
+        if (_idleIslandSurfacePosted) return;
+        _idleIslandSurfacePosted = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _idleIslandSurfacePosted = false;
+            UpdateIdleIslandSurface();
+        });
+    }
+
+    /// <summary>The colour the idle pill shows over what lies under it, wash included.</summary>
+    internal Color? IdleIslandSurfaceColor { get; private set; }
+
+    internal void UpdateIdleIslandSurface()
+    {
+        if (_idleIslandGlass == null || _idleIslandScope == null || DataContext is not MainWindowViewModel vm) return;
+        var under = vm.IslandBackdropColor
+            ?? (this.TryFindResource("AppMainBackground", ActualThemeVariant, out var p) && p is ISolidColorBrush pb
+                ? pb.Color : Color.Parse("#252525"));
+        var shown = IslandContrast.SurfaceOf(_idleIslandGlass, under);
+        if (this.TryFindResource("IslandLiftBrush", ActualThemeVariant, out var l) && l is ISolidColorBrush lift)
+            shown = AlbumTintPalette.Flatten(
+                Color.FromArgb((byte)Math.Round(lift.Color.A * lift.Opacity), lift.Color.R, lift.Color.G, lift.Color.B), shown);
+        IdleIslandSurfaceColor = shown;
+        IslandContrast.Apply(_idleIslandScope.Resources, IslandContrast.OverridesFor(shown,
+            key => this.TryFindResource(key, ActualThemeVariant, out var r) ? r as IBrush : null));
     }
 
     private static void SetSidebarSurfaceKey(IResourceDictionary res, string key, Color color)

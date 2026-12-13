@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Xunit;
@@ -89,4 +90,192 @@ public class UiBatch1213Tests
     [InlineData("src/Noctis/Views/SettingsView.axaml", "Selector=\"Button.plugin-danger-row\"")]
     public void DangerLabels_UseTheThemedDangerBrush(string file, string anchor) =>
         Assert.Equal("{DynamicResource DangerTextBrush}", ViewThemeVisibilityTests.ReadValue(file, anchor, "Foreground"));
+
+    // ── 5. Queue icons with a very dark custom accent ──────────────────────────────────────
+
+    /// <summary>Lit Shuffle / Repeat / Show Played glyphs in the Queue page and the queue drawer
+    /// with near-black custom accents on the dark themes: the readable accent they now take
+    /// clears 3:1 (the graphics floor) where the raw accent did not.</summary>
+    [AvaloniaTheory]
+    [InlineData("#101820")]
+    [InlineData("#1F2A7A")]
+    [InlineData("#2A0A12")]
+    public void QueueIcons_DarkAccent_StayVisibleOnDarkThemes(string accent)
+    {
+        var app = RealApp();
+        var failures = new List<string>();
+        var rawUnder = 0;
+        try
+        {
+            foreach (var theme in new[] { Noctis.App.ThemeGray, Noctis.App.ThemeDark, Noctis.App.ThemeMidnight, Noctis.App.ThemeInk, Noctis.App.ThemeSmoke })
+            {
+                app.SetAccent(accent);
+                app.SetTheme(theme);
+                var page = Page(app);
+                var drawer = Over(R(app, "QueueDrawerBackground"), page);
+                var raw = Color.Parse(accent);
+                var pageIcon = Contrast(R(app, "AccentTextExactBrush"), page);
+                var drawerIcon = Contrast(R(app, "IslandIconAccent"), drawer);
+                if (pageIcon < 3.0) failures.Add($"{theme} Queue page icon {pageIcon:F2} (raw {Contrast(raw, page):F2})");
+                if (drawerIcon < 3.0) failures.Add($"{theme} queue drawer icon {drawerIcon:F2} (raw {Contrast(raw, drawer):F2})");
+                if (Contrast(raw, page) < 3.0) rawUnder++;
+                if (Contrast(raw, drawer) < 3.0) rawUnder++;
+            }
+        }
+        finally
+        {
+            app.SetAccent("#E74856");
+        }
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+        Assert.True(rawUnder > 0, "the raw accent read on every surface: the case proves nothing");
+    }
+
+    [Theory]
+    [InlineData("src/Noctis/Views/QueueView.axaml", "Data=\"{StaticResource ShuffleIcon}\" Width=\"15\" Height=\"15\"@2", "{DynamicResource AccentTextExactBrush}")]
+    [InlineData("src/Noctis/Views/QueueView.axaml", "Data=\"{StaticResource RepeatAllIcon}\" Width=\"15\" Height=\"15\"@2", "{DynamicResource AccentTextExactBrush}")]
+    [InlineData("src/Noctis/Views/QueueView.axaml", "Data=\"{StaticResource RepeatOneIcon}\" Width=\"15\" Height=\"15\"", "{DynamicResource AccentTextExactBrush}")]
+    [InlineData("src/Noctis/Views/MainWindow.axaml", "Data=\"{StaticResource MenuLineHistory}\" Width=\"14\" Height=\"14\"@2", "{DynamicResource IslandIconAccent}")]
+    [InlineData("src/Noctis/Views/MainWindow.axaml", "Data=\"{StaticResource RepeatAllIcon}\" Width=\"13\" Height=\"13\"@2", "{DynamicResource IslandIconAccent}")]
+    [InlineData("src/Noctis/Views/MainWindow.axaml", "Data=\"{StaticResource RepeatOneIcon}\" Width=\"13\" Height=\"13\"", "{DynamicResource IslandIconAccent}")]
+    public void QueueIcons_UseTheReadableAccent(string file, string anchor, string expected) =>
+        Assert.Equal(expected, ViewThemeVisibilityTests.ReadValue(file, anchor, "Foreground"));
+
+    // ── 1. Visualizer without a cover on Light ─────────────────────────────────────────────
+
+    private static Color BrushColor(IBrush? b) => b is ISolidColorBrush s
+        ? Color.FromArgb((byte)Math.Round(s.Color.A * s.Opacity), s.Color.R, s.Color.G, s.Color.B)
+        : throw new Xunit.Sdk.XunitException($"not a solid brush: {b}");
+
+    /// <summary>No cover: on Light the scrim alone over the white page was a #595959 slab and
+    /// "NOW PLAYING" (#66FFFFFF) read 2.5:1 on it. A dark stage now lies under the scrim on the
+    /// Light variant only, so the empty page is the Gray theme's (the label 3.8:1, as on Gray);
+    /// on the dark variant the stage is transparent (the theme's own page, unchanged).</summary>
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Visualizer_NoCover_IsADarkStageOnEveryVariant(bool light)
+    {
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        var player = new Noctis.ViewModels.PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
+        var root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        var settings = new Noctis.ViewModels.SettingsViewModel(new Noctis.Services.PersistenceService(root), new FakeLibraryService(), new FakeHistoryLog());
+        var view = new Noctis.Views.VisualizerView { DataContext = new Noctis.ViewModels.VisualizerViewModel(player, settings) };
+        var window = new Avalonia.Controls.Window
+        {
+            Width = 1100, Height = 700, Content = view,
+            RequestedThemeVariant = light ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark,
+        };
+        window.Show();
+        try
+        {
+            ArtistAboutSheetTests.Pump();
+            Assert.Null(player.AlbumArt);
+            var stage = view.FindControl<Avalonia.Controls.Shapes.Rectangle>("NoCoverStage")!;
+            var scrim = view.FindControl<Avalonia.Controls.Shapes.Rectangle>("BackdropScrim")!;
+            Assert.True(stage.IsVisible);
+            var page = BrushColor(view.Background);
+            var before = Over(BrushColor(scrim.Fill), page);
+            var after = Over(BrushColor(scrim.Fill), Over(BrushColor(stage.Fill), page));
+            var label = Color.Parse("#66FFFFFF");
+            var labelBefore = Contrast(Over(label, before), before);
+            var labelAfter = Contrast(Over(label, after), after);
+            File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
+                $"visualizer light={light}: page {page} backdrop before {before} after {after}; NOW PLAYING {labelBefore:F2} -> {labelAfter:F2}\n");
+            if (light)
+            {
+                Assert.Equal(Color.Parse("#0D0D0D"), after);
+                Assert.True(labelAfter >= 3.7, $"NOW PLAYING {labelAfter:F2}");
+                Assert.True(Contrast(Colors.White, after) >= 4.5);
+            }
+            else
+            {
+                Assert.Equal(before, after); // dark themes unchanged
+            }
+        }
+        finally
+        {
+            window.Close();
+            try { Directory.Delete(root, true); } catch { }
+        }
+    }
+
+    // ── 3. Idle "Nothing playing" pill ─────────────────────────────────────────────────────
+
+    /// <summary>The idle pill's label against what the pill shows, on Light and on Gray, at the
+    /// default Glass Opacity. Before: #F0F0F0 at Opacity 0.6 on the Light pill (#A6A6A6).</summary>
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void IdlePill_NothingPlaying_ReadsAt45(bool light)
+    {
+        var persistence = new LyricsPanelDockTests.MemorySettingsPersistence();
+        using var b = LyricsPanelDockTests.Start(persistence, 1366, 768,
+            light ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark);
+        b.Vm.Settings.PlaybackBarShowIdlePill = true; // Settings › Player bar, off by default
+        ArtistAboutSheetTests.PumpUntil(() => b.Vm.IsIdleIslandVisible);
+        Assert.True(b.Vm.IsIdleIslandVisible);
+        b.Window.UpdateIdleIslandSurface();
+        ArtistAboutSheetTests.Pump();
+        var label = b.Window.FindControl<Avalonia.Controls.TextBlock>("IdleIslandLabel")!;
+        Assert.True(label.IsEffectivelyVisible);
+        var surface = b.Window.IdleIslandSurfaceColor!.Value;
+        var fg = Over(BrushColor(label.Foreground), surface);
+        var ratio = Contrast(fg, surface) ;
+        var oldFg = Color.FromArgb((byte)Math.Round(0.6 * 255), 0xF0, 0xF0, 0xF0);
+        File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
+            $"idle pill light={light}: surface {surface} label {label.Foreground} {ratio:F2} (old #F0F0F0 @0.6: {Contrast(Over(oldFg, surface), surface):F2})\n");
+        Assert.True(label.Opacity == 1);
+        Assert.True(ratio >= 4.5, $"{ratio:F2}");
+    }
+
+    // ── 2. Album page header hover fills ───────────────────────────────────────────────────
+
+    /// <summary>The header links' hover wash (artist / genre links, the description, the quality
+    /// badge) on the plain Light page and on a light cover's tint: visibly there (1.1:1, the
+    /// floor ViewThemeVisibilityTests holds fills to). The old #22FFFFFF was 1.00:1 on white.</summary>
+    [AvaloniaFact]
+    public void AlbumHeader_HoverWash_ShowsOnLightPages()
+    {
+        var app = Avalonia.Application.Current!;
+        var was = app.RequestedThemeVariant;
+        try
+        {
+            app.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
+            var lib = new FakeLibraryService();
+            var persistence = new TestPersistenceService();
+            var album = new Noctis.Models.Album { Id = Guid.NewGuid(), Name = "A", Artist = "B", Tracks = new List<Noctis.Models.Track>() };
+            var player = new Noctis.ViewModels.PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
+            var vm = new Noctis.ViewModels.AlbumDetailViewModel(album, player, persistence, lib,
+                new Noctis.ViewModels.SidebarViewModel(persistence, lib), new RebuildKeepsScroll223Tests.NoLastFm(), null);
+            var oldWash = Color.Parse("#22FFFFFF");
+
+            vm.ApplyTint(null); // the plain Light page (white)
+            var white = Colors.White;
+            var plain = Contrast(Over(BrushColor(vm.PageHoverBrush), white), white);
+
+            vm.ApplyTint(Color.FromRgb(0xF7, 0xF5, 0xF2)); // a near-white cover's tint
+            var tint = ((ISolidColorBrush)vm.BackgroundBrush!).Color;
+            Assert.True(vm.IsLightTint);
+            var onTint = Contrast(Over(BrushColor(vm.PageHoverBrush), tint), tint);
+            File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
+                $"album hover: plain Light {plain:F2} (old {Contrast(Over(oldWash, white), white):F2}), light tint {tint} {onTint:F2} (old {Contrast(Over(oldWash, tint), tint):F2})\n");
+            Assert.True(plain >= 1.1, $"plain {plain:F2}");
+            Assert.True(onTint >= 1.1, $"tint {onTint:F2}");
+
+            vm.ApplyTint(Color.FromRgb(0x13, 0x2A, 0x5E)); // a dark cover keeps the white wash
+            Assert.Equal(oldWash, BrushColor(vm.PageHoverBrush));
+        }
+        finally
+        {
+            app.RequestedThemeVariant = was;
+        }
+    }
+
+    [Theory]
+    [InlineData("Selector=\"Button.no-hover-scale:pointerover /template/ ContentPresenter\"", "PageHoverBrush")]
+    [InlineData("Selector=\"Button.no-hover-scale:pressed /template/ ContentPresenter\"", "PagePressedBrush")]
+    [InlineData("Selector=\"Border.quality-pill:pointerover\"", "PageHoverBrush")]
+    public void AlbumHeader_HoverWashes_BindThePagePolarity(string anchor, string property) =>
+        Assert.EndsWith($"DataContext).{property}}}",
+            ViewThemeVisibilityTests.ReadValue("src/Noctis/Views/AlbumDetailView.axaml", anchor, "Background"));
 }

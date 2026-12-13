@@ -2153,19 +2153,23 @@
             BorderBrush="{DynamicResource IslandOutlineBrush}"
             BorderThickness="1.5"
             ZIndex="30">
-        <controls:GlassPanel CornerRadius="999" BlurRadius="14" EdgeThickness="0">
+        <controls:GlassPanel x:Name="IdleIslandGlass" CornerRadius="999" BlurRadius="14" EdgeThickness="0">
             <controls:GlassPanel.Background>
                 <SolidColorBrush Color="{DynamicResource IslandBackgroundColor}" Opacity="{Binding Player.IslandBackgroundOpacity}"/>
             </controls:GlassPanel.Background>
-            <Panel>
+            <!-- IdleIslandScope: MainWindow.UpdateIdleIslandSurface writes IslandContrast's dark
+                 family here when the theme's island text would not read on the pill (Light). -->
+            <Panel x:Name="IdleIslandScope">
             <!-- The island's dark-theme wash in place of a ring (see IslandLift in PlaybackBarView). -->
             <Border CornerRadius="999" Background="{DynamicResource IslandLiftBrush}" IsHitTestVisible="False"/>
             <StackPanel Orientation="Horizontal" Spacing="14" Margin="20,0,6,0" VerticalAlignment="Center">
-                <TextBlock Text="{loc:T Main.NothingPlaying}"
+                <!-- The island's secondary text colour, which IslandContrast keeps at 4.5:1 (the
+                     old IslandForeground at Opacity 0.6 could not be: 3.5:1 even flipped dark). -->
+                <TextBlock x:Name="IdleIslandLabel"
+                           Text="{loc:T Main.NothingPlaying}"
                            FontSize="13"
                            FontWeight="SemiBold"
-                           Foreground="{DynamicResource IslandForeground}"
-                           Opacity="0.6"
+                           Foreground="{DynamicResource IslandForegroundSecondary}"
                            VerticalAlignment="Center" />
                 <Button Classes="accent-pill"
                         Command="{Binding Player.ShowQueueCommand}"
