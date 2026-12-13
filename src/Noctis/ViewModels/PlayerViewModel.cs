@@ -444,6 +444,10 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     [ObservableProperty] private string _signalPathColor = "#9CA3AF";
     /// <summary>The audio chain, stage by stage, for the expanded badge flyout.</summary>
     [ObservableProperty] private IReadOnlyList<SignalPathStage> _signalPathStages = Array.Empty<SignalPathStage>();
+    /// <summary>The device the sound comes out of, by the system's name for it ("Speakers
+    /// (Realtek Audio)", a USB DAC); empty while it is not known. Shown under "Volume" on the
+    /// island's volume button and in the lyrics page's quality tip (Discord 12-10).</summary>
+    [ObservableProperty] private string _outputDeviceName = "";
     [ObservableProperty] private AutoMixStrength _autoMixStrength = AutoMixStrength.Balanced;
     [ObservableProperty] private bool _autoMixRemoveSilence = true;
     [ObservableProperty] private bool _autoMixAvoidAlbums = true;
@@ -3277,6 +3281,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             return;
         }
 
+        RefreshOutputDeviceName();
+
         var rgDb = _audioPlayer.ReplayGainAppliedDb;
         var rgMode = _settings?.ReplayGainMode ?? "Off";
         var rgOn = !string.Equals(rgMode, "Off", StringComparison.OrdinalIgnoreCase);
@@ -3361,6 +3367,28 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             SignalPathQuality = dspActive ? "Lossy · Enhanced" : "Lossy";
             SignalPathColor = "#9CA3AF"; // gray
         }
+    }
+
+    private int _outputDeviceNameStamp;
+
+    /// <summary>
+    /// Reads the output device's name again (a song started, the device was changed in Settings,
+    /// or the pointer came to rest on the volume button: Windows' default device can change at
+    /// any time). The system query runs off the UI thread; the newest answer wins.
+    /// </summary>
+    public void RefreshOutputDeviceName()
+    {
+        var stamp = ++_outputDeviceNameStamp;
+        _ = Task.Run(() =>
+        {
+            string? name = null;
+            try { name = _audioPlayer.OutputDeviceName; }
+            catch (Exception ex) { Debug.WriteLine($"[Player] output device name failed: {ex.Message}"); }
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (stamp == _outputDeviceNameStamp) OutputDeviceName = name ?? "";
+            });
+        });
     }
 
     partial void OnPositionFractionChanged(double value)

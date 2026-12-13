@@ -1930,8 +1930,19 @@
                                 Click="OnVolumeIconClick"
                                 PointerEntered="OnVolumeButtonPointerEntered"
                                 PointerExited="OnVolumeButtonPointerExited"
-                                ToolTip.Tip="{loc:T PlaybackBar.VolumeTip}"
+                                AutomationProperties.Name="{loc:T PlaybackBar.VolumeTip}"
                                 Width="34" Height="34">
+                            <!-- Discord 12-10: the device the sound comes out of, under "Volume"
+                                 (the speakers, a USB DAC, a headset); no second line while unknown. -->
+                            <ToolTip.Tip>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{loc:T PlaybackBar.VolumeTip}"/>
+                                    <TextBlock x:Name="VolumeTipDevice"
+                                               Text="{Binding OutputDeviceName}"
+                                               Opacity="0.6"
+                                               IsVisible="{Binding OutputDeviceName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                </StackPanel>
+                            </ToolTip.Tip>
                             <Panel>
                                 <!-- Muted icon -->
                                 <Viewbox Width="16" Height="16"

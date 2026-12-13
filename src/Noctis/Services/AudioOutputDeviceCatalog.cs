@@ -124,6 +124,24 @@ internal static class AudioOutputDeviceCatalog
         }
     }
 
+    /// <summary>Friendly name of the Windows default render endpoint (what plays when no
+    /// device is chosen in Settings), or null when there is none or it cannot be read.</summary>
+    public static string? NameOfDefault()
+    {
+        if (!IsSupported) return null;
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            var name = string.IsNullOrWhiteSpace(device.FriendlyName) ? device.DeviceFriendlyName : device.FriendlyName;
+            return string.IsNullOrWhiteSpace(name) ? null : name;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     /// Pure ordering step: default endpoint first, the rest by name
     /// (ordinal, case-insensitive), duplicate display names disambiguated with a

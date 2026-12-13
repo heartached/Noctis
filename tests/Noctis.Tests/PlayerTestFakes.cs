@@ -36,6 +36,8 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
     public bool OutputTapsMeters { get; set; }
     public bool EqualizerActive { get; set; }
     public string OutputDescription => "test";
+    /// <summary>Settable so a test can name the device the sound comes out of.</summary>
+    public string? OutputDeviceName { get; set; }
     public double ReplayGainAppliedDb => 0;
     /// <summary>Settable so a test can play the engine falling back to the song file.</summary>
     public string? CurrentMediaPath { get; set; }

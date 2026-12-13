@@ -797,6 +797,18 @@
                                            Opacity="0.85"
                                            Margin="0,4,0,0"
                                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                                <!-- Discord 12-10: the device this plays through, last in the tip. -->
+                                <StackPanel Margin="0,6,0,0" Spacing="1"
+                                            IsVisible="{Binding Player.OutputDeviceName, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue={x:False}}">
+                                    <TextBlock Text="{loc:T Settings.OutputDevice}"
+                                               FontSize="11"
+                                               Opacity="0.6"
+                                               Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                                    <TextBlock Text="{Binding Player.OutputDeviceName, FallbackValue=''}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+                                </StackPanel>
                             </StackPanel>
                         </ToolTip.Tip>
                         <Viewbox Width="16" Height="11" VerticalAlignment="Center" Margin="0,1,0,0">

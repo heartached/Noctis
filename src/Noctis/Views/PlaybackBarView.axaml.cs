@@ -1788,6 +1788,8 @@ public partial class PlaybackBarView : UserControl
     {
         _volumeKeyboardHold = false;
         CancelVolumeFlyoutClose();
+        // The tip names the output device: read it again, Windows' default may have changed.
+        _observedPlayerViewModel?.RefreshOutputDeviceName();
         // With the slider on the island there is no pill to open. Touch has no hover: a tap opens it.
         if (_volumeInline || e.Pointer.Type == PointerType.Touch) return;
         // Closed, or on its way out: open once the pointer has rested here.

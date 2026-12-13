@@ -103,6 +103,12 @@ public interface IAudioPlayer : IDisposable
     /// display, e.g. "WASAPI Exclusive, 44.1 kHz / 24-bit".</summary>
     string OutputDescription { get; }
 
+    /// <summary>The device the sound comes out of, by the name the system shows for it
+    /// ("Speakers (Realtek Audio)", a USB DAC, a Bluetooth headset), or null when it cannot
+    /// be told. The chosen device when one is set in Settings, else the system's default.
+    /// Asks the system each time, which can be slow: read it off the UI thread.</summary>
+    string? OutputDeviceName => null;
+
     /// <summary>ReplayGain currently applied to the output in dB. 0 = bypass
     /// (mode off, or no tags on the current track).</summary>
     double ReplayGainAppliedDb { get; }

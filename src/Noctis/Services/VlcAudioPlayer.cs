@@ -1995,6 +1995,44 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         }
     }
 
+    /// <summary>
+    /// The device the sound comes out of, by the system's name for it (Discord 12-10: "is it the
+    /// speakers or the USB DAC?"). Windows: the device chosen in Settings while it is plugged
+    /// in, else the Windows default. Linux and macOS: the device VLC's own output reports,
+    /// which it only knows once something has played.
+    /// </summary>
+    public string? OutputDeviceName
+    {
+        get
+        {
+            if (_disposed) return null;
+            if (OperatingSystem.IsWindows())
+                return AudioOutputDeviceCatalog.NameOf(_outputDeviceId) ?? AudioOutputDeviceCatalog.NameOfDefault();
+            try
+            {
+                var player = _player;
+                return PickVlcOutputDeviceName(player.OutputDevice,
+                    player.AudioOutputDeviceEnum.Select(d => (d.DeviceIdentifier, d.Description)));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[VlcAudioPlayer] output device name failed: {ex.Message}");
+                return null;
+            }
+        }
+    }
+
+    /// <summary>The description VLC lists for the device id it is playing on; null while VLC
+    /// has no device yet (nothing played) or lists none under that id.</summary>
+    internal static string? PickVlcOutputDeviceName(string? currentId, IEnumerable<(string? Id, string? Description)> devices)
+    {
+        if (string.IsNullOrWhiteSpace(currentId)) return null;
+        foreach (var (id, description) in devices)
+            if (string.Equals(id, currentId, StringComparison.Ordinal))
+                return string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        return null;
+    }
+
     public double ReplayGainAppliedDb =>
         Math.Abs(_replayGainScalar - 1.0) < 0.0001 ? 0.0 : 20.0 * Math.Log10(_replayGainScalar);
 
