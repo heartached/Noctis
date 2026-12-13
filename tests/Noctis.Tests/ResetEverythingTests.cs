@@ -204,6 +204,8 @@ public class ResetEverythingTests : IDisposable
             ["noctis_wasapi.log"] = "Desktop", ["noctis_vlc_diag.log"] = "Desktop", ["noctis_memtrace.log"] = "Desktop",
             // The measurement hook's command and answer files, in the folder NOCTIS_DRIVE names.
             ["cmd.txt"] = "NOCTIS_DRIVE folder", ["ack.txt"] = "NOCTIS_DRIVE folder", ["visuals.txt"] = "NOCTIS_DRIVE folder",
+            // Not a file at all: an example in a comment of a name Windows refuses (LyricsSidecarLocator, 12-12).
+            ["nul.txt"] = "a comment's example",
         };
         var cleared = new HashSet<string>(SettingsViewModel.ResetClearedFiles, StringComparer.Ordinal);
         bool MatchesPattern(string name) => SettingsViewModel.ResetClearedPatterns.Any(p =>
