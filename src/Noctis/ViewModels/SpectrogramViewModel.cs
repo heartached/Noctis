@@ -113,6 +113,20 @@ public sealed partial class SpectrogramViewModel : ObservableObject, IDisposable
         TechChips = BuildChips(track);
     }
 
+    /// <summary>The device the sound comes out of ("Speakers (Realtek Audio)", a USB DAC), as
+    /// the last chip of the header; empty (no chip) while it is not known. Discord 12-10: the
+    /// stream facts were here, the output device was not.</summary>
+    [ObservableProperty] private string _outputDeviceName = string.Empty;
+
+    /// <summary>Asks <paramref name="source"/> (the audio player, a slow system query) for the
+    /// output device's name off the UI thread and shows it.</summary>
+    public Task LoadOutputDeviceNameAsync(Func<string?> source) => Task.Run(() =>
+    {
+        string? name = null;
+        try { name = source(); } catch { /* no chip */ }
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => OutputDeviceName = name?.Trim() ?? string.Empty);
+    });
+
     internal static IReadOnlyList<string> BuildChips(Track track)
     {
         var chips = new List<string>();

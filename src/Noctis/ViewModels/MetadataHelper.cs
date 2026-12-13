@@ -560,6 +560,8 @@ public static class MetadataHelper
         if (track == null) return;
         var converter = App.Services!.GetRequiredService<IAudioConverterService>();
         var vm = new SpectrogramViewModel(track, converter);
+        if (App.Services!.GetService<IAudioPlayer>() is { } audio)
+            _ = vm.LoadOutputDeviceNameAsync(() => audio.OutputDeviceName);
         var window = new SpectrogramWindow(vm);
         await ShowDialogOwned(window);
     }

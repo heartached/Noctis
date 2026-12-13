@@ -203,6 +203,39 @@ RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win); // owner 12-12
         });
     }
 
+    /// <summary>Discord 12-10 (jfoifs): the header named the stream but not the device it
+    /// plays through. A chip after the stream facts names it; no chip while it is unknown.</summary>
+    [AvaloniaFact]
+    public async Task OutputDevice_IsTheLastChip_AndIsGoneWhileUnknown()
+    {
+        var (win, vm, _, _) = Open();
+        try
+        {
+            var chip = win.FindControl<Border>("OutputDeviceChip")!;
+            Assert.False(chip.IsVisible);
+
+            await vm.LoadOutputDeviceNameAsync(() => " Speakers (USB Audio DAC) ");
+            Dispatcher.UIThread.RunJobs();
+            win.UpdateLayout();
+            Assert.Equal("Speakers (USB Audio DAC)", vm.OutputDeviceName);
+            Assert.True(chip.IsVisible);
+            Assert.Contains(chip.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Speakers (USB Audio DAC)");
+            Assert.Equal(Loc.T("Settings.OutputDevice"), ToolTip.GetTip(chip));
+            // After the stream chips, on their line.
+            var chips = win.FindControl<ItemsControl>("ChipList")!;
+            Assert.True(chip.TranslatePoint(default, win)!.Value.X >= chips.TranslatePoint(default, win)!.Value.X + chips.Bounds.Width - 1);
+
+            // A device that cannot be read (or a query that throws): the chip goes.
+            await vm.LoadOutputDeviceNameAsync(() => throw new InvalidOperationException("no device"));
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(chip.IsVisible);
+        }
+        finally
+        {
+            CloseIfOpen(win);
+        }
+    }
+
     [AvaloniaFact]
     public void PlotFrame_KeepsItsSize_WhenTheImageLands_AndThePlotFadesIn()
     {

@@ -119,6 +119,23 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <!-- Discord 12-10: the device the sound comes out of, after the stream facts
+                         (the -6 puts it one chip gap after them; the panel's own gap is 12). -->
+                    <Border x:Name="OutputDeviceChip" Classes="sg-chip" Margin="-6,0,0,0"
+                            VerticalAlignment="Center" MaxWidth="240"
+                            IsVisible="{Binding OutputDeviceName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            ToolTip.Tip="{loc:T Settings.OutputDevice}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Viewbox Width="12" Height="12" VerticalAlignment="Center" Opacity="0.8">
+                                <Canvas Width="24" Height="24">
+                                    <Path Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                          Data="{StaticResource SpeakerHighIcon}" />
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock Text="{Binding OutputDeviceName}" TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
                     <!-- Owner 12-12: the other pop-ups' X; alone, so the accent fill. -->
                     <Button x:Name="CloseButton"
                             Classes="pill-primary pill-round"
