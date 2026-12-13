@@ -1168,6 +1168,8 @@ public sealed class VideoBackdrop : Control
             }
             if (MusicVideoTrace.IsOn && wasPaused != paused) MusicVideoTrace.Write($"{TraceName} paused={paused}");
             _clock.SetPlaying(!paused, Environment.TickCount64);
+            if (!paused) Interlocked.Exchange(ref _pausedSeekTarget, long.MinValue);
+            var pausing = paused && !wasPaused;
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
@@ -1175,10 +1177,25 @@ public sealed class VideoBackdrop : Control
                     if (SetPauseDelayForTests > 0) Thread.Sleep(SetPauseDelayForTests);
                     if (_dead) return; // shut down meanwhile: the player may be disposed (a native call would crash)
                     Player.SetPause(paused);
+                    // A seek made for the paused song before this pause reached the player (both
+                    // queued on other threads at once): the clip played on from it until now, or the
+                    // pause landed while it decoded and its picture never showed (12-13: the old
+                    // picture, about 1 in 38 runs). Once more now, behind the pause, and once more a
+                    // moment later with the pause in effect, which shows its picture (SeekAgainWhilePaused).
+                    if (pausing && !_dead && _paused && Interlocked.Read(ref _pausedSeekTarget) is var target
+                        && target != long.MinValue && target == Interlocked.Read(ref _seekTarget))
+                    {
+                        AllowPausedShow();
+                        Player.Time = target;
+                        SeekAgainWhilePaused(target);
+                    }
                 }
                 catch { }
             });
         }
+
+        /// <summary>The last seek a local clip's sync made while paused (its target), or long.MinValue.</summary>
+        private long _pausedSeekTarget = long.MinValue;
 
         /// <summary>Plays the clip at <paramref name="rate"/> (clamped to VLC's sane range).</summary>
         public void SetRate(double rate)
@@ -1280,6 +1297,8 @@ public sealed class VideoBackdrop : Control
                     {
                         case SyncAction.Seek:
                             AllowPausedShow();
+                            // Marked before the seek: a pause queued meanwhile seeks again after it.
+                            if (_paused) Interlocked.Exchange(ref _pausedSeekTarget, targetMs);
                             SeekTo(targetMs);
                             if (_paused) SeekAgainWhilePaused(targetMs);
                             break;
