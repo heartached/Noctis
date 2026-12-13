@@ -120,6 +120,24 @@ public class QuickPlaylistTests
             var mixButtons = all.OfType<Button>().Where(b => b.Command == vm.MixCommand).ToList();
             Assert.Equal(3, mixButtons.Count);
             Assert.True(all.OfType<Button>().Single(b => b.Name == "GenresTab").Classes.Contains("pill-primary"));
+
+            // Owner 12-13: the round X in the header closes; no Cancel bar at the foot, which
+            // shows only when there is a message.
+            var close = all.OfType<Button>().Single(b => b.Command == vm.CloseCommand);
+            Assert.Equal("CloseButton", close.Name);
+            Assert.Contains("pill-round", close.Classes);
+            Assert.Contains("pill-secondary", close.Classes);
+            Assert.True(close.TranslatePoint(default, win)!.Value.Y < win.FindControl<TextBox>("SearchBox")!.TranslatePoint(default, win)!.Value.Y);
+            RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win);
+            var footer = win.FindControl<Border>("StatusFooter")!;
+            Assert.False(footer.IsVisible);
+            vm.StatusMessage = "Nothing to add";
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(footer.IsVisible);
+            bool closed = false;
+            vm.Closed += (_, _) => closed = true;
+            close.Command!.Execute(null);
+            Assert.True(closed);
         }
         finally { win.Close(); }
     }

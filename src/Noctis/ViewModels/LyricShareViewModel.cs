@@ -110,15 +110,14 @@ public partial class SelectableLyricLine : ObservableObject
 }
 
 /// <summary>
-/// How the share dialog opens: the remembered options (AppSettings.ShareLyricsFollowPlayback,
-/// ShareLyricsShowWordmark), read by the caller before the dialog is built so the first
+/// How the share dialog opens: the remembered option (AppSettings.ShareLyricsFollowPlayback), read by the caller before the dialog is built so the first
 /// preview and the first picks are already right, and the lines to pick again
 /// (<see cref="LyricShareSpots"/>), as indices into the lines the dialog gets.
 /// </summary>
 public sealed record LyricShareOpenState
 {
     public bool FollowPlayback { get; init; } = true;
-    public bool ShowWordmark { get; init; } = true;
+    public bool ShowWordmark { get; init; }
 
     /// <summary>Lines picked when the dialog last closed on this song with Follow playback
     /// off; used only when it opens with following off.</summary>
@@ -234,15 +233,11 @@ public partial class LyricShareViewModel : ViewModelBase
 
     [ObservableProperty] private ShareTextColor _textColor = ShareTextColor.Auto;
 
-    /// <summary>The Noctis wordmark on the card, its preview, the PNG and the video. Remembered
-    /// (AppSettings.ShareLyricsShowWordmark). The Lyrics Page draws no wordmark either way.</summary>
-    [ObservableProperty] private bool _showWordmark = true;
+    /// <summary>The Noctis wordmark on the card, its preview, the PNG and the video. Off: the
+    /// dialog's option for it was removed (owner 12-13), so nothing turns it on.</summary>
+    [ObservableProperty] private bool _showWordmark;
 
-    partial void OnShowWordmarkChanged(bool value)
-    {
-        RefreshPreview();
-        _ = SavePageSettingsAsync(s => s.ShareLyricsShowWordmark = value);
-    }
+    partial void OnShowWordmarkChanged(bool value) => RefreshPreview();
 
     // ── Lyrics Page background, readability and safe zones ──
     // What fills the video behind the lyrics, how dark the readability layer over it is, and

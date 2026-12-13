@@ -206,14 +206,16 @@
          once). Closing cancels a running video export (OnClosing). -->
     <controls:PillDialogHost>
 
-    <Grid Width="960" Height="640" RowDefinitions="Auto,*,Auto,Auto">
+    <Grid Width="960" Height="640" RowDefinitions="Auto,*,Auto">
 
-        <!-- Header: icon, title, the song; the round X closes. -->
+        <!-- Header: icon, title, the song; the export's progress; Copy and Save Video as quiet
+             pills, the round check saves the card, the round X closes (owner 12-13: the other
+             pop-ups' header buttons, no button bar at the foot). -->
         <Border Grid.Row="0"
-                Padding="28,20,20,16"
+                Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*,Auto">
+            <Grid ColumnDefinitions="56,16,*,Auto,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <controls:LineIcon x:Name="HeaderIcon" Data="{StaticResource MenuLineCamera}" Width="22" Height="22" Opacity="0.6"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -223,23 +225,62 @@
                     <TextBlock Text="{Binding Subtitle}"
                                FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
-                <!-- Solid accent like the Settings sheet's X (owner 10-09: "match that"). -->
-                <Button x:Name="CloseButton"
-                        Grid.Column="3"
-                        Classes="pill-primary"
-                        Width="36" Height="36" MinHeight="36" Padding="0"
-                        VerticalAlignment="Top"
-                        ToolTip.Tip="{loc:T ShareLyrics.Close}"
-                        AutomationProperties.Name="{loc:T ShareLyrics.Close}"
-                        Click="OnCloseClick">
-                    <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="20" Height="20" />
-                </Button>
+                <!-- Export progress / status, where the footer had it. -->
+                <StackPanel x:Name="StatusPanel" Grid.Column="3" Orientation="Horizontal" Spacing="8"
+                            Margin="12,0,0,0" VerticalAlignment="Center">
+                    <Ellipse Classes="loading-spinner"
+                             IsVisible="{Binding IsRendering}"
+                             VerticalAlignment="Center" />
+                    <TextBlock x:Name="StatusLine"
+                               Text="{Binding StatusText}"
+                               ToolTip.Tip="{Binding StatusText}"
+                               FontSize="12.5" Opacity="0.65"
+                               VerticalAlignment="Center"
+                               MaxWidth="260"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel x:Name="HeaderActions" Grid.Column="4" Orientation="Horizontal" Spacing="8"
+                            Margin="12,0,0,0" VerticalAlignment="Center">
+                    <!-- Copy puts the full-resolution PNG on the clipboard so it can be
+                         pasted straight into Discord/chat without a save dialog. -->
+                    <Button x:Name="CopyButton"
+                            Classes="pill-secondary"
+                            MinHeight="36" Padding="16,0" FontSize="12.5"
+                            Content="{loc:T LyricShare.Copy}"
+                            ToolTip.Tip="{loc:T LyricShare.CopyImageTip}"
+                            IsEnabled="{Binding HasSelection}"
+                            Click="OnCopyClick" />
+                    <Button x:Name="SaveVideoButton"
+                            Classes="pill-secondary"
+                            MinHeight="36" Padding="16,0" FontSize="12.5"
+                            Content="{loc:T LyricShare.SaveVideo}"
+                            ToolTip.Tip="{loc:T LyricShare.SaveMP4ClipLyricTip}"
+                            IsEnabled="{Binding CanExportVideo}"
+                            Click="OnSaveVideoClick" />
+                    <Button x:Name="SaveCardButton"
+                            Classes="pill-primary pill-round pill-round-save"
+                            ToolTip.Tip="{loc:T LyricShare.SaveCard}"
+                            AutomationProperties.Name="{loc:T LyricShare.SaveCard}"
+                            IsEnabled="{Binding HasSelection}"
+                            Click="OnSaveClick">
+                        <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="CloseButton"
+                            Classes="pill-secondary pill-round"
+                            ToolTip.Tip="{loc:T ShareLyrics.Close}"
+                            AutomationProperties.Name="{loc:T ShareLyrics.Close}"
+                            Click="OnCloseClick">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
         <!-- Body: the lines (left, full column width) and the card preview (right). -->
-        <!-- Both columns open with a header row (shared height, so the list and the well
-             start level): the lines' Follow playback and Clear, the card's watermark option. -->
+        <!-- The lines open with a header row (Follow playback and Clear); the well's column
+             keeps a row of the same height, so the list and the well start level. -->
         <Grid Grid.Row="1" Margin="28,16,28,0" ColumnDefinitions="*,24,340" Grid.IsSharedSizeScope="True">
             <Grid Grid.Column="0">
                 <Grid.RowDefinitions>
@@ -329,26 +370,14 @@
                 </ScrollViewer>
             </Grid>
 
-            <!-- The card, fitted into the well whatever its format, under the option that is
-                 about what the card carries: the Noctis wordmark (owner 11-12). It sits here, not
-                 in the drop-down row: a fifth item there takes its width from the four pills
-                 (the Lyrics Page's controls left that row for the same reason). The Lyrics
-                 Page draws no wordmark, so the box hides there. -->
+            <!-- The card, fitted into the well whatever its format. The Noctis watermark option
+                 that sat above it is gone (owner 12-13): the card carries no wordmark. -->
             <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" SharedSizeGroup="ShareBodyHeader" />
                     <RowDefinition Height="8" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <CheckBox x:Name="WatermarkBox"
-                          Classes="metadata-pill-checkbox"
-                          HorizontalAlignment="Right"
-                          VerticalAlignment="Center"
-                          FontSize="12.5"
-                          IsVisible="{Binding !IsPageLayout}"
-                          IsChecked="{Binding ShowWordmark, Mode=TwoWay}"
-                          Content="{loc:T LyricShare.Watermark}"
-                          ToolTip.Tip="{loc:T LyricShare.WatermarkTip}" />
                 <Border x:Name="PreviewWell" Grid.Row="2" Classes="pill-well" CornerRadius="24">
                     <Panel Margin="16">
                         <TextBlock Text="{loc:T LyricShare.SelectLinesPreview}"
@@ -378,7 +407,7 @@
 
         <!-- Card options: every choice the two outlined summary pills held, as labelled
              pill drop-downs. -->
-        <Grid Grid.Row="2" Margin="28,16,28,18" ColumnDefinitions="*,12,*,12,*,12,*,Auto" RowDefinitions="Auto,Auto">
+        <Grid Grid.Row="2" Margin="28,16,28,24" ColumnDefinitions="*,12,*,12,*,12,*,Auto" RowDefinitions="Auto,Auto">
             <StackPanel Grid.Column="0" Spacing="6">
                 <TextBlock Classes="sl-label" Text="{loc:T LyricShare.Layout}" />
                 <ComboBox x:Name="LayoutBox" Classes="pill-field"
@@ -504,47 +533,6 @@
             </StackPanel>
         </Grid>
 
-        <!-- Footer: export progress/status on the left; Copy, Save Video, Save Card. -->
-        <Border Grid.Row="3"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Ellipse Classes="loading-spinner"
-                             IsVisible="{Binding IsRendering}"
-                             VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding StatusText}"
-                               FontSize="12.5" Opacity="0.65"
-                               VerticalAlignment="Center"
-                               MaxWidth="380"
-                               TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-                    <!-- Copy puts the full-resolution PNG on the clipboard so it can be
-                         pasted straight into Discord/chat without a save dialog. -->
-                    <Button x:Name="CopyButton"
-                            Classes="pill-secondary"
-                            MinWidth="96"
-                            Content="{loc:T LyricShare.Copy}"
-                            ToolTip.Tip="{loc:T LyricShare.CopyImageTip}"
-                            IsEnabled="{Binding HasSelection}"
-                            Click="OnCopyClick" />
-                    <Button x:Name="SaveVideoButton"
-                            Classes="pill-secondary"
-                            Content="{loc:T LyricShare.SaveVideo}"
-                            ToolTip.Tip="{loc:T LyricShare.SaveMP4ClipLyricTip}"
-                            IsEnabled="{Binding CanExportVideo}"
-                            Click="OnSaveVideoClick" />
-                    <Button x:Name="SaveCardButton"
-                            Classes="pill-primary"
-                            MinWidth="120"
-                            Content="{loc:T LyricShare.SaveCard}"
-                            IsEnabled="{Binding HasSelection}"
-                            Click="OnSaveClick" />
-                </StackPanel>
-            </Grid>
-        </Border>
     </Grid>
     </controls:PillDialogHost>
 </Window>

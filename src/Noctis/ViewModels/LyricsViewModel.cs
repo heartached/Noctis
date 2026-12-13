@@ -4359,7 +4359,6 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             open: new LyricShareOpenState
             {
                 FollowPlayback = settings.ShareLyricsFollowPlayback,
-                ShowWordmark = settings.ShareLyricsShowWordmark,
                 RestoreSelection = restore,
             });
 
