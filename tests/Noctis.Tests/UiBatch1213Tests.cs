@@ -591,4 +591,51 @@ public class UiBatch1213Tests
             win.Close();
         }
     }
+
+    // ── 12. Suggested songs come with the page ─────────────────────────────────────────────
+
+    /// <summary>The moment the playlist's songs land, the three Suggested rows (and the rail
+    /// column they open) are already there: before, a second background scan started only then,
+    /// and the rows popped in after it.</summary>
+    [AvaloniaFact]
+    public async Task PlaylistPage_SuggestedRows_LandWithTheSongs()
+    {
+        var lib = new FakeLibraryService();
+        Noctis.Models.Track T(string title, string artist) => new()
+        {
+            Id = Guid.NewGuid(), Title = title, Artist = artist, Album = "X", FilePath = TestPaths.Primary("sugg", title + ".mp3"),
+        };
+        var a = T("One", "Artist A");
+        var b = T("Two", "Artist B");
+        lib.TrackList.AddRange(new[] { a, b, T("Three", "Artist A"), T("Four", "Artist B"), T("Five", "Artist A"), T("Six", "Other") });
+        var persistence = new TestPersistenceService();
+        var player = new Noctis.ViewModels.PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
+        var sidebar = new Noctis.ViewModels.SidebarViewModel(persistence, lib);
+        var playlist = new Noctis.Models.Playlist { Id = Guid.NewGuid(), Name = "Mix", TrackIds = new() { a.Id, b.Id } };
+        sidebar.Playlists.Add(playlist);
+
+        var vm = new Noctis.ViewModels.PlaylistViewModel(playlist, player, lib, persistence, sidebar, null, true);
+        int? suggestedWhenSongsLanded = null;
+        bool? railWhenSongsLanded = null;
+        vm.Tracks.CollectionChanged += (_, _) =>
+        {
+            if (suggestedWhenSongsLanded != null || vm.Tracks.Count == 0) return;
+            suggestedWhenSongsLanded = vm.SuggestedTracks.Count;
+            railWhenSongsLanded = vm.ShowSideRailColumn;
+        };
+        for (var i = 0; i < 200 && suggestedWhenSongsLanded == null; i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            await Task.Delay(10);
+        }
+        Assert.Equal(3, suggestedWhenSongsLanded);
+        Assert.True(railWhenSongsLanded);
+        Assert.True(vm.HasSuggestions);
+        Assert.DoesNotContain(vm.SuggestedTracks, t => t.Id == a.Id || t.Id == b.Id || t.Artist == "Other");
+
+        // Refresh still re-picks on its own scan.
+        vm.RefreshSuggestionsCommand.Execute(null);
+        for (var i = 0; i < 50; i++) { Avalonia.Threading.Dispatcher.UIThread.RunJobs(); await Task.Delay(5); }
+        Assert.Equal(3, vm.SuggestedTracks.Count);
+    }
 }
