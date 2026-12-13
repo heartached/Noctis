@@ -123,7 +123,9 @@
                          and knocks it back via Border.Opacity, so no separate
                          translucent brush resource is needed. Fixed 27x23 replaces the
                          old Padding="6,4" — identical footprint, but the Panel now
-                         fills the button so the wash can cover it. -->
+                         fills the button so the wash can cover it. The lit glyph takes the
+                         page-safe accent (AccentTextExactBrush): a near-black custom accent
+                         vanished on the dark page (12-13). -->
                     <Button Command="{Binding Player.ToggleShuffleCommand}"
                             Classes="queue-toggle-btn"
                             Background="Transparent" BorderThickness="0" Padding="0"
@@ -141,7 +143,7 @@
                                       IsVisible="{Binding !Player.IsShuffleEnabled}" />
                             <PathIcon Data="{StaticResource ShuffleIcon}" Width="15" Height="15"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                      Foreground="{DynamicResource AccentColorBrush}"
+                                      Foreground="{DynamicResource AccentTextExactBrush}"
                                       IsVisible="{Binding Player.IsShuffleEnabled}" />
                         </Panel>
                     </Button>
@@ -162,11 +164,11 @@
                                       IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.Off}}" />
                             <PathIcon Data="{StaticResource RepeatAllIcon}" Width="15" Height="15"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                      Foreground="{DynamicResource AccentColorBrush}"
+                                      Foreground="{DynamicResource AccentTextExactBrush}"
                                       IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.All}}" />
                             <PathIcon Data="{StaticResource RepeatOneIcon}" Width="15" Height="15"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                      Foreground="{DynamicResource AccentColorBrush}"
+                                      Foreground="{DynamicResource AccentTextExactBrush}"
                                       IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.One}}" />
                         </Panel>
                     </Button>

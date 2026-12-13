@@ -1153,12 +1153,15 @@
                                                    Foreground="{DynamicResource QueueDrawerForeground}"
                                                    IsVisible="{Binding !Player.KeepPlayedInQueue}"/>
                                 <controls:LineIcon Data="{StaticResource MenuLineHistory}" Width="14" Height="14"
-                                                   Foreground="{DynamicResource AccentColorBrush}"
+                                                   Foreground="{DynamicResource IslandIconAccent}"
                                                    IsVisible="{Binding Player.KeepPlayedInQueue}"/>
                             </Panel>
                         </Button>
                         <!-- GitHub #144: Repeat in the panel too (the island's Repeat is opt-in),
-                             Off → All → One like everywhere else; the tooltip names the mode. -->
+                             Off → All → One like everywhere else; the tooltip names the mode. The lit
+                             glyphs here and on Show Played take the island's readable accent
+                             (IslandIconAccent): the raw one vanished on the dark drawer with a
+                             near-black custom accent (12-13). -->
                         <Button x:Name="QueueRepeatButton"
                                 Classes="queue-clear-played"
                                 Command="{Binding Player.CycleRepeatCommand}"
@@ -1176,10 +1179,10 @@
                                           Foreground="{DynamicResource QueueDrawerForeground}"
                                           IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.Off}}"/>
                                 <PathIcon Data="{StaticResource RepeatAllIcon}" Width="13" Height="13"
-                                          Foreground="{DynamicResource AccentColorBrush}"
+                                          Foreground="{DynamicResource IslandIconAccent}"
                                           IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.All}}"/>
                                 <PathIcon Data="{StaticResource RepeatOneIcon}" Width="13" Height="13"
-                                          Foreground="{DynamicResource AccentColorBrush}"
+                                          Foreground="{DynamicResource IslandIconAccent}"
                                           IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.One}}"/>
                             </Panel>
                         </Button>
