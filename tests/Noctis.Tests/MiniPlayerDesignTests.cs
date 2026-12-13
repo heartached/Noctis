@@ -786,4 +786,36 @@ public class MiniPlayerDesignTests
         Assert.Equal(MiniPlayerForm.Pill, second.Form);
         second.Dispose();
     }
+
+    /// <summary>12-13 ("the card shows empty space at one size, older design"): the Classic card
+    /// form at every size that picks it is the cover edge to edge (design C, 12-10); the old card
+    /// (72 px cover, rows, a * row at the bottom) left a band empty under its controls in a tall
+    /// window. Card sizes from the smallest to the largest that stay Card.</summary>
+    [AvaloniaTheory]
+    [InlineData(240, 280)]
+    [InlineData(300, 300)]
+    [InlineData(340, 432)]
+    [InlineData(480, 300)]
+    [InlineData(520, 560)]
+    public async Task ClassicCard_TheCoverFillsTheCard_AtEverySize(double w, double h)
+    {
+        EnsureAppResources();
+        var vm = MakeViewModel();
+        vm.Player.CurrentTrack = new Track { Title = "T", Artist = "A", FilePath = @"C:\t.flac" };
+        vm.SetDesignCommand.Execute("Classic");
+        var win = new MiniPlayerWindow { DataContext = vm, Width = w, Height = h };
+        win.Show();
+        await PumpFor(300);
+        try
+        {
+            Assert.Equal(MiniPlayerForm.Card, vm.Form);
+            var root = win.FindControl<Grid>("CardFormRoot")!;
+            var art = win.FindControl<Panel>("CardArtClip")!;
+            Assert.True(root.IsEffectivelyVisible);
+            Assert.Equal(win.Bounds.Size, root.Bounds.Size);
+            Assert.Equal(root.Bounds.Size, art.Bounds.Size);
+            Assert.Equal(new Point(0, 0), art.TranslatePoint(default, root));
+        }
+        finally { win.Close(); }
+    }
 }
