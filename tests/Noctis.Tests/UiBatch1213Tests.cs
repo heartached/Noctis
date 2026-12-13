@@ -671,4 +671,95 @@ public class UiBatch1213Tests
         Assert.Equal("Speakers (USB DAC)", ToolTip.GetTip(capsule));
         Assert.Equal(PlacementMode.Top, ToolTip.GetPlacement(capsule));
     }
+
+    // ── 16. Albums carousel toggle vs Cover Flow ───────────────────────────────────────────
+
+    /// <summary>The carousel glyph before 12-13 (a cover between two turned covers).</summary>
+    private const string OldAlbumCarouselIcon = "F1 M9.75 5h4.5A1.75 1.75 0 0 1 16 6.75v10.5A1.75 1.75 0 0 1 14.25 19h-4.5A1.75 1.75 0 0 1 8 17.25V6.75A1.75 1.75 0 0 1 9.75 5Zm0 1.5a.25.25 0 0 0-.25.25v10.5c0 .14.11.25.25.25h4.5a.25.25 0 0 0 .25-.25V6.75a.25.25 0 0 0-.25-.25h-4.5ZM2.6 7.1 6.5 5.9v12.2L2.6 16.9a.75.75 0 0 1-.6-.73V7.83a.75.75 0 0 1 .6-.73ZM21.4 7.1 17.5 5.9v12.2l3.9-1.2a.75.75 0 0 0 .6-.73V7.83a.75.75 0 0 0-.6-.73Z";
+
+    /// <summary>The pixels a glyph lights at 4x on black, real Skia.</summary>
+    private static bool[] Lit(Window win, Avalonia.Controls.Shapes.Path path, Geometry data)
+    {
+        path.Data = data;
+        ArtistAboutSheetTests.Pump(4);
+        using var frame = win.CaptureRenderedFrame()!;
+        using var ms = new MemoryStream();
+        frame.Save(ms);
+        ms.Position = 0;
+        using var shot = Avalonia.Media.Imaging.WriteableBitmap.Decode(ms);
+        using var l = shot.Lock();
+        var lit = new bool[96 * 96];
+        var px = new byte[4];
+        for (var y = 0; y < 96; y++)
+        for (var x = 0; x < 96; x++)
+        {
+            System.Runtime.InteropServices.Marshal.Copy(l.Address + y * l.RowBytes + x * 4, px, 0, 4);
+            lit[y * 96 + x] = px[1] > 128;
+        }
+        return lit;
+    }
+
+    /// <summary>Height over width of the glyph's largest connected piece (its main shape).</summary>
+    private static double MainShapeAspect(bool[] lit)
+    {
+        var seen = new bool[lit.Length];
+        var best = (Count: 0, W: 0, H: 0);
+        for (var i = 0; i < lit.Length; i++)
+        {
+            if (!lit[i] || seen[i]) continue;
+            var stack = new Stack<int>();
+            stack.Push(i);
+            seen[i] = true;
+            int n = 0, x0 = 96, x1 = 0, y0 = 96, y1 = 0;
+            while (stack.Count > 0)
+            {
+                var k = stack.Pop();
+                n++;
+                int x = k % 96, y = k / 96;
+                x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y);
+                foreach (var j in new[] { k - 1, k + 1, k - 96, k + 96 })
+                    if (j >= 0 && j < lit.Length && Math.Abs(j % 96 - x) <= 1 && lit[j] && !seen[j]) { seen[j] = true; stack.Push(j); }
+            }
+            if (n > best.Count) best = (n, x1 - x0 + 1, y1 - y0 + 1);
+        }
+        return (double)best.H / best.W;
+    }
+
+    /// <summary>Real Skia (NOCTIS_TEST_SKIA=1): the Albums carousel toggle and the Cover Flow
+    /// button sit side by side in the corner. Both used to be a tall cover with something either
+    /// side (main shape taller than wide); the carousel is now a wide slide over page dots.</summary>
+    [AvaloniaFact]
+    public void CarouselToggle_LooksUnlikeCoverFlow()
+    {
+        if (!HeadlessTestApp.RealRendering) return; // needs real Skia drawing
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        var app = Avalonia.Application.Current!;
+        Geometry G(string key) { Assert.True(app.TryGetResource(key, null, out var g)); return (Geometry)g!; }
+        var path = new Avalonia.Controls.Shapes.Path { Fill = Brushes.White, RenderTransform = new ScaleTransform(4, 4), RenderTransformOrigin = RelativePoint.TopLeft };
+        var win = new Window { Width = 96, Height = 96, Background = Brushes.Black, Content = new Canvas { Children = { path } } };
+        win.Show();
+        try
+        {
+            var coverFlow = Lit(win, path, G("CoverFlowIcon"));
+            var carousel = Lit(win, path, G("AlbumCarouselIcon"));
+            var old = Lit(win, path, Geometry.Parse(OldAlbumCarouselIcon));
+            var (cf, oldA, newA) = (MainShapeAspect(coverFlow), MainShapeAspect(old), MainShapeAspect(carousel));
+            File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
+                $"main shape height/width: Cover Flow {cf:F2}, old carousel {oldA:F2}, new carousel {newA:F2}\n");
+            if (Environment.GetEnvironmentVariable("NOCTIS_1213_SHOTS") is { Length: > 0 } dir)
+            {
+                path.Data = G("AlbumCarouselIcon");
+                ArtistAboutSheetTests.Pump(4);
+                win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "carousel-new.png"));
+            }
+            Assert.True(carousel.Count(x => x) > 200, "the glyph draws");
+            // Cover Flow and the old carousel: a tall cover (portrait). The new one: a wide slide.
+            Assert.True(cf > 1.2 && oldA > 1.2, $"cover flow {cf:F2}, old {oldA:F2}");
+            Assert.True(newA < 0.8, $"new carousel {newA:F2}");
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
 }
