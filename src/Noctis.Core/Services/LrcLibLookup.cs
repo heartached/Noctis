@@ -6,8 +6,8 @@ namespace Noctis.Services;
 
 /// <summary>
 /// LRCLIB's lookup for one track, shared by the desktop lyrics page and the phone: the exact
-/// /get, then — when that has no lyrics — the fuzzy /search with every candidate validated
-/// against the local track. An instrumental /get answer is returned as is (Instrumental, no
+/// /get and, asked at the same time, the fuzzy /search with every candidate validated against
+/// the local track; a richer validated /search answer beats a /get hit that is not word-synced. An instrumental /get answer is returned as is (Instrumental, no
 /// lyrics) and never falls through to /search, which would surface a different song's lyrics.
 /// A miss is asked once more without a film credit or featured artists (<see cref="SimplifiedQuery"/>).
 /// An answer that is not word-synced is asked again under the artist's other spellings
@@ -22,6 +22,13 @@ public static partial class LrcLibLookup
         // sending it verbatim guarantees a /get miss and poisons /search relevance.
         var hasKnownArtist = !LyricsSearchSelector.IsUnknownArtist(artist);
 
+        // /search is asked alongside /get, not after it: /get's exact hit is often only
+        // line-synced while a word-synced entry for the same song sits under another album or
+        // length, and only /search lists it (that hit used to end the lookup). Asked together
+        // the second request adds no wait; it is dropped when /get is word-synced or instrumental.
+        var searchCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var search = StartSearch(lrcLib, hasKnownArtist ? artist : "", title, searchCts.Token);
+
         // /get needs an exact artist match — pointless with the placeholder. An error there
         // (LRCLIB answers 503 "busy" to /get while /search still works) falls through to
         // /search; the error surfaces only when /search fails too.
@@ -32,28 +39,61 @@ public static partial class LrcLibLookup
         {
             try { result = await lrcLib.GetLyricsAsync(artist, title, duration, ct); }
             catch (LyricsProviderException ex) { getError = ex; }
+            catch (OperationCanceledException) { Abandon(search, searchCts); throw; }
         }
-        if (result is { Instrumental: true }) return result;
-
-        if (result == null || !result.HasLyrics)
+        if (result is { Instrumental: true } || LyricsSearchSelector.FormatRank(result) >= LyricsSearchSelector.WordSyncedRank)
+        {
+            Abandon(search, searchCts);
+            if (result is { Instrumental: true }) return result;
+        }
+        else
         {
             // /search is fuzzy and relevance-ordered; validate candidates
             // against the local track before preferring richer formats.
             List<LrcLibResult> results;
-            try { results = await lrcLib.SearchLyricsAsync(hasKnownArtist ? artist : "", title, ct); }
+            try { results = await search; }
             catch (LyricsProviderException) when (getError is not null) { throw getError; }
-            result = LyricsSearchSelector.PickFromSearchResults(results, artist, title, duration);
-            // Nothing from /search after a /get error is not "no lyrics": /get might have had them.
-            if (result is null && getError is not null) throw getError;
-            if (result is null)
+            // /get's own answer stands when only the search for a richer one failed.
+            catch (LyricsProviderException) when (result is { HasLyrics: true }) { results = new(); }
+            finally { searchCts.Dispose(); }
+            var picked = LyricsSearchSelector.PickFromSearchResults(results, artist, title, duration);
+
+            if (result is { HasLyrics: true })
             {
-                result = await SearchSimplifiedAsync(lrcLib, artist, title, duration, hasKnownArtist, ct);
-                // That search already asked under this artist when the title needed no trimming.
-                var (a, t) = SimplifiedQuery(artist, title);
-                if (t == title) simplifiedArtist = a;
+                if (LyricsSearchSelector.FormatRank(picked) > LyricsSearchSelector.FormatRank(result)) result = picked;
+            }
+            else
+            {
+                result = picked;
+                // Nothing from /search after a /get error is not "no lyrics": /get might have had them.
+                if (result is null && getError is not null) throw getError;
+                if (result is null)
+                {
+                    result = await SearchSimplifiedAsync(lrcLib, artist, title, duration, hasKnownArtist, ct);
+                    // That search already asked under this artist when the title needed no trimming.
+                    var (a, t) = SimplifiedQuery(artist, title);
+                    if (t == title) simplifiedArtist = a;
+                }
             }
         }
         return hasKnownArtist ? await UpgradeFromAlternatesAsync(lrcLib, result, artist, title, duration, simplifiedArtist, ct) : result;
+    }
+
+    /// <summary>The /search as a task even when the service throws before its first await, so
+    /// the error lands where the search is awaited, as it did when /search ran after /get.</summary>
+    private static Task<List<LrcLibResult>> StartSearch(ILrcLibService lrcLib, string artist, string title, CancellationToken ct)
+    {
+        try { return lrcLib.SearchLyricsAsync(artist, title, ct); }
+        catch (Exception ex) { return Task.FromException<List<LrcLibResult>>(ex); }
+    }
+
+    /// <summary>A /search no longer needed: cancelled, its outcome observed (never an unobserved
+    /// task exception), its token source disposed once it has finished.</summary>
+    private static void Abandon(Task search, CancellationTokenSource cts)
+    {
+        cts.Cancel();
+        _ = search.ContinueWith(t => { _ = t.Exception; cts.Dispose(); },
+            CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
     }
 
     /// <summary>

@@ -19,11 +19,12 @@ public class LrcLibLookupFallbackTests
         public readonly List<(string Artist, string Title)> Searches = new();
         public readonly List<(string Artist, string Title)> Gets = new();
         public Func<string, string, List<LrcLibResult>> Search = (_, _) => new();
+        public Func<string, string, Task<LrcLibResult?>> Get = (_, _) => Task.FromResult<LrcLibResult?>(null);
 
         public Task<LrcLibResult?> GetLyricsAsync(string artist, string trackName, double durationSeconds, CancellationToken ct = default)
         {
             Gets.Add((artist, trackName));
-            return Task.FromResult<LrcLibResult?>(null);
+            return Get(artist, trackName);
         }
 
         public Task<List<LrcLibResult>> SearchLyricsAsync(string artist, string trackName, CancellationToken ct = default)
@@ -208,5 +209,77 @@ public class LrcLibLookupFallbackTests
         var r = await LrcLibLookup.FetchAsync(lrcLib, "Vijay Yesudas", "Malare (From \"Premam\")", 316, CancellationToken.None);
         Assert.NotNull(r);
         Assert.Single(lrcLib.Searches);
+    }
+
+    // ── An exact /get hit that is only line-synced no longer ends the lookup ──
+
+    [Fact]
+    public async Task LineSyncedGetHit_LosesToAWordSyncedSearchEntry_ForTheSameSong()
+    {
+        var lrcLib = new FakeLrcLib
+        {
+            Get = (a, t) => Task.FromResult<LrcLibResult?>(Hit(t, a, 294)),
+            Search = (a, t) => new List<LrcLibResult> { Hit(t, a, 294), WordHit(t, a, 295) },
+        };
+
+        var r = await LrcLibLookup.FetchAsync(lrcLib, "Michael Jackson", "Billie Jean", 294, CancellationToken.None);
+
+        Assert.Equal(LyricsSearchSelector.WordSyncedRank, LyricsSearchSelector.FormatRank(r));
+        Assert.Single(lrcLib.Gets);
+        Assert.Single(lrcLib.Searches);
+    }
+
+    [Fact]
+    public async Task LineSyncedGetHit_IsKept_WhenSearchHasNothingRicher_OrFails_OrOnlyAnotherSong()
+    {
+        var get = Hit("Billie Jean", "Michael Jackson", 294);
+        var nothing = new FakeLrcLib { Get = (_, _) => Task.FromResult<LrcLibResult?>(get), Search = (a, t) => new List<LrcLibResult> { Hit(t, a, 294) } };
+        Assert.Same(get, await LrcLibLookup.FetchAsync(nothing, "Michael Jackson", "Billie Jean", 294, CancellationToken.None));
+
+        var failing = new FakeLrcLib { Get = (_, _) => Task.FromResult<LrcLibResult?>(get), Search = (_, _) => throw new LyricsProviderException("LRCLIB", new HttpRequestException("busy")) };
+        Assert.Same(get, await LrcLibLookup.FetchAsync(failing, "Michael Jackson", "Billie Jean", 294, CancellationToken.None));
+
+        var otherSong = new FakeLrcLib { Get = (_, _) => Task.FromResult<LrcLibResult?>(get), Search = (_, _) => new List<LrcLibResult> { WordHit("Billie Jean", "Michael Jackson", 400) } };
+        Assert.Same(get, await LrcLibLookup.FetchAsync(otherSong, "Michael Jackson", "Billie Jean", 294, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SearchIsAskedAlongsideGet_NotAfterIt()
+    {
+        // No added wait: /search is already out while /get is still answering.
+        var getAnswer = new TaskCompletionSource<LrcLibResult?>();
+        var lrcLib = new FakeLrcLib
+        {
+            Get = (_, _) => getAnswer.Task,
+            Search = (a, t) => new List<LrcLibResult> { WordHit(t, a, 294) },
+        };
+
+        var lookup = LrcLibLookup.FetchAsync(lrcLib, "Michael Jackson", "Billie Jean", 294, CancellationToken.None);
+        Assert.Single(lrcLib.Searches);
+        Assert.False(lookup.IsCompleted);
+
+        getAnswer.SetResult(Hit("Billie Jean", "Michael Jackson", 294));
+        Assert.Equal(LyricsSearchSelector.WordSyncedRank, LyricsSearchSelector.FormatRank(await lookup));
+    }
+
+    [Fact]
+    public async Task WordSyncedOrInstrumentalGetHit_StandsAsIs()
+    {
+        var word = WordHit("Billie Jean", "Michael Jackson", 294);
+        var lrcLib = new FakeLrcLib { Get = (_, _) => Task.FromResult<LrcLibResult?>(word), Search = (_, _) => throw new InvalidOperationException("never read") };
+        Assert.Same(word, await LrcLibLookup.FetchAsync(lrcLib, "Michael Jackson", "Billie Jean", 294, CancellationToken.None));
+
+        var instrumental = new LrcLibResult { TrackName = "Billie Jean", ArtistName = "Michael Jackson", Duration = 294, Instrumental = true };
+        var inst = new FakeLrcLib { Get = (_, _) => Task.FromResult<LrcLibResult?>(instrumental), Search = (a, t) => new List<LrcLibResult> { WordHit(t, a, 294) } };
+        Assert.Same(instrumental, await LrcLibLookup.FetchAsync(inst, "Michael Jackson", "Billie Jean", 294, CancellationToken.None));
+    }
+
+    [Fact]
+    public void SearchPick_PrefersWordTagsInSyncedLyrics_OverALineSyncedEntryListedFirst()
+    {
+        var picked = LyricsSearchSelector.PickFromSearchResults(
+            new[] { Hit("Billie Jean", "Michael Jackson", 294), WordHit("Billie Jean", "Michael Jackson", 294) },
+            "Michael Jackson", "Billie Jean", 294);
+        Assert.Equal(LyricsSearchSelector.WordSyncedRank, LyricsSearchSelector.FormatRank(picked));
     }
 }

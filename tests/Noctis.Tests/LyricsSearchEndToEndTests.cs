@@ -279,7 +279,8 @@ public class LyricsSearchEndToEndTests
         // The exact /get said "instrumental" — a definitive answer, not a network
         // condition, so the connection message must not mask it.
         Assert.Equal("This track is instrumental.", vm.SearchFailedMessage);
-        Assert.Equal(0, lrcLib.SearchCalls);
+        // /search is asked alongside /get; after an instrumental /get its answer is never used.
+        Assert.True(lrcLib.SearchCalls <= 1);
         Assert.Empty(vm.LyricLines);
     }
 

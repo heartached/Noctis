@@ -88,7 +88,9 @@ public static partial class LyricsSearchSelector
         if (requireSynced)
             return validated.FirstOrDefault(r => FormatRank(r) >= 2);
 
-        return validated.FirstOrDefault(r => r.HasWordSyncedLyricsfile)
+        // Word-synced by FormatRank, ELRC word tags in syncedLyrics included: checking only the
+        // Lyricsfile let a line-synced entry listed first beat a word-synced ELRC one.
+        return validated.FirstOrDefault(r => FormatRank(r) >= WordSyncedRank)
             ?? validated.FirstOrDefault(r => FormatRank(r) >= 2)
             ?? validated.FirstOrDefault(r => r.HasLyrics);
     }
