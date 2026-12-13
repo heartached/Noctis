@@ -207,6 +207,7 @@ public partial class PlaybackBarView : UserControl
         // Shape follows the ARRANGED width, so a window squeeze (MaxWidth clamping the
         // island) morphs the layout exactly like a user drag does.
         IslandBorder.SizeChanged += OnIslandBorderSizeChanged;
+        IslandContentGrid.LayoutUpdated += (_, _) => FitTrackViewportsToSpread();
         UpdateResizeGripVisibility();
 
         PropertyChanged += OnPlaybackBarPropertyChanged;
@@ -463,6 +464,9 @@ public partial class PlaybackBarView : UserControl
 
         if (e.PropertyName == nameof(PlayerViewModel.IsLyricsPageActive))
             UpdateResizeGripVisibility();
+
+        if (e.PropertyName == nameof(PlayerViewModel.IslandSpreadControls))
+            UpdateSpreadControls();
 
         if (e.PropertyName == nameof(PlayerViewModel.IslandInlineVolume))
         {
@@ -2077,6 +2081,8 @@ public partial class PlaybackBarView : UserControl
     {
         if (_isResizeDragging) return; // the live drag owns the width until release
 
+        UpdateSpreadControls();
+
         // The podcast/audiobook extras widen the transport cluster; the stock width
         // (and the fixed lyrics-page pill) grow with them so the layout budget holds.
         // A width the user chose themselves is left alone — the shape thresholds
@@ -2133,6 +2139,71 @@ public partial class PlaybackBarView : UserControl
         var target = IslandBorder.GetBaseValue(WidthProperty) is { HasValue: true } set ? set.Value : IslandBorder.Width;
         if (_islandWidthAnimating) _islandWidthTarget = target;
         ApplyIslandShape(target);
+    }
+
+    /// <summary>Spread Controls (GitHub #293): the track box takes the pill's spare room, which
+    /// puts the transport at the pill's left end and the right cluster at its right end. Off,
+    /// or on the lyrics page's pill: the stock layout, three groups in the middle.
+    /// The seek line is left as it is: it already runs the track box's full width, so it
+    /// grows with the box, and its hover bar (ApplySeekHover) keeps its own heights.</summary>
+    private void UpdateSpreadControls()
+    {
+        if (!IsSpreadActive) ClearSpreadViewports();
+    }
+
+    private bool IsSpreadActive =>
+        _observedPlayerViewModel?.IslandSpreadControls == true && !CompactWhenLyricsPageActive;
+
+    private void ClearSpreadViewports()
+    {
+        if (!_spreadViewportsSet) return;
+        TrackTitleViewport.ClearValue(WidthProperty);
+        ArtistNameViewport.ClearValue(WidthProperty);
+        TrackInfoContent.MaxWidth = TrackInfoContentMaxWidth;
+        _spreadViewportsSet = false;
+    }
+
+    private bool _spreadViewportsSet;
+    private const double TrackInfoContentMaxWidth = 520; // mirrors the XAML value
+    /// <summary>The title / artist widths the styles give (160; 110 in the mid shape): the
+    /// spread never narrows the track box below what the stock layout shows.</summary>
+    private double StockViewportWidth => IslandBorder.Classes.Contains("bar-mid") ? 110 : 160;
+
+    /// <summary>Hands the pill's spare room to the title/artist viewports so the track box
+    /// grows, and shrinks, with the island; a local Width is needed because the styled 160px
+    /// can't follow it. Runs after each layout pass and settles in one more.
+    /// <para>The room is read from the grid's three Auto columns (what the content wants, never
+    /// cut down to what it was given) against the pill's inner width. The pull request read the
+    /// track box's arranged width in a star column instead: once the island was narrowed the
+    /// box was simply clipped to the column, the two numbers matched, and the title stayed at
+    /// its old width, cut off at the right.</para></summary>
+    private void FitTrackViewportsToSpread()
+    {
+        if (!IsSpreadActive || !TrackInfoPanel.IsVisible || IslandContentGrid.Parent is not Control host)
+            return;
+
+        var wanted = 0.0;
+        foreach (var column in IslandContentGrid.ColumnDefinitions) wanted += column.ActualWidth;
+        var slack = host.Bounds.Width - wanted;
+        if (host.Bounds.Width <= 0 || Math.Abs(slack) < 0.5)
+            return;
+
+        var current = TrackTitleViewport.Bounds.Width;
+        var width = Math.Max(StockViewportWidth, current + slack);
+        if (Math.Abs(width - current) < 0.5)
+            return;
+
+        // Back at the stock width (the island was narrowed again): the styles take over.
+        if (width <= StockViewportWidth + 0.5)
+        {
+            ClearSpreadViewports();
+            return;
+        }
+
+        TrackInfoContent.MaxWidth = double.PositiveInfinity;
+        TrackTitleViewport.Width = width;
+        ArtistNameViewport.Width = width;
+        _spreadViewportsSet = true;
     }
 
     /// <summary>Width the visible island extras add to the transport cluster.</summary>

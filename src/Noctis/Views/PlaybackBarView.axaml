@@ -512,7 +512,7 @@
                     CornerRadius="999"
                     Background="{DynamicResource IslandLiftBrush}"
                     IsHitTestVisible="False"/>
-            <Grid HorizontalAlignment="Center">
+            <Grid x:Name="IslandContentGrid" HorizontalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/> <!-- Playback controls -->
                     <ColumnDefinition Width="Auto"/> <!-- Album art + track info -->
