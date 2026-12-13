@@ -3151,7 +3151,7 @@
                         <TextBlock Text="{loc:T Settings.HowSolidPlaybackBar}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
                         <Slider Grid.Column="0"
                                 AutomationProperties.Name="{loc:T Settings.PlayerBarOpacity}"
                                 Classes="accent-slider"
@@ -3164,6 +3164,8 @@
                                    FontSize="12" Opacity="0.7"
                                    VerticalAlignment="Center"
                                    MinWidth="44" TextAlignment="Right" Margin="12,0,0,0"/>
+                        <controls:SettingResetButton Grid.Column="2" Value="{Binding PlaybackBarBackgroundOpacity, Mode=TwoWay}" DefaultValue="0.4"
+                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -3177,7 +3179,7 @@
                         <TextBlock Text="{loc:T Settings.BackgroundBlurHint}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
                         <Slider Grid.Column="0"
                                 AutomationProperties.Name="{loc:T Settings.BackgroundBlur}"
                                 Classes="accent-slider"
@@ -3190,6 +3192,8 @@
                                    FontSize="12" Opacity="0.7"
                                    VerticalAlignment="Center"
                                    MinWidth="44" TextAlignment="Right" Margin="12,0,0,0"/>
+                        <controls:SettingResetButton Grid.Column="2" Value="{Binding BackgroundBlurAmount, Mode=TwoWay}" DefaultValue="0.1"
+                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -3200,7 +3204,7 @@
                         <TextBlock Text="{loc:T Settings.HowSolidTrackBox}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
                         <Slider Grid.Column="0"
                                 AutomationProperties.Name="{loc:T Settings.TrackBoxOpacity}"
                                 Classes="accent-slider"
@@ -3213,6 +3217,8 @@
                                    FontSize="12" Opacity="0.7"
                                    VerticalAlignment="Center"
                                    MinWidth="44" TextAlignment="Right" Margin="12,0,0,0"/>
+                        <controls:SettingResetButton Grid.Column="2" Value="{Binding PlaybackBarTrackBoxOpacity, Mode=TwoWay}" DefaultValue="0.07"
+                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -3566,7 +3572,7 @@
                         <TextBlock Text="{loc:T Settings.AlbumPageTintStrengthHint}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
                         <controls:SmoothSlider x:Name="AlbumPageTintStrengthSlider" Grid.Column="0" Classes="accent-slider" Step="1"
                                 AutomationProperties.Name="{loc:T Settings.AlbumPageTintStrength}"
                                 Minimum="0" Maximum="100"
@@ -3574,6 +3580,8 @@
                                 DoubleTapped="OnAlbumPageTintStrengthSliderDoubleTapped"/>
                         <TextBlock Grid.Column="1" Text="{Binding AlbumPageTintStrength, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
                                    VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                        <controls:SettingResetButton Grid.Column="2" Value="{Binding AlbumPageTintStrength, Mode=TwoWay}" DefaultValue="100"
+                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                     </Grid>
                     <!-- Whole page: the colour also runs under Other Versions / More By. -->
                     <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
@@ -3620,7 +3628,7 @@
                                               VerticalAlignment="Center"/>
                     </Grid>
                     <controls:CollapsibleContent IsOpen="{Binding !AlbumTileSizeAuto}" Lift="10" Motion="Glide">
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,12,0,0">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="0,12,0,0">
                         <TextBlock Grid.Column="0" Text="{loc:T Settings.Smaller}"
                                    FontSize="12" Opacity="0.7"
                                    VerticalAlignment="Center" Margin="0,0,12,0"/>
@@ -3638,6 +3646,8 @@
                                    FontSize="12" Opacity="0.7"
                                    VerticalAlignment="Center"
                                    MinWidth="52" TextAlignment="Right" Margin="12,0,0,0"/>
+                        <controls:SettingResetButton Grid.Column="4" Value="{Binding AlbumTileTargetSize, Mode=TwoWay}" DefaultValue="220" Tolerance="0.5"
+                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                     </Grid>
                     </controls:CollapsibleContent>
                     </StackPanel>
@@ -4291,7 +4301,7 @@
                         <TextBlock Text="{loc:T Settings.HowMuchDesktopShows}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
                         <Slider Grid.Column="0"
                                 AutomationProperties.Name="{loc:T Settings.MiniPlayerOpacity}"
                                 Classes="accent-slider"
@@ -4304,6 +4314,8 @@
                                    FontSize="12" Opacity="0.7"
                                    VerticalAlignment="Center"
                                    MinWidth="44" TextAlignment="Right" Margin="12,0,0,0"/>
+                        <controls:SettingResetButton Grid.Column="2" Value="{Binding MiniPlayerBackgroundOpacity, Mode=TwoWay}" DefaultValue="0.35"
+                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -4718,7 +4730,7 @@
                         <TextBlock Text="{loc:T Settings.QueueWidthHint}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
                         <TextBlock Grid.Column="0" Text="{loc:T Settings.Narrower}"
                                    FontSize="12" Opacity="0.7"
                                    VerticalAlignment="Center" Margin="0,0,12,0"/>
@@ -4737,6 +4749,8 @@
                                    FontSize="12" Opacity="0.7"
                                    VerticalAlignment="Center"
                                    MinWidth="52" TextAlignment="Right" Margin="12,0,0,0"/>
+                        <controls:SettingResetButton Grid.Column="4" Value="{Binding QueuePanelWidth, Mode=TwoWay}" DefaultValue="330" Tolerance="0.5"
+                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -4945,7 +4959,7 @@
             <!-- Minimum line opacity: floors the lyrics page's distance ramp so every line
                  stays visible and clickable (jump anywhere in the song from its lyrics). -->
             <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,200,Auto">
+                <Grid ColumnDefinitions="*,200,Auto,Auto">
                     <StackPanel Grid.Column="0" Spacing="2">
                         <TextBlock Text="{loc:T Settings.LyricsMinLineOpacity}" FontSize="15" FontWeight="SemiBold"/>
                         <TextBlock Text="{loc:T Settings.LyricsMinLineOpacityHint}"
@@ -4957,6 +4971,8 @@
                             DoubleTapped="OnLyricsMinLineOpacitySliderDoubleTapped"/>
                     <TextBlock Grid.Column="2" Text="{Binding LyricsMinLineOpacity, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
                                VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                    <controls:SettingResetButton Grid.Column="3" Value="{Binding LyricsMinLineOpacity, Mode=TwoWay}" DefaultValue="15"
+                            AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                 </Grid>
             </Border>
             <Border Classes="setting-row">
@@ -5357,7 +5373,7 @@
                          is the stock look; double-tap a slider to snap back to it. -->
                     <controls:CollapsibleContent IsOpen="{Binding IsDriftStyle}" Lift="10" Motion="Glide">
                     <StackPanel Spacing="8" Margin="0,12,0,0">
-                        <Grid ColumnDefinitions="110,*,Auto">
+                        <Grid ColumnDefinitions="110,*,Auto,Auto">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.DriftMovement}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
                             <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="300"
                                     AutomationProperties.Name="{loc:T Settings.DriftMovement}"
@@ -5365,8 +5381,10 @@
                                     DoubleTapped="OnDriftMovementSliderDoubleTapped"/>
                             <TextBlock Grid.Column="2" Text="{Binding LyricsDriftMovement, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
                                        VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                            <controls:SettingResetButton Grid.Column="3" Value="{Binding LyricsDriftMovement, Mode=TwoWay}" DefaultValue="100"
+                                    AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                         </Grid>
-                        <Grid ColumnDefinitions="110,*,Auto">
+                        <Grid ColumnDefinitions="110,*,Auto,Auto">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.DriftSaturation}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
                             <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="200"
                                     AutomationProperties.Name="{loc:T Settings.DriftSaturation}"
@@ -5374,8 +5392,10 @@
                                     DoubleTapped="OnDriftSaturationSliderDoubleTapped"/>
                             <TextBlock Grid.Column="2" Text="{Binding LyricsDriftSaturation, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
                                        VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                            <controls:SettingResetButton Grid.Column="3" Value="{Binding LyricsDriftSaturation, Mode=TwoWay}" DefaultValue="100"
+                                    AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                         </Grid>
-                        <Grid ColumnDefinitions="110,*,Auto">
+                        <Grid ColumnDefinitions="110,*,Auto,Auto">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.DriftBlur}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
                             <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="200"
                                     AutomationProperties.Name="{loc:T Settings.DriftBlur}"
@@ -5383,27 +5403,33 @@
                                     DoubleTapped="OnDriftBlurSliderDoubleTapped"/>
                             <TextBlock Grid.Column="2" Text="{Binding LyricsDriftBlur, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
                                        VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                            <controls:SettingResetButton Grid.Column="3" Value="{Binding LyricsDriftBlur, Mode=TwoWay}" DefaultValue="100"
+                                    AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                         </Grid>
                     </StackPanel>
                     </controls:CollapsibleContent>
                     <!-- Kawarp knobs (GitHub #58): only while a Kawarp style is chosen. -->
                     <controls:CollapsibleContent IsOpen="{Binding IsKawarpStyle}" Lift="10" Motion="Glide">
                     <StackPanel Spacing="8" Margin="0,12,0,0">
-                        <Grid ColumnDefinitions="110,*,Auto">
+                        <Grid ColumnDefinitions="110,*,Auto,Auto">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.KawarpWarp}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
                             <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="0.1" Minimum="0" Maximum="3"
                                     AutomationProperties.Name="{loc:T Settings.KawarpWarp}"
                                     SteppedValue="{Binding LyricsKawarpWarp, Mode=TwoWay}" VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="2" Text="{Binding LyricsKawarpWarp, StringFormat='{}{0:0.0}'}" FontSize="12" Opacity="0.7"
                                        VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="28" TextAlignment="Right"/>
+                            <controls:SettingResetButton Grid.Column="3" Value="{Binding LyricsKawarpWarp, Mode=TwoWay}" DefaultValue="1"
+                                    AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                         </Grid>
-                        <Grid ColumnDefinitions="110,*,Auto">
+                        <Grid ColumnDefinitions="110,*,Auto,Auto">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.KawarpBlur}" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
                             <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="1" Maximum="16"
                                     AutomationProperties.Name="{loc:T Settings.KawarpBlur}"
                                     SteppedValue="{Binding LyricsKawarpBlur, Mode=TwoWay}" VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="2" Text="{Binding LyricsKawarpBlur}" FontSize="12" Opacity="0.7"
                                        VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="28" TextAlignment="Right"/>
+                            <controls:SettingResetButton Grid.Column="3" Value="{Binding LyricsKawarpBlur, Mode=TwoWay}" DefaultValue="6"
+                                    AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                         </Grid>
                     </StackPanel>
                     </controls:CollapsibleContent>
@@ -5908,7 +5934,7 @@
                                             Content="{loc:T Settings.10s}" Command="{Binding SetCrossfadePresetCommand}" CommandParameter="10"/>
                                 </StackPanel>
                             </Grid>
-                            <Grid ColumnDefinitions="*,Auto">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
                                 <Slider Grid.Column="0"
                                         AutomationProperties.Name="{loc:T Settings.CrossfadeDuration}"
                                         Classes="accent-slider"
@@ -5921,6 +5947,8 @@
                                            FontSize="12" Opacity="0.7"
                                            VerticalAlignment="Center"
                                            MinWidth="74" TextAlignment="Right" Margin="12,0,0,0"/>
+                                <controls:SettingResetButton Grid.Column="2" Value="{Binding CrossfadeDuration, Mode=TwoWay}" DefaultValue="6" Tolerance="0.05"
+                                        AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                             </Grid>
                         </StackPanel>
                         </controls:CollapsibleContent>
@@ -5975,7 +6003,7 @@
                         <TextBlock Text="{loc:T Settings.SilenceLevel}" FontSize="13" FontWeight="SemiBold"/>
                         <TextBlock Text="{loc:T Settings.SilenceLevelHint}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        <Grid ColumnDefinitions="*,Auto">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
                             <controls:SmoothSlider Grid.Column="0"
                                     AutomationProperties.Name="{loc:T Settings.SilenceLevel}"
                                     Classes="accent-slider" Step="1"
@@ -5987,6 +6015,8 @@
                                        FontSize="12" Opacity="0.7"
                                        VerticalAlignment="Center"
                                        MinWidth="74" TextAlignment="Right" Margin="12,0,0,0"/>
+                            <controls:SettingResetButton Grid.Column="2" Value="{Binding SkipSilenceThresholdDb, Mode=TwoWay}" DefaultValue="-50"
+                                    AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                         </Grid>
                     </StackPanel>
                     </controls:CollapsibleContent>
@@ -6011,7 +6041,7 @@
                     <controls:CollapsibleContent IsOpen="{Binding PlayPauseFadeEnabled}" Lift="10" Motion="Glide">
                     <StackPanel Classes="sub-setting" Spacing="6" Margin="2,16,0,0">
                         <TextBlock Text="{loc:T Settings.FadeDuration}" FontSize="13" FontWeight="SemiBold"/>
-                        <Grid ColumnDefinitions="*,Auto">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
                             <controls:SmoothSlider Grid.Column="0"
                                     AutomationProperties.Name="{loc:T Settings.FadeDuration}"
                                     Classes="accent-slider" Step="50"
@@ -6023,6 +6053,8 @@
                                        FontSize="12" Opacity="0.7"
                                        VerticalAlignment="Center"
                                        MinWidth="74" TextAlignment="Right" Margin="12,0,0,0"/>
+                            <controls:SettingResetButton Grid.Column="2" Value="{Binding PlayPauseFadeMs, Mode=TwoWay}" DefaultValue="300"
+                                    AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                         </Grid>
                     </StackPanel>
                     </controls:CollapsibleContent>
@@ -6269,7 +6301,7 @@
                         <TextBlock Text="{loc:T Settings.Balance}" FontSize="15" FontWeight="SemiBold"/>
                         <TextBlock Text="{loc:T Settings.BalanceDesc}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        <Grid ColumnDefinitions="*,Auto">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
                             <controls:SmoothSlider x:Name="AudioBalanceSlider" Grid.Column="0"
                                     AutomationProperties.Name="{loc:T Settings.Balance}"
                                     Classes="accent-slider" Step="1"
@@ -6281,6 +6313,8 @@
                                        FontSize="12" Opacity="0.7"
                                        VerticalAlignment="Center"
                                        MinWidth="74" TextAlignment="Right" Margin="12,0,0,0"/>
+                            <controls:SettingResetButton Grid.Column="2" Value="{Binding AudioBalance, Mode=TwoWay}" DefaultValue="0"
+                                    AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                         </Grid>
                     </StackPanel>
                     <controls:CollapsibleContent IsOpen="{Binding ChannelMixNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
