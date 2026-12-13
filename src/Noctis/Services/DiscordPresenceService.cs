@@ -235,7 +235,7 @@ public sealed class DiscordPresenceService : IDiscordPresenceService
                 Type = ActivityType.Listening,
                 StatusDisplay = MapStatusDisplay(track.StatusDisplay),
                 Details = Truncate(title, 128),
-                State = Truncate(artist, 128),
+                State = Truncate(isPlaying ? artist : BuildPausedState(artist, position), 128),
                 // Only the artwork URL goes in here. Every asset *name* this used to send
                 // ("noctis_icon" large, "play"/"pause" small) has to exist in the Discord
                 // application's Art Assets, and it has none — GET /oauth2/applications/
@@ -367,6 +367,15 @@ public sealed class DiscordPresenceService : IDiscordPresenceService
     /// </summary>
     internal static bool StatusDisplayChanged(RichPresence? current, RichPresence next)
         => current != null && current.StatusDisplay != next.StatusDisplay;
+
+    // Discord can't freeze a running timer, so a paused card carries the position as text.
+    internal static string BuildPausedState(string artist, TimeSpan position)
+    {
+        var time = position.TotalHours >= 1
+            ? position.ToString(@"h\:mm\:ss")
+            : position.ToString(@"m\:ss");
+        return $"\u23F8 {artist.Trim()} \u00B7 {time}";
+    }
 
     /// <summary>
     /// The large image's hover text, which Discord's "Listening to" card renders as the

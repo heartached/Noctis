@@ -1,6 +1,103 @@
 {
   "releases": [
     {
+      "tag": "plugin-youtubeimport-v1.0.4",
+      "version": "plugin-youtubeimport-v1.0.4",
+      "name": "Add from YouTube plugin 1.0.4",
+      "label": "Add from YouTube",
+      "publishedAt": "2026-11-28T21:29:42Z",
+      "url": "https://github.com/heartached/Noctis/releases/tag/plugin-youtubeimport-v1.0.4",
+      "prerelease": true,
+      "sections": [
+        {
+          "title": "Improvements",
+          "items": [
+            "Improved the progress bar: one smooth bar for the whole import that only moves forward.",
+            "Improved the card layout so it keeps its height and title width from Download to done."
+          ]
+        },
+        {
+          "title": "Bug Fixes",
+          "items": [
+            "Fixed Show doing nothing visible: it now goes to the song. Needs Noctis 1.7.4 or newer.",
+            "Fixed the check mark sitting above the text.",
+            "Fixed the progress bar jumping back on a retry."
+          ]
+        }
+      ],
+      "summary": null
+    },
+    {
+      "tag": "v1.7.4",
+      "version": "1.7.4",
+      "name": "v1.7.4",
+      "label": "1.7.4",
+      "publishedAt": "2026-11-28T21:29:37Z",
+      "url": "https://github.com/heartached/Noctis/releases/tag/v1.7.4",
+      "prerelease": false,
+      "sections": [
+        {
+          "title": "New Features",
+          "items": [
+            "Added drag to resize the expanded sidebar.",
+            "Added click on the sidebar edge to fold or unfold it.",
+            "Added Undo Grouping to the album menu.",
+            "Added Persian and Arabic script support with a bundled font. (#269)",
+            "Added right-to-left display and right alignment for Persian lyric lines. (#269)",
+            "Added a Loading video mark on artist pages.",
+            "Added a heart button and lyrics timing offset to the mini player.",
+            "Added a Follow pill after scrolling lyrics by hand in the mini player.",
+            "Added a ShowTrack command to Plugin API 1.10."
+          ]
+        },
+        {
+          "title": "Improvements",
+          "items": [
+            "Improved theme switching so the app updates once.",
+            "Improved the mini player so all styles share the same controls and icons.",
+            "Improved mini player lyrics scrolling and lower memory use on position updates.",
+            "Improved menu icons for grouping, carousel style and Move to Album.",
+            "Improved Add from YouTube progress bar and card layout.",
+            "Improved the grouping prompt so it explains the change and where Undo is.",
+            "Improved stall logs so they show whether sound ran out."
+          ]
+        },
+        {
+          "title": "Bug Fixes",
+          "items": [
+            "Fixed the sidebar only flipping once when dragged back and forth.",
+            "Fixed long sidebar labels being cut off mid-letter.",
+            "Fixed the Settings icon losing its highlight when the pointer moves into Settings.",
+            "Fixed Artist Videos not loading for artists with shared names like Drake and Juice WRLD.",
+            "Fixed the glow behind the centre carousel cover being cut off at the top.",
+            "Fixed the Not installed pill touching the plugin icon.",
+            "Fixed Group into One Album and Move to Album changing tags they should not touch.",
+            "Fixed Move to Album failing silently on Ogg, Opus and M4A files.",
+            "Fixed Add from YouTube Show doing nothing visible.",
+            "Fixed the check mark position and jumping progress bar in Add from YouTube.",
+            "Fixed Clear Artwork Cache leaving a placeholder photo or missing covers.",
+            "Fixed an unverified copy of an official plugin still running with Community plugins off.",
+            "Fixed a hand-copied plugin still counting as verified.",
+            "Fixed a garbage collection pause that could cut playback.",
+            "Fixed Settings saves stalling the screen after a mini player menu click.",
+            "Fixed mini player time labels only showing on hover.",
+            "Fixed Sleeve showing the artist above the title and a nearly invisible More button.",
+            "Fixed the mini player volume showing as a dark strip under the window.",
+            "Fixed the mini player Queue and Search drawer leaving the card under the taskbar at 125 percent.",
+            "Fixed closed mini players staying in memory.",
+            "Fixed the hidden Sleeve disc still spinning.",
+            "Fixed the mini player lyrics panel ignoring minimum opacity and being hard to read on light backgrounds.",
+            "Fixed right-aligned and centred word-synced lyrics ending short of the edge.",
+            "Fixed Persian words splitting in the wrong order around the joiner. (#269)",
+            "Fixed phone lyrics direction being set once per song.",
+            "Fixed Undo Grouping saying \"1 songs\".",
+            "Fixed the Android privacy page missing mention of Last.fm artist biographies."
+          ]
+        }
+      ],
+      "summary": null
+    },
+    {
       "tag": "v1.7.3",
       "version": "1.7.3",
       "name": "v1.7.3",
@@ -4944,6 +5041,6 @@
       "summary": "Initial Release"
     }
   ],
-  "updatedAt": "2026-11-27T10:57:05.628Z",
+  "updatedAt": "2026-11-28T21:29:56.180Z",
   "degraded": false
 }
