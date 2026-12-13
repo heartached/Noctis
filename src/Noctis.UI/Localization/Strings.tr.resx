@@ -4944,4 +4944,24 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Phone.PublicAddress" xml:space="preserve"><value>Genel adres</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
   <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>İsteğe bağlı. Bu bilgisayarın önünde kendi HTTPS ters proxy'ni çalıştırıyorsan adresini gir. QR kodu böylece ev dışında da çalışır.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>music.example.com gibi bir https alan adı gir.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
+  <data name="Settings.DiscordShowWhenPaused" xml:space="preserve"><value>Duraklatılan Şarkıları Discord'da Göster</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>Şarkı duraklatılmışken onu Discord kartında tutar ve duraklatıldı olarak işaretler. Kapalıyken duraklatınca kart kaldırılır.</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.ResetToDefault" xml:space="preserve"><value>Varsayılana sıfırla</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
+  <data name="Settings.System" xml:space="preserve"><value>Sistem</value><comment>Theme tile that follows the OS dark/light mode, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkTheme" xml:space="preserve"><value>Koyu mod teması</value><comment>Label of the picker shown under the System theme tile, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkThemeHint" xml:space="preserve"><value>Bilgisayarın koyu moddayken kullanılan tema. Açık modda Açık kullanılır.</value><comment>Hint under the System theme's dark theme picker, in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControls" xml:space="preserve"><value>Denetimleri Yay</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControlsHint" xml:space="preserve"><value>Daha geniş bir adada düğmeler iki uca gider ve parça kutusu aralarındaki alanı doldurur.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocation" xml:space="preserve"><value>Söz konumu</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocationHint" xml:space="preserve"><value>Yeni söz dosyalarının kaydedildiği yer. Diskte zaten bulunan sözler nerede olursa olsun yine bulunur.</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocation.Beside" xml:space="preserve"><value>Şarkının yanında</value><comment>Lyrics location option</comment></data>
+  <data name="Settings.LyricsLocation.Subfolder" xml:space="preserve"><value>Her şarkının klasöründe bir alt klasör</value><comment>Lyrics location option</comment></data>
+  <data name="Settings.LyricsLocation.CentralMirrored" xml:space="preserve"><value>Tek klasör, müzik klasörlerim gibi düzenli</value><comment>Lyrics location option: one central folder that repeats the music folders' subfolders</comment></data>
+  <data name="Settings.LyricsSubfolderName" xml:space="preserve"><value>Alt klasör adı</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsFolder" xml:space="preserve"><value>Söz klasörü</value><comment>Settings &gt; Lyrics; also the folder picker title</comment></data>
+  <data name="Settings.LyricsFolderNotSet" xml:space="preserve"><value>Ayarlanmadı: sözler her şarkının yanında kalır</value><comment>Watermark of the empty Lyrics folder box (SettingsView.axaml)</comment></data>
+  <data name="Settings.LyricsFolderMove" xml:space="preserve"><value>Söz dosyalarını bu konuma taşı</value><comment>Settings &gt; Lyrics button: gathers every song's lyrics files into the chosen location</comment></data>
+  <data name="Settings.LyricsFolderMoved" xml:space="preserve"><value>{0} söz dosyası taşındı. {1} atlandı (orada aynı adda bir dosya vardı veya taşınamadı).</value><comment>Result of Move lyrics files: {0} moved, {1} skipped</comment></data>
+  <data name="Settings.LyricsFolderNothingToMove" xml:space="preserve"><value>Bütün söz dosyaları zaten orada.</value><comment>Result of Move lyrics files when there was nothing to move</comment></data>
+  <data name="Settings.LyricsFolderMoveFailed" xml:space="preserve"><value>Söz dosyaları taşınamadı.</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
 </root>

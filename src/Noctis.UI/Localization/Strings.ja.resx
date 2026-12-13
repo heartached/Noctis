@@ -9985,4 +9985,24 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Phone.PublicAddress" xml:space="preserve"><value>公開アドレス</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
   <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>任意。この PC の前に自分の HTTPS リバースプロキシを置いている場合は、そのアドレスを入力してください。QR コードが外出先でも使えるようになります。</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>music.example.com のような https のドメイン名を入力してください。</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
+  <data name="Settings.DiscordShowWhenPaused" xml:space="preserve"><value>一時停止中の曲を Discord に表示</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>一時停止中も曲を Discord カードに残し、一時停止中と表示します。オフにすると一時停止でカードが消えます。</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.ResetToDefault" xml:space="preserve"><value>デフォルトに戻す</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
+  <data name="Settings.System" xml:space="preserve"><value>システム</value><comment>Theme tile that follows the OS dark/light mode, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkTheme" xml:space="preserve"><value>ダークモードのテーマ</value><comment>Label of the picker shown under the System theme tile, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkThemeHint" xml:space="preserve"><value>コンピューターがダークモードのときに使うテーマ。ライトモードではライトを使います。</value><comment>Hint under the System theme's dark theme picker, in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControls" xml:space="preserve"><value>コントロールを広げる</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControlsHint" xml:space="preserve"><value>アイランドを広くすると、ボタンが両端に移動し、その間を曲ボックスが埋めます。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocation" xml:space="preserve"><value>歌詞の場所</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocationHint" xml:space="preserve"><value>新しい歌詞ファイルの保存先。すでにディスクにある歌詞は、どこにあっても引き続き見つかります。</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocation.Beside" xml:space="preserve"><value>曲と同じ場所</value><comment>Lyrics location option</comment></data>
+  <data name="Settings.LyricsLocation.Subfolder" xml:space="preserve"><value>各曲のフォルダー内のサブフォルダー</value><comment>Lyrics location option</comment></data>
+  <data name="Settings.LyricsLocation.CentralMirrored" xml:space="preserve"><value>1 つのフォルダー（ミュージックフォルダーと同じ構成）</value><comment>Lyrics location option: one central folder that repeats the music folders' subfolders</comment></data>
+  <data name="Settings.LyricsSubfolderName" xml:space="preserve"><value>サブフォルダー名</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsFolder" xml:space="preserve"><value>歌詞フォルダー</value><comment>Settings &gt; Lyrics; also the folder picker title</comment></data>
+  <data name="Settings.LyricsFolderNotSet" xml:space="preserve"><value>未設定: 歌詞は各曲と同じ場所に残ります</value><comment>Watermark of the empty Lyrics folder box (SettingsView.axaml)</comment></data>
+  <data name="Settings.LyricsFolderMove" xml:space="preserve"><value>歌詞ファイルをこの場所に移動</value><comment>Settings &gt; Lyrics button: gathers every song's lyrics files into the chosen location</comment></data>
+  <data name="Settings.LyricsFolderMoved" xml:space="preserve"><value>歌詞ファイルを {0} 個移動しました。{1} 個はスキップしました（同じ名前のファイルがすでにあるか、移動できませんでした）。</value><comment>Result of Move lyrics files: {0} moved, {1} skipped</comment></data>
+  <data name="Settings.LyricsFolderNothingToMove" xml:space="preserve"><value>すべての歌詞ファイルはすでにそこにあります。</value><comment>Result of Move lyrics files when there was nothing to move</comment></data>
+  <data name="Settings.LyricsFolderMoveFailed" xml:space="preserve"><value>歌詞ファイルを移動できませんでした。</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
 </root>

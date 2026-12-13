@@ -2445,8 +2445,6 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        var lrcPath = LyricsSidecarLocator.PathFor(trackPath, ".lrc");
-        var elrcPath = LyricsSidecarLocator.PathFor(trackPath, ".elrc");
         var canWriteSidecar = !string.IsNullOrWhiteSpace(synced);
         var isWordLevel = canWriteSidecar && EnhancedLrcParser.ContainsWordTags(synced);
         var lrcText = isWordLevel ? Services.Lyrics.LyricsWriter.LineLevelProjection(synced!) : synced;
@@ -2489,6 +2487,12 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                     return;
                 }
 
+                // Settings ▸ Lyrics ▸ Lyrics location (GitHub #302): a file already on disk is
+                // replaced where it is, a new one goes to the chosen place. Writing the new
+                // file to the chosen place while the app's old one stayed elsewhere left two,
+                // and an old .elrc is read before a new .lrc, so the switch reverted.
+                var lrcPath = LyricsSidecarLocator.ForWrite(trackPath, ".lrc");
+                var elrcPath = LyricsSidecarLocator.ForWrite(trackPath, ".elrc");
                 var existingLrcs = LyricsSidecarLocator.CandidatePaths(trackPath, ".lrc").Where(File.Exists).ToList();
                 var sidecarExists = existingLrcs.Count > 0;
                 var replaceAppSidecar = canWriteSidecar && sidecarExists && allowReplaceAppSidecar
@@ -2535,7 +2539,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                     return;
                 }
 
-                if (Path.GetDirectoryName(lrcPath) is { Length: > 0 } lrcDir) Directory.CreateDirectory(lrcDir);
+                LyricsSidecarLocator.EnsureDirectory(lrcPath);
                 File.WriteAllText(lrcPath, NormalizeLyricsForLrc(lrcText!), new UTF8Encoding(false));
                 SidecarRegistry.Add(lrcPath);
 
@@ -2547,6 +2551,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                 {
                     if (!elrcExists || (allowReplaceAppSidecar && elrcIsOurs))
                     {
+                        LyricsSidecarLocator.EnsureDirectory(elrcPath);
                         File.WriteAllText(elrcPath, NormalizeLyricsForLrc(synced!), new UTF8Encoding(false));
                         SidecarRegistry.Add(elrcPath);
                     }

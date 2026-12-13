@@ -4890,4 +4890,24 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Phone.PublicAddress" xml:space="preserve"><value>Публичный адрес</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
   <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>Необязательно. Если перед этим ПК работает ваш собственный обратный HTTPS-прокси, введите его адрес. Тогда QR-код будет работать и вне дома.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>Введите доменное имя https, например music.example.com.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
+  <data name="Settings.DiscordShowWhenPaused" xml:space="preserve"><value>Показывать песни на паузе в Discord</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>Оставляет песню в вашей карточке Discord, пока она на паузе, с отметкой паузы. Если выключено, карточка убирается при паузе.</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.ResetToDefault" xml:space="preserve"><value>Сбросить по умолчанию</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
+  <data name="Settings.System" xml:space="preserve"><value>Системная</value><comment>Theme tile that follows the OS dark/light mode, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkTheme" xml:space="preserve"><value>Тема в тёмном режиме</value><comment>Label of the picker shown under the System theme tile, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkThemeHint" xml:space="preserve"><value>Тема, которая используется, пока компьютер в тёмном режиме. В светлом режиме используется Светлая.</value><comment>Hint under the System theme's dark theme picker, in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControls" xml:space="preserve"><value>Раздвинуть элементы управления</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControlsHint" xml:space="preserve"><value>На широком островке кнопки уходят к двум краям, а поле трека занимает место между ними.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocation" xml:space="preserve"><value>Расположение текстов</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocationHint" xml:space="preserve"><value>Куда сохраняются новые файлы текстов. Тексты, которые уже есть на диске, по-прежнему находятся, где бы они ни лежали.</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocation.Beside" xml:space="preserve"><value>Рядом с песней</value><comment>Lyrics location option</comment></data>
+  <data name="Settings.LyricsLocation.Subfolder" xml:space="preserve"><value>Подпапка в папке каждой песни</value><comment>Lyrics location option</comment></data>
+  <data name="Settings.LyricsLocation.CentralMirrored" xml:space="preserve"><value>Одна папка, упорядоченная как мои папки с музыкой</value><comment>Lyrics location option: one central folder that repeats the music folders' subfolders</comment></data>
+  <data name="Settings.LyricsSubfolderName" xml:space="preserve"><value>Имя подпапки</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsFolder" xml:space="preserve"><value>Папка текстов</value><comment>Settings &gt; Lyrics; also the folder picker title</comment></data>
+  <data name="Settings.LyricsFolderNotSet" xml:space="preserve"><value>Не задана: тексты остаются рядом с каждой песней</value><comment>Watermark of the empty Lyrics folder box (SettingsView.axaml)</comment></data>
+  <data name="Settings.LyricsFolderMove" xml:space="preserve"><value>Переместить файлы текстов в это место</value><comment>Settings &gt; Lyrics button: gathers every song's lyrics files into the chosen location</comment></data>
+  <data name="Settings.LyricsFolderMoved" xml:space="preserve"><value>Перемещено файлов текстов: {0}. Пропущено: {1} (файл с таким именем уже был там или его не удалось переместить).</value><comment>Result of Move lyrics files: {0} moved, {1} skipped</comment></data>
+  <data name="Settings.LyricsFolderNothingToMove" xml:space="preserve"><value>Все файлы текстов уже там.</value><comment>Result of Move lyrics files when there was nothing to move</comment></data>
+  <data name="Settings.LyricsFolderMoveFailed" xml:space="preserve"><value>Не удалось переместить файлы текстов.</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
 </root>

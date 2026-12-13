@@ -4890,4 +4890,24 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Phone.PublicAddress" xml:space="preserve"><value>نشانی عمومی</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
   <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>اختیاری. اگر جلوی این رایانه پراکسی معکوس HTTPS خودتان را اجرا می‌کنید، نشانی آن را وارد کنید. به این ترتیب کد QR بیرون از خانه هم کار می‌کند.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>یک نام دامنهٔ https وارد کنید، مانند music.example.com.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
+  <data name="Settings.DiscordShowWhenPaused" xml:space="preserve"><value>نمایش آهنگ‌های متوقف‌شده در Discord</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>آهنگ را هنگام مکث در کارت Discord شما نگه می‌دارد و آن را متوقف‌شده نشان می‌دهد. اگر خاموش باشد، کارت هنگام مکث برداشته می‌شود.</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.ResetToDefault" xml:space="preserve"><value>بازنشانی به پیش‌فرض</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
+  <data name="Settings.System" xml:space="preserve"><value>سیستم</value><comment>Theme tile that follows the OS dark/light mode, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkTheme" xml:space="preserve"><value>پوستهٔ حالت تیره</value><comment>Label of the picker shown under the System theme tile, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkThemeHint" xml:space="preserve"><value>پوسته‌ای که وقتی رایانه در حالت تیره است استفاده می‌شود. در حالت روشن از روشن استفاده می‌شود.</value><comment>Hint under the System theme's dark theme picker, in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControls" xml:space="preserve"><value>پخش کردن کنترل‌ها</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControlsHint" xml:space="preserve"><value>در جزیرهٔ پهن‌تر، دکمه‌ها به دو سر می‌روند و کادر آهنگ فضای میانشان را پر می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocation" xml:space="preserve"><value>محل متن آهنگ</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocationHint" xml:space="preserve"><value>جایی که فایل‌های جدید متن آهنگ ذخیره می‌شوند. متن‌هایی که از قبل روی دیسک هستند، هر جا باشند همچنان پیدا می‌شوند.</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocation.Beside" xml:space="preserve"><value>کنار آهنگ</value><comment>Lyrics location option</comment></data>
+  <data name="Settings.LyricsLocation.Subfolder" xml:space="preserve"><value>یک زیرپوشه در پوشهٔ هر آهنگ</value><comment>Lyrics location option</comment></data>
+  <data name="Settings.LyricsLocation.CentralMirrored" xml:space="preserve"><value>یک پوشه، مرتب‌شده مانند پوشه‌های موسیقی من</value><comment>Lyrics location option: one central folder that repeats the music folders' subfolders</comment></data>
+  <data name="Settings.LyricsSubfolderName" xml:space="preserve"><value>نام زیرپوشه</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsFolder" xml:space="preserve"><value>پوشهٔ متن آهنگ</value><comment>Settings &gt; Lyrics; also the folder picker title</comment></data>
+  <data name="Settings.LyricsFolderNotSet" xml:space="preserve"><value>تنظیم نشده: متن‌ها کنار هر آهنگ می‌مانند</value><comment>Watermark of the empty Lyrics folder box (SettingsView.axaml)</comment></data>
+  <data name="Settings.LyricsFolderMove" xml:space="preserve"><value>انتقال فایل‌های متن آهنگ به این محل</value><comment>Settings &gt; Lyrics button: gathers every song's lyrics files into the chosen location</comment></data>
+  <data name="Settings.LyricsFolderMoved" xml:space="preserve"><value>{0} فایل متن آهنگ منتقل شد. {1} رد شد (فایلی با همین نام آنجا بود یا منتقل نشد).</value><comment>Result of Move lyrics files: {0} moved, {1} skipped</comment></data>
+  <data name="Settings.LyricsFolderNothingToMove" xml:space="preserve"><value>همهٔ فایل‌های متن آهنگ از قبل آنجا هستند.</value><comment>Result of Move lyrics files when there was nothing to move</comment></data>
+  <data name="Settings.LyricsFolderMoveFailed" xml:space="preserve"><value>فایل‌های متن آهنگ منتقل نشدند.</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
 </root>

@@ -9985,4 +9985,24 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Phone.PublicAddress" xml:space="preserve"><value>العنوان العام</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
   <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>اختياري. إذا كنت تشغّل وكيلاً عكسياً خاصاً بك عبر HTTPS أمام هذا الحاسوب، فأدخل عنوانه. عندها يعمل رمز QR خارج المنزل أيضاً.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>أدخل اسم نطاق https، مثل music.example.com.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
+  <data name="Settings.DiscordShowWhenPaused" xml:space="preserve"><value>عرض الأغاني المتوقفة مؤقتًا على Discord</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>يُبقي الأغنية في بطاقتك على Discord أثناء إيقافها مؤقتًا مع علامة الإيقاف المؤقت. عند الإيقاف تُزال البطاقة عند الإيقاف المؤقت.</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.ResetToDefault" xml:space="preserve"><value>إعادة التعيين إلى الافتراضي</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
+  <data name="Settings.System" xml:space="preserve"><value>النظام</value><comment>Theme tile that follows the OS dark/light mode, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkTheme" xml:space="preserve"><value>سمة الوضع الداكن</value><comment>Label of the picker shown under the System theme tile, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkThemeHint" xml:space="preserve"><value>السمة المستخدمة عندما يكون حاسوبك في الوضع الداكن. في الوضع الفاتح تُستخدم سمة فاتح.</value><comment>Hint under the System theme's dark theme picker, in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControls" xml:space="preserve"><value>توزيع عناصر التحكم</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControlsHint" xml:space="preserve"><value>في الجزيرة الأعرض تنتقل الأزرار إلى الطرفين ويملأ مربع المقطع المساحة بينهما.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocation" xml:space="preserve"><value>موقع الكلمات</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocationHint" xml:space="preserve"><value>مكان حفظ ملفات الكلمات الجديدة. الكلمات الموجودة على القرص تبقى قابلة للعثور عليها أينما كانت.</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocation.Beside" xml:space="preserve"><value>بجانب الأغنية</value><comment>Lyrics location option</comment></data>
+  <data name="Settings.LyricsLocation.Subfolder" xml:space="preserve"><value>مجلد فرعي داخل مجلد كل أغنية</value><comment>Lyrics location option</comment></data>
+  <data name="Settings.LyricsLocation.CentralMirrored" xml:space="preserve"><value>مجلد واحد، مرتّب مثل مجلدات الموسيقى</value><comment>Lyrics location option: one central folder that repeats the music folders' subfolders</comment></data>
+  <data name="Settings.LyricsSubfolderName" xml:space="preserve"><value>اسم المجلد الفرعي</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsFolder" xml:space="preserve"><value>مجلد الكلمات</value><comment>Settings &gt; Lyrics; also the folder picker title</comment></data>
+  <data name="Settings.LyricsFolderNotSet" xml:space="preserve"><value>غير محدد: تبقى الكلمات بجانب كل أغنية</value><comment>Watermark of the empty Lyrics folder box (SettingsView.axaml)</comment></data>
+  <data name="Settings.LyricsFolderMove" xml:space="preserve"><value>نقل ملفات الكلمات إلى هذا الموقع</value><comment>Settings &gt; Lyrics button: gathers every song's lyrics files into the chosen location</comment></data>
+  <data name="Settings.LyricsFolderMoved" xml:space="preserve"><value>تم نقل {0} من ملفات الكلمات. تم تخطي {1} (يوجد هناك ملف بالاسم نفسه أو تعذّر نقله).</value><comment>Result of Move lyrics files: {0} moved, {1} skipped</comment></data>
+  <data name="Settings.LyricsFolderNothingToMove" xml:space="preserve"><value>كل ملفات الكلمات موجودة هناك بالفعل.</value><comment>Result of Move lyrics files when there was nothing to move</comment></data>
+  <data name="Settings.LyricsFolderMoveFailed" xml:space="preserve"><value>تعذّر نقل ملفات الكلمات.</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
 </root>

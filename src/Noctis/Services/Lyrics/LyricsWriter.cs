@@ -101,7 +101,7 @@ public sealed class LyricsWriter
         {
             // Inside the audio file only: every lyrics file the page reads before the tags would hide them.
             if (!string.IsNullOrWhiteSpace(ttml))
-                WriteSidecar(LyricsSidecarLocator.PathFor(path, ".ttml"), ttml, replaceForeignSidecar, ref sidecarWritten, ref replaced, ref kept);
+                WriteSidecar(LyricsSidecarLocator.ForWrite(path, ".ttml"), ttml, replaceForeignSidecar, ref sidecarWritten, ref replaced, ref kept);
             foreach (var ext in new[] { ".lyricsfile", ".ttml", ".elrc", ".lrc" })
             {
                 if (ext == ".ttml" && !string.IsNullOrWhiteSpace(ttml)) continue;
@@ -111,8 +111,10 @@ public sealed class LyricsWriter
         }
         else if (hasSynced && isLocal)
         {
-            var lrcPath = LyricsSidecarLocator.PathFor(path, ".lrc");
-            var elrcPath = LyricsSidecarLocator.PathFor(path, ".elrc");
+            // ForWrite: a file already on disk is replaced where it is, a new one goes to the
+            // chosen Lyrics location (GitHub #302), so a save never leaves an old copy elsewhere.
+            var lrcPath = LyricsSidecarLocator.ForWrite(path, ".lrc");
+            var elrcPath = LyricsSidecarLocator.ForWrite(path, ".elrc");
             var isWordLevel = LyricsFormatDetector.Detect(null, synced) == LyricsFormat.Elrc;
             if (isWordLevel)
             {
@@ -133,7 +135,7 @@ public sealed class LyricsWriter
                     RemoveSidecar(stale, replaceForeignSidecar, ref replaced, ref kept);
             }
 
-            var ttmlPath = LyricsSidecarLocator.PathFor(path, ".ttml");
+            var ttmlPath = LyricsSidecarLocator.ForWrite(path, ".ttml");
             if (!string.IsNullOrWhiteSpace(ttml))
                 WriteSidecar(ttmlPath, ttml, replaceForeignSidecar, ref sidecarWritten, ref replaced, ref kept);
             else

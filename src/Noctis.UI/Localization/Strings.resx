@@ -392,8 +392,7 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.PlayerIslandWidth" xml:space="preserve"><value>Player Island Width</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.HowWidePlayerIsland" xml:space="preserve"><value>Sets how wide the player is. Double-click the knob to reset it.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpreadControls" xml:space="preserve"><value>Spread Controls</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SpreadControlsHint" xml:space="preserve"><value>Space the buttons out across the player island instead of keeping them in the middle.</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.HowWidePlayerIsland" xml:space="preserve"><value>Wider gives the seek bar more room. Double-click the knob to reset.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControlsHint" xml:space="preserve"><value>On a wider island, the buttons move to the two ends and the track box fills the space between them.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ResetPlayerIslandWidth" xml:space="preserve"><value>Reset Player Island Width</value><comment>Accessible name of the Reset button beside the Player Island Width slider (SettingsView.axaml)</comment></data>
   <data name="Settings.Narrower" xml:space="preserve"><value>Narrower</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Wider" xml:space="preserve"><value>Wider</value><comment>Text in SettingsView.axaml</comment></data>
@@ -3229,7 +3228,6 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Settings.Section.SavingLyrics" xml:space="preserve"><value>Saving lyrics</value><comment>Settings section label</comment></data>
   <data name="Settings.LyricsSaveTarget" xml:space="preserve"><value>Save lyrics to</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsSaveTargetHint" xml:space="preserve"><value>Picks where Noctis saves lyrics.</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsSaveTargetHint" xml:space="preserve"><value>Where Noctis saves lyrics.</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsLocation" xml:space="preserve"><value>Lyrics location</value><comment>Settings ▸ Lyrics (GitHub #302), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsLocationHint" xml:space="preserve"><value>Where new lyrics files are saved. Lyrics already on disk are still found wherever they are.</value><comment>Settings ▸ Lyrics (GitHub #302), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsLocation.Beside" xml:space="preserve"><value>Beside the song</value><comment>Lyrics location option</comment></data>
@@ -4910,4 +4908,6 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="Phone.PublicAddress" xml:space="preserve"><value>Public address</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
   <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>Optional. If you run your own HTTPS reverse proxy in front of this PC, enter its address. The QR code then also works away from home.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>Enter an https domain name, like music.example.com.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
+  <data name="Settings.DiscordShowWhenPaused" xml:space="preserve"><value>Show Paused Songs on Discord</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
+  <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>Keeps the song on your Discord card while it is paused, marked as paused. Off takes the card down on pause.</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
 </root>
