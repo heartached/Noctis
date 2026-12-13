@@ -165,6 +165,8 @@
     <SolidColorBrush x:Key="MenuV2TileHoverBrush" Color="#1FFFFFFF" />
     <SolidColorBrush x:Key="MenuV2TilePressedBrush" Color="#29FFFFFF" />
     <SolidColorBrush x:Key="MenuV2DangerHoverBrush" Color="#24E74856" />
+    <!-- Destructive labels: the app red lifted to 4.5:1 on this theme's page, menus and cards (12-13). -->
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#F08C95" />
     <!-- Lit stars: the same gold as the base dark theme. -->
     <SolidColorBrush x:Key="StarGoldBrush" Color="#F5C518" />
 </ResourceDictionary>

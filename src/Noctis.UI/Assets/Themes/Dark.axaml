@@ -100,4 +100,6 @@
     <SolidColorBrush x:Key="SidebarSelectedBrush" Color="#1F1F1F" />
     <SolidColorBrush x:Key="SidebarSelectedHoverBrush" Color="#2A2A2A" />
     <SolidColorBrush x:Key="SidebarHoverBrush" Color="#14FFFFFF" />
+    <!-- Destructive labels: the app red lifted to 4.5:1 on this theme's page, menus and cards (12-13). -->
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#EA626E" />
 </ResourceDictionary>

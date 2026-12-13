@@ -2014,7 +2014,7 @@
         </Style>
         <Style Selector="Button.plugin-danger-row">
             <Setter Property="Padding" Value="0,14"/>
-            <Setter Property="Foreground" Value="#E74856"/>
+            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
         </Style>
         <Style Selector="Button.plugin-danger-row:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.plugin-danger-row:pressed /template/ ContentPresenter#PART_ContentPresenter">

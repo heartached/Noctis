@@ -58,6 +58,10 @@
                     <SolidColorBrush x:Key="MenuV2TileHoverBrush" Color="#1FFFFFFF" />
                     <SolidColorBrush x:Key="MenuV2TilePressedBrush" Color="#29FFFFFF" />
                     <SolidColorBrush x:Key="MenuV2DangerHoverBrush" Color="#24E74856" />
+                    <!-- Destructive labels ("Remove", "Delete", uninstall): the app red, lifted just
+                         enough to clear 4.5:1 on the page, a menu (also its red-washed hover row), a
+                         pop-up card and a settings card (#E74856 measured 2.96-4.79:1, 12-13). -->
+                    <SolidColorBrush x:Key="DangerTextBrush" Color="#EF848E" />
 
                     <!-- Background Colors -->
                     <Color x:Key="SystemChromeMediumColor">#252525</Color>
@@ -238,6 +242,8 @@
                     <SolidColorBrush x:Key="MenuV2TileHoverBrush" Color="#17000000" />
                     <SolidColorBrush x:Key="MenuV2TilePressedBrush" Color="#21000000" />
                     <SolidColorBrush x:Key="MenuV2DangerHoverBrush" Color="#1FE74856" />
+                    <!-- Destructive labels, deepened for the white page (#E74856 read 2.92-3.85:1, 12-13). -->
+                    <SolidColorBrush x:Key="DangerTextBrush" Color="#B23742" />
 
                     <!-- Background Colors -->
                     <Color x:Key="SystemChromeMediumColor">#FFFFFF</Color>
@@ -1003,13 +1009,13 @@
     <!-- Destructive ghost pill (e.g. Find Duplicates "Delete N"): red text on the
          default pill background, mirroring the "Remove from Library" menu item. -->
     <Style Selector="Button.danger-ghost-pill">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="Button.danger-ghost-pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="Button.danger-ghost-pill:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
 
     <!-- Menu rows (every ContextMenu, MenuFlyout and submenu): 32px, pill-shaped (999)
@@ -1080,10 +1086,10 @@
     </Style>
     <!-- Destructive rows: semantically red, not themed by accent, with a red-tinted hover. -->
     <Style Selector="MenuItem.danger">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="MenuItem.danger PathIcon">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="MenuItem.danger:pointerover /template/ Border#PART_LayoutRoot">
         <Setter Property="Background" Value="{DynamicResource MenuV2DangerHoverBrush}" />
@@ -1092,7 +1098,7 @@
         <Setter Property="Background" Value="{DynamicResource MenuV2DangerHoverBrush}" />
     </Style>
     <Style Selector="MenuItem.danger:pointerover /template/ ContentPresenter#PART_HeaderPresenter">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <!-- Line icons (MenuV2.LineIcon): muted stroke; red on the destructive row. -->
     <Style Selector="Path.mv2-icon">
@@ -1109,14 +1115,14 @@
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <Style Selector="MenuItem.danger controls|LineIcon.mv2-icon">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="controls|LineIcon.mv2-icon.mv2-fav">
         <Setter Property="Foreground" Value="#E74856" />
         <Setter Property="Fill" Value="#E74856" />
     </Style>
     <Style Selector="MenuItem.danger Path.mv2-icon">
-        <Setter Property="Stroke" Value="#E74856" />
+        <Setter Property="Stroke" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="Path.mv2-icon.mv2-fav">
         <Setter Property="Stroke" Value="#E74856" />
@@ -1353,7 +1359,7 @@
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <Style Selector="Border.now-playing MenuItem.danger :is(TextBlock)">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <!-- Keep the explicit "E" badge glyph on the row foreground, not the page foreground. -->
     <Style Selector="Border.now-playing TextBlock.explicit-badge-text">
