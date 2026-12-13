@@ -1022,6 +1022,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                                         DataContext is MainWindowViewModel m && !m.IsSettingsModalOpen)
                                     {
                                         _settingsOverlay.IsVisible = false;
+                                        // The card's frost holds a GPU copy of the page under it
+                                        // until let go; the next open takes a new one.
+                                        _settingsGlass?.ReleaseBackdropCopy();
                                         // Not from under an About pop-up opened meanwhile.
                                         if (!m.IsArtistAboutOpen)
                                         {
@@ -3979,6 +3982,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         {
             if (closeEpoch != _aboutSheetEpoch || DataContext is not MainWindowViewModel m || m.IsArtistAboutOpen) return;
             if (_aboutOverlay != null) _aboutOverlay.IsVisible = false;
+            _aboutGlass?.ReleaseBackdropCopy(); // as the Settings card's frost
             // A closed pop-up holds no page (the page may leave the history and be disposed).
             if (_aboutView != null) _aboutView.DataContext = null;
             if (!m.IsSettingsModalOpen)
