@@ -315,4 +315,114 @@ public class UiText1213bTests : IDisposable
         }
         finally { persistence.Dispose(); }
     }
+
+    // ── 4. Persian menu text: which face each kind of menu draws in ──
+
+    private const string AppTextFace = "avares://Noctis.UI/Assets/Fonts/Inter-SemiBold.ttf#Inter SemiBold";
+    private const string PersianHeader = "مرتب‌سازی پس از Hello";   // a ZWNJ word, as most Persian labels have
+
+    /// <summary>The faces a line actually shaped with (its own TextLayout).</summary>
+    private static List<(string Text, string Face)> Faces(TextBlock t) => t.TextLayout.TextLines
+        .SelectMany(l => l.TextRuns).OfType<ShapedTextRun>()
+        .Select(r => (r.Text.ToString(), r.ShapedBuffer.GlyphTypeface.FamilyName)).ToList();
+
+    private string PersianFace(string kind, TextBlock line)
+    {
+        var faces = Faces(line);
+        _out.WriteLine($"{kind}: {line.GetType().Name} FontFamily '{line.FontFamily}', top level {TopLevel.GetTopLevel(line)?.GetType().Name}");
+        foreach (var (text, face) in faces) _out.WriteLine($"    '{text}' -> {face}");
+        return faces.Where(f => f.Text.Any(c => c is >= '\u0600' and <= '\u06FF')).Select(f => f.Face).Distinct().Single();
+    }
+
+    /// <summary>
+    /// Reported: Persian menu items draw in Segoe UI instead of the bundled Vazirmatn. Every kind
+    /// of menu the app opens, read through the app's real Skia font setup (Inter + ScriptFonts):
+    /// a right-click menu, a MenuFlyout, a tooltip, and a bare top level holding a
+    /// MenuFlyoutPresenter as the Windows tray menu does (Avalonia.Win32 TrayPopupRoot). The
+    /// headless platform has no popup windows (CreatePopup gives none), so the menus open in the
+    /// window's overlay layer here, as they do in the main window; a menu in its own popup window
+    /// (the mini player, dialogs) takes its family from the Fluent PopupRoot theme, which sets it
+    /// from the same resource as the Window and overlay themes (asserted below).
+    /// </summary>
+    [AvaloniaFact]
+    public void PersianMenuText_InEveryKindOfMenu_DrawsInVazirmatn()
+    {
+        Assert.SkipUnless(HeadlessTestApp.RealRendering, "real Skia text shaping: run with NOCTIS_TEST_SKIA=1");
+        var app = Avalonia.Application.Current!;
+        // App.axaml / Assets/Styles.axaml: every TextBlock in Inter SemiBold.
+        var textStyle = new Style(x => x.OfType<TextBlock>()) { Setters = { new Setter(TextBlock.FontFamilyProperty, new FontFamily(AppTextFace)) } };
+        app.Styles.Add(textStyle);
+        var fm = PersianLyricsFontTests.SkiaFontManager(ScriptFonts.Options());
+        fm.AddFontCollection(new Avalonia.Fonts.Inter.InterFontCollection());
+        var seen = new Dictionary<string, string>();
+        try
+        {
+            PersianLyricsFontTests.WithFontManager(fm, () =>
+            {
+                // 1. A right-click menu.
+                var target = new Border { Width = 200, Height = 40, Background = Brushes.Gray };
+                var menu = new ContextMenu();
+                menu.Items.Add(new MenuItem { Header = PersianHeader });
+                target.ContextMenu = menu;
+                var button = new Button { Content = "x" };
+                var flyout = new MenuFlyout();
+                flyout.Items.Add(new MenuItem { Header = PersianHeader });
+                button.Flyout = flyout;
+                var tipped = new Border { Width = 200, Height = 40, Background = Brushes.Gray };
+                var tipText = new TextBlock { Text = PersianHeader };   // what a string tip shows
+                ToolTip.SetTip(tipped, tipText);
+                var window = new Window { Width = 600, Height = 400, Content = new StackPanel { Children = { target, button, tipped } } };
+                window.Show();
+                try
+                {
+                    ArtistAboutSheetTests.Pump();
+                    menu.Open(target);
+                    ArtistAboutSheetTests.Pump();
+                    seen["ContextMenu"] = PersianFace("ContextMenu", menu.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.AccessText>().Single());
+                    menu.Close();
+
+                    // 2. A MenuFlyout (the player bar's menus, the sort buttons).
+                    flyout.ShowAt(button);
+                    ArtistAboutSheetTests.Pump();
+                    var presenter = flyout.Items.OfType<MenuItem>().Single();
+                    seen["MenuFlyout"] = PersianFace("MenuFlyout", presenter.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.AccessText>().Single());
+                    flyout.Hide();
+
+                    // 3. A tooltip.
+                    ToolTip.SetIsOpen(tipped, true);
+                    ArtistAboutSheetTests.Pump();
+                    Assert.NotNull(TopLevel.GetTopLevel(tipText));
+                    seen["ToolTip"] = PersianFace("ToolTip", tipText);
+                    ToolTip.SetIsOpen(tipped, false);
+                }
+                finally { window.Close(); }
+
+                // 4. A top level of its own holding the menu, as the Windows tray menu does.
+                var trayPresenter = new MenuFlyoutPresenter();
+                trayPresenter.Items.Add(new MenuItem { Header = PersianHeader });
+                var tray = new Window { Width = 300, Height = 200, Content = trayPresenter };
+                tray.Show();
+                try
+                {
+                    ArtistAboutSheetTests.Pump();
+                    seen["Tray-like top level"] = PersianFace("Tray", trayPresenter.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.AccessText>().Single());
+                }
+                finally { tray.Close(); }
+            });
+        }
+        finally { app.Styles.Remove(textStyle); }
+
+        foreach (var (kind, face) in seen) _out.WriteLine($"{kind}: Persian in {face}");
+
+        // A menu's own popup window, the overlay host and a window: one family resource.
+        foreach (var host in new[] { typeof(Window), typeof(Avalonia.Controls.Primitives.PopupRoot), typeof(Avalonia.Controls.Primitives.OverlayPopupHost) })
+        {
+            Assert.True(app.TryGetResource(host, null, out var theme) && theme is ControlTheme, host.Name);
+            var family = ((ControlTheme)theme!).Setters.OfType<Setter>().Single(x => x.Property == TextElement.FontFamilyProperty).Value;
+            var key = Assert.IsType<Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension>(family).ResourceKey;
+            _out.WriteLine($"{host.Name} theme FontFamily = DynamicResource {key}");
+            Assert.Equal("ContentControlThemeFontFamily", key);
+        }
+        Assert.All(seen, kv => Assert.StartsWith("Vazirmatn", kv.Value));
+    }
 }
