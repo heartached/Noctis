@@ -10,11 +10,14 @@ namespace Noctis.Services;
 /// open only while LibVLC has the media open, and shared for reading, writing and deleting, as
 /// <see cref="ContainerTrimInput"/> opens its files. Like every media read through callbacks it
 /// is never pre-parsed, so it carries the source format read here (<see cref="TryGetFormat"/>)
-/// for what a pre-parse would have told.
+/// for what a pre-parse would have told. Also serves an MP3 from its first audio frame when its
+/// ID3 tag claims more bytes than the file has (<see cref="CreateMediaFrom"/>).
 /// </summary>
 internal sealed class LongPathInput : MediaInput
 {
     private readonly string _path;
+    // Bytes of the file before what LibVLC is served (0: the whole file).
+    private readonly long _start;
     private readonly object _gate = new();
     private FileStream? _stream;
     private byte[] _buffer = Array.Empty<byte>();
@@ -22,9 +25,10 @@ internal sealed class LongPathInput : MediaInput
     private int _opens;
     private bool _released;
 
-    private LongPathInput(string path, int rate, int channels)
+    private LongPathInput(string path, long start, int rate, int channels)
     {
         _path = path;
+        _start = start;
         Rate = rate;
         Channels = channels;
         CanSeek = true;
@@ -41,10 +45,15 @@ internal sealed class LongPathInput : MediaInput
         var (rate, channels) = ReadFormat(path);
         DebugLogger.Info(DebugLogger.Category.Playback, "LongPath.StreamOpen",
             $"file={Path.GetFileName(path)}, length={path.Length}, rate={rate}, channels={channels}");
-        return new LongPathMedia(libVlc, new LongPathInput(path, rate, channels));
+        return new LongPathMedia(libVlc, new LongPathInput(path, 0, rate, channels));
     }
 
-    /// <summary>True for media made by <see cref="CreateMedia"/>.</summary>
+    /// <summary>The media for <paramref name="path"/> served from byte <paramref name="start"/> on,
+    /// with the source format the caller read there.</summary>
+    public static Media CreateMediaFrom(LibVLC libVlc, string path, long start, int rate, int channels) =>
+        new LongPathMedia(libVlc, new LongPathInput(path, start, rate, channels));
+
+    /// <summary>True for media made by <see cref="CreateMedia"/> or <see cref="CreateMediaFrom"/>.</summary>
     public static bool IsLongPathMedia(Media? media) => media is LongPathMedia;
 
     /// <summary>The source format such a media carries (false when it is not one, or the rate is unknown).</summary>
@@ -90,7 +99,7 @@ internal sealed class LongPathInput : MediaInput
                         FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.RandomAccess);
                     Interlocked.Increment(ref s_openFiles);
                 }
-                size = (ulong)_stream.Length;
+                size = (ulong)Math.Max(0, _stream.Length - _start);
                 _opens++;
                 _position = 0;
                 return true;
@@ -112,7 +121,7 @@ internal sealed class LongPathInput : MediaInput
             if (_buffer.Length < want) _buffer = new byte[want];
             try
             {
-                _stream.Position = _position;
+                _stream.Position = _start + _position;
                 var n = _stream.Read(_buffer, 0, want);
                 if (n <= 0) return 0;
                 Marshal.Copy(_buffer, 0, buf, n);

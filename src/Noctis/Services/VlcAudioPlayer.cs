@@ -5909,15 +5909,27 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// <summary>A local file's media: on VLC's own demuxers when the forced one failed on it
     /// this session (see <see cref="ShouldReopenWithoutForcedDemux"/>). A path LibVLC cannot open
     /// (too long, no 8.3 short form) is read through a .NET stream (<see cref="LongPathInput"/>).
-    /// A raw AC-3, E-AC-3 or DTS stream named .mp3 gets its format named to avformat
-    /// (<see cref="RawSurroundFormat(ReadOnlySpan{byte})"/>).</summary>
+    /// A raw AC-3, E-AC-3 or DTS stream named .mp3 gets its format named to avformat, and an MP3
+    /// whose ID3 tag claims more bytes than the file has is served from its first audio frame
+    /// (<see cref="Mp3HeadOf"/>).</summary>
     private Media CreateLocalMedia(string path)
     {
         var native = NativeFilePath.For(path);
-        var media = NativeFilePath.NeedsStream(path, native)
-            ? LongPathInput.CreateMedia(_libVlc, path)
-            : new Media(_libVlc, native, FromType.FromPath);
-        if (_avformatDemux && RawSurroundFormatOf(path) is { } surround)
+        var head = Mp3HeadOf(path);
+        Media media;
+        if (head.AudioStartPastTag > 0)
+        {
+            // An ID3 tag that claims more bytes than the file has: served from its first frame.
+            media = LongPathInput.CreateMediaFrom(_libVlc, path, head.AudioStartPastTag, head.Rate, head.Channels);
+            DebugLogger.Info(DebugLogger.Category.Playback, "Open.TagPastTheEnd", $"path={LogName(path)}, audioAt={head.AudioStartPastTag}");
+        }
+        else
+        {
+            media = NativeFilePath.NeedsStream(path, native)
+                ? LongPathInput.CreateMedia(_libVlc, path)
+                : new Media(_libVlc, native, FromType.FromPath);
+        }
+        if (_avformatDemux && head.SurroundFormat is { } surround)
         {
             media.AddOption(":avformat-format=" + surround);
             DebugLogger.Info(DebugLogger.Category.Playback, "Open.RawSurround", $"path={LogName(path)}, format={surround}");
@@ -6090,29 +6102,45 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             0x7FFE8001 or 0xFE7F0180 or 0x1FFFE800 or 0xFF1F00E8 ? "dts" : null;
     }
 
-    /// <summary><see cref="RawSurroundFormat(ReadOnlySpan{byte})"/> of a local file named .mp3;
-    /// null for any other file or when it cannot be read.</summary>
-    private static string? RawSurroundFormatOf(string path)
+    /// <summary>What the head of a local file named .mp3 says about opening it: a raw surround
+    /// stream's format (<see cref="RawSurroundFormat(ReadOnlySpan{byte})"/>), or, for an ID3 tag
+    /// that claims more bytes than the file has, where its audio frames start (0: not such a
+    /// file, -1: no frames found) and their rate and channels.</summary>
+    internal readonly record struct Mp3Head(string? SurroundFormat, long AudioStartPastTag, int Rate, int Channels);
+
+    // A run this long of frames of one format is audio, not a tag picture's bytes.
+    private const int AudioStartChainFrames = 4;
+
+    /// <summary>The <see cref="Mp3Head"/> of a local file named .mp3; default for any other file
+    /// or when it cannot be read. Internal for tests.</summary>
+    internal static Mp3Head Mp3HeadOf(string path)
     {
-        if (!string.Equals(Path.GetExtension(path), ".mp3", StringComparison.OrdinalIgnoreCase)) return null;
+        if (!string.Equals(Path.GetExtension(path), ".mp3", StringComparison.OrdinalIgnoreCase)) return default;
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
                 bufferSize: 1, FileOptions.SequentialScan);
             var head = new byte[10];
-            if (stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length) return null;
+            if (stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length) return default;
             if (head[0] == (byte)'I' && head[1] == (byte)'D' && head[2] == (byte)'3')
             {
                 var tag = Mp3GaplessInfo.Id3v2TotalSize(head);
-                if (tag + head.Length > stream.Length) return null;
+                if (tag >= stream.Length)
+                {
+                    // Skipped by every demuxer, the tag swallows the whole file ("Could not parse").
+                    // The real tag ends somewhere before the first run of audio frames.
+                    var start = Mp3FrameScan.FindFrameChain(stream, head.Length, AudioStartChainFrames, out var rate, out var channels);
+                    return new Mp3Head(null, start, rate, channels);
+                }
+                if (tag + head.Length > stream.Length) return default;
                 stream.Position = tag;
-                if (stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length) return null;
+                if (stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length) return default;
             }
-            return RawSurroundFormat(head);
+            return new Mp3Head(RawSurroundFormat(head), 0, 0, 0);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            return null;
+            return default;
         }
     }
 

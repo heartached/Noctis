@@ -320,6 +320,47 @@ internal static class Mp3FrameScan
         return seconds;
     }
 
+    /// <summary>
+    /// The offset of the first MPEG Layer III frame at or after <paramref name="from"/> that starts
+    /// a run of <paramref name="chain"/> frames of one version and rate, each where the previous
+    /// one ends, with its sample rate and channel count; -1 when the rest of the stream holds none.
+    /// A chain, not a pair: the bytes searched may be a tag's pictures, where a lone header and
+    /// its successor can turn up by chance. Internal for the player and tests.
+    /// </summary>
+    internal static long FindFrameChain(Stream stream, long from, int chain, out int sampleRate, out int channels)
+    {
+        sampleRate = channels = 0;
+        const int Overlap = 16 * 1024; // more than 4 frames of the largest size (1441 bytes)
+        var block = new byte[WalkBlockBytes + Overlap];
+        var length = stream.Length;
+        for (var blockStart = Math.Max(0, from); blockStart < length; blockStart += WalkBlockBytes)
+        {
+            stream.Position = blockStart;
+            var filled = stream.ReadAtLeast(block, block.Length, throwOnEndOfStream: false);
+            var span = block.AsSpan(0, filled);
+            var last = Math.Min(filled - 4, WalkBlockBytes - 1);
+            for (var i = 0; i <= last; i++)
+            {
+                if (span[i] != 0xFF || !TryReadHeader(span[i..], out var first)) continue;
+                var at = i + first.Length;
+                var n = 1;
+                while (n < chain && at + 4 <= filled && TryReadHeader(span[at..], out var f) &&
+                       f.Version == first.Version && f.SampleRate == first.SampleRate)
+                {
+                    at += f.Length;
+                    n++;
+                }
+                // A chain that runs to the very end of the file counts as whole.
+                if (n < chain && !(blockStart + at >= length && n >= 2)) continue;
+                sampleRate = first.SampleRate;
+                channels = ((span[i + 3] >> 6) & 0x3) == 3 ? 1 : 2;
+                return blockStart + i;
+            }
+            if (filled < block.Length) break;
+        }
+        return -1;
+    }
+
     private static byte[] ReadAt(Stream stream, long offset, int count)
     {
         if (offset >= stream.Length) return [];
