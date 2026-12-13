@@ -827,7 +827,12 @@ public partial class LyricShareViewModel : ViewModelBase
 
         SyncAvailable = player != null && Lines.Any(l => l.Timestamp.HasValue);
         PageLayoutAvailable = Lines.Any(l => l.Timestamp.HasValue);
-        AnimatedCoverPath = App.Services?.GetService<IAnimatedCoverService>()?.Resolve(track);
+        // The app registers no IAnimatedCoverService (each page makes its own from the persistence,
+        // as AlbumDetailViewModel does): asked only for that, the Animated Cover background was
+        // never offered (12-13).
+        var covers = App.Services?.GetService<IAnimatedCoverService>()
+                     ?? (App.Services?.GetService<IPersistenceService>() is { } persistence ? new AnimatedCoverService(persistence) : null);
+        AnimatedCoverPath = covers?.Resolve(track);
         _safeZonesEnabled = IsStory;
         _ = LoadPageSettingsAsync(Dispatcher.UIThread);
 
