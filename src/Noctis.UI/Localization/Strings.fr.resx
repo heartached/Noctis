@@ -3444,6 +3444,14 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
     <value>Infos de l’artiste automatiques</value>
     <comment>Header in ArtistDetailView.axaml: forget the manual pick (GitHub #141)</comment>
   </data>
+  <data name="ArtistDetail.HideSimilarArtists" xml:space="preserve">
+    <value>Masquer les artistes similaires</value>
+    <comment>Menu item in ArtistDetailView.axaml: stop showing this artist's similar artists (Deezer merged two same-name bands into one account, so the list belongs to the other band)</comment>
+  </data>
+  <data name="ArtistDetail.ShowSimilarArtists" xml:space="preserve">
+    <value>Afficher les artistes similaires</value>
+    <comment>Menu item in ArtistDetailView.axaml: show this artist's similar artists again after Hide Similar Artists</comment>
+  </data>
   <data name="ArtistInfoSearch.Title" xml:space="preserve">
     <value>Rechercher les infos de l’artiste</value>
     <comment>ArtistInfoSearchDialog.axaml title</comment>

@@ -8529,6 +8529,14 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
     <value>使用自動藝人資訊</value>
     <comment>Header in ArtistDetailView.axaml: forget the manual pick (GitHub #141)</comment>
   </data>
+  <data name="ArtistDetail.HideSimilarArtists" xml:space="preserve">
+    <value>隱藏相似藝人</value>
+    <comment>Menu item in ArtistDetailView.axaml: stop showing this artist's similar artists (Deezer merged two same-name bands into one account, so the list belongs to the other band)</comment>
+  </data>
+  <data name="ArtistDetail.ShowSimilarArtists" xml:space="preserve">
+    <value>顯示相似藝人</value>
+    <comment>Menu item in ArtistDetailView.axaml: show this artist's similar artists again after Hide Similar Artists</comment>
+  </data>
   <data name="ArtistInfoSearch.Title" xml:space="preserve">
     <value>搜尋藝人資訊</value>
     <comment>ArtistInfoSearchDialog.axaml title</comment>

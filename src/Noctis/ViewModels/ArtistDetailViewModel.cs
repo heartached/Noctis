@@ -518,7 +518,49 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>Shows the section once it has tiles — and, while folded before any fetch,
     /// shows the bare header too: nothing is known yet, and it is the only way to unfold.</summary>
     public bool ShowOverviewSimilar =>
-        HasOverviewSimilar || (!IsOverviewSimilarExpanded && !SimilarLoaded && _similar != null);
+        !IsSimilarHidden && (HasOverviewSimilar || (!IsOverviewSimilarExpanded && !SimilarLoaded && _similar != null));
+
+    /// <summary>
+    /// The user turned this artist's similar artists off from the page's menu (12-13): Deezer
+    /// keeps some same-name bands on one account ("Amen Corner"), whose list then belongs to the
+    /// other band. No section, no tab and no fetch until shown again from the same menu.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowOverviewSimilar))]
+    [NotifyPropertyChangedFor(nameof(ShowSimilarTab))]
+    [NotifyPropertyChangedFor(nameof(CanHideSimilar))]
+    [NotifyPropertyChangedFor(nameof(CanShowSimilar))]
+    private bool _isSimilarHidden;
+
+    public bool ShowSimilarTab => !IsSimilarHidden;
+    public bool CanHideSimilar => _similar != null && !IsSimilarHidden;
+    public bool CanShowSimilar => _similar != null && IsSimilarHidden;
+
+    [RelayCommand]
+    private void HideSimilarArtists()
+    {
+        if (_similar == null || IsSimilarHidden) return;
+        _similar.SetHidden(Artist.Id, true);
+        _similarGeneration++; // a fetch in flight lands nowhere
+        _similarRequested = false;
+        SimilarArtists.Clear();
+        OverviewSimilar.Clear();
+        OnPropertyChanged(nameof(HasSimilar));
+        OnPropertyChanged(nameof(HasOverviewSimilar));
+        IsSimilarLoading = false;
+        SimilarLoaded = false;
+        IsSimilarHidden = true;
+        if (IsTabSimilar) SelectedTab = "overview";
+    }
+
+    [RelayCommand]
+    private void ShowSimilarArtists()
+    {
+        if (_similar == null || !IsSimilarHidden) return;
+        _similar.SetHidden(Artist.Id, false);
+        IsSimilarHidden = false;
+        if (IsOverviewSimilarExpanded) _ = LoadSimilarAsync();
+    }
 
     partial void OnIsOverviewSimilarExpandedChanged(bool value)
     {
@@ -613,6 +655,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
                  ?? new Artist { Id = LibraryService.ComputeArtistId(ArtistName), Name = ArtistName };
         IsFavorite = _artistsVm?.IsFavoriteArtist(ArtistName) ?? false;
         HasArtistInfoPick = _images?.GetPinnedDeezerId(Artist.Id) != null;
+        IsSimilarHidden = _similar?.IsHidden(Artist.Id) ?? false;
 
         Rebuild();
         ResolveImage();
@@ -1271,7 +1314,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
 
     private async Task LoadSimilarAsync()
     {
-        if (_similarRequested) return;
+        if (_similarRequested || IsSimilarHidden) return;
         _similarRequested = true;
         if (_similar == null) { SimilarLoaded = true; return; }
         var generation = ++_similarGeneration;

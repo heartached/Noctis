@@ -1369,6 +1369,20 @@
                                                 <ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineClose}"/>
                                             </MenuItem.Icon>
                                         </MenuItem>
+                                        <!-- 12-13: Deezer keeps some same-name bands on one account ("Amen Corner"),
+                                             whose similar artists are then the other band's: off for this artist. -->
+                                        <MenuItem Header="{loc:T ArtistDetail.HideSimilarArtists}" Command="{Binding HideSimilarArtistsCommand}"
+                                                  IsVisible="{Binding CanHideSimilar}">
+                                            <MenuItem.Icon>
+                                                <ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEyeOff}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T ArtistDetail.ShowSimilarArtists}" Command="{Binding ShowSimilarArtistsCommand}"
+                                                  IsVisible="{Binding CanShowSimilar}">
+                                            <MenuItem.Icon>
+                                                <ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEye}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
                                     </MenuFlyout>
                                 </Button.Flyout>
                             </Button>
@@ -1423,6 +1437,7 @@
                     </Button>
                     <Button Classes="page-tab" Classes.selected="{Binding IsTabSimilar}"
                             Command="{Binding SelectTabCommand}" CommandParameter="similar"
+                            IsVisible="{Binding ShowSimilarTab}"
                             AutomationProperties.Name="{loc:T ArtistDetail.SimilarArtists}">
                         <TextBlock Text="{loc:T ArtistDetail.SimilarArtists}" />
                     </Button>
