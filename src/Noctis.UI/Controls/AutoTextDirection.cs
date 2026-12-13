@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 
@@ -14,6 +16,9 @@ namespace Noctis.Controls;
 /// text's own order changes (the phone does the same, Noctis.Mobile BidiText, and mirrors too).
 /// A TextBlock whose FlowDirection is set by its own XAML (lyrics, a biography) is left to that.
 /// Latin text in the left-to-right layout is untouched.
+/// A line built from Runs ("{loc} " + a bound count) has no Text: its direction comes from the
+/// Runs' text together, and follows a Run's text as it changes (12-13: such lines stayed left to
+/// right in Persian; the sleep timer line had been rewritten as one Text to get round it).
 /// </summary>
 public static class AutoTextDirection
 {
@@ -46,7 +51,35 @@ public static class AutoTextDirection
         {
             if (t.GetValue(IsEnabledProperty)) Update(t);
         });
+        TextBlock.InlinesProperty.Changed.AddClassHandler<TextBlock>((t, _) =>
+        {
+            if (t.GetValue(IsEnabledProperty)) Update(t);
+        });
+        // A Run's text arrives or changes (a binding), or an inline joins or leaves its line.
+        Run.TextProperty.Changed.AddClassHandler<Run>((run, _) => UpdateLineOf(run));
+        StyledElement.ParentProperty.Changed.AddClassHandler<Inline>((_, e) =>
+        {
+            UpdateLineOf(e.OldValue as ILogical);
+            UpdateLineOf(e.NewValue as ILogical);
+        });
     }
+
+    /// <summary>The TextBlock an inline (or the TextBlock itself) belongs to, re-read.</summary>
+    private static void UpdateLineOf(ILogical? element)
+    {
+        for (var v = element; v != null; v = v.LogicalParent)
+        {
+            if (v is TextBlock t)
+            {
+                if (t.GetValue(IsEnabledProperty)) Update(t);
+                return;
+            }
+            if (v is not Inline) return;   // a Run outside any TextBlock line
+        }
+    }
+
+    /// <summary>What the line reads: its Text, or its Runs' text when it is built from inlines.</summary>
+    internal static string? TextOf(TextBlock t) => t.Inlines is { Count: > 0 } inlines ? inlines.Text : t.Text;
 
     private static void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
     {
@@ -60,7 +93,7 @@ public static class AutoTextDirection
         if (!turned && t.IsSet(Visual.FlowDirectionProperty)) return;
 
         var layout = t.GetVisualParent()?.FlowDirection ?? FlowDirection.LeftToRight;
-        var own = TextDirection.FirstStrong(t.Text);
+        var own = TextDirection.FirstStrong(TextOf(t));
         if (own is not { } direction || direction == layout)
         {
             Restore(t);

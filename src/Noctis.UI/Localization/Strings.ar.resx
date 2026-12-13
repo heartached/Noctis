@@ -9999,6 +9999,12 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Guests.PasswordTooShort" xml:space="preserve"><value>استخدم كلمة مرور من 8 أحرف على الأقل.</value><comment>Add guest form error: password under 8 characters</comment></data>
   <data name="Guests.NameTaken" xml:space="preserve"><value>هذا الاسم مستخدم بالفعل.</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
   <data name="Guests.NeedsServer" xml:space="preserve"><value>يستطيع الضيوف الاتصال ما دام «{0}» مفعّلًا.</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
+  <data name="AccountSync.EmailNeeded" xml:space="preserve"><value>أدخل عنوان بريد إلكتروني.</value><comment>Create account form error: no email address</comment></data>
+  <data name="AccountSync.EmailTooLong" xml:space="preserve"><value>عنوان البريد الإلكتروني هذا طويل جدًا ({0} حرفًا كحد أقصى).</value><comment>Create account form error; {0} = most characters (64)</comment></data>
+  <data name="AccountSync.EmailTaken" xml:space="preserve"><value>يوجد حساب بعنوان البريد الإلكتروني هذا بالفعل.</value><comment>Create account form error: an account (or guest) already has that email address</comment></data>
+  <data name="AccountSync.NameBadCharacters" xml:space="preserve"><value>لا يمكن استخدام هذه الأحرف: / \ : ? &amp; =</value><comment>Create account / add guest form error: the name holds a character the server can't use</comment></data>
+  <data name="AccountSync.AccountGone" xml:space="preserve"><value>هذا الحساب لم يعد موجودًا.</value><comment>Account card error: the account was removed meanwhile (change password, new API key)</comment></data>
+  <data name="Guests.NameTooLong" xml:space="preserve"><value>هذا الاسم طويل جدًا ({0} حرفًا كحد أقصى).</value><comment>Add guest form error; {0} = most characters (64)</comment></data>
   <data name="Phone.PublicAddress" xml:space="preserve"><value>العنوان العام</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
   <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>اختياري. إذا كنت تشغّل وكيلاً عكسياً خاصاً بك عبر HTTPS أمام هذا الحاسوب، فأدخل عنوانه. عندها يعمل رمز QR خارج المنزل أيضاً.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>أدخل اسم نطاق https، مثل music.example.com.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>

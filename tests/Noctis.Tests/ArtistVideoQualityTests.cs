@@ -815,13 +815,14 @@ public class ArtistVideoQualityTests : IDisposable
         }
         box.Text = "";
 
-        // The switch off: the row folds away (as Animated Artwork Quality under its switch) and
-        // the search no longer finds the card by the row's words.
+        // The switch off: the row folds away (as Animated Artwork Quality under its switch), and
+        // the search still finds the card by the row's words: the card's own switch opens the
+        // fold (search-while-folded, 12-13).
         vm.ArtistVideos = false;
         Settle(() => !Shown(combo));
         Assert.False(Shown(combo));
         box.Text = "4K";
-        Assert.DoesNotContain(view.SearchIndexForTests!.Query("4K"), e => e.Card.GetLogicalDescendants().Contains(combo));
+        Assert.Contains(view.SearchIndexForTests!.Query("4K"), e => e.Card.GetLogicalDescendants().Contains(combo));
         box.Text = "";
         vm.ArtistVideos = true;
         Settle(() => Shown(combo));

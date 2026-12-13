@@ -9999,6 +9999,12 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Guests.PasswordTooShort" xml:space="preserve"><value>请使用至少 8 个字符的密码。</value><comment>Add guest form error: password under 8 characters</comment></data>
   <data name="Guests.NameTaken" xml:space="preserve"><value>该名称已被使用。</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
   <data name="Guests.NeedsServer" xml:space="preserve"><value>“{0}”开启时访客才能连接。</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
+  <data name="AccountSync.EmailNeeded" xml:space="preserve"><value>请输入电子邮件地址。</value><comment>Create account form error: no email address</comment></data>
+  <data name="AccountSync.EmailTooLong" xml:space="preserve"><value>该电子邮件地址太长（最多 {0} 个字符）。</value><comment>Create account form error; {0} = most characters (64)</comment></data>
+  <data name="AccountSync.EmailTaken" xml:space="preserve"><value>使用该电子邮件地址的账户已存在。</value><comment>Create account form error: an account (or guest) already has that email address</comment></data>
+  <data name="AccountSync.NameBadCharacters" xml:space="preserve"><value>不能使用以下字符：/ \ : ? &amp; =</value><comment>Create account / add guest form error: the name holds a character the server can't use</comment></data>
+  <data name="AccountSync.AccountGone" xml:space="preserve"><value>该账户已不存在。</value><comment>Account card error: the account was removed meanwhile (change password, new API key)</comment></data>
+  <data name="Guests.NameTooLong" xml:space="preserve"><value>该名称太长（最多 {0} 个字符）。</value><comment>Add guest form error; {0} = most characters (64)</comment></data>
   <data name="Phone.PublicAddress" xml:space="preserve"><value>公开地址</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
   <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>可选。如果你在这台电脑前运行了自己的 HTTPS 反向代理，请输入它的地址。这样二维码在外面也能使用。</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>请输入 https 域名，例如 music.example.com。</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>

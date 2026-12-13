@@ -761,10 +761,10 @@ public class NoctisServerAccountTests : IAsyncLifetime
     [Fact]
     public void GuestAccounts_KeepTheOwnersRules_AndAnOlderDatabaseOpens()
     {
-        Assert.Throws<ArgumentException>(() => _users.CreateGuest("", "guest pass 1"));
-        Assert.Throws<ArgumentException>(() => _users.CreateGuest("bob", "short"));
+        Assert.Equal(ServerUserProblem.NameMissing, Assert.Throws<ServerUserException>(() => _users.CreateGuest("", "guest pass 1")).Problem);
+        Assert.Equal(ServerUserProblem.PasswordTooShort, Assert.Throws<ServerUserException>(() => _users.CreateGuest("bob", "short")).Problem);
         _users.CreateGuest("bob", "guest pass 1");
-        Assert.Throws<InvalidOperationException>(() => _users.CreateGuest("BOB", "guest pass 2"));
+        Assert.Equal(ServerUserProblem.NameTaken, Assert.Throws<ServerUserException>(() => _users.CreateGuest("BOB", "guest pass 2")).Problem);
         var bob = _users.List().Single(u => u.Name == "bob");
         Assert.True(bob.IsGuest);
         Assert.False(bob.IsAdmin);

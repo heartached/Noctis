@@ -734,8 +734,8 @@
                                         helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                 <MenuItem IsEnabled="False" IsVisible="{Binding IsSleepTimerActive}">
                                     <MenuItem.Header>
-                                        <!-- One Text, not two Runs: AutoTextDirection reads Text, so the Persian and Arabic
-                                             line reads from the right (12-13: it stayed left to right). -->
+                                        <!-- One Text (12-13, when AutoTextDirection read only Text): the Persian and Arabic
+                                             line reads from the right. It reads a line of Runs too now. -->
                                         <TextBlock FontSize="12" Opacity="0.7">
                                             <TextBlock.Text>
                                                 <MultiBinding StringFormat="{}{0} {1}">
@@ -1694,8 +1694,8 @@
                                     </MenuItem.Icon>
                                     <MenuItem IsEnabled="False" IsVisible="{Binding IsSleepTimerActive}">
                                         <MenuItem.Header>
-                                            <!-- One Text, not two Runs: AutoTextDirection reads Text, so the Persian and Arabic
-                                                 line reads from the right (12-13: it stayed left to right). -->
+                                            <!-- One Text (12-13, when AutoTextDirection read only Text): the Persian and Arabic
+                                                 line reads from the right. It reads a line of Runs too now. -->
                                             <TextBlock FontSize="12" Opacity="0.7">
                                                 <TextBlock.Text>
                                                     <MultiBinding StringFormat="{}{0} {1}">

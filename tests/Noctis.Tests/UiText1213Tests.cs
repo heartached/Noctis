@@ -190,8 +190,8 @@ public class UiText1213Tests : IDisposable
     [Fact]
     public void SleepTimerLine_IsOneText_NotTwoRuns()
     {
-        // AutoTextDirection reads TextBlock.Text: a line made of Runs has none, so the Persian
-        // "مکث پس از 12:34" stayed a left-to-right paragraph.
+        // Made one Text when AutoTextDirection read only TextBlock.Text (the Persian "مکث پس از
+        // 12:34" stayed a left-to-right paragraph); it reads Runs too now, either form works.
         var path = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Noctis", "Views", "PlaybackBarView.axaml");
         var xaml = File.ReadAllText(path);
         Assert.DoesNotContain("<Run Text=\"{loc:T PlaybackBar.Pausing}\"", xaml);
@@ -208,14 +208,15 @@ public class UiText1213Tests : IDisposable
         try { Assert.Equal(FlowDirection.RightToLeft, t.FlowDirection); }
         finally { window.Close(); }
 
-        // The same line as two Runs has no Text for it to read.
+        // The same line as two Runs reads its Runs' text (12-13 part two: it had no Text to read
+        // and stayed left to right).
         var runs = new TextBlock();
         runs.Inlines!.Add(new Avalonia.Controls.Documents.Run("مکث پس از"));
         runs.Inlines.Add(new Avalonia.Controls.Documents.Run(" 12:34"));
         AutoTextDirection.SetIsEnabled(runs, true);
         var w2 = new Window { Content = runs };
         w2.Show();
-        try { Assert.Equal(FlowDirection.LeftToRight, runs.FlowDirection); }
+        try { Assert.Equal(FlowDirection.RightToLeft, runs.FlowDirection); }
         finally { w2.Close(); }
     }
 

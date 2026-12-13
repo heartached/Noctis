@@ -19,10 +19,12 @@ public sealed class SettingsSearchIndex
     public const string CardClass = "setting-card";
     public const string HiddenClass = "search-hidden";
 
-    /// <summary>On a fold that a switch in the same card opens (Song Transitions, Discord Rich
-    /// Presence): its rows stay searchable while it is shut, so "AutoMix" or a Discord option
-    /// finds the card and its switch (12-13: both found nothing while the switch was off).
-    /// Rows hidden for any other reason (platform, Developer Mode) still don't count.</summary>
+    /// <summary>On every fold that a switch in the same card opens (Song Transitions, Discord Rich
+    /// Presence, Skip Silence, Music Videos, ...): its rows stay searchable while it is shut, so
+    /// "AutoMix" or a Discord option finds the card and its switch (12-13: they found nothing
+    /// while the switch was off). Rows hidden for any other reason (platform, Developer Mode, a
+    /// feature off elsewhere, a status) still don't count. SettingsSearchFoldMarkerTests keeps
+    /// every switch-opened fold in SettingsView marked.</summary>
     public const string SearchWhileFoldedClass = "search-while-folded";
 
     public sealed record Entry(string Tab, Border Card, Control Panel, IReadOnlyList<TextBlock> Blocks)

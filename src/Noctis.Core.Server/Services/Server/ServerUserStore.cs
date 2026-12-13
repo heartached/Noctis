@@ -16,6 +16,26 @@ public sealed record ServerUser(string Name, bool IsAdmin, DateTime CreatedUtc, 
 /// <summary>A device signed in to an account (noctisSignIn). Never carries its key or the key's hash.</summary>
 public sealed record ServerDevice(string User, string DeviceId, string DeviceName, DateTime CreatedUtc, DateTime? LastUsedUtc);
 
+/// <summary>Why <see cref="ServerUserStore"/> refused a create or change.</summary>
+public enum ServerUserProblem
+{
+    NameMissing,
+    NameTooLong,
+    NameHasBadCharacters,
+    PasswordTooShort,
+    NameTaken,
+    NoSuchUser,
+}
+
+/// <summary>
+/// A create or change <see cref="ServerUserStore"/> refused. <see cref="Exception.Message"/> stays
+/// English (logs, the command-line tool); an app shows <see cref="Problem"/> in its own language.
+/// </summary>
+public sealed class ServerUserException(ServerUserProblem problem, string message) : ArgumentException(message)
+{
+    public ServerUserProblem Problem { get; } = problem;
+}
+
 /// <summary>
 /// Accounts for the built-in server, in their own SQLite file. Passwords are stored as
 /// PBKDF2-SHA256 hashes (per-user salt, 100k iterations) and can be verified but never
@@ -165,7 +185,7 @@ public sealed class ServerUserStore
         cmd.Parameters.AddWithValue("$a", isAdmin ? 1 : 0);
         cmd.Parameters.AddWithValue("$c", DateTime.UtcNow.ToString("O"));
         try { cmd.ExecuteNonQuery(); }
-        catch (SqliteException ex) when (ex.SqliteErrorCode == 19) { throw new InvalidOperationException($"A user named '{name}' already exists."); }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 19) { throw new ServerUserException(ServerUserProblem.NameTaken, $"A user named '{name}' already exists."); }
     }
 
     /// <summary>Deletes the user and every device signed in to it.</summary>
@@ -202,7 +222,7 @@ public sealed class ServerUserStore
         cmd.Parameters.AddWithValue("$h", hash);
         cmd.Parameters.AddWithValue("$i", Iterations);
         cmd.Parameters.AddWithValue("$n", name.Trim());
-        if (cmd.ExecuteNonQuery() == 0) throw new KeyNotFoundException($"No user '{name}'.");
+        if (cmd.ExecuteNonQuery() == 0) throw new ServerUserException(ServerUserProblem.NoSuchUser, $"No user '{name}'.");
         cmd.CommandText = "DELETE FROM device_keys WHERE user_name = $n";
         cmd.ExecuteNonQuery();
         tx.Commit();
@@ -240,7 +260,7 @@ public sealed class ServerUserStore
         cmd.CommandText = "UPDATE users SET api_key_hash = $k WHERE name = $n";
         cmd.Parameters.AddWithValue("$k", HashApiKey(key));
         cmd.Parameters.AddWithValue("$n", name.Trim());
-        if (cmd.ExecuteNonQuery() == 0) throw new KeyNotFoundException($"No user '{name}'.");
+        if (cmd.ExecuteNonQuery() == 0) throw new ServerUserException(ServerUserProblem.NoSuchUser, $"No user '{name}'.");
         return key;
     }
 
@@ -336,7 +356,7 @@ public sealed class ServerUserStore
         cmd.Parameters.AddWithValue("$dn", deviceName);
         cmd.Parameters.AddWithValue("$k", HashApiKey(key));
         cmd.Parameters.AddWithValue("$t", now);
-        if (cmd.ExecuteNonQuery() == 0) throw new KeyNotFoundException($"No user '{user}'.");
+        if (cmd.ExecuteNonQuery() == 0) throw new ServerUserException(ServerUserProblem.NoSuchUser, $"No user '{user}'.");
         cmd.CommandText = """
             DELETE FROM device_keys WHERE user_name = $n AND device_id NOT IN (
                 SELECT device_id FROM device_keys WHERE user_name = $n
@@ -395,18 +415,21 @@ public sealed class ServerUserStore
 
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
+    /// <summary>Longest account name (an email address or a guest's name).</summary>
+    public const int MaxNameLength = 64;
+
     private static string ValidateName(string name, bool guest = false)
     {
         name = (name ?? "").Trim();
         // Create / change only (sign-in never validates here), so the message can say what to fix.
-        if (name.Length == 0) throw new ArgumentException(guest ? "Enter a name for the guest." : "Enter an email address.");
-        if (name.Length > 64) throw new ArgumentException(guest ? "That name is too long (64 characters at most)." : "That email address is too long (64 characters at most).");
-        if (name.Any(c => char.IsControl(c) || c is '/' or '\\' or ':' or '?' or '&' or '=')) throw new ArgumentException("User name contains characters that are not allowed.");
+        if (name.Length == 0) throw new ServerUserException(ServerUserProblem.NameMissing, guest ? "Enter a name for the guest." : "Enter an email address.");
+        if (name.Length > MaxNameLength) throw new ServerUserException(ServerUserProblem.NameTooLong, guest ? "That name is too long (64 characters at most)." : "That email address is too long (64 characters at most).");
+        if (name.Any(c => char.IsControl(c) || c is '/' or '\\' or ':' or '?' or '&' or '=')) throw new ServerUserException(ServerUserProblem.NameHasBadCharacters, "User name contains characters that are not allowed.");
         return name;
     }
 
     private static void ValidatePassword(string password)
     {
-        if (password is null || password.Length < 8) throw new ArgumentException("Use a password of at least 8 characters.");
+        if (password is null || password.Length < 8) throw new ServerUserException(ServerUserProblem.PasswordTooShort, "Use a password of at least 8 characters.");
     }
 }
