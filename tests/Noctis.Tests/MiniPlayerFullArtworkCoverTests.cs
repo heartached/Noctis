@@ -224,4 +224,21 @@ public class MiniPlayerFullArtworkCoverTests : IDisposable
         }
         finally { win.Close(); }
     }
+
+    /// <summary>12-13 (seen on Linux with a 600x800 loop): Full Artwork put the animated cover in a
+    /// square box, so a tall loop lost its top and bottom. The box takes the loop's own shape,
+    /// as large as fits in the card.</summary>
+    [Theory]
+    [InlineData(347, 240, 1.0, 240, 240)]      // a square loop: the square, as before
+    [InlineData(347, 240, 0.75, 180, 240)]     // 3:4: whole height, narrower
+    [InlineData(240, 347, 0.75, 240, 320)]     // in a tall card: whole width
+    [InlineData(347, 240, 16.0 / 9, 347, 195.1875)] // a wide loop: whole width
+    [InlineData(347, 240, double.NaN, 240, 240)]    // shape unknown: the square
+    public void FullArtwork_AnimatedBox_TakesTheLoopsShape(double w, double h, double aspect, double boxW, double boxH)
+    {
+        var (width, height) = MiniPlayerWindow.FullArtworkAnimatedBox(new Size(w, h), aspect);
+        Assert.Equal(boxW, width, 3);
+        Assert.Equal(boxH, height, 3);
+        Assert.True(width <= w + 0.001 && height <= h + 0.001);
+    }
 }

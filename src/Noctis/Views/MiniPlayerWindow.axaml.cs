@@ -242,6 +242,7 @@ public partial class MiniPlayerWindow : Window
             UpdateFrostBands();
             SyncFullArtworkAnimatedBox();
         };
+        LargeAnimatedArt.ShownAspectChanged += (_, _) => SyncFullArtworkAnimatedBox();
         LargeControls.SizeChanged += (_, _) => UpdateFrostBands();
         LyricsArtColumn.SizeChanged += (_, _) => UpdateFrostBands();
         LyricsArtControls.SizeChanged += (_, _) => UpdateFrostBands();
@@ -1130,20 +1131,31 @@ public partial class MiniPlayerWindow : Window
     }
 
     /// <summary>The animated cover fills its box (UniformToFill inside the control): in Full
-    /// Artwork the box is the cover's square, centred, so it is not cropped to the window.</summary>
+    /// Artwork the box is the loop's own shape, as large as fits and centred, so it is not
+    /// cropped to the window, nor to a square when the loop is tall or wide (12-13: a 3:4 loop
+    /// lost its top and bottom, seen on Linux).</summary>
     private void SyncFullArtworkAnimatedBox()
     {
         if (Vm?.IsFullArtworkActive == true && LargeIconFormRoot.Bounds is { Width: > 0, Height: > 0 } b)
         {
-            var side = Math.Min(b.Width, b.Height);
-            LargeAnimatedArt.Width = side;
-            LargeAnimatedArt.Height = side;
+            var (width, height) = FullArtworkAnimatedBox(b.Size, LargeAnimatedArt.ShownAspect);
+            LargeAnimatedArt.Width = width;
+            LargeAnimatedArt.Height = height;
         }
         else
         {
             LargeAnimatedArt.ClearValue(WidthProperty);
             LargeAnimatedArt.ClearValue(HeightProperty);
         }
+    }
+
+    /// <summary>The largest box of the loop's shape (<paramref name="aspect"/> = width / height)
+    /// inside <paramref name="bounds"/>.</summary>
+    internal static (double Width, double Height) FullArtworkAnimatedBox(Size bounds, double aspect)
+    {
+        if (!(aspect > 0) || !double.IsFinite(aspect)) aspect = 1;
+        var width = Math.Min(bounds.Width, bounds.Height * aspect);
+        return (width, width / aspect);
     }
 
     /// <summary>The tall cards' hover controls stay up while the "…" menu (its own popup: the

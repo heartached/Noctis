@@ -175,9 +175,19 @@ public partial class AnimatedCoverImage : UserControl
     /// names. Must not change leases.</summary>
     internal void ShowFrame(WriteableBitmap? frame, CoverFraming framing = default)
     {
+        var shapeBefore = ShownAspect;
         _image.Show(frame, framing);
         HasFrame = frame != null;
+        // ReSharper disable once CompareOfFloatsByEqualityOperator
+        if (ShownAspect != shapeBefore) ShownAspectChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>The real width / height of the loop on show (1 with no frame, an unknown shape
+    /// or a near-square one): a box of this shape shows the whole loop.</summary>
+    internal double ShownAspect => HasFrame ? _image.Framing.EffectiveAspect : 1;
+
+    /// <summary>The loop's shape became known or changed (its first frame, another loop).</summary>
+    internal event EventHandler? ShownAspectChanged;
 
     /// <summary>How the frame on show is cut (tests).</summary>
     internal CoverFraming Framing => _image.Framing;
