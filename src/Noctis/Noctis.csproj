@@ -140,6 +140,20 @@
     </ItemGroup>
   </Target>
 
+  <!-- 12-13: libvlc's plugins cache (plugins.dat, Services/VlcPluginCache.cs) built into the Windows
+       publish, so an installed copy does not rebuild it on its first start (it loads every plugin DLL:
+       about 13 s on a slow disk). The published app builds it itself and exits; it touches only its
+       plugins folder. Best effort: a failure or a timeout is a warning, and the app builds the cache
+       on its first start as before. Only where the host can run the target (win-x64 on x64, win-arm64
+       on Arm64). Off with -p:NoctisSkipVlcPluginCache=true. -->
+  <Target Name="BuildVlcPluginCache" AfterTargets="Publish"
+          Condition="'$(NoctisSkipVlcPluginCache)' != 'true' and $([MSBuild]::IsOSPlatform('Windows'))
+                     and (('$(RuntimeIdentifier)' == 'win-x64' and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64')
+                       or ('$(RuntimeIdentifier)' == 'win-arm64' and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'))">
+    <Exec Command="&quot;$(PublishDir)$(AssemblyName).exe&quot; --build-vlc-plugin-cache" Timeout="180000"
+          ContinueOnError="true" Condition="Exists('$(PublishDir)$(AssemblyName).exe')" />
+  </Target>
+
   <!-- MVVM -->
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />

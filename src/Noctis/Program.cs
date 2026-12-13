@@ -18,6 +18,13 @@ internal class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // The Windows publish builds libvlc's plugins cache with the published app (Noctis.csproj,
+        // BuildVlcPluginCache), before anything here touches a profile, a window or a log.
+        if (args.Length > 0 && args[0] == Services.VlcPluginCache.PublishSwitch)
+        {
+            Environment.Exit(Services.VlcPluginCache.BuildForPublish(Console.Out, reset: !args.Contains("--no-reset")));
+            return;
+        }
         Services.StartupTrace.Begin();
         // A Persian, Thai or Saudi regional format counts years on its own calendar: stamps and
         // dates formatted without a culture must read 2026, not 1405 (GitHub #271).

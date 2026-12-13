@@ -27,6 +27,53 @@ internal static class VlcPluginCache
     internal const string StampFileName = "plugins.dat.noctis";
     internal const string ResetArg = "--reset-plugins-cache";
 
+    /// <summary>The Windows publish's switch (Noctis.csproj, target BuildVlcPluginCache): build the
+    /// cache in the published folder and exit. "--no-reset" after it only times a start.</summary>
+    internal const string PublishSwitch = "--build-vlc-plugin-cache";
+
+    /// <summary>
+    /// Builds the cache in the app's own plugins folder and records its fingerprint, as the first
+    /// start would (12-13: the first start after an update rebuilt it, about 13 s on a slow disk,
+    /// loading every plugin DLL). The publish runs it, so an installed copy (the installer keeps the
+    /// files' write times, so the fingerprint still matches) starts with the cache. Touches nothing
+    /// outside the plugins folder. Exit code: 0 built and recorded, 1 libvlc did not save it, 2 no
+    /// bundled plugins folder or libvlc failed. With <paramref name="reset"/> off it only times a
+    /// start on the cache as it is.
+    /// </summary>
+    internal static int BuildForPublish(TextWriter output, bool reset = true)
+    {
+        var dir = BundledPluginsDirectory();
+        if (dir == null)
+        {
+            output.WriteLine("libvlc plugins cache: no bundled plugins folder");
+            return 2;
+        }
+        try
+        {
+            var fingerprint = Fingerprint(dir);
+            var started = DateTime.UtcNow;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            LibVLCSharp.Shared.Core.Initialize();
+            var args = new List<string> { "--quiet", "--aout=none", "--no-video-title-show" };
+            if (reset) args.Add(ResetArg);
+            using (new LibVLCSharp.Shared.LibVLC(args.ToArray())) { }
+            var ms = clock.ElapsedMilliseconds;
+            if (!reset)
+            {
+                output.WriteLine($"libvlc start in {ms} ms, cache {(NeedsRebuild(dir, fingerprint) ? "missing or stale" : "up to date")}");
+                return 0;
+            }
+            var built = RecordBuilt(dir, fingerprint, started);
+            output.WriteLine($"libvlc plugins cache {(built ? "built" : "NOT saved")} in {ms} ms: {Path.Combine(dir, CacheFileName)}");
+            return built ? 0 : 1;
+        }
+        catch (Exception ex)
+        {
+            output.WriteLine("libvlc plugins cache failed: " + ex.Message);
+            return 2;
+        }
+    }
+
     /// <summary>The bundled plugins folder on Windows, or null (other platforms, or not found).</summary>
     internal static string? BundledPluginsDirectory()
     {
