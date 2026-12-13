@@ -41,7 +41,7 @@ public class SongVersionTagTests : IDisposable
         f.Tag.Title = "Wonderwall";
         f.Tag.Performers = new[] { "Oasis" };
         f.Tag.Album = "Album";
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 
@@ -111,7 +111,7 @@ public class SongVersionTagTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             ((TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true)).SetField("version", " Remastered 2011 ");
-            f.Save();
+            TestTagFiles.Save(f);
         }
         using (var stream = File.OpenRead(path))
         {
@@ -157,7 +157,7 @@ public class SongVersionTagTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             ((TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true)).SetField("VERSION", "Acoustic");
-            f.Save();
+            TestTagFiles.Save(f);
         }
         var track = Indexed(path);
         var stamp = track.LastModified;

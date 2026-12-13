@@ -71,9 +71,23 @@ public class PillComboItemTests
         var owner = TopLevel.GetTopLevel(combo) as Window;
         owner?.Activate();
         Pump(10);
+        // A wide run sometimes finds the drop-down closed again with its window still active
+        // (12-13: not reproduced in 90 runs of this test, two of them in wide runs): name what
+        // closed it, or the window going inactive on the way, in the failure.
+        var why = "";
+        void OnClosed(object? s, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == ComboBox.IsDropDownOpenProperty && e.NewValue is false)
+                why += "\nclosed by:\n" + new StackTrace(1, false);
+        }
+        void OnDeactivated(object? s, EventArgs e) => why += "\nwindow deactivated by:\n" + new StackTrace(1, false);
+        combo.PropertyChanged += OnClosed;
+        if (owner != null) owner.Deactivated += OnDeactivated;
         combo.IsDropDownOpen = true;
         Pump(60);
-        Assert.True(combo.IsDropDownOpen, $"{combo.Name} closed; window active={owner?.IsActive}");
+        combo.PropertyChanged -= OnClosed;
+        if (owner != null) owner.Deactivated -= OnDeactivated;
+        Assert.True(combo.IsDropDownOpen, $"{combo.Name} closed; window active={owner?.IsActive}{why}");
         Assert.True(combo.ItemCount > 1);
 
         // The list lives in the template's Popup, whose child is not under the ComboBox visually.

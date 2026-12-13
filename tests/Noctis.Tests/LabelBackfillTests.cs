@@ -58,7 +58,7 @@ public class LabelBackfillTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             ((TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true)).SetField("LABEL", label);
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }
@@ -122,7 +122,7 @@ public class LabelBackfillTests : IDisposable
         {
             using var f = TagLib.File.Create(path);
             ((TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true)).SetField("LABEL", label);
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }
@@ -148,7 +148,7 @@ public class LabelBackfillTests : IDisposable
         using (var f = TagLib.File.Create(organization))
         {
             ((TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true)).SetField("ORGANIZATION", "Warp");
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var mp3 = Path.Combine(_dir, "tpub.mp3");
@@ -156,7 +156,7 @@ public class LabelBackfillTests : IDisposable
         using (var f = TagLib.File.Create(mp3))
         {
             f.Tag.Publisher = "XL Recordings";
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var unlabelled = Flac("none.flac", null);

@@ -274,7 +274,7 @@ public class ReplayGainScannerDialogTests
         {
             using var f = TagLib.File.Create(path);
             ((TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true)).SetField("REPLAYGAIN_TRACK_GAIN", gain);
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }

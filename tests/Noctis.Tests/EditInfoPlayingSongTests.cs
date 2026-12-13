@@ -44,7 +44,7 @@ public class EditInfoPlayingSongTests : IDisposable
         {
             f.Tag.Title = title; f.Tag.Performers = new[] { "Tester" }; f.Tag.AlbumArtists = new[] { "Tester" };
             f.Tag.Album = album;
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }
@@ -123,7 +123,7 @@ public class EditInfoPlayingSongTests : IDisposable
         var id = lib.Tracks.Single().Id;
         var playing = lib.GetTrackById(id)!;
         // Any rewrite of the file (another tag editor, a rating or ReplayGain write) re-imports it.
-        using (var f = TagLib.File.Create(path)) { f.Tag.Comment = "elsewhere"; f.Save(); }
+        using (var f = TagLib.File.Create(path)) { f.Tag.Comment = "elsewhere"; TestTagFiles.Save(f); }
         await lib.ImportDiscoveredFilesAsync(new[] { path });
         Assert.NotSame(playing, lib.GetTrackById(id));
 

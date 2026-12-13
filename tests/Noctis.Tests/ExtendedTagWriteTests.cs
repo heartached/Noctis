@@ -115,7 +115,7 @@ public class ExtendedTagWriteTests : IDisposable
         {
             var id3 = (TagLib.Id3v2.Tag)f.GetTag(TagLib.TagTypes.Id3v2, true);
             TagLib.Id3v2.PopularimeterFrame.Get(id3, "Windows Media Player 9 Series", true).Rating = 1;
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         Assert.True(new MetadataService().WriteRating(path, 4, false));
@@ -133,7 +133,7 @@ public class ExtendedTagWriteTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             ((TagLib.Ape.Tag)f.GetTag(TagLib.TagTypes.Ape, true)).SetValue("RATING", "20");
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         Assert.True(new MetadataService().WriteRating(path, 2, false));
@@ -173,7 +173,7 @@ public class ExtendedTagWriteTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             ((TagLib.Ape.Tag)f.GetTag(TagLib.TagTypes.Ape, true)).SetValue("WORK", "Old Work");
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         Assert.True(WriteTrack(path));

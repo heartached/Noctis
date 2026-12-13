@@ -303,7 +303,7 @@ public class MetadataBackgroundSaveTests : IDisposable
             f.Tag.Performers = new[] { "A" };
             f.Tag.AlbumArtists = new[] { "A" };
             f.Tag.Genres = new[] { "Pop" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
         var track = new Track
         {

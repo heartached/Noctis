@@ -328,7 +328,7 @@ public class SharedTrackCoversTests : IDisposable
         {
             new TagLib.Picture(new TagLib.ByteVector(art)) { Type = TagLib.PictureType.FrontCover, MimeType = "image/jpeg" }
         };
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

@@ -48,7 +48,7 @@ public sealed class SendToFolderMoveTests : IDisposable
         using var f = TagLib.File.Create(path);
         f.Tag.Title = title; f.Tag.Performers = new[] { "Tester" }; f.Tag.AlbumArtists = new[] { "Tester" };
         f.Tag.Album = "Fixture Album"; f.Tag.Track = no;
-        f.Save();
+        TestTagFiles.Save(f);
     }
 
     private async Task<LibraryService> ScannedLibraryAsync()

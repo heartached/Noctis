@@ -210,7 +210,7 @@ public class PlayCountImportLiveProbeTests
         f.Tag.Performers = new[] { artist };
         f.Tag.AlbumArtists = new[] { artist };
         f.Tag.Album = album;
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

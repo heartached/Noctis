@@ -33,7 +33,7 @@ public class ReplayGainFallbackTagTests : IDisposable
         using var f = TagLib.File.Create(path);
         var xiph = (TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true);
         foreach (var (key, value) in fields) xiph.SetField(key, value);
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 
@@ -81,7 +81,7 @@ public class ReplayGainFallbackTagTests : IDisposable
             var id3 = (TagLib.Id3v2.Tag)f.GetTag(TagLib.TagTypes.Id3v2, true);
             var comm = TagLib.Id3v2.CommentsFrame.Get(id3, "iTunNORM", "eng", true);
             comm.Text = LoudNorm;
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var rg = ReplayGainTags.ReadFile(path)!.Value;
@@ -98,7 +98,7 @@ public class ReplayGainFallbackTagTests : IDisposable
         {
             var apple = (TagLib.Mpeg4.AppleTag)f.GetTag(TagLib.TagTypes.Apple, true);
             apple.SetDashBox("com.apple.iTunes", "iTunNORM", LoudNorm);
-            f.Save();
+            TestTagFiles.Save(f);
         }
         Assert.Equal(-3.01, ReplayGainTags.ReadFile(path)!.Value.TrackGainDb!.Value, 2);
 
@@ -106,7 +106,7 @@ public class ReplayGainFallbackTagTests : IDisposable
         {
             var apple = (TagLib.Mpeg4.AppleTag)f.GetTag(TagLib.TagTypes.Apple, true);
             apple.SetDashBox("com.apple.iTunes", "REPLAYGAIN_TRACK_GAIN", "-6.50 dB");
-            f.Save();
+            TestTagFiles.Save(f);
         }
         Assert.Equal(-6.50, ReplayGainTags.ReadFile(path)!.Value.TrackGainDb);
     }

@@ -119,7 +119,7 @@ public class ArtworkIntegrity224Tests : IDisposable
         {
             new TagLib.Picture(new TagLib.ByteVector(embeddedArt)) { Type = TagLib.PictureType.FrontCover, MimeType = "image/jpeg" },
         };
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

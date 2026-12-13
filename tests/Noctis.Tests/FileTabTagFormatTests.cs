@@ -27,7 +27,7 @@ public class FileTabTagFormatTests : IDisposable
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Audio", "Silence", "silence." + ext), path, true);
         using var file = TagLib.File.Create(path);
         file.Tag.Title = "Tagged";
-        file.Save();
+        TestTagFiles.Save(file);
         return path;
     }
 
@@ -62,7 +62,7 @@ public class FileTabTagFormatTests : IDisposable
         using (var file = TagLib.File.Create(path))
         {
             file.GetTag(TagLib.TagTypes.Id3v1, true).Title = "Tagged";
-            file.Save();
+            TestTagFiles.Save(file);
         }
 
         Assert.Equal("Vorbis Comments, ID3v1", new MetadataService().ReadFileInfo(path)!.TagFormat);

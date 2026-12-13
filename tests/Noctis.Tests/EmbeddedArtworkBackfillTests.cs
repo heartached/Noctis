@@ -45,7 +45,7 @@ public class EmbeddedArtworkBackfillTests : IDisposable
             new TagLib.Picture(new TagLib.ByteVector(EmbeddedBytes))
                 { Type = TagLib.PictureType.FrontCover, MimeType = "image/jpeg" }
         };
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 
@@ -180,7 +180,7 @@ public class EmbeddedArtworkBackfillTests : IDisposable
         {
             f.Tag.Album = album;
             f.Tag.Performers = new[] { "Backfill Artist" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
         var track = MakeTrack(path, album);
         var (library, persistence) = MakeLibrary(track);
@@ -225,7 +225,7 @@ public class EmbeddedArtworkBackfillTests : IDisposable
         {
             f.Tag.Album = album;
             f.Tag.Performers = new[] { "Backfill Artist" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
         var track = MakeTrack(path, album);
         var persistence = new ArtworkTestPersistence { LibraryTracks = new List<Track> { track } };

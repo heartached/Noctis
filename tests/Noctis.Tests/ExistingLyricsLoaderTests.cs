@@ -25,7 +25,7 @@ public class ExistingLyricsLoaderTests : IDisposable
     {
         using var f = TagLib.File.Create(_audio);
         f.Tag.Lyrics = lyrics;
-        f.Save();
+        TestTagFiles.Save(f);
     }
 
     private Track NewTrack() => new() { Title = "Song", FilePath = _audio, SourceType = SourceType.Local };

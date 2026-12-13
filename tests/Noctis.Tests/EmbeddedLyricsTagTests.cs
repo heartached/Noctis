@@ -42,7 +42,7 @@ public class EmbeddedLyricsTagTests : IDisposable
         {
             using var f = TagLib.File.Create(path);
             tag(f);
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }

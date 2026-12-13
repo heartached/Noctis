@@ -55,7 +55,7 @@ public class GroupDiscs1201Tests : IDisposable
         f.Tag.TrackCount = trackCount;
         f.Tag.Disc = disc;
         f.Tag.DiscCount = discCount;
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

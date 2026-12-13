@@ -33,7 +33,7 @@ public class LiveCompilationReleaseTests : IDisposable
         {
             var xiph = (TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true);
             xiph.SetField(key, values);
-            f.Save();
+            TestTagFiles.Save(f);
         }
         using var read = TagLib.File.Create(path);
         return ExtendedTagIO.ReadReleaseType(read, out _);
@@ -66,7 +66,7 @@ public class LiveCompilationReleaseTests : IDisposable
             var id3 = (TagLib.Id3v2.Tag)f.GetTag(TagLib.TagTypes.Id3v2, true);
             var frame = TagLib.Id3v2.UserTextInformationFrame.Get(id3, "RELEASETYPE", true);
             frame.Text = new[] { "album", "live" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
         using var read = TagLib.File.Create(path);
         Assert.Equal(ReleaseType.Live, ExtendedTagIO.ReadReleaseType(read, out _));
@@ -87,7 +87,7 @@ public class LiveCompilationReleaseTests : IDisposable
             id3.Version = version;
             var frame = TagLib.Id3v2.UserTextInformationFrame.Get(id3, description, true);
             frame.Text = values;
-            f.Save();
+            TestTagFiles.Save(f);
         }
         using var read = TagLib.File.Create(path);
         Assert.Equal(version, ((TagLib.Id3v2.Tag)read.GetTag(TagLib.TagTypes.Id3v2, false)).Version);
@@ -104,7 +104,7 @@ public class LiveCompilationReleaseTests : IDisposable
             var id3 = (TagLib.Id3v2.Tag)f.GetTag(TagLib.TagTypes.Id3v2, true);
             TagLib.Id3v2.UserTextInformationFrame.Get(id3, "RELEASETYPE", true).Text = new[] { "soundtrack" };
             TagLib.Id3v2.UserTextInformationFrame.Get(id3, "MusicBrainz Album Type", true).Text = new[] { "album", "live" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
         using var read = TagLib.File.Create(path);
         Assert.Equal(ReleaseType.Soundtrack, ExtendedTagIO.ReadReleaseType(read, out _));

@@ -67,7 +67,7 @@ public class ReplayGainTagReadTests : IDisposable
             var ape = (TagLib.Ape.Tag)f.GetTag(TagLib.TagTypes.Ape, true);
             ape.SetValue("REPLAYGAIN_TRACK_GAIN", "-7.84 dB");
             ape.SetValue("REPLAYGAIN_ALBUM_GAIN", "-6.10 dB");
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var (track, album) = VlcAudioPlayer.ReadReplayGainTags(path);
@@ -85,7 +85,7 @@ public class ReplayGainTagReadTests : IDisposable
             // The same call ReplayGainScannerService makes: on a WMA it lands in the ASF tag.
             AdvancedTagIO.WriteCustomField(f, "REPLAYGAIN_TRACK_GAIN", "-4.20 dB");
             AdvancedTagIO.WriteCustomField(f, "REPLAYGAIN_ALBUM_GAIN", "-3.50 dB");
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var (track, album) = VlcAudioPlayer.ReadReplayGainTags(path);
@@ -102,7 +102,7 @@ public class ReplayGainTagReadTests : IDisposable
         {
             var asf = (TagLib.Asf.Tag)f.GetTag(TagLib.TagTypes.Asf, true);
             asf.SetDescriptorString("+1.25 dB", "replaygain_track_gain");
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var (track, album) = VlcAudioPlayer.ReadReplayGainTags(path);

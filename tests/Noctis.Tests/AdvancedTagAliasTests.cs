@@ -38,7 +38,7 @@ public class AdvancedTagAliasTests : IDisposable
                 var custom = TagLib.Id3v2.UserTextInformationFrame.Get(id3, "MAJOR_BRAND", true);
                 custom.Text = new[] { "M4A" };
             }
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }

@@ -44,7 +44,7 @@ public class ArtistCreditJoinTests : IDisposable
         f.Tag.Performers = performers;
         if (albumArtists != null) f.Tag.AlbumArtists = albumArtists;
         f.Tag.Album = name + " Album";
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 
