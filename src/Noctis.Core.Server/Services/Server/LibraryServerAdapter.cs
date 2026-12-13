@@ -279,7 +279,9 @@ public sealed class LibraryServerAdapter : IServerLibrary
             await Run(async () =>
             {
                 var changed = Sync.PlaySync.Uncount(_library.GetTrackById, result.Removed, _playHistory.Events);
-                foreach (var track in Sync.PlaySync.Count(_library.GetTrackById, result.Counted ?? Array.Empty<PlayHistoryEvent>()))
+                // A play from before a play count import here may be in the imported total already.
+                var marks = PlayCountImportMarks.For(_persistence.DataDirectory);
+                foreach (var track in Sync.PlaySync.Count(_library.GetTrackById, result.Counted ?? Array.Empty<PlayHistoryEvent>(), marks.TryAbsorb))
                     if (!changed.Contains(track)) changed.Add(track);
                 result = result with { Recounted = changed };
                 if (changed.Count > 0) await _library.SaveTrackUserStateAsync(changed);

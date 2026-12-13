@@ -87,6 +87,18 @@ public class ComputerLinkServiceTests : IAsyncLifetime
             Ledger.RecordTrackStates(new[] { t });
         }
 
+        /// <summary>Settings' play count import here, as ImportPlayCountsAsync applies it: the
+        /// service's whole-history total for the song, read up to now.</summary>
+        public async Task ImportAsync(string title, int total, PlayCountImportMode mode = PlayCountImportMode.KeepHigher)
+        {
+            var t = Song(title);
+            var match = PlayCountImportMatcher.Match(Library.Tracks.ToList(), new[] { new SourcePlayCount(t.Artist, t.Title, null, total) });
+            Assert.Equal(1, match.MatchedEntries);
+            var changed = PlayCountImportMatcher.Apply(match, mode, PlayCountImportMarks.For(Persistence.DataDirectory), DateTime.UtcNow);
+            await Library.SaveTrackUserStateAsync(changed);
+            Ledger.RecordTrackStates(changed);
+        }
+
         /// <summary>Statistics › Play History's remove: the plays out of the log, off their songs' counts.</summary>
         public async Task RemovePlaysAsync(params Guid[] ids)
         {
@@ -540,6 +552,82 @@ public class ComputerLinkServiceTests : IAsyncLifetime
 
         foreach (var pc in new[] { _a, _b })
             Assert.Equal((3, 43), (pc.History.Events.Count, pc.Song("One").PlayCount));
+    }
+
+    /// <summary>
+    /// 12-13: a play count import on A while B's plays had not synced yet. The service's total
+    /// already holds B's plays (B scrobbled them), so when they arrived at A and counted there too
+    /// the song ended 3 plays over on both computers (the higher count wins). Now the result is the
+    /// same whenever the import ran: before the sync, after it, or on both computers; and plays
+    /// after the import count on both. 2 plays on A, 3 on B, 4 more elsewhere: the service says 9.
+    /// </summary>
+    [Theory]
+    [InlineData("before", PlayCountImportMode.KeepHigher)]
+    [InlineData("after", PlayCountImportMode.KeepHigher)]
+    [InlineData("both", PlayCountImportMode.KeepHigher)]
+    [InlineData("before", PlayCountImportMode.Replace)]
+    [InlineData("both", PlayCountImportMode.Replace)]
+    public async Task APlayCountImport_BeforeOrAfterTheOtherComputersPlaysSynced_CountsThemOnce(string when, PlayCountImportMode mode)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-50));
+        await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-40));
+        for (var i = 3; i >= 1; i--) await _b.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10 * i));
+
+        if (when == "after")
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+        await _a.ImportAsync("One", 9, mode);
+        if (when == "both") await _b.ImportAsync("One", 9, mode);
+        Assert.Equal(9, _a.Song("One").PlayCount);
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((5, 9), (pc.History.Events.Count, pc.Song("One").PlayCount));
+
+        // Plays after the import, on either computer, count on both.
+        await Tick();
+        await _a.PlayAsync("One");
+        await Tick();
+        await _b.PlayAsync("One");
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((7, 11), (pc.History.Events.Count, pc.Song("One").PlayCount));
+    }
+
+    /// <summary>An import whose total is below what Noctis counted (plays not scrobbled) leaves the
+    /// count and takes nothing in: B's plays arriving later count as before (2 + 3 = 5).</summary>
+    [Fact]
+    public async Task APlayCountImport_BelowNoctissOwnCount_LeavesTheOtherComputersPlaysCounting()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-50));
+        await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-40));
+        for (var i = 3; i >= 1; i--) await _b.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10 * i));
+        await _a.ImportAsync("One", 1);
+        Assert.Equal(2, _a.Song("One").PlayCount);
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((5, 5), (pc.History.Events.Count, pc.Song("One").PlayCount));
     }
 
     /// <summary>
