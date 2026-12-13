@@ -148,6 +148,49 @@ public class AlbumPageLibraryRefreshTests
         Assert.Same(reread, vm.Tracks.Single());
     }
 
+    /// <summary>A rename (album or artist edited: a new id, the same songs) is the same page.</summary>
+    [AvaloniaFact]
+    public void Renamed_TheNewAlbumWithOnlyItsSongs_IsFollowed()
+    {
+        var t1 = NewTrack("One", 1);
+        var t2 = NewTrack("Two", 2);
+        var (vm, lib) = OpenPage(NewAlbum(Guid.NewGuid(), new List<Track> { t1, t2 }));
+        var backRequests = 0;
+        vm.BackRequested += (_, _) => backRequests++;
+        var renamed = NewAlbum(Guid.NewGuid(), new List<Track> { t1, t2 });
+        renamed.Name = "A (Remastered)";
+        Publish(lib, renamed);
+        Assert.Same(renamed, vm.Album);
+        Assert.Equal(0, backRequests);
+    }
+
+    /// <summary>12-13: Move to Album (or the target's Add Songs) emptied this album into another
+    /// one: the page leaves as for a deleted album, shown or when Back brings it up again. It
+    /// came back showing the other album.</summary>
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EmptiedIntoAnotherAlbum_LeavesInsteadOfShowingIt(bool shown)
+    {
+        var t1 = NewTrack("One", 1);
+        var (vm, lib) = OpenPage(NewAlbum(Guid.NewGuid(), new List<Track> { t1 }));
+        var original = vm.Album;
+        var backRequests = 0;
+        vm.BackRequested += (_, _) => backRequests++;
+        if (!shown) vm.IsActive = false;
+        var target = NewAlbum(Guid.NewGuid(), new List<Track> { NewTrack("Other", 1), t1 });
+        target.Name = "Target";
+        Publish(lib, target);
+        if (!shown)
+        {
+            Assert.Equal(0, backRequests);
+            vm.IsActive = true; // Back brings the page up again
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert.Equal(1, backRequests);
+        Assert.Same(original, vm.Album);
+    }
+
     [AvaloniaFact]
     public void HiddenPage_WhoseAlbumWasRemoved_LeavesOnlyWhenShown()
     {
