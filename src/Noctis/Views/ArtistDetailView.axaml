@@ -1141,7 +1141,10 @@
                     </Border>
                 </StackPanel>
 
-                <Grid ColumnDefinitions="*"
+                <!-- Right margin: 300, or more while the round picture is up and grown past what
+                     300 leaves room for (UpdateHeroPortrait, 12-13). -->
+                <Grid x:Name="HeroTextColumn"
+                      ColumnDefinitions="*"
                       VerticalAlignment="Bottom"
                       Margin="32,0,300,22">
                     <!-- As wide as its widest line (the name, the logo or the buttons), so the

@@ -837,6 +837,11 @@ public class ArtistApplePictureTests : IDisposable
     [InlineData(560, "Florence and the Machine", false)]
     [InlineData(1280, "Florence and the Machine", false)]
     [InlineData(3400, "Florence and the Machine", true)]
+    // 12-13: a long name in a narrow window, the picture grown past 190 with the band: the name's
+    // fixed 300 px column left no room right of it and the picture fell back to the centre, under it.
+    [InlineData(780, "Florence and the Machine", false)]
+    [InlineData(780, "Godspeed You! Black Emperor and the Silver Mt. Zion Memorial Orchestra", false)]
+    [InlineData(1000, "Godspeed You! Black Emperor and the Silver Mt. Zion Memorial Orchestra", false)]
     public void Hero_ThePicture_IsARoundProfile_InTheCentreAndMiddle_ClearOfTheName(int width, string artist, bool centred)
     {
         var (view, win, vm) = Mount(width, artist: artist);
