@@ -11,7 +11,7 @@ namespace Noctis.Services;
 /// </summary>
 public class LibraryService : ILibraryService
 {
-    private const int CurrentMetadataSchemaVersion = 14;
+    private const int CurrentMetadataSchemaVersion = 15;
     // v3: album track order normalized (disc 0 → 1, missing track numbers last)
     private const int CurrentIndexCacheVersion = 3;
     // Throttle scan progress so a large library (tens of thousands of files)
@@ -2380,7 +2380,7 @@ public class LibraryService : ILibraryService
                     // Last and on its own task: the v11 label and v12 genre passes can take many minutes on a
                     // hard disk and nothing above should wait for it.
                     if (_labelBackfillPending || _genreBackfillPending || _mp3LengthBackfillPending || _versionBackfillPending
-                        || _tracks.Any(NeedsReplayGainRead))
+                        || _wavPackHybridBackfillPending || _tracks.Any(NeedsReplayGainRead))
                         LabelBackfill = Task.Run(RunTagBackfillsAsync);
                 }
                 catch (Exception ex)
@@ -3922,6 +3922,8 @@ public class LibraryService : ILibraryService
         _mp3LengthBackfillPending = settings.MetadataSchemaVersion < Mp3LengthSchemaVersion;
         // v14 (the song's Version tag, Discord 11-19) runs after that.
         _versionBackfillPending = settings.MetadataSchemaVersion < VersionSchemaVersion;
+        // v15 (hybrid WavPack files, lossy without their correction file, #281) runs after that.
+        _wavPackHybridBackfillPending = settings.MetadataSchemaVersion < WavPackHybridSchemaVersion;
 
         // Only advance the recorded schema version when the pass actually completed.
         // Cancelling at shutdown mid-backfill and still stamping it done would leave the
@@ -3935,6 +3937,7 @@ public class LibraryService : ILibraryService
             : _genreBackfillPending ? GenreSchemaVersion - 1
             : _mp3LengthBackfillPending ? Mp3LengthSchemaVersion - 1
             : _versionBackfillPending ? VersionSchemaVersion - 1
+            : _wavPackHybridBackfillPending ? WavPackHybridSchemaVersion - 1
             : CurrentMetadataSchemaVersion;
         if (settings.MetadataSchemaVersion < stamp)
         {
@@ -4253,11 +4256,14 @@ public class LibraryService : ILibraryService
     private const int Mp3LengthSchemaVersion = 13;
     // The schema version the song-version pass stamps (Discord, coleman 11-19).
     private const int VersionSchemaVersion = 14;
+    // The schema version the hybrid WavPack pass stamps (#281 follow-up, 12-13).
+    private const int WavPackHybridSchemaVersion = 15;
     // Set by EnsureMetadataSchemaUpToDateAsync; BackgroundInit then starts the passes last.
     private bool _labelBackfillPending;
     private bool _genreBackfillPending;
     private bool _mp3LengthBackfillPending;
     private bool _versionBackfillPending;
+    private bool _wavPackHybridBackfillPending;
     // A progress line in the session log every this many files.
     private const int LabelBackfillLogInterval = 250;
 
@@ -4349,9 +4355,26 @@ public class LibraryService : ILibraryService
                 t => string.IsNullOrWhiteSpace(t.Version), _metadata.ReadVersion,
                 (t, v) => t.Version = v,
                 MarkPhoneTracks: false, Reindex: false);
-            await RunTagBackfillAsync(version);
+            if (!await RunTagBackfillAsync(version)) return;
+        }
+
+        // #281 follow-up: a hybrid WavPack file (lossy without its .wvc correction file) indexed
+        // before the scan marked it stayed "lossless" (Statistics, the Lossy songs list, the
+        // quality filter) until the file changed, as a rescan skips unchanged files. Each local
+        // .wv is read once, its first 4 KB; only hybrid ones change.
+        if (_wavPackHybridBackfillPending)
+        {
+            var hybrid = new TagBackfill("wavpackhybrid", WavPackHybridSchemaVersion, "wavpackhybrid-backfill.progress",
+                NeedsWavPackHybridCheck, path => MetadataService.IsWavPackHybrid(path) ? "1" : string.Empty,
+                (t, _) => { if (NeedsWavPackHybridCheck(t)) t.Codec = (string.IsNullOrWhiteSpace(t.Codec) ? "WavPack" : t.Codec) + MetadataService.WavPackHybridSuffix; },
+                MarkPhoneTracks: false, Reindex: true);
+            await RunTagBackfillAsync(hybrid);
         }
     }
+
+    private static bool NeedsWavPackHybridCheck(Track t) =>
+        Track.IsFilesystemPath(t.FilePath) && t.FilePath.EndsWith(".wv", StringComparison.OrdinalIgnoreCase)
+        && !(t.Codec ?? string.Empty).Contains("hybrid", StringComparison.OrdinalIgnoreCase);
 
     private static bool NeedsMp3LengthCheck(Track t) =>
         Track.IsFilesystemPath(t.FilePath) && t.FilePath.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase);

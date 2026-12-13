@@ -1421,10 +1421,7 @@ public class MetadataService : IMetadataService
             try
             {
                 file.Seek(0);
-                var head = file.ReadBlock(4096);
-                var at = head.Find(TagLib.ByteVector.FromString("wvpk", TagLib.StringType.Latin1));
-                if (at < 0 || at + 28 > head.Count) return false;
-                return (head.Mid(at + 24, 4).ToUInt(false) & 0x8) != 0;
+                return IsWavPackHybridHead(file.ReadBlock(4096).Data);
             }
             finally { file.Mode = mode; }
         }
@@ -1432,6 +1429,31 @@ public class MetadataService : IMetadataService
         {
             return false;
         }
+    }
+
+    /// <summary>The same check on the file at <paramref name="path"/> (its first 4 KB), without
+    /// TagLib: the one-time pass over libraries indexed before it (LibraryService, schema v15).</summary>
+    internal static bool IsWavPackHybrid(string path)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096);
+            var head = new byte[4096];
+            var read = stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+            return IsWavPackHybridHead(head.AsSpan(0, read));
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    // The first "wvpk" block header's flags (little-endian, at +24): HYBRID_FLAG is 0x8.
+    private static bool IsWavPackHybridHead(ReadOnlySpan<byte> head)
+    {
+        var at = head.IndexOf("wvpk"u8);
+        if (at < 0 || at + 28 > head.Length) return false;
+        return (System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(head.Slice(at + 24, 4)) & 0x8) != 0;
     }
 
     /// <summary>An MP4-family file whose codec reads as Apple Lossless.</summary>

@@ -104,7 +104,7 @@ public class GenreBackfillTests : IDisposable
         Assert.Equal("Jazz", edited.Genre);
         // Only rows holding exactly one genre are read.
         Assert.Equal(new[] { "a.flac", "b.mp3", "c.flac", "f.flac" }, first.GenreReads.OrderBy(n => n, StringComparer.Ordinal));
-        Assert.Equal(14, _persistence.Settings.MetadataSchemaVersion); // then the MP3 length (v13) and version (v14) passes
+        Assert.Equal(15, _persistence.Settings.MetadataSchemaVersion); // then the MP3 length (v13), version (v14) and hybrid WavPack (v15) passes
         Assert.False(System.IO.File.Exists(Path.Combine(_persistence.DataDirectory, "genre-backfill.progress")));
 
         var second = await LaunchAsync();
@@ -121,7 +121,7 @@ public class GenreBackfillTests : IDisposable
         await LaunchAsync();
 
         Assert.Equal("Rock; Pop", flac.Genre);
-        Assert.Equal(14, _persistence.Settings.MetadataSchemaVersion); // then the MP3 length (v13) and version (v14) passes
+        Assert.Equal(15, _persistence.Settings.MetadataSchemaVersion); // then the MP3 length (v13), version (v14) and hybrid WavPack (v15) passes
     }
 
     [Fact]

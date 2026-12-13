@@ -124,7 +124,7 @@ public class AudioFormatClassificationTests
     }
     /// <summary>20 ms of a 440 Hz tone as WavPack (ffmpeg -c:a wavpack, 387 bytes): a lossless
     /// stream. Its first block header's flags sit at byte 24.</summary>
-    private const string TinyWavPack =
+    internal const string TinyWavPack =
         "d3Zwax4BAAAQBAAAoAAAAAAAAACgAAAABRi8ANrRggsCAVdWAwEiJwQCHPcI9gUD8w76DkoMinYAAMGqCoWQvBZ96pyU/Z4Q/TFvN2hNrbPl3a5rL8RE4CniOYd6W0RJ4WXEqIKwTLanZMxK9PdNbIpyYIWgHPndJcTQHRl3Iy+oLotV3hNTjq/v410siZuRMLVzItiIdZyci5DhrPQ1dAex/yX/0zuxHumkWMFeJ4AQHlPjIY5wqEF7bv5PZ/ZaeoRt0hyUJLZ7IIPzMBmBmCKYFIrZ5i8leDHW4ep4BxwRTfqBw31E9zKgKtRKVVv/AcU/2iqVrW3ISewuAA7r0bqmweVKMQ997vcR/nYvVrQagSbUFR8h6uM4dGHLjw7WbeyF1PwAQVBFVEFHRVjQBwAAPQAAAAEAAAAAAACgAAAAAAAAAAANAAAAAAAAAGVuY29kZXIATGF2ZjYyLjEyLjEwMEFQRVRBR0VY0AcAAD0AAAABAAAAAAAAgAAAAAAAAAAA";
 
     /// <summary>
