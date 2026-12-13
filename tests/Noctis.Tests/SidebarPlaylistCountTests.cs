@@ -35,14 +35,14 @@ public class SidebarPlaylistCountTests
         await vm.LoadPlaylistsAsync();
         var row = vm.PlaylistItems.Single(r => r.Label == "Gym");
         Assert.Equal(2, row.TrackCount);
-        Assert.StartsWith("2 tracks", row.MetaText);
+        Assert.StartsWith("2 songs", row.MetaText);
 
         // The hidden folder is shown again: the library publishes, the count follows.
         library.TrackList.AddRange(hidden);
         library.RaiseLibraryUpdated();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(4, row.TrackCount);
-        Assert.StartsWith("4 tracks", row.MetaText);
+        Assert.StartsWith("4 songs", row.MetaText);
     }
 
     [AvaloniaFact]

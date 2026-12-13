@@ -834,7 +834,7 @@ public partial class SidebarViewModel : ViewModelBase
             Folder = pl.Folder,
         };
 
-        // "16 tracks · 54 min" meta line for the Playlists grid tiles
+        // "16 songs · 54 min" meta line for the Playlists grid tiles
         var totalDuration = TimeSpan.Zero;
         if (pl.IsSmartPlaylist)
         {
@@ -849,11 +849,7 @@ public partial class SidebarViewModel : ViewModelBase
                 if (t != null) totalDuration += t.Duration;
             }
         }
-        var tracksLabel = Loc.Plural("Count.Tracks", item.TrackCount);
-        var durationLabel = totalDuration.TotalHours >= 1
-            ? Loc.T("Count.HoursMinutes", (int)totalDuration.TotalHours, totalDuration.Minutes)
-            : Loc.T("Count.MinutesShort", (int)Math.Round(totalDuration.TotalMinutes));
-        item.MetaText = $"{tracksLabel} · {durationLabel}";
+        item.MetaText = $"{Loc.Plural("Count.Songs", item.TrackCount)} · {DurationText.PlaylistLength(totalDuration)}";
 
         // Resolve up to 4 unique album arts for collage thumbnail
         if (string.IsNullOrEmpty(pl.CoverArtPath))

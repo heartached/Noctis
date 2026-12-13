@@ -57,8 +57,9 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     [NotifyPropertyChangedFor(nameof(TrackCountText))]
     private int _trackCount;
 
-    /// <summary>Header stats: "1 track", "12 tracks" (the header read "1 tracks").</summary>
-    public string TrackCountText => Noctis.Localization.Loc.Plural("Count.Tracks", TrackCount);
+    /// <summary>Header stats: "1 song", "12 songs" (the header read "1 tracks"; 12-13 "songs" as
+    /// the sidebar and the Add to Playlist picker say).</summary>
+    public string TrackCountText => Noctis.Localization.Loc.Plural("Count.Songs", TrackCount);
     [ObservableProperty] private string _totalDuration = "";
     [ObservableProperty] private string _totalSize = "";
 
@@ -440,7 +441,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     /// switch while the playlist is open; the view calls it).</summary>
     public void RefreshLocalizedTexts()
     {
-        if (_totalLength is { } length) TotalDuration = Localization.DurationText.HoursMinutes(length);
+        if (_totalLength is { } length) TotalDuration = Localization.DurationText.PlaylistLength(length);
         OnPropertyChanged(nameof(TrackCountText));
         Selection.Relabel();
         OnPropertyChanged(nameof(CreatedDateDisplay));
@@ -455,8 +456,8 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     {
         TrackCount = all.Count;
         _totalLength = TimeSpan.FromTicks(all.Sum(t => t.Duration.Ticks));
-        // In the UI language ("1h 10m", "1 Std. 10 Min."); it was English in every language.
-        TotalDuration = Localization.DurationText.HoursMinutes(_totalLength.Value);
+        // In the UI language ("1 hr 10 min", "1 Std. 10 Min."); it was English in every language.
+        TotalDuration = Localization.DurationText.PlaylistLength(_totalLength.Value);
 
         // From the size the library already indexed: LoadTracks runs on every debounced search
         // keystroke, so no File.Exists / FileInfo per track here (NAS playlists blocked the UI).
