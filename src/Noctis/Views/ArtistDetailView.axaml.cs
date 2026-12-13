@@ -647,7 +647,19 @@ public partial class ArtistDetailView : UserControl
             var max = Math.Max(0, sv.Extent.Height - sv.Viewport.Height);
             // Wait for the page to be tall enough, but never forever: after a handful
             // of passes take whatever is scrollable (a shrunken library after a rescan).
-            if (max < target && attempts < 12) return;
+            if (max < target && attempts < 12)
+            {
+                // The Songs tab's list is virtualized: below the fold (under the tall hero
+                // and Top Favorites) it realizes no row and counts each one at a small
+                // estimate, so the page stays far shorter than the saved offset and never
+                // grows on its own. Step down one screen: the list's first rows come into
+                // view, it measures them and the extent grows to the real one on the next
+                // pass. (Jumping straight to the end realizes only the tail, which keeps
+                // the short estimate for every row above it.)
+                if (max > sv.Offset.Y)
+                    sv.Offset = new Vector(0, Math.Min(max, sv.Offset.Y + sv.Viewport.Height));
+                return;
+            }
             sv.Offset = new Vector(0, Math.Min(target, max));
             CancelPendingScrollRestore();
         };
