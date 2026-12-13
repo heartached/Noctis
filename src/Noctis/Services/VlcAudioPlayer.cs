@@ -5862,7 +5862,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// this session (see <see cref="ShouldReopenWithoutForcedDemux"/>).</summary>
     private Media CreateLocalMedia(string path)
     {
-        var media = new Media(_libVlc, path, FromType.FromPath);
+        var media = new Media(_libVlc, NativeFilePath.For(path), FromType.FromPath);
         if (_avformatDemux && IsDemuxLifted(path))
             media.AddOption(LiftForcedDemuxOption);
         return media;
@@ -5896,7 +5896,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     private Media? OpenWithoutForcedDemux(string path, CancellationToken cancel, out MediaParsedStatus status, out bool cancelled)
     {
         cancelled = false;
-        var media = new Media(_libVlc, path, FromType.FromPath);
+        var media = new Media(_libVlc, NativeFilePath.For(path), FromType.FromPath);
         media.AddOption(LiftForcedDemuxOption);
         ApplyReadAhead(media);
         if (!_gaplessEngine)
@@ -5970,7 +5970,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             var msg = ShortenPaths(e.Message!, path);
             lock (lines) if (lines.Count < 6) lines.Add(msg);
         };
-        using var media = new Media(lib, path, FromType.FromPath);
+        using var media = new Media(lib, NativeFilePath.For(path), FromType.FromPath);
         using var mp = new MediaPlayer(lib);
         var done = new ManualResetEventSlim();
         mp.EncounteredError += (_, _) => done.Set();

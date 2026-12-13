@@ -45,7 +45,7 @@ internal static class VlcEdgeDecoder
             }
 
             var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            using (var media = new Media(SharedLibVlc.Instance, source, FromType.FromPath, options.ToArray()))
+            using (var media = new Media(SharedLibVlc.Instance, NativeFilePath.For(source), FromType.FromPath, options.ToArray()))
             using (var player = new MediaPlayer(media))
             {
                 player.EndReached += (_, _) => done.TrySetResult();
