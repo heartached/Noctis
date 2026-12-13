@@ -19,12 +19,20 @@ public sealed class SettingsSearchIndex
     public const string CardClass = "setting-card";
     public const string HiddenClass = "search-hidden";
 
+    /// <summary>On a fold that a switch in the same card opens (Song Transitions, Discord Rich
+    /// Presence): its rows stay searchable while it is shut, so "AutoMix" or a Discord option
+    /// finds the card and its switch (12-13: both found nothing while the switch was off).
+    /// Rows hidden for any other reason (platform, Developer Mode) still don't count.</summary>
+    public const string SearchWhileFoldedClass = "search-while-folded";
+
     public sealed record Entry(string Tab, Border Card, Control Panel, IReadOnlyList<TextBlock> Blocks)
     {
         /// <summary>
         /// Section name plus the text of the rows the page shows right now. Read at query
         /// time: a row gated off by a binding (a Windows-only switch on macOS, a parent
-        /// toggle) must not make its card a hit for a word the user cannot see in it.
+        /// toggle) must not make its card a hit for a word the user cannot see in it. A fold
+        /// marked <see cref="SearchWhileFoldedClass"/> is the exception: its card's own switch
+        /// opens it.
         /// </summary>
         public string Text => Tab + ' ' + string.Join(' ', Blocks
             .Where(t => !string.IsNullOrWhiteSpace(t.Text) && IsShownInCard(t))
@@ -33,7 +41,7 @@ public sealed class SettingsSearchIndex
         private bool IsShownInCard(TextBlock block)
         {
             for (ILogical? v = block; v != null && !ReferenceEquals(v, Card); v = v.LogicalParent)
-                if (v is Visual { IsVisible: false }) return false;
+                if (v is Visual { IsVisible: false } hidden && !hidden.Classes.Contains(SearchWhileFoldedClass)) return false;
             return true;
         }
 
