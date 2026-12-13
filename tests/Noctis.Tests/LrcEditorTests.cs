@@ -36,6 +36,34 @@ public class LrcEditorTests
     }
 
     [Fact]
+    public void Rows_ApplyTheOffsetTag_SoWhatTheEditorShowsAndSavesIsWhatThePageShows()
+    {
+        // Edit Info's Timestamp Lyrics tab and the sync editor dropped the [offset:] line with the
+        // header tags and kept the bare stamps: the rows sat off the page by the offset, and the
+        // text rebuilt from them (no tag) moved the song by that much on save.
+        const string text = "[ar:Someone]\n[offset:+500]\n[00:01.00]<00:01.00>Hello <00:01.40>you<00:01.80>\n[bg: <00:01.50>(you)<00:01.70>]\n[00:03.00][00:05.00]Again\n[00:07.00]";
+
+        var (rows, background) = LrcEditorViewModel.SplitBackgroundLines(text);
+        var page = Noctis.Services.LrcParser.Parse(text);
+
+        Assert.Equal(new TimeSpan?[] { S(0.5), S(2.5), S(4.5), S(6.5) }, rows.Select(r => r.Time));
+        Assert.Equal(page.Select(l => l.Timestamp), rows.Where(r => r.Text.Length > 0).Select(r => r.Time));
+
+        // Saved as Edit Info writes the rows back (no offset tag): the page shows it the same.
+        var lines = rows.Select((r, i) => new LrcEditorLine(r.Time, r.Text, r.WordAnchor) { BackgroundLines = background.GetValueOrDefault(i) }).ToList();
+        var saved = string.Join("\n", lines.Select(l => $"[{LrcEditorViewModel.FormatTimestamp(l.Timestamp!.Value)}]{l.SavedText}"
+            + (l.SavedBackgroundLines is { Count: > 0 } bg ? "\n" + string.Join("\n", bg) : string.Empty)));
+        Assert.DoesNotContain("offset", saved);
+        var reloaded = Noctis.Services.LrcParser.Parse(saved);
+        Assert.Equal(page.Select(l => l.Timestamp), reloaded.Select(l => l.Timestamp));
+        Assert.Equal(page[0].Words!.Select(w => (w.Start, w.End)), reloaded[0].Words!.Select(w => (w.Start, w.End)));
+        Assert.Equal(page[0].BackgroundWords!.Select(w => w.Start), reloaded[0].BackgroundWords!.Select(w => w.Start));
+        Assert.Equal(page[^1].BlankLineAfter, reloaded[^1].BlankLineAfter);
+
+        static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);
+    }
+
+    [Fact]
     public void BuildLrc_OrdersByTime_AndFormats()
     {
         var lrc = LrcEditorViewModel.BuildLrc(new[]
