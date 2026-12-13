@@ -1153,24 +1153,42 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         MetadataSearchField.Isrc => c.Isrc,
         MetadataSearchField.Barcode => c.Barcode,
         MetadataSearchField.CatalogNumber => c.CatalogNumber,
-        MetadataSearchField.Explicit => c.Explicit is { } e ? (e ? "1" : "0") : null,
+        MetadataSearchField.Explicit => ExplicitValue(c, albumScope),
         MetadataSearchField.Bpm => Positive(c.Bpm),
         _ => null,
     };
 
+    /// <summary>The Explicit field's value: "1" explicit, "0" not explicit, and for a song "2"
+    /// when the result is the clean edition (the advisory picker's Clean). Applying a clean
+    /// result used to set the song's advisory to None. The album box only knows explicit or not.</summary>
+    private static string? ExplicitValue(MetadataCandidate c, bool albumScope) => c.Explicit switch
+    {
+        true => "1",
+        false when !albumScope && c.IsCleanEdition => "2",
+        false => "0",
+        null => null,
+    };
+
     private static string? Positive(int? v) => v is > 0 ? v.Value.ToString() : null;
 
-    /// <summary>Numbers compare as numbers ("03" is 3), text exactly (a capitalisation fix is a change).</summary>
+    /// <summary>Numbers compare as numbers ("03" is 3), text exactly (a capitalisation fix is a change).
+    /// A result that is only "not explicit" leaves a song marked Clean as it is (Clean is not explicit).</summary>
     internal static bool SameValue(MetadataSearchField field, string current, string proposed)
     {
         current = (current ?? string.Empty).Trim();
+        if (field == MetadataSearchField.Explicit && current == "2" && proposed == "0") return true;
         if (int.TryParse(current, out var a) && int.TryParse(proposed, out var b)) return a == b;
         return string.Equals(current, proposed, StringComparison.Ordinal);
     }
 
     internal static string DisplayValue(MetadataSearchField field, string raw) => field switch
     {
-        MetadataSearchField.Explicit => Localization.Loc.T(raw == "1" ? "MetadataSearch.Explicit" : "MetadataSearch.NotExplicit"),
+        MetadataSearchField.Explicit => Localization.Loc.T(raw switch
+        {
+            "1" => "MetadataSearch.Explicit",
+            "2" => "MetadataSearch.Clean",
+            _ => "MetadataSearch.NotExplicit",
+        }),
         _ => raw,
     };
 

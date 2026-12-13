@@ -126,14 +126,16 @@ public partial class MetadataViewModel
             case MetadataSearchField.Explicit:
             {
                 // Album: the "Album is explicit" box. Track: the advisory picker, where Clean
-                // also means "not explicit".
+                // also means "not explicit" ("2", as MetadataSearchPanelViewModel.ExplicitValue).
                 var isExplicit = album ? IsExplicit : SelectedAdvisory == "Explicit";
-                var display = album || SelectedAdvisory != "Clean"
+                var isClean = !album && SelectedAdvisory == "Clean";
+                var explicitRaw = isExplicit ? "1" : isClean ? "2" : "0";
+                var display = !isClean
                     ? Localization.Loc.T(isExplicit ? "MetadataSearch.Explicit" : "MetadataSearch.NotExplicit")
                     : Localization.Loc.T("MetadataSearch.Clean");
                 if (!album && _originalAdvancedFields == null)
-                    return SearchFieldState.Blocked(Localization.Loc.T("MetadataSearch.BlockedUnreadable")) with { Raw = isExplicit ? "1" : "0", Display = display };
-                return new SearchFieldState(isExplicit ? "1" : "0", display, IsEmpty: !album && SelectedAdvisory == "None", null, true);
+                    return SearchFieldState.Blocked(Localization.Loc.T("MetadataSearch.BlockedUnreadable")) with { Raw = explicitRaw, Display = display };
+                return new SearchFieldState(explicitRaw, display, IsEmpty: !album && SelectedAdvisory == "None", null, true);
             }
         }
 
@@ -209,7 +211,7 @@ public partial class MetadataViewModel
             var prop = SearchFieldProperty(field)!;
             var before = ReadTracked(prop);
             object after = field == MetadataSearchField.Explicit
-                ? (IsAlbumScopeForSearch ? value == "1" : value == "1" ? "Explicit" : "None")
+                ? (IsAlbumScopeForSearch ? value == "1" : value switch { "1" => "Explicit", "2" => "Clean", _ => "None" })
                 : value;
             GetType().GetProperty(prop)!.SetValue(this, after);
             undo.Fields.Add((prop, before, ReadTracked(prop)));
