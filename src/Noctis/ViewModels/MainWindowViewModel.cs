@@ -2242,8 +2242,31 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
+    /// <summary>The selection bar of the page on screen (Songs, album, playlist) is up. The
+    /// "Playing Next" pill shares its lane above the island, so MainWindow lifts the pill over
+    /// the bar while this holds (12-13: the bar sat under the pill for its 2 s).</summary>
+    public bool IsSelectionBarUp => _watchedSelection?.IsBarShown == true;
+
+    private TrackSelectionState? _watchedSelection;
+
+    private void WatchSelection(ViewModelBase? page)
+    {
+        var next = (page as ITrackSelectionActions)?.Selection;
+        if (ReferenceEquals(next, _watchedSelection)) return;
+        if (_watchedSelection != null) _watchedSelection.PropertyChanged -= OnWatchedSelectionChanged;
+        _watchedSelection = next;
+        if (next != null) next.PropertyChanged += OnWatchedSelectionChanged;
+        OnPropertyChanged(nameof(IsSelectionBarUp));
+    }
+
+    private void OnWatchedSelectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TrackSelectionState.IsBarShown)) OnPropertyChanged(nameof(IsSelectionBarUp));
+    }
+
     partial void OnCurrentViewChanged(ViewModelBase? oldValue, ViewModelBase newValue)
     {
+        WatchSelection(newValue);
         UpdateSectionActiveFlags();
         UpdateWindowTint();
         // Artist pages kept in history stay subscribed to LibraryUpdated; only the shown

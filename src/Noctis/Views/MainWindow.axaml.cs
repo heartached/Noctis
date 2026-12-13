@@ -1063,6 +1063,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
                 // Owner 12-08: the rail in the player bar's colours, on every theme.
                 InitializeSidebarSurface(vm);
+                // 12-13: the "Playing Next" pill rides above a page's selection bar.
+                InitializeToastLane(vm);
 
                 // Sidebar hover expand/collapse
                 if (_sidebarWrapper != null)

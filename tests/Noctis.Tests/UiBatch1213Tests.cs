@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Xunit;
@@ -278,4 +280,50 @@ public class UiBatch1213Tests
     public void AlbumHeader_HoverWashes_BindThePagePolarity(string anchor, string property) =>
         Assert.EndsWith($"DataContext).{property}}}",
             ViewThemeVisibilityTests.ReadValue("src/Noctis/Views/AlbumDetailView.axaml", anchor, "Background"));
+
+    // ── 6. "Playing Next" pill over the selection bar ──────────────────────────────────────
+
+    internal static Avalonia.Rect InWindow(Avalonia.Visual v, Avalonia.Visual window)
+    {
+        var m = v.TransformToVisual(window) ?? throw new Xunit.Sdk.XunitException($"{v} not in the window");
+        return new Avalonia.Rect(v.Bounds.Size).TransformToAABB(m);
+    }
+
+    private static void Navigate(Noctis.ViewModels.MainWindowViewModel vm, string key) =>
+        typeof(Noctis.ViewModels.MainWindowViewModel).GetMethod("Navigate",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(vm, [key]);
+
+    /// <summary>Songs page, three rows selected (the bar is up), then "Playing Next": the pill
+    /// sits above the bar, not on it. Before the fix both were bottom-centred, the pill at 80 px,
+    /// the bar at 84 px: the pill covered the bar's lower part.</summary>
+    [AvaloniaFact]
+    public void PlayingNextPill_RidesAboveTheSelectionBar()
+    {
+        var persistence = new LyricsPanelDockTests.MemorySettingsPersistence();
+        using var b = LyricsPanelDockTests.Start(persistence, 1366, 768);
+        Navigate(b.Vm, "songs");
+        ArtistAboutSheetTests.PumpUntil(() => b.Vm.CurrentView is Noctis.ViewModels.LibrarySongsViewModel);
+        var songs = (Noctis.ViewModels.LibrarySongsViewModel)b.Vm.CurrentView;
+        songs.Selection.Count = 3;
+        ArtistAboutSheetTests.Pump(6);
+        Assert.True(b.Vm.IsSelectionBarUp);
+        b.Vm.QueueToast.Show("Playing Next", "Song 1");
+        ArtistAboutSheetTests.Pump(6);
+
+        var bar = b.Window.GetVisualDescendants().OfType<Noctis.Views.TrackSelectionBar>().First(x => x.IsEffectivelyVisible);
+        var host = b.Window.FindControl<Control>("QueueToastHost")!;
+        var barRect = InWindow(bar, b.Window);
+        var toastRect = InWindow(host, b.Window);
+        File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
+            $"toast lane: bar {barRect} toast {toastRect} (untransformed toast bottom {b.Window.Bounds.Height - host.Margin.Bottom})\n");
+        Assert.True(barRect.Height > 0 && toastRect.Height > 0);
+        Assert.True(toastRect.Bottom <= barRect.Top - Noctis.Views.MainWindow.ToastAboveBarGap + 0.5,
+            $"pill {toastRect} overlaps bar {barRect}");
+
+        // Bar down: the pill goes back to its own place.
+        songs.Selection.Count = 0;
+        ArtistAboutSheetTests.Pump(6);
+        Assert.False(b.Vm.IsSelectionBarUp);
+        Assert.Null(host.RenderTransform);
+    }
 }
