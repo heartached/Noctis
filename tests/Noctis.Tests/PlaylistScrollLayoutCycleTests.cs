@@ -31,7 +31,7 @@ public class PlaylistScrollLayoutCycleTests
     private readonly ITestOutputHelper _output;
     public PlaylistScrollLayoutCycleTests(ITestOutputHelper output) => _output = output;
 
-    private static void EnsureAppStyles()
+    internal static void EnsureAppStyles()
     {
         var app = Application.Current!;
         if (app.Resources.TryGetResource("HeartFillIcon", null, out _)) return;
