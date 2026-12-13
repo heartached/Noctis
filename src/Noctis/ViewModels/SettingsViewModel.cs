@@ -2363,6 +2363,13 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (!AccountFeatures.Enabled) return; // parked; CreatePrimaryAccount calls Execute directly
         ServerUserError = string.Empty;
+        // In the app language: the store's own message is English (12-13). The store checks the
+        // email first, so an empty one still gets its message from there.
+        if (!string.IsNullOrWhiteSpace(NewServerUserName) && NewServerUserPassword.Length < 8)
+        {
+            ShowServerUserError(Loc.T("Guests.PasswordTooShort"));
+            return;
+        }
         try
         {
             // No API key up front: the phone trades the password for its own device key, and a

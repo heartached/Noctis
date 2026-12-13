@@ -380,6 +380,12 @@ public partial class SettingsViewModel
     {
         if (PrimaryAccount is not { } user) return;
         ServerUserError = string.Empty;
+        // In the app language (the store's message is English, 12-13).
+        if (ChangePasswordValue.Length < 8)
+        {
+            ShowServerUserError(Localization.Loc.T("Guests.PasswordTooShort"));
+            return;
+        }
         try
         {
             // Also signs out every device and drops the API key (ServerUserStore.ChangePassword).
