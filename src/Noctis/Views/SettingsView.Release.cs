@@ -26,6 +26,19 @@ public partial class SettingsView
     /// <summary>How often a held-back release looks again (work running, or no quiet moment).</summary>
     internal static TimeSpan ReleaseRetry = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// The gap between the release's steps (12-13): letting the whole view go at once blocked the UI
+    /// thread for one long stretch (headless Debug probe, every page visited: 489-774 ms, a gen-1
+    /// collection inside it; the owner saw ~120 ms on an idle page with a song playing). The built
+    /// pages leave the tree first, one per step (2-55 ms each in that probe), back to their
+    /// start-up state (deferred, as if never visited); then the window lets the rest go.
+    /// </summary>
+    internal static TimeSpan ReleaseStepGap = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>The release has started taking pages out: it goes on to the end even though the
+    /// view no longer looks built (an open in between puts the pages back as the warm-up does).</summary>
+    private bool _releaseUnderway;
+
     private DispatcherTimer? _releaseTimer;
 
     /// <summary>The window's say on whether now is a moment the release cannot be seen
@@ -51,16 +64,42 @@ public partial class SettingsView
         timer.Tick += (_, _) =>
         {
             var outcome = CanRelease();
+            if (outcome == ReleaseOutcome.Nothing && _releaseUnderway) outcome = ReleaseOutcome.Release;
             // Busy, shown, or not a moment nobody can see a short block: look again shortly.
             if (outcome == ReleaseOutcome.Wait || (outcome == ReleaseOutcome.Release && IsQuietMoment?.Invoke() == false))
             {
                 timer.Interval = ReleaseRetry;
                 return;
             }
+            // One built page out of the tree per step, then the rest at once.
+            if (outcome == ReleaseOutcome.Release && DeferOneBuiltPage())
+            {
+                _releaseUnderway = true;
+                timer.Interval = ReleaseStepGap;
+                return;
+            }
             timer.Stop();
+            _releaseUnderway = false;
             if (outcome == ReleaseOutcome.Release) ReleaseRequested?.Invoke(this, EventArgs.Empty);
         };
         return timer;
+    }
+
+    /// <summary>Takes one visited page out of the tree, back among the pages waiting for their
+    /// first visit (the next open warms it up again, as at start-up). Not the page that shows when
+    /// the sheet opens, nor one the warm-up is part way through. False when none is left.</summary>
+    private bool DeferOneBuiltPage()
+    {
+        if (_tabHost is null) return false;
+        foreach (var (tab, name) in TabPanels)
+        {
+            if (tab == _shownTab || _partialPages.ContainsKey(tab) || _deferredTabPages.ContainsKey(tab)) continue;
+            if (this.FindControl<Control>(name) is not { } page || !ReferenceEquals(page.Parent, _tabHost)) continue;
+            _tabHost.Children.Remove(page);
+            _deferredTabPages[tab] = page;
+            return true;
+        }
+        return false;
     }
 
     /// <summary>No release pending (the sheet opened, or the window let this view go: a running
