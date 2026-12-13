@@ -476,13 +476,15 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         var join = JoinSplitWords;
         var prepare = PrepareTrack;
         var lookups = Lookups;
+        // A TTML with several translations shows the one in the app's language.
+        var uiLanguage = Loc.Instance.Culture.Name;
         LoadedLyrics result;
         try
         {
             result = await _runBackground(() =>
             {
                 var prepared = Prepared(track, prepare);
-                return LyricsLoader.Load(prepared, _files, join, prepared.SourceType == SourceType.NoctisServer ? null : lookups);
+                return LyricsLoader.Load(prepared, _files, join, prepared.SourceType == SourceType.NoctisServer ? null : lookups, uiLanguage);
             });
         }
         catch (Exception ex)
