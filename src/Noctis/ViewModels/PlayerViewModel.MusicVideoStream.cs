@@ -375,8 +375,17 @@ public partial class PlayerViewModel
         _stream = stream;
         // What the decoder opens: the loopback relay's address, or the stream's own when the
         // relay cannot be used (review 12-01 b: it threw here with the flag below already set).
+        // A playlist (an HLS or DASH manifest, when a video has no plain file under the cap) is
+        // never relayed (12-13): the relay serves one file in byte ranges, and behind its address
+        // the decoder no longer saw a playlist and was forced onto libavformat's file reader
+        // (VideoBackdrop.MediaOptions).
         string source;
-        try { source = _musicVideoStreams?.Relay?.Invoke(stream.Url) ?? stream.Url; }
+        try
+        {
+            source = Noctis.Controls.VideoBackdrop.IsPlaylistSource(stream.Url)
+                ? stream.Url
+                : _musicVideoStreams?.Relay?.Invoke(stream.Url) ?? stream.Url;
+        }
         catch (Exception ex)
         {
             DebugLogger.Warn(DebugLogger.Category.Playback, "MusicVideo.RelayFailed", ex.Message);

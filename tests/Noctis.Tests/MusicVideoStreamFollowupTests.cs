@@ -263,6 +263,60 @@ public class MusicVideoStreamFollowupTests : IDisposable
         Assert.True(vm.ShowsMusicVideoBackdrop);
     }
 
+    private sealed class ManifestSource : IYouTubeVideoSource
+    {
+        public string Url { get; set; } = "";
+        public bool IsAvailable => true;
+        public Task<IReadOnlyList<YouTubeVideoInfo>> SearchAsync(string query, int count, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<YouTubeVideoInfo>>(Array.Empty<YouTubeVideoInfo>());
+        public Task<YouTubeVideoInfo?> GetInfoAsync(string url, CancellationToken ct) => Task.FromResult<YouTubeVideoInfo?>(null);
+        public Task<string> ResolveStreamUrlAsync(string videoId, int maxHeight, CancellationToken ct) => Task.FromResult(Url);
+    }
+
+    /// <summary>
+    /// 12-13: yt-dlp may answer with a playlist (an HLS or DASH manifest) when a video has no plain
+    /// https file under the cap. Through the loopback relay its address became
+    /// http://127.0.0.1:port/v/token: the decoder no longer saw a playlist, so it was forced onto
+    /// libavformat's single-file reader (VideoBackdrop.MediaOptions), and the relay would have
+    /// served the manifest in byte ranges like a video file. A playlist now goes to the decoder as
+    /// it is; a plain file still goes through the relay.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("https://manifest.googlevideo.com/api/manifest/hls_playlist/expire/1795679982/id/abc/playlist/index.m3u8", true)]
+    [InlineData("https://manifest.googlevideo.com/api/manifest/dash/expire/1795679982/id/abc/source/youtube", true)]
+    [InlineData("https://rr1---sn-x.googlevideo.com/videoplayback?expire=1795679982&id=abc&itag=137&clen=1000", false)]
+    public async Task APlaylistAddress_IsNotRelayed_AndKeepsThePlaylistReader(string url, bool playlist)
+    {
+        var source = new ManifestSource { Url = url };
+        var store = new MusicVideoChoiceStore(Path.Combine(_dir, "music_video_choices.json"));
+        var relayed = new List<string>();
+        var service = new MusicVideoStreamService(source, store)
+        {
+            Clock = () => Now,
+            Relay = u => { relayed.Add(u); return "http://127.0.0.1:50000/v/0123456789abcdef01234567"; },
+        };
+        var vm = Player(service, new List<TimeSpan>());
+        var track = Song("Never Gonna Give You Up");
+        service.SetUserVideo(track, new YouTubeVideoInfo("dQw4w9WgXcQ", "Official Video", "Rick Astley", 213));
+        vm.CurrentTrack = track;
+        await vm.MusicVideoStreamTask;
+
+        Assert.True(vm.IsStreamingMusicVideo);
+        var options = VideoBackdrop.MediaOptions(synced: true, remote: true, decoderThreads: 0, source: vm.CurrentMusicVideoPath);
+        if (playlist)
+        {
+            Assert.Empty(relayed);
+            Assert.Equal(url, vm.CurrentMusicVideoPath);
+            Assert.DoesNotContain(":demux=avformat", options);
+        }
+        else
+        {
+            Assert.Equal([url], relayed);
+            Assert.True(StreamRangeProxy.IsRelayed(vm.CurrentMusicVideoPath));
+            Assert.Contains(":demux=avformat", options);
+        }
+    }
+
     [AvaloniaFact]
     public async Task AReportFromAStreamAlreadyReplaced_IsIgnored()
     {
