@@ -779,6 +779,13 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     [RelayCommand]
     private void PlayFrom(Track track)
     {
+        // The row menu's Play: from the copy whose menu it is (it played from the first copy of
+        // a song listed twice). The row's play button goes through PlayFromRow itself.
+        if (MenuRow is { } menuRow && ReferenceEquals(menuRow.Track, track))
+        {
+            PlayFromRow(menuRow);
+            return;
+        }
         var tracks = _unfilteredTracks != null && _unfilteredTracks.Contains(track)
             ? _unfilteredTracks.ToList()
             : Tracks.ToList();

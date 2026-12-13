@@ -919,6 +919,37 @@ public class TrackListSelection1205Tests
         p.Win.Close();
     }
 
+    /// <summary>Play from the second copy's menu and from its row's play button starts there (both
+    /// played from the first copy: the queue held the song twice more); the first copy's from there.</summary>
+    [AvaloniaTheory]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    [InlineData(1, true)]
+    [InlineData(1, false)]
+    public async Task ASongListedTwice_PlayFromTheMenuOrThePlayButton_StartsAtThatCopy(int row, bool menu)
+    {
+        var p = await Mount("playlist", playlistOrder: Twice);
+        var vm = p.PlaylistVm!;
+        var item = RowAt(p, row);
+        if (menu)
+        {
+            item.RaiseEvent(new ContextRequestedEventArgs());
+            Pump();
+            vm.PlayFromCommand.Execute(p.Songs[row]); // what the menu's Play runs
+            item.ContextMenu!.Close();
+        }
+        else
+        {
+            var button = item.GetVisualDescendants().OfType<Button>()
+                .Single(b => Equals(ToolTip.GetTip(b), Noctis.Localization.Loc.T("Playlist.PlayFromHereTip")));
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        Pump();
+        Assert.Same(p.Songs[row], p.Player.CurrentTrack);
+        Assert.Equal(p.Songs.Skip(row + 1).ToArray(), p.Player.UpNext.ToArray());
+        p.Win.Close();
+    }
+
     /// <summary>A drag of the second copy moves the second copy (it moved the first one);
     /// Ctrl+Z puts it back, Ctrl+Y moves it again.</summary>
     [AvaloniaFact]

@@ -832,8 +832,7 @@
                                                     VerticalContentAlignment="Center"
                                                     Cursor="Hand"
                                                     ToolTip.Tip="{loc:T Playlist.PlayFromHereTip}"
-                                                    Command="{Binding $parent[UserControl].((vm:PlaylistViewModel)DataContext).PlayFromCommand}"
-                                                    CommandParameter="{Binding}">
+                                                    Click="OnRowPlayButtonClick">
                                                 <PathIcon Data="{StaticResource PlayIcon}"
                                                           Width="14" Height="14"
                                                           Foreground="White" />
