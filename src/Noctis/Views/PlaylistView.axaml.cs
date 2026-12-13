@@ -897,6 +897,18 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         e.Handled = true;
     }
 
+    /// <summary>The row's play button: from this row's place (a song listed twice played from
+    /// its first copy).</summary>
+    private void OnRowPlayButtonClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: Track track } button || DataContext is not PlaylistViewModel vm) return;
+        if (button.FindAncestorOfType<ListBoxItem>() is { } item && RowOf(item) is { } row)
+            vm.PlayFromRow(row);
+        else
+            vm.PlayFromCommand.Execute(track);
+        e.Handled = true;
+    }
+
     private void OnTrackDoubleTapped(object? sender, TappedEventArgs e)
     {
         // Ignore double-taps on the 3-dot options button — it should only open the menu

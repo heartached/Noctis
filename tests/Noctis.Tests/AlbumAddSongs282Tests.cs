@@ -275,10 +275,10 @@ public class AlbumAddSongs282Tests : IDisposable
         Assert.DoesNotContain(library.GetAlbumsByArtist("The Weeknd"), a => a.Name != "After Hours");
         Assert.Null(library.GetAlbumById(deluxeAlbum.Id));
         Assert.Equal(2, library.Albums.Count);
-        // A page still open on the emptied album no longer shows it: it follows its song, as
-        // after a rename (RefreshFromLibrary), or goes back.
-        Assert.True(deluxeBack == 1 || deluxePage.Album.Id == afterHours.Id);
-        Assert.NotEqual("After Hours Deluxe Version", deluxePage.Album.Name);
+        // A page still open on the emptied album goes back, as for a deleted album: it used to
+        // follow its song and show After Hours under the emptied album's Back entry.
+        Assert.Equal(1, deluxeBack);
+        Assert.NotEqual(afterHours.Id, deluxePage.Album.Id);
         // The files say so (Move to Album's tags: album, album artist, numbering after track 9).
         using (var f = TagLib.File.Create(deluxeFile))
             Assert.Equal(("After Hours", "The Weeknd"), (f.Tag.Album, f.Tag.AlbumArtists.Single()));

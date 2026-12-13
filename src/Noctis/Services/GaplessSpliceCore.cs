@@ -160,6 +160,13 @@ public sealed class GaplessTrackSegment
     public bool EndOfStream { get { lock (_gate) return _endOfStream; } }
     /// <summary>Any block was written since the segment was created.</summary>
     public bool HadAudio { get { lock (_gate) return _hadAudio; } }
+
+    /// <summary>
+    /// The input ran from the media's start to its end and never wrote a block: there was no
+    /// audio in it to play (an .mp3 of only a tag or of zeros, which the header guess still opens
+    /// as audio). Not for one opened mid-track, whose start can lie past the last frame.
+    /// </summary>
+    public bool EndedWithoutAudio { get { lock (_gate) return _endOfStream && !_hadAudio && !_abandoned && _basePositionMs <= 0; } }
     public bool Abandoned { get { lock (_gate) return _abandoned; } }
     public bool IsFinished { get { lock (_gate) return (_endOfStream || _abandoned) && _count == 0; } }
     public int BufferedSamples { get { lock (_gate) return _count; } }

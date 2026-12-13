@@ -81,6 +81,13 @@ public class QueueState
     /// and the island title's click. Null when unknown, in older files and on the phone.
     /// </summary>
     public PlaySource? PlaySource { get; set; }
+
+    /// <summary>
+    /// Desktop: the current song's listen was already scrobbled when the app closed (quit past
+    /// half a song, or 4 minutes of a long one). Resuming it at the next start continues that
+    /// listen, so it is not scrobbled a second time. False in older files and on the phone.
+    /// </summary>
+    public bool CurrentScrobbled { get; set; }
 }
 
 /// <summary>

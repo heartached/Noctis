@@ -5862,7 +5862,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// this session (see <see cref="ShouldReopenWithoutForcedDemux"/>).</summary>
     private Media CreateLocalMedia(string path)
     {
-        var media = new Media(_libVlc, path, FromType.FromPath);
+        var media = new Media(_libVlc, NativeFilePath.For(path), FromType.FromPath);
         if (_avformatDemux && IsDemuxLifted(path))
             media.AddOption(LiftForcedDemuxOption);
         return media;
@@ -5896,7 +5896,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     private Media? OpenWithoutForcedDemux(string path, CancellationToken cancel, out MediaParsedStatus status, out bool cancelled)
     {
         cancelled = false;
-        var media = new Media(_libVlc, path, FromType.FromPath);
+        var media = new Media(_libVlc, NativeFilePath.For(path), FromType.FromPath);
         media.AddOption(LiftForcedDemuxOption);
         ApplyReadAhead(media);
         if (!_gaplessEngine)
@@ -5970,7 +5970,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             var msg = ShortenPaths(e.Message!, path);
             lock (lines) if (lines.Count < 6) lines.Add(msg);
         };
-        using var media = new Media(lib, path, FromType.FromPath);
+        using var media = new Media(lib, NativeFilePath.For(path), FromType.FromPath);
         using var mp = new MediaPlayer(lib);
         var done = new ManualResetEventSlim();
         mp.EncounteredError += (_, _) => done.Set();
@@ -7373,6 +7373,21 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                                 DebugLogger.Error(DebugLogger.Category.Playback, "VLC.Error", "input failed (reported by the end check)");
                                 _positionTimer.Stop();
                                 PlaybackError?.Invoke(this, "VLC encountered a playback error.");
+                            }
+                            return;
+                        }
+                        // Engine: an input that ended without ever writing a block had nothing to
+                        // play. It used to end like a song after a stretch of silence and the
+                        // queue moved on with no "can't play" notice; it fails like an unreadable file.
+                        if (drained && _gaplessEngine &&
+                            Volatile.Read(ref _engineSegments[EngineSlotOf(_player)]) is { EndedWithoutAudio: true })
+                        {
+                            if (Interlocked.Exchange(ref _inputErrorReportedSession, sessionId) != sessionId)
+                            {
+                                DebugLogger.Warn(DebugLogger.Category.Playback, "VLC.NoAudio",
+                                    $"input ended without a single audio block, path={LogName(_currentMediaPath ?? string.Empty)}");
+                                _positionTimer.Stop();
+                                PlaybackError?.Invoke(this, $"No audio in: {_currentMediaPath}");
                             }
                             return;
                         }

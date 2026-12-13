@@ -4061,6 +4061,8 @@ public partial class SettingsViewModel : ViewModelBase
             // Accent colour
             ActiveAccentHex = string.IsNullOrWhiteSpace(_settings.AccentColorHex) ? "#E74856" : _settings.AccentColorHex;
             ActiveAccentName = string.IsNullOrWhiteSpace(_settings.AccentPresetName) ? "Crimson" : _settings.AccentPresetName;
+            _accentBeforeCustomThemeHex = _settings.AccentBeforeCustomThemeHex;
+            _accentBeforeCustomThemeName = _settings.AccentBeforeCustomThemeName;
             CustomAccentHex = ActiveAccentHex;
             AccentFollowsArtwork = _settings.AccentFollowsArtwork;
             AccentTrackLinks = _settings.AccentTrackLinks;
@@ -4762,6 +4764,8 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.ProfileAvatarPath = ProfileAvatarPath ?? string.Empty;
         _settings.AccentColorHex = ActiveAccentHex;
         _settings.AccentPresetName = ActiveAccentName;
+        _settings.AccentBeforeCustomThemeHex = _accentBeforeCustomThemeHex;
+        _settings.AccentBeforeCustomThemeName = _accentBeforeCustomThemeName;
         _settings.AccentFollowsArtwork = AccentFollowsArtwork;
         _settings.AccentTrackLinks = AccentTrackLinks;
         _settings.TintWindowWithAccent = TintWindowWithAccent;
@@ -5726,12 +5730,24 @@ public partial class SettingsViewModel : ViewModelBase
     [RelayCommand] private void SetSmokeTheme() => ApplyTheme("Smoke");
     [RelayCommand] private void SetSystemTheme() => ApplyTheme("System");
 
+    // AppSettings.AccentBeforeCustomTheme*: kept here and written by SyncToSettings, as a save
+    // re-bases _settings on the file first.
+    private string? _accentBeforeCustomThemeHex;
+    private string? _accentBeforeCustomThemeName;
+
     [RelayCommand]
     private void ApplyCustomTheme(string id)
     {
         var tile = CustomThemes.FirstOrDefault(t => t.Id == id);
         if (tile == null) return;
 
+        // The accent the user had before custom themes took over, for a delete of the theme to
+        // put back (switching between custom themes keeps the first one).
+        if (string.IsNullOrEmpty(ActiveCustomThemeId))
+        {
+            _accentBeforeCustomThemeHex = ActiveAccentHex;
+            _accentBeforeCustomThemeName = ActiveAccentName;
+        }
         foreach (var t in CustomThemes) t.IsActive = t.Id == id;
         ActiveCustomThemeId = id;
         ActivePackThemeKey = null;
@@ -5755,7 +5771,19 @@ public partial class SettingsViewModel : ViewModelBase
         {
             ActiveCustomThemeId = null;
             SetActiveThemeFlags("Gray");
-            ApplyAccent("#E74856", "Crimson");
+            // The theme's accent goes with it: back to the one picked before the theme (it went
+            // to Crimson). An accent picked while the theme was on stays.
+            if (string.Equals(ActiveAccentName, "Custom", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(ActiveAccentHex, tile.AccentHex, StringComparison.OrdinalIgnoreCase))
+            {
+                var before = NormalizeAccentHex(_accentBeforeCustomThemeHex ?? string.Empty);
+                if (before != null)
+                    ApplyAccent(before, string.IsNullOrWhiteSpace(_accentBeforeCustomThemeName) ? "Custom" : _accentBeforeCustomThemeName!);
+                else
+                    ApplyAccent("#E74856", "Crimson");
+            }
+            _accentBeforeCustomThemeHex = null;
+            _accentBeforeCustomThemeName = null;
             ThemeChanged?.Invoke(this, ResolveActiveThemeKey());
         }
 
@@ -9746,6 +9774,8 @@ public partial class SettingsViewModel : ViewModelBase
             // Accent colour — reset to default (Crimson)
             ActiveAccentHex = defaultSettings.AccentColorHex;
             ActiveAccentName = defaultSettings.AccentPresetName;
+            _accentBeforeCustomThemeHex = null;
+            _accentBeforeCustomThemeName = null;
             CustomAccentHex = ActiveAccentHex;
             AccentFollowsArtwork = defaultSettings.AccentFollowsArtwork;
             AccentTrackLinks = defaultSettings.AccentTrackLinks;

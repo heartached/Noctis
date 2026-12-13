@@ -548,13 +548,17 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         var updatedAlbum = _library.Albums.FirstOrDefault(a => a.Id == Album.Id);
 
         // If not found, the album/artist name was edited causing AlbumId to change.
-        // Find the new album by looking for one that contains any of our tracks.
+        // Find the new album by looking for one that contains any of our tracks, and only
+        // ours: songs moved into another album (Move to Album, its Add Songs) emptied this
+        // one, and the page in Back history came back as that other album (12-13).
         if (updatedAlbum == null)
         {
             // The album's own files: a linked-in song still belongs to its own album.
             var trackIds = Album.Tracks.Select(t => t.Id).ToHashSet();
             updatedAlbum = _library.Albums
                 .FirstOrDefault(a => a.Tracks.Any(t => trackIds.Contains(t.Id)));
+            if (updatedAlbum != null && !updatedAlbum.Tracks.All(t => trackIds.Contains(t.Id)))
+                updatedAlbum = null;
         }
 
         if (updatedAlbum == null)

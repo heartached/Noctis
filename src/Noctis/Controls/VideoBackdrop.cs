@@ -724,7 +724,7 @@ public sealed class VideoBackdrop : Control
                 // Probe the clip's dimensions first so the buffer keeps its aspect ratio.
                 // A stream is probed over the network (a little longer; on a timeout the
                 // buffer falls back to 16:9, which is what music videos are anyway).
-                using var probe = new Media(SharedLibVlc.Instance, source, remote ? FromType.FromLocation : FromType.FromPath);
+                using var probe = new Media(SharedLibVlc.Instance, remote ? source : Noctis.Services.NativeFilePath.For(source), remote ? FromType.FromLocation : FromType.FromPath);
                 probe.Parse(remote ? MediaParseOptions.ParseNetwork : MediaParseOptions.ParseLocal, timeout: remote ? 6000 : 3000)
                     .GetAwaiter().GetResult();
                 int vw = 0, vh = 0;
@@ -771,7 +771,7 @@ public sealed class VideoBackdrop : Control
                 if (handoff == null && preload) session.Preload = PreloadedVideoInput.Start(source, startMs, session.LengthMs);
                 using var media = handoff != null
                     ? new Media(SharedLibVlc.Instance, handoff, MediaOptions(synced, remote, threads, startMs, source))
-                    : new Media(SharedLibVlc.Instance, source, from, MediaOptions(synced, remote, threads, startMs, source));
+                    : new Media(SharedLibVlc.Instance, remote ? source : Noctis.Services.NativeFilePath.For(source), from, MediaOptions(synced, remote, threads, startMs, source));
                 session.StartAt(startMs, playing: !startPaused);
                 session.Player.Play(media);
                 if (synced) session.SetRate(rate);

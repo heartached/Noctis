@@ -161,8 +161,23 @@ public class SongVersionsTests
     [InlineData("Wonderwall -Japanese Ver.-", "Japanese Ver.")]
     [InlineData("Wonderwall (Music Box Ver.) -Japanese Ver.-", "Music Box Ver. · Japanese Ver.")]
     [InlineData("Wonderwall ～Piano Ver.～", "Piano Ver.")]
+    // Nested brackets: the whole segment, never cut at the first closer.
+    [InlineData("Wonderwall (Remix (Live))", "Remix (Live)")]
+    [InlineData("Wonderwall (feat. X (Remix))", "Remix")]
+    [InlineData("Wonderwall (feat. X) [Y (Live) Remix]", "Y (Live) Remix")]
+    [InlineData("Wonderwall (Live) (Remix [2014 Remaster])", "Live · Remix [2014 Remaster]")]
     public void VersionLabel_IsTheStrippedSuffix(string title, string expected)
         => Assert.Equal(expected, SongVersions.VersionLabel(title));
+
+    [Theory]
+    [InlineData("Wonderwall (Remix (Live))")]
+    [InlineData("Wonderwall (feat. X (Remix))")]
+    public void NestedBrackets_LeaveTheBareTitle(string title)
+    {
+        Assert.Equal("wonderwall", MatchText.AnalyzeTitle(title).Base);
+        // A credit with a bracket inside goes whole, keeping that bracket (it left "Wonderwall )").
+        if (title.Contains("feat.")) Assert.Equal("Wonderwall (Remix)", MatchText.StripFeaturing(title));
+    }
 
     [Fact]
     public void AnalyzeTitle_IsUnchanged_ByTheSegmentCapture()

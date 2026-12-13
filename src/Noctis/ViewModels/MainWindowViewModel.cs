@@ -189,6 +189,8 @@ public partial class MainWindowViewModel : ViewModelBase
 
     // ── Scrobble tracking ──
     private readonly ScrobblePlayClock _scrobbleClock = new();
+    // The listen going on was scrobbled before the last quit (PlayerViewModel.CurrentListenScrobbled).
+    private bool _scrobbleListenCounted;
     private Track? _scrobbleTrack;
     private readonly SemaphoreSlim _dropImportLock = new(1, 1);
 
@@ -1667,8 +1669,11 @@ public partial class MainWindowViewModel : ViewModelBase
         // a send or a step below cut off by App's 4 s exit deadline still leaves it for the next
         // start. It used to wait behind the server stop and the scan checkpoint (2 + 5 s), and
         // behind Plugins.UnloadAll, so plugins' OnTrackScrobbled never heard the last song.
-        // FlushPendingScrobblesAsync below still waits for the send.
-        TryScrobblePreviousTrack();
+        // FlushPendingScrobblesAsync below still waits for the send. A counted listen is marked
+        // in the queue snapshot below, so resuming the song at the next start doesn't count it again.
+        var listening = _scrobbleTrack;
+        if (TryScrobblePreviousTrack() && listening != null && listening.Id == Player.CurrentTrack?.Id)
+            Player.CurrentListenScrobbled = true;
 
         // The small user-state saves go first. App abandons this method after
         // ShutdownSaveDeadline (4 s), and the server stop, scan checkpoint and scrobble
@@ -4140,6 +4145,7 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         var now = DateTime.UtcNow;
         _scrobbleTrack = track;
+        _scrobbleListenCounted = Player.CurrentListenScrobbled;
         _scrobbleClock.Start(now);
         // Restarted while paused: the listen begins when playback does.
         if (Player.State == PlaybackState.Paused) _scrobbleClock.Pause(now);
@@ -4288,10 +4294,19 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    private void TryScrobblePreviousTrack()
+    /// <summary>Judges the listen that just ended; true when it is scrobbled (now, or before the
+    /// last quit when it resumed a song left past the scrobble point).</summary>
+    private bool TryScrobblePreviousTrack()
     {
         if (_scrobbleTrack == null)
-            return;
+            return false;
+
+        // The rest of a listen scrobbled before the last quit: not a second play.
+        if (_scrobbleListenCounted)
+        {
+            _scrobbleTrack = null;
+            return true;
+        }
 
         var (lastFmOwed, listenBrainzOwed) = ScrobbleTargets();
         // Plugins' OnTrackScrobbled fires on the same rule, with or without a scrobbling service.
@@ -4299,14 +4314,14 @@ public partial class MainWindowViewModel : ViewModelBase
         if (!lastFmOwed && !listenBrainzOwed && !pluginsListening)
         {
             _scrobbleTrack = null;
-            return;
+            return false;
         }
 
         // Re-read here, not only at track start: "don't scrobble" picked mid-song still applies.
         if (Settings.IsScrobbleExcluded(_scrobbleTrack))
         {
             _scrobbleTrack = null;
-            return;
+            return false;
         }
 
         // Last.fm scrobble rules (ListenBrainz mirrors them), on time actually played, and
@@ -4334,6 +4349,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         _scrobbleTrack = null;
+        return shouldScrobble;
     }
 
     /// <summary>

@@ -165,6 +165,13 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>Active accent colour as #RRGGBB hex (mirrors the preset; honoured when preset is "Custom").</summary>
     public string AccentColorHex { get; set; } = "#E74856";
 
+    /// <summary>The accent (#RRGGBB) in effect before a custom theme put its own in: deleting that
+    /// theme while it is active puts this one back (it went to Crimson). Null when unknown.</summary>
+    public string? AccentBeforeCustomThemeHex { get; set; }
+
+    /// <summary>The preset name that went with <see cref="AccentBeforeCustomThemeHex"/>.</summary>
+    public string? AccentBeforeCustomThemeName { get; set; }
+
     /// <summary>Accent recolours from the playing track's cover; the chosen accent returns when nothing plays.</summary>
     public bool AccentFollowsArtwork { get; set; }
 
