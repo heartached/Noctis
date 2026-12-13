@@ -3916,7 +3916,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 else if (parseResult == MediaParsedStatus.Failed)
                 {
                     media.Dispose();
-                    PlaybackError?.Invoke(this, $"Could not parse: {filePath}");
+                    PlaybackError?.Invoke(this, ParseFailedError(filePath));
                     return;
                 }
             }
@@ -3929,7 +3929,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     LogParseNotDone(filePath, parseResult, (long)Stopwatch.GetElapsedTime(parseStarted).TotalMilliseconds);
                 PlaybackError?.Invoke(this, isRemote
                     ? "Could not open the remote stream. Check the server connection."
-                    : $"Could not parse: {filePath}");
+                    : ParseFailedError(filePath));
                 return;
             }
 
@@ -5819,6 +5819,35 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     }
 
     private static readonly Func<int, int> NoMp3Trim = _ => 0;
+
+    /// <summary>The start of the error for a local file that another program holds open without
+    /// sharing it (Windows ERROR_SHARING_VIOLATION): LibVLC cannot open it, and the player names
+    /// the cause instead of "can't be played" (see PlayerViewModel.DescribeUnplayableRun).</summary>
+    internal const string FileInUseError = "File in use by another program: ";
+
+    /// <summary>The error for a local file whose open failed: <see cref="FileInUseError"/> when
+    /// another program holds it without sharing, else "Could not parse".</summary>
+    private static string ParseFailedError(string path) =>
+        (IsHeldWithoutSharing(path) ? FileInUseError : "Could not parse: ") + path;
+
+    /// <summary>Whether another program holds <paramref name="path"/> open without read sharing
+    /// (0x80070020): an open with every share mode allowed still fails.</summary>
+    internal static bool IsHeldWithoutSharing(string path)
+    {
+        try
+        {
+            using var _ = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 1);
+            return false;
+        }
+        catch (IOException ex) when (ex.HResult == unchecked((int)0x80070020))
+        {
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// One session-log line for a local file whose pre-parse did not finish: the parse status

@@ -138,6 +138,38 @@ public class PlaybackErrorStopTests : IDisposable
         Assert.Equal(PlaybackState.Stopped, vm.State);
     }
 
+    /// <summary>
+    /// A song whose file another program holds open without sharing (12-13): the notice names the
+    /// cause instead of "it can't be played", skipped and stopped alike. A run of several is still
+    /// counted (their causes can differ).
+    /// </summary>
+    [AvaloniaFact]
+    public void FileHeldByAnotherProgram_IsSaidSo()
+    {
+        var player = new FakeAudioPlayer();
+        var library = new FakeLibraryService();
+        var vm = new PlayerViewModel(player, library, new TestPersistenceService(), new FakeAnimatedCoverService());
+        var notices = new List<string>();
+        vm.MissingTracksNotice += (_, text) => notices.Add(text);
+        var t = new List<Track> { Trk("a"), Trk("b") };
+        library.TrackList.AddRange(t);
+        vm.ReplaceQueueAndPlay(t, 0);
+
+        player.RaisePlaybackError(VlcAudioPlayer.FileInUseError + t[0].FilePath);
+        Dispatcher.UIThread.RunJobs();
+        player.RaisePlaybackError(VlcAudioPlayer.FileInUseError + t[1].FilePath);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new[]
+        {
+            Noctis.Localization.Loc.T("Queue.UnplayableInUseSkippedOne", "a"),
+            Noctis.Localization.Loc.T("Queue.UnplayableStoppedMany", 2),
+        }, notices);
+        Assert.Equal("Skipped “a”: another program has the file open", notices[0]);
+        Assert.Equal("Playback stopped: another program has “x” open",
+            PlayerViewModel.DescribeUnplayableRun(1, "x", stopped: true, inUse: true));
+    }
+
     [AvaloniaFact]
     public async Task ErrorCascade_OnARestoredSession_KeepsTheSavedQueueAndPosition()
     {

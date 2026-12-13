@@ -365,8 +365,9 @@ public class Mp3OpenShapesTests
 
     /// <summary>
     /// A file another program holds open without sharing it fails the same fast way (VLC opens
-    /// with read and write sharing only): measured 9 ms, "Could not parse". The log line says
-    /// so (a sharing violation, 0x80070020) instead of describing the head it could not read.
+    /// with read and write sharing only): measured 9 ms. The error names the cause (12-13: it
+    /// was "Could not parse", and the notice said only "it can't be played"), and the log line
+    /// says so (a sharing violation, 0x80070020) instead of describing the head it could not read.
     /// </summary>
     [Fact]
     public void FileHeldWithoutSharing_IsRefused_AndTheLogSaysSharingViolation()
@@ -383,7 +384,7 @@ public class Mp3OpenShapesTests
             string? error;
             using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
                 (error, _, _) = PlayFirstSecond(path, twice: false);
-            Assert.StartsWith("Could not parse", error);
+            Assert.StartsWith(VlcAudioPlayer.FileInUseError, error);
             var line = DebugLog.Snapshot().Split('\n').LastOrDefault(l => l.Contains("could not open held.mp3", StringComparison.Ordinal));
             _o.WriteLine(line ?? "(no line)");
             Assert.NotNull(line);
