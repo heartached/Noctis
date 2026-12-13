@@ -6726,6 +6726,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
             try
             {
+                // Disposed while this waited (a Stop right before Dispose): Dispose let go of the
+                // lock after disposing the players, and a Stop on one crashed the process
+                // (0xC0000005 in libvlc_media_player_stop, LongPathPlaybackTests 12-13).
+                if (_disposed) return;
                 if (_gaplessEngine)
                     EngineClearAll(); // unblock all writers before the Stops below
                 ReleasePreparedNext();
@@ -6759,7 +6763,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             }
             finally
             {
-                _playbackLock.Release();
+                try { _playbackLock.Release(); }
+                catch (ObjectDisposedException) { } // Dispose has finished meanwhile
             }
         });
     }
