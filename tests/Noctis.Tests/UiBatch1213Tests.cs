@@ -435,4 +435,65 @@ public class UiBatch1213Tests
             win.Close();
         }
     }
+
+    // ── 10. Keyboard focus ring on round buttons ───────────────────────────────────────────
+
+    /// <summary>The ring Tab focus draws around a control (its FocusAdorner, in the window's
+    /// adorner layer), as Borders from the outside in.</summary>
+    private static List<Avalonia.Controls.Border> FocusRing(Window win, Control focused)
+    {
+        var layer = Avalonia.Controls.Primitives.AdornerLayer.GetAdornerLayer(focused)!;
+        var adorner = layer.Children.OfType<Control>()
+            .FirstOrDefault(c => ReferenceEquals(Avalonia.Controls.Primitives.AdornerLayer.GetAdornedElement(c), focused));
+        Assert.NotNull(adorner);
+        return adorner!.GetSelfAndVisualDescendants().OfType<Avalonia.Controls.Border>().ToList();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(34, 17)]   // corner-icon / pill-round
+    [InlineData(38, 19)]   // album-more-chip
+    [InlineData(120, 999)] // a pill
+    [InlineData(80, 4)]    // a square-ish button keeps its own corners
+    public void FocusRing_FollowsTheButtonsCorners(double size, double radius)
+    {
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        var button = new Button { Width = size, Height = 34, CornerRadius = new CornerRadius(radius), Content = "x" };
+        var other = new Button { Content = "y" };
+        var win = new Window { Width = 400, Height = 300, Content = new StackPanel { Margin = new Thickness(40), Spacing = 20, Children = { other, button } } };
+        win.Show();
+        try
+        {
+            ArtistAboutSheetTests.Pump();
+            button.Focus(Avalonia.Input.NavigationMethod.Tab);
+            ArtistAboutSheetTests.Pump();
+            Assert.True(button.IsFocused);
+            var ring = FocusRing(win, button);
+            Assert.NotEmpty(ring);
+            var outer = ring[0];
+            File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
+                $"focus ring {size}x34 r{radius}: " + string.Join("; ", ring.Select(r => $"margin {r.Margin} thickness {r.BorderThickness} radius {r.CornerRadius} bounds {r.Bounds} brush {r.BorderBrush}")) + "\n");
+            // Each ring sits outside the button by its margin: its radius grows by as much, so
+            // its corners stay concentric with the button's (a pill stays a pill).
+            var effective = Math.Min(radius, Math.Min(size, 34) / 2);
+            var expected = effective - outer.Margin.Top;
+            Assert.True(outer.CornerRadius.TopLeft >= expected - 0.5 || outer.CornerRadius.TopLeft >= outer.Bounds.Height / 2 - 0.5,
+                $"outer ring radius {outer.CornerRadius} for a button of radius {radius}");
+
+            // Fluent's own ring (on a control the new style does not touch) has the same two
+            // borders in the same colours: only the corners changed.
+            var ours = ring.Select(r => (r.BorderThickness, r.Margin, ((ISolidColorBrush)r.BorderBrush!).Color)).ToList();
+            var slider = new Slider { Width = 100 };
+            ((StackPanel)win.Content!).Children.Add(slider);
+            ArtistAboutSheetTests.Pump();
+            slider.Focus(Avalonia.Input.NavigationMethod.Tab);
+            ArtistAboutSheetTests.Pump();
+            var fluent = FocusRing(win, slider);
+            Assert.Equal(ours, fluent.Select(r => (r.BorderThickness, r.Margin, ((ISolidColorBrush)r.BorderBrush!).Color)).ToList());
+            Assert.Equal(new CornerRadius(0), fluent[0].CornerRadius); // Fluent's: square
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
 }

@@ -1006,6 +1006,23 @@
         <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
     </Style>
 
+    <!-- Keyboard focus ring (Tab): Fluent's two borders laid exactly over the control, here
+         with the button's own corners, so a round button gets a round ring (Fluent's were
+         square on every round and pill button, 12-13). -->
+    <Style Selector="Button">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <Border BorderThickness="2"
+                        BorderBrush="{DynamicResource SystemControlFocusVisualPrimaryBrush}"
+                        CornerRadius="{ReflectionBinding $self.(AdornerLayer.AdornedElement).CornerRadius}">
+                    <Border BorderThickness="1"
+                            BorderBrush="{DynamicResource SystemControlFocusVisualSecondaryBrush}"
+                            CornerRadius="{ReflectionBinding $parent[Border].CornerRadius}" />
+                </Border>
+            </FocusAdornerTemplate>
+        </Setter>
+    </Style>
+
     <!-- Destructive ghost pill (e.g. Find Duplicates "Delete N"): red text on the
          default pill background, mirroring the "Remove from Library" menu item. -->
     <Style Selector="Button.danger-ghost-pill">
