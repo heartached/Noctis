@@ -403,14 +403,9 @@ public class PlayCountThresholdTests : IDisposable
         Assert.Equal(2, a.PlayCount);
     }
 
-    // The shutdown's queue save, after the background snapshot the song start queued (it would
-    // land last and put the position back to 0:00).
-    private static async Task QuitSave(Rig rig)
-    {
-        await (Task)typeof(PlayerViewModel).GetField("_queueSaveChain", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(rig.Player)!;
-        await rig.Player.SaveQueueStateAsync();
-    }
+    // The shutdown's queue save. It waits for the background snapshot the song start queued (that
+    // one landed last and put the position back to 0:00 before 12-13).
+    private static Task QuitSave(Rig rig) => rig.Player.SaveQueueStateAsync();
 
     /// <summary>The counted listen goes on only when Play resumes the restored song: starting it
     /// from a list (a new queue at its start) is a new listen and counts.</summary>

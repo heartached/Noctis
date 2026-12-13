@@ -2918,7 +2918,16 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             CurrentScrobbled = CurrentListenScrobbled && CurrentTrack != null,
             CurrentPlayCounted = CurrentListenCounted
         };
-        await _persistence.SaveQueueStateAsync(state);
+        // After the background snapshots already queued (SaveQueueStateInBackground): written
+        // straight away, the shutdown's save could land first and the song start's snapshot after
+        // it, so the next start resumed the song at 0:00 (seen in ScrobbleSettingsTests under load).
+        Task save;
+        lock (_queueSaveLock)
+        {
+            save = _queueSaveChain.ContinueWith(_ => _persistence.SaveQueueStateAsync(state), TaskScheduler.Default).Unwrap();
+            _queueSaveChain = save.ContinueWith(_ => { }, TaskScheduler.Default);
+        }
+        await save;
     }
 
     /// <summary>
