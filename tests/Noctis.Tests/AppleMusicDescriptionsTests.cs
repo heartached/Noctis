@@ -209,12 +209,15 @@ public class AppleMusicDescriptionsTests : IDisposable
     [InlineData("Red (Expanded Edition)", "https://music.apple.com/us/album/red/1")]
     // A single is filed as "Name - Single".
     [InlineData("Only One", "https://music.apple.com/us/album/only-one-single/3")]
+    // A soundtrack single keeps its film in the name on Apple Music, rarely in the tags.
+    [InlineData("What Was I Made For", "https://music.apple.com/us/album/what-was-i-made-for-single/4")]
     public void PickAlbumPage_FindsTheRecord(string album, string expected)
     {
         var json = Search(
             ("Red (Deluxe Edition)", "Taylor Swift", "https://music.apple.com/us/album/red-deluxe/2?uo=4"),
             ("Red", "Taylor Swift", "https://music.apple.com/us/album/red/1?uo=4"),
-            ("Only One - Single", "Taylor Swift", "https://music.apple.com/us/album/only-one-single/3?uo=4"));
+            ("Only One - Single", "Taylor Swift", "https://music.apple.com/us/album/only-one-single/3?uo=4"),
+            ("What Was I Made For? (From The Motion Picture \"Barbie\") - Single", "Taylor Swift", "https://music.apple.com/us/album/what-was-i-made-for-single/4?uo=4"));
         Assert.Equal(expected, AppleMusicDescriptions.PickAlbumPage(json, "Taylor Swift", album));
     }
 

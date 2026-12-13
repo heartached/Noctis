@@ -27,7 +27,7 @@ public sealed class AppleMusicDescriptions
     private static readonly Regex ReleaseKindSuffixRegex = new(
         "\\s+-\\s+(Single|EP)\\s*$", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     private static readonly Regex EditionGroupRegex = new(
-        "\\s*[\\(\\[][^\\(\\)\\[\\]]*\\b(deluxe|edition|remaster(ed)?|expanded|bonus|anniversary|explicit|clean|extended|special|reissue|mono|stereo)\\b[^\\(\\)\\[\\]]*[\\)\\]]\\s*$",
+        "\\s*[\\(\\[][^\\(\\)\\[\\]]*\\b(deluxe|edition|remaster(ed)?|expanded|bonus|anniversary|explicit|clean|extended|special|reissue|mono|stereo|from|feat|ft|featuring)\\b[^\\(\\)\\[\\]]*[\\)\\]]\\s*$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     private readonly HttpClient _http;
@@ -237,7 +237,8 @@ public sealed class AppleMusicDescriptions
     private static string StripReleaseKind(string name) =>
         ReleaseKindSuffixRegex.Replace(name.Trim(), string.Empty);
 
-    /// <summary>The name without "- Single" / "- EP" and without trailing edition groups.</summary>
+    /// <summary>The name without "- Single" / "- EP" and without trailing edition groups, a
+    /// soundtrack's "(From …)" and a "(feat. …)" among them.</summary>
     internal static string BaseName(string name)
     {
         var current = StripReleaseKind(name);
