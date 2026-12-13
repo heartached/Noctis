@@ -188,6 +188,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // (-1 = nothing to trim).
     private readonly int[] _engineSeekBlockFrames = new int[2];
     private readonly long[] _engineHeadCutBaseMs = { -1, -1 };
+    // The same in Exclusive Mode (see ExclusiveSeekTrim), and whether LibVLC converts the playing
+    // track's rate for the exclusive sink (set per track by PrepareExclusiveOutputFor).
+    private readonly ExclusiveSeekTrim _exclusiveSeekTrim = new();
+    private volatile bool _exclusiveRateConverted;
     // Per slot: the upmix matrix spreading a stereo input on a multichannel engine (decoder
     // thread only), rebuilt when the segment or Settings → Upmix changes.
     private readonly (GaplessTrackSegment? Seg, UpmixMode Mode, UpmixSampleProvider.Spreader? Spreader)[] _engineSpread =
@@ -2399,6 +2403,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// bit-perfect; >16-bit content is truncated upstream by VLC 3.x — a hard
     /// LibVLC limitation). The track's rate comes from the already-parsed Media.
     /// </summary>
+    /// <summary>The resampler an Exclusive Mode player uses: the pass-through one when the sink
+    /// runs at the decoder's rate, speex when LibVLC has to convert. Pure; internal for tests.</summary>
+    internal static string ExclusiveResampler(int decoderRate, int sinkRate) =>
+        decoderRate == sinkRate ? PassThroughResampler : QualityResampler;
+
     // Exclusive multichannel layouts ("device|rate|channels") a device refused this session.
     private readonly HashSet<string> _exclusiveLayoutRejected = new(StringComparer.Ordinal);
 
@@ -2407,6 +2416,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         try
         {
             var (rate, channels) = ExclusiveSourceFormat(media);
+            var decoderRate = rate;
             // amem delivers the wrong amount of audio from 262144 Hz up (see AmemRate), so a
             // 352.8/384 kHz source opens the device at 176.4/192 kHz and VLC resamples 2:1.
             // The sink renders at most stereo (LibVLC downmixes to what we pin below), or with
@@ -2530,6 +2540,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             {
                 _player.SetAudioFormat("S16N", (uint)sinkRate, (uint)sinkChannels);
                 _callbackChannels = sinkChannels;
+                // At the source's own rate nothing is converted: the pass-through resampler, as on
+                // the engine. The instance's speex sat in the chain even then, 128 frames of delay
+                // that put a seek's first block off the codec's block boundary (12-13 harness).
+                _exclusiveRateConverted = sinkRate != decoderRate;
+                VlcObjectVars.TrySetString(_player.NativeReference, "audio-resampler", ExclusiveResampler(decoderRate, sinkRate));
             }
             catch (Exception ex)
             {
@@ -4029,6 +4044,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     PlayInternal(filePath, startPaused, fallbackPath);
                     return;
                 }
+                // A head block at an open position is cut like one after a seek (ExclusiveSeekTrim).
+                _exclusiveSeekTrim.Open(FlacSeekTrimEnabled ? FlacFixedBlockFrames(filePath) : 0, _exclusiveRateConverted, pendingMs);
             }
 
             // 5. Start playback
@@ -5022,6 +5039,15 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
             buf = System.Buffers.ArrayPool<byte>.Shared.Rent(bytes);
             System.Runtime.InteropServices.Marshal.Copy(samples, buf, 0, bytes);
+            // The first block after a seek on fixed-block FLAC/ALAC starts at the block boundary
+            // before the target: the frames ahead of it are cut (see ExclusiveSeekTrim).
+            var cut = _exclusiveSeekTrim.CutFrames(sink.SampleRate, count);
+            if (cut > 0)
+            {
+                var drop = cut * channels * 2;
+                bytes -= drop;
+                Buffer.BlockCopy(buf, drop, buf, 0, bytes);
+            }
             // Multichannel: amem hands over VLC's channel order, WASAPI expects Windows' one.
             if (channels > 2)
                 MultichannelLayout.ToWaveOrder(MemoryMarshal.Cast<byte, short>(buf.AsSpan(0, bytes)), channels);
@@ -5039,7 +5065,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     private void AudioPause(IntPtr data, long pts) => ActiveCallbackSink?.Pause();
     private void AudioResume(IntPtr data, long pts) => ActiveCallbackSink?.Resume();
-    private void AudioFlush(IntPtr data, long pts) => ActiveCallbackSink?.Flush();
+    private void AudioFlush(IntPtr data, long pts)
+    {
+        _exclusiveSeekTrim.Flushed();
+        ActiveCallbackSink?.Flush();
+    }
     private void AudioDrain(IntPtr data) => ActiveCallbackSink?.Drain();
 
     // ── Splice-engine callbacks (per-player closures; libvlc threads — never throw) ──
@@ -5618,9 +5648,16 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// </summary>
     internal const int EngineFlacSeekDesyncMs = 500;
 
+    /// <summary>The media option that delays an input's dates by <see cref="EngineFlacSeekDesyncMs"/>,
+    /// for an input with a fixed block size (<paramref name="blockFrames"/> &gt; 0), else null.
+    /// Pure; internal for tests.</summary>
+    internal static string? FlacSeekDesyncOption(int blockFrames) =>
+        blockFrames > 0 ? FormattableString.Invariant($":audio-desync={EngineFlacSeekDesyncMs}") : null;
+
     // The delay option and the head trim go together: one without the other lands a block off.
+    // The engine cuts in EnginePlay, Exclusive Mode in AudioPlay (ExclusiveSeekTrim).
     private bool FlacSeekTrimEnabled =>
-        _gaplessEngine && Environment.GetEnvironmentVariable("NOCTIS_FLAC_SEEK_TRIM") != "0";
+        (_gaplessEngine || _outputModeExclusiveBuilt) && Environment.GetEnvironmentVariable("NOCTIS_FLAC_SEEK_TRIM") != "0";
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Bytes, long Ticks, int Block)> _flacBlockFrames =
         new(StringComparer.OrdinalIgnoreCase);
@@ -7726,6 +7763,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Apply", $"targetMs={targetMs}, state={_player.State}, isPlaying={_player.IsPlaying}");
                     // A seek before the playing file's background read began: start it now.
                     _fileWarmer.StartNow();
+                    // Exclusive Mode: the flush this seek makes arms the head-block cut.
+                    if (_exclusiveOut != null)
+                        _exclusiveSeekTrim.Seeking(targetMs);
 
                     // An in-place Time write flushes the audio buffer and playback
                     // resumes mid-waveform — VLC drops a "buffer too late" on every
@@ -8464,8 +8504,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         {
             string? path = null;
             try { path = new Uri(media.Mrl).LocalPath; } catch { /* not a file URI */ }
-            if (path != null && FlacFixedBlockFrames(path) > 0)
-                media.AddOption(FormattableString.Invariant($":audio-desync={EngineFlacSeekDesyncMs}"));
+            if (path != null && FlacSeekDesyncOption(FlacFixedBlockFrames(path)) is { } desync)
+                media.AddOption(desync);
         }
     }
 
