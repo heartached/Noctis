@@ -2253,7 +2253,9 @@ public partial class SettingsViewModel : ViewModelBase
                     // Last.fm / ListenBrainz, under this computer's settings and exclusions.
                     forwardScrobble: (track, startedAt) => App.Services?.GetService<MainWindowViewModel>()?.ForwardPhoneScrobbleAsync(track, startedAt)
                                                            ?? Task.CompletedTask,
-                    scrobbleServices: () => App.Services?.GetService<MainWindowViewModel>()?.PhoneScrobbleServices ?? (false, false));
+                    scrobbleServices: () => App.Services?.GetService<MainWindowViewModel>()?.PhoneScrobbleServices ?? (false, false),
+                    // Its "Don't scrobble" list, for a phone that sends its plays itself (read on the UI thread).
+                    scrobbleExcluded: () => _scrobbleExclusions.ToArray());
                 // Covers shrink to what the phone asks for (cached under server/covers); the
                 // desktop's server is for the home network, so other addresses get a 403.
                 var covers = new ServerCoverResizer(Path.Combine(ServerDataDirectory, "covers"));

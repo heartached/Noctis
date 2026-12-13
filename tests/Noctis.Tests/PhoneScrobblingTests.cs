@@ -300,6 +300,39 @@ public sealed class PhoneScrobblingTests : IDisposable
         Assert.Equal(0, s.PendingCount);
     }
 
+    /// <summary>
+    /// 12-13: in From This Phone mode the phone sent plays of songs, albums and artists set to not
+    /// scrobble on the computer (its list was the phone's own, always empty). The computer's list,
+    /// as the last sync brought it (ComputerScrobbling.Excluded), holds for the phone's plays too.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task FromThisPhone_TheComputersDontScrobbleList_IsLeftOutToo()
+    {
+        var account = new MobileAccountTests.FakeAccount { Account = MobileAccountTests.FakeAccount.SignedInAs() };
+        var s = await Connected();
+        var rig = MobileFixtures.MakeRig();
+        _ = new ShellViewModel(rig.Shell.Library, rig.Shell.Player, rig.Shell.Lyrics) { Scrobbler = s, Account = account, Marshal = a => a() };
+        var song = Song("Secret Song");
+        var albumSong = Song("On A Secret Album");
+        albumSong.AlbumId = Guid.NewGuid();
+        var artistSong = Song("By A Friend", artist: "Friend feat. Other");
+        var other = Song("Fine");
+
+        account.ComputerScrobbling = new ComputerScrobbling(true, false, new[]
+        {
+            ScrobbleExclusionKeys.ForTrack(song.Id), ScrobbleExclusionKeys.ForAlbum(albumSong.AlbumId), ScrobbleExclusionKeys.ForArtist("friend"),
+        });
+        foreach (var t in new[] { song, albumSong, artistSong }) Play(s, t, 150);
+        Assert.Equal(0, s.PendingCount);
+        Play(s, other, 150);
+        Assert.Equal(1, s.PendingCount);
+
+        // An older computer (no list) or none signed in: nothing more is left out.
+        account.ComputerScrobbling = new ComputerScrobbling(true, false);
+        Play(s, song, 150);
+        Assert.Equal(2, s.PendingCount);
+    }
+
     // ── Exactly once ──
 
     [Fact]

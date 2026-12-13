@@ -1052,7 +1052,16 @@ public sealed partial class NoctisServer : IAsyncDisposable
                 // sends them nowhere (a host without scrobbling, or an older desktop). Only the main
                 // account's plays are forwarded (see "scrobble"), so only it is told the services.
                 if (_library.ScrobbleServices is { } services && ctx.Items["user"] is ServerUser { IsAdmin: true })
-                    status["scrobbling"] = new JsonObject { ["lastFm"] = services.LastFm, ["listenBrainz"] = services.ListenBrainz };
+                {
+                    var scrobbling = new JsonObject { ["lastFm"] = services.LastFm, ["listenBrainz"] = services.ListenBrainz };
+                    // Its "Don't scrobble" songs, albums and artists, which a phone sending its plays
+                    // itself (From This Phone) leaves out too. Absent: an older desktop, and older
+                    // phones ignore it.
+                    if (await _library.ScrobbleExcludedKeysAsync().ConfigureAwait(false) is { } excluded)
+                        scrobbling["excluded"] = new JsonArray(excluded.Where(k => !string.IsNullOrWhiteSpace(k) && k.Length <= Noctis.Mobile.Services.Account.ComputerScrobbling.MaxExcludedKeyLength)
+                            .Take(Noctis.Mobile.Services.Account.ComputerScrobbling.MaxExcluded).Select(k => (JsonNode)k).ToArray());
+                    status["scrobbling"] = scrobbling;
+                }
                 return new JsonObject { ["noctisSync"] = status };
             }
             case "getnoctissyncchanges":

@@ -25,6 +25,7 @@ public sealed class LibraryServerAdapter : IServerLibrary
     private readonly PhoneHandoffInbox _handoff;
     private readonly Func<Track, DateTime, Task>? _forwardScrobble;
     private readonly Func<(bool LastFm, bool ListenBrainz)>? _scrobbleServices;
+    private readonly Func<IReadOnlyList<string>>? _scrobbleExcluded;
 
     public Task SavePlayQueueAsync(PhoneHandoff handoff)
     {
@@ -57,14 +58,16 @@ public sealed class LibraryServerAdapter : IServerLibrary
     /// and not awaited by the phone's request. Null (the headless host): phone plays are only counted.
     /// </param>
     /// <param name="scrobbleServices">Whether the host's Last.fm and ListenBrainz are on, for the phone.</param>
+    /// <param name="scrobbleExcluded">The host's "Don't scrobble" keys, for the phone (read through the marshal).</param>
     public LibraryServerAdapter(ILibraryService library, IPersistenceService persistence, IPlayHistoryService playHistory,
         Func<Task>? playlistsChanged = null, Func<Func<Task>, Task>? marshal = null, Func<string?>? avatarPath = null,
         Func<string?>? profileName = null, Func<CancellationToken, Task<string?>>? uploadRoot = null,
         PhoneHandoffInbox? handoff = null, Func<Track, DateTime, Task>? forwardScrobble = null,
-        Func<(bool LastFm, bool ListenBrainz)>? scrobbleServices = null)
+        Func<(bool LastFm, bool ListenBrainz)>? scrobbleServices = null, Func<IReadOnlyList<string>>? scrobbleExcluded = null)
     {
         _forwardScrobble = forwardScrobble;
         _scrobbleServices = scrobbleServices;
+        _scrobbleExcluded = scrobbleExcluded;
         _handoff = handoff ?? new PhoneHandoffInbox(persistence.DataDirectory);
         _library = library;
         _persistence = persistence;
@@ -165,6 +168,15 @@ public sealed class LibraryServerAdapter : IServerLibrary
     public Task ScrobbleAsync(Guid trackId, DateTime playedUtc) => ScrobbleAsync(trackId, playedUtc, forward: false);
 
     public (bool LastFm, bool ListenBrainz)? ScrobbleServices => _scrobbleServices?.Invoke();
+
+    /// <summary>Read on the library's thread (the desktop's list is the UI thread's).</summary>
+    public async Task<IReadOnlyList<string>?> ScrobbleExcludedKeysAsync()
+    {
+        if (_scrobbleExcluded is not { } read) return null;
+        IReadOnlyList<string>? keys = null;
+        await Run(() => { keys = read(); return Task.CompletedTask; }).ConfigureAwait(false);
+        return keys;
+    }
 
     public Task ScrobbleAsync(Guid trackId, DateTime playedUtc, bool forward)
         => ScrobbleAsync(trackId, playedUtc, forward, null, null);

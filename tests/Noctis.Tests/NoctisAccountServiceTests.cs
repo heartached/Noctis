@@ -1958,6 +1958,14 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         _desk.ScrobbleServices = (true, false);
         await restarted.SyncNowAsync(TestContext.Current.CancellationToken);
         Assert.Equal(new ComputerScrobbling(true, false), restarted.ComputerScrobbling);
+
+        // 12-13: and its "Don't scrobble" list, which the phone keeps over a restart (and leaves
+        // out of the plays it sends itself, PhoneScrobblingTests).
+        var keys = new[] { Noctis.Helpers.ScrobbleExclusionKeys.ForTrack(_t1.Id), Noctis.Helpers.ScrobbleExclusionKeys.ForArtist("Someone") };
+        _desk.ScrobbleExcluded = keys;
+        await restarted.SyncNowAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(new ComputerScrobbling(true, false, keys), restarted.ComputerScrobbling);
+        Assert.Equal(keys, Restart().ComputerScrobbling?.Excluded);
     }
 
     [Fact]
@@ -2951,6 +2959,9 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         /// <summary>Plays the desktop sent on to its Last.fm / ListenBrainz (noctisScrobble=computer).</summary>
         public List<Guid> Forwarded { get; } = new();
         public (bool LastFm, bool ListenBrainz)? ScrobbleServices { get; set; }
+        /// <summary>The desktop's "Don't scrobble" keys (null: an older desktop that sends none).</summary>
+        public string[]? ScrobbleExcluded { get; set; }
+        public Task<IReadOnlyList<string>?> ScrobbleExcludedKeysAsync() => Task.FromResult<IReadOnlyList<string>?>(ScrobbleExcluded);
 
         public Task ScrobbleAsync(Guid trackId, DateTime playedUtc, bool forward)
         {
