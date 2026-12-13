@@ -210,7 +210,8 @@ public sealed class SpectrumVisualizer : Control
         }
 
         // Not live → targets are already zero; the release smoothing decays the bars to rest.
-        _meter.TryRead(_meter.NowMs, _target, FullSpectrum);
+        // The wide range (GitHub #296): the picture runs out to where music has nothing left.
+        _meter.TryRead(_meter.NowMs, _target, FullSpectrum, wideRange: true);
         Smooth(_shown, _target, dtMs);
     }
 
@@ -276,30 +277,42 @@ public sealed class SpectrumVisualizer : Control
 
     private void DrawWave(DrawingContext ctx, IBrush brush, double w, double h)
     {
-        var n = _shown.Length;
+        var points = WavePoints(_shown, w, h);
         var geometry = new StreamGeometry();
         using (var g = geometry.Open())
         {
-            g.BeginFigure(new Point(0, h), isFilled: true);
-            // Smooth curve through the band tops (Catmull-Rom → cubic Bézier).
-            Point P(int i)
-            {
-                i = Math.Clamp(i, 0, n - 1);
-                var x = n == 1 ? w / 2 : w * i / (n - 1);
-                return new Point(x, h - _shown[i] * h);
-            }
-            g.LineTo(P(0));
-            for (var i = 0; i < n - 1; i++)
+            g.BeginFigure(points[0], isFilled: true);
+            // Smooth curve through the points (Catmull-Rom → cubic Bézier), held on or above the
+            // baseline: next to the two baseline ends the spline would otherwise dip under it.
+            Point P(int i) => points[Math.Clamp(i, 0, points.Length - 1)];
+            for (var i = 0; i < points.Length - 1; i++)
             {
                 var p0 = P(i - 1); var p1 = P(i); var p2 = P(i + 1); var p3 = P(i + 2);
-                var c1 = new Point(p1.X + (p2.X - p0.X) / 6, p1.Y + (p2.Y - p0.Y) / 6);
-                var c2 = new Point(p2.X - (p3.X - p1.X) / 6, p2.Y - (p3.Y - p1.Y) / 6);
+                var c1 = new Point(p1.X + (p2.X - p0.X) / 6, Math.Min(h, p1.Y + (p2.Y - p0.Y) / 6));
+                var c2 = new Point(p2.X - (p3.X - p1.X) / 6, Math.Min(h, p2.Y - (p3.Y - p1.Y) / 6));
                 g.CubicBezierTo(c1, c2, p2);
             }
-            g.LineTo(new Point(w, h));
             g.EndFigure(isClosed: true);
         }
         ctx.DrawGeometry(brush, null, geometry);
+    }
+
+    /// <summary>
+    /// The Wave style's outline: the baseline at the left edge, each band's level over the middle
+    /// of its slot, the baseline at the right edge. The two ends stand for 0 Hz and the top of
+    /// the range, where there is no sound, so the wave rises out of the floor and sinks back into
+    /// it. It used to start and end on the first and last bands' own levels, a straight wall down
+    /// each side of the picture (GitHub #296, "cut off").
+    /// </summary>
+    internal static Point[] WavePoints(ReadOnlySpan<float> shown, double w, double h)
+    {
+        var n = shown.Length;
+        var points = new Point[n + 2];
+        points[0] = new Point(0, h);
+        for (var i = 0; i < n; i++)
+            points[i + 1] = new Point(w * (i + 0.5) / n, h - Math.Clamp(shown[i], 0f, 1f) * h);
+        points[n + 1] = new Point(w, h);
+        return points;
     }
 
     private bool _watchingCover;
