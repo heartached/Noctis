@@ -224,6 +224,11 @@ public partial class PlaybackBarView : UserControl
         ArtistNameButton.PointerExited += OnArtistNamePointerExited;
         ArtistNameButton.PropertyChanged += OnArtistNameButtonPropertyChanged;
         ArtistNameButton.Click += OnArtistNameClick;
+        // 12-13 (seen live): the seek hit strip lay over the lower half of the artist's name, so a
+        // click there jumped the song instead of opening the artist.
+        ArtistNameViewport.SizeChanged += (_, _) => UpdateSeekHitShape();
+        SeekHitStrip.SizeChanged += (_, _) => UpdateSeekHitShape();
+        SeekHitStrip.LayoutUpdated += (_, _) => UpdateSeekHitShape();
         AttachedToVisualTree += OnPlaybackBarAttachedToVisualTree;
         DetachedFromVisualTree += OnPlaybackBarDetachedFromVisualTree;
         DataContextChanged += OnPlaybackBarDataContextChanged;
@@ -788,6 +793,39 @@ public partial class PlaybackBarView : UserControl
             ScheduleArtistNameMarqueeUpdate();
             RefreshArtistNameHover();
         }
+    }
+
+    /// <summary>How much of the seek hit strip's foot stays the seek bar's under the artist's
+    /// name: the drawn line and the room under it.</summary>
+    internal const double SeekHitFootUnderArtist = 8;
+
+    private Rect _seekHitHole;
+    private Size _seekHitSize;
+
+    /// <summary>
+    /// The seek hit strip (17 px, Discord 11-23 "too hard to click") reaches up over the lower
+    /// half of the artist's name: there the name wins, the strip keeps its foot
+    /// (<see cref="SeekHitFootUnderArtist"/>) and all of its width beside the name. Done by
+    /// cutting the name's box out of the strip's clip, which hit testing follows; the strip
+    /// draws nothing itself (the line is SeekVisual), so nothing changes on screen.
+    /// </summary>
+    internal void UpdateSeekHitShape()
+    {
+        var size = SeekHitStrip.Bounds.Size;
+        var hole = default(Rect);
+        if (size.Width > 0 && size.Height > 0 && ArtistNameViewport.IsEffectivelyVisible
+            && ArtistNameViewport.Bounds is { Width: > 0, Height: > 0 } name
+            && ArtistNameViewport.TranslatePoint(default, SeekHitStrip) is { } origin)
+        {
+            var box = new Rect(origin, name.Size).Intersect(new Rect(0, 0, size.Width, Math.Max(0, size.Height - SeekHitFootUnderArtist)));
+            if (box.Width > 0 && box.Height > 0) hole = box;
+        }
+        if (hole == _seekHitHole && size == _seekHitSize) return;
+        _seekHitHole = hole;
+        _seekHitSize = size;
+        SeekHitStrip.Clip = hole == default
+            ? null
+            : new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(size)), new RectangleGeometry(hole));
     }
 
     private void OnArtistNameViewportPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
