@@ -1398,6 +1398,9 @@ public partial class MainWindowViewModel : ViewModelBase
         // computer, change the saved Wrap of a finished year: rebuild what they touch from the log.
         _playHistory.PlaysChanged -= OnPlaysChangedForWrap;
         _playHistory.PlaysChanged += OnPlaysChangedForWrap;
+        // ...and a saved day (one the capped log had trimmed part of) takes the removed plays out.
+        _playHistory.PlaysLeft -= OnPlaysLeftForWrap;
+        _playHistory.PlaysLeft += OnPlaysLeftForWrap;
         // The capped log trimming its oldest plays: their days are saved first, so the weeks
         // (and every other period) the log no longer holds still open in Wrap.
         _playHistory.PlaysTrimmed -= OnPlaysTrimmedForWrap;
@@ -4470,6 +4473,25 @@ public partial class MainWindowViewModel : ViewModelBase
             catch (Exception ex)
             {
                 DebugLogger.Error(DebugLogger.Category.Error, "WrapArchive.PlaysTrimmed", ex.Message);
+            }
+        });
+    }
+
+    /// <summary>Plays left the log (see <see cref="Noctis.Services.IPlayHistoryService.PlaysLeft"/>):
+    /// a saved Wrap day they were on takes them out, off the UI thread.</summary>
+    private void OnPlaysLeftForWrap(IReadOnlyList<PlayHistoryEvent> removed)
+    {
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var archive = App.Services?.GetService<IWrapArchiveService>() ?? new WrapArchiveService();
+                var tracksById = _library.Tracks.ToDictionary(t => t.Id);
+                archive.PlaysLeftSavedDays(removed, _playHistory.Events, tracksById);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Error(DebugLogger.Category.Error, "WrapArchive.PlaysLeft", ex.Message);
             }
         });
     }

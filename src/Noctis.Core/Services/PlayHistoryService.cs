@@ -415,8 +415,17 @@ public sealed class PlayHistoryService : IPlayHistoryService
     /// span are rebuilt from it (MainWindowViewModel).</summary>
     public event Action<DateTime, DateTime, bool>? PlaysChanged;
 
+    /// <summary>The plays that left the log, raised with <see cref="PlaysChanged"/> (outside the
+    /// log's lock): a saved Wrap day still holding them takes them out (MainWindowViewModel).</summary>
+    public event Action<IReadOnlyList<PlayHistoryEvent>>? PlaysLeft;
+
     private void RaisePlaysChanged(IReadOnlyList<PlayHistoryEvent> plays, bool arrived)
     {
+        if (plays.Count > 0 && !arrived && PlaysLeft is { } left)
+        {
+            try { left(plays); }
+            catch (Exception ex) { DebugLogger.Error(DebugLogger.Category.Error, "PlayHistory.PlaysLeft", ex.Message); }
+        }
         if (plays.Count == 0 || PlaysChanged is not { } handler) return;
         DateTime from = DateTime.MaxValue, to = DateTime.MinValue;
         foreach (var e in plays)
