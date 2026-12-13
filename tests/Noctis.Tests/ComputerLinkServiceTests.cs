@@ -437,14 +437,13 @@ public class ComputerLinkServiceTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// 12-13 check of "a song played on both computers between two syncs counts once": each
-    /// computer counts its own play, and the merge must end with both plays in the log and in the
-    /// count (5 + 1 + 1 = 7), on both computers, however many syncs follow. Measured 12-13: the log
-    /// holds 7 on both, the count ends at 6 on one (the song's state is last-writer-wins and an
-    /// arriving play is not counted, by design, as an imported Last.fm total may already hold it).
-    /// Left for an owner decision on the count model; see the 12-13 report.
+    /// 12-13: a song played on both computers between two syncs counts both plays. Each computer
+    /// counts its own play, and a play that arrives from the other computer counts once where it
+    /// lands (it was new to that log), so the merge ends with both plays in the log and in the
+    /// count (5 + 1 + 1 = 7), on both computers, however many syncs follow. Before, the song's
+    /// state was last-writer-wins and an arriving play was not counted: 7 logged, count 6 on one.
     /// </summary>
-    [Fact(Skip = "Known: a play on each computer between two syncs counts once (owner decision, 12-13)")]
+    [Fact]
     public async Task ASongPlayedOnBothComputers_BetweenTwoSyncs_CountsBothPlays()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -470,6 +469,116 @@ public class ComputerLinkServiceTests : IAsyncLifetime
 
         foreach (var pc in new[] { _a, _b })
             Assert.Equal((7, 7), (pc.History.Events.Count, pc.Song("One").PlayCount));
+    }
+
+    /// <summary>
+    /// Plays on both computers between each of three syncs: after every sync both computers hold
+    /// the same log and a count equal to it.
+    /// </summary>
+    [Fact]
+    public async Task PlaysOnBothComputers_BetweenEachOfThreeSyncs_BothCountEveryPlay_AfterEachSync()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One", "Two");
+        await _b.AddSongsAsync("One", "Two");
+        var link = await LinkedAsync();
+        var expected = 0;
+        for (var round = 1; round <= 3; round++)
+        {
+            await Tick();
+            await _a.PlayAsync("One");
+            await Tick();
+            await _b.PlayAsync("One");
+            await _b.PlayAsync("Two");
+            if (round == 2) await _a.PlayAsync("One");
+            expected += round == 2 ? 3 : 2;
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+
+            foreach (var pc in new[] { _a, _b })
+            {
+                Assert.Equal(expected, pc.History.Events.Count(e => e.TrackId == pc.Song("One").Id));
+                Assert.Equal(expected, pc.Song("One").PlayCount);
+                Assert.Equal(round, pc.Song("Two").PlayCount);
+            }
+            Assert.Equal(Ids(_a.History), Ids(_b.History));
+        }
+        // A sync with nothing new changes nothing.
+        var again = await link.SyncNowAsync(ct);
+        Assert.Equal((0, 0), (again.Plays, again.PlaysSent));
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal(expected, pc.Song("One").PlayCount);
+    }
+
+    /// <summary>
+    /// A count imported on one computer (Last.fm / a play count import: no plays in the log) is a
+    /// base the other computer takes once (the higher count wins), and the plays logged on either
+    /// computer after it add to it on both: 40 imported + 1 + 2 = 43.
+    /// </summary>
+    [Fact]
+    public async Task AnImportedCount_PlusPlaysOnBothComputers_IsTheBaseOnceAndEveryPlay()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        await _a.EditAsync("One", t => t.PlayCount = 40); // what PlayCountImportMatcher.Apply does
+        await link.SyncNowAsync(ct);
+        await Task.Delay(300);
+        Assert.Equal(40, _b.Song("One").PlayCount);
+
+        await Tick();
+        await _a.PlayAsync("One");
+        await Tick();
+        await _b.PlayAsync("One");
+        await _b.PlayAsync("One");
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((3, 43), (pc.History.Events.Count, pc.Song("One").PlayCount));
+    }
+
+    /// <summary>
+    /// A removal on one computer crossing new plays on both: the removed play is gone from both
+    /// logs and counts, each new play counts once on both (5 - 1 + 1 + 1 = 6).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARemovalCrossingPlaysOnBothComputers_EndsWithTheCountOfThePlaysLogged(bool removeOnA)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        for (var i = 5; i >= 1; i--) await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10 * i));
+        await link.SyncNowAsync(ct);
+        await Task.Delay(300);
+
+        var remover = removeOnA ? _a : _b;
+        await Tick();
+        var removedId = remover.History.Events[1].Id!.Value;
+        await remover.RemovePlaysAsync(removedId);
+        await Tick();
+        await _a.PlayAsync("One");
+        await Tick();
+        await _b.PlayAsync("One");
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+
+        foreach (var pc in new[] { _a, _b })
+        {
+            Assert.Equal((6, 6), (pc.History.Events.Count, pc.Song("One").PlayCount));
+            Assert.DoesNotContain(pc.History.Events, e => e.Id == removedId);
+        }
+        Assert.Equal(Ids(_a.History), Ids(_b.History));
     }
 
     [Fact]

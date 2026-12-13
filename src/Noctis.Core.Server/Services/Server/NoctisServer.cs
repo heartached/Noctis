@@ -1138,7 +1138,7 @@ public sealed partial class NoctisServer : IAsyncDisposable
                 var now = DateTime.UtcNow;
                 var result = await _library.MergePlaysAsync(Sync.PlaySync.ReadPlays(obj["plays"], now), Sync.PlaySync.ReadRemoved(obj["removed"], now),
                     Sync.PlaySync.ReadDevices(obj["devices"]), sync.DeviceId).ConfigureAwait(false);
-                // The lowered counts into the ledger now, before the caller pulls it (PlaySync, counts).
+                // The changed counts into the ledger now, before the caller pulls it (PlaySync, counts).
                 if (result.Recounted is { Count: > 0 } recounted) sync.RecordTrackStates(recounted);
                 return new JsonObject { ["noctisPlays"] = new JsonObject { ["added"] = result.Added, ["updated"] = result.Updated, ["removed"] = result.Removed.Count } };
             }

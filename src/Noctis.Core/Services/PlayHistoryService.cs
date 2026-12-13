@@ -530,6 +530,13 @@ public sealed class PlayHistoryService : IPlayHistoryService
             }
             while (j < added.Count) merged[k++] = added[j++];
             var skip = Math.Max(0, total - _maxEvents);
+            // The plays that count on their songs (PlaySync.Count): kept here (not trimmed at the
+            // cap at once) and another computer's (this computer counted its own when it played
+            // them). At the cap, a play older than every one here is one this log trimmed (its
+            // play is in the count already), not a new one.
+            var oldest = _count >= _maxEvents && _count > 0 ? _buffer![_start].PlayedAtUtc : DateTime.MinValue;
+            var trimmed = skip == 0 ? null : new HashSet<PlayHistoryEvent>(merged.Take(skip), ReferenceEqualityComparer.Instance);
+            var counted = added.Where(p => p.Device is not null && p.PlayedAtUtc >= oldest && trimmed?.Contains(p) != true).ToList();
             var next = new PlayHistoryEvent[Capacity(total - skip + 1)];
             Array.Copy(merged, skip, next, 0, total - skip);
             _buffer = next;
@@ -538,7 +545,7 @@ public sealed class PlayHistoryService : IPlayHistoryService
             _appended += added.Count;
             RewriteAfterRemoval();
             arrived = added;
-            return new PlayMergeResult(added.Count, updated, gone);
+            return new PlayMergeResult(added.Count, updated, gone, Counted: counted);
         }
     }
 

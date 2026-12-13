@@ -536,7 +536,7 @@ internal sealed class ComputerLinkService
             var theirs = page.Plays.Select(p => PlaySync.Translated(p, toLocal.TryGetValue(p.TrackId, out var l) ? l : p.TrackId, listToLocal, null)).ToList();
             var merged = await _applier.MergePlaysAsync(theirs, page.Removed, page.Devices, own).ConfigureAwait(false);
             received += merged.Changes;
-            // The lowered counts into the ledger now, before the state merge below (PlaySync, counts).
+            // The changed counts into the ledger now, before the state merge below (PlaySync, counts).
             if (merged.Recounted is { Count: > 0 } recounted) _ledger.RecordTrackStates(recounted);
 
             // This computer's plays and removals of those days the other computer lacks, or has
