@@ -178,15 +178,22 @@ public class MiniPlayerLyricLayerTests
         {
             vm.ToggleLyricsFormCommand.Execute(null);
             await PumpFor(500);
+            // The sync timer reads the player's position while playing: put it on line 20.
+            player.Position = TimeSpan.FromSeconds(1 + 20 * 3 + 1);
             player.State = PlaybackState.Playing;
-            lyrics.SyncTickForTests(TimeSpan.FromSeconds(1 + 20 * 3 + 1));
+            lyrics.SyncTickForTests(player.Position);
             await PumpFor(1500);
 
             var scroll = win.FindControl<ScrollViewer>("LyricsScroll")!;
             var sung = lyrics.LyricLines[lyrics.ScrollLineIndex];
             Assert.Contains("line number 20", sung.Text);
-            double SungY() => win.GetVisualDescendants().OfType<Button>()
-                .Single(b => ReferenceEquals(b.DataContext, sung)).TranslatePoint(default, scroll)!.Value.Y;
+            // The list anchors a line by its centre (LyricsScrollAnchor), and the sung line loses
+            // its own translation row too.
+            double SungY()
+            {
+                var row = win.GetVisualDescendants().OfType<Button>().Single(b => ReferenceEquals(b.DataContext, sung));
+                return row.TranslatePoint(default, scroll)!.Value.Y + row.Bounds.Height / 2;
+            }
             var before = SungY();
 
             player.LyricsShowTranslations = false;
