@@ -184,10 +184,15 @@ public static class TtmlParser
             // The LRC reader takes a word-timed "(…)" line as an adlib of the line before it and
             // gives it no layers: its translation or romanization at the same stamp would come
             // back as a sung line of its own, so an adlib's layers are not written.
-            if (words is { Count: > 0 } && IsFullyParenthesized(line.Text)) continue;
+            if (!(words is { Count: > 0 } && IsFullyParenthesized(line.Text)))
+            {
+                foreach (var companion in LrcParser.CompanionLines(line))
+                    sb.Append(stamp).Append(OneLine(companion)).Append('\n');
+            }
 
-            foreach (var companion in LrcParser.CompanionLines(line))
-                sb.Append(stamp).Append(OneLine(companion)).Append('\n');
+            // A trailing end marker goes back after the last line, as the source had it.
+            if (line.BlankLineAfter is { } after && after > start)
+                sb.Append('[').Append(FormatLrcTime(after)).Append("]\n");
         }
         return sb.ToString().TrimEnd('\n');
 

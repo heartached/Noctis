@@ -94,6 +94,14 @@ public partial class LyricLine : ObservableObject, LyricRowNotifications.IDeferr
     public TimeSpan? BlankLineBefore { get; set; }
 
     /// <summary>
+    /// On the last timed line only: the time of an empty timed line after it with no line
+    /// following (a trailing end marker, "[03:24.00]" alone at the end of the file); null when
+    /// none. Nothing on the page uses it; it is written back after the line when the lines are
+    /// serialized (TtmlParser.ToLrc), so the sync editor opened from the lyrics page keeps it.
+    /// </summary>
+    public TimeSpan? BlankLineAfter { get; set; }
+
+    /// <summary>
     /// How far through its gap an active dots placeholder is, 0..1 (its start to the next
     /// line's start); NaN while it is not active. The dots fill one after another with it
     /// (LyricsTimeline drives it every frame).

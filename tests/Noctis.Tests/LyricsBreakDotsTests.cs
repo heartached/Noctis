@@ -275,9 +275,9 @@ public class LyricsBreakDotsTests : IDisposable
         new(new FakeAudioPlayer(), library ?? new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
 
     /// <summary>The lyrics page with <see cref="WithBlanks"/> loaded from the .lrc beside the song.</summary>
-    private async Task<(LyricsViewModel Vm, PlayerViewModel Player)> LoadPage(FakeLibraryService? library = null)
+    private async Task<(LyricsViewModel Vm, PlayerViewModel Player)> LoadPage(FakeLibraryService? library = null, string lrc = WithBlanks)
     {
-        await File.WriteAllTextAsync(SidecarPath, WithBlanks);
+        await File.WriteAllTextAsync(SidecarPath, lrc);
         library ??= new FakeLibraryService();
         var player = Player(library);
         var vm = new LyricsViewModel(player, new StubLrcLib(), new StubNetEase(), new StubMetadata(),
@@ -320,6 +320,35 @@ public class LyricsBreakDotsTests : IDisposable
 
         var saved = (await File.ReadAllTextAsync(SidecarPath)).Replace("\r\n", "\n").TrimEnd('\n');
         Assert.Equal(WithBlanks, saved);
+    }
+
+    // A trailing end marker ("[00:40.00]" alone after the last line): no line on the page, but
+    // the sync editor opened from the page used to save the file without it.
+    private const string WithTrailing = WithBlanks + "\n[00:40.00]";
+
+    [Fact]
+    public void Serializing_the_lines_writes_a_trailing_end_marker_back()
+    {
+        var lines = Load(WithTrailing);
+        Assert.Equal(new[] { "...", "one", "two", "...", "three", "four" }, lines.Select(l => l.Text));
+        Assert.Equal(S(40), lines[^1].BlankLineAfter);
+        Assert.Equal(WithTrailing, TtmlParser.ToLrc(lines));
+    }
+
+    [AvaloniaFact]
+    public async Task The_sync_editor_seeded_from_the_page_keeps_a_trailing_end_marker()
+    {
+        var (vm, player) = await LoadPage(lrc: WithTrailing);
+        Assert.Equal(new[] { "...", "one", "two", "...", "three", "four" }, vm.LyricLines.Select(l => l.Text));
+        var seed = vm.BuildSeedFromLoadedLines();
+        Assert.Equal(WithTrailing, seed);
+
+        var editor = new LrcEditorViewModel(player.CurrentTrack!, player, new StubMetadata(), seed, null)
+            { SaveTarget = () => LyricsSaveTarget.Sidecar };
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        var saved = (await File.ReadAllTextAsync(SidecarPath)).Replace("\r\n", "\n").TrimEnd('\n');
+        Assert.Equal(WithTrailing, saved);
     }
 
     [AvaloniaFact]

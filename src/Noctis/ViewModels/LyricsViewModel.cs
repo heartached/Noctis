@@ -3017,7 +3017,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         a.Timestamp == b.Timestamp && a.EndTimestamp == b.EndTimestamp
         && (a.Text == b.Text || wrapInsensitive && SameWords(a.Text, b.Text)) && a.Voice == b.Voice
         && a.IsIntroPlaceholder == b.IsIntroPlaceholder && a.IsInterlude == b.IsInterlude && a.IsBackgroundOnly == b.IsBackgroundOnly
-        && a.BlankLineBefore == b.BlankLineBefore
+        && a.BlankLineBefore == b.BlankLineBefore && a.BlankLineAfter == b.BlankLineAfter
         && a.Translation == b.Translation && a.Transliteration == b.Transliteration
         && a.BackgroundEndTimestamp == b.BackgroundEndTimestamp && a.TransliterationEndTimestamp == b.TransliterationEndTimestamp
         && SameWords(a.Words, b.Words) && SameWords(a.BackgroundWords, b.BackgroundWords)
