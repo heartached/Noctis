@@ -1027,7 +1027,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FullSpectrum" xml:space="preserve"><value>全頻譜</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
-  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>顯示 20 kHz 以內的高頻，並增強較弱的部分讓你看得到。</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
+  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>顯示 22 kHz 以內的高頻，並增強較弱的部分讓你看得到。</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
   <data name="Settings.FrequencyBarsRisingFromTip" xml:space="preserve">
     <value>從底部升起的頻率條</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -2409,10 +2409,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>將資料庫中的歌曲加入此專輯</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve">
     <value>已加入佇列</value>
-    <comment>Text in AlbumDetailView.axaml</comment>
-  </data>
-  <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve">
-    <value>收藏這張專輯的每一首歌</value>
     <comment>Text in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve">
@@ -9905,7 +9901,7 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Settings.MusicVideoQuality" xml:space="preserve"><value>影片畫質</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment></data>
   <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>設定音樂影片的清晰度。越高效果越好，但會使用更多處理器與記憶體。</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
   <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>Noctis 在背景時暫停</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
-  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>其他應用程式在前景時暫停影片，回來後繼續播放。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>使用其他應用程式時暫停影片，即使 Noctis 仍在畫面上可見。關閉時，只有在 Noctis 最小化時才會暫停。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve"><value>設定檔資料夾</value><comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment></data>
   <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>僅在瀏覽器不在清單中時需要。請選擇 Chromium 並輸入其設定檔資料夾。</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
   <data name="YtDlp.CookiesEncrypted" xml:space="preserve"><value>{0} 加密登入資訊的方式讓 Windows 上的 yt-dlp 無法讀取，關閉瀏覽器也沒用。請改選 Firefox。</value><comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment></data>

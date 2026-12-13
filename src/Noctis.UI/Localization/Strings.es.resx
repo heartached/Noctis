@@ -408,7 +408,7 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="Settings.ArtworkColour" xml:space="preserve"><value>Color de la portada</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TintBarsCurrentCover" xml:space="preserve"><value>Colorea las barras como la portada. Desactívalo para tener barras blancas.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.FullSpectrum" xml:space="preserve"><value>Espectro completo</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
-  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>Muestra los agudos hasta 20 kHz y realza los sonidos suaves para que puedas verlos.</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
+  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>Muestra los agudos hasta 22 kHz y realza los sonidos suaves para que puedas verlos.</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
   <data name="Settings.FrequencyBarsRisingFromTip" xml:space="preserve"><value>Barras de frecuencia que suben desde abajo</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Bars" xml:space="preserve"><value>Barras</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BarsMirroredAboutCentreTip" xml:space="preserve"><value>Barras reflejadas respecto a la línea central</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -908,7 +908,6 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="AlbumDetail.AddSongs" xml:space="preserve"><value>Añadir canciones</value><comment>Album page pill and ⋯ menu row: songs from the library moved into this album (GitHub #282)</comment></data>
   <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>Añade canciones de tu biblioteca a este álbum</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve"><value>Añadido a la cola</value><comment>Text in AlbumDetailView.axaml</comment></data>
-  <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve"><value>Marcar como favoritas todas las canciones de este álbum</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve"><value>Opciones</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.AddPlaylist" xml:space="preserve"><value>Añadir a una playlist</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.Metadata" xml:space="preserve"><value>Metadatos</value><comment>Header in AlbumDetailView.axaml</comment></data>
@@ -4810,7 +4809,7 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Settings.MusicVideoQuality" xml:space="preserve"><value>Calidad del vídeo</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment></data>
   <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>Define la nitidez de los videoclips. Más alta se ve mejor pero usa más procesador y memoria.</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
   <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>Pausar mientras Noctis está en segundo plano</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
-  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>Pausa el vídeo mientras otra app está delante y lo reanuda cuando vuelves.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>Pausa el vídeo mientras usas otra app, aunque Noctis siga a la vista. Si está desactivado, solo se pausa cuando Noctis está minimizado.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve"><value>Carpeta del perfil</value><comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment></data>
   <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>Solo hace falta para un navegador que no está en la lista. Elige Chromium e indica la carpeta de su perfil.</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
   <data name="YtDlp.CookiesEncrypted" xml:space="preserve"><value>{0} guarda la sesión cifrada de una forma que yt-dlp no puede leer en Windows, así que cerrarlo no ayuda. Elige Firefox.</value><comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment></data>
