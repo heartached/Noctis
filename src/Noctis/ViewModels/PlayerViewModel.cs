@@ -55,6 +55,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     [NotifyPropertyChangedFor(nameof(PlayPauseTooltip))]
     [NotifyPropertyChangedFor(nameof(IsPlaying))]
     [NotifyPropertyChangedFor(nameof(LyricsBackgroundHoldsWhilePaused))]
+    [NotifyPropertyChangedFor(nameof(MusicVideoHeld))]
     private PlaybackState _state = PlaybackState.Stopped;
     [ObservableProperty] private TimeSpan _position;
     [ObservableProperty] private TimeSpan _duration;
@@ -96,6 +97,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         OnPropertyChanged(nameof(MusicVideoSyncPosition));
         OnPropertyChanged(nameof(ShowsWrongMusicVideo));
         RaiseMusicVideoPlacement();
+        RefreshMusicVideoOffset();
     }
 
     // ── Where the clip shows (Discord, Cosmo 11-02: "music videos in the back that pause with
@@ -198,19 +200,39 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
 
     /// <summary>What the music video follows: the song's position minus the engine's output
     /// latency (the gapless engine reports what it has fed, ~100 ms ahead of the speaker),
-    /// so the picture shows what is being heard.</summary>
+    /// so the picture shows what is being heard, plus the video's own offset (⋯ › Video
+    /// offset: a positive one skips an intro that long). Never before the video's start; past
+    /// its end the layer holds the last frame (VideoBackdrop.PlanSync).</summary>
     public TimeSpan MusicVideoSyncPosition
     {
         get
         {
-            var position = Position - OutputLatency;
+            var position = Position - OutputLatency + TimeSpan.FromMilliseconds(MusicVideoOffsetMs);
             return position > TimeSpan.Zero ? position : TimeSpan.Zero;
         }
     }
 
+    /// <summary>The music video stands still: the song is paused, or a negative video offset
+    /// has the song still before the video's first frame (that frame shows meanwhile).</summary>
+    public bool MusicVideoHeld => !IsPlaying || _musicVideoBeforeStart;
+    private bool _musicVideoBeforeStart;
+
+    private void UpdateMusicVideoBeforeStart()
+    {
+        var before = MusicVideoOffsetMs < 0
+                     && Position - OutputLatency + TimeSpan.FromMilliseconds(MusicVideoOffsetMs) < TimeSpan.Zero;
+        if (before == _musicVideoBeforeStart) return;
+        _musicVideoBeforeStart = before;
+        OnPropertyChanged(nameof(MusicVideoHeld));
+    }
+
     partial void OnPositionChanged(TimeSpan value)
     {
-        if (HasMusicVideo) OnPropertyChanged(nameof(MusicVideoSyncPosition));
+        if (HasMusicVideo)
+        {
+            OnPropertyChanged(nameof(MusicVideoSyncPosition));
+            UpdateMusicVideoBeforeStart();
+        }
         if (IsStreamingMusicVideo) CheckMusicVideoStreamExpiry();
     }
 

@@ -119,6 +119,92 @@ public partial class PlayerViewModel
         && _musicVideoStreams?.GetChoice(track)?.SavedFile is { Length: > 0 } saved
         && string.Equals(saved, path, StringComparison.OrdinalIgnoreCase);
 
+    // ── Video offset (12-13): an official video with an intro (video 4:04, song 3:45) ran that
+    // intro over the song's start. The ⋯ menu's Video offset shifts the video against the song,
+    // in the lyrics offset's half-second steps (plus 5 s ones for a long intro). It is kept on
+    // the song's music video choice, so it belongs to that YouTube video (its stream and its
+    // saved copy): another video for the song starts at 0. No automatic guess: an intro and an
+    // outro cannot be told apart from the lengths alone.
+
+    internal const int MusicVideoOffsetStepMs = LyricsViewModel.LyricsOffsetStepMs;
+    internal const int MusicVideoOffsetLargeStepMs = 5_000;
+    /// <summary>As much as the matcher lets an official video run longer than the song.</summary>
+    internal const int MaxMusicVideoOffsetMs = (int)(MusicVideoMatcher.OfficialExtraSeconds * 1000);
+
+    private int _musicVideoOffsetMs;
+
+    /// <summary>The video on screen's offset in ms (0 when it has none or cannot have one).</summary>
+    public int MusicVideoOffsetMs => _musicVideoOffsetMs;
+
+    /// <summary>The ⋯ menu's Video offset shows: the video on screen is the song's YouTube video
+    /// (a stream, or its saved copy), which is where the offset is kept.</summary>
+    public bool CanAdjustMusicVideoOffset => MusicVideoOffsetVideoId() != null;
+
+    /// <summary>The current value, the first (disabled) row of the Video offset menu.</summary>
+    public string MusicVideoOffsetText => _musicVideoOffsetMs switch
+    {
+        0 => Localization.Loc.T("MusicVideo.OffsetInSync"),
+        > 0 => Localization.Loc.T("MusicVideo.OffsetAhead", _musicVideoOffsetMs / 1000.0),
+        _ => Localization.Loc.T("MusicVideo.OffsetBehind", -_musicVideoOffsetMs / 1000.0),
+    };
+
+    /// <summary>The YouTube video id the offset on screen belongs to, or null (no video, a clip of
+    /// the user's own, a saved copy of an earlier pick).</summary>
+    private string? MusicVideoOffsetVideoId()
+    {
+        if (!HasMusicVideo) return null;
+        if (IsStreamingMusicVideo && _stream is { } stream) return stream.VideoId;
+        if (IsSavedMusicVideoPlaying && CurrentTrack is { } track && _musicVideoStreams?.GetChoice(track) is { } choice
+            && string.Equals(choice.SavedVideoId ?? choice.VideoId, choice.VideoId, StringComparison.Ordinal))
+            return choice.VideoId;
+        return null;
+    }
+
+    /// <summary>Reads the offset of the video now on screen (a new video, a new choice, a save).</summary>
+    private void RefreshMusicVideoOffset()
+    {
+        var videoId = MusicVideoOffsetVideoId();
+        var offset = 0;
+        if (videoId != null && CurrentTrack is { } track && _musicVideoStreams?.GetChoice(track) is { Kind: MusicVideoChoiceKind.Video } choice
+            && string.Equals(choice.VideoId, videoId, StringComparison.Ordinal))
+            offset = choice.VideoOffsetMs;
+        ApplyMusicVideoOffset(offset);
+        OnPropertyChanged(nameof(CanAdjustMusicVideoOffset));
+    }
+
+    private void ApplyMusicVideoOffset(int offset)
+    {
+        if (offset == _musicVideoOffsetMs) return;
+        _musicVideoOffsetMs = offset;
+        OnPropertyChanged(nameof(MusicVideoOffsetMs));
+        OnPropertyChanged(nameof(MusicVideoOffsetText));
+        OnPropertyChanged(nameof(MusicVideoSyncPosition));
+        UpdateMusicVideoBeforeStart();
+    }
+
+    /// <summary>⋯ › Video offset › Forward / Back: <paramref name="stepMs"/> ms more (or, negative,
+    /// less) ahead, within ±<see cref="MaxMusicVideoOffsetMs"/>; written to the choice at once.</summary>
+    [RelayCommand]
+    private void NudgeMusicVideoOffset(string? stepMs)
+    {
+        if (!int.TryParse(stepMs, System.Globalization.NumberStyles.AllowLeadingSign,
+                System.Globalization.CultureInfo.InvariantCulture, out var step))
+            return;
+        SetMusicVideoOffset(Math.Clamp(_musicVideoOffsetMs + step, -MaxMusicVideoOffsetMs, MaxMusicVideoOffsetMs));
+    }
+
+    /// <summary>⋯ › Video offset › Reset offset.</summary>
+    [RelayCommand]
+    private void ResetMusicVideoOffset() => SetMusicVideoOffset(0);
+
+    private void SetMusicVideoOffset(int offset)
+    {
+        if (MusicVideoOffsetVideoId() is not { } videoId || CurrentTrack is not { } track || _musicVideoStreams is not { } service)
+            return;
+        if (service.Store.SetVideoOffset(track.Id, videoId, offset))
+            ApplyMusicVideoOffset(offset);
+    }
+
     private MusicVideoSaver? _musicVideoSaver;
 
     /// <summary>Set once at start-up. A save switches the song to its copy before the choice
@@ -136,7 +222,11 @@ public partial class PlayerViewModel
 
     private void OnSavedMusicVideoChanged(object? sender, Guid trackId)
     {
-        void Apply() => OnPropertyChanged(nameof(ShowsWrongMusicVideo));
+        void Apply()
+        {
+            OnPropertyChanged(nameof(ShowsWrongMusicVideo));
+            RefreshMusicVideoOffset();
+        }
         if (Dispatcher.UIThread.CheckAccess()) Apply();
         else Dispatcher.UIThread.Post(Apply);
     }
@@ -170,6 +260,7 @@ public partial class PlayerViewModel
     {
         RaiseMusicVideoPlacement();
         OnPropertyChanged(nameof(ShowsWrongMusicVideo));
+        RefreshMusicVideoOffset();
     }
 
     /// <summary>The island ⋯ menu's / the page's "Wrong video?": the dialog for the current song.</summary>
@@ -190,6 +281,7 @@ public partial class PlayerViewModel
             if (CurrentTrack?.Id != trackId) return;
             ResolveMusicVideoStream();
             OnPropertyChanged(nameof(ShowsWrongMusicVideo));
+            RefreshMusicVideoOffset();
         }
         if (Dispatcher.UIThread.CheckAccess()) Apply();
         else Dispatcher.UIThread.Post(Apply);

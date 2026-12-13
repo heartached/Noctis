@@ -290,10 +290,13 @@ public sealed class MusicVideoStreamService
     /// </summary>
     public event EventHandler<(Track Track, string File)>? SavedCopyReleased;
 
-    /// <summary>Stores a new choice; a saved copy stays only with the same video.</summary>
+    /// <summary>Stores a new choice; a saved copy and the video offset stay only with the same video.</summary>
     private void SetChoice(MusicVideoChoice choice, Track track)
     {
         var old = _store.Get(track.Id);
+        if (old is { Kind: MusicVideoChoiceKind.Video } && choice.Kind == MusicVideoChoiceKind.Video
+            && choice.VideoId != null && string.Equals(choice.VideoId, old.VideoId, StringComparison.Ordinal))
+            choice.VideoOffsetMs = old.VideoOffsetMs;
         if (old?.SavedFile is { Length: > 0 } file)
         {
             var sameVideo = choice.Kind == MusicVideoChoiceKind.Video && choice.VideoId != null

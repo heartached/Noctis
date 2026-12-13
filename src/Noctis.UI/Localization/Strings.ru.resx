@@ -429,6 +429,16 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="PlaybackBar.MusicVideoAudio" xml:space="preserve"><value>Звук из клипа</value><comment>Options menu toggle in PlaybackBarView.axaml, under Music video</comment></data>
   <data name="Settings.MusicVideoAudioHint" xml:space="preserve"><value>Воспроизводит звук самого видео вместо файла песни, начиная со следующей песни.</value><comment>Music video audio toggle tooltip (Lyrics Studio card and options menu)</comment></data>
   <data name="PlaybackBar.WatchMusicVideo" xml:space="preserve"><value>Смотреть клип</value><comment>Options menu toggle in PlaybackBarView.axaml: the lyrics page plays the clip full size</comment></data>
+  <data name="MusicVideo.OffsetMenu" xml:space="preserve"><value>Сдвиг клипа</value><comment>Options menu submenu in PlaybackBarView.axaml, under Watch music video: shifts the song's YouTube video against the song</comment></data>
+  <data name="MusicVideo.OffsetTip" xml:space="preserve"><value>Сдвигает этот клип относительно песни, например чтобы пропустить вступление. Сохраняется только для этого клипа.</value><comment>Tooltip of the Video offset submenu (PlaybackBarView.axaml)</comment></data>
+  <data name="MusicVideo.OffsetInSync" xml:space="preserve"><value>Клип синхронизирован</value><comment>Value row of the Video offset submenu when the offset is 0 (PlayerViewModel)</comment></data>
+  <data name="MusicVideo.OffsetAhead" xml:space="preserve"><value>Клип опережает на {0:0.0} с</value><comment>Value row of the Video offset submenu: the video runs ahead of the song (skips an intro); {0} = seconds</comment></data>
+  <data name="MusicVideo.OffsetBehind" xml:space="preserve"><value>Клип отстаёт на {0:0.0} с</value><comment>Value row of the Video offset submenu: the video runs behind the song; {0} = seconds</comment></data>
+  <data name="MusicVideo.OffsetForwardLarge" xml:space="preserve"><value>Вперёд на 5 с</value><comment>Video offset submenu item: the video 5 seconds further ahead</comment></data>
+  <data name="MusicVideo.OffsetForwardSmall" xml:space="preserve"><value>Вперёд на 0,5 с</value><comment>Video offset submenu item: the video half a second further ahead</comment></data>
+  <data name="MusicVideo.OffsetBackSmall" xml:space="preserve"><value>Назад на 0,5 с</value><comment>Video offset submenu item: the video half a second further back</comment></data>
+  <data name="MusicVideo.OffsetBackLarge" xml:space="preserve"><value>Назад на 5 с</value><comment>Video offset submenu item: the video 5 seconds further back</comment></data>
+  <data name="MusicVideo.OffsetReset" xml:space="preserve"><value>Сбросить сдвиг</value><comment>Video offset submenu item: back to 0</comment></data>
   <data name="Settings.MusicVideoBehindLyricsHint" xml:space="preserve"><value>Воспроизводит видео за текстом, а не вместо обложки.</value><comment>Behind lyrics toggle tooltip (Lyrics Studio card)</comment></data>
   <data name="Lyrics.MusicVideoAudioSide" xml:space="preserve"><value>Аудио</value><comment>Lyrics page Audio / Video switch: the normal page (cover and lyrics)</comment></data>
   <data name="Lyrics.MusicVideoVideoSide" xml:space="preserve"><value>Видео</value><comment>Lyrics page Audio / Video switch: the music video full size</comment></data>
