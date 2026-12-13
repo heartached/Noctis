@@ -218,4 +218,67 @@ public class UiBatch1213cTests
             win.Close();
         }
     }
+    // ── 10. Lyrics page overlay buttons clear the cover and the title in a 960 x 560 window ──
+
+    /// <summary>960 x 560 at 100 % Interface Size (the wide layout) and 125 % (768 x 448 for the page:
+    /// the narrow one), with and without a music video, with the no-lyrics pills and with the
+    /// Follow pill: no overlay button (the Audio / Video switch, Wrong video?, Save this video,
+    /// Follow, Search Lyrics / Add Lyrics) overlaps the cover or the title, artist or album line.</summary>
+    [AvaloniaTheory]
+    [InlineData(1.0, false, false)]
+    [InlineData(1.0, true, false)]
+    [InlineData(1.0, true, true)]
+    [InlineData(1.25, false, false)]
+    [InlineData(1.25, true, false)]
+    [InlineData(1.25, true, true)]
+    public void LyricsPage_OverlayButtons_ClearTheCoverAndTitle(double interfaceSize, bool video, bool follow)
+    {
+        var (win, view, player) = MusicVideoChromeTests.Mount(960, 560, interfaceSize);
+        try
+        {
+            if (video) MusicVideoChromeTests.Stream(view, player);
+            if (follow) ((LyricsViewModel)view.DataContext!).IsAutoFollowPaused = true;
+            MusicVideoChromeTests.Pump();
+            var narrow = view.Bounds.Width < 900;
+            Assert.Equal(interfaceSize > 1, narrow);
+
+            Rect InView(Control c) => new(c.TranslatePoint(default, view)!.Value, c.Bounds.Size);
+            bool Shown(Control? c) => c is { IsEffectivelyVisible: true, Bounds.Width: > 0, Bounds.Height: > 0 };
+            var header = new[] { "AlbumArtBorder", "TitleMarquee", "ArtistMarquee", "AlbumMarquee" }
+                .Select(n => view.FindControl<Control>(n)).Where(Shown).Select(c => (Name: c!.Name!, Rect: InView(c))).ToList();
+            Assert.Contains(header, h => h.Name == "AlbumArtBorder");
+            Assert.Contains(header, h => h.Name == "TitleMarquee");
+
+            var overlays = new List<(string Name, Rect Rect)>();
+            foreach (var n in new[] { "MusicVideoSwitch", "WrongMusicVideoButton", "SaveMusicVideoButton", "FollowButton" })
+                if (view.FindControl<Control>(n) is { } c && Shown(c)) overlays.Add((n, InView(c)));
+            var right = view.FindControl<Control>("RightPanel")!;
+            foreach (var b in right.GetVisualDescendants().OfType<Button>().Where(b => Shown(b) && b.Classes.Contains("pill-btn") && b.Name != "FollowButton"))
+                overlays.Add((b.Name ?? Avalonia.Automation.AutomationProperties.GetName(b) ?? "pill", InView(b)));
+            if (video)
+            {
+                Assert.Contains(overlays, o => o.Name == "MusicVideoSwitch");
+                Assert.Contains(overlays, o => o.Name == "WrongMusicVideoButton");
+            }
+            if (follow) Assert.Contains(overlays, o => o.Name == "FollowButton");
+            Assert.NotEmpty(overlays);
+
+            var log = new System.Text.StringBuilder($"lyrics 960x560 @{interfaceSize:P0} video={video} follow={follow} page {view.Bounds.Size} narrow={narrow}\n");
+            foreach (var (n, r) in header) log.AppendLine($"  header {n} {r}");
+            foreach (var (n, r) in overlays) log.AppendLine($"  overlay {n} {r}");
+            File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13c_measure.txt"), log.ToString());
+
+            foreach (var (on, or) in overlays)
+            foreach (var (hn, hr) in header)
+            {
+                var overlap = or.Intersect(hr);
+                Assert.True(overlap.Width <= 0.5 || overlap.Height <= 0.5,
+                    $"@{interfaceSize:P0} video={video} narrow={narrow}: {on} {or} overlaps {hn} {hr} by {overlap.Width:F1} x {overlap.Height:F1}");
+            }
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
 }
