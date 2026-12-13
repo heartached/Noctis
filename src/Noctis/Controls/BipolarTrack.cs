@@ -1,7 +1,9 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 
 namespace Noctis.Controls;
 
@@ -12,6 +14,12 @@ namespace Noctis.Controls;
 /// which made 0 dB look half full. Drawn only; the Slider laid over it (its own track
 /// clear) takes the input. Its ends sit half a thumb in, where the slider's thumb centre
 /// stops (<see cref="ThumbSize"/>).
+/// <para>
+/// The line runs through the centre of that slider's thumb, wherever the slider's template
+/// puts it (owner 12-12: "make the circle center/middle"; the thumb sits 3 px under the
+/// middle of a 28 px accent slider, so a line drawn in the middle passed over the circles'
+/// upper third). The slider is the one sharing this control's panel.
+/// </para>
 /// </summary>
 public sealed class BipolarTrack : Control
 {
@@ -69,12 +77,53 @@ public sealed class BipolarTrack : Control
         return (Math.Min(a, b), Math.Max(a, b));
     }
 
+    // The slider over this track (the other child of the panel) and its thumb.
+    private Slider? _slider;
+    private Thumb? _thumb;
+    private double _lineY = double.NaN;
+
+    /// <summary>The line's centre from this control's top: the thumb's centre once it is laid
+    /// out, the middle before that or with no slider beside it (tests).</summary>
+    internal double LineY => double.IsNaN(_lineY) ? Bounds.Height / 2 : _lineY;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _slider = (Parent as Panel)?.Children.OfType<Slider>().FirstOrDefault();
+        if (_slider != null) _slider.LayoutUpdated += OnSliderLayoutUpdated;
+        FollowThumb();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (_slider != null) _slider.LayoutUpdated -= OnSliderLayoutUpdated;
+        _slider = null;
+        _thumb = null;
+    }
+
+    private void OnSliderLayoutUpdated(object? sender, EventArgs e) => FollowThumb();
+
+    private void FollowThumb()
+    {
+        if (_slider == null) return;
+        _thumb ??= _slider.GetVisualDescendants().OfType<Thumb>().FirstOrDefault();
+        if (_thumb == null || _thumb.Bounds.Height <= 0) return;
+        if (_thumb.TranslatePoint(new Point(0, _thumb.Bounds.Height / 2), this) is not { } centre) return;
+        // To the half pixel the layout gives: the thumb grows a little under the pointer
+        // (18 to 19.44) and its centre stays where it was.
+        var y = Math.Round(centre.Y * 2) / 2;
+        if (y == _lineY) return;
+        _lineY = y;
+        InvalidateVisual();
+    }
+
     public override void Render(DrawingContext context)
     {
         var w = Bounds.Width;
         var h = Bounds.Height;
         if (w <= ThumbSize || h <= 0) return;
-        var mid = h / 2;
+        var mid = LineY;
         var radius = Thickness / 2;
 
         if (TrackBrush is { } track)

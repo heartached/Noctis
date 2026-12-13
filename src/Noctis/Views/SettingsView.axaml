@@ -1572,11 +1572,18 @@
         </Style>
         <!-- Frequency and Q: a plain number; the field's fill only while pointed at, the
              accent ring while edited (the pill boxes made twenty grey lozenges of ten bands). -->
+        <!-- The box is as wide as its number plus the same room on both sides, so the number
+             sits in its middle (owner 12-12: a fixed-width box with the number at its right
+             edge showed, pointed at, as a lozenge hanging off to the left of "170"). -->
+        <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number.eq-plain">
+            <Setter Property="MinWidth" Value="0"/>
+        </Style>
         <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number.eq-plain /template/ TextBox#PART_TextBox">
             <Setter Property="CornerRadius" Value="9"/>
-            <Setter Property="Padding" Value="6,5"/>
-            <Setter Property="TextAlignment" Value="Right"/>
-            <Setter Property="HorizontalContentAlignment" Value="Right"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="StackPanel#AudioTabPanel NumericUpDown.eq-pill-number.eq-plain /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
             <Setter Property="CornerRadius" Value="9"/>
@@ -6573,10 +6580,11 @@
                                 <DataTemplate x:DataType="vm:EqBandViewModel">
                                     <Border Classes="eq-row">
                                     <Grid ColumnDefinitions="96,*,64,84,28" ColumnSpacing="12">
-                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                        <!-- Right-aligned as a pair: "Hz" in one place on every row, the
+                                             number's box hugging the number just left of it. -->
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="3" HorizontalAlignment="Right" VerticalAlignment="Center">
                                             <NumericUpDown AutomationProperties.Name="{loc:T Settings.FREQUENCY}"
                                                            Classes="eq-pill-number eq-plain"
-                                                           Width="62"
                                                            Value="{Binding FrequencyHz}"
                                                            Minimum="20" Maximum="20000" Increment="10"
                                                            FormatString="0"
@@ -6602,18 +6610,20 @@
                                                    Text="{Binding GainLabel}"
                                                    FontSize="12" Opacity="0.7" FontFeatures="+tnum"
                                                    VerticalAlignment="Center" HorizontalAlignment="Right" TextAlignment="Right"/>
-                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="3" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <TextBlock Classes="eq-unit" Text="Q"/>
-                                            <NumericUpDown AutomationProperties.Name="Q"
+                                        <!-- "Q" in one place on every row, the number's box hugging the number
+                                             at the column's right edge. -->
+                                        <Grid Grid.Column="3" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                            <TextBlock Classes="eq-unit" Text="Q" Margin="8,0,0,0"/>
+                                            <NumericUpDown Grid.Column="1" HorizontalAlignment="Right"
+                                                           AutomationProperties.Name="Q"
                                                            Classes="eq-pill-number eq-plain"
-                                                           Width="52"
                                                            Value="{Binding Q}"
                                                            Minimum="0.1" Maximum="10" Increment="0.1"
                                                            FormatString="0.0#"
                                                            FontSize="12" FontWeight="SemiBold"
                                                            ToolTip.Tip="{loc:T Settings.QBandWidthHigherTip}"
                                                            VerticalAlignment="Center"/>
-                                        </StackPanel>
+                                        </Grid>
                                         <Button Grid.Column="4" Classes="eq-remove"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
                                                 AutomationProperties.Name="{loc:T Settings.RemoveBandTip}"

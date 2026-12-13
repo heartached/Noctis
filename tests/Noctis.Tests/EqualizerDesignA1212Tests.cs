@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Noctis.Controls;
 using Noctis.Models;
 using Noctis.Services;
@@ -284,6 +285,63 @@ public class EqualizerDesignA1212Tests : IDisposable
             before = curve.RedrawRequests;
             vm.EqBands[0].GainDb = 9;
             Assert.Equal(before, curve.RedrawRequests);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // ── Owner 12-12: "make the circle center/middle and make the boxes for the Hz and Q
+    //    actually in the center/middle of the value" ──
+
+    [AvaloniaFact]
+    public async Task TheLine_RunsThroughTheMiddleOfTheCircle_AndTheNumbersSitInTheMiddleOfTheirBoxes()
+    {
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        var vm = new SettingsViewModel(new PersistenceService(_root), new FakeLibraryService(), new FakeHistoryLog());
+        await vm.LoadAsync();
+        vm.EqualizerEnabled = true;
+        var view = new Noctis.Views.SettingsView { DataContext = vm };
+        var window = new Avalonia.Controls.Window { Width = 920, Height = 720, Content = view };
+        window.Show();
+        try
+        {
+            vm.SelectedSettingsTab = SettingsViewModel.TabAudio;
+            for (var i = 0; i < 6; i++)
+            {
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+            }
+
+            var tracks = view.GetVisualDescendants().OfType<BipolarTrack>().Where(t => t.IsEffectivelyVisible).ToList();
+            Assert.True(tracks.Count >= 6, $"{tracks.Count} tracks laid out");   // the pre-amp and at least five bands
+            foreach (var track in tracks)
+            {
+                var slider = Assert.Single(((Avalonia.Controls.Panel)track.Parent!).Children.OfType<Avalonia.Controls.Slider>());
+                var thumb = slider.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Thumb>().First();
+                var centre = thumb.TranslatePoint(new Point(0, thumb.Bounds.Height / 2), track)!.Value.Y;
+                // The line is where the circle's middle is, wherever the slider's template puts it
+                // (3 px under the middle of the control in this theme: the line used to pass over
+                // the circle's upper third).
+                Assert.Equal(centre, track.LineY, 0.51);
+                Assert.Equal(slider.Bounds.Width, track.Bounds.Width, 0.5);
+            }
+
+            // Frequency and Q: no fixed width, so the box (shown when pointed at or edited) is the
+            // number plus the same room on both sides, with the number in its middle.
+            var numbers = view.GetVisualDescendants().OfType<Avalonia.Controls.NumericUpDown>()
+                .Where(n => n.Classes.Contains("eq-plain") && n.IsEffectivelyVisible).ToList();
+            Assert.True(numbers.Count >= 10, $"{numbers.Count} numbers laid out");
+            foreach (var number in numbers)
+            {
+                Assert.True(double.IsNaN(number.Width));
+                var box = number.GetVisualDescendants().OfType<Avalonia.Controls.TextBox>().First();
+                Assert.Equal(Avalonia.Media.TextAlignment.Center, box.TextAlignment);
+                Assert.Equal(box.Padding.Left, box.Padding.Right);
+                Assert.Equal(box.Padding.Top, box.Padding.Bottom);
+                Assert.True(number.Bounds.Width < 90, $"box {number.Bounds.Width} wide");   // hugging, not the column
+            }
         }
         finally
         {
