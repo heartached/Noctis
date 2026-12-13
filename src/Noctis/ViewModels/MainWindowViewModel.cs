@@ -4144,17 +4144,15 @@ public partial class MainWindowViewModel : ViewModelBase
             // AdvanceQueueCore nulls CurrentTrack before setting State=Stopped.
             if (_discord.IsConnected)
             {
-                if (Player.State == PlaybackState.Stopped)
+                // A pause clears the card too unless Settings > Discord "Show paused songs" is on (GitHub #294).
+                var showsCard = DiscordPresenceOptions.ShowsCard(Player.State, Settings.DiscordShowWhenPaused);
+                if (Player.State == PlaybackState.Stopped || (Player.State == PlaybackState.Paused && !showsCard))
                 {
                     _ = _discord.ClearAsync();
                 }
-                else if (Player.State == PlaybackState.Paused && Player.CurrentTrack != null)
+                else if (showsCard && Player.CurrentTrack != null)
                 {
-                    _ = UpdateDiscordPresenceAsync(Player.CurrentTrack, Player.Position, false);
-                }
-                else if (Player.State == PlaybackState.Playing && Player.CurrentTrack != null)
-                {
-                    _ = UpdateDiscordPresenceAsync(Player.CurrentTrack, Player.Position, true);
+                    _ = UpdateDiscordPresenceAsync(Player.CurrentTrack, Player.Position, Player.State == PlaybackState.Playing);
                 }
             }
 
@@ -4180,7 +4178,8 @@ public partial class MainWindowViewModel : ViewModelBase
     private void OnPlayerSeekedForIntegrations(object? sender, TimeSpan newPosition)
     {
         if (!_discord.IsConnected || Player.CurrentTrack == null) return;
-        if (Player.State == PlaybackState.Stopped) return;
+        // No card up (stopped, or paused with "Show paused songs" off): a seek must not put one back.
+        if (!DiscordPresenceOptions.ShowsCard(Player.State, Settings.DiscordShowWhenPaused)) return;
 
         // Paused: the position is in the card's text, so a seek updates it right away.
         var playing = Player.State == PlaybackState.Playing;
@@ -4199,7 +4198,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private void OnDiscordConnected() =>
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            if (!_discord.IsConnected || Player.State is not (PlaybackState.Playing or PlaybackState.Paused) || Player.CurrentTrack is not { } track) return;
+            if (!_discord.IsConnected || !DiscordPresenceOptions.ShowsCard(Player.State, Settings.DiscordShowWhenPaused) || Player.CurrentTrack is not { } track) return;
             _ = UpdateDiscordPresenceAsync(track, Player.Position, Player.State == PlaybackState.Playing);
         });
 
@@ -4213,9 +4212,9 @@ public partial class MainWindowViewModel : ViewModelBase
         // require Playing, so a relay reconnect while paused — and the relay's very first
         // connect, which also raises this — left the presence pinned to an unreachable URL
         // for the rest of the track with no other path back to the real cover.
-        // A paused card also carries the artwork URL, so it is refreshed too.
+        // A paused card (only up with "Show paused songs" on) also carries the artwork URL, so it is refreshed too.
         var track = Player.CurrentTrack;
-        if (track == null || Player.State is not (PlaybackState.Playing or PlaybackState.Paused)) return;
+        if (track == null || !DiscordPresenceOptions.ShowsCard(Player.State, Settings.DiscordShowWhenPaused)) return;
 
         _ = UpdateDiscordPresenceAsync(track, Player.Position, Player.State == PlaybackState.Playing);
     }

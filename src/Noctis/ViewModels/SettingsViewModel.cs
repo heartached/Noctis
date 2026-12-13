@@ -3270,6 +3270,8 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _discordRichPresenceEnabled;
     /// <summary>Album line on the Discord card; see <see cref="AppSettings.DiscordShowAlbum"/>.</summary>
     [ObservableProperty] private bool _discordShowAlbum = true;
+    /// <summary>A paused song keeps its Discord card; see <see cref="AppSettings.DiscordShowWhenPaused"/>.</summary>
+    [ObservableProperty] private bool _discordShowWhenPaused;
     /// <summary>Discord status line: "Artist", "Title" or "AppName"; see <see cref="AppSettings.DiscordStatusDisplay"/>.</summary>
     [ObservableProperty] private string _discordStatusDisplay = nameof(Models.DiscordStatusDisplay.Artist);
     [ObservableProperty] private bool _lastFmScrobblingEnabled;
@@ -4324,6 +4326,7 @@ public partial class SettingsViewModel : ViewModelBase
             // Integrations
             DiscordRichPresenceEnabled = _settings.DiscordRichPresenceEnabled;
             DiscordShowAlbum = _settings.DiscordShowAlbum;
+            DiscordShowWhenPaused = _settings.DiscordShowWhenPaused;
             DiscordStatusDisplay = DiscordPresenceOptions.ParseStatusDisplay(_settings.DiscordStatusDisplay).ToString();
             LastFmScrobblingEnabled = _settings.LastFmScrobblingEnabled;
             LastFmUsername = _settings.LastFmUsername;
@@ -4963,6 +4966,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.EqualizerBands = GetGraphicEqBands().bands;
         _settings.DiscordRichPresenceEnabled = DiscordRichPresenceEnabled;
         _settings.DiscordShowAlbum = DiscordShowAlbum;
+        _settings.DiscordShowWhenPaused = DiscordShowWhenPaused;
         _settings.DiscordStatusDisplay = DiscordPresenceOptions.ParseStatusDisplay(DiscordStatusDisplay).ToString();
         _settings.LastFmScrobblingEnabled = LastFmScrobblingEnabled;
         _settings.LastFmUsername = LastFmUsername;
@@ -7933,7 +7937,9 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>
     /// Pushes the current playback state to Discord after a reconnect (<paramref name="clearWhenIdle"/>)
     /// or an option change, so the user doesn't have to wait for the next track/state event.
-    /// Only a stopped player sends nothing: a pause keeps the card (marked paused), a stop clears it.
+    /// A stopped player has no card. A paused one has it only with "Show paused songs" on
+    /// (GitHub #294); with it off an option changed while paused sends nothing, as it used to
+    /// put the card back on Discord while nothing played.
     /// </summary>
     private async Task RepublishDiscordPresenceAsync(bool clearWhenIdle = false)
     {
@@ -7941,7 +7947,7 @@ public partial class SettingsViewModel : ViewModelBase
             return;
 
         var track = _player.CurrentTrack;
-        if (track == null || _player.State is not (PlaybackState.Playing or PlaybackState.Paused))
+        if (track == null || !DiscordPresenceOptions.ShowsCard(_player.State, DiscordShowWhenPaused))
         {
             if (clearWhenIdle) await _discord.ClearAsync();
             return;
@@ -7968,6 +7974,15 @@ public partial class SettingsViewModel : ViewModelBase
         _ = SaveAsync();
         // Re-send the current track so the card reflects the flip without a song change.
         _ = RepublishDiscordPresenceAsync();
+    }
+
+    partial void OnDiscordShowWhenPausedChanged(bool value)
+    {
+        if (_suspendSettingPersistence) return;
+        _ = SaveAsync();
+        // Flipped while paused: the card goes up, or comes down, now and not at the next play.
+        if (_player?.State == PlaybackState.Paused)
+            _ = RepublishDiscordPresenceAsync(clearWhenIdle: true);
     }
 
     partial void OnDiscordStatusDisplayChanged(string value)
@@ -9915,6 +9930,7 @@ public partial class SettingsViewModel : ViewModelBase
             // Integrations
             DiscordRichPresenceEnabled = false;
             DiscordShowAlbum = defaultSettings.DiscordShowAlbum;
+            DiscordShowWhenPaused = defaultSettings.DiscordShowWhenPaused;
             DiscordStatusDisplay = DiscordPresenceOptions.ParseStatusDisplay(defaultSettings.DiscordStatusDisplay).ToString();
             LastFmScrobblingEnabled = defaultSettings.LastFmScrobblingEnabled;
             LastFmUsername = "";

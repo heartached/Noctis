@@ -9194,6 +9194,21 @@
                                           Margin="12,0,0,0"/>
                 </Grid>
             </Border>
+            <!-- GitHub #294: off = a pause takes the card down (the old behaviour). -->
+            <Border Classes="setting-row divided">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.DiscordShowWhenPaused}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.DiscordShowWhenPausedHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.DiscordShowWhenPaused}"
+                                          IsChecked="{Binding DiscordShowWhenPaused}"
+                                          VerticalAlignment="Center"
+                                          Margin="12,0,0,0"/>
+                </Grid>
+            </Border>
             <Border Classes="setting-row divided">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">

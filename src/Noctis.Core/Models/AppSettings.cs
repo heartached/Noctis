@@ -1380,6 +1380,10 @@ public class AppSettings : IJsonOnDeserializing
     /// image's hover text). Off drops that line for a leaner card (Discord ask, 2026-09-03).</summary>
     public bool DiscordShowAlbum { get; set; } = true;
 
+    /// <summary>GitHub #294: a paused song keeps its Discord card, marked paused with the
+    /// position as text. Off by default: a pause then clears the card, as before.</summary>
+    public bool DiscordShowWhenPaused { get; set; }
+
     /// <summary>What Discord's status line reads after "Listening to": "Artist", "Title" or
     /// "AppName" (see <see cref="Models.DiscordStatusDisplay"/>). Discord ask, 2026-10-14.</summary>
     public string DiscordStatusDisplay { get; set; } = nameof(Models.DiscordStatusDisplay.Artist);
