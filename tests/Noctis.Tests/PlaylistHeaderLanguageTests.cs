@@ -75,8 +75,8 @@ public class PlaylistHeaderLanguageTests
     }
 
     [AvaloniaTheory]
-    [InlineData("de", "Erstellt ", "Aktualisiert ", "12 Titel", "·  12 TITEL")]
-    [InlineData("ru", "Создан ", "Обновлён ", "12 треков", "·  12 ТРЕКОВ")]
+    [InlineData("de", "Erstellt ", "Aktualisiert ", "12 Songs", "·  12 SONGS")]
+    [InlineData("ru", "Создан ", "Обновлён ", "12 песен", "·  12 ПЕСЕН")]
     public async Task PlaylistHeader_ReadsInTheAppLanguage_AndFollowsASwitch(string culture, string created, string updated, string count, string runCount)
     {
         EnsureAppStyles();

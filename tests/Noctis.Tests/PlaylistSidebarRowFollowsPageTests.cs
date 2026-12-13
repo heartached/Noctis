@@ -56,7 +56,7 @@ public class PlaylistSidebarRowFollowsPageTests
 
         Assert.Equal(2, page.TrackCount);
         Assert.Equal(2, row.TrackCount);
-        Assert.StartsWith("2 tracks", row.MetaText);
+        Assert.StartsWith("2 songs", row.MetaText);
     }
 
     [AvaloniaFact]

@@ -26,6 +26,20 @@ public static class DurationText
             : text("Duration.Minutes", new object[] { (long)span.TotalMinutes });
     }
 
+    /// <summary>A playlist's length: "3 hr 7 min" from an hour up, "42 min" below, minutes cut
+    /// rather than rounded. One form wherever a playlist's length shows (sidebar row, Playlists
+    /// page, Add to Playlist, the playlist page): 12-13 the page said "3h 7m" beside the
+    /// sidebar's "3 hr 7 min".</summary>
+    public static string PlaylistLength(TimeSpan span) => PlaylistLength(span, Loc.T);
+
+    internal static string PlaylistLength(TimeSpan span, Func<string, object[], string> text)
+    {
+        if (span < TimeSpan.Zero) span = TimeSpan.Zero;
+        return span.TotalHours >= 1
+            ? text("Count.HoursMinutes", new object[] { ((long)span.TotalHours).ToString("N0", CultureInfo.CurrentCulture), span.Minutes })
+            : text("Count.MinutesShort", new object[] { (long)span.TotalMinutes });
+    }
+
     /// <summary><see cref="Short(TimeSpan)"/> with the string lookup given (tests read each
     /// language's strings without switching the app's language).</summary>
     internal static string Short(TimeSpan span, Func<string, object[], string> text)

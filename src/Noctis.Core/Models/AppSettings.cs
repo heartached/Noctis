@@ -1666,7 +1666,9 @@ public class AppSettings : IJsonOnDeserializing
 
     /// <summary>Discord 12-01: the music video holds its frame while Noctis is not the active
     /// window (another app has the focus). Off by default: many keep Noctis on a second screen
-    /// while they work elsewhere. Minimized, covered or under Settings it always holds.</summary>
+    /// while they work elsewhere. Minimized, hidden to the tray or under the Settings sheet it
+    /// always holds (VideoBackdrop.IsOutOfView); covered by another app's window but not
+    /// minimized, it holds only with this on (Noctis is then not the active window).</summary>
     public bool MusicVideoPauseInBackground { get; set; }
 
     /// <summary>12-01 (Duckyvictus): only videos saved with "Save this video" play; no YouTube

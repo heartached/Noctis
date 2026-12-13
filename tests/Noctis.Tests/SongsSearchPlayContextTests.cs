@@ -154,18 +154,18 @@ public class SongsSearchPlayContextTests
 
         vm.ApplyFilter("fire");
         await PumpUntil(() => vm.Tracks.Count == 2);
-        Assert.Equal(("4 tracks", "12 min", "4.0 MB"), (vm.TrackCountText, vm.TotalDuration, vm.TotalSize));
+        Assert.Equal(("4 songs", "12 min", "4.0 MB"), (vm.TrackCountText, vm.TotalDuration, vm.TotalSize));
 
         vm.ApplyFilter("nothing like this");
         await PumpUntil(() => vm.Tracks.Count == 0);
-        Assert.Equal(("4 tracks", "12 min"), (vm.TrackCountText, vm.TotalDuration));
+        Assert.Equal(("4 songs", "12 min"), (vm.TrackCountText, vm.TotalDuration));
 
         // Removing a row during a search still counts down from the whole playlist.
         vm.ApplyFilter("fire");
         await PumpUntil(() => vm.Tracks.Count == 2);
         vm.RemoveTrackCommand.Execute(vm.Tracks[0]);
-        await PumpUntil(() => vm.TrackCountText == "3 tracks");
-        Assert.Equal("3 tracks", vm.TrackCountText);
+        await PumpUntil(() => vm.TrackCountText == "3 songs");
+        Assert.Equal("3 songs", vm.TrackCountText);
     }
 
     /// <summary>The rail's Featured Artists describe the whole playlist, like the header: removing

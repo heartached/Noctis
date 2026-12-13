@@ -413,7 +413,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.ArtworkColour" xml:space="preserve"><value>Artwork-Farbe</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TintBarsCurrentCover" xml:space="preserve"><value>Färbt die Balken wie das Cover. Schalte es aus für weiße Balken.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.FullSpectrum" xml:space="preserve"><value>Volles Spektrum</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
-  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>Zeigt hohe Töne bis 20 kHz und hebt leise an, damit du sie siehst.</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
+  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>Zeigt hohe Töne bis 22 kHz und hebt leise an, damit du sie siehst.</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
   <data name="Settings.FrequencyBarsRisingFromTip" xml:space="preserve"><value>Frequenzbalken von unten aufsteigend</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Bars" xml:space="preserve"><value>Balken</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BarsMirroredAboutCentreTip" xml:space="preserve"><value>An der Mittellinie gespiegelte Balken</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -914,7 +914,6 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="AlbumDetail.AddSongs" xml:space="preserve"><value>Songs hinzufügen</value><comment>Album page pill and ⋯ menu row: songs from the library moved into this album (GitHub #282)</comment></data>
   <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>Songs aus deiner Bibliothek zu diesem Album hinzufügen</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve"><value>Zur Warteschlange hinzugefügt</value><comment>Text in AlbumDetailView.axaml</comment></data>
-  <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve"><value>Jeden Song dieses Albums favorisieren</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve"><value>Optionen</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.AddPlaylist" xml:space="preserve"><value>Zu Playlist hinzufügen</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.Metadata" xml:space="preserve"><value>Metadaten</value><comment>Header in AlbumDetailView.axaml</comment></data>
@@ -4801,7 +4800,7 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="Settings.MusicVideoQuality" xml:space="preserve"><value>Videoqualität</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment></data>
   <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>Legt fest, wie scharf Musikvideos sind. Höher sieht besser aus, braucht aber mehr Prozessorleistung und Arbeitsspeicher.</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
   <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>Anhalten, während Noctis im Hintergrund ist</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
-  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>Hält das Video an, solange eine andere App vorne ist, und spielt es weiter, wenn du zurückkommst.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>Hält das Video an, während du eine andere App benutzt, auch wenn Noctis noch zu sehen ist. Wenn aus, hält es nur an, solange Noctis minimiert ist.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve"><value>Profilordner</value><comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment></data>
   <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>Nur für einen Browser nötig, der nicht aufgeführt ist. Wähle Chromium und gib seinen Profilordner ein.</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
   <data name="YtDlp.CookiesEncrypted" xml:space="preserve"><value>{0} speichert die Anmeldung so verschlüsselt, dass yt-dlp sie unter Windows nicht lesen kann. Schließen hilft nicht. Wähle stattdessen Firefox.</value><comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment></data>

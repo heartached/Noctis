@@ -1027,7 +1027,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FullSpectrum" xml:space="preserve"><value>الطيف الكامل</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
-  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>يعرض الأصوات الحادة حتى 20 kHz ويقوّي الهادئة منها لتتمكن من رؤيتها.</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
+  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>يعرض الأصوات الحادة حتى 22 kHz ويقوّي الهادئة منها لتتمكن من رؤيتها.</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
   <data name="Settings.FrequencyBarsRisingFromTip" xml:space="preserve">
     <value>أعمدة تردد ترتفع من الأسفل</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -2409,10 +2409,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>إضافة أغانٍ من مكتبتك إلى هذا الألبوم</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve">
     <value>أضيف إلى قائمة الانتظار</value>
-    <comment>Text in AlbumDetailView.axaml</comment>
-  </data>
-  <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve">
-    <value>إضافة كل أغاني هذا الألبوم إلى المفضلة</value>
     <comment>Text in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve">
@@ -9905,7 +9901,7 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Settings.MusicVideoQuality" xml:space="preserve"><value>جودة الفيديو</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment></data>
   <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>يضبط مدى وضوح الفيديوهات الموسيقية. الأعلى يبدو أفضل لكنه يستهلك قدرة أكبر من المعالج والذاكرة.</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
   <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>إيقاف مؤقت عندما يكون Noctis في الخلفية</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
-  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>يوقف الفيديو مؤقتًا ما دام تطبيق آخر في المقدمة، ويشغّله من جديد عند عودتك.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>يوقف الفيديو مؤقتًا أثناء استخدامك تطبيقًا آخر، حتى لو بقي Noctis ظاهرًا على الشاشة. عند إيقاف هذا الخيار، يتوقف الفيديو فقط عندما يكون Noctis مصغّرًا.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve"><value>مجلد الملف الشخصي</value><comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment></data>
   <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>مطلوب فقط لمتصفح غير موجود في القائمة. اختر Chromium وأدخل مجلد ملفه الشخصي.</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
   <data name="YtDlp.CookiesEncrypted" xml:space="preserve"><value>يشفّر {0} تسجيل الدخول بطريقة لا يستطيع yt-dlp قراءتها على Windows، لذا لا يفيد إغلاقه. اختر Firefox بدلًا منه.</value><comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment></data>

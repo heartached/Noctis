@@ -112,17 +112,30 @@ public class LocalizedDurationsTests
         sidebar.Playlists.Add(playlist);
         var vm = new PlaylistViewModel(playlist, player, lib, persistence, sidebar);
         var deadline = Environment.TickCount64 + 5000;
-        while (vm.TotalDuration != "1h 20m" && Environment.TickCount64 < deadline)
+        while (vm.TotalDuration != "1 hr 20 min" && Environment.TickCount64 < deadline)
         {
             Dispatcher.UIThread.RunJobs();
             await Task.Delay(5);
         }
-        Assert.Equal(DurationText.HoursMinutes(TimeSpan.FromMinutes(80)), vm.TotalDuration);
-        Assert.Equal("1h 20m", vm.TotalDuration);
+        // 12-13: the sidebar's long form, one form for a playlist's length everywhere.
+        Assert.Equal(DurationText.PlaylistLength(TimeSpan.FromMinutes(80)), vm.TotalDuration);
+        Assert.Equal("1 hr 20 min", vm.TotalDuration);
 
         vm.TotalDuration = "stale";
         vm.RefreshLocalizedTexts(); // what the view calls on a language switch
-        Assert.Equal("1h 20m", vm.TotalDuration);
+        Assert.Equal("1 hr 20 min", vm.TotalDuration);
+    }
+
+    /// <summary>12-13: a playlist's length read "3h 7m" on its page and "3 hr 7 min" in the
+    /// sidebar; one form now, in the app language.</summary>
+    [Theory]
+    [InlineData("en", "3 hr 7 min", "42 min")]
+    [InlineData("de", "3 Std. 7 Min.", "42 Min.")]
+    [InlineData("ru", "3 ч 7 мин", "42 мин")]
+    public void PlaylistLength_IsTheLongForm_InTheAppLanguage(string culture, string hours, string minutes)
+    {
+        Assert.Equal(hours, DurationText.PlaylistLength(TimeSpan.FromMinutes(3 * 60 + 7.9), In(culture)));
+        Assert.Equal(minutes, DurationText.PlaylistLength(TimeSpan.FromMinutes(42.9), In(culture)));
     }
 
     [AvaloniaFact]

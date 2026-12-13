@@ -1027,7 +1027,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FullSpectrum" xml:space="preserve"><value>フルスペクトラム</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
-  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>20 kHz までの高音を表示し、小さな音を持ち上げて見えるようにします。</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
+  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>22 kHz までの高音を表示し、小さな音を持ち上げて見えるようにします。</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
   <data name="Settings.FrequencyBarsRisingFromTip" xml:space="preserve">
     <value>下から伸びる周波数バー</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -2409,10 +2409,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>ライブラリの曲をこのアルバムに追加</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve">
     <value>キューに追加しました</value>
-    <comment>Text in AlbumDetailView.axaml</comment>
-  </data>
-  <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve">
-    <value>このアルバムの全曲をお気に入りに追加</value>
     <comment>Text in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve">
@@ -9905,7 +9901,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.MusicVideoQuality" xml:space="preserve"><value>動画の画質</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment></data>
   <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>ミュージックビデオの鮮明さを設定します。高くするときれいになりますが、CPU とメモリの使用量が増えます。</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
   <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>Noctis がバックグラウンドのときは一時停止</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
-  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>ほかのアプリが前面にある間は動画を止め、戻ると再生を続けます。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>ほかのアプリを使っている間は、Noctis が画面に見えていても動画を止めます。オフのときは、Noctis を最小化したときだけ止まります。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve"><value>プロファイルフォルダー</value><comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment></data>
   <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>一覧にないブラウザーの場合だけ必要です。Chromium を選んで、そのプロファイルフォルダーを入力してください。</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
   <data name="YtDlp.CookiesEncrypted" xml:space="preserve"><value>{0} はサインインを Windows 上の yt-dlp が読み取れない方法で暗号化しているため、閉じても解決しません。Firefox を選んでください。</value><comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment></data>

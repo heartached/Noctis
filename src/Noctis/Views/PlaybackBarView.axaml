@@ -734,9 +734,15 @@
                                         helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                 <MenuItem IsEnabled="False" IsVisible="{Binding IsSleepTimerActive}">
                                     <MenuItem.Header>
+                                        <!-- One Text, not two Runs: AutoTextDirection reads Text, so the Persian and Arabic
+                                             line reads from the right (12-13: it stayed left to right). -->
                                         <TextBlock FontSize="12" Opacity="0.7">
-                                            <Run Text="{loc:T PlaybackBar.Pausing}"/>
-                                            <Run Text="{Binding SleepTimerRemainingText}"/>
+                                            <TextBlock.Text>
+                                                <MultiBinding StringFormat="{}{0} {1}">
+                                                    <Binding Source="{x:Static loc:Loc.Instance}" Path="[PlaybackBar.Pausing]"/>
+                                                    <Binding Path="SleepTimerRemainingText"/>
+                                                </MultiBinding>
+                                            </TextBlock.Text>
                                         </TextBlock>
                                     </MenuItem.Header>
                                 </MenuItem>
@@ -1688,9 +1694,15 @@
                                     </MenuItem.Icon>
                                     <MenuItem IsEnabled="False" IsVisible="{Binding IsSleepTimerActive}">
                                         <MenuItem.Header>
+                                            <!-- One Text, not two Runs: AutoTextDirection reads Text, so the Persian and Arabic
+                                                 line reads from the right (12-13: it stayed left to right). -->
                                             <TextBlock FontSize="12" Opacity="0.7">
-                                                <Run Text="{loc:T PlaybackBar.Pausing}"/>
-                                                <Run Text="{Binding SleepTimerRemainingText}"/>
+                                                <TextBlock.Text>
+                                                    <MultiBinding StringFormat="{}{0} {1}">
+                                                        <Binding Source="{x:Static loc:Loc.Instance}" Path="[PlaybackBar.Pausing]"/>
+                                                        <Binding Path="SleepTimerRemainingText"/>
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
                                             </TextBlock>
                                         </MenuItem.Header>
                                     </MenuItem>

@@ -414,7 +414,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.ArtworkColour" xml:space="preserve"><value>رنگ کاور</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TintBarsCurrentCover" xml:space="preserve"><value>میله‌ها را به رنگ کاور درمی‌آورد. برای میله‌های سفید، خاموشش کنید.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.FullSpectrum" xml:space="preserve"><value>طیف کامل</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
-  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>صداهای زیر را تا 20 kHz نشان می‌دهد و صداهای آرام را تقویت می‌کند تا دیده شوند.</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
+  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>صداهای زیر را تا 22 kHz نشان می‌دهد و صداهای آرام را تقویت می‌کند تا دیده شوند.</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
   <data name="Settings.FrequencyBarsRisingFromTip" xml:space="preserve"><value>میله‌های فرکانس که از پایین بالا می‌آیند</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Bars" xml:space="preserve"><value>میله‌ای</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BarsMirroredAboutCentreTip" xml:space="preserve"><value>میله‌هایی که نسبت به خط وسط قرینه‌اند</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -916,7 +916,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="AlbumDetail.AddSongs" xml:space="preserve"><value>افزودن آهنگ</value><comment>Album page pill and ⋯ menu row: songs from the library moved into this album (GitHub #282)</comment></data>
   <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>افزودن آهنگ‌های کتابخانه به این آلبوم</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve"><value>به صف پخش افزوده شد</value><comment>Text in AlbumDetailView.axaml</comment></data>
-  <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve"><value>افزودن همهٔ آهنگ‌های این آلبوم به علاقه‌مندی‌ها</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve"><value>گزینه‌ها</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.AddPlaylist" xml:space="preserve"><value>افزودن به لیست پخش</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.Metadata" xml:space="preserve"><value>متادیتا</value><comment>Header in AlbumDetailView.axaml</comment></data>
@@ -4810,7 +4809,7 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.MusicVideoQuality" xml:space="preserve"><value>کیفیت ویدیو</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment></data>
   <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>وضوح موزیک‌ویدیوها را تعیین می‌کند. کیفیت بالاتر بهتر به نظر می‌رسد اما توان پردازنده و حافظهٔ بیشتری مصرف می‌کند.</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
   <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>مکث وقتی Noctis در پس‌زمینه است</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
-  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>وقتی برنامهٔ دیگری جلوست، ویدیو را متوقف می‌کند و با بازگشت شما دوباره پخش می‌کند.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>وقتی با برنامهٔ دیگری کار می‌کنید، ویدیو را متوقف می‌کند، حتی اگر Noctis هنوز روی صفحه دیده شود. اگر خاموش باشد، ویدیو فقط وقتی Noctis کوچک شده متوقف می‌شود.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve"><value>پوشهٔ نمایه</value><comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment></data>
   <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>فقط برای مرورگری لازم است که در فهرست نیست. Chromium را انتخاب کنید و پوشهٔ نمایهٔ آن را وارد کنید.</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
   <data name="YtDlp.CookiesEncrypted" xml:space="preserve"><value>{0} ورود شما را طوری رمزگذاری می‌کند که yt-dlp در Windows نمی‌تواند آن را بخواند، بنابراین بستن آن کمکی نمی‌کند. به‌جای آن Firefox را انتخاب کنید.</value><comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment></data>

@@ -1109,6 +1109,65 @@ public class MetadataSearchPanelTests
         finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
+    /// <summary>12-13 report: applying the clean edition's result set the song's advisory to
+    /// None. A clean result now offers Clean and Save writes ITUNESADVISORY 2; a result that is
+    /// only "not explicit" leaves a Clean song as it is, and still clears an Explicit one.</summary>
+    [AvaloniaFact]
+    public async Task ApplyingACleanResult_SetsClean_AndANotExplicitResultLeavesCleanAlone()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = ReplayGainWriteTests.CreateFlac(dir);
+            var tags = new MetadataService();
+            var track = tags.ReadTrackMetadata(path)!;
+            var lib = new FakeLibraryService();
+            lib.TrackList.Add(track);
+            var clean = Cand("Deezer", 0.95, track.Title) with { Explicit = false, ExplicitEdition = false };
+            var vm = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(),
+                metadataSearch: new FakeSearch { Result = One(clean) });
+            await vm.InitializeAsync();
+            vm.SelectedAdvisory = "Explicit";
+            var panel = vm.SearchPanel;
+            panel.Open();
+            panel.SelectNoneCommand.Execute(null);
+            var row = panel.Rows.Single(r => r.Field == MetadataSearchField.Explicit);
+            Assert.Equal(Noctis.Localization.Loc.T("MetadataSearch.Clean"), row.New);
+            Assert.True(row.IsChanged);
+            row.IsChecked = true;
+            panel.ApplyCommand.Execute(null);
+            Assert.Equal("Clean", vm.SelectedAdvisory);
+            await vm.SaveCommand.ExecuteAsync(null);
+            Assert.Equal(string.Empty, vm.SaveErrorMessage);
+            Assert.Equal(2, AdvancedTagIO.ReadAll(path).ItunesAdvisory);
+
+            // Only "not explicit" (no clean edition named): a Clean song keeps Clean...
+            var plain = Cand("Deezer", 0.95, track.Title) with { Explicit = false, ExplicitEdition = null };
+            var again = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(),
+                metadataSearch: new FakeSearch { Result = One(plain) });
+            await again.InitializeAsync();
+            Assert.Equal("Clean", again.SelectedAdvisory);
+            again.SearchPanel.Open();
+            Assert.False(again.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.Explicit).IsChanged);
+
+            // ...and an Explicit one becomes None, as before.
+            var third = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(),
+                metadataSearch: new FakeSearch { Result = One(plain) });
+            await third.InitializeAsync();
+            third.SelectedAdvisory = "Explicit";
+            third.SearchPanel.Open();
+            third.SearchPanel.SelectNoneCommand.Execute(null);
+            var toNone = third.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.Explicit);
+            Assert.True(toNone.IsChanged);
+            Assert.Equal(Noctis.Localization.Loc.T("MetadataSearch.NotExplicit"), toNone.New);
+            toNone.IsChecked = true;
+            third.SearchPanel.ApplyCommand.Execute(null);
+            Assert.Equal("None", third.SelectedAdvisory);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
     /// <summary>Owner 12-05: the file's advisory goes with the search (it breaks the tie between
     /// the explicit and the clean edition), as the ISRC does: only while it is for the file.</summary>
     [AvaloniaFact]

@@ -414,7 +414,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.ArtworkColour" xml:space="preserve"><value>Цвет обложки</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TintBarsCurrentCover" xml:space="preserve"><value>Окрашивает столбцы в цвет обложки. Выключите, чтобы они были белыми.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.FullSpectrum" xml:space="preserve"><value>Полный спектр</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
-  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>Показывает высокие частоты до 20 кГц и усиливает тихие, чтобы их было видно.</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
+  <data name="Settings.FullSpectrumHint" xml:space="preserve"><value>Показывает высокие частоты до 22 кГц и усиливает тихие, чтобы их было видно.</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
   <data name="Settings.FrequencyBarsRisingFromTip" xml:space="preserve"><value>Частотные столбцы, растущие снизу</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Bars" xml:space="preserve"><value>Столбцы</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BarsMirroredAboutCentreTip" xml:space="preserve"><value>Столбцы, отражённые относительно центральной линии</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -916,7 +916,6 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="AlbumDetail.AddSongs" xml:space="preserve"><value>Добавить песни</value><comment>Album page pill and ⋯ menu row: songs from the library moved into this album (GitHub #282)</comment></data>
   <data name="AlbumDetail.AddSongsTip" xml:space="preserve"><value>Добавить песни из медиатеки в этот альбом</value><comment>ToolTip.Tip of the album page's Add Songs pill</comment></data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve"><value>Добавлено в очередь</value><comment>Text in AlbumDetailView.axaml</comment></data>
-  <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve"><value>Добавить все песни альбома в избранное</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve"><value>Параметры</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.AddPlaylist" xml:space="preserve"><value>Добавить в плейлист</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.Metadata" xml:space="preserve"><value>Метаданные</value><comment>Header in AlbumDetailView.axaml</comment></data>
@@ -4810,7 +4809,7 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Settings.MusicVideoQuality" xml:space="preserve"><value>Качество видео</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment></data>
   <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>Задаёт чёткость клипов. Чем выше, тем лучше картинка, но тем больше нагрузка на процессор и память.</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
   <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>Пауза, пока Noctis в фоне</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
-  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>Ставит видео на паузу, пока впереди другое приложение, и продолжает, когда вы вернётесь.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>Ставит видео на паузу, пока вы работаете в другом приложении, даже если Noctis виден на экране. Когда выключено, видео встаёт на паузу, только если Noctis свёрнут.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve"><value>Папка профиля</value><comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment></data>
   <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>Нужно только для браузера, которого нет в списке. Выберите Chromium и укажите папку его профиля.</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
   <data name="YtDlp.CookiesEncrypted" xml:space="preserve"><value>{0} шифрует данные входа так, что yt-dlp не может прочитать их в Windows, и закрытие браузера не поможет. Выберите Firefox.</value><comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment></data>

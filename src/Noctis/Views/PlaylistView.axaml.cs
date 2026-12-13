@@ -323,8 +323,9 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         var countText = header.Children.OfType<TextBlock>()
             .FirstOrDefault(t => t.Classes.Contains("run-count"));
         if (countText != null)
-            // The track count in the UI language (it read "N TRACKS" in every language).
-            countText.Text = "·  " + Localization.Loc.Plural("Count.Tracks", runLength).ToUpper(Localization.Loc.Instance.Culture);
+            // The song count in the UI language (it read "N TRACKS" in every language; 12-13
+            // "songs", as the header and the sidebar say).
+            countText.Text = "·  " + Localization.Loc.Plural("Count.Songs", runLength).ToUpper(Localization.Loc.Instance.Culture);
 
         return true;
     }

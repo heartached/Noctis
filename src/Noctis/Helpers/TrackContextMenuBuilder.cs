@@ -281,15 +281,15 @@ public sealed class TrackContextMenuBuilder
 
         // Lyrics Background Video ▸ — this song's own clip behind the lyrics page (static
         // commands, so no per-view wiring; "Use default" shows only when the song has one).
-        LyricsBackground = new MenuItem { Header = "Lyrics Background Video" };
+        LyricsBackground = new MenuItem { Header = Loc.T("AlbumDetail.LyricsBackgroundVideo") };
         LyricsBackground.Icon = CreatePngIcon("avares://Noctis.UI/Assets/Icons/Lyrics%20ICON.png");
-        LyricsBackgroundChoose = new MenuItem { Header = "Choose video for this song", Command = LyricsBackgroundOverrides.ChooseForTrackCommand };
+        LyricsBackgroundChoose = new MenuItem { Header = Loc.T("Menu.ChooseSongVideo"), Command = LyricsBackgroundOverrides.ChooseForTrackCommand };
         LyricsBackground.Items.Add(LyricsBackgroundChoose);
         LyricsBackgroundYouTube = new MenuItem { Header = Loc.T("Menu.MusicVideoFromYouTube"), Command = LyricsBackgroundOverrides.MusicVideoFromYouTubeCommand };
         LyricsBackground.Items.Add(LyricsBackgroundYouTube);
         LyricsBackgroundInStep = new MenuItem { Header = Loc.T("LyricsVideo.InStep"), Command = LyricsBackgroundOverrides.ToggleInStepForTrackCommand };
         LyricsBackground.Items.Add(LyricsBackgroundInStep);
-        LyricsBackgroundClear = new MenuItem { Header = "Use default video", Command = LyricsBackgroundOverrides.ClearForTrackCommand };
+        LyricsBackgroundClear = new MenuItem { Header = Loc.T("AlbumDetail.UseDefaultVideo"), Command = LyricsBackgroundOverrides.ClearForTrackCommand };
         LyricsBackground.Items.Add(LyricsBackgroundClear);
         items.Add(LyricsBackground);
 
