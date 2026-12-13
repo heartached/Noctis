@@ -135,4 +135,65 @@ public class MiniPlayerLyricLayerTests
         }
         finally { win.Close(); }
     }
+
+    /// <summary>Thirty lines, each with an inline translation: one line every 3 s from 1 s.</summary>
+    private static string TranslatedLrc()
+    {
+        var p = string.Concat(Enumerable.Range(0, 30).Select(i =>
+            $"<p begin=\"{1 + i * 3}.0\" end=\"{3 + i * 3}.0\">line number {i}<span ttm:role=\"x-translation\" xml:lang=\"en\">translated line {i}</span></p>"));
+        return TtmlParser.ToLrc($"<tt xmlns=\"http://www.w3.org/ns/ttml\" xmlns:ttm=\"http://www.w3.org/ns/ttml#metadata\"><body><div>{p}</div></body></tt>")!;
+    }
+
+    [AvaloniaFact]
+    public async Task TurningTranslationsOff_KeepsTheSungLineWhereItWas()
+    {
+        EnsureAppResources();
+        var library = new FakeLibraryService();
+        var player = new PlayerViewModel(
+            new FakeAudioPlayer(), library,
+            new TestPersistenceService(), new FakeAnimatedCoverService());
+        var lyrics = new LyricsViewModel(
+            player, new StubLrcLib(), new StubNetEase(), new StubMetadata(),
+            new TestPersistenceService(), library);
+        var settings = new SettingsViewModel(
+            new TestPersistenceService(), library, new NoOpPlayHistoryService());
+        var vm = new MiniPlayerViewModel(player, lyrics, settings, library);
+
+        player.Duration = TimeSpan.FromSeconds(100);
+        player.CurrentTrack = new Track
+        {
+            Title = "Layers", Artist = "Test",
+            FilePath = Path.Combine(Path.GetTempPath(), $"noctis-mini-layers-{Guid.NewGuid():N}.mp3"),
+            SyncedLyrics = TranslatedLrc(),
+        };
+        lyrics.EnsureLyricsForCurrentTrack();
+        var deadline = Environment.TickCount64 + 5000;
+        while (Environment.TickCount64 < deadline && !lyrics.IsSynced) { Dispatcher.UIThread.RunJobs(); await Task.Delay(5); }
+        Assert.True(lyrics.IsSynced);
+
+        var win = new MiniPlayerWindow { DataContext = vm, Width = 340, Height = 432 };
+        win.Show();
+        await PumpFor(150);
+        try
+        {
+            vm.ToggleLyricsFormCommand.Execute(null);
+            await PumpFor(500);
+            player.State = PlaybackState.Playing;
+            lyrics.SyncTickForTests(TimeSpan.FromSeconds(1 + 20 * 3 + 1));
+            await PumpFor(1500);
+
+            var scroll = win.FindControl<ScrollViewer>("LyricsScroll")!;
+            var sung = lyrics.LyricLines[lyrics.ScrollLineIndex];
+            Assert.Contains("line number 20", sung.Text);
+            double SungY() => win.GetVisualDescendants().OfType<Button>()
+                .Single(b => ReferenceEquals(b.DataContext, sung)).TranslatePoint(default, scroll)!.Value.Y;
+            var before = SungY();
+
+            player.LyricsShowTranslations = false;
+            await PumpFor(500);
+
+            Assert.InRange(SungY(), before - 2, before + 2);
+        }
+        finally { win.Close(); player.State = PlaybackState.Stopped; }
+    }
 }
