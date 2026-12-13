@@ -7,8 +7,25 @@ namespace Noctis.Mobile.Services.Account;
 // with another computer (ComputerLinkService). Kept in the namespace the phone code has always
 // used, so neither side needs new usings.
 
-/// <summary>Whether the computer's Last.fm and ListenBrainz are signed in and on.</summary>
-public sealed record ComputerScrobbling(bool LastFm, bool ListenBrainz);
+/// <summary>Whether the computer's Last.fm and ListenBrainz are signed in and on, and its "Don't
+/// scrobble" songs, albums and artists (ScrobbleExclusionKeys; null from a computer that does not
+/// send them), which the phone leaves out when it sends its plays itself.</summary>
+public sealed record ComputerScrobbling(bool LastFm, bool ListenBrainz, string[]? Excluded = null)
+{
+    /// <summary>Keys sent at most (a list far past any real one is cut there).</summary>
+    public const int MaxExcluded = 20_000;
+
+    /// <summary>A key longer than this is not a real one ("artist:" and a long name fit).</summary>
+    public const int MaxExcludedKeyLength = 600;
+
+    /// <summary>The same services and the same keys (a record compares an array by reference).</summary>
+    public bool Equals(ComputerScrobbling? other) =>
+        other is not null && LastFm == other.LastFm && ListenBrainz == other.ListenBrainz
+        && (Excluded ?? Array.Empty<string>()).SequenceEqual(other.Excluded ?? Array.Empty<string>())
+        && (Excluded is null) == (other.Excluded is null);
+
+    public override int GetHashCode() => HashCode.Combine(LastFm, ListenBrainz, Excluded?.Length ?? -1);
+}
 
 /// <summary>
 /// A play's scrobble verdict, sent with it to the computer (noctisScrobble=). The phone records a

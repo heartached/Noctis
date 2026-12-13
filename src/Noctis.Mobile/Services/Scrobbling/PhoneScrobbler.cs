@@ -88,6 +88,14 @@ public sealed class PhoneScrobbler
     /// computer to send plays through, so the phone sends them itself whatever the saved route says.</summary>
     public bool HasComputerRoute { get; init; } = true;
 
+    /// <summary>The computer's "Don't scrobble" songs, albums and artists (its Settings, sent with
+    /// each sync: INoctisAccountService.ComputerScrobbling), left out here too when the phone sends
+    /// its plays itself. Null, or a null answer: none (no account, an older computer).</summary>
+    public Func<string[]?>? ComputerExcluded { get; set; }
+
+    private string[]? _computerExcludedSeen;
+    private HashSet<string> _computerExcluded = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Raised (any thread) when the settings, a connection or the queue changed.</summary>
     public event EventHandler? Changed;
 
@@ -307,7 +315,19 @@ public sealed class PhoneScrobbler
     }
 
     private static bool Sendable(Track t) => !string.IsNullOrWhiteSpace(t.Artist) && !string.IsNullOrWhiteSpace(t.Title);
-    private bool IsExcluded(Track t) => ScrobbleExclusionKeys.IsExcluded(_cfg.Excluded, t);
+    private bool IsExcluded(Track t) =>
+        ScrobbleExclusionKeys.IsExcluded(_cfg.Excluded, t) || ScrobbleExclusionKeys.IsExcluded(ComputerExcludedKeys(), t);
+
+    private IReadOnlySet<string> ComputerExcludedKeys()
+    {
+        var keys = ComputerExcluded?.Invoke();
+        if (!ReferenceEquals(keys, _computerExcludedSeen))
+        {
+            _computerExcluded = new HashSet<string>(keys ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            _computerExcludedSeen = keys;
+        }
+        return _computerExcluded;
+    }
     private static ScrobbleEntry ToEntry(Track t, long ts) => new(t.Artist, t.Title, t.Album, (int)t.Duration.TotalSeconds, ts);
 
     // ── The queue ──

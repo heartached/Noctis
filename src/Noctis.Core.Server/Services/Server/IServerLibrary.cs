@@ -87,6 +87,10 @@ public interface IServerLibrary : Sync.ISyncApplier
     /// plays at all.</summary>
     (bool LastFm, bool ListenBrainz)? ScrobbleServices => null;
 
+    /// <summary>The host's "Don't scrobble" songs, albums and artists (ScrobbleExclusionKeys), for a
+    /// phone that sends its plays itself (From This Phone). Null: the host has none to give.</summary>
+    Task<IReadOnlyList<string>?> ScrobbleExcludedKeysAsync() => Task.FromResult<IReadOnlyList<string>?>(null);
+
     Task<Playlist> CreatePlaylistAsync(string name, IReadOnlyList<Guid> trackIds);
 
     /// <summary>Rename and/or add/remove tracks (indexes refer to the playlist before removal). False when the playlist is unknown.</summary>

@@ -124,6 +124,15 @@ public interface IWrapArchiveService
     /// (test doubles).
     /// </summary>
     void ArchiveDays(IReadOnlyList<PlayHistoryEvent> log, IReadOnlyDictionary<Guid, Track> tracksById, IReadOnlyCollection<DateTime> dates) { }
+
+    /// <summary>
+    /// <paramref name="removed"/> left the log (play history's remove, or a linked computer's), which
+    /// is now <paramref name="events"/>. A saved day they were on (a day the cap had trimmed part
+    /// of, its other plays still in the log) takes them out: plays, minutes, short plays, plays per
+    /// hour and per song. The default does nothing (test doubles).
+    /// </summary>
+    void PlaysLeftSavedDays(IReadOnlyList<PlayHistoryEvent> removed, IReadOnlyList<PlayHistoryEvent> events,
+        IReadOnlyDictionary<Guid, Track> tracksById) { }
 }
 
 /// <summary>
@@ -423,6 +432,70 @@ public sealed class WrapArchiveService : IWrapArchiveService
             if (!added) return;
             _days!.Sort((a, b) => a.Date.CompareTo(b.Date));
             SaveDays();
+        }
+    }
+
+    /// <summary>
+    /// The saved day keeps the plays the log no longer holds, so it is not built again: what the
+    /// log's part of the day gave before the removal (the log now plus the removed plays) is taken
+    /// off it and what that part gives now is added. Exact but for one case: a removed play that was
+    /// the first of the day still in the log lengthens the trimmed play before it, which the saved
+    /// day cannot show (its minutes and short-play mark stay as saved). A song left without plays
+    /// that day goes; one whose plays in the log all left keeps its saved time of last play.
+    /// </summary>
+    public void PlaysLeftSavedDays(IReadOnlyList<PlayHistoryEvent> removed, IReadOnlyList<PlayHistoryEvent> events,
+        IReadOnlyDictionary<Guid, Track> tracksById)
+    {
+        if (removed.Count == 0) return;
+        lock (_lock)
+        {
+            EnsureDaysLoaded();
+            var dates = removed.Select(e => e.PlayedAtUtc.ToLocalTime().Date).Where(_dayDates!.Contains).ToHashSet();
+            if (dates.Count == 0) return;
+            var left = new HashSet<Guid>(events.Where(e => e?.Id is not null).Select(e => e.Id!.Value));
+            var before = events.Concat(removed.Where(e => e.Id is not { } id || !left.Contains(id))).ToList();
+            var was = WrapStatsBuilder.DaysOf(before, tracksById, onlyDates: dates).ToDictionary(d => d.Date);
+            var now = WrapStatsBuilder.DaysOf(events, tracksById, onlyDates: dates).ToDictionary(d => d.Date);
+            var changed = false;
+            foreach (var day in _days!)
+            {
+                if (!dates.Contains(day.Date)) continue;
+                was.TryGetValue(day.Date, out var w);
+                now.TryGetValue(day.Date, out var n);
+                if (w == null && n == null) continue;
+                Apply(day, w, -1);
+                Apply(day, n, +1);
+                foreach (var entry in day.Tracks)
+                    if (n?.Tracks.FirstOrDefault(t => SameEntry(t, entry)) is { } current) entry.LastSecond = current.LastSecond;
+                day.Tracks.RemoveAll(t => t.Plays <= 0);
+                changed = true;
+            }
+            if (changed) SaveDays();
+        }
+    }
+
+    private static bool SameEntry(WrapDayTrack a, WrapDayTrack b) =>
+        a.TrackId == b.TrackId && a.Title == b.Title && a.Artist == b.Artist;
+
+    /// <summary>Adds (<paramref name="sign"/> +1) or takes off (-1) <paramref name="part"/>'s figures, never below zero.</summary>
+    private static void Apply(WrapDay day, WrapDay? part, int sign)
+    {
+        if (part == null) return;
+        day.Plays = Math.Max(0, day.Plays + sign * part.Plays);
+        day.Minutes = Math.Max(0, day.Minutes + sign * part.Minutes);
+        day.ShortPlays = Math.Max(0, day.ShortPlays + sign * part.ShortPlays);
+        if (day.Hours is not { Length: 24 }) day.Hours = new int[24];
+        for (var h = 0; h < 24 && h < part.Hours.Length; h++) day.Hours[h] = Math.Max(0, day.Hours[h] + sign * part.Hours[h]);
+        foreach (var t in part.Tracks)
+        {
+            var entry = day.Tracks.FirstOrDefault(e => SameEntry(e, t));
+            if (entry == null)
+            {
+                if (sign < 0) continue;
+                entry = new WrapDayTrack { TrackId = t.TrackId, Title = t.Title, Artist = t.Artist, LastSecond = t.LastSecond };
+                day.Tracks.Add(entry);
+            }
+            entry.Plays = Math.Max(0, entry.Plays + sign * t.Plays);
         }
     }
 

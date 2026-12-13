@@ -275,9 +275,24 @@ internal sealed partial class NoctisServerClient : IDisposable
         if (!r.TryGetProperty("noctisSync", out var s) || s.ValueKind != JsonValueKind.Object) return (null, null, null);
         var server = Cap(Str(s, "name"), 100);
         var scrobbling = s.TryGetProperty("scrobbling", out var sc) && sc.ValueKind == JsonValueKind.Object
-            ? new ComputerScrobbling(Bool(sc, "lastFm"), Bool(sc, "listenBrainz"))
+            ? new ComputerScrobbling(Bool(sc, "lastFm"), Bool(sc, "listenBrainz"), ExcludedKeys(sc))
             : null;
         return (CleanDisplayName(Str(s, "displayName")), string.IsNullOrWhiteSpace(server) ? null : server, scrobbling);
+    }
+
+    /// <summary>The computer's "Don't scrobble" keys (untrusted: strings of sane length, capped);
+    /// null when it sent none (an older desktop).</summary>
+    private static string[]? ExcludedKeys(JsonElement scrobbling)
+    {
+        if (!scrobbling.TryGetProperty("excluded", out var arr) || arr.ValueKind != JsonValueKind.Array) return null;
+        var keys = new List<string>();
+        foreach (var e in arr.EnumerateArray())
+        {
+            if (keys.Count >= ComputerScrobbling.MaxExcluded) break;
+            if (e.ValueKind == JsonValueKind.String && e.GetString() is { Length: > 0 and <= ComputerScrobbling.MaxExcludedKeyLength } key)
+                keys.Add(key);
+        }
+        return keys.ToArray();
     }
 
     /// <summary>A name from the desktop as shown in the header: control and format characters

@@ -104,6 +104,51 @@ public class PlayCountImportTests
         Assert.Equal(new[] { a }, changed);
     }
 
+    /// <summary>
+    /// 12-13 (PlayCountImportMarks): plays from before the import that arrive later from a linked
+    /// computer are taken into the imported total up to its headroom (total minus Noctis's count),
+    /// then count; plays after it always count; "replace" takes every earlier play in; a later
+    /// import replaces the mark; the marks survive a restart and an unreadable file counts as before.
+    /// </summary>
+    [Fact]
+    public void ImportMarks_take_earlier_plays_into_the_total_up_to_its_headroom()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", "import-marks-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var path = Path.Combine(dir, PlayCountImportMarks.FileName);
+            var marks = new PlayCountImportMarks(path);
+            var a = T("A", "X", "Al", plays: 2);
+            var b = T("B", "X", "Al", plays: 7);
+            var c = T("C", "X", "Al", plays: 1);
+            var at = new DateTime(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+            PlayHistoryEvent Play(Track t, int minutes) => new() { TrackId = t.Id, PlayedAtUtc = at.AddMinutes(minutes) };
+            var src = new[] { new SourcePlayCount("X", "A", "Al", 4), new SourcePlayCount("X", "B", "Al", 5) };
+            PlayCountImportMatcher.Apply(PlayCountImportMatcher.Match(new[] { a, b, c }, src), PlayCountImportMode.KeepHigher, marks, at);
+            Assert.Equal((4, 7), (a.PlayCount, b.PlayCount));
+
+            // Restart: read back from the file.
+            marks = new PlayCountImportMarks(path);
+            Assert.False(marks.TryAbsorb(a, Play(a, 1)));      // after the import
+            Assert.True(marks.TryAbsorb(a, Play(a, -30)));     // headroom 2 → 1
+            Assert.True(marks.TryAbsorb(a, Play(a, -20)));     // → 0
+            Assert.False(marks.TryAbsorb(a, Play(a, -10)));    // Noctis has more than the service now
+            Assert.False(marks.TryAbsorb(b, Play(b, -10)));    // Noctis had more: no mark
+            Assert.False(marks.TryAbsorb(c, Play(c, -10)));    // not in the import
+
+            PlayCountImportMatcher.Apply(PlayCountImportMatcher.Match(new[] { a, b, c }, src), PlayCountImportMode.Replace, marks, at.AddHours(1));
+            Assert.Equal((4, 5), (a.PlayCount, b.PlayCount));
+            Assert.True(marks.TryAbsorb(b, Play(b, 30)));      // before the second import
+            Assert.True(marks.TryAbsorb(b, Play(b, 40)));
+            Assert.False(marks.TryAbsorb(b, Play(b, 70)));
+
+            File.WriteAllText(path, "{ not json");
+            marks = new PlayCountImportMarks(path);
+            Assert.False(marks.TryAbsorb(b, Play(b, 30)));
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
     [Fact]
     public void Apply_leaves_last_played_alone()
     {

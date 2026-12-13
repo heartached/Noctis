@@ -98,6 +98,8 @@ public sealed partial class ShellViewModel : ObservableObject
             try { Account?.DecidePlay(track, verdict); }
             catch (Exception ex) { DebugLog.Write("Account", $"Marking a desktop play failed: {ex.Message}"); }
         };
+        // The computer's "Don't scrobble" list, as the last sync brought it, holds for plays the phone sends itself.
+        scrobbler.ComputerExcluded ??= () => Account?.ComputerScrobbling?.Excluded;
         _ = scrobbler.EnsureLoadedAsync();
     }
 

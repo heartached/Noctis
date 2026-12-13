@@ -72,17 +72,24 @@ public static class PlayCountImportMatcher
     /// thread (PlayCount is observable); the current count is read here, so a play counted
     /// while the history was downloading is kept by <see cref="PlayCountImportMode.KeepHigher"/>.
     /// LastPlayed is left alone: an imported count has no date.
+    /// <paramref name="marks"/>: where the import is remembered for plays from before
+    /// <paramref name="importedToUtc"/> that reach this computer later from a linked one
+    /// (<see cref="PlayCountImportMarks"/>: they are in the imported total already).
     /// </summary>
-    public static List<Track> Apply(PlayCountMatchResult match, PlayCountImportMode mode)
+    public static List<Track> Apply(PlayCountMatchResult match, PlayCountImportMode mode,
+        PlayCountImportMarks? marks = null, DateTime importedToUtc = default)
     {
         var changed = new List<Track>();
+        var recorded = marks == null ? null : new List<(Guid, int, int)>(match.Counts.Count);
         foreach (var (track, imported) in match.Counts)
         {
+            recorded?.Add((track.Id, track.PlayCount, imported));
             var next = mode == PlayCountImportMode.Replace ? imported : Math.Max(track.PlayCount, imported);
             if (next == track.PlayCount) continue;
             track.PlayCount = next;
             changed.Add(track);
         }
+        if (marks != null && recorded!.Count > 0) marks.Record(recorded, mode, importedToUtc);
         return changed;
     }
 

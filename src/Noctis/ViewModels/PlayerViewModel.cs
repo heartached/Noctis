@@ -1181,6 +1181,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             if (CurrentTrack is { } restarted && State != PlaybackState.Stopped)
             {
                 _listenedTime = TimeSpan.Zero;
+                _countedListenTrackId = null;
                 _playCountPending = (_settings?.PlayCountThresholdPercent ?? 0) > 0 && restarted.Duration > TimeSpan.Zero;
                 if (!_playCountPending)
                 {
@@ -2875,6 +2876,18 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// </summary>
     public bool CurrentListenScrobbled { get; set; }
 
+    /// <summary>
+    /// The song whose current listen was already counted as a play (CountPlay), saved in
+    /// queue.json as <see cref="QueueState.CurrentPlayCounted"/>. Like the scrobble mark it is
+    /// kept only when Play resumes the restored song where it was left: quit after the play
+    /// counted and resumed the next day, the same listen was counted twice. Any other start of
+    /// a song, and a restart, is a new listen. Held as the song's id so a current-song change
+    /// that skips PlayTrackCore can't hand the mark to another song.
+    /// </summary>
+    private Guid? _countedListenTrackId;
+
+    private bool CurrentListenCounted => _countedListenTrackId is { } id && CurrentTrack?.Id == id;
+
     // Serializes background queue snapshots so rapid track changes can't race
     // the temp-file rename in PersistenceService (latest snapshot wins).
     private readonly object _queueSaveLock = new();
@@ -2902,9 +2915,19 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             ExternalTrackPaths = BuildExternalTrackPaths(),
             CurrentClearedFromQueue = _currentClearedFromQueue && CurrentTrack != null,
             PlaySource = PlaySource,
-            CurrentScrobbled = CurrentListenScrobbled && CurrentTrack != null
+            CurrentScrobbled = CurrentListenScrobbled && CurrentTrack != null,
+            CurrentPlayCounted = CurrentListenCounted
         };
-        await _persistence.SaveQueueStateAsync(state);
+        // After the background snapshots already queued (SaveQueueStateInBackground): written
+        // straight away, the shutdown's save could land first and the song start's snapshot after
+        // it, so the next start resumed the song at 0:00 (seen in ScrobbleSettingsTests under load).
+        Task save;
+        lock (_queueSaveLock)
+        {
+            save = _queueSaveChain.ContinueWith(_ => _persistence.SaveQueueStateAsync(state), TaskScheduler.Default).Unwrap();
+            _queueSaveChain = save.ContinueWith(_ => { }, TaskScheduler.Default);
+        }
+        await save;
     }
 
     /// <summary>
@@ -2965,7 +2988,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
                 ExternalTrackPaths = BuildExternalTrackPaths(),
                 CurrentClearedFromQueue = _currentClearedFromQueue && CurrentTrack != null,
                 PlaySource = PlaySource,
-                CurrentScrobbled = CurrentListenScrobbled && CurrentTrack != null
+                CurrentScrobbled = CurrentListenScrobbled && CurrentTrack != null,
+                CurrentPlayCounted = CurrentListenCounted
             };
         }
         catch
@@ -3115,6 +3139,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
                 _resumeTrackId = track.Id;
                 _resumeIsForPlay = true;
                 CurrentListenScrobbled = state.CurrentScrobbled && !usedUpNextFallback;
+                _countedListenTrackId = state.CurrentPlayCounted && !usedUpNextFallback ? track.Id : null;
 
                 // Still off the queue after Clear Queue (GitHub #188): set after CurrentTrack,
                 // whose change resets it. Not for the Up Next song that stood in for a lost one.
@@ -3702,6 +3727,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
 
     private void CountPlay(Track track)
     {
+        _countedListenTrackId = track.Id;
         track.PlayCount++;
         track.LastPlayed = DateTime.UtcNow;
         // The queue can hold a pre-reload copy (a rescan of a changed file builds a new Track,
@@ -3757,6 +3783,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     {
         var playTrackStart = Stopwatch.GetTimestamp();
         var listenScrobbled = CurrentListenScrobbled;
+        var listenCounted = CurrentListenCounted;
         _seekDebounceTimer?.Dispose();
         _seekDebounceTimer = null;
         CancelNaturalEndFallback();
@@ -3792,14 +3819,6 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         _lastCommittedSeekTarget = TimeSpan.Zero;
 
         State = PlaybackState.Playing;
-
-        // Update play count and last played time — now, or once enough of the song has
-        // been heard (GitHub #101, AccumulateListenedTime). A song with no known length
-        // can't be measured against, so it counts now as before.
-        _listenedTime = TimeSpan.Zero;
-        _playCountPending = (_settings?.PlayCountThresholdPercent ?? 0) > 0 && track.Duration > TimeSpan.Zero;
-        if (!_playCountPending)
-            CountPlay(track);
         MarkRecentlyPlayed(track);
 
         // Apply per-track volume adjustment
@@ -3869,6 +3888,18 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
 
         // Only the restored song resumed where it was left goes on with its listen.
         CurrentListenScrobbled = listenScrobbled && seekSource == "restore";
+
+        // Update play count and last played time — now, or once enough of the song has
+        // been heard (GitHub #101, AccumulateListenedTime). A song with no known length
+        // can't be measured against, so it counts now as before. A listen already counted
+        // before the last quit, resumed where it was left, is not counted again.
+        var resumesCountedListen = listenCounted && seekSource == "restore";
+        _countedListenTrackId = resumesCountedListen ? track.Id : null;
+        _listenedTime = TimeSpan.Zero;
+        _playCountPending = !resumesCountedListen
+            && (_settings?.PlayCountThresholdPercent ?? 0) > 0 && track.Duration > TimeSpan.Zero;
+        if (!_playCountPending && !resumesCountedListen)
+            CountPlay(track);
 
         _sessionBeforeLastPlay = _audioPlayer.CurrentSessionId;
         if (_musicVideoAudioPath == null)

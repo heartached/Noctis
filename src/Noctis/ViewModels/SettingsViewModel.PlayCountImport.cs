@@ -271,7 +271,10 @@ public partial class SettingsViewModel
 
             // Back on the UI thread: PlayCount is observable, and a play counted meanwhile is
             // read now, so "keep the higher" never undoes it.
-            var changed = PlayCountImportMatcher.Apply(match, mode);
+            // Remembered for plays from before this read that reach this computer later from a
+            // linked one: the totals hold them already (PlayCountImportMarks).
+            var changed = PlayCountImportMatcher.Apply(match, mode, PlayCountImportMarks.For(_persistence.DataDirectory),
+                DateTimeOffset.FromUnixTimeSeconds(run.State.SyncedTo).UtcDateTime);
             if (changed.Count > 0)
             {
                 await _library.SaveTrackUserStateAsync(changed);

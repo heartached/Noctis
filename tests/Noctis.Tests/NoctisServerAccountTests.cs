@@ -475,6 +475,14 @@ public class NoctisServerAccountTests : IAsyncLifetime
         var s = (await GetWithHeader("getNoctisSyncStatus", key)).GetProperty("noctisSync").GetProperty("scrobbling");
         Assert.True(s.GetProperty("lastFm").GetBoolean());
         Assert.False(s.GetProperty("listenBrainz").GetBoolean());
+        Assert.False(s.TryGetProperty("excluded", out _));                     // a host with no list to give
+
+        // 12-13: the computer's "Don't scrobble" list goes with it, for a phone that sends its plays
+        // itself; empty and over-long keys stay home.
+        _lib.ScrobbleExcluded = new[] { "track:" + _track.Id.ToString("N"), "artist:someone", "", new string('x', 700) };
+        s = (await GetWithHeader("getNoctisSyncStatus", key)).GetProperty("noctisSync").GetProperty("scrobbling");
+        Assert.Equal(new[] { "track:" + _track.Id.ToString("N"), "artist:someone" },
+            s.GetProperty("excluded").EnumerateArray().Select(e => e.GetString()).ToArray());
     }
 
     [Fact]
@@ -839,6 +847,8 @@ public class NoctisServerAccountTests : IAsyncLifetime
             return ScrobbleAsync(trackId, playedUtc, forward);
         }
         public (bool LastFm, bool ListenBrainz)? ScrobbleServices { get; set; }
+        public string[]? ScrobbleExcluded { get; set; }
+        public Task<IReadOnlyList<string>?> ScrobbleExcludedKeysAsync() => Task.FromResult<IReadOnlyList<string>?>(ScrobbleExcluded);
         public Task<Playlist> CreatePlaylistAsync(string name, IReadOnlyList<Guid> trackIds)
         {
             Interlocked.Increment(ref Writes);

@@ -247,6 +247,63 @@ public class WrapArchiveServiceTests : IDisposable
         Assert.Equal(monday.TotalPlays - nov8, mondayBefore.TotalPlays);
     }
 
+    /// <summary>
+    /// 12-13: a play removed (Statistics › Play History) from a day the capped log had trimmed part
+    /// of stayed in the saved copy of that day (wrap_archive.days.json), and the Wrap built from it
+    /// still counted it. The saved day now takes it out: plays, minutes, plays per hour and per
+    /// song (a song left with no play that day goes), read back from disk.
+    /// </summary>
+    [Fact]
+    public void APlayRemovedFromASavedDay_LeavesTheSavedDay()
+    {
+        var a = MakeTrack("Alpha", "First Artist", "Record One", "Rock");
+        var b = MakeTrack("Bravo", "Second Artist", "Record Two", "Jazz");
+        var c = MakeTrack("Charlie", "Third Artist", "Record Three", "Pop");
+        var byId = new[] { a, b, c }.ToDictionary(t => t.Id);
+        var log = new PlayHistoryService(Path.Combine(_logDir, "play_history.json"), maxEvents: 10);
+        var archive = new WrapArchiveService(_file);
+        log.PlaysTrimmed += (before, count) =>
+            archive.ArchiveDays(before, byId, archive.MissingDays(before.Take(count).Select(e => e.PlayedAtUtc.ToLocalTime().Date)));
+
+        // Nov 2: six plays from 10:00, ten minutes apart, then six on Nov 3: the first two of Nov 2 are trimmed.
+        var nov2 = new DateTime(2026, 11, 2, 10, 0, 0, DateTimeKind.Local);
+        var songs = new[] { a, b, a, c, a, b };
+        for (var i = 0; i < 6; i++) log.RecordPlay(songs[i], nov2.AddMinutes(10 * i).ToUniversalTime());
+        var nov3 = new DateTime(2026, 11, 3, 9, 0, 0, DateTimeKind.Local);
+        for (var i = 0; i < 6; i++) log.RecordPlay(b, nov3.AddMinutes(10 * i).ToUniversalTime());
+        var all = log.Events.ToList();
+        Assert.Equal(10, all.Count);
+        var saved = Assert.Single(archive.Days, d => d.Date == nov2.Date);
+        Assert.Equal(6, saved.Plays);
+
+        // Remove Charlie's play at 10:30, the second of Nov 2 still in the log.
+        var charlie = log.Events.Single(e => e.TrackId == c.Id);
+        var removed = log.RemovePlays(new[] { charlie.Id!.Value });
+        var now = new DateTime(2026, 12, 31, 12, 0, 0);
+        var week = new WrapPeriod(WrapPeriodKind.Week, new DateTime(2026, 11, 2));
+        Assert.Equal(12, WrapStatsBuilder.Build(log.Events, byId, week, now, archive.Days).TotalPlays); // the stale saved day: still 6
+
+        archive.PlaysLeftSavedDays(removed, log.Events, byId); // as MainWindowViewModel.OnPlaysLeftForWrap
+
+        // What the whole day would be without the removed play: the trimmed two plus the log's three.
+        var trimmed = new List<PlayHistoryEvent>
+        {
+            Play(a, nov2), Play(b, nov2.AddMinutes(10)),
+        };
+        var expected = WrapStatsBuilder.DaysOf(trimmed.Concat(log.Events).ToList(), byId, onlyDates: new HashSet<DateTime> { nov2.Date }).Single();
+        foreach (var day in new[] { archive.Days.Single(d => d.Date == nov2.Date), new WrapArchiveService(_file).Days.Single(d => d.Date == nov2.Date) })
+        {
+            Assert.Equal(5, day.Plays);
+            Assert.Equal(expected.Plays, day.Plays);
+            Assert.Equal(expected.Minutes, day.Minutes, 6);
+            Assert.Equal(expected.ShortPlays, day.ShortPlays);
+            Assert.Equal(expected.Hours, day.Hours);
+            Assert.DoesNotContain(day.Tracks, t => t.TrackId == c.Id);
+            Assert.Equal(expected.Tracks.Select(t => (t.TrackId, t.Plays, t.LastSecond)), day.Tracks.Select(t => (t.TrackId, t.Plays, t.LastSecond)));
+        }
+        Assert.Equal(11, WrapStatsBuilder.Build(log.Events, byId, week, now, archive.Days).TotalPlays);
+    }
+
     /// <summary>The days file keeps what a newer build wrote that this one does not know, and a
     /// missing or broken one is no days (wrap_archive.json, as every build reads it, is untouched).</summary>
     [Fact]

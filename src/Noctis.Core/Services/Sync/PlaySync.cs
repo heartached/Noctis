@@ -392,19 +392,24 @@ public static class PlaySync
     /// Counts plays that arrived from another computer on their songs: one each on the play count,
     /// and a "last played" moved on to the play when it is later. Returns the songs changed, for
     /// the caller to save. A play of a song not in this library counts nowhere (its count arrives
-    /// with the song's state once it is paired).
+    /// with the song's state once it is paired). <paramref name="inImportedTotal"/>: a play from
+    /// before a play count import that the imported total already holds (PlayCountImportMarks)
+    /// does not count again; its time still moves "last played" on.
     /// </summary>
-    public static List<Track> Count(Func<Guid, Track?> lookup, IReadOnlyList<PlayHistoryEvent> arrived)
+    public static List<Track> Count(Func<Guid, Track?> lookup, IReadOnlyList<PlayHistoryEvent> arrived,
+        Func<Track, PlayHistoryEvent, bool>? inImportedTotal = null)
     {
         var changed = new List<Track>();
         if (arrived.Count == 0) return changed;
         foreach (var g in arrived.GroupBy(e => e.TrackId))
         {
             if (lookup(g.Key) is not { } track) continue;
+            var before = (track.PlayCount, track.LastPlayed);
             var latest = g.Max(e => e.PlayedAtUtc);
-            track.PlayCount = (int)Math.Min(int.MaxValue, (long)track.PlayCount + g.Count());
+            var counted = inImportedTotal == null ? g.Count() : g.OrderBy(e => e.PlayedAtUtc).Count(e => !inImportedTotal(track, e));
+            track.PlayCount = (int)Math.Min(int.MaxValue, (long)track.PlayCount + counted);
             if (track.LastPlayed is not { } last || latest > Utc(last)) track.LastPlayed = latest;
-            changed.Add(track);
+            if ((track.PlayCount, track.LastPlayed) != before) changed.Add(track);
         }
         return changed;
     }

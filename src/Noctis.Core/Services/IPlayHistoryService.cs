@@ -40,6 +40,12 @@ public interface IPlayHistoryService
     /// from a linked computer (true). The default never raises it (test doubles).</summary>
     event Action<DateTime, DateTime, bool>? PlaysChanged { add { } remove { } }
 
+    /// <summary>The plays that left the log (removed here or by a linked computer), raised with
+    /// <see cref="PlaysChanged"/>: a Wrap day saved before the log trimmed part of it still holds
+    /// them and takes them out (WrapArchiveService.PlaysLeftSavedDays). The default never raises
+    /// it (test doubles).</summary>
+    event Action<IReadOnlyList<PlayHistoryEvent>>? PlaysLeft { add { } remove { } }
+
     /// <summary>The cap took the oldest plays out of the log: the log as it was just before (a
     /// snapshot that still holds them, oldest first, never changed again) and how many of its first
     /// plays left. Raised outside the log's lock; the Wrap saves those days from it

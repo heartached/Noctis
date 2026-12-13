@@ -88,6 +88,13 @@ public class QueueState
     /// listen, so it is not scrobbled a second time. False in older files and on the phone.
     /// </summary>
     public bool CurrentScrobbled { get; set; }
+
+    /// <summary>
+    /// Desktop: the current song's listen was already counted as a play (play count and play
+    /// log) when the app closed. Resuming it at the next start continues that listen, so it is
+    /// not counted a second time. False in older files and on the phone.
+    /// </summary>
+    public bool CurrentPlayCounted { get; set; }
 }
 
 /// <summary>
