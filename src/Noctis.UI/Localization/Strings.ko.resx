@@ -9989,6 +9989,12 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Guests.PasswordTooShort" xml:space="preserve"><value>8자 이상의 비밀번호를 사용하세요.</value><comment>Add guest form error: password under 8 characters</comment></data>
   <data name="Guests.NameTaken" xml:space="preserve"><value>이미 사용 중인 이름입니다.</value><comment>Add guest form error: the name is an account or the profile name</comment></data>
   <data name="Guests.NeedsServer" xml:space="preserve"><value>“{0}”이(가) 켜져 있는 동안 게스트가 연결할 수 있습니다.</value><comment>Guests card note while the server is off; {0} = the phone card title</comment></data>
+  <data name="AccountSync.EmailNeeded" xml:space="preserve"><value>이메일 주소를 입력하세요.</value><comment>Create account form error: no email address</comment></data>
+  <data name="AccountSync.EmailTooLong" xml:space="preserve"><value>이메일 주소가 너무 깁니다(최대 {0}자).</value><comment>Create account form error; {0} = most characters (64)</comment></data>
+  <data name="AccountSync.EmailTaken" xml:space="preserve"><value>해당 이메일 주소의 계정이 이미 있습니다.</value><comment>Create account form error: an account (or guest) already has that email address</comment></data>
+  <data name="AccountSync.NameBadCharacters" xml:space="preserve"><value>다음 문자는 사용할 수 없습니다: / \ : ? &amp; =</value><comment>Create account / add guest form error: the name holds a character the server can't use</comment></data>
+  <data name="AccountSync.AccountGone" xml:space="preserve"><value>해당 계정이 더 이상 존재하지 않습니다.</value><comment>Account card error: the account was removed meanwhile (change password, new API key)</comment></data>
+  <data name="Guests.NameTooLong" xml:space="preserve"><value>이름이 너무 깁니다(최대 {0}자).</value><comment>Add guest form error; {0} = most characters (64)</comment></data>
   <data name="Phone.PublicAddress" xml:space="preserve"><value>공개 주소</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
   <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>선택 사항. 이 PC 앞에 직접 운영하는 HTTPS 리버스 프록시가 있다면 그 주소를 입력하세요. 그러면 QR 코드가 집 밖에서도 작동합니다.</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>music.example.com과 같은 https 도메인 이름을 입력하세요.</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>

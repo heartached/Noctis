@@ -378,8 +378,8 @@ public class NoctisServerTests : IAsyncLifetime
         Assert.NotNull(store.Verify("bob", "password123"));
         Assert.NotNull(store.Verify("BOB", "password123")); // names are case-insensitive
         Assert.Null(store.Verify("bob", "password124"));
-        Assert.Throws<ArgumentException>(() => store.Create("carol", "short"));
-        Assert.Throws<InvalidOperationException>(() => store.Create("Bob", "another one"));
+        Assert.Equal(ServerUserProblem.PasswordTooShort, Assert.Throws<ServerUserException>(() => store.Create("carol", "short")).Problem);
+        Assert.Equal(ServerUserProblem.NameTaken, Assert.Throws<ServerUserException>(() => store.Create("Bob", "another one")).Problem);
 
         var key = store.RegenerateApiKey("bob");
         Assert.StartsWith("nk_", key);

@@ -86,7 +86,7 @@ public partial class SettingsViewModel
             GuestError = string.Empty;
             RefreshServerUsers();
         }
-        catch (Exception ex) { ShowGuestError(ex.Message); }
+        catch (Exception ex) { ShowGuestError(AccountErrorText(ex, guest: true)); }
     }
 
     /// <summary>Removes the guest: the account and anything signed in to it stop working at once.</summary>
@@ -99,13 +99,13 @@ public partial class SettingsViewModel
             ServerUsers.Delete(guest.Name);
             RefreshServerUsers();
         }
-        catch (Exception ex) { ShowGuestError(ex.Message); }
+        catch (Exception ex) { ShowGuestError(AccountErrorText(ex, guest: true)); }
     }
 
     private void OnGuestDownloadsChanged(GuestAccountRow guest)
     {
         try { ServerUsers.SetGuestDownloads(guest.Name, guest.CanDownload); }
-        catch (Exception ex) { ShowGuestError(ex.Message); }
+        catch (Exception ex) { ShowGuestError(AccountErrorText(ex, guest: true)); }
     }
 
     private void ShowGuestError(string message)

@@ -2326,7 +2326,7 @@ public partial class SettingsViewModel : ViewModelBase
     private void RefreshServerUsers(bool phonesInBackground = false)
     {
         try { ReadServerUsersList(); }
-        catch (Exception ex) { ShowServerUserError(ex.Message); }
+        catch (Exception ex) { ShowServerUserError(ex); }
         // Deleting an account or changing its password signs its devices out.
         if (phonesInBackground) RefreshPhoneDevicesInBackground();
         else RefreshPhoneDevices();
@@ -2358,18 +2358,32 @@ public partial class SettingsViewModel : ViewModelBase
     private void ShowServerUserError(string message)
         => TransientStatus.Show(nameof(ServerUserError), v => ServerUserError = v, message);
 
+    private void ShowServerUserError(Exception ex) => ShowServerUserError(AccountErrorText(ex, guest: false));
+
+    /// <summary>
+    /// What the account store refused, in the app language: the store's own message is English
+    /// (kept for logs and the command-line tool), its <see cref="ServerUserProblem"/> says why.
+    /// <paramref name="guest"/>: the guest form, where the name is a name, not an email address.
+    /// Anything else (a disk error) shows as it came.
+    /// </summary>
+    internal static string AccountErrorText(Exception ex, bool guest) => ex is ServerUserException e
+        ? e.Problem switch
+        {
+            ServerUserProblem.NameMissing => Loc.T(guest ? "Guests.NameNeeded" : "AccountSync.EmailNeeded"),
+            ServerUserProblem.NameTooLong => Loc.T(guest ? "Guests.NameTooLong" : "AccountSync.EmailTooLong", ServerUserStore.MaxNameLength),
+            ServerUserProblem.NameHasBadCharacters => Loc.T("AccountSync.NameBadCharacters"),
+            ServerUserProblem.PasswordTooShort => Loc.T("Guests.PasswordTooShort"),
+            ServerUserProblem.NameTaken => Loc.T(guest ? "Guests.NameTaken" : "AccountSync.EmailTaken"),
+            ServerUserProblem.NoSuchUser => Loc.T("AccountSync.AccountGone"),
+            _ => e.Message,
+        }
+        : ex.Message;
+
     [RelayCommand(CanExecute = nameof(AccountFeaturesEnabled))]
     private void AddServerUser()
     {
         if (!AccountFeatures.Enabled) return; // parked; CreatePrimaryAccount calls Execute directly
         ServerUserError = string.Empty;
-        // In the app language: the store's own message is English (12-13). The store checks the
-        // email first, so an empty one still gets its message from there.
-        if (!string.IsNullOrWhiteSpace(NewServerUserName) && NewServerUserPassword.Length < 8)
-        {
-            ShowServerUserError(Loc.T("Guests.PasswordTooShort"));
-            return;
-        }
         try
         {
             // No API key up front: the phone trades the password for its own device key, and a
@@ -2381,7 +2395,7 @@ public partial class SettingsViewModel : ViewModelBase
             NewServerUserPassword = string.Empty;
             RefreshServerUsers();
         }
-        catch (Exception ex) { ShowServerUserError(ex.Message); }
+        catch (Exception ex) { ShowServerUserError(ex); }
     }
 
     [RelayCommand]
@@ -2402,7 +2416,7 @@ public partial class SettingsViewModel : ViewModelBase
             if (IssuedApiKeyUser == user.Name) { IssuedApiKey = string.Empty; IssuedApiKeyUser = string.Empty; }
             RefreshServerUsers();
         }
-        catch (Exception ex) { ShowServerUserError(ex.Message); }
+        catch (Exception ex) { ShowServerUserError(ex); }
     }
 
     [RelayCommand]
@@ -2415,7 +2429,7 @@ public partial class SettingsViewModel : ViewModelBase
             IssuedApiKeyUser = user.Name;
             RefreshServerUsers();
         }
-        catch (Exception ex) { ShowServerUserError(ex.Message); }
+        catch (Exception ex) { ShowServerUserError(ex); }
     }
 
     [RelayCommand]

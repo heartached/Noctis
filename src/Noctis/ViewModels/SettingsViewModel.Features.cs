@@ -342,7 +342,7 @@ public partial class SettingsViewModel
             else if (row.LedgerId is { } id) Sync?.ForgetDevice(id);
             else return;
         }
-        catch (Exception ex) { ShowServerUserError(ex.Message); }
+        catch (Exception ex) { ShowServerUserError(ex); }
         RefreshPhoneDevices();
     }
 
@@ -380,12 +380,6 @@ public partial class SettingsViewModel
     {
         if (PrimaryAccount is not { } user) return;
         ServerUserError = string.Empty;
-        // In the app language (the store's message is English, 12-13).
-        if (ChangePasswordValue.Length < 8)
-        {
-            ShowServerUserError(Localization.Loc.T("Guests.PasswordTooShort"));
-            return;
-        }
         try
         {
             // Also signs out every device and drops the API key (ServerUserStore.ChangePassword).
@@ -396,7 +390,7 @@ public partial class SettingsViewModel
             if (IssuedApiKeyUser == user.Name) { IssuedApiKey = string.Empty; IssuedApiKeyUser = string.Empty; }
             RefreshServerUsers();
         }
-        catch (Exception ex) { ShowServerUserError(ex.Message); }
+        catch (Exception ex) { ShowServerUserError(ex); }
     }
 
     /// <summary>Create-your-account button on the Account &amp; Sync tab (first account is the admin).</summary>
