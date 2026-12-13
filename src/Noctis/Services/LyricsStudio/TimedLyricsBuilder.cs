@@ -23,11 +23,31 @@ public static partial class TimedLyricsBuilder
         var sb = new StringBuilder();
         foreach (var line in Ordered(lines))
         {
+            AppendBlankBefore(sb, line);
             sb.Append(Stamp(line)).Append(line.Text).Append('\n');
             AppendBackground(sb, line, timed: false);
             AppendCompanions(sb, line);
+            AppendBlankAfter(sb, line);
         }
         return sb.ToString().TrimEnd('\n');
+    }
+
+    /// <summary>
+    /// The source's empty timed line before the line (a break or the intro's mark, which the
+    /// lyrics page starts its dots from), written back as it was ("[03:54.74]" alone) while it
+    /// is still before the line; a line moved past it leaves it out.
+    /// </summary>
+    private static void AppendBlankBefore(StringBuilder sb, AlignedLine line)
+    {
+        if (line.BlankBefore is { } blank && blank < line.Start)
+            sb.Append('[').Append(FormatTimestamp(blank)).Append("]\n");
+    }
+
+    /// <summary>The source's trailing end marker after the last line, while it is still after it.</summary>
+    private static void AppendBlankAfter(StringBuilder sb, AlignedLine line)
+    {
+        if (line.BlankAfter is { } blank && blank > line.Start)
+            sb.Append('[').Append(FormatTimestamp(blank)).Append("]\n");
     }
 
     /// <summary>
@@ -85,9 +105,11 @@ public static partial class TimedLyricsBuilder
         var sb = new StringBuilder();
         foreach (var line in Ordered(lines))
         {
+            AppendBlankBefore(sb, line);
             sb.Append(Stamp(line)).Append(BuildElrcBody(line)).Append('\n');
             AppendBackground(sb, line, timed: true);
             AppendCompanions(sb, line);
+            AppendBlankAfter(sb, line);
         }
         return sb.ToString().TrimEnd('\n');
     }

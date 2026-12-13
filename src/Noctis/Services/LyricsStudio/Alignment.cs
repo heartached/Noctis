@@ -47,6 +47,19 @@ public sealed record AlignedLine(
     /// <see cref="Noctis.Models.LyricVoice.Default"/> for plain lines and for timed text.
     /// </summary>
     public Noctis.Models.LyricVoice Voice { get; init; }
+
+    /// <summary>
+    /// The source's empty timed line ("[03:54.74]" alone: singing stopped, a break or the intro)
+    /// before this line, as the lyrics page keeps it (LyricLine.BlankLineBefore). Not a line of
+    /// its own; written back before the line while it is still earlier than the line. Null when none.
+    /// </summary>
+    public TimeSpan? BlankBefore { get; init; }
+
+    /// <summary>
+    /// The source's trailing end marker (an empty timed line after the last line), written back
+    /// after the line while it is still later than the line. Null when none.
+    /// </summary>
+    public TimeSpan? BlankAfter { get; init; }
 }
 
 /// <summary>
