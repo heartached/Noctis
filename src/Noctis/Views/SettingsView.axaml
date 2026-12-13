@@ -2935,13 +2935,25 @@
                             </StackPanel>
                         </Button>
                     </WrapPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsSystemTheme}">
-                        <TextBlock Text="{loc:T Settings.SystemDarkTheme}" FontSize="12"
-                                   VerticalAlignment="Center"/>
-                        <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.SystemDarkThemes}"
-                                  SelectedItem="{Binding SystemDarkTheme}"
-                                  MinWidth="140"/>
-                    </StackPanel>
+                    <!-- GitHub #292: which dark theme System uses; unfolds only while System is the theme. -->
+                    <controls:CollapsibleContent IsOpen="{Binding IsSystemTheme}" Lift="10" Motion="Glide">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.SystemDarkTheme}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.SystemDarkThemeHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1"
+                                  AutomationProperties.Name="{loc:T Settings.SystemDarkTheme}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding SystemDarkThemeOptions}"
+                                  SelectedItem="{Binding SelectedSystemDarkThemeOption}"
+                                  MinWidth="160"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
+                    </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
             <!-- App Icon: the window/taskbar/tray icon, swapped live (AppIconService). Each

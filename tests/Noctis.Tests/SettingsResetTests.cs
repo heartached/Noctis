@@ -149,6 +149,7 @@ public class SettingsResetTests : IDisposable
     private static Dictionary<string, Func<string, object?>> CuratedSeeds() => new()
     {
         [nameof(AppSettings.Theme)] = _ => "Dark",
+        [nameof(AppSettings.SystemDarkTheme)] = _ => "Midnight",
         [nameof(AppSettings.Language)] = _ => "de",
         [nameof(AppSettings.PlaylistsSortMode)] = _ => "name", // GitHub #285: unknown names load as "default"
         [nameof(AppSettings.AppIcon)] = _ => "ruby",

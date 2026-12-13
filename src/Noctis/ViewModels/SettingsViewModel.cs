@@ -682,10 +682,43 @@ public partial class SettingsViewModel : ViewModelBase
             _systemDarkTheme = value;
             _settings.SystemDarkTheme = value;
             OnPropertyChanged();
-            if (!IsSystemTheme) return;
-            ThemeChanged?.Invoke(this, ResolveActiveThemeKey());
-            _ = SaveAsync();
+            OnPropertyChanged(nameof(SelectedSystemDarkThemeOption));
+            if (_settingsLoaded && !_suspendSettingPersistence) _ = SaveAsync();
+            if (IsSystemTheme) RaiseSystemThemeIfChanged();
         }
+    }
+
+    /// <summary>The dark themes System can use, by their shown (translated) names.</summary>
+    public IReadOnlyList<LyricsChoiceOption> SystemDarkThemeOptions
+    {
+        get => _systemDarkThemeOptions;
+        private set => SetProperty(ref _systemDarkThemeOptions, value);
+    }
+    private IReadOnlyList<LyricsChoiceOption> _systemDarkThemeOptions = BuildSystemDarkThemeOptions();
+
+    private static IReadOnlyList<LyricsChoiceOption> BuildSystemDarkThemeOptions() =>
+        SystemDarkThemes.Select(t => new LyricsChoiceOption(t, Loc.T($"Settings.{t}"))).ToList();
+
+    public LyricsChoiceOption? SelectedSystemDarkThemeOption
+    {
+        get => SystemDarkThemeOptions.FirstOrDefault(o => o.Value == SystemDarkTheme);
+        set
+        {
+            // A ComboBox nulls its selection while its items are rebuilt; keep the choice.
+            if (value is null) return;
+            SystemDarkTheme = value.Value;
+        }
+    }
+
+    /// <summary>The theme System resolved to when it was last applied: Windows also raises
+    /// its colour event for an accent or wallpaper change, which must not re-theme the app.</summary>
+    private string? _appliedSystemTheme;
+
+    private void RaiseSystemThemeIfChanged()
+    {
+        var resolved = ResolveSystemTheme();
+        if (resolved == _appliedSystemTheme) return;
+        ThemeChanged?.Invoke(this, ResolveActiveThemeKey());
     }
 
     private Avalonia.Platform.IPlatformSettings? _platformSettings;
@@ -701,13 +734,23 @@ public partial class SettingsViewModel : ViewModelBase
     private void OnSystemColorsChanged(object? sender, Avalonia.Platform.PlatformColorValues e) =>
         Dispatcher.UIThread.Post(() =>
         {
-            if (IsSystemTheme) ThemeChanged?.Invoke(this, ResolveActiveThemeKey());
+            if (IsSystemTheme) RaiseSystemThemeIfChanged();
         });
+
+    /// <summary>The OS colour mode, replaceable in tests. Anything but a reported Light is dark.</summary>
+    internal Func<bool>? SystemIsLightOverride { get; set; }
 
     private string ResolveSystemTheme()
     {
-        var dark = _platformSettings?.GetColorValues().ThemeVariant != Avalonia.Platform.PlatformThemeVariant.Light;
-        return dark ? SystemDarkTheme : "Light";
+        var light = SystemIsLightOverride?.Invoke()
+                    ?? (_platformSettings?.GetColorValues().ThemeVariant == Avalonia.Platform.PlatformThemeVariant.Light);
+        return light ? "Light" : SystemDarkTheme;
+    }
+
+    /// <summary>The OS switched between dark and light (the platform's colour event lands here).</summary>
+    internal void OnSystemColorModeChanged()
+    {
+        if (IsSystemTheme) RaiseSystemThemeIfChanged();
     }
 
     /// <summary>User-created themes shown in the Themes row alongside the built-ins.</summary>
@@ -1605,6 +1648,8 @@ public partial class SettingsViewModel : ViewModelBase
         UiScaleOptions = BuildUiScaleOptions();
         OnPropertyChanged(nameof(SelectedUiScaleOption));
         RelabelAnimatedArtworkStrings();
+        SystemDarkThemeOptions = BuildSystemDarkThemeOptions();
+        OnPropertyChanged(nameof(SelectedSystemDarkThemeOption));
         LyricsSaveTargetOptions = BuildLyricsSaveTargetOptions();
         OnPropertyChanged(nameof(SelectedLyricsSaveTargetOption));
         RelabelPlaylistNewBadgeDays();
@@ -3962,6 +4007,7 @@ public partial class SettingsViewModel : ViewModelBase
 
             _systemDarkTheme = SystemDarkThemes.Contains(_settings.SystemDarkTheme) ? _settings.SystemDarkTheme : "Gray";
             OnPropertyChanged(nameof(SystemDarkTheme));
+            OnPropertyChanged(nameof(SelectedSystemDarkThemeOption));
             SetActiveThemeFlags(storedTheme);
 
             // Hydrate user-created themes.
@@ -5897,7 +5943,7 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (!string.IsNullOrEmpty(ActiveCustomThemeId)) return "Custom:" + ActiveCustomThemeId;
         if (!string.IsNullOrEmpty(ActivePackThemeKey)) return App.PackThemePrefix + ActivePackThemeKey;
-        if (IsSystemTheme) return ResolveSystemTheme();
+        if (IsSystemTheme) return _appliedSystemTheme = ResolveSystemTheme();
         if (IsLightTheme) return "Light";
         if (IsDarkTheme) return "Dark";
         if (IsMidnightTheme) return "Midnight";
@@ -9637,6 +9683,7 @@ public partial class SettingsViewModel : ViewModelBase
             ActivePackThemeKey = null;
             foreach (var t in PackThemes) t.IsActive = false;
             SetActiveThemeFlags("Gray");
+            SystemDarkTheme = defaultSettings.SystemDarkTheme;
 
             // Accent colour — reset to default (Crimson)
             ActiveAccentHex = defaultSettings.AccentColorHex;
