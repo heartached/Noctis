@@ -496,4 +496,99 @@ public class UiBatch1213Tests
             win.Close();
         }
     }
+
+    // ── 11. A translucent marquee drawn fainter while it scrolls ──────────────────────────
+
+    /// <summary>Brightest pixel (max channel) inside <paramref name="area"/> of a frame.</summary>
+    private static int Brightest(Window win, Rect area)
+    {
+        using var frame = win.CaptureRenderedFrame()!;
+        using var ms = new MemoryStream();
+        frame.Save(ms);
+        ms.Position = 0;
+        using var shot = Avalonia.Media.Imaging.WriteableBitmap.Decode(ms);
+        var scale = shot.PixelSize.Width / win.Bounds.Width;
+        using var l = shot.Lock();
+        var px = new byte[4];
+        var max = 0;
+        for (var y = area.Top; y < area.Bottom; y += 0.5)
+        for (var x = area.Left; x < area.Right; x += 0.5)
+        {
+            System.Runtime.InteropServices.Marshal.Copy(l.Address + (int)(y * scale) * l.RowBytes + (int)(x * scale) * 4, px, 0, 4);
+            max = Math.Max(max, Math.Max(px[0], Math.Max(px[1], px[2])));
+        }
+        return max;
+    }
+
+    /// <summary>White text at Opacity 0.5 on black, real Skia (NOCTIS_TEST_SKIA=1): a title that
+    /// scrolls (edge fade on) is as bright at its unfaded start as one that fits. Before, the
+    /// scrolling one peaked near a quarter (the Opacity applied again with the mask).</summary>
+    [AvaloniaFact]
+    public void Marquee_TranslucentTitle_SameBrightnessWhileScrolling()
+    {
+        if (!HeadlessTestApp.RealRendering) return; // needs real Skia drawing
+        var still = new Noctis.Controls.MarqueeTextBlock { Text = "WWW", FontSize = 40, Foreground = Brushes.White, Opacity = 0.5, MaxDisplayWidth = 300 };
+        var moving = new Noctis.Controls.MarqueeTextBlock
+        {
+            Text = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW", FontSize = 40, Foreground = Brushes.White, Opacity = 0.5, MaxDisplayWidth = 300,
+        };
+        var panel = new StackPanel { Spacing = 30, Margin = new Thickness(20), HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
+        panel.Children.Add(still);
+        panel.Children.Add(moving);
+        var win = new Window { Width = 500, Height = 300, Background = Brushes.Black, Content = panel };
+        win.Show();
+        try
+        {
+            ArtistAboutSheetTests.PumpFor(300);
+            if (Environment.GetEnvironmentVariable("NOCTIS_1213_SHOTS") is { Length: > 0 } dir)
+                win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "marquee.png"));
+            var a = still.TranslatePoint(default, win)!.Value;
+            var b = moving.TranslatePoint(default, win)!.Value;
+            var stillMax = Brightest(win, new Rect(a.X, a.Y, still.Bounds.Width, still.Bounds.Height));
+            var movingMax = Brightest(win, new Rect(b.X, b.Y, 120, moving.Bounds.Height));
+            File.AppendAllText(Path.Combine(Path.GetTempPath(), "ui13_measure.txt"),
+                $"marquee opacity 0.5: fitting text peak {stillMax} at {a} {still.Bounds}, scrolling text peak {movingMax} at {b} {moving.Bounds}\n");
+            Assert.InRange(stillMax, 110, 145);
+            Assert.True(Math.Abs(movingMax - stillMax) <= 6, $"scrolling {movingMax} vs fitting {stillMax}");
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
+
+    /// <summary>Headless (no Skia): while the fade is on the caller's Opacity is carried by the
+    /// text under the mask and the control is held at 1; it comes back once the text fits, and
+    /// a new Opacity set while scrolling reaches the text.</summary>
+    [AvaloniaFact]
+    public void Marquee_OpacityMovesUnderTheFadeWhileScrolling()
+    {
+        var m = new Noctis.Controls.MarqueeTextBlock { Text = new string('W', 40), FontSize = 30, Opacity = 0.85, MaxDisplayWidth = 200 };
+        var win = new Window { Width = 400, Height = 200, Content = m };
+        win.Show();
+        try
+        {
+            ArtistAboutSheetTests.Pump(6);
+            var viewport = (Avalonia.Controls.Border)m.Content!;
+            Assert.NotNull(viewport.OpacityMask);
+            Assert.Equal(1, m.Opacity);
+            Assert.Equal(0.85, ((Control)viewport.Child!).Opacity, 3);
+
+            m.Opacity = 0.6;
+            ArtistAboutSheetTests.Pump();
+            Assert.Equal(1, m.Opacity);
+            Assert.Equal(0.6, ((Control)viewport.Child!).Opacity, 3);
+
+            m.Text = "W";
+            ArtistAboutSheetTests.Pump(6);
+            Assert.Null(viewport.OpacityMask);
+            Assert.Equal(0.6, m.Opacity, 3);
+            Assert.Equal(0.6, m.GetValue(Visual.OpacityProperty), 3);
+            Assert.Equal(1, ((Control)viewport.Child!).Opacity);
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
 }
