@@ -7376,6 +7376,21 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                             }
                             return;
                         }
+                        // Engine: an input that ended without ever writing a block had nothing to
+                        // play. It used to end like a song after a stretch of silence and the
+                        // queue moved on with no "can't play" notice; it fails like an unreadable file.
+                        if (drained && _gaplessEngine &&
+                            Volatile.Read(ref _engineSegments[EngineSlotOf(_player)]) is { EndedWithoutAudio: true })
+                        {
+                            if (Interlocked.Exchange(ref _inputErrorReportedSession, sessionId) != sessionId)
+                            {
+                                DebugLogger.Warn(DebugLogger.Category.Playback, "VLC.NoAudio",
+                                    $"input ended without a single audio block, path={LogName(_currentMediaPath ?? string.Empty)}");
+                                _positionTimer.Stop();
+                                PlaybackError?.Invoke(this, $"No audio in: {_currentMediaPath}");
+                            }
+                            return;
+                        }
                         if (drained)
                         {
                             var announced = _gaplessEngine && Volatile.Read(ref _engineEndAnnounced[EngineSlotOf(_player)]);
