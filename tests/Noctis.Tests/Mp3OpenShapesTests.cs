@@ -395,6 +395,106 @@ public class Mp3OpenShapesTests
         }
     }
 
+    [Theory]
+    [InlineData("0B77FE95144043E1", "ac3")]   // bsid 8
+    [InlineData("0B77017F3487C000", "eac3")]  // bsid 16
+    [InlineData("7FFE8001FC3C75B0", "dts")]   // 16-bit big-endian core
+    [InlineData("FE7F01803CFCB075", "dts")]   // 16-bit little-endian core
+    [InlineData("1FFFE80007F00000", "dts")]   // 14-bit
+    [InlineData("FFFB906400000000", null)]    // an MPEG audio frame
+    [InlineData("0000000000000000", null)]
+    [InlineData("0B77", null)]                // too short to say
+    public void RawSurroundStream_IsToldByItsFirstBytes(string hex, string? format)
+    {
+        Assert.Equal(format, VlcAudioPlayer.RawSurroundFormat(Convert.FromHexString(hex)));
+    }
+
+    /// <summary>
+    /// A raw AC-3, E-AC-3 or DTS stream in a file named .mp3 (12-13). Under the forced avformat
+    /// demuxer FFmpeg guesses AC-3 and E-AC-3 as nothing and DTS as MP3 (the .mp3 name wins
+    /// over the 2261 bytes it looks at), and VLC's own demuxers take the name too: AC-3 went to
+    /// the MP3 decoder ("No audio in"), E-AC-3 ended after 32 ms, DTS played as damaged MP3
+    /// with a 2:12 length for 6 s. The bundled LibVLC decodes all three when avformat is told
+    /// the format: each plays with sound, has its own length, seeks and ends.
+    /// </summary>
+    [Theory]
+    [InlineData("ac3")]
+    [InlineData("eac3")]
+    [InlineData("dts")]
+    public void RawSurroundStreamNamedMp3_Plays_Seeks_AndEnds(string format)
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3open-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, format + " named.mp3");
+            var psi = new ProcessStartInfo(ffmpeg!) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+            foreach (var a in new[] { "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                         "sine=frequency=440:duration=6:sample_rate=48000", "-ac", "2",
+                         "-c:a", format == "dts" ? "dca" : format, "-strict", "-2", "-f", format, path })
+                psi.ArgumentList.Add(a);
+            using (var p = Process.Start(psi)!)
+            {
+                var err = p.StandardError.ReadToEnd();
+                p.WaitForExit();
+                Assert.True(p.ExitCode == 0 && File.Exists(path), err);
+            }
+
+            // The loudest sample the engine rendered: sound, not silence.
+            float loudest = 0;
+            NullWavePlayer.Tap = (buffer, count, format) =>
+            {
+                var peak = 0f;
+                if (format.Encoding == NAudio.Wave.WaveFormatEncoding.IeeeFloat)
+                    for (var i = 0; i + 4 <= count; i += 4) peak = Math.Max(peak, Math.Abs(BitConverter.ToSingle(buffer, i)));
+                else
+                    for (var i = 0; i + 2 <= count; i += 2) peak = Math.Max(peak, Math.Abs(BitConverter.ToInt16(buffer, i) / 32768f));
+                lock (dir) loudest = Math.Max(loudest, peak);
+            };
+            try
+            {
+                using var player = new VlcAudioPlayer();
+                long heard = 0;
+                string? error = null;
+                var ended = 0;
+                player.PositionChanged += (_, p) => Interlocked.Exchange(ref heard, (long)p.TotalMilliseconds);
+                player.PlaybackError += (_, e) => error = e;
+                player.TrackEnded += (_, _) => Interlocked.Increment(ref ended);
+                player.Play(path);
+                var sw = Stopwatch.StartNew();
+                while (Interlocked.Read(ref heard) < 1000 && error == null && Volatile.Read(ref ended) == 0 && sw.ElapsedMilliseconds < 10000) Thread.Sleep(20);
+                _o.WriteLine($"{format}: heard {heard} ms after {sw.ElapsedMilliseconds} ms, error={error}, ended={ended}, length {player.Duration}");
+                Assert.Null(error);
+                Assert.Equal(0, Volatile.Read(ref ended));
+                Assert.True(Interlocked.Read(ref heard) >= 1000, $"never played ({heard} ms)");
+                Assert.InRange(player.Duration.TotalMilliseconds, 5800, 6300);
+                lock (dir) Assert.True(loudest > 0.05f, $"silent (peak {loudest})");
+
+                player.Seek(TimeSpan.FromMilliseconds(3000));
+                sw.Restart();
+                while (Interlocked.Read(ref heard) < 3200 && sw.ElapsedMilliseconds < 5000) Thread.Sleep(20);
+                Assert.InRange(Interlocked.Read(ref heard), 3000, 4500);
+
+                sw.Restart();
+                while (Volatile.Read(ref ended) == 0 && sw.ElapsedMilliseconds < 10000) Thread.Sleep(20);
+                Assert.Equal(1, Volatile.Read(ref ended));
+                Assert.Null(error);
+                player.Stop();
+            }
+            finally
+            {
+                NullWavePlayer.Tap = null;
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
     internal static string MakeTone(string ffmpeg, string dir, string name, int seconds, bool xing = true)
     {
         var path = Path.Combine(dir, name);

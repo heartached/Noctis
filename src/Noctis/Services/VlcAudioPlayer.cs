@@ -5860,15 +5860,24 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     /// <summary>A local file's media: on VLC's own demuxers when the forced one failed on it
     /// this session (see <see cref="ShouldReopenWithoutForcedDemux"/>). A path LibVLC cannot open
-    /// (too long, no 8.3 short form) is read through a .NET stream (<see cref="LongPathInput"/>).</summary>
+    /// (too long, no 8.3 short form) is read through a .NET stream (<see cref="LongPathInput"/>).
+    /// A raw AC-3, E-AC-3 or DTS stream named .mp3 gets its format named to avformat
+    /// (<see cref="RawSurroundFormat(ReadOnlySpan{byte})"/>).</summary>
     private Media CreateLocalMedia(string path)
     {
         var native = NativeFilePath.For(path);
         var media = NativeFilePath.NeedsStream(path, native)
             ? LongPathInput.CreateMedia(_libVlc, path)
             : new Media(_libVlc, native, FromType.FromPath);
-        if (_avformatDemux && IsDemuxLifted(path))
+        if (_avformatDemux && RawSurroundFormatOf(path) is { } surround)
+        {
+            media.AddOption(":avformat-format=" + surround);
+            DebugLogger.Info(DebugLogger.Category.Playback, "Open.RawSurround", $"path={LogName(path)}, format={surround}");
+        }
+        else if (_avformatDemux && IsDemuxLifted(path))
+        {
             media.AddOption(LiftForcedDemuxOption);
+        }
         return media;
     }
 
@@ -6010,6 +6019,54 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
           (message.StartsWith("detected format", StringComparison.Ordinal) ||
            message.StartsWith("couldn't guess format", StringComparison.Ordinal) ||
            level == LogLevel.Warning)));
+
+    /// <summary>
+    /// The FFmpeg demuxer for a raw AC-3, E-AC-3 or DTS stream, told by the first bytes after the
+    /// ID3 tag (<paramref name="head"/>), else null. Such a file named .mp3 opened on nothing that
+    /// plays it (12-13): FFmpeg's guess under the forced avformat demuxer takes AC-3 and E-AC-3
+    /// for nothing and DTS for MP3, and VLC's own demuxers go by the name (AC-3 to the MP3
+    /// decoder, E-AC-3 ended after one frame). An MP3 frame or tag never starts with these
+    /// sync words. Pure; internal for tests.
+    /// </summary>
+    internal static string? RawSurroundFormat(ReadOnlySpan<byte> head)
+    {
+        if (head.Length < 6) return null;
+        if (head[0] == 0x0B && head[1] == 0x77)
+        {
+            // bsid: up to 10 is AC-3, 11-16 E-AC-3 (ATSC A/52 annex E).
+            var bsid = head[5] >> 3;
+            return bsid <= 10 ? "ac3" : bsid <= 16 ? "eac3" : null;
+        }
+        // DTS core sync: 16-bit big- and little-endian, 14-bit big- and little-endian.
+        return System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(head) is
+            0x7FFE8001 or 0xFE7F0180 or 0x1FFFE800 or 0xFF1F00E8 ? "dts" : null;
+    }
+
+    /// <summary><see cref="RawSurroundFormat(ReadOnlySpan{byte})"/> of a local file named .mp3;
+    /// null for any other file or when it cannot be read.</summary>
+    private static string? RawSurroundFormatOf(string path)
+    {
+        if (!string.Equals(Path.GetExtension(path), ".mp3", StringComparison.OrdinalIgnoreCase)) return null;
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
+                bufferSize: 1, FileOptions.SequentialScan);
+            var head = new byte[10];
+            if (stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length) return null;
+            if (head[0] == (byte)'I' && head[1] == (byte)'D' && head[2] == (byte)'3')
+            {
+                var tag = Mp3GaplessInfo.Id3v2TotalSize(head);
+                if (tag + head.Length > stream.Length) return null;
+                stream.Position = tag;
+                if (stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length) return null;
+            }
+            return RawSurroundFormat(head);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
 
     private const int FileHeadSyncSearchBytes = 64 * 1024;
 
