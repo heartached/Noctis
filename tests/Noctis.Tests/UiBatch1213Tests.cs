@@ -489,7 +489,7 @@ public class UiBatch1213Tests
     // ── 11. A translucent marquee drawn fainter while it scrolls ──────────────────────────
 
     /// <summary>Brightest pixel (max channel) inside <paramref name="area"/> of a frame.</summary>
-    private static int Brightest(Window win, Rect area)
+    internal static int Brightest(Window win, Rect area)
     {
         using var frame = win.CaptureRenderedFrame()!;
         using var ms = new MemoryStream();
