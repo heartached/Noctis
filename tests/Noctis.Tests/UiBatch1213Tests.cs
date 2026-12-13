@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Xunit;
@@ -358,5 +359,80 @@ public class UiBatch1213Tests
         b.Window.WindowState = WindowState.Normal;
         ArtistAboutSheetTests.Pump(6);
         Assert.Equal(cornerMargin, corner.Margin);
+    }
+
+    // ── 8. Sorted sidebar: no playlist drag ────────────────────────────────────────────────
+
+    private sealed class ThreePlaylists : TestPersistenceService
+    {
+        public int Saves;
+        public List<Noctis.Models.Playlist> Initial { get; } = new()
+        {
+            new Noctis.Models.Playlist { Id = Guid.NewGuid(), Name = "C" },
+            new Noctis.Models.Playlist { Id = Guid.NewGuid(), Name = "A" },
+            new Noctis.Models.Playlist { Id = Guid.NewGuid(), Name = "B" },
+        };
+        public override Task<List<Noctis.Models.Playlist>> LoadPlaylistsAsync() => Task.FromResult(Initial.ToList());
+        public override Task SavePlaylistsAsync(List<Noctis.Models.Playlist> playlists)
+        {
+            Saves++;
+            return Task.CompletedTask;
+        }
+    }
+
+    private static void PumpFrames(int frames)
+    {
+        for (var i = 0; i < frames; i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Thread.Sleep(16);
+        }
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>Sidebar sorted by name: a playlist row dragged down does not lift (no card, no
+    /// gap) and nothing is moved or saved; before, the drop moved it in the saved order and the
+    /// sort put it straight back. The folder drag and the playlist page's song drag already
+    /// worked this way while sorted.</summary>
+    [AvaloniaFact]
+    public async Task SortedSidebar_PlaylistRow_DoesNotDrag()
+    {
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        var persistence = new ThreePlaylists();
+        var vm = new Noctis.ViewModels.SidebarViewModel(persistence, new FakeLibraryService()) { IsExpanded = true };
+        await vm.LoadPlaylistsAsync();
+        vm.PlaylistsSortMode = "name";
+        var view = new Noctis.Views.SidebarView { DataContext = vm };
+        var win = new Window { Width = 260, Height = 900, Content = view };
+        win.Show();
+        try
+        {
+            PumpFrames(4);
+            var list = view.FindControl<ListBox>("PlaylistList")!;
+            var rows = Enumerable.Range(0, 3).Select(i => (ListBoxItem)list.ContainerFromIndex(i)!).ToArray();
+            Assert.Equal(new[] { "A", "B", "C" }, rows.Select(r => ((Noctis.Models.PlaylistNavItem)r.DataContext!).Label));
+            Point Centre(Control c) => c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), win)!.Value;
+            var start = Centre(rows[0]);
+            var end = Centre(rows[2]);
+            var saves = persistence.Saves;
+            win.MouseDown(start, Avalonia.Input.MouseButton.Left);
+            for (var k = 1; k <= 8; k++)
+            {
+                win.MouseMove(new Point(start.X, start.Y + (end.Y - start.Y) * k / 8), Avalonia.Input.RawInputModifiers.LeftMouseButton);
+                PumpFrames(2);
+            }
+            PumpFrames(10);
+            Assert.False(view.FindControl<Avalonia.Controls.Border>("PlaylistDragCard")!.IsVisible, "no drag card while sorted");
+            Assert.Equal(1, rows[0].Opacity);
+            win.MouseUp(end, Avalonia.Input.MouseButton.Left, Avalonia.Input.RawInputModifiers.None);
+            PumpFrames(30);
+            Assert.Equal(new[] { "C", "A", "B" }, vm.Playlists.Select(p => p.Name)); // the saved order untouched
+            Assert.Equal(saves, persistence.Saves);
+        }
+        finally
+        {
+            win.Close();
+        }
     }
 }
