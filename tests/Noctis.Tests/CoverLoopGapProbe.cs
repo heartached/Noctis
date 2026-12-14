@@ -24,6 +24,10 @@ namespace Noctis.Tests;
 /// whether every pass shows the pictures of the pass before in order, and the private bytes.
 /// Real 2160 px Apple cover cut to 6 s: input-repeat 164-184 ms at each restart and 2 of 145
 /// pictures lost a pass; the list 44 ms largest step, every picture, the same private bytes.
+/// The whole cached cover (165 pictures starting 10.04 s into its timeline): input-repeat
+/// 163-209 ms at each restart and 3 pictures lost a pass; the list with each pass's real length
+/// 75 ms largest step and every picture (another run under full CPU from other builds dropped
+/// pictures at 11-13 s, away from the wraps); 561 / 567 MB peak private bytes.
 /// </summary>
 public class CoverLoopGapProbe
 {
