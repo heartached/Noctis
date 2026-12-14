@@ -11,6 +11,7 @@ using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Noctis.Controls;
 using Noctis.Mobile.Services;
 using Noctis.Mobile.ViewModels;
@@ -227,6 +228,85 @@ public class MobileReduceGlassTests
             Assert.Equal(255, card.A);
             foreach (var key in new[] { "MenuGlassText", "MenuGlassSecondaryText", "MenuGlassDestructive" })
                 Assert.True(PageTint.ContrastRatio(Composite(Brush(key), card), card) >= 4.5, $"{variant} {key} on the flat card");
+        }
+    }
+
+    /// <summary>Beta 11-22 (DendyAly: "a feature to disable the liquid glass"): no glass anywhere
+    /// once the switch is on, not only the surfaces named above. Every GlassPanel in the window on
+    /// each screen that has one (Home, Library, Search with a query, a song list, an album, an
+    /// artist, Now Playing, its Queue and menu, a song's menu, a prompt, Settings)
+    /// is reduced, draws no glass and holds no copy of what lies beneath it: a surface outside the
+    /// shell (an overlay layer) or one that overrides the switch would show up here.</summary>
+    [AvaloniaFact]
+    public async Task WithTheSwitchOn_NoGlassPanelOnAnyScreen_IsGlass()
+    {
+        var song = MobileFixtures.Song("Tone", artist: "Band");
+        var album = MobileFixtures.MakeAlbum("Record", "Band", song);
+        using var rig = MobileFixtures.MakeRig(new[] { song }, new[] { album });
+        await rig.Shell.InitializeAsync();
+        rig.Shell.GlassTabPill = true;                          // ignored under Reduce Glass
+        rig.Shell.ReduceGlass = true;
+        var window = MobileFixtures.Mount(rig.Shell, out var view);
+        var seen = new System.Collections.Generic.HashSet<string>();
+        void Check(string screen)
+        {
+            MobileFixtures.Land(window);
+            Pump(4);
+            var panels = window.GetVisualDescendants().OfType<GlassPanel>().Where(p => p.IsEffectivelyVisible).ToList();
+            Assert.NotEmpty(panels);
+            foreach (var panel in panels)
+            {
+                var name = $"{screen}: {panel.GetType().Name} {panel.Name ?? string.Join(".", panel.Classes)}";
+                seen.Add(panel.GetType().Name + " " + (panel.Name ?? string.Join(".", panel.Classes)));
+                Assert.True(panel.ReduceGlass, $"{name} does not follow the switch");
+                Assert.False(panel.EffectiveGlassActive, $"{name} is still glass");
+                Assert.Null(panel.Backdrop);
+            }
+        }
+        try
+        {
+            rig.Shell.Player.PlayTracks(rig.Library.TrackList, 0);
+            Check("Home");
+            rig.Shell.SelectTabCommand.Execute(MobileTab.Library);
+            Check("Library");
+            rig.Shell.SelectTabCommand.Execute(MobileTab.Search);
+            rig.Shell.Search.Query = "Tone";
+            Check("Search");
+            rig.Shell.OpenSongsCommand.Execute(null);
+            Check("Songs");
+            rig.Shell.OpenAlbumCommand.Execute(album);
+            Check("Album");
+            rig.Shell.OpenTrackSheetCommand.Execute(song);
+            Check("Song menu");
+            rig.Shell.CloseSheet();
+            Pump(15);
+            rig.Shell.OpenArtistCommand.Execute("Band");
+            Check("Artist");
+            rig.Shell.AskNewPlaylistCommand.Execute(null);
+            Check("New playlist prompt");
+            rig.Shell.CloseSheet();
+            Pump(15);
+            rig.Shell.OpenNowPlayingCommand.Execute(null);
+            Check("Now Playing");
+            rig.Shell.OpenNowPlayingMenuCommand.Execute(null);
+            Pump(25);
+            Check("Now Playing menu");
+            rig.Shell.CloseSheet();
+            Pump(15);
+            rig.Shell.ToggleQueueCommand.Execute(null);
+            Check("Queue");
+            rig.Shell.ToggleQueueCommand.Execute(null);
+            rig.Shell.CloseNowPlayingCommand.Execute(null);
+            rig.Shell.OpenSettingsCommand.Execute(null);
+            Check("Settings");
+            // The floating bars, the header buttons, the menus' card and the sheets were all reached.
+            foreach (var expected in new[] { "GlassPanel TabCapsule", "GlassPanel MiniBar", "GlassDroplet SelectionPill", "MenuGlass Glass", "MenuGlass PromptGlass" })
+                Assert.Contains(expected, seen);
+            Assert.Contains(seen, s => s.Contains("header-glass"));
+        }
+        finally
+        {
+            window.Close();
         }
     }
 
