@@ -431,10 +431,46 @@ public sealed class LyricsTimeline
     private bool IsStillSungOverlap(int index, TimeSpan position)
     {
         var line = _lines[index];
-        if (line.Timestamp is not { } start || SungEnd(line) is not { } end) return false;
-        if (NextSyncedLineStart(index) is not { } nextStart || end - nextStart < MinOverlap) return false;
+        if (line.Timestamp is not { } start || NextSyncedLineStart(index) is not { } nextStart) return false;
+        // A layer whose last word has no end and starts at or after the next line's start
+        // is still being sung over that line (start-tag-only LRC, an adlib trailing into
+        // the next line): it counts up to that word's estimated end. Without it the line
+        // left the set there and every word still to come snapped to sung.
+        var known = SungEnd(line);
+        var open = OpenOverlapEnd(line.Words, nextStart);
+        if (OpenOverlapEnd(line.BackgroundWords, nextStart) is { } bgOpen && (open is null || bgOpen > open)) open = bgOpen;
+        if (OpenOverlapEnd(line.TransliterationWords, nextStart) is { } trOpen && (open is null || trOpen > open)) open = trOpen;
+        if (open is { } o && (known is null || o > known)) known = o;
+        if (known is not { } end || end - nextStart < MinOverlap) return false;
         var adjusted = Adjusted(position, line);
         return start <= adjusted && adjusted < end;
+    }
+
+    /// <summary>The estimated end of a layer's open last word when that word starts at or
+    /// after <paramref name="nextLineStart"/> (so the next line cannot bound it); else null.</summary>
+    private static TimeSpan? OpenOverlapEnd(IReadOnlyList<WordTiming>? words, TimeSpan nextLineStart)
+    {
+        if (words is not { Count: > 0 } || words[^1].End is not null || words[^1].Start < nextLineStart) return null;
+        return words[^1].Start + TypicalWordLength(words);
+    }
+
+    /// <summary>The mean length of the layer's words that have an end, kept within
+    /// 0.2-1 s; half a second when none has one.</summary>
+    private static TimeSpan TypicalWordLength(IReadOnlyList<WordTiming> words)
+    {
+        double sum = 0;
+        int n = 0;
+        for (int i = 0; i < words.Count; i++)
+        {
+            var w = words[i];
+            var end = w.End ?? (i + 1 < words.Count ? words[i + 1].Start : (TimeSpan?)null);
+            if (end is { } e && e > w.Start)
+            {
+                sum += (e - w.Start).TotalMilliseconds;
+                n++;
+            }
+        }
+        return TimeSpan.FromMilliseconds(n == 0 ? 500 : Math.Clamp(sum / n, 200, 1000));
     }
 
     /// <summary>The latest end any layer of the line knows (line end, last word ends,
@@ -821,9 +857,15 @@ public sealed class LyricsTimeline
     private TimeSpan WordEnd(IReadOnlyList<WordTiming> words, int i, TimeSpan? layerEnd, int lineIndex)
     {
         var w = words[i];
-        return w.End ?? (i + 1 < words.Count
-            ? words[i + 1].Start
-            : layerEnd ?? KaraokeSweep.ResolveOpenLastWordEnd(w.Start, NextSyncedLineStart(lineIndex)));
+        if (w.End is { } own) return own;
+        if (i + 1 < words.Count) return words[i + 1].Start;
+        if (layerEnd is { } le) return le;
+        // The next line started before this word did (the line is sung over it): that
+        // start cannot bound the word, which would be sung the moment it began.
+        var next = NextSyncedLineStart(lineIndex);
+        return next is { } n && n <= w.Start
+            ? w.Start + TypicalWordLength(words)
+            : KaraokeSweep.ResolveOpenLastWordEnd(w.Start, next);
     }
 
     /// <summary>Start of the first synced line after line <paramref name="index"/>; null when none.</summary>

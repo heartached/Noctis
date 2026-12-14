@@ -366,7 +366,7 @@ public static partial class EnhancedLrcParser
                     bg = new List<WordTiming>();
                 }
                 inRun = true;
-                if (main.Count > 0 && main[^1].End is { } end && end <= main[^1].Start)
+                if (main.Count > 0 && CutByOtherVoice(main[^1]))
                     endedByRun = main.Count - 1;
             }
 
@@ -378,9 +378,15 @@ public static partial class EnhancedLrcParser
             }
             else if (main != null)
             {
+                // The same from the other side: a run's last word took the next MAIN word's
+                // tag as its end, and that word may be tagged earlier (Baby Be Mine, 12-14:
+                // "tight) <03:45.35>You're", the adlib word starting at 03:46.25).
+                if (bg!.Count > 0 && ReferenceEquals(bg[^1], words[i - 1]) && CutByOtherVoice(bg[^1]))
+                    bg[^1] = WithEnd(bg[^1], null);
                 if (endedByRun >= 0)
                 {
-                    main[endedByRun] = WithEnd(main[endedByRun], w.Start > main[endedByRun].Start ? w.Start : null);
+                    main[endedByRun] = WithEnd(main[endedByRun],
+                        w.Start - main[endedByRun].Start >= MinWordBeforeOtherVoice ? w.Start : null);
                     endedByRun = -1;
                 }
                 main.Add(w);
@@ -397,6 +403,18 @@ public static partial class EnhancedLrcParser
         line.Words = main;
         AppendBackground(line, bg, bg[^1].End ?? line.EndTimestamp);
     }
+
+    /// <summary>
+    /// A word's end is the next tag on the line. When that tag belongs to the other voice (an
+    /// adlib run starting, or the main row resuming) it is not this word's end: the two voices
+    /// are timed on their own, so the tag can fall before the word or a few hundredths into
+    /// it, and the word then snapped to sung instead of sweeping ("give <03:21.47>(Say", 60 ms
+    /// for a held word). Below this length the tag is not taken as the end.
+    /// </summary>
+    internal static readonly TimeSpan MinWordBeforeOtherVoice = TimeSpan.FromMilliseconds(150);
+
+    private static bool CutByOtherVoice(WordTiming word) =>
+        word.End is { } end && end - word.Start < MinWordBeforeOtherVoice;
 
     /// <summary><paramref name="word"/> with another end (its last syllable's too).</summary>
     private static WordTiming WithEnd(WordTiming word, TimeSpan? end)
