@@ -241,11 +241,52 @@ internal static class Mp3FrameScan
         return damage;
     }
 
+    /// <summary>A run of bytes in a file, from <see cref="Start"/> up to (not including) <see cref="End"/>.</summary>
+    internal readonly record struct ByteRun(long Start, long End)
+    {
+        public long Length => End - Start;
+    }
+
+    // Junk runs closer together than this are one: a pair of headers that turns up by chance
+    // inside junk resyncs the walk for a frame or two (each at most 1441 bytes).
+    private const int JunkMergeBytes = 4096;
+    private const int JunkWalkBlockBytes = 64 * 1024;
+
+    /// <summary>
+    /// The runs of at least <paramref name="minBytes"/> bytes inside the audio of an MP3 that are
+    /// not frames (junk, a stretch of zeros, anything the frame chain has to resync over), from
+    /// the frame at <paramref name="audioStart"/> to the end of the file: a run that reaches the
+    /// end counts too. A tag between joined files is not junk. Junk that opens with a frame header
+    /// right where the next frame would start keeps that one frame: nothing tells it from the
+    /// audio's last frame (a decoder plays it as one frame of noise). Empty when there are none or no
+    /// frame starts at <paramref name="audioStart"/>. Reads the whole file. Internal for the player and tests.
+    /// </summary>
+    internal static IReadOnlyList<ByteRun> FindJunkRuns(Stream stream, long audioStart, int minBytes)
+    {
+        var head = ReadAt(stream, audioStart, 2 * 1441 + 4);
+        if (FindFrame(head, 0, 0, out var firstFrame) != 0) return [];
+        var skipped = new List<ByteRun>();
+        // Blocks under the large-object size: the player walks every song it opens (GitHub #270).
+        Walk(stream, audioStart, firstFrame, null, out _, skipped, JunkWalkBlockBytes);
+        var runs = new List<ByteRun>();
+        foreach (var run in skipped)
+        {
+            if (runs.Count > 0 && run.Start - runs[^1].End < JunkMergeBytes)
+                runs[^1] = runs[^1] with { End = run.End };
+            else
+                runs.Add(run);
+        }
+        runs.RemoveAll(r => r.Length < minBytes);
+        return runs;
+    }
+
     /// <summary>
     /// Walks every frame from <paramref name="audioStart"/>; returns the seconds counted and,
-    /// into <paramref name="damage"/> when given, each run of bytes it had to resync over.
+    /// into <paramref name="damage"/> when given, each run of bytes it had to resync over
+    /// (in media time), and into <paramref name="skipped"/> the same runs as bytes of the file.
     /// </summary>
-    private static double Walk(Stream stream, long audioStart, Frame firstFrame, List<Damage>? damage, out long audioBytes)
+    private static double Walk(Stream stream, long audioStart, Frame firstFrame, List<Damage>? damage, out long audioBytes,
+        List<ByteRun>? skipped = null, int blockBytes = WalkBlockBytes)
     {
         var length = stream.Length;
         // Walk every frame. A gap (junk, a damaged frame) resyncs on the next valid pair of
@@ -257,9 +298,10 @@ internal static class Mp3FrameScan
         audioBytes = 0;
         // Damage bookkeeping: where the gap began (-1 = in sync) and the last frame's length.
         double gapAt = -1, lastFrameSeconds = 0;
+        long gapByte = 0;
         var gapIsTag = false;
         var current = firstFrame;
-        var block = new byte[WalkBlockBytes + 4096];
+        var block = new byte[blockBytes + 4096];
         var blockStart = audioStart;
         var filled = 0;
         var pos = 0;
@@ -290,6 +332,7 @@ internal static class Mp3FrameScan
             if (gapAt < 0)
             {
                 gapAt = seconds;
+                gapByte = blockStart + pos;
                 // A tag between two joined files is not damage (the demuxer steps over it).
                 var at = block.AsSpan(pos, filled - pos);
                 gapIsTag = at.StartsWith("ID3"u8) || at.StartsWith("TAG"u8) || at.StartsWith("APETAGEX"u8);
@@ -299,11 +342,18 @@ internal static class Mp3FrameScan
             var next = FindFrame(block.AsSpan(0, filled), whole ? pos : pos + 1, filled - pos - 1, out var found);
             if (next < 0)
             {
-                if (filled < block.Length) break; // the end of the file
+                if (filled < block.Length)
+                {
+                    // The end of the file; what follows the last frame is junk unless a tag.
+                    if (skipped != null && seconds > 0 && !gapIsTag) skipped.Add(new ByteRun(gapByte, length));
+                    break;
+                }
                 // No frame in this block: refill, keeping enough to confirm one straddling the cut.
                 pos = Math.Max(pos + 1, filled - 2048);
                 continue;
             }
+            if (skipped != null && next != pos && seconds > 0 && !gapIsTag)
+                skipped.Add(new ByteRun(gapByte, blockStart + next));
             // Bytes were skipped to get back in sync: damage, unless before the first frame or a tag.
             if (damage != null && next != pos && seconds > 0 && !gapIsTag)
             {

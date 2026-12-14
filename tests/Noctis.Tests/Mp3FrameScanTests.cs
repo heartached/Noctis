@@ -326,4 +326,97 @@ public class Mp3FrameScanTests : IDisposable
         Assert.InRange(run.CutMs, (long)(1000 * frameMs) - 1, (long)(1000 * frameMs) + 1);
         Assert.InRange(run.ResumeMs, (long)(1037 * frameMs), (long)(1037 * frameMs) + 2);
     }
+
+    // 12-14: a megabyte of junk inside a song held it silent for seconds (Mp3MidFileJunkTests);
+    // the player leaves such runs out of what the demuxer reads.
+    private static (MemoryStream File, long JunkAt, long JunkEnd) WithJunk(int junkBytes, bool fakeHeaders, bool atTheEnd = false)
+    {
+        var ms = new MemoryStream();
+        ms.Write(new byte[] { (byte)'I', (byte)'D', (byte)'3', 4, 0, 0, 0, 0, 0x0F, 0x50 });
+        ms.Write(new byte[2000]);
+        for (var i = 0; i < 1000; i++) WriteFrame(ms, i % 3 == 0 ? 11 : 9);
+        var junkAt = ms.Position;
+        var junk = new byte[junkBytes];
+        new Random(42).NextBytes(junk);
+        if (fakeHeaders)
+            for (var j = 0; j + 4 <= junk.Length; j += 4096)
+                new byte[] { 0xFF, 0xFB, 0x90, 0x64 }.CopyTo(junk, j);
+        ms.Write(junk);
+        var junkEnd = ms.Position;
+        if (!atTheEnd)
+        {
+            for (var i = 0; i < 1000; i++) WriteFrame(ms, i % 3 == 0 ? 11 : 9);
+            var tag = new byte[128];
+            Encoding.ASCII.GetBytes("TAG").CopyTo(tag, 0);
+            ms.Write(tag);
+        }
+        ms.Position = 0;
+        return (ms, junkAt, junkEnd);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FindJunkRuns_FindsAMegabyteOfJunkInsideTheAudio_Exactly(bool fakeHeaders)
+    {
+        var (file, junkAt, junkEnd) = WithJunk(1 << 20, fakeHeaders);
+        var run = Assert.Single(Mp3FrameScan.FindJunkRuns(file, 2010, 64 * 1024));
+        // Junk that opens with a header where the next frame would start keeps that one "frame"
+        // (417 bytes at 128 kbps): nothing tells it from the audio's last frame.
+        Assert.Equal(junkAt + (fakeHeaders ? 417 : 0), run.Start);
+        Assert.Equal(junkEnd, run.End);
+    }
+
+    [Fact]
+    public void FindJunkRuns_JunkToTheEndOfTheFile_RunsToTheEnd()
+    {
+        var (file, junkAt, junkEnd) = WithJunk(200_000, fakeHeaders: false, atTheEnd: true);
+        Assert.Equal(new Mp3FrameScan.ByteRun(junkAt, junkEnd), Assert.Single(Mp3FrameScan.FindJunkRuns(file, 2010, 64 * 1024)));
+    }
+
+    [Fact]
+    public void FindJunkRuns_IgnoresCleanFiles_SmallDamage_AndTagsBetweenJoinedFiles()
+    {
+        Assert.Empty(Mp3FrameScan.FindJunkRuns(Vbr(3000, id3: true, id3v1: true), 2010, 64 * 1024));
+        // 333 bytes of zeros between two frames: the decoders step over it.
+        Assert.Empty(Mp3FrameScan.FindJunkRuns(Vbr(3000, id3: true, id3v1: true, junk: true), 2010, 64 * 1024));
+        // Just under the size asked for.
+        Assert.Empty(Mp3FrameScan.FindJunkRuns(WithJunk(60_000, fakeHeaders: true).File, 2010, 64 * 1024));
+
+        // Two files joined with the second one's ID3v2 tag (100 KB of pictures) in between.
+        var joined = new MemoryStream();
+        Vbr(500).CopyTo(joined);
+        joined.Write(new byte[] { (byte)'I', (byte)'D', (byte)'3', 4, 0, 0, 0, 0x06, 0x0D, 0x20 }); // 100,000 bytes
+        var pictures = new byte[100_000];
+        new Random(7).NextBytes(pictures);
+        joined.Write(pictures);
+        Vbr(500).CopyTo(joined);
+        joined.Position = 0;
+        Assert.Empty(Mp3FrameScan.FindJunkRuns(joined, 0, 64 * 1024));
+        // Not a frame where the audio is said to start.
+        Assert.Empty(Mp3FrameScan.FindJunkRuns(WithJunk(1 << 20, false).File, 2011, 64 * 1024));
+    }
+
+    // Junk scattered with a frame or two between its pieces is one run.
+    [Fact]
+    public void FindJunkRuns_MergesPiecesWithAFrameBetween()
+    {
+        var ms = new MemoryStream();
+        for (var i = 0; i < 500; i++) WriteFrame(ms, 9);
+        var at = ms.Position;
+        var rnd = new Random(3);
+        for (var k = 0; k < 4; k++)
+        {
+            var junk = new byte[30_000];
+            rnd.NextBytes(junk);
+            ms.Write(junk);
+            WriteFrame(ms, 9);
+        }
+        var end = ms.Position - 417;
+        for (var i = 0; i < 500; i++) WriteFrame(ms, 9);
+        ms.Position = 0;
+        var run = Assert.Single(Mp3FrameScan.FindJunkRuns(ms, 0, 64 * 1024));
+        Assert.Equal(at, run.Start);
+        Assert.Equal(end, run.End);
+    }
 }
