@@ -200,14 +200,56 @@ public class CoverLoopInputTests : IDisposable
         }
     }
 
-    // Every picture of the clip once a pass, the passes the same and in order.
-    private static void AssertEveryPassTheSame(ulong[] h, int passes)
+    // Played in real time, LibVLC drops a picture that comes too late on a busy computer (the
+    // test run's other classes), so this checks what a clock can't spoil: the passes go on, every
+    // picture shows, and the opening pictures come back. The served stream itself is checked
+    // picture by picture, without a clock, by TheServedStream_DecodesToTheLoop_PassAfterPass.
+    private static void AssertThePassesGoOn(ulong[] h, int passes)
     {
-        Assert.True(h.Length >= ClipFrames * passes + 6, $"{h.Length} pictures");
+        Assert.True(h.Length >= ClipFrames * passes, $"{h.Length} pictures");
         Assert.Equal(ClipFrames, h.Distinct().Count());
-        for (var pass = 1; pass < passes; pass++)
-            for (var k = 0; k < 6; k++)
-                Assert.Equal(h[k], h[pass * ClipFrames + k]);
+        Assert.Contains(h[2], h.Skip(ClipFrames * (passes - 1)));
+    }
+
+    private static string[] FrameHashes(string ffmpeg, string file, out long[] pts)
+    {
+        var psi = new ProcessStartInfo(ffmpeg) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var a in new[] { "-v", "error", "-i", file, "-f", "framemd5", "-" }) psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        var errors = p.StandardError.ReadToEndAsync();
+        var lines = p.StandardOutput.ReadToEnd().Split('\n').Where(l => l.Length > 0 && l[0] != '#').Select(l => l.Split(',')).ToArray();
+        p.WaitForExit();
+        Assert.True(p.ExitCode == 0, errors.Result);
+        pts = lines.Select(l => long.Parse(l[2].Trim())).ToArray();
+        return lines.Select(l => l[^1].Trim()).ToArray();
+    }
+
+    /// <summary>Three passes of the served stream, decoded by ffmpeg: every picture of the file,
+    /// in its order, pass after pass, each picture one picture's time after the one before.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheServedStream_DecodesToTheLoop_PassAfterPass(bool appleShaped)
+    {
+        var loop = MakeLoop(Path.Combine(_root, "s.mp4"), appleShaped);
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg()!;
+        using var input = CoverLoopInput.TryCreate(loop)!;
+        var served = Path.Combine(_root, "served.mp4");
+        using (var file = File.Create(served))
+            for (long at = 0, end = input.HeaderBytes + 3 * input.PassBytes; at < end;)
+            {
+                var chunk = input.ReadServed(at, (int)Math.Min(1 << 20, end - at));
+                file.Write(chunk);
+                at += chunk.Length;
+            }
+
+        var once = FrameHashes(ffmpeg, loop, out _);
+        var thrice = FrameHashes(ffmpeg, served, out var pts);
+
+        Assert.Equal(ClipFrames, once.Length);
+        Assert.Equal(once.Concat(once).Concat(once), thrice);
+        var steps = pts.Zip(pts.Skip(1), (a, b) => b - a).Distinct().ToArray();
+        Assert.Single(steps);
     }
 
     [Theory]
@@ -221,14 +263,14 @@ public class CoverLoopInputTests : IDisposable
         using (var playback = new Playback())
         {
             playback.Play(new Media(playback.Lib, input, AnimatedCoverFeed.MediaOptions()));
-            playback.WaitFor(ClipFrames * 3 + 6);
+            playback.WaitFor(ClipFrames * 3 + 6, seconds: 30);
             h = playback.Hashes;
             ends = playback.Ends;
             errors = playback.Errors;
         }
         Assert.Equal(0, errors);
         Assert.Equal(0, ends);
-        AssertEveryPassTheSame(h, 3);
+        AssertThePassesGoOn(h, 3);
     }
 
     [Theory]
@@ -290,7 +332,7 @@ public class CoverLoopInputTests : IDisposable
             h = playback.Hashes;
             Assert.Equal(0, playback.Errors);
         }
-        AssertEveryPassTheSame(h, 2);
+        AssertThePassesGoOn(h, 2);
     }
 
     [Fact]

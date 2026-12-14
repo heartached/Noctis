@@ -78,6 +78,10 @@ internal sealed class CoverLoopInput : MediaInput
     /// <summary>Whether the file was fragmented already (else fragments are made here).</summary>
     public bool WasFragmented { get; }
 
+    /// <summary>Bytes served before the first pass, and in each pass (tests).</summary>
+    internal long HeaderBytes => _header.Length;
+    internal long PassBytes => _passBytes;
+
     /// <summary>Raised once, on LibVLC's input thread, when the file was written over in place or
     /// can no longer be read: the stream ends and the caller opens the file itself.</summary>
     public event Action? Broken;

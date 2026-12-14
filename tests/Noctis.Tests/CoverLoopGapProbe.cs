@@ -28,6 +28,13 @@ namespace Noctis.Tests;
 /// 163-209 ms at each restart and 3 pictures lost a pass; the list with each pass's real length
 /// 75 ms largest step and every picture (another run under full CPU from other builds dropped
 /// pictures at 11-13 s, away from the wraps); 561 / 567 MB peak private bytes.
+/// The endless stream (what the feed plays since): no step over 2x a picture at any wrap in
+/// four runs of 30-62 s (largest 73-80 ms), the same peak private bytes (575-582 MB); with the
+/// PC at 100% CPU from other builds LibVLC dropped a few late pictures at heavy keyframes,
+/// mostly away from the wraps. NOCTIS_COVER_LOOP_DUMP wrote three passes out; ffmpeg decoded
+/// every picture of every pass identical to the file, timestamps one picture apart throughout.
+/// NOCTIS_COVER_LOOP_RATE plays slower (attribution); the LibVLC log lines say when pictures
+/// came too late.
 /// </summary>
 public class CoverLoopGapProbe
 {
@@ -38,6 +45,22 @@ public class CoverLoopGapProbe
     [Fact]
     public void Probe()
     {
+        // NOCTIS_COVER_LOOP_DUMP=file: the endless stream's first three passes of the first clip
+        // written out, for ffmpeg to decode frame by frame (no clock, no busy computer).
+        if (Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_DUMP") is { Length: > 0 } dump
+            && Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_CLIPS") is { Length: > 0 } dumpClips)
+        {
+            using var input = CoverLoopInput.TryCreate(dumpClips.Split(';')[0])!;
+            using var output = File.Create(dump);
+            for (long at = 0; ; )
+            {
+                var chunk = input.ReadServed(at, 1 << 20);
+                output.Write(chunk);
+                at += chunk.Length;
+                if (chunk.Length == 0 || at > 3 * new FileInfo(dumpClips.Split(';')[0]).Length + (1 << 20)) break;
+            }
+            return;
+        }
         var outFile = Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_PROBE");
         var clips = Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_CLIPS");
         if (string.IsNullOrEmpty(outFile) || string.IsNullOrEmpty(clips)) return;
@@ -154,6 +177,10 @@ public class CoverLoopGapProbe
             }) { IsBackground = true }.Start();
         using (var media = open(libVlc))
             player.Play(media);
+        // NOCTIS_COVER_LOOP_RATE=0.5: played slower, so the decoder has room to spare: pictures
+        // still lost then are lost by the stream, not by a busy computer (attribution).
+        if (float.TryParse(Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_RATE"), System.Globalization.CultureInfo.InvariantCulture, out var rate))
+            player.SetRate(rate);
         for (var waited = TimeSpan.Zero; waited < Run; waited += TimeSpan.FromMilliseconds(250))
         {
             Thread.Sleep(250);
@@ -203,6 +230,12 @@ public class CoverLoopGapProbe
         }
         else lines.Add("  the opening frames never came back");
         lines.Add($"  private bytes: {bytesBefore / 1048576} MB before, peak {bytesPeak / 1048576} MB while playing");
+        if (own != null)
+            lock (gate)
+            {
+                lines.Add($"  LibVLC: {log.Count(l => l.Line.Contains("too late"))} pictures too late, {log.Count(l => l.Line.Contains("discontinuity", StringComparison.OrdinalIgnoreCase))} discontinuity lines");
+                lines.Add($"  too late at: {string.Join(", ", log.Where(l => l.Line.Contains("too late")).Select(l => $"{(l.At - t[0]) * 1.0 / Stopwatch.Frequency:F2} s"))}");
+            }
         if (own != null)
         {
             // The VLC lines from 400 ms before the largest gap's last frame to its next frame.
