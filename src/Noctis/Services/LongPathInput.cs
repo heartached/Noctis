@@ -88,6 +88,9 @@ internal sealed class LongPathInput : MediaInput
         return parts.ToArray();
     }
 
+    /// <summary>True for media served without runs of its file (see <see cref="CreateMediaFrom"/>).</summary>
+    public static bool HasCuts(Media? media) => media is LongPathMedia { Input._cuts.Count: > 0 };
+
     /// <summary>True for media made by <see cref="CreateMedia"/> or <see cref="CreateMediaFrom"/>.</summary>
     public static bool IsLongPathMedia(Media? media) => media is LongPathMedia;
 

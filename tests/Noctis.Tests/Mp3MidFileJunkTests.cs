@@ -53,6 +53,63 @@ public class Mp3MidFileJunkTests
     }
 
     /// <summary>
+    /// A file larger than the walk at open (<see cref="VlcAudioPlayer.JunkInsideAudioScanMaxBytes"/>)
+    /// is walked while it plays. "tag": a 20 s tone (no Xing frame) behind a 25 MB ID3 tag, 1 MB of junk 12 s in
+    /// (60 %), played from the start: the input open on the whole file ends just before the junk
+    /// and reopens past it without it. "long": a 26-minute tone, 1 MB of junk at 60 % (15:36),
+    /// with a Xing frame, seeked to 6 s before it right after Play (the walk may or may not be done by then).
+    /// Measured from the start (tag) or from where the seek lands (long) to 6 s past the junk.
+    /// </summary>
+    [Theory]
+    [InlineData("tag")]
+    [InlineData("long")]
+    public void LargeFile_JunkInTheMiddle_IsSkippedWithoutSilence(string shape)
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3midjunk-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var seconds = shape == "tag" ? 20 : 26 * 60;
+            var junkAtS = seconds * 0.6;
+            var path = MakeJunkInTheMiddle(ffmpeg!, dir, shape == "tag" ? "noxing" : "cbr", seconds, junkAtS, headers: 0);
+            if (shape == "tag")
+            {
+                // The same song behind an ID3v2.4 tag of 25 MB (padding).
+                var song = File.ReadAllBytes(path);
+                var oldTag = (int)Mp3GaplessInfo.Id3v2TotalSize(song);
+                const int Body = 25 << 20;
+                byte[] header = [(byte)'I', (byte)'D', (byte)'3', 4, 0, 0,
+                    (byte)((Body >> 21) & 0x7F), (byte)((Body >> 14) & 0x7F), (byte)((Body >> 7) & 0x7F), (byte)(Body & 0x7F)];
+                using var f = File.Create(path);
+                f.Write(header);
+                f.Write(new byte[Body]);
+                f.Write(song, oldTag, song.Length - oldTag);
+            }
+            Assert.True(new FileInfo(path).Length > VlcAudioPlayer.JunkInsideAudioScanMaxBytes);
+            var junkMs = (long)(junkAtS * 1000);
+            var r = shape == "tag"
+                ? PlayToTheEnd(path, _o, untilMs: junkMs + 6000)
+                : PlayToTheEnd(path, _o, seekToMs: junkMs - 6000, untilMs: junkMs + 6000);
+            _o.WriteLine($"{shape}: {r}");
+            Assert.Null(r.Error);
+            Assert.InRange(r.LongestSilenceMs, 0, 300);
+            Assert.InRange(r.NotToneMs, 0, 300);
+            Assert.InRange(r.MaxBackStepMs, 0, 0);
+            Assert.InRange(r.MaxJumpMs, 0, 600);
+            Assert.InRange(r.LastHeardMs, junkMs + 5900, junkMs + 7000);
+            // The wall time it took matches the audio it played (no stall).
+            Assert.InRange(r.WallMs, shape == "tag" ? 17000 : 12000, shape == "tag" ? 19500 : 16500);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>
     /// The position at the end of a clean song (12-14): it stepped back about 1.2 s for one tick
     /// and then jumped to the length, on every song played on the engine (MP3 and FLAC alike):
     /// the tick that armed the end read LibVLC's time once the played-out segment had left
@@ -299,14 +356,19 @@ public class Mp3MidFileJunkTests
         long MaxJumpMs, long JumpFromMs, long WallMs, bool Ended, string? Error, double DurationMs, long MaxBackStepMs = 0);
 
     /// <summary>Plays the file from the start to its end, capturing the engine's output.</summary>
-    internal static PlayResult PlayToTheEnd(string path, ITestOutputHelper? o = null)
+    /// <remarks>With <paramref name="seekToMs"/>: seeks there once the song sounds (after the
+    /// log shows <paramref name="seekAfterLine"/>, when given) and measures from where it lands;
+    /// with <paramref name="untilMs"/>: stops when the position gets there.</remarks>
+    internal static PlayResult PlayToTheEnd(string path, ITestOutputHelper? o = null, long seekToMs = -1, long untilMs = -1,
+        string? seekAfterLine = null)
     {
         var capture = new List<float>(48000 * 2 * 30);
         var channels = 2;
         var rate = 48000;
+        var capturing = seekToMs < 0;
         NullWavePlayer.Tap = (buf, n, fmt) =>
         {
-            if (fmt.Encoding != WaveFormatEncoding.IeeeFloat) return;
+            if (fmt.Encoding != WaveFormatEncoding.IeeeFloat || !Volatile.Read(ref capturing)) return;
             channels = fmt.Channels;
             rate = fmt.SampleRate;
             lock (capture)
@@ -332,6 +394,7 @@ public class Mp3MidFileJunkTests
             {
                 var ms = (long)p.TotalMilliseconds;
                 var prev = Interlocked.Exchange(ref heard, ms);
+                if (!Volatile.Read(ref capturing)) return;
                 if (Math.Abs(ms - prev) > 400)
                     lock (lines) lines.Add($"{sw.ElapsedMilliseconds,6} (test) position {prev} -> {ms}");
                 if (prev - ms > Interlocked.Read(ref maxBack)) Interlocked.Exchange(ref maxBack, prev - ms);
@@ -345,7 +408,19 @@ public class Mp3MidFileJunkTests
             player.TrackEnded += (_, _) => Interlocked.Increment(ref ended);
             sw.Restart();
             player.Play(path);
-            while (Volatile.Read(ref ended) == 0 && error == null && sw.ElapsedMilliseconds < 45000) Thread.Sleep(20);
+            if (seekToMs >= 0)
+            {
+                bool Logged() { lock (lines) return seekAfterLine == null || lines.Any(l => l.Contains(seekAfterLine, StringComparison.Ordinal)); }
+                while ((Interlocked.Read(ref heard) < 300 || !Logged()) && error == null && sw.ElapsedMilliseconds < 20000) Thread.Sleep(10);
+                lock (lines) lines.Add($"{sw.ElapsedMilliseconds,6} (test) seek to {seekToMs}");
+                player.Seek(TimeSpan.FromMilliseconds(seekToMs));
+                var landed = Stopwatch.StartNew();
+                while ((Interlocked.Read(ref heard) < seekToMs || Interlocked.Read(ref heard) > seekToMs + 2000) &&
+                       error == null && landed.ElapsedMilliseconds < 10000) Thread.Sleep(5);
+                Volatile.Write(ref capturing, true);
+            }
+            while (Volatile.Read(ref ended) == 0 && error == null && sw.ElapsedMilliseconds < 45000 &&
+                   (untilMs < 0 || Interlocked.Read(ref heard) < untilMs)) Thread.Sleep(20);
             var wall = sw.ElapsedMilliseconds;
             var duration = player.Duration.TotalMilliseconds;
             player.Stop();
@@ -378,7 +453,8 @@ public class Mp3MidFileJunkTests
             var notTone = levels.Skip(5).SkipLast(5).Count(l => l < median * 0.5 || l > median * 1.5) * 10.0;
             lock (lines)
                 foreach (var l in lines.Where(l => !l.Contains("PositionTimer", StringComparison.Ordinal) &&
-                                                   !l.Contains("SessionVolume", StringComparison.Ordinal)).Take(80))
+                                                   !l.Contains("SessionVolume", StringComparison.Ordinal) &&
+                                                   !l.Contains("LibVlc.", StringComparison.Ordinal)).Take(80))
                     o?.WriteLine("  " + l);
             return new PlayResult(longest * 1000.0 / rate, (longestEnd - longest) * 1000.0 / rate, notTone,
                 Interlocked.Read(ref heard), Interlocked.Read(ref maxJump), Interlocked.Read(ref jumpFrom), wall,
