@@ -327,12 +327,51 @@ public static partial class YtDlpParsing
                     Str(e, "channel") ?? Str(e, "uploader"),
                     duration is > 0 ? duration : null,
                     views,
-                    verified));
+                    verified,
+                    ParseStoryboard(e)));
             }
             catch (JsonException) { }
         }
         return list;
     }
+
+    /// <summary>
+    /// The smallest storyboard among a video page's formats (GitHub #307, the still picture
+    /// check): null when the JSON has no formats (a flat search result),
+    /// <see cref="YouTubeStoryboard.None"/> when none of them is a usable storyboard. Only
+    /// https sheets on YouTube's image host are kept.
+    /// </summary>
+    internal static YouTubeStoryboard? ParseStoryboard(JsonElement video)
+    {
+        if (!video.TryGetProperty("formats", out var formats) || formats.ValueKind != JsonValueKind.Array) return null;
+        YouTubeStoryboard? best = null;
+        foreach (var f in formats.EnumerateArray())
+        {
+            if (f.ValueKind != JsonValueKind.Object || Str(f, "format_note") != "storyboard") continue;
+            int w = Int(f, "width"), h = Int(f, "height"), rows = Int(f, "rows"), cols = Int(f, "columns");
+            if (w <= 0 || h <= 0 || rows <= 0 || cols <= 0 || !f.TryGetProperty("fragments", out var frags) || frags.ValueKind != JsonValueKind.Array) continue;
+            var sheets = new List<YouTubeStoryboardSheet>();
+            foreach (var fr in frags.EnumerateArray())
+            {
+                if (fr.ValueKind != JsonValueKind.Object || Str(fr, "url") is not { } url || !IsStoryboardUrl(url)) continue;
+                double? dur = fr.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetDouble() : null;
+                sheets.Add(new YouTubeStoryboardSheet(url, dur));
+            }
+            if (sheets.Count == 0) continue;
+            var fps = f.TryGetProperty("fps", out var fp) && fp.ValueKind == JsonValueKind.Number ? fp.GetDouble() : 0;
+            if (best is null || w * h < best.TileWidth * best.TileHeight)
+                best = new YouTubeStoryboard(w, h, rows, cols, fps, sheets);
+        }
+        return best ?? YouTubeStoryboard.None;
+
+        static int Int(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) ? n : 0;
+    }
+
+    /// <summary>A storyboard sheet's address: https on YouTube's image host (i.ytimg.com).</summary>
+    public static bool IsStoryboardUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
+        && (u.Host.Equals("i.ytimg.com", StringComparison.OrdinalIgnoreCase) || u.Host.EndsWith(".ytimg.com", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>"itag=137 video/mp4" for a googlevideo stream URL: which format was picked,
     /// without the address (it carries the user's IP). Empty for anything else.</summary>

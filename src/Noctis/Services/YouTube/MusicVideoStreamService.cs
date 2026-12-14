@@ -192,8 +192,9 @@ public sealed class MusicVideoStreamService
         }
 
         ct.ThrowIfCancellationRequested();
-        results = await FillChannelDataAsync(results, track, ct).ConfigureAwait(false);
-        var best = MusicVideoMatcher.PickBest(results, track.Artist, track.Title, track.Duration.TotalSeconds);
+        var pageRead = new HashSet<string>(StringComparer.Ordinal);
+        results = await FillChannelDataAsync(results, track, pageRead, ct).ConfigureAwait(false);
+        var best = await PickMovingAsync(results, track, pageRead, ct).ConfigureAwait(false);
         // The user may have picked meanwhile (the dialog): theirs stays.
         if (_store.Get(track.Id)?.Source == MusicVideoChoiceSource.User) return null;
         SetChoice(NewChoice(track, best is null ? MusicVideoChoiceKind.NoVideo : MusicVideoChoiceKind.Video,
@@ -210,9 +211,9 @@ public sealed class MusicVideoStreamService
     /// channel, the verified flag and the views, so the official upload is told from a re-upload
     /// titled like it. A look-up that fails keeps the search's entry.
     /// </summary>
-    private async Task<IReadOnlyList<YouTubeVideoInfo>> FillChannelDataAsync(IReadOnlyList<YouTubeVideoInfo> results, Track track, CancellationToken ct)
+    private async Task<IReadOnlyList<YouTubeVideoInfo>> FillChannelDataAsync(IReadOnlyList<YouTubeVideoInfo> results, Track track, ISet<string> pageRead, CancellationToken ct)
     {
-        var missing = MusicVideoMatcher.ToLookUp(results, track.Artist, track.Title, track.Duration.TotalSeconds);
+        var missing = MusicVideoMatcher.ToLookUp(results, track.Artist, track.Title, track.Duration.TotalSeconds, track.Album);
         if (missing.Count == 0) return results;
         var filled = results.ToList();
         var found = 0;
@@ -225,6 +226,7 @@ public sealed class MusicVideoStreamService
                 if (info?.Id == r.Id && at >= 0)
                 {
                     filled[at] = info;
+                    pageRead.Add(r.Id);
                     found++;
                 }
             }
@@ -236,6 +238,82 @@ public sealed class MusicVideoStreamService
         }
         DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.ChannelLookUps", $"{found} of {missing.Count} looked up ({results.Count} results)");
         return filled;
+    }
+
+    /// <summary>Most automatic candidates whose picture is read for one song (GitHub #307).</summary>
+    public const int MaxPictureChecks = 3;
+
+    /// <summary>Most storyboard sheets read for one candidate (one covers a song-length video).</summary>
+    public const int MaxSheetsPerCheck = 3;
+
+    /// <summary>
+    /// The automatic pick (GitHub #307): the matcher's candidates best first, each one's
+    /// storyboard read (<see cref="StillPictureCheck"/>); a still picture (an audio upload titled
+    /// like the song, CtkUJb22oSQ) is passed over for the next. Unknown (no storyboard, offline,
+    /// a sheet that does not decode) takes the candidate as before. At most
+    /// <see cref="MaxPictureChecks"/> are read; when those are all stills, there is no video.
+    /// </summary>
+    private async Task<YouTubeVideoInfo?> PickMovingAsync(IReadOnlyList<YouTubeVideoInfo> results, Track track, ISet<string> pageRead, CancellationToken ct)
+    {
+        var candidates = MusicVideoMatcher.Candidates(results, track.Artist, track.Title, track.Duration.TotalSeconds, track.Album);
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            if (i == MaxPictureChecks)
+            {
+                DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.StillPictures", $"{i} stills, {candidates.Count - i} left unchecked");
+                return null;
+            }
+            var c = candidates[i];
+            var reading = await ReadPictureAsync(c, pageRead, ct).ConfigureAwait(false);
+            if (reading.Verdict != StillPictureVerdict.Still)
+            {
+                DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.PictureCheck", $"{c.Id} {reading}");
+                return c;
+            }
+            DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.StillPicture", $"{c.Id} {reading}");
+        }
+        return null;
+    }
+
+    /// <summary>The sheets read of a storyboard: all of a short one, else the first, the middle
+    /// and the last, so a video that starts on a still and moves later is seen moving.</summary>
+    internal static IReadOnlyList<YouTubeStoryboardSheet> SheetsToRead(YouTubeStoryboard storyboard)
+    {
+        var sheets = storyboard.Sheets;
+        if (sheets.Count <= MaxSheetsPerCheck) return sheets;
+        return new[] { sheets[0], sheets[sheets.Count / 2], sheets[^1] };
+    }
+
+    /// <summary>
+    /// A candidate's picture: its storyboard from the search result or from its page read for
+    /// channel data, else from one page read now (one yt-dlp run), then its sheets (small
+    /// image GETs). Never throws except for cancellation; any trouble is Unknown.
+    /// </summary>
+    private async Task<StillPictureReading> ReadPictureAsync(YouTubeVideoInfo video, ISet<string> pageRead, CancellationToken ct)
+    {
+        try
+        {
+            var storyboard = video.Storyboard;
+            if (storyboard is null && !pageRead.Contains(video.Id))
+            {
+                if (IsCoolingDown) return StillPictureReading.Unknown;
+                var info = await _source.GetInfoAsync(YouTubeLinks.WatchUrl(video.Id), ct).ConfigureAwait(false);
+                pageRead.Add(video.Id);
+                storyboard = info?.Id == video.Id ? info.Storyboard : null;
+            }
+            if (storyboard is not { Sheets.Count: > 0 }) return StillPictureReading.Unknown;
+            var sheets = new List<(byte[]? Encoded, int RealTiles)>();
+            foreach (var sheet in SheetsToRead(storyboard))
+                sheets.Add((await _source.GetStoryboardSheetAsync(sheet.Url, ct).ConfigureAwait(false), storyboard.RealTiles(sheet)));
+            if (sheets.All(s => s.Encoded is null)) return StillPictureReading.Unknown;
+            return StillPictureCheck.Classify(sheets, storyboard.TileWidth, storyboard.TileHeight, storyboard.Rows, storyboard.Columns);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            DebugLogger.Warn(DebugLogger.Category.State, "MusicVideo.PictureCheckFailed", $"{video.Id} {ex.Message}");
+            return StillPictureReading.Unknown;
+        }
     }
 
     /// <summary>The same video again with a fresh URL (the old one is about to expire).</summary>
@@ -273,7 +351,7 @@ public sealed class MusicVideoStreamService
             throw;
         }
         NoteSuccess();
-        return MusicVideoMatcher.Rank(results, track.Artist, track.Title, track.Duration.TotalSeconds);
+        return MusicVideoMatcher.Rank(results, track.Artist, track.Title, track.Duration.TotalSeconds, track.Album);
     }
 
     /// <summary>A pasted link's video (the dialog), recorded like <see cref="SearchCandidatesAsync"/>.</summary>
