@@ -154,18 +154,21 @@ public class ResetEverythingTests : IDisposable
         {
             HiddenLibraryFolders = new() { old },
             AlbumLinks = new() { new AlbumLink { AlbumId = Guid.NewGuid(), SourceAlbumId = Guid.NewGuid() } },
+            AlbumSongLinks = new() { new AlbumSongLink { AlbumId = Guid.NewGuid(), TrackId = Guid.NewGuid() } },
         });
         var library = new LibraryService(new MetadataService(), persistence,
             new SqliteLibraryIndexService(persistence), new AuditTrailService(persistence));
         await library.LoadAsync();
         Assert.Single(library.HiddenFolders);
         Assert.Single(library.AlbumLinks);
+        Assert.Single(library.AlbumSongLinks);
 
         await library.ClearAsync();
         await persistence.SaveSettingsAsync(new AppSettings()); // the reset's default settings
         await library.SetFolderHiddenAsync(Path.Combine(_root, "Music", "New"), hidden: true);
 
         Assert.Empty(library.AlbumLinks);
+        Assert.Empty(library.AlbumSongLinks);
         Assert.Equal(new[] { Path.Combine(_root, "Music", "New") }, library.HiddenFolders);
         Assert.Equal(new[] { Path.Combine(_root, "Music", "New") }, (await persistence.LoadSettingsAsync()).HiddenLibraryFolders);
     }

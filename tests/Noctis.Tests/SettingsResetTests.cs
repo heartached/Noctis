@@ -215,6 +215,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.SelectedUserEqPreset)] = _ => "MyEq",
         [nameof(AppSettings.HiddenEqPresets)] = _ => new List<string> { "Rock" },
         [nameof(AppSettings.AlbumLinks)] = _ => new List<AlbumLink> { new() { AlbumId = Guid.NewGuid(), SourceAlbumId = Guid.NewGuid() } },
+        [nameof(AppSettings.AlbumSongLinks)] = _ => new List<AlbumSongLink> { new() { AlbumId = Guid.NewGuid(), TrackId = Guid.NewGuid(), TrackNumber = 3 } },
         [nameof(AppSettings.SourceConnections)] = _ => new List<SourceConnection> { new() { Name = "nas", Type = SourceType.Smb, BaseUriOrPath = "nas/music" } },
         // These start a network listener in the test; their reset is a plain assignment.
         [nameof(AppSettings.WebRemoteEnabled)] = _ => false,
