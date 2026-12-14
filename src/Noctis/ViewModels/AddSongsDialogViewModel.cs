@@ -12,6 +12,8 @@ namespace Noctis.ViewModels;
 /// GitHub #282: also the album page's Add Songs (the album constructor): suggested songs with
 /// similar names first (<see cref="AlbumSongMatcher"/>), worked out and searched off the UI
 /// thread; the album's own songs are never listed; the footer says the songs move.
+/// Discord (Halil, 12-13): the album page's Link Songs is the same form with link set: the
+/// songs stay where they are and the album lists them too (its title, button and footer say so).
 /// </summary>
 public partial class AddSongsDialogViewModel : ViewModelBase, IDisposable
 {
@@ -41,6 +43,9 @@ public partial class AddSongsDialogViewModel : ViewModelBase, IDisposable
 
     /// <summary>The album form: adding moves the songs into this album.</summary>
     public bool IsAlbumMode => _album != null;
+
+    /// <summary>The album form's link variant (Link Songs): the songs are linked, not moved.</summary>
+    public bool IsLinkMode { get; }
     private readonly HashSet<Guid> _selected = new();
 
     /// <summary>
@@ -63,7 +68,7 @@ public partial class AddSongsDialogViewModel : ViewModelBase, IDisposable
 
     /// <summary>"Add songs to Road Trip" (plain "Add Songs" when the caller gave no name).</summary>
     public string Title => _album != null
-        ? Localization.Loc.T("AlbumAddSongs.TitleFor", _album.Name)
+        ? Localization.Loc.T(IsLinkMode ? "AlbumLinkSongs.TitleFor" : "AlbumAddSongs.TitleFor", _album.Name)
         : string.IsNullOrWhiteSpace(_playlistName)
             ? Localization.Loc.T("AddSongs.AddSongs")
             : Localization.Loc.T("AddSongs.TitleFor", _playlistName.Trim());
@@ -106,11 +111,13 @@ public partial class AddSongsDialogViewModel : ViewModelBase, IDisposable
         : !IsAlbumMode
             ? Localization.Loc.T("AddSongs.AddCount", _selected.Count)
             : _selected.Count == 1
-                ? Localization.Loc.T("AlbumAddSongs.AddOne")
-                : Localization.Loc.T("AlbumAddSongs.AddCount", _selected.Count);
+                ? Localization.Loc.T(IsLinkMode ? "AlbumLinkSongs.LinkOne" : "AlbumAddSongs.AddOne")
+                : Localization.Loc.T(IsLinkMode ? "AlbumLinkSongs.LinkCount" : "AlbumAddSongs.AddCount", _selected.Count);
 
     /// <summary>The album form's line over the buttons: what adding does to the songs.</summary>
-    public string FooterNote => IsAlbumMode ? Localization.Loc.T("AlbumAddSongs.MoveNote") : string.Empty;
+    public string FooterNote => !IsAlbumMode
+        ? string.Empty
+        : Localization.Loc.T(IsLinkMode ? "AlbumLinkSongs.LinkNote" : "AlbumAddSongs.MoveNote");
 
     /// <summary>
     /// How many tracks the query matches, ignoring the row cap. At most MaxResults rows
@@ -159,10 +166,12 @@ public partial class AddSongsDialogViewModel : ViewModelBase, IDisposable
 
     /// <summary>GitHub #282: the album page's Add Songs for <paramref name="album"/>; the
     /// suggestions are worked out at once, off the UI thread (<see cref="Pending"/>).</summary>
-    public AddSongsDialogViewModel(IReadOnlyList<Track> library, Album album)
+    /// <param name="link">Link Songs (Discord 12-13): the songs are to be linked, not moved.</param>
+    public AddSongsDialogViewModel(IReadOnlyList<Track> library, Album album, bool link = false)
     {
         _library = library ?? Array.Empty<Track>();
         _album = album ?? throw new ArgumentNullException(nameof(album));
+        IsLinkMode = link;
         _alreadyInPlaylist = new HashSet<Guid>();
         foreach (var t in album.Tracks) _onAlbum.Add(t.Id);
         foreach (var t in album.EditionTracks) _onAlbum.Add(t.Id);

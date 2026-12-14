@@ -169,6 +169,7 @@ public class ResetEverythingTests : IDisposable
 
         Assert.Empty(library.AlbumLinks);
         Assert.Empty(library.AlbumSongLinks);
+        Assert.Empty((await persistence.LoadSettingsAsync()).AlbumSongLinks);
         Assert.Equal(new[] { Path.Combine(_root, "Music", "New") }, library.HiddenFolders);
         Assert.Equal(new[] { Path.Combine(_root, "Music", "New") }, (await persistence.LoadSettingsAsync()).HiddenLibraryFolders);
     }

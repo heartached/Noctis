@@ -2290,6 +2290,10 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="AlbumAddSongs.AddOne" xml:space="preserve"><value>加入 1 首歌曲</value><comment>Confirm button, one song ticked</comment></data>
   <data name="AlbumAddSongs.AddCount" xml:space="preserve"><value>加入 {0:N0} 首歌曲</value><comment>Confirm button ({0} = ticked songs, more than one)</comment></data>
   <data name="AlbumAddSongs.MoveNote" xml:space="preserve"><value>歌曲會移到此專輯並離開目前的專輯。其檔案的專輯標籤會被變更。</value><comment>Footer line: what adding does (the songs move, as Move to Album)</comment></data>
+  <data name="AlbumLinkSongs.TitleFor" xml:space="preserve"><value>將歌曲連結到 {0}</value><comment>Link Songs picker title on the album page ({0} = album name)</comment></data>
+  <data name="AlbumLinkSongs.LinkOne" xml:space="preserve"><value>連結 1 首歌曲</value><comment>Link Songs confirm button, one song ticked</comment></data>
+  <data name="AlbumLinkSongs.LinkCount" xml:space="preserve"><value>連結 {0:N0} 首歌曲</value><comment>Link Songs confirm button ({0} = ticked songs, more than one)</comment></data>
+  <data name="AlbumLinkSongs.LinkNote" xml:space="preserve"><value>歌曲保留在原本的發行中，同時也列在此專輯裡。不會更改任何檔案。</value><comment>Link Songs footer line: what linking does (no file changes)</comment></data>
   <!-- AddToPlaylistDialog.axaml (auto-migrated) -->
   <data name="AddToPlaylist.AddPlaylist" xml:space="preserve">
     <value>加入播放清單</value>
@@ -2453,6 +2457,8 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   </data>
   <data name="AlbumDetail.LinkTracksFrom" xml:space="preserve"><value>連結以下專輯的曲目</value><comment>Submenu in AlbumDetailView.axaml: list another album's songs on this one (deluxe edition)</comment></data>
   <data name="AlbumDetail.UnlinkTracksFrom" xml:space="preserve"><value>取消連結以下專輯的曲目</value><comment>Submenu in AlbumDetailView.axaml</comment></data>
+  <data name="AlbumDetail.LinkSongs" xml:space="preserve"><value>連結歌曲</value><comment>Album page ⋯ menu row: pick library songs that stay on their own release and are listed on this album too (Discord 12-13)</comment></data>
+  <data name="AlbumDetail.UnlinkSong" xml:space="preserve"><value>取消與此專輯的連結</value><comment>Album page row menu: a song this album lists from another release is no longer listed here (it stays on its own release)</comment></data>
   <data name="AlbumDetail.RemoveFromLibrary" xml:space="preserve">
     <value>從資料庫移除</value>
     <comment>Header in AlbumDetailView.axaml</comment>

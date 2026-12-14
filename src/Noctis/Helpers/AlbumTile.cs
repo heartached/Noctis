@@ -59,6 +59,12 @@ public static class AlbumTile
     /// so a linked song never plays twice.</summary>
     public static List<Track> EditionOrder(Album album)
         => album.HasLinkedTracks ? album.EditionTracks.ToList() : OrderedTracks(album);
+
+    /// <summary>What a tile's Add to Playlist adds: one album's page list (<see cref="EditionOrder"/>,
+    /// as its Play and the album page's Add to Playlist), several albums' own songs (a song one of
+    /// them links in is added once, from its own album).</summary>
+    public static List<Track> PlaylistTracks(IReadOnlyList<Album> albums)
+        => albums.Count == 1 ? EditionOrder(albums[0]) : albums.SelectMany(a => a.Tracks ?? new()).ToList();
 }
 
 /// <summary>

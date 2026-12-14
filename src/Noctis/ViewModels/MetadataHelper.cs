@@ -228,6 +228,21 @@ public static class MetadataHelper
             ConfirmationDialog.ShowAsync);
     }
 
+    /// <summary>Discord 12-13: the album page's Link Songs (the Add Songs picker in its link
+    /// form; the songs stay where they are and the album lists them too).</summary>
+    public static Task OpenLinkSongsToAlbumDialog(Album album)
+    {
+        if (album == null) return Task.CompletedTask;
+        var library = App.Services!.GetRequiredService<ILibraryService>();
+        return LinkSongsToAlbumFlow.RunAsync(album, library,
+            vm =>
+            {
+                var dialog = new AddSongsDialog { DataContext = vm };
+                vm.CloseRequested += (_, _) => _ = dialog.CloseAnimatedAsync();
+                return ShowDialogOwned(dialog);
+            });
+    }
+
     /// <summary>
     /// Bulk lyrics: fetch from the enabled sources and save, or remove app-written lyrics.
     /// GitHub #214: a Find Lyrics run the user hid (or whose results they haven't closed yet)

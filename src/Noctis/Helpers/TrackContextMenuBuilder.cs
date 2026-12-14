@@ -55,6 +55,9 @@ public sealed class TrackContextMenuBuilder
     public MenuItem Metadata { get; private set; } = null!;
     /// <summary>"Move to Album" (GitHub #239): hidden unless the view passes a moveToAlbumCommand.</summary>
     public MenuItem MoveToAlbum { get; private set; } = null!;
+    /// <summary>"Unlink from This Album" (Discord 12-13): hidden; the album page shows it on a row
+    /// it lists through a song link and sets its command after Bind.</summary>
+    public MenuItem UnlinkFromAlbum { get; private set; } = null!;
     public MenuItem Convert { get; private set; } = null!;
     public MenuItem ScanReplayGain { get; private set; } = null!;
     public MenuItem Spectrogram { get; private set; } = null!;
@@ -248,6 +251,10 @@ public sealed class TrackContextMenuBuilder
         MoveToAlbum.Icon = CreatePngIcon("avares://Noctis.UI/Assets/Icons/Albums%20ICON.png");
         items.Add(MoveToAlbum);
 
+        UnlinkFromAlbum = new MenuItem { Header = Loc.T("AlbumDetail.UnlinkSong"), IsVisible = false };
+        UnlinkFromAlbum.Icon = CreatePngIcon("avares://Noctis.UI/Assets/Icons/Albums%20ICON.png");
+        items.Add(UnlinkFromAlbum);
+
         Convert = new MenuItem { Header = "Convert File", IsVisible = false };
         Convert.Icon = CreatePngIcon("avares://Noctis.UI/Assets/Icons/Metadata%20ICON.png");
         items.Add(Convert);
@@ -406,6 +413,8 @@ public sealed class TrackContextMenuBuilder
         items.Add(Metadata);
         MoveToAlbum = MenuV2.Row(host, Loc.T("MoveToAlbum.Menu"), "MenuLineMoveToAlbum", visible: false);
         items.Add(MoveToAlbum);
+        UnlinkFromAlbum = MenuV2.Row(host, Loc.T("AlbumDetail.UnlinkSong"), "MenuLinePlaylistRemove", visible: false);
+        items.Add(UnlinkFromAlbum);
         Lyrics = MenuV2.Row(host, Loc.T("Tab.Lyrics"), "MenuLineLyrics");
         SearchLyrics = new MenuItem { Header = Loc.T("Lyrics.SearchLyrics") };
         Lyrics.Items.Add(SearchLyrics);

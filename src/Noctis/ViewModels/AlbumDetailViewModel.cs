@@ -79,6 +79,34 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     [RelayCommand]
     private Task AddSongs() => CanAddSongs ? OpenAddSongs(Album) : Task.CompletedTask;
 
+    /// <summary>Discord (Halil, 12-13): the ⋯ menu's Link Songs, where Add Songs is offered.
+    /// The same picker in its link form: the songs stay on their own release and this album
+    /// lists them too (an <see cref="AlbumSongLink"/> each, no file changed).</summary>
+    public bool CanLinkSongs => LinkSongsToAlbumFlow.CanLinkTo(Album);
+
+    /// <summary>Opens Link Songs for an album (test seam).</summary>
+    internal Func<Album, Task> OpenLinkSongs { get; set; } = MetadataHelper.OpenLinkSongsToAlbumDialog;
+
+    [RelayCommand]
+    private Task LinkSongs() => CanLinkSongs ? OpenLinkSongs(Album) : Task.CompletedTask;
+
+    /// <summary>The row is listed through a song link (<see cref="Album.SongLinkedIds"/>): its
+    /// menu offers Unlink from This Album.</summary>
+    public bool IsSongLinked(Track? track) => track != null && Album.SongLinkedIds.Contains(track.Id);
+
+    /// <summary>A song-linked row's Unlink from This Album: that song (or the song-linked rows of
+    /// the Ctrl-selection it is in) is no longer listed here; it stays on its own release.</summary>
+    [RelayCommand]
+    private Task UnlinkSong(Track? track)
+    {
+        if (!IsSongLinked(track)) return Task.CompletedTask;
+        var ids = TakeSelectionOr(track!).Where(IsSongLinked).Select(t => t.Id).ToHashSet();
+        var albumId = Album.Id;
+        if (ids.Count == 1) return _library.UnlinkAlbumSongAsync(albumId, ids.First());
+        return _library.SetAlbumSongLinksAsync(_library.AlbumSongLinks
+            .Where(l => !(l.AlbumId == albumId && ids.Contains(l.TrackId))).ToList());
+    }
+
     /// <summary>Path to the album's artwork file used by <see cref="Controls.CachedImage"/>
     /// in the header. Set synchronously when the page opens so the cover paints on
     /// the first frame from the shared LRU cache — no flash. (The Bitmap-based
@@ -365,8 +393,8 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         RefreshUndoGrouping();
 
         // Load tracks (single Reset event instead of N Add events). The edition's list: its own
-        // files plus any songs linked in from another album (AlbumLinks).
-        Tracks.ReplaceAll(album.EditionTracks);
+        // files plus any songs linked in from another album (AlbumLinks), in page order.
+        Tracks.ReplaceAll(PageOrder(album));
         BuildDiscGroups();
         AnimatedCoverPath = ResolveAlbumAnimatedCover();
 
@@ -460,6 +488,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     {
         RefreshUndoGrouping();
         OnPropertyChanged(nameof(CanAddSongs));
+        OnPropertyChanged(nameof(CanLinkSongs));
         ArtistTokens = ArtistTokenItem.FromCredit(value.ArtistDisplay);
         OnPropertyChanged(nameof(ArtistTokens));
         OnPropertyChanged(nameof(HasMultipleArtists));
@@ -589,9 +618,10 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         // bindings), and the unconditional Reset tore down every row on each scan publish,
         // analysis pass or save elsewhere: the row under the pointer flickered and an open
         // track menu closed with its owner row (the Home / artist-page fix, 09-13/09-14).
-        if (!IsShownTrackList(updatedAlbum.EditionTracks))
+        var rows = PageOrder(updatedAlbum);
+        if (!IsShownTrackList(rows))
         {
-            Tracks.ReplaceAll(updatedAlbum.EditionTracks);
+            Tracks.ReplaceAll(rows);
             BuildDiscGroups();
         }
         AnimatedCoverPath = ResolveAlbumAnimatedCover();
@@ -831,7 +861,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         if (next.Count != Tracks.Count || next.Count != _groupedDiscNumbers.Length) return false;
         for (int i = 0; i < next.Count; i++)
         {
-            if (!ReferenceEquals(Tracks[i], next[i]) || next[i].DiscNumber != _groupedDiscNumbers[i])
+            if (!ReferenceEquals(Tracks[i], next[i]) || DiscOn(Album, next[i]) != _groupedDiscNumbers[i])
                 return false;
         }
         return true;
@@ -840,13 +870,14 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     private void BuildDiscGroups()
     {
         var generation = ++_discFillGeneration;
-        _groupedDiscNumbers = Tracks.Select(t => t.DiscNumber).ToArray();
+        _groupedDiscNumbers = Tracks.Select(t => DiscOn(Album, t)).ToArray();
         DiscGroups.Clear();
         var pending = new List<(ObservableCollection<Track> Target, List<Track> Remainder)>();
         // Disc 0 (untagged) is disc 1, as in InAlbumOrder and the library's album sort: a
         // separate "Disc 0" group sat above disc 1 while play order ran 1, 2, … across both,
-        // so Play on a row there skipped the disc-1 rows shown below it.
-        foreach (var g in Tracks.GroupBy(t => t.DiscNumber <= 0 ? 1 : t.DiscNumber).OrderBy(g => g.Key))
+        // so Play on a row there skipped the disc-1 rows shown below it. A song linked in with a
+        // place (Discord 12-13) sits on the disc its link names, not its own tag's.
+        foreach (var g in Tracks.GroupBy(t => DiscOn(Album, t)).OrderBy(g => g.Key))
         {
             var all = g.ToList();
             var visible = new ObservableCollection<Track>(all.Take(TrackRealizeChunk));
@@ -888,22 +919,35 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
             .ToList();
 
     /// <summary><paramref name="tracks"/> of <paramref name="album"/> in play order: by disc and
-    /// track number, or, for an edition whose linked songs were given places their numbers do
-    /// not name (<see cref="Album.EditionRenumbered"/>, 12-13), in the edition's own order.</summary>
+    /// track number, or, for an edition that lists songs of other albums (<see cref="AlbumLinks"/>),
+    /// by the disc each has on this album (<see cref="Album.PlaceOf"/>), then in the edition's
+    /// own order (<see cref="Album.EditionTracks"/>: a renumbered edition, 12-13, and a song
+    /// linked in at a place its own number does not name, Discord 12-13).</summary>
     internal static List<Track> InAlbumOrder(Album? album, IEnumerable<Track> tracks)
     {
-        if (album is not { EditionRenumbered: true }) return InAlbumOrder(tracks);
+        if (album == null || (!album.HasLinkedTracks && !album.EditionRenumbered)) return InAlbumOrder(tracks);
         var place = new Dictionary<Track, int>(ReferenceEqualityComparer.Instance);
         for (var i = 0; i < album.EditionTracks.Count; i++) place.TryAdd(album.EditionTracks[i], i);
         return tracks
-            .OrderBy(t => t.DiscNumber <= 0 ? 1 : t.DiscNumber)
+            .OrderBy(t => DiscOn(album, t))
             .ThenBy(t => place.TryGetValue(t, out var p) ? p : int.MaxValue)
             .ToList();
     }
 
-    /// <summary>The number a row shows: the tag's track number, or the row's place on its disc
-    /// when the edition is <see cref="Album.EditionRenumbered"/> ("07 Blonde" on FLXTRA, whose
-    /// linked file is tagged 01).</summary>
+    /// <summary>The rows of <paramref name="album"/>'s page, in the order they show (disc groups
+    /// in turn): what <see cref="Tracks"/> holds, so a range selection and a bulk action run in
+    /// the order the user sees.</summary>
+    internal static List<Track> PageOrder(Album album) => InAlbumOrder(album, album.EditionTracks);
+
+    /// <summary>The disc <paramref name="track"/> is grouped under on <paramref name="album"/>'s
+    /// page: its link's disc for a song linked in with a place, else its own (disc 0 reads as 1).</summary>
+    internal static int DiscOn(Album? album, Track track)
+        => album?.PlaceOf(track).Disc ?? (track.DiscNumber <= 0 ? 1 : track.DiscNumber);
+
+    /// <summary>The number a row shows: the track's number on this album (<see cref="Album.PlaceOf"/>:
+    /// the tag's, or the place its song link names), or the row's place on its disc when the
+    /// edition is <see cref="Album.EditionRenumbered"/> ("07 Blonde" on FLXTRA, whose linked
+    /// file is tagged 01).</summary>
     /// <summary>The row's number cell: (the row's Track, this page, the tag's number as a
     /// change trigger) → <see cref="DisplayNumberOf"/>.</summary>
     public static readonly Avalonia.Data.Converters.IMultiValueConverter RowNumberConverter =
@@ -917,16 +961,17 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
 
     public int DisplayNumberOf(Track track)
     {
-        if (Album is not { EditionRenumbered: true } album) return track.TrackNumber;
-        var disc = track.DiscNumber <= 0 ? 1 : track.DiscNumber;
+        if (Album is not { } album) return track.TrackNumber;
+        if (!album.EditionRenumbered) return album.PlaceOf(track).Number;
+        var disc = DiscOn(album, track);
         var n = 0;
         foreach (var t in album.EditionTracks)
         {
-            if ((t.DiscNumber <= 0 ? 1 : t.DiscNumber) != disc) continue;
+            if (DiscOn(album, t) != disc) continue;
             n++;
             if (ReferenceEquals(t, track)) return n;
         }
-        return track.TrackNumber;
+        return album.PlaceOf(track).Number;
     }
 
     private void UpdateCurrentPlayingTrack()
@@ -985,7 +1030,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     private List<Track> DiscTracks(DiscGroup? disc) =>
         disc == null
             ? new List<Track>()
-            : InAlbumOrder(Album, Tracks.Where(t => (t.DiscNumber <= 0 ? 1 : t.DiscNumber) == disc.DiscNumber));
+            : InAlbumOrder(Album, Tracks.Where(t => DiscOn(Album, t) == disc.DiscNumber));
 
     /// <summary>Navigates to a related album shown in Other Versions / More By Artist.</summary>
     [RelayCommand]
@@ -1389,9 +1434,11 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
 
     // ----- Link Tracks From (Discord 11-11: a deluxe edition lists the original's songs) -----
 
-    /// <summary>The album artist's other albums this one could list the songs of (the header
-    /// menu's Link Tracks From submenu, filled when the menu opens).</summary>
-    public IReadOnlyList<Album> LinkCandidates => AlbumLinks.Candidates(Album, _library.GetAlbumsByArtist(Album.Artist));
+    /// <summary>The albums this one could list the songs of (the header menu's Link Tracks From
+    /// submenu, filled when the menu opens): the album artist's other albums, and releases
+    /// crediting this album's artists whatever their album artist says (singles, EPs,
+    /// compilations; Discord 12-13, <see cref="AlbumLinks.Candidates(Album, IEnumerable{Album}, IEnumerable{Album})"/>).</summary>
+    public IReadOnlyList<Album> LinkCandidates => AlbumLinks.Candidates(Album, _library.GetAlbumsByArtist(Album.Artist), _library.Albums);
 
     /// <summary>The albums whose songs this one lists too (Unlink Tracks From).</summary>
     public IReadOnlyList<Album> LinkedSourceAlbums => Album.LinkedAlbumIds

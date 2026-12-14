@@ -1,5 +1,6 @@
 using Noctis.Helpers;
 using Noctis.Models;
+using Noctis.Services.MetadataSearch;
 
 namespace Noctis.Services;
 
@@ -335,6 +336,76 @@ public static class AlbumLinks
             .Where(a => a.Id != album.Id && !album.LinkedAlbumIds.Contains(a.Id) && a.Tracks.Count > 0)
             .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+    /// <summary>How many releases <see cref="Candidates(Album, IEnumerable{Album}, IEnumerable{Album})"/>
+    /// adds beyond the album artist's own (the submenu stays a short list, not the library).</summary>
+    public const int MaxSharedArtistCandidates = 40;
+
+    /// <summary>
+    /// Discord (Halil, 12-13): Link Tracks From across release types. The album artist's other
+    /// albums (<paramref name="artistAlbums"/>, as before), and any other release in
+    /// <paramref name="allAlbums"/> that credits one of this album's artists: its album artist
+    /// or at least one of its songs' artists names one of them (credits split as
+    /// <see cref="MatchText.SplitArtists"/> splits them: "A feat. B &amp; C" = A, B, C). This
+    /// album's artists are its album artist's names; for a compilation (album artist "Various
+    /// Artists", none, or "Unknown Artist") the artists of its own songs. "Various Artists" and
+    /// "Unknown Artist" never match by themselves. The added releases are those with the most
+    /// songs by these artists, at most <see cref="MaxSharedArtistCandidates"/>; the whole list is
+    /// by name. Not offered: this album, those it links already, empty ones.
+    /// </summary>
+    public static List<Album> Candidates(Album album, IEnumerable<Album> artistAlbums, IEnumerable<Album> allAlbums)
+    {
+        bool Open(Album a) => a.Id != album.Id && !album.LinkedAlbumIds.Contains(a.Id) && a.Tracks.Count > 0;
+
+        var result = artistAlbums.Where(Open).ToList();
+        var taken = new HashSet<Guid>(result.Select(a => a.Id));
+
+        var keys = ArtistKeysOf(album);
+        if (keys.Count > 0)
+        {
+            // Credits repeat across a library: each distinct one is split once.
+            var credits = new Dictionary<string, bool>(StringComparer.Ordinal);
+            bool Credits(string? credit)
+            {
+                if (string.IsNullOrWhiteSpace(credit)) return false;
+                if (!credits.TryGetValue(credit, out var hit))
+                    credits[credit] = hit = MatchText.SplitArtists(credit).Any(keys.Contains);
+                return hit;
+            }
+
+            var shared = new List<(Album Album, int Songs)>();
+            foreach (var a in allAlbums)
+            {
+                if (!Open(a) || taken.Contains(a.Id)) continue;
+                var songs = a.Tracks.Count(t => Credits(t.Artist));
+                if (songs == 0 && !Credits(a.Artist)) continue;
+                shared.Add((a, songs));
+                taken.Add(a.Id);
+            }
+            result.AddRange(shared
+                .OrderByDescending(s => s.Songs)
+                .ThenBy(s => s.Album.Name, StringComparer.OrdinalIgnoreCase)
+                .Take(MaxSharedArtistCandidates)
+                .Select(s => s.Album));
+        }
+
+        return result.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    // The folded names Candidates matches on: the album artist's, or for a compilation the
+    // artists of its own songs. "Various Artists" / "Unknown Artist" are no one's name.
+    private static HashSet<string> ArtistKeysOf(Album album)
+    {
+        var nobody = new[] { MatchText.Fold("Various Artists"), MatchText.Fold("Unknown Artist") };
+        var keys = new HashSet<string>(MatchText.SplitArtists(album.Artist), StringComparer.Ordinal);
+        keys.ExceptWith(nobody);
+        if (keys.Count == 0)
+        {
+            foreach (var t in album.Tracks) keys.UnionWith(MatchText.SplitArtists(t.Artist));
+            keys.ExceptWith(nobody);
+        }
+        return keys;
+    }
 
     private static string SongKey(Track t)
         => $"{(t.DiscNumber <= 0 ? 1 : t.DiscNumber)}\0{t.TrackNumber}\0{SearchText.Normalize(t.Title)}";

@@ -905,6 +905,15 @@
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePlaylistAdd}"/>
                             </MenuItem.Icon>
                         </MenuItem>
+                        <!-- Discord 12-13: the same picker, linking: the songs stay on their own
+                             release and this album lists them too (LinkSongsToAlbumFlow). -->
+                        <MenuItem Header="{loc:T AlbumDetail.LinkSongs}"
+                                  Command="{Binding LinkSongsCommand}"
+                                  IsVisible="{Binding CanLinkSongs}">
+                            <MenuItem.Icon>
+                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePlaylistAdd}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem Header="{loc:T AlbumDetail.Metadata}"
                                   Command="{Binding OpenAlbumMetadataCommand}">
                             <MenuItem.Icon>

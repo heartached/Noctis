@@ -879,6 +879,10 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="AlbumAddSongs.AddOne" xml:space="preserve"><value>Добавить 1 песню</value><comment>Confirm button, one song ticked</comment></data>
   <data name="AlbumAddSongs.AddCount" xml:space="preserve"><value>Добавить песни: {0:N0}</value><comment>Confirm button ({0} = ticked songs, more than one)</comment></data>
   <data name="AlbumAddSongs.MoveNote" xml:space="preserve"><value>Песни переходят в этот альбом и покидают текущий. Теги альбома в их файлах меняются.</value><comment>Footer line: what adding does (the songs move, as Move to Album)</comment></data>
+  <data name="AlbumLinkSongs.TitleFor" xml:space="preserve"><value>Связать песни с «{0}»</value><comment>Link Songs picker title on the album page ({0} = album name)</comment></data>
+  <data name="AlbumLinkSongs.LinkOne" xml:space="preserve"><value>Связать 1 песню</value><comment>Link Songs confirm button, one song ticked</comment></data>
+  <data name="AlbumLinkSongs.LinkCount" xml:space="preserve"><value>Связать песни: {0:N0}</value><comment>Link Songs confirm button ({0} = ticked songs, more than one)</comment></data>
+  <data name="AlbumLinkSongs.LinkNote" xml:space="preserve"><value>Песни остаются в своём релизе и показываются и в этом альбоме. Файлы не меняются.</value><comment>Link Songs footer line: what linking does (no file changes)</comment></data>
 
   <!-- AddToPlaylistDialog.axaml (auto-migrated) -->
   <data name="AddToPlaylist.AddPlaylist" xml:space="preserve"><value>Добавить в плейлист</value><comment>Title in AddToPlaylistDialog.axaml</comment></data>
@@ -937,6 +941,8 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="AlbumDetail.ShowFolder" xml:space="preserve"><value>Показать папку</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.LinkTracksFrom" xml:space="preserve"><value>Связать треки из</value><comment>Submenu in AlbumDetailView.axaml: list another album's songs on this one (deluxe edition)</comment></data>
   <data name="AlbumDetail.UnlinkTracksFrom" xml:space="preserve"><value>Отвязать треки из</value><comment>Submenu in AlbumDetailView.axaml</comment></data>
+  <data name="AlbumDetail.LinkSongs" xml:space="preserve"><value>Связать песни</value><comment>Album page ⋯ menu row: pick library songs that stay on their own release and are listed on this album too (Discord 12-13)</comment></data>
+  <data name="AlbumDetail.UnlinkSong" xml:space="preserve"><value>Отвязать от этого альбома</value><comment>Album page row menu: a song this album lists from another release is no longer listed here (it stays on its own release)</comment></data>
   <data name="AlbumDetail.RemoveFromLibrary" xml:space="preserve"><value>Удалить из медиатеки</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OtherVersions" xml:space="preserve"><value>Другие версии</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.Disc" xml:space="preserve"><value>Диск {0}</value><comment>Album page, over a disc’s songs (GitHub #264)</comment></data>
