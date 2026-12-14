@@ -62,6 +62,8 @@ public sealed partial class AlbumPageViewModel : MobilePage, ITintedPage
         Shell.Library.Refreshed += OnRefreshed;
         Shell.Player.PropertyChanged += OnPlayerChanged;
         Shell.PropertyChanged += OnShellChanged;
+        Shell.PropertyChanged += OnMotionShellChanged;
+        Shell.AnimatedCoverChosen += OnAnimatedCoverChosen;
         _downloads = shell.Downloads;
         if (_downloads != null) _downloads.Changed += OnDownloadsChanged;
         Apply(album);
@@ -407,6 +409,7 @@ public sealed partial class AlbumPageViewModel : MobilePage, ITintedPage
         Shell.Library.Refreshed -= OnRefreshed;
         Shell.Player.PropertyChanged -= OnPlayerChanged;
         Shell.PropertyChanged -= OnShellChanged;
+        CloseMotion();
         if (_downloads != null) _downloads.Changed -= OnDownloadsChanged;
     }
 }
