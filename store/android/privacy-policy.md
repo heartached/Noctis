@@ -8,7 +8,8 @@ developer receives nothing from the app: there is no advertising, no analytics, 
 reporting and no developer server. The app's network connections are all described under
 Network: it asks Last.fm for album descriptions, sending only the album's artist and title; it asks MusicBrainz, Wikidata
 and Wikipedia for artist biographies, sending only the artist's name; it
-asks Deezer for artist photos, sending only the artist's name; it asks LRCLIB for lyrics to
+asks Deezer for artist photos, sending only the artist's name; it asks Apple Music for animated covers of the albums stored on your phone, sending only the album's title and artist;
+it asks LRCLIB for lyrics to
 songs that have none of their own, sending only the song's title, artist and length; it
 may ask MusicBrainz, fanart.tv and TheAudioDB for artists' logos, sending only the artist's name
 and sometimes a few song titles; only if you connect Last.fm or ListenBrainz, it sends them the
@@ -92,6 +93,8 @@ device's IP address. When several Deezer artists share that name, Noctis also as
 those artists' top songs and compares them with your library on your phone to pick the right
 one; your library is never sent. The photos are stored on your phone so each artist is looked
 up only once. Deezer's privacy policy covers its service: https://www.deezer.com/legal/personal-datas.
+
+**Apple Music, for animated covers.** While Animated Covers is on (Settings, Appearance) and you open or play an album whose songs are stored on your phone and that has no animated cover yet, Noctis asks Apple's public web services (itunes.apple.com and music.apple.com, run by Apple Inc.) whether that album has an animated cover, over an encrypted (HTTPS) connection, and downloads the short silent video and the store's cover picture from Apple's servers. The request contains only the album's title and artist and the country of the store that is asked: no account, no device id and nothing else about you, although, as with any website, Apple can see your device's IP address. With Wi-Fi Only chosen this happens only on Wi-Fi, and with Off it never happens. Albums that come from your computer are not looked up. The video is stored on your phone so each album is looked up only once; an album Apple has no animated cover for is asked about again after two weeks. Apple's privacy policy covers its service: https://www.apple.com/legal/privacy/.
 
 **LRCLIB, for lyrics.** When you open the lyrics of a song that has no lyrics file and no lyrics
 in its tags, Noctis asks LRCLIB's public web service (lrclib.net) for that song's lyrics, over an

@@ -46,6 +46,9 @@ public class MobilePrivacyTextTests
         foreach (var url in new[] { ArtistLogoService.MusicBrainzUrl, ArtistLogoService.FanartUrl, ArtistLogoService.TheAudioDbUrl })
             Assert.Contains(new Uri(url).Host, policy);
         Assert.Contains("**LRCLIB, for lyrics.**", policy);
+        Assert.Contains("**Apple Music, for animated covers.**", policy);   // AppleMusicLoops: the phone's own albums
+        foreach (var host in new[] { "itunes.apple.com", "music.apple.com", "https://www.apple.com/legal/privacy/" })
+            Assert.Contains(host, policy);
         Assert.Contains("**Last.fm and ListenBrainz, only if you connect them.**", policy);
         Assert.Contains("up to four titles", policy);                          // ArtistLogoService.VerifyTitleLimit
         Assert.Equal(4, ArtistLogoService.VerifyTitleLimit);
