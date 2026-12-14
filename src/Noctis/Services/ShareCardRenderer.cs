@@ -677,6 +677,19 @@ public static class ShareCardRenderer
         var tokens = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var xs = new float[tokens.Length];
         var ws = new float[tokens.Length];
+        if (HasRightToLeft(text))
+        {
+            // Each word where the line draws it: a Persian line's first word is its rightmost.
+            var at = 0;
+            for (int k = 0; k < tokens.Length; k++)
+            {
+                at = text.IndexOf(tokens[k], at, StringComparison.Ordinal);
+                (xs[k], _) = CharSpan(paint, text, at, tokens[k].Length);
+                ws[k] = MeasureTextFallback(paint, tokens[k]);
+                at += tokens[k].Length;
+            }
+            return (tokens, xs, ws);
+        }
         for (int k = 0; k < tokens.Length; k++)
         {
             xs[k] = k > 0 ? MeasureTextFallback(paint, string.Join(' ', tokens.Take(k)) + " ") : 0f;
@@ -1238,8 +1251,11 @@ public static class ShareCardRenderer
             int len = char.IsSurrogatePair(text, i) ? 2 : 1;
 
             SKTypeface face;
-            if (char.IsWhiteSpace(text[i]) || primary.ContainsGlyph(cp))
-                face = sb.Length > 0 && char.IsWhiteSpace(text[i]) ? currentFace : primary;
+            // A joiner (ZWNJ in "می‌خواهم") draws nothing and stays with its word, like a space:
+            // shaped apart from it, the word would be cut in two runs.
+            var sticks = char.IsWhiteSpace(text[i]) || Noctis.Helpers.RightToLeftScript.IsJoiner(text[i]);
+            if (sticks || primary.ContainsGlyph(cp))
+                face = sb.Length > 0 && sticks ? currentFace : primary;
             else
                 face = MatchFallbackFace(primary, cp) ?? primary;
 
@@ -1276,6 +1292,7 @@ public static class ShareCardRenderer
     /// font fallback — the sum of each run measured with its own typeface.</summary>
     internal static float MeasureTextFallback(SKPaint paint, string text)
     {
+        if (HasRightToLeft(text)) return LayoutRuns(paint, text).Sum(r => r.Width);
         var runs = SplitFallbackRuns(text, paint.Typeface!);
         if (runs.Count == 1 && ReferenceEquals(runs[0].Face, paint.Typeface))
             return paint.MeasureText(text);
@@ -1295,6 +1312,11 @@ public static class ShareCardRenderer
     /// run — the drawing twin of <see cref="MeasureTextFallback"/>.</summary>
     internal static void DrawTextFallback(SKCanvas canvas, string text, float x, float y, SKPaint paint)
     {
+        if (HasRightToLeft(text))
+        {
+            DrawBidi(canvas, text, x, y, paint);
+            return;
+        }
         var runs = SplitFallbackRuns(text, paint.Typeface!);
         if (runs.Count == 1 && ReferenceEquals(runs[0].Face, paint.Typeface))
         {
@@ -1308,6 +1330,287 @@ public static class ShareCardRenderer
             paint.Typeface = face;
             canvas.DrawText(run, x, y, paint);
             x += paint.MeasureText(run);
+        }
+        paint.Typeface = saved;
+    }
+
+    // ── Right-to-left text ───────────────────────────────────────────────
+    // SkiaSharp's DrawText neither shapes nor reorders: a Persian or Arabic line came out letter
+    // by letter, unjoined, left to right (measured: "بب" drew the same pixels as two lone "ب").
+    // A line holding a right-to-left letter is cut by the app's one direction rule
+    // (RightToLeftScript.Stretches, the rule the desktop's and the phone's joiner fix use: a
+    // joiner never cuts a word), each right-to-left piece is shaped by HarfBuzz (Avalonia's own
+    // shaper library) and the pieces are placed in reading order. Text without one draws as before.
+
+    private static bool HasRightToLeft(string text)
+    {
+        foreach (var c in text)
+            if (char.IsLetter(c) && Noctis.Helpers.RightToLeftScript.IsLetter(c)) return true;
+        return false;
+    }
+
+    /// <summary>A piece of a line as drawn, in drawing order: its text (a mirrored bracket for a
+    /// neutral read right to left), where it comes from in the line, its face and direction.</summary>
+    private readonly record struct BidiPiece(string Text, int Start, int Length, SKTypeface Face, bool RightToLeft);
+
+    private static readonly ConcurrentDictionary<(string Text, SKTypeface Face), List<BidiPiece>> _pieceCache = new();
+
+    /// <summary>
+    /// The line's pieces left to right. The line reads the way of its first letter. A
+    /// right-to-left stretch reads from the right (its face runs reversed), its numbers left to
+    /// right inside it. In a right-to-left line the stretches go from the right, and the spaces
+    /// and punctuation at a left-to-right stretch's ends read with the line (one piece each,
+    /// brackets mirrored): "سلام Hello دنیا 2024" draws "2024 دنیا Hello سلام".
+    /// </summary>
+    private static List<BidiPiece> BidiPieces(string text, SKTypeface primary)
+    {
+        if (_pieceCache.TryGetValue((text, primary), out var cached)) return cached;
+        var rtlLine = Noctis.Helpers.RightToLeftScript.StartsRightToLeft(text);
+        var groups = new List<List<BidiPiece>>();
+        foreach (var (start, length, rtl) in Noctis.Helpers.RightToLeftScript.Stretches(text))
+        {
+            var group = new List<BidiPiece>();
+            var end = start + length;
+            if (rtl)
+            {
+                var subs = new List<(int Start, int Length, bool Digits)>();
+                for (int i = start; i < end;)
+                {
+                    var digits = char.IsDigit(text[i]);
+                    var j = i + 1;
+                    while (j < end && char.IsDigit(text[j]) == digits) j++;
+                    subs.Add((i, j - i, digits));
+                    i = j;
+                }
+                for (var k = subs.Count - 1; k >= 0; k--)
+                    AddFaceRuns(group, text, subs[k].Start, subs[k].Length, primary, rightToLeft: !subs[k].Digits);
+            }
+            else if (rtlLine)
+            {
+                int coreStart = start, coreEnd = end;
+                while (coreStart < coreEnd && !char.IsLetterOrDigit(text[coreStart])) coreStart++;
+                while (coreEnd > coreStart && !char.IsLetterOrDigit(text[coreEnd - 1])) coreEnd--;
+                for (var i = end - 1; i >= coreEnd; i--) group.Add(Neutral(text, i, primary));
+                if (coreEnd > coreStart) AddFaceRuns(group, text, coreStart, coreEnd - coreStart, primary, rightToLeft: false);
+                for (var i = coreStart - 1; i >= start; i--) group.Add(Neutral(text, i, primary));
+            }
+            else AddFaceRuns(group, text, start, length, primary, rightToLeft: false);
+            groups.Add(group);
+        }
+        if (rtlLine) groups.Reverse();
+        var pieces = groups.SelectMany(g => g).ToList();
+        if (_pieceCache.Count >= RunCacheMax) _pieceCache.Clear();
+        _pieceCache.TryAdd((text, primary), pieces);
+        return pieces;
+    }
+
+    private static BidiPiece Neutral(string text, int i, SKTypeface primary)
+    {
+        var c = text[i] switch
+        {
+            '(' => ')', ')' => '(', '[' => ']', ']' => '[', '{' => '}', '}' => '{',
+            '<' => '>', '>' => '<', '«' => '»', '»' => '«', var other => other,
+        };
+        var s = c.ToString();
+        return new BidiPiece(s, i, 1, SplitFallbackRuns(s, primary) is [var only] ? only.Face : primary, false);
+    }
+
+    private static void AddFaceRuns(List<BidiPiece> into, string text, int start, int length, SKTypeface primary, bool rightToLeft)
+    {
+        var runs = SplitFallbackRuns(text.Substring(start, length), primary);
+        var pieces = new List<BidiPiece>(runs.Count);
+        var at = start;
+        foreach (var (run, face) in runs)
+        {
+            pieces.Add(new BidiPiece(run, at, run.Length, face, rightToLeft));
+            at += run.Length;
+        }
+        if (rightToLeft) pieces.Reverse();
+        into.AddRange(pieces);
+    }
+
+    /// <summary>A right-to-left piece shaped: glyphs in drawing order, each one's drawing offset and
+    /// pen position from the piece's left, its advance and its cluster (index in the piece's text);
+    /// lengths in em.</summary>
+    private sealed record ShapedPiece(ushort[] Glyphs, float[] X, float[] Y, float[] Pen, float[] Advance, int[] Clusters, float Width);
+
+    private const int ShapeScale = 1 << 12;
+
+    private static readonly ConcurrentDictionary<(string Text, string Face), ShapedPiece> _shapeCache = new();
+    private static readonly Dictionary<string, HarfBuzzSharp.Font?> _hbFonts = new();
+    private static readonly object _hbLock = new();
+
+    private static string FaceKey(SKTypeface face) =>
+        $"{face.FamilyName}|{face.FontWeight}|{face.FontWidth}|{(int)face.FontSlant}";
+
+    /// <summary>HarfBuzz's font for a face, read from the face's own file once per family and
+    /// style (cached for the process; null when the face has no readable file). Under _hbLock.</summary>
+    private static HarfBuzzSharp.Font? HarfBuzzFont(SKTypeface face, string key)
+    {
+        if (_hbFonts.TryGetValue(key, out var font)) return font;
+        try
+        {
+            using var stream = face.OpenStream(out var index);
+            if (stream is null || stream.Length <= 0) return _hbFonts[key] = null;
+            var data = new byte[stream.Length];
+            if (stream.Read(data, data.Length) != data.Length) return _hbFonts[key] = null;
+            var blob = HarfBuzzSharp.Blob.FromStream(new MemoryStream(data));
+            var hbFace = new HarfBuzzSharp.Face(blob, index) { Index = index, UnitsPerEm = face.UnitsPerEm };
+            font = new HarfBuzzSharp.Font(hbFace);
+            font.SetScale(ShapeScale, ShapeScale);
+            font.SetFunctionsOpenType();
+        }
+        catch (Exception)
+        {
+            font = null;
+        }
+        return _hbFonts[key] = font;
+    }
+
+    private static ShapedPiece? Shape(string text, SKTypeface face)
+    {
+        var key = FaceKey(face);
+        if (_shapeCache.TryGetValue((text, key), out var cached)) return cached;
+        ShapedPiece shaped;
+        lock (_hbLock)
+        {
+            if (HarfBuzzFont(face, key) is not { } font) return null;
+            using var buffer = new HarfBuzzSharp.Buffer();
+            buffer.AddUtf16(text);
+            buffer.Direction = HarfBuzzSharp.Direction.RightToLeft;
+            buffer.GuessSegmentProperties();
+            font.Shape(buffer);
+            var infos = buffer.GetGlyphInfoSpan();
+            var positions = buffer.GetGlyphPositionSpan();
+            var n = infos.Length;
+            var glyphs = new ushort[n];
+            var xs = new float[n];
+            var ys = new float[n];
+            var advances = new float[n];
+            var pens = new float[n];
+            var clusters = new int[n];
+            float pen = 0;
+            for (var i = 0; i < n; i++)
+            {
+                glyphs[i] = (ushort)infos[i].Codepoint;
+                clusters[i] = (int)infos[i].Cluster;
+                pens[i] = pen;
+                xs[i] = pen + positions[i].XOffset / (float)ShapeScale;
+                ys[i] = -positions[i].YOffset / (float)ShapeScale;
+                advances[i] = positions[i].XAdvance / (float)ShapeScale;
+                pen += advances[i];
+            }
+            shaped = new ShapedPiece(glyphs, xs, ys, pens, advances, clusters, pen);
+        }
+        if (_shapeCache.Count >= RunCacheMax) _shapeCache.Clear();
+        _shapeCache.TryAdd((text, key), shaped);
+        return shaped;
+    }
+
+    /// <summary>A piece's width under <paramref name="paint"/> (its face set on the paint by the caller).</summary>
+    private static float PieceWidth(SKPaint paint, BidiPiece piece) =>
+        piece.RightToLeft && Shape(piece.Text, piece.Face) is { } shaped
+            ? shaped.Width * paint.TextSize * paint.TextScaleX
+            : paint.MeasureText(piece.Text);
+
+    /// <summary>The pieces of a line as drawn under <paramref name="paint"/>, left to right: text,
+    /// direction, left edge from the line's start, width. Measuring and drawing both walk this.</summary>
+    internal static List<(string Text, int Start, int Length, bool RightToLeft, float X, float Width)> LayoutRuns(SKPaint paint, string text)
+    {
+        var result = new List<(string, int, int, bool, float, float)>();
+        var saved = paint.Typeface;
+        float x = 0;
+        foreach (var piece in BidiPieces(text, saved!))
+        {
+            paint.Typeface = piece.Face;
+            var w = PieceWidth(paint, piece);
+            result.Add((piece.Text, piece.Start, piece.Length, piece.RightToLeft, x, w));
+            x += w;
+        }
+        paint.Typeface = saved;
+        return result;
+    }
+
+    /// <summary>Where the characters <paramref name="start"/>..+<paramref name="length"/> of a line
+    /// are drawn: the left edge from the line's start and the width they cover (a word of a
+    /// right-to-left line sits right of the words after it).</summary>
+    internal static (float X, float Width) CharSpan(SKPaint paint, string text, int start, int length)
+    {
+        if (!HasRightToLeft(text))
+        {
+            var left = start > 0 ? MeasureTextFallback(paint, text[..start]) : 0f;
+            return (left, MeasureTextFallback(paint, text.Substring(start, length)));
+        }
+        float lo = float.MaxValue, hi = float.MinValue;
+        var end = start + length;
+        var saved = paint.Typeface;
+        float x = 0;
+        foreach (var piece in BidiPieces(text, saved!))
+        {
+            paint.Typeface = piece.Face;
+            var pieceEnd = piece.Start + piece.Length;
+            var shaped = piece.RightToLeft ? Shape(piece.Text, piece.Face) : null;
+            var scale = paint.TextSize * paint.TextScaleX;
+            if (piece.Start < end && pieceEnd > start)
+            {
+                if (shaped is not null)
+                {
+                    for (var i = 0; i < shaped.Glyphs.Length; i++)
+                    {
+                        var at = piece.Start + shaped.Clusters[i];
+                        if (at < start || at >= end) continue;
+                        var gx = x + shaped.Pen[i] * scale;
+                        lo = Math.Min(lo, gx);
+                        hi = Math.Max(hi, gx + shaped.Advance[i] * scale);
+                    }
+                }
+                else
+                {
+                    var from = Math.Max(start, piece.Start) - piece.Start;
+                    var to = Math.Min(end, pieceEnd) - piece.Start;
+                    var a = x + (from > 0 ? paint.MeasureText(piece.Text[..from]) : 0f);
+                    var b = x + paint.MeasureText(piece.Text[..to]);
+                    lo = Math.Min(lo, a);
+                    hi = Math.Max(hi, b);
+                }
+            }
+            x += shaped is not null ? shaped.Width * scale : paint.MeasureText(piece.Text);
+        }
+        paint.Typeface = saved;
+        return lo == float.MaxValue ? (0f, 0f) : (lo, hi - lo);
+    }
+
+    private static void DrawBidi(SKCanvas canvas, string text, float x, float y, SKPaint paint)
+    {
+        var saved = paint.Typeface;
+        foreach (var piece in BidiPieces(text, saved!))
+        {
+            paint.Typeface = piece.Face;
+            if (piece.RightToLeft && Shape(piece.Text, piece.Face) is { } shaped)
+            {
+                var scale = paint.TextSize * paint.TextScaleX;
+                using var font = new SKFont(piece.Face, paint.TextSize, paint.TextScaleX, paint.TextSkewX)
+                {
+                    Edging = paint.IsAntialias ? SKFontEdging.Antialias : SKFontEdging.Alias,
+                    Embolden = paint.FakeBoldText,
+                    Subpixel = paint.SubpixelText,
+                };
+                using var builder = new SKTextBlobBuilder();
+                var run = builder.AllocatePositionedRun(font, shaped.Glyphs.Length);
+                run.SetGlyphs(shaped.Glyphs);
+                var points = new SKPoint[shaped.Glyphs.Length];
+                for (var i = 0; i < points.Length; i++)
+                    points[i] = new SKPoint(shaped.X[i] * scale, shaped.Y[i] * paint.TextSize);
+                run.SetPositions(points);
+                using var blob = builder.Build();
+                if (blob is not null) canvas.DrawText(blob, x, y, paint);
+                x += shaped.Width * scale;
+            }
+            else
+            {
+                canvas.DrawText(piece.Text, x, y, paint);
+                x += paint.MeasureText(piece.Text);
+            }
         }
         paint.Typeface = saved;
     }
@@ -1389,8 +1692,17 @@ public static class ShareCardRenderer
         var sb = new StringBuilder(text.Length);
         bool wroteNonSpace = false;
         bool pendingSpace = false;
-        foreach (var ch in text)
+        for (var i = 0; i < text.Length; i++)
         {
+            var ch = text[i];
+            // A joiner inside a Persian or Arabic word ("می‌خواهم") is part of the word: the card
+            // shapes it (DrawTextFallback). Folded to a space it made two words, wrapped apart.
+            if (Noctis.Helpers.RightToLeftScript.IsJoiner(ch) && !pendingSpace && sb.Length > 0
+                && IsRightToLeftLetterOrMark(sb[^1]) && i + 1 < text.Length && IsRightToLeftLetterOrMark(text[i + 1]))
+            {
+                sb.Append(ch);
+                continue;
+            }
             bool isSeparator = ch == ' ' || CharUnicodeInfo.GetUnicodeCategory(ch) is
                 UnicodeCategory.SpaceSeparator       // NBSP, narrow/thin/ideographic spaces, …
                 or UnicodeCategory.LineSeparator
@@ -1418,6 +1730,10 @@ public static class ShareCardRenderer
         }
         return sb.ToString();
     }
+
+    private static bool IsRightToLeftLetterOrMark(char c) =>
+        Noctis.Helpers.RightToLeftScript.IsLetter(c)
+        && (char.IsLetter(c) || CharUnicodeInfo.GetUnicodeCategory(c) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark);
 
     /// <summary>Whether a background color is light enough to need dark text.</summary>
     public static bool UseDarkText(byte r, byte g, byte b) =>
