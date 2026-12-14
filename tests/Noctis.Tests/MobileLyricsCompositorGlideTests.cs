@@ -52,6 +52,7 @@ public class MobileLyricsCompositorGlideTests
             new LyricsPageViewModel(player, nowPlaying, files, persistence, work => Task.FromResult(work())));
         var view = new ShellView { DataContext = shell };
         var window = new Window { Width = 412, Height = 915, Content = view };
+        Ticks.Clear();
         window.Show();
         window.UpdateLayout();
         shell.Player.PlayTracks(new[] { new Track { Id = Guid.NewGuid(), Title = "Song", Artist = "T", FilePath = "content://x/1", Duration = TimeSpan.FromSeconds(90) } }, 0);
@@ -82,9 +83,51 @@ public class MobileLyricsCompositorGlideTests
         for (var i = 0; i < count; i++)
         {
             Dispatcher.UIThread.RunJobs();
+            var start = LyricsPageViewModel.NowMs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Ticks.Add((start, LyricsPageViewModel.NowMs()));
             Dispatcher.UIThread.RunJobs();
         }
+    }
+
+    /// <summary>Each frame's tick, from its start to its end (<see cref="LyricsPageViewModel.NowMs"/>).
+    /// The render thread samples its animations inside the tick, so the frame on screen shows them
+    /// as they stood somewhere in it, not at the moment it returned: with real Skia
+    /// (NOCTIS_TEST_SKIA=1, drawing on the CPU) a tick of the lyrics took up to ~35 ms here
+    /// (12-14, other test runs on the machine), and the lines moved on through it.</summary>
+    private static readonly List<(double Start, double End)> Ticks = new();
+
+    /// <summary>How far the lines may have moved on since the frame on screen, on this travel
+    /// (at most ~0.4 px/ms), half a pixel of rounding in.</summary>
+    private static double SlackSinceLastFrame() => 0.5 + 0.4 * (LyricsPageViewModel.NowMs() - Ticks[^1].Start);
+
+    /// <summary>How far into a compositor animation set off at <paramref name="setAt"/> the frame
+    /// on screen is: it started between the change and the end of the first tick after it, and
+    /// the screen shows the last tick's sample. The render thread's frame time is not the wall
+    /// clock's to the millisecond: with real Skia a line's fade was seen up to ~35 ms further on
+    /// than the wall clock allowed (12-14), about the longest tick of such a run, so the range
+    /// widens by the longest tick both ways (well under a millisecond with the drawing stubs).</summary>
+    private static (double Lo, double Hi) ShownAt(double setAt)
+    {
+        var first = Ticks.First(t => t.Start >= setAt);
+        var last = Ticks[^1];
+        var longest = LongestTickSince(setAt);
+        return (last.Start - first.End - longest, last.End - setAt + longest);
+    }
+
+    /// <summary>The longest frame tick since <paramref name="since"/> (ms).</summary>
+    private static double LongestTickSince(double since) => Ticks.Where(t => t.Start >= since).Max(t => t.End - t.Start);
+
+    /// <summary>The glide is still on the compositor, as the test needs it to be at this point.
+    /// With real Skia a touch press alone took 150-470 ms here (12-14): when the whole glide
+    /// (<see cref="LineMotion.DurationMs"/>) has gone by meanwhile there is no glide left to
+    /// test, which is said (a skip), not failed. Over before that, it fails.</summary>
+    private static void StillGliding(Rig rig, Stopwatch clock)
+    {
+        if (rig.Page.IsGlidingOnCompositor) return;
+        if (clock.Elapsed.TotalMilliseconds >= LineMotion.DurationMs)
+            Assert.Skip($"the glide was over {clock.Elapsed.TotalMilliseconds:0} ms in (frames up to {Ticks.Max(t => t.End - t.Start):0} ms, a touch press slow): nothing left to touch mid-glide");
+        Assert.Fail($"the glide stopped {clock.Elapsed.TotalMilliseconds:0} ms in, short of its {LineMotion.DurationMs} ms");
     }
 
     /// <summary>Runs frames until <paramref name="ms"/> after <paramref name="clock"/> started.</summary>
@@ -99,13 +142,22 @@ public class MobileLyricsCompositorGlideTests
 
     private static Control Row(Rig rig, int index) => rig.List.ContainerFromIndex(index)!;
 
-    /// <summary>The middle of line <paramref name="index"/> in window coordinates, as laid out
-    /// (no composition Translation).</summary>
+    /// <summary>The middle of line <paramref name="index"/>'s text (its line button) in window
+    /// coordinates, as laid out (no composition Translation). Not the row's middle: the button is
+    /// as wide as its text, from the left, and with real fonts (NOCTIS_TEST_SKIA=1) "line 12" is
+    /// 99 px wide in a 356 px row, so the row's middle hit no line at all (the stub font's
+    /// 220 px reached it). Vertically the button sits in the row's middle.</summary>
     private static Point LaidOutCentre(Rig rig, int index)
     {
-        var row = Row(rig, index);
-        return row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), rig.Window)!.Value;
+        var button = LineButton(rig, index);
+        return button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), rig.Window)!.Value;
     }
+
+    /// <summary>The middle of line <paramref name="index"/>'s text where the last frame shows it:
+    /// laid out, moved by the list's composition Translation (the glide) and by its row's own
+    /// (the cascade's lag behind the list, a line below the sung one).</summary>
+    private static Point ShownCentre(Rig rig, int index) =>
+        LaidOutCentre(rig, index) + new Point(0, ShownTranslationY(rig) + ShownTranslationY(Row(rig, index)));
 
     /// <summary>The lyric line on screen under <paramref name="at"/> (the compositor's hit test).</summary>
     private static int LineAt(Rig rig, Point at)
@@ -126,6 +178,7 @@ public class MobileLyricsCompositorGlideTests
             var startOffset = rig.Scroll.Offset.Y;
 
             var clock = Stopwatch.StartNew();
+            var set = LyricsPageViewModel.NowMs();
             rig.Page.ScrollToLine(11, animate: true);
             Assert.True(rig.Page.IsGlidingOnCompositor);
             var target = rig.Scroll.Offset.Y;          // the layout jumped to the target at once...
@@ -136,12 +189,18 @@ public class MobileLyricsCompositorGlideTests
             // ...and the screen did not: line 12 is still under the point it stood on.
             Assert.Equal(12, LineAt(rig, before12));
 
-            // Mid-glide the lines stand on the line curve between the two places.
+            // Mid-glide the lines stand on the line curve between the two places, at the frame's
+            // moment (ShownAt; a frame of slack for the render thread's start), and the line is
+            // hit where it is shown. Not where the wall clock after the frame puts the curve: with
+            // real Skia that place fell between two lines once in 20 runs (12-14).
             RunUntil(rig, clock, 120);
             var t = clock.Elapsed.TotalMilliseconds;
-            var shown = delta * (1 - LineMotion.Ease(t / LineMotion.DurationMs));
+            var (lo, hi) = ShownAt(set);
+            var shown = ShownTranslationY(rig);
             var now11 = LaidOutCentre(rig, 11) + new Point(0, shown);
             _o.WriteLine($"travel {delta:0} px, at {t:0} ms still {shown:0.0} px to go");
+            Assert.InRange(shown, delta * (1 - LineMotion.Ease(hi / LineMotion.DurationMs)) - 0.5,
+                delta * (1 - LineMotion.Ease(Math.Max(0, lo - 40) / LineMotion.DurationMs)) + 0.5);
             Assert.InRange(shown, delta * 0.2, delta * 0.8);
             Assert.Equal(11, LineAt(rig, now11));
             Assert.True(rig.Page.IsGlidingOnCompositor);
@@ -184,27 +243,41 @@ public class MobileLyricsCompositorGlideTests
             // The finger lands on line 13 where it is on screen now, well short of its new place.
             var shown = ShownTranslationY(rig);
             Assert.True(shown > delta * 0.2, $"{shown:0} of {delta:0} px still to go");
-            var at = LaidOutCentre(rig, 13) + new Point(0, shown);
+            var at = ShownCentre(rig, 13);
             Assert.Equal(13, LineAt(rig, at));
             var finger = rig.Window.TouchBegin(at);
             Frames(rig, 1);
-            Assert.True(rig.Page.IsGlidingOnCompositor);    // the finger alone stops nothing
+            StillGliding(rig, clock);                       // the finger alone stops nothing
             var before = ShownTranslationY(rig);
             Frames(rig, 2);
             Thread.Sleep(10);
             Frames(rig, 1);
+            StillGliding(rig, clock);
             Assert.True(ShownTranslationY(rig) < before);   // still moving
             var underFinger = LaidOutCentre(rig, 13).Y + ShownTranslationY(rig);
+            // The line on screen under the finger as it lifts. Line 13 still with the drawing
+            // stubs (the lift ~160 ms into the glide). With real Skia on the CPU
+            // (NOCTIS_TEST_SKIA=1) the press itself (TouchBegin) took 150-470 ms here (12-14,
+            // against 10-70 ms with the stubs; the glide runs on the wall clock), the lift came
+            // ~350-460 ms in, and the glide had carried line 13 ~60 px up: line 14 was under the
+            // finger, or the gap between two lines.
+            var lifted = LineAt(rig, at);
+            if (lifted < 0)
+                Assert.Skip($"the lift came {clock.Elapsed.TotalMilliseconds:0} ms into the glide (frames of {Ticks.Average(t => t.End - t.Start):0} ms each): "
+                    + "it carried the lines on until the finger rested between two, no line to tap");
+            Assert.True(lifted >= 13, $"line {lifted} under the finger");
             rig.Window.TouchEnd(finger, at);
+            var slack = Math.Max(3, SlackSinceLastFrame());
             Frames(rig, 1);
-            Assert.Equal(rig.Shell.Lyrics.Lines[13].Timestamp, rig.Player.Seeks.LastOrDefault());
+            Assert.Equal(rig.Shell.Lyrics.Lines[lifted].Timestamp, rig.Player.Seeks.LastOrDefault());
             Assert.False(rig.Shell.Lyrics.IsBrowsing);
             // The lift stopped the glide on the line as shown (the seek's own glide goes on from
             // there): no jump under the finger. The lift falls between two frames, so the lines
             // stop where the glide has them at that moment: at most a frame's motion on from the
-            // last frame shown (the hand-over itself is exact, AnInterruptedGlide_...).
-            Assert.InRange(LaidOutCentre(rig, 13).Y + ShownTranslationY(rig) - underFinger, -3, 3);
-            Assert.DoesNotContain(":pressed", LineButton(rig, 13).Classes);   // the Button let go
+            // last frame shown (~3 px at the phone's rate; the hand-over itself is exact,
+            // AnInterruptedGlide_...), or the motion since that frame's tick when frames are slower.
+            Assert.InRange(LaidOutCentre(rig, 13).Y + ShownTranslationY(rig) - underFinger, -slack, slack);
+            Assert.DoesNotContain(":pressed", LineButton(rig, lifted).Classes);   // the Button let go
         }
         finally
         {
@@ -227,19 +300,20 @@ public class MobileLyricsCompositorGlideTests
             var delta = rig.Scroll.Offset.Y - startOffset;
             Frames(rig, 1);
             RunUntil(rig, clock, 100);
-            var at = LaidOutCentre(rig, 13) + new Point(0, ShownTranslationY(rig));
+            var at = ShownCentre(rig, 13);
             Assert.Equal(13, LineAt(rig, at));
             var finger = rig.Window.TouchBegin(at);
             Frames(rig, 1);
-            Assert.True(rig.Page.IsGlidingOnCompositor);
+            StillGliding(rig, clock);
             // Small moves (a shaky tap) do not take over.
             rig.Window.TouchMove(finger, at + new Point(0, 2));
             Frames(rig, 1);
-            Assert.True(rig.Page.IsGlidingOnCompositor);
+            StillGliding(rig, clock);
             // A real drag does: 60 px down in steps. The glide runs on until the finger has moved
             // far enough for the scroller to start (it then moves the list by the finger's travel
             // past that start distance: 55 px here), and stops on the lines as shown.
             var startLine = LaidOutCentre(rig, 13).Y + ShownTranslationY(rig);
+            var dragFrom = LyricsPageViewModel.NowMs();
             for (var y = 10; y <= 60; y += 10)
             {
                 rig.Window.TouchMove(finger, at + new Point(0, y));
@@ -253,7 +327,9 @@ public class MobileLyricsCompositorGlideTests
             Frames(rig, 1);
             _o.WriteLine($"finger moved 60 px: line 13 moved {moved:0.0} px (55 by the scroller, less what the glide still moved it up before the take-over)");
             // No jump at the take-over: the glide's last bit up (a few px at most) and the drag.
-            Assert.InRange(moved, 55 - 5, 55.5);
+            // The frame shown before it is the glide's at its tick, give or take that tick (see
+            // ShownAt): up to ~0.4 px/ms of it (one 0.5 px over in 20 runs with real Skia, 12-14).
+            Assert.InRange(moved, 55 - 5, 55.5 + 0.4 * LongestTickSince(dragFrom));
             _o.WriteLine($"glide of {delta:0} px taken over by a drag");
         }
         finally
@@ -386,15 +462,17 @@ public class MobileLyricsCompositorGlideTests
             var clock = Stopwatch.StartNew();
             line.LineOpacity = 0.3;
             line.BlurRadius = 6;
+            var set = LyricsPageViewModel.NowMs();
             Assert.Equal(0.3, button.Opacity, 3);                 // the UI side at once
             Frames(rig, 1);
             RunUntil(rig, clock, 250);
             var t = clock.Elapsed.TotalMilliseconds;
+            var (lo, hi) = ShownAt(set);
             var shown = ShownOpacity(rig, 14);
             var ease = new Avalonia.Animation.Easings.CubicEaseInOut();
             _o.WriteLine($"at {t:0} ms: shown opacity {shown:0.000}");
-            // On the curve, a frame of slack for the render thread's start.
-            Assert.InRange(shown, 0.9 - 0.6 * ease.Ease(Math.Min(1, t / 500)) - 0.01, 0.9 - 0.6 * ease.Ease(Math.Max(0, (t - 40) / 500)) + 0.01);
+            // On the curve at the frame's moment, a frame of slack for the render thread's start.
+            Assert.InRange(shown, 0.9 - 0.6 * ease.Ease(Math.Min(1, hi / 500)) - 0.01, 0.9 - 0.6 * ease.Ease(Math.Max(0, (lo - 40) / 500)) + 0.01);
             RunUntil(rig, clock, 650);
             Assert.Equal(0.3, ShownOpacity(rig, 14), 3);
             Assert.Equal(1, opacityChanges);
@@ -424,9 +502,12 @@ public class MobileLyricsCompositorGlideTests
     }
 
     /// <summary>The render thread's Translation of the lyric list (what is on screen).</summary>
-    private static double ShownTranslationY(Rig rig)
+    private static double ShownTranslationY(Rig rig) => ShownTranslationY(rig.List);
+
+    /// <summary>The render thread's Translation of <paramref name="control"/>.</summary>
+    private static double ShownTranslationY(Visual control)
     {
-        var visual = Avalonia.Rendering.Composition.ElementComposition.GetElementVisual(rig.List)!;
+        var visual = Avalonia.Rendering.Composition.ElementComposition.GetElementVisual(control)!;
         var server = typeof(Avalonia.Rendering.Composition.CompositionVisual)
             .GetProperty("Server", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly)!
             .GetValue(visual)!;
@@ -457,8 +538,8 @@ public class MobileLyricsCompositorGlideTests
             Frames(rig, 1);
             RunUntil(rig, clock, 150 + lateMs);
             Dispatcher.UIThread.RunJobs();
+            var tick = LyricsPageViewModel.NowMs();   // before the tick: its frame is sampled inside it
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            var tick = LyricsPageViewModel.NowMs();
             // Where the content is shown, as a scroll offset (the layout rounds the list to whole
             // pixels wherever it stops; that is not the hand-over's).
             var target = rig.Scroll.Offset.Y;
@@ -470,7 +551,8 @@ public class MobileLyricsCompositorGlideTests
             Assert.False(rig.Page.IsGlidingOnCompositor);
             Assert.Equal(0, ShownTranslationY(rig), 6);
             // The stop falls a moment after the last frame shown: the lines may have moved on by
-            // the glide's speed over that moment (at most ~0.4 px/ms on this travel).
+            // the glide's speed over that moment (at most ~0.4 px/ms on this travel). The moment
+            // counts from the start of the frame's tick, not its end (Ticks).
             var slack = 0.5 + 0.4 * gap;
             _o.WriteLine($"first frame {lateMs} ms late: shown at {before:0.00} before the stop, {after:0.00} after ({after - before:+0.00;-0.00} px, stop {gap:0.0} ms after the frame)");
             Assert.InRange(after - before, -slack, slack);
@@ -539,17 +621,20 @@ public class MobileLyricsCompositorGlideTests
             clock.Restart();
             lines[11].IsActive = false;
             lines[12].IsActive = true;
+            var set = LyricsPageViewModel.NowMs();
             Frames(rig, 1);
             RunUntil(rig, clock, 100);
             var t = clock.Elapsed.TotalMilliseconds;
+            var (lo, hi) = ShownAt(set);
             var grow = ShownScale(rig, 12);
             var shrink = ShownScale(rig, 11);
             _o.WriteLine($"at {t:0} ms: growing {grow:0.0000}, shrinking {shrink:0.0000}");
             Assert.InRange(grow, 0.9605, 0.9995);
             Assert.InRange(shrink, 0.9605, 0.9995);
-            // On the curve (the render thread's clock starts with its next frame: a frame of slack).
-            Assert.InRange(grow, 0.96 + 0.04 * LineMotion.Ease((t - 40) / LineMotion.DurationMs) - 0.002,
-                0.96 + 0.04 * LineMotion.Ease(t / LineMotion.DurationMs) + 0.002);
+            // On the curve at the frame's moment (the render thread's clock starts with its next
+            // frame: a frame of slack).
+            Assert.InRange(grow, 0.96 + 0.04 * LineMotion.Ease((lo - 40) / LineMotion.DurationMs) - 0.002,
+                0.96 + 0.04 * LineMotion.Ease(hi / LineMotion.DurationMs) + 0.002);
             RunUntil(rig, clock, 1100);
             Assert.Equal(1, ShownScale(rig, 12), 3);
             Assert.Equal(0.96, ShownScale(rig, 11), 3);

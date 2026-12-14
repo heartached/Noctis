@@ -32,10 +32,70 @@ public class MobilePopMenuTests(ITestOutputHelper output)
     {
         for (var i = 0; i < frames; i++)
         {
+            var start = Now();
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            FrameSpans.Add((start, Now()));
             Thread.Sleep(16);   // the frame clock is the wall clock
         }
+    }
+
+    private static double Now() => System.Diagnostics.Stopwatch.GetTimestamp() * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+
+    /// <summary>Each frame's work, start to end (ms): the transitions step somewhere inside it.</summary>
+    private static readonly List<(double Start, double End)> FrameSpans = new();
+
+    /// <summary>How long a run of <paramref name="durationMs"/> on <paramref name="ease"/> takes
+    /// to get past eased progress <paramref name="from"/> (Enter), and from there on to
+    /// <paramref name="to"/> (Cross).</summary>
+    private static (double EnterMs, double CrossMs) EaseSpan(Avalonia.Animation.Easings.Easing ease, double durationMs, double from, double to)
+    {
+        double? entered = null;
+        for (var i = 0; i <= 10000; i++)
+        {
+            var p = i / 10000.0;
+            var v = ease.Ease(p);
+            if (entered == null && v > from) entered = p;
+            if (entered != null && v >= to) return (entered.Value * durationMs, (p - entered.Value) * durationMs);
+        }
+        return ((entered ?? 1) * durationMs, durationMs);
+    }
+
+    /// <summary>
+    /// The frames show <paramref name="what"/> on its way between <paramref name="lo"/> and
+    /// <paramref name="hi"/> (a glide, not a snap): a value between the two. Or, when it went
+    /// across in one frame, that frame was at least as long as the motion takes to cross: then no
+    /// frame could have landed inside, which is noted in <paramref name="undecided"/>, not passed.
+    /// With real Skia (NOCTIS_TEST_SKIA=1, drawing the glass on the CPU) a frame of the pop took
+    /// 110-270 ms here (12-14), as long as the whole 160 ms fade; a snap shows as a jump across in
+    /// one short frame. <paramref name="frames"/> holds each value's frame (the first value's: the
+    /// moment the motion was asked for). The pop holds its start pose until drawn, so the motion
+    /// is under way only after the last frame still on the start value.
+    /// </summary>
+    private static void AssertMovesThrough(string what, IReadOnlyList<double> values, IReadOnlyList<(double Start, double End)> frames,
+        double lo, double hi, (double EnterMs, double CrossMs) span, List<string> undecided)
+    {
+        if (values.Any(v => v > lo && v < hi)) return;
+        var shown = string.Join(" ", values.Select(v => v.ToString("0.000")));
+        for (var i = 1; i < values.Count; i++)
+        {
+            var (a, b) = (values[i - 1], values[i]);
+            if (!(a <= lo && b >= hi || a >= hi && b <= lo)) continue;
+            var longest = frames[i].End - frames[i - 1].Start;   // the most time apart the two steps can be
+            Assert.True(longest >= span.CrossMs,
+                $"{what} snapped: across ({lo}, {hi}) in a frame of at most {longest:0} ms, the motion takes {span.CrossMs:0} ms to cross: {shown}");
+            undecided.Add($"{what} went across ({lo}, {hi}) in one frame of up to {longest:0} ms, the motion takes {span.CrossMs:0} ms");
+            return;
+        }
+        // Not across at all. The card hides on the close's timer (wall clock): with slow frames it
+        // can go before a frame came after the motion got under way.
+        // The motion started after the last frame still on the start value, by the end of the
+        // next one at the latest: the least time it has run by the last frame.
+        var still = values.Count - 1;
+        while (still > 0 && values[still] != values[0]) still--;
+        var after = still + 1 < values.Count - 1 ? frames[^1].Start - frames[still + 1].End : 0;
+        Assert.True(after <= span.EnterMs, $"{what} never moved off {values[0]:0.000} in {after:0} ms (it would have in {span.EnterMs:0} ms): {shown}");
+        undecided.Add($"{what}: the card hid before a frame came {span.EnterMs:0} ms into the motion (frames: {shown})");
     }
 
     /// <summary>A real tap on <paramref name="target"/>'s centre: press and release.</summary>
@@ -202,6 +262,9 @@ public class MobilePopMenuTests(ITestOutputHelper output)
         var fades = new List<double> { 0 };
         var dims = new List<double> { 0 };
         var rows = new List<double> { body.Opacity };
+        FrameSpans.Clear();
+        var asked = Now();
+        FrameSpans.Add((asked, asked));
         var checkedTransitions = false;
         for (var i = 0; i < 40; i++)
         {
@@ -229,12 +292,16 @@ public class MobilePopMenuTests(ITestOutputHelper output)
         Assert.All(fades, f => Assert.True(f == 0 || f == 1, $"glass faded in: {string.Join(" ", fades)}"));
         for (var i = 0; i < rows.Count; i++)
             Assert.True(fades[i] >= rows[i], $"frame {i}: rows {rows[i]:0.000} over glass {fades[i]:0.000}");
-        Assert.Contains(rows, r => r > 0.02 && r < 0.98);                 // the rows still glide in
+        var undecided = new List<string>();
+        AssertMovesThrough("the rows", rows, FrameSpans, 0.02, 0.98,
+            EaseSpan(PopMenu.PopFadeEase, PopMenu.PopFadeMs, 0.02, 0.98), undecided);   // the rows still glide in
+        var openFrames = FrameSpans.ToList();
         Assert.True(checkedTransitions);
         output.WriteLine("open scale: " + string.Join(" ", scales.Select(v => v.ToString("0.0000"))));
         output.WriteLine("open fade:  " + string.Join(" ", fades.Select(v => v.ToString("0.000"))));
         output.WriteLine("open dim:   " + string.Join(" ", dims.Select(v => v.ToString("0.000"))));
-        Assert.Contains(scales, s => s > PopMenu.PopScale + 0.02 && s < 0.99);   // frames in between: a glide, not a snap
+        AssertMovesThrough("the open's scale", scales, openFrames, PopMenu.PopScale + 0.02, 0.99,     // frames in between: a glide, not a snap
+            EaseSpan(PopMenu.PopEase, PopMenu.PopOpenMs, 0.02 / (1 - PopMenu.PopScale), (0.99 - PopMenu.PopScale) / (1 - PopMenu.PopScale)), undecided);
         Assert.Equal(1, scales[^1], 3);
         Assert.Equal(1, fades[^1], 3);
         Assert.Equal(1, dims[^1], 3);
@@ -251,9 +318,12 @@ public class MobilePopMenuTests(ITestOutputHelper output)
         Assert.Equal(TimeSpan.FromMilliseconds(PopMenu.PopCloseMs), shrink.Duration);
         Assert.True(shrink.Duration < TimeSpan.FromMilliseconds(PopMenu.PopOpenMs), "the close is quicker than the open");
         Assert.Equal(origin, card.RenderTransformOrigin.ToPixels(card.Bounds.Size));   // back into the button
-        var closing = new List<double>();
+        var closing = new List<double> { ScaleOf(card) };
         var closingFade = new List<double>();
-        var closingRows = new List<double>();
+        var closingRows = new List<double> { body.Opacity };
+        FrameSpans.Clear();
+        var closed = Now();
+        FrameSpans.Add((closed, closed));
         for (var i = 0; i < (int)(PopMenu.PopCloseMs / 16) + 8 && menu.IsVisible; i++)
         {
             Pump(1);
@@ -265,12 +335,19 @@ public class MobilePopMenuTests(ITestOutputHelper output)
         output.WriteLine("close scale: " + string.Join(" ", closing.Select(v => v.ToString("0.000"))));
         output.WriteLine("close fade:  " + string.Join(" ", closingFade.Select(v => v.ToString("0.000"))));
         output.WriteLine("close rows:  " + string.Join(" ", closingRows.Select(v => v.ToString("0.000"))));
-        Assert.Contains(closing, s => s > PopMenu.PopCloseScale + 1e-3 && s < 1 - 1e-3);  // shrinks through the frames
+        // Shrinks through the frames.
+        var shrinkSpan = 1 - PopMenu.PopCloseScale;
+        AssertMovesThrough("the close's scale", closing, FrameSpans.Take(closing.Count).ToList(), PopMenu.PopCloseScale + 1e-3, 1 - 1e-3,
+            EaseSpan(PopMenu.PopCloseEase, PopMenu.PopCloseMs, 1e-3 / shrinkSpan, 1 - 1e-3 / shrinkSpan), undecided);
         // The rows fade out on the whole glass, which goes with the card: no faded glass lingers.
         Assert.All(closingFade, f => Assert.Equal(1, f));
-        Assert.Contains(closingRows, r => r > 0.02 && r < 0.98);
+        AssertMovesThrough("the close's rows", closingRows, FrameSpans.Take(closingRows.Count).ToList(), 0.02, 0.98,
+            EaseSpan(PopMenu.PopCloseFadeEase, PopMenu.PopCloseMs, 0.02, 0.98), undecided);
         Assert.False(menu.IsVisible);
         window.Close();
+        // Everything else held; what the frames were too slow to show is said, not passed.
+        if (undecided.Count > 0)
+            Assert.Skip("frames too slow to see the motion: " + string.Join("; ", undecided));
     }
 
     /// <summary>The open curve: a spring that is most of the way there at once, runs a hair past

@@ -204,6 +204,22 @@ public class ArtistAboutSheetTests
         Pump();
     }
 
+    private static readonly System.Reflection.FieldInfo SidebarPeekField =
+        typeof(MainWindow).GetField("_sidebarPeek", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+
+    /// <summary>
+    /// Runs the shell until its start-up has finished: the settings and library loaded and the
+    /// window wired, which ends with the sidebar (MainWindow.InitializeOnLoadedAsync, its last
+    /// step, in one dispatcher job). Not "a page is shown": the Home page is the current view from
+    /// the view model's constructor on, so that wait ended at once and a test could read the shell
+    /// before it had read its settings (12-14: the sidebar auto-hide tests on a loaded machine).
+    /// </summary>
+    internal static void PumpUntilStartedUp(MainWindow window, int budgetMs = 30000)
+    {
+        PumpUntil(() => SidebarPeekField.GetValue(window) != null, budgetMs);
+        Assert.True(SidebarPeekField.GetValue(window) != null, $"start-up did not finish within {budgetMs / 1000} s");
+    }
+
     internal static Boot Start(int width = 1400, int height = 900, ThemeVariant? theme = null)
     {
         AddToPlaylistDialogTests.EnsureAppStyles();
