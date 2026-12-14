@@ -66,13 +66,16 @@ public static class DuplicateMatcher
     }
 
     /// <summary>Best copy to keep: lossless first, then depth/rate/bitrate, then largest file.</summary>
-    public static Track PickKeep(IEnumerable<Track> tracks) => tracks
+    public static Track PickKeep(IEnumerable<Track> tracks) => ByQuality(tracks)
+        .ThenByDescending(t => t.FileSize)
+        .First();
+
+    /// <summary>The copies best audio first: lossless, then bit depth, sample rate, bitrate.</summary>
+    internal static IOrderedEnumerable<Track> ByQuality(IEnumerable<Track> tracks) => tracks
         .OrderByDescending(t => t.IsLossless)
         .ThenByDescending(t => t.BitsPerSample)
         .ThenByDescending(t => t.SampleRate)
-        .ThenByDescending(t => t.Bitrate)
-        .ThenByDescending(t => t.FileSize)
-        .First();
+        .ThenByDescending(t => t.Bitrate);
 
     private static string NormalizeKey(Track t)
     {
@@ -90,7 +93,8 @@ public static class DuplicateMatcher
         return artist + "" + title + "" + album;
     }
 
-    private static string Normalize(string? s)
+    /// <summary>Lower case, letters and digits only: "Song (Live)" stays apart from "Song".</summary>
+    internal static string Normalize(string? s)
     {
         if (string.IsNullOrWhiteSpace(s)) return string.Empty;
         var sb = new StringBuilder(s.Length);

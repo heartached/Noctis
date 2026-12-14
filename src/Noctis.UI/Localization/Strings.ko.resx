@@ -3029,6 +3029,23 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="DuplicateFinder.ConfirmKeepNote" xml:space="preserve"><value>'유지'로 표시한 사본은 그대로 남습니다.</value><comment>Second line of the delete confirmation</comment></data>
   <data name="DuplicateFinder.Deleting" xml:space="preserve"><value>{0} 삭제하는 중…</value><comment>Duplicate finder status; {0} = "1 file" / "12 files"</comment></data>
   <data name="DuplicateFinder.Deleted" xml:space="preserve"><value>{0} 삭제됨</value><comment>Duplicate finder status; {0} = "1 file" / "12 files"</comment></data>
+  <data name="DuplicateFinder.ModeDuplicates" xml:space="preserve"><value>중복</value><comment>Find Duplicates mode switch: the plain duplicates mode (first segment)</comment></data>
+  <data name="DuplicateFinder.ModeLink" xml:space="preserve"><value>연결하고 공간 절약</value><comment>Find Duplicates mode switch: the same song on different releases kept as one file (second segment)</comment></data>
+  <data name="DuplicateFinder.LinkHint" xml:space="preserve"><value>다른 발매반의 같은 곡: 파일 하나만 남기고 각 발매반에 표시합니다.</value><comment>Header subtitle in Find Duplicates when the Link &amp; Save Space mode is on</comment></data>
+  <data name="DuplicateFinder.Link" xml:space="preserve"><value>연결</value><comment>Button (followed by a count) and chip on a song row in Link &amp; Save Space: link it and free the space</comment></data>
+  <data name="DuplicateFinder.KeepBoth" xml:space="preserve"><value>둘 다 유지</value><comment>Chip on an unticked song row in Link &amp; Save Space: both files stay</comment></data>
+  <data name="DuplicateFinder.SongsOne" xml:space="preserve"><value>1곡</value><comment>Used inside other DuplicateFinder messages as {0}</comment></data>
+  <data name="DuplicateFinder.SongsMany" xml:space="preserve"><value>{0}곡</value><comment>Used inside other DuplicateFinder messages as {0}; {0} = number of songs</comment></data>
+  <data name="DuplicateFinder.LinkSummary" xml:space="preserve"><value>{0} · {1} 확보</value><comment>Link &amp; Save Space, above the list; {0} = "14 songs", {1} = size like "446.0 MB"</comment></data>
+  <data name="DuplicateFinder.LinkDetail" xml:space="preserve"><value>{0} 삭제 · {1} 유지</value><comment>Song row in Link &amp; Save Space; {0} = the removed file's format and size, {1} = the kept file's</comment></data>
+  <data name="DuplicateFinder.NoteLastFiles" xml:space="preserve"><value>{0}이(가) 더 이상 표시되지 않음</value><comment>Note on a song row; {0} = release (album) name whose own files would all go</comment></data>
+  <data name="DuplicateFinder.NoteLive" xml:space="preserve"><value>라이브 앨범: 곡이 이어져 있을 수 있음</value><comment>Note on a song row whose release is tagged live</comment></data>
+  <data name="DuplicateFinder.NoReleaseCopies" xml:space="preserve"><value>여러 발매반에 있는 곡이 없습니다</value><comment>Link &amp; Save Space status when nothing was found</comment></data>
+  <data name="DuplicateFinder.ConfirmLinkNote" xml:space="preserve"><value>곡은 두 발매반 모두에 계속 표시되며, 남긴 사본이 재생됩니다.</value><comment>Second line of the Link &amp; Save Space confirmation</comment></data>
+  <data name="DuplicateFinder.ReleasesGoneOne" xml:space="preserve"><value>{0}에 자체 파일이 남지 않아 더 이상 표시되지 않습니다.</value><comment>Confirmation line; {0} = release (album) name</comment></data>
+  <data name="DuplicateFinder.ReleasesGoneMany" xml:space="preserve"><value>발매반 {0}개에 자체 파일이 남지 않아 더 이상 표시되지 않습니다.</value><comment>Confirmation line; {0} = number of releases</comment></data>
+  <data name="DuplicateFinder.Linking" xml:space="preserve"><value>{0} 연결 중…</value><comment>Link &amp; Save Space status; {0} = "14 songs"</comment></data>
+  <data name="DuplicateFinder.Linked" xml:space="preserve"><value>{0} 연결됨, {1} 확보됨</value><comment>Link &amp; Save Space result; {0} = "14 songs", {1} = size like "446.0 MB"</comment></data>
   <!-- EditPlaylistDialog.axaml (auto-migrated) -->
   <data name="EditPlaylist.EditPlaylist" xml:space="preserve">
     <value>재생목록 수정</value>
