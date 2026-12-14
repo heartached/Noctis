@@ -190,6 +190,7 @@ public class ResetEverythingTests : IDisposable
             ["lastfm_album_descriptions.json"] = "cache/", ["lastfm_taste.json"] = "cache/",
             ["lastfm_stats.json"] = "cache/", ["events.jsonl"] = "audit/",
             ["shared_covers.json"] = "artwork/tracks/ (shared per-song covers' hashes)",
+            ["cover_cache_jpeg.json"] = "artwork/ (which covers the JPEG conversion left as they came)",
             // The extension WrapArchiveService puts on wrap_archive.json for its days file.
             [".days.json"] = "wrap_archive.days.json (cleared)",
             // Kept on purpose (SettingsViewModel.Reset.cs, KEPT).
