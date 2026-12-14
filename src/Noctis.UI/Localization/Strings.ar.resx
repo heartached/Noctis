@@ -8936,7 +8936,7 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Mobile.AnimatedCovers.Off" xml:space="preserve"><value>إيقاف</value></data>
   <data name="Mobile.AnimatedCovers.WifiOnly" xml:space="preserve"><value>Wi-Fi فقط</value></data>
   <data name="Mobile.AnimatedCovers.Always" xml:space="preserve"><value>دائمًا</value></data>
-  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>يظهر في قيد التشغيل بنمط الغلاف وأعلى صفحات الألبومات. من cover.mp4 أو cover.webm في مجلد الألبوم، أو فيديو تختاره من قائمة ⋯ للألبوم، أو من الكمبيوتر، أو من Apple Music.</value></data>
+  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>أغلفة متحركة في قيد التشغيل وصفحات الألبومات.</value></data>
   <data name="Mobile.ChooseAnimatedCover" xml:space="preserve"><value>اختيار غلاف متحرك…</value></data>
   <data name="Mobile.RemoveAnimatedCover" xml:space="preserve"><value>إزالة الغلاف المتحرك</value></data>
   <data name="Mobile.AnimatedCoverSet" xml:space="preserve"><value>تم تعيين الغلاف المتحرك. يظهر في قيد التشغيل.</value></data>

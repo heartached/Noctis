@@ -3854,7 +3854,7 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Mobile.AnimatedCovers.Off" xml:space="preserve"><value>Выкл.</value></data>
   <data name="Mobile.AnimatedCovers.WifiOnly" xml:space="preserve"><value>Только Wi-Fi</value></data>
   <data name="Mobile.AnimatedCovers.Always" xml:space="preserve"><value>Всегда</value></data>
-  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>Играет на экране «Сейчас играет» в стиле «Обложка» и вверху страниц альбомов. Берётся из cover.mp4 или cover.webm в папке альбома, из видео, выбранного в меню ⋯ альбома, с компьютера или из Apple Music.</value></data>
+  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>Движущиеся обложки на экране «Сейчас играет» и на страницах альбомов.</value></data>
   <data name="Mobile.ChooseAnimatedCover" xml:space="preserve"><value>Выбрать анимированную обложку…</value></data>
   <data name="Mobile.RemoveAnimatedCover" xml:space="preserve"><value>Удалить анимированную обложку</value></data>
   <data name="Mobile.AnimatedCoverSet" xml:space="preserve"><value>Анимированная обложка задана. Она играет на экране «Сейчас играет».</value></data>
