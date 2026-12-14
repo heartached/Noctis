@@ -52,6 +52,49 @@ public class Mp3MidFileJunkTests
         }
     }
 
+    /// <summary>
+    /// The position at the end of a clean song (12-14): it stepped back about 1.2 s for one tick
+    /// and then jumped to the length, on every song played on the engine (MP3 and FLAC alike):
+    /// the tick that armed the end read LibVLC's time once the played-out segment had left
+    /// the sink. It now only goes forward, in steps no longer than a tick and the last frame.
+    /// </summary>
+    [Theory]
+    [InlineData("mp3")]
+    [InlineData("flac")]
+    public void CleanSong_PositionOnlyMovesForward_ToTheEnd(string format)
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3midjunk-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "clean." + format);
+            var psi = new ProcessStartInfo(ffmpeg!) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+            foreach (var a in new[] { "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                         "sine=frequency=440:duration=8:sample_rate=44100", "-ac", "2", path })
+                psi.ArgumentList.Add(a);
+            using (var p = Process.Start(psi)!)
+            {
+                var err = p.StandardError.ReadToEnd();
+                p.WaitForExit();
+                Assert.True(p.ExitCode == 0 && File.Exists(path), err);
+            }
+            var r = PlayToTheEnd(path, _o);
+            _o.WriteLine($"{format}: {r}");
+            Assert.Null(r.Error);
+            Assert.True(r.Ended, "never ended");
+            Assert.Equal(0, r.MaxBackStepMs);
+            Assert.InRange(r.MaxJumpMs, 0, 300);
+            Assert.InRange(r.LastHeardMs, 7900, 8200);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
     /// <summary>Seeks in a song served without its junk land where the timeline says, past the
     /// junk and before it, and the song still ends.</summary>
     [Theory]
@@ -253,7 +296,7 @@ public class Mp3MidFileJunkTests
     }
 
     internal readonly record struct PlayResult(double LongestSilenceMs, double SilenceAtMs, double NotToneMs, long LastHeardMs,
-        long MaxJumpMs, long JumpFromMs, long WallMs, bool Ended, string? Error, double DurationMs);
+        long MaxJumpMs, long JumpFromMs, long WallMs, bool Ended, string? Error, double DurationMs, long MaxBackStepMs = 0);
 
     /// <summary>Plays the file from the start to its end, capturing the engine's output.</summary>
     internal static PlayResult PlayToTheEnd(string path, ITestOutputHelper? o = null)
@@ -282,7 +325,7 @@ public class Mp3MidFileJunkTests
         try
         {
             using var player = new VlcAudioPlayer();
-            long heard = 0, maxJump = 0, jumpFrom = 0;
+            long heard = 0, maxJump = 0, jumpFrom = 0, maxBack = 0;
             string? error = null;
             var ended = 0;
             player.PositionChanged += (_, p) =>
@@ -291,6 +334,7 @@ public class Mp3MidFileJunkTests
                 var prev = Interlocked.Exchange(ref heard, ms);
                 if (Math.Abs(ms - prev) > 400)
                     lock (lines) lines.Add($"{sw.ElapsedMilliseconds,6} (test) position {prev} -> {ms}");
+                if (prev - ms > Interlocked.Read(ref maxBack)) Interlocked.Exchange(ref maxBack, prev - ms);
                 if (ms - prev > Interlocked.Read(ref maxJump))
                 {
                     Interlocked.Exchange(ref maxJump, ms - prev);
@@ -338,7 +382,7 @@ public class Mp3MidFileJunkTests
                     o?.WriteLine("  " + l);
             return new PlayResult(longest * 1000.0 / rate, (longestEnd - longest) * 1000.0 / rate, notTone,
                 Interlocked.Read(ref heard), Interlocked.Read(ref maxJump), Interlocked.Read(ref jumpFrom), wall,
-                Volatile.Read(ref ended) > 0, error, duration);
+                Volatile.Read(ref ended) > 0, error, duration, Interlocked.Read(ref maxBack));
         }
         finally
         {

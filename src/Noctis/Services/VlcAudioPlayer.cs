@@ -7666,6 +7666,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                             Interlocked.Exchange(ref _endReachedSessionId, sessionId);
                             Interlocked.Exchange(ref _endReachedDeadlineTicksUtc,
                                 DateTime.UtcNow.AddMilliseconds(_gaplessEngine ? 250 : EndReachedGraceMs).Ticks);
+                            // Engine: the segment that played out is no longer the sink's, so the
+                            // read below would fall back to _player.Time, which stands where the
+                            // input's last block was dated (12-14: 10.7 s of a 12.0 s song): the
+                            // position stepped back 1.2 s at the end of every song. The grace
+                            // reports the full length from the next tick.
+                            if (_gaplessEngine) return;
                         }
                     }
                 }
