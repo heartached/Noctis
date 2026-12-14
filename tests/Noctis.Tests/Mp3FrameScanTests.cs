@@ -329,7 +329,8 @@ public class Mp3FrameScanTests : IDisposable
 
     // 12-14: a megabyte of junk inside a song held it silent for seconds (Mp3MidFileJunkTests);
     // the player leaves such runs out of what the demuxer reads.
-    private static (MemoryStream File, long JunkAt, long JunkEnd) WithJunk(int junkBytes, bool fakeHeaders, bool atTheEnd = false)
+    private static (MemoryStream File, long JunkAt, long JunkEnd) WithJunk(int junkBytes, bool fakeHeaders, bool atTheEnd = false,
+        int seed = 42, byte[]? header = null)
     {
         var ms = new MemoryStream();
         ms.Write(new byte[] { (byte)'I', (byte)'D', (byte)'3', 4, 0, 0, 0, 0, 0x0F, 0x50 });
@@ -337,7 +338,8 @@ public class Mp3FrameScanTests : IDisposable
         for (var i = 0; i < 1000; i++) WriteFrame(ms, i % 3 == 0 ? 11 : 9);
         var junkAt = ms.Position;
         var junk = new byte[junkBytes];
-        new Random(42).NextBytes(junk);
+        new Random(seed).NextBytes(junk);
+        header?.CopyTo(junk, 0);
         if (fakeHeaders)
             for (var j = 0; j + 4 <= junk.Length; j += 4096)
                 new byte[] { 0xFF, 0xFB, 0x90, 0x64 }.CopyTo(junk, j);
@@ -361,10 +363,99 @@ public class Mp3FrameScanTests : IDisposable
     {
         var (file, junkAt, junkEnd) = WithJunk(1 << 20, fakeHeaders);
         var run = Assert.Single(Mp3FrameScan.FindJunkRuns(file, 2010, 64 * 1024));
-        // Junk that opens with a header where the next frame would start keeps that one "frame"
-        // (417 bytes at 128 kbps): nothing tells it from the audio's last frame.
-        Assert.Equal(junkAt + (fakeHeaders ? 417 : 0), run.Start);
+        // Junk that opens with a header where the next frame would start reads as one more
+        // frame (417 bytes at 128 kbps); its side information gives it away.
+        Assert.Equal(junkAt, run.Start);
         Assert.Equal(junkEnd, run.End);
+    }
+
+    /// <summary>
+    /// 12-14: junk opening with a frame header right where the next frame would start. The
+    /// frames after it cannot tell it apart: the audio's own last frame is followed by junk too
+    /// (that is where the junk starts), so "drop a frame not followed by a frame" drops a real
+    /// frame every time. Its side information does: over 2000 random junk runs behind a real
+    /// header (MPEG-1 128 kbps, stereo or mono), the fake frame goes with the junk
+    /// in 1990 of 2000 behind a stereo header and 1757 of 2000 behind a mono one (fewer side
+    /// information bits to give it away); the frame before it, an encoder's, never does.
+    /// </summary>
+    [Theory]
+    [InlineData(new byte[] { 0xFF, 0xFB, 0x90, 0x64 }, 0.99)]
+    [InlineData(new byte[] { 0xFF, 0xFB, 0x90, 0xC4 }, 0.85)]
+    public void FindJunkRuns_AFakeFrameOpeningTheJunk_GoesWithIt(byte[] header, double atLeast)
+    {
+        var dropped = 0;
+        const int Runs = 2000;
+        for (var seed = 0; seed < Runs; seed++)
+        {
+            var (file, junkAt, _) = WithJunk(80_000, fakeHeaders: false, seed: seed, header: header);
+            var run = Assert.Single(Mp3FrameScan.FindJunkRuns(file, 2010, 64 * 1024));
+            Assert.InRange(run.Start, junkAt, junkAt + 1441); // never a real frame
+            if (run.Start == junkAt) dropped++;
+        }
+        Assert.True(dropped >= Runs * atLeast, $"{dropped} of {Runs}");
+    }
+
+    /// <summary>Every frame an encoder wrote passes the side-information check: LAME CBR with
+    /// an Info frame, VBR, mono, MPEG-2 at 22 kHz and 24 kHz, MPEG-2.5 at 8 kHz, with CRC.</summary>
+    [Fact]
+    public void SideInfoFits_EveryEncodedFrame()
+    {
+        var ffmpeg = FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        string[][] shapes =
+        [
+            ["-ar", "44100", "-ac", "2", "-b:a", "128k"],
+            ["-ar", "44100", "-ac", "2", "-q:a", "2"],
+            ["-ar", "48000", "-ac", "1", "-b:a", "320k"],
+            ["-ar", "22050", "-ac", "2", "-b:a", "64k", "-write_xing", "0"],
+            ["-ar", "24000", "-ac", "1", "-q:a", "6"],
+            ["-ar", "8000", "-ac", "1", "-b:a", "8k"],
+            ["-ar", "44100", "-ac", "2", "-b:a", "192k", "-joint_stereo", "0"],
+        ];
+        var n = 0;
+        foreach (var shape in shapes)
+        {
+            var path = Path.Combine(_root, $"enc{n++}.mp3");
+            var psi = new ProcessStartInfo(ffmpeg!) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+            foreach (var a in new[] { "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                         "anoisesrc=d=20:a=0.5,aformat=sample_rates=48000" })
+                psi.ArgumentList.Add(a);
+            foreach (var a in shape) psi.ArgumentList.Add(a);
+            psi.ArgumentList.Add("-c:a");
+            psi.ArgumentList.Add("libmp3lame");
+            psi.ArgumentList.Add(path);
+            using (var p = Process.Start(psi)!)
+            {
+                var err = p.StandardError.ReadToEnd();
+                p.WaitForExit();
+                Assert.True(p.ExitCode == 0, err);
+            }
+            var bytes = File.ReadAllBytes(path);
+            var at = bytes.AsSpan(0, 3).SequenceEqual("ID3"u8)
+                ? 10 + ((bytes[6] & 0x7F) << 21 | (bytes[7] & 0x7F) << 14 | (bytes[8] & 0x7F) << 7 | (bytes[9] & 0x7F))
+                : 0;
+            var frames = 0;
+            while (at + 4 <= bytes.Length && bytes[at] == 0xFF && (bytes[at + 1] & 0xE0) == 0xE0)
+            {
+                var length = FrameLength(bytes.AsSpan(at));
+                if (length <= 0 || at + length > bytes.Length) break;
+                Assert.True(Mp3FrameScan.SideInfoFits(bytes.AsSpan(at, Math.Min(length, 40))), $"{string.Join(" ", shape)}: frame {frames}");
+                at += length;
+                frames++;
+            }
+            Assert.True(frames > 100, $"{string.Join(" ", shape)}: {frames} frames");
+        }
+    }
+
+    private static int FrameLength(ReadOnlySpan<byte> h)
+    {
+        var version = (h[1] >> 3) & 0x3;
+        int[] v1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+        int[] v2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+        var kbps = (version == 3 ? v1 : v2)[(h[2] >> 4) & 0xF];
+        var baseRate = ((h[2] >> 2) & 0x3) switch { 0 => 44100, 1 => 48000, _ => 32000 };
+        var rate = version switch { 3 => baseRate, 2 => baseRate / 2, _ => baseRate / 4 };
+        return (version == 3 ? 144000 : 72000) * kbps / rate + ((h[2] >> 1) & 1);
     }
 
     [Fact]
