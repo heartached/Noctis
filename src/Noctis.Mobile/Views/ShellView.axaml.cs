@@ -18,6 +18,7 @@ namespace Noctis.Mobile.Views;
 public partial class ShellView : UserControl
 {
     private IInsetsManager? _insets;
+    private TopLevel? _keyRoot;
 
     /// <summary>Builds the song menu's card while hidden a moment from now (<see cref="PopMenu.Prebuild"/>),
     /// so the first ⋯ after launch only rebinds it. The Android head calls it once the shell is on
@@ -34,7 +35,6 @@ public partial class ShellView : UserControl
         // layer itself (SafeArea) so the overlays' backgrounds run under the system bars,
         // and both together doubled the gap (~49 dp extra on top, 24 dp at the bottom).
         TopLevel.SetAutoSafeAreaPadding(this, false);
-        AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         TabContent.AddHandler(ScrollViewer.ScrollChangedEvent, OnContentScrollChanged);
         ChromeHost.SizeChanged += (_, _) => ApplyChromeLayout();
         AttachTabDrag();
@@ -81,7 +81,11 @@ public partial class ShellView : UserControl
     /// after a touch and marks Escape handled, so Back did nothing on Now Playing or Settings
     /// once a slider had been dragged (device run B12). Taking Escape here, in the tunnel
     /// phase, runs the shell's Back before any focused control sees the key; at the Home
-    /// root it stays unhandled so the activity still falls through to finish.
+    /// root it stays unhandled so the activity still falls through to finish. It listens on the
+    /// TopLevel, not the shell: with nothing focused the key is raised on the TopLevel alone
+    /// (KeyboardDevice: FocusedElement ?? Root.FocusRoot) and never passes through the shell, and
+    /// a tapped row that slides away with its pane (a Settings page opening) leaves nothing
+    /// focused, so Escape did nothing there (adb keyevent 111 on the S23, 12-14).
     /// </summary>
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
@@ -92,6 +96,8 @@ public partial class ShellView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _keyRoot = TopLevel.GetTopLevel(this);
+        _keyRoot?.AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         _insets = TopLevel.GetTopLevel(this)?.InsetsManager;
         if (_insets == null) return;   // headless tests: no system bars
         // Draw under the status and navigation bars (Android 15 enforces this for SDK 35+
@@ -105,6 +111,8 @@ public partial class ShellView : UserControl
     {
         if (_insets != null) _insets.SafeAreaChanged -= OnSafeAreaChanged;
         _insets = null;
+        _keyRoot?.RemoveHandler(KeyDownEvent, OnPreviewKeyDown);
+        _keyRoot = null;
         base.OnDetachedFromVisualTree(e);
     }
 
