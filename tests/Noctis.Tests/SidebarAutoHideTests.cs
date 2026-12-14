@@ -101,10 +101,10 @@ public class SidebarAutoHideTests
         var shell = new Shell { Window = window, Vm = vm, Provider = provider, Previous = previous };
         beforeShow?.Invoke(window);
         window.Show();
-        // The edge strip's visibility is set where the shell wires the sidebar, at the end of
-        // start-up; the sidebar commands need the library loaded.
-        ArtistAboutSheetTests.PumpUntil(() => vm.CurrentView != null
-            && (shell.Edge.IsVisible || !vm.Settings.SidebarAutoHide), budgetMs: 15000);
+        // It used to wait for "the edge strip shows, or auto-hide is off", and auto-hide is off
+        // until the settings are read: on a busy machine the wait ended at once and the test
+        // checked a shell that had not loaded its settings yet (12-14).
+        ArtistAboutSheetTests.PumpUntilStartedUp(window);
         ArtistAboutSheetTests.PumpFor(200);
         return shell;
     }
@@ -113,6 +113,20 @@ public class SidebarAutoHideTests
 
     /// <summary>Waits out the strip's close grace (300 ms) and the rail's slide.</summary>
     private static void Settle() => ArtistAboutSheetTests.PumpFor(900);
+
+    /// <summary>Frames until the rail is on its way in (wider than nothing, short of its width).
+    /// A fixed 60 ms wait overshot the whole 240 ms slide on a loaded machine (12-14: one run in
+    /// 15 on one core, the rail already 60 wide).</summary>
+    private static void CatchMidSlide(Shell s)
+    {
+        var deadline = Environment.TickCount64 + 5000;
+        while (Environment.TickCount64 < deadline
+               && !(s.Rail.Bounds.Width > 0 && s.Rail.Bounds.Width < SidebarEdgePeek.RailWidth))
+        {
+            ArtistAboutSheetTests.Pump(1);
+            Thread.Sleep(1);
+        }
+    }
 
     private static void AssertTuckedAway(Shell s, string because)
     {
@@ -140,7 +154,7 @@ public class SidebarAutoHideTests
             s.Vm.TopBar.ShowBackButton("Back", new CommunityToolkit.Mvvm.Input.RelayCommand(() => wentBack = true));
 
         s.Move(0); // the left edge
-        if (click == "mid-slide") ArtistAboutSheetTests.PumpFor(60);
+        if (click == "mid-slide") CatchMidSlide(s);
         else Settle();
         Assert.True(s.Rail.IsVisible, "the left edge must bring the sidebar");
 
