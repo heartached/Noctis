@@ -37,6 +37,7 @@ internal sealed class MemoryProbeDriver
     private readonly string _ackPath;
     private readonly object _ackGate = new();
     private int _done;
+    private GpuCacheProbe? _gpu;
 
     private MemoryProbeDriver(Window window, MainWindowViewModel vm, ILibraryService library, string folder)
     {
@@ -55,6 +56,7 @@ internal sealed class MemoryProbeDriver
         {
             Directory.CreateDirectory(folder);
             var driver = new MemoryProbeDriver(window, vm, library, folder);
+            driver._gpu = GpuCacheProbe.Install(window);
             // Lines already in the file belong to an earlier run.
             driver._done = File.Exists(driver._cmdPath) ? File.ReadAllLines(driver._cmdPath).Length : 0;
             driver.Ack("start", "ok", $"pid={Environment.ProcessId}");
@@ -269,6 +271,11 @@ internal sealed class MemoryProbeDriver
                     : "no lyrics page";
             case "snap":
                 return Snapshot(arg);
+            case "gpu":
+                // Skia's GPU resource cache as of the last frame the probe drew; asks for a fresh
+                // read, so send it twice a moment apart ("gpu purge" / "gpu purgeall" purge first).
+                _gpu?.Request(arg == "purge" ? 1 : arg == "purgeall" ? 2 : 0);
+                return _gpu is null ? "no probe" : GpuCacheProbe.Describe();
             case "native":
                 return $"label={arg} " + NativeMemorySplit.Describe();
             case "styles":

@@ -418,6 +418,13 @@ internal class Program
         }
     }
 
+    /// <summary>Skia's GPU resource cache cap: 128 MB, or NOCTIS_GPU_CACHE_MB (16..1024) for a
+    /// measurement run.</summary>
+    internal static long GpuCacheBytes() =>
+        int.TryParse(Environment.GetEnvironmentVariable("NOCTIS_GPU_CACHE_MB"), out var mb) && mb is >= 16 and <= 1024
+            ? mb * 1024L * 1024
+            : 128L * 1024 * 1024;
+
     public static AppBuilder BuildAvaloniaApp()
     {
         var builder = AppBuilder.Configure<App>()
@@ -432,7 +439,7 @@ internal class Program
             // 128 MB holds the visible+nearby textures for a 10K-track library with
             // room to spare; on integrated GPUs and the software path this cache is
             // host RAM, which is why it is not larger.
-            .With(new SkiaOptions { MaxGpuResourceSizeBytes = 128L * 1024 * 1024 })
+            .With(new SkiaOptions { MaxGpuResourceSizeBytes = GpuCacheBytes() })
             .LogToTrace();
 
         // LogToTrace installed its sink; wrap it so Avalonia's own warnings and
