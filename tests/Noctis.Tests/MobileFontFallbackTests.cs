@@ -177,7 +177,7 @@ public class MobileFontFallbackTests
     [AvaloniaFact]
     public void EveryPhoneFontFamily_DrawsEveryScript_AtEveryWeight()
     {
-        Assert.True(OperatingSystem.IsWindows(), "the stand-in platform uses the Windows fonts");
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "the stand-in platform uses the Windows fonts");
         var missing = MissingGlyphs(ScriptFonts.PhoneOptions(), withFallbackCollection: true,
             PhoneFamilies(), new[] { 300, 400, 500, 600, 700, 800 });
         Assert.True(missing.Count == 0, "No glyph for:\n" + string.Join("\n", missing));
@@ -189,7 +189,7 @@ public class MobileFontFallbackTests
     [AvaloniaFact]
     public void WithoutThePlatformFallback_RegularJapaneseIsLost_AsOnThePhone()
     {
-        Assert.True(OperatingSystem.IsWindows(), "the stand-in platform uses the Windows fonts");
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "the stand-in platform uses the Windows fonts");
         var missing = MissingGlyphs(ScriptFonts.Options(), withFallbackCollection: false,
             new[] { "fonts:Inter#Inter, $Default" }, new[] { 700, 400 });
         Assert.DoesNotContain(missing, m => m.Contains(" w700 Japanese"));
