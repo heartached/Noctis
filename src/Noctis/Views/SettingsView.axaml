@@ -7953,9 +7953,6 @@
                     <StackPanel>
                     <StackPanel>
                     <StackPanel>
-                    <SelectableTextBlock Text="{Binding DataFolderPath}"
-                                         FontSize="12" Opacity="0.75" TextWrapping="Wrap"/>
-
                     <!-- Copying -->
                     <controls:CollapsibleContent IsOpen="{Binding IsDataFolderCopying}" Lift="10" Motion="Glide">
                     <StackPanel Margin="0,10,0,0" Spacing="6">
