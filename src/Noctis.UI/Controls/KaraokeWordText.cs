@@ -281,7 +281,7 @@ public class KaraokeWordText : TextBlock
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        LyricsWordEffect.Changed += OnEffectChanged;
+        LyricsWordEffect.Show(this);
         _dirty = true;
         _attached = true;
         Follow(Word);
@@ -290,7 +290,7 @@ public class KaraokeWordText : TextBlock
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
-        LyricsWordEffect.Changed -= OnEffectChanged;
+        LyricsWordEffect.Hide(this);
         _attached = false;
         Follow(null);
         _appliedLift = 0;   // the next attach brings a new composition visual
@@ -301,7 +301,8 @@ public class KaraokeWordText : TextBlock
         _lettersFor = -1;   // rebuilt with the pieces at the next measure
     }
 
-    private void OnEffectChanged(object? sender, EventArgs e)
+    /// <summary>The lyrics effect changed (<see cref="LyricsWordEffect.Set"/>).</summary>
+    internal void OnEffectChanged()
     {
         _dirty = true;
         if (_word != null) InvalidateMeasure();
