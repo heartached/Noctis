@@ -31,7 +31,13 @@ public sealed class NoctisMediaButtonReceiver : AndroidX.Media3.Session.MediaBut
     /// start with nothing to play would only have to be wound down again.</summary>
     protected override bool ShouldStartForegroundService(Context? context, Intent? intent)
     {
-        if (PlaybackEngine.SessionPlayer != null) return true;
+        if (PlaybackEngine.SessionPlayer != null)
+        {
+            // Android sends a key here only with no session running: this start may play the
+            // restored song (the session logs the key and its sender next).
+            DebugLog.Write("Audio", "Media button broadcast: starting the playback service");
+            return true;
+        }
         DebugLog.Write("Audio", "Media button ignored: no player yet");
         return false;
     }
