@@ -4959,4 +4959,8 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>Personnalisé, {0}</value></data>
   <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>Plus court</value></data>
   <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>Plus long</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>Paroles trouvées pour « {0} »</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>Aucune parole trouvée en ligne pour « {0} »</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>« {0} » a déjà des paroles</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>« {0} » est instrumental</value></data>
 </root>

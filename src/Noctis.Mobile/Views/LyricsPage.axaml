@@ -287,6 +287,11 @@
                 <TextBlock Name="StatusDetail" Text="{Binding Lyrics.StatusDetail}" FontSize="15" Foreground="#99FFFFFF"
                            TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" MaxWidth="300"
                            IsVisible="{Binding Lyrics.StatusDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <!-- Search Lyrics: this song looked up online now, Find Lyrics Online on or off. -->
+                <Button Name="SearchLyricsButton" Classes="pill" Margin="0,8,0,0" HorizontalAlignment="Center"
+                        Background="#26FFFFFF" Foreground="White"
+                        Command="{Binding Lyrics.SearchOnlineCommand}" IsVisible="{Binding Lyrics.CanSearchOnline}"
+                        Content="{loc:T Lyrics.SearchLyrics}" />
             </StackPanel>
 
             <!-- No OpacityMask fade at the edges: on the emulator a mask over the scroller made

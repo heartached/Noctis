@@ -4959,4 +4959,8 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>Своё время, {0}</value></data>
   <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>Короче</value></data>
   <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>Дольше</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>Найден текст песни «{0}»</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>Текст песни «{0}» в сети не найден</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>У песни «{0}» уже есть текст</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>«{0}» — инструментальная композиция</value></data>
 </root>

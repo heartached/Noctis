@@ -10051,4 +10051,8 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>自定义，{0}</value></data>
   <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>缩短</value></data>
   <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>延长</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>已找到“{0}”的歌词</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>未在网上找到“{0}”的歌词</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>“{0}”已有歌词</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>“{0}”是纯音乐</value></data>
 </root>

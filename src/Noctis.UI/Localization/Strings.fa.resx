@@ -4959,4 +4959,8 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>سفارشی، {0}</value></data>
   <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>کوتاه‌تر</value></data>
   <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>طولانی‌تر</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>متن آهنگ «{0}» پیدا شد</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>متن آهنگ «{0}» در اینترنت پیدا نشد</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>«{0}» از قبل متن آهنگ دارد</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>«{0}» بی‌کلام است</value></data>
 </root>

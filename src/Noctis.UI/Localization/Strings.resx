@@ -4959,4 +4959,8 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>Custom, {0}</value><comment>Sleep timer menu, Custom row: what a screen reader says; {0} is the length, e.g. 20 minutes</comment></data>
   <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>Shorter</value><comment>Sleep timer menu, Custom row: the − button (screen reader)</comment></data>
   <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>Longer</value><comment>Sleep timer menu, Custom row: the + button (screen reader)</comment></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>Lyrics found for “{0}”</value><comment>Notice after a song menu's Search Lyrics; {0} is the song title</comment></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>No lyrics found online for “{0}”</value><comment>Notice after a song menu's Search Lyrics; {0} is the song title</comment></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>“{0}” already has lyrics</value><comment>Notice after a song menu's Search Lyrics: the song has a lyrics file or lyrics in its tags; {0} is the song title</comment></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>“{0}” is instrumental</value><comment>Notice after a song menu's Search Lyrics; {0} is the song title</comment></data>
 </root>

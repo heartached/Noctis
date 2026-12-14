@@ -10051,4 +10051,8 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>사용자 지정, {0}</value></data>
   <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>짧게</value></data>
   <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>길게</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>'{0}'의 가사를 찾았습니다</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>'{0}'의 가사를 온라인에서 찾지 못했습니다</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>'{0}'에는 이미 가사가 있습니다</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>'{0}'은(는) 연주곡입니다</value></data>
 </root>

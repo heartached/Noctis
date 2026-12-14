@@ -10051,4 +10051,8 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>مخصص، {0}</value></data>
   <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>أقصر</value></data>
   <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>أطول</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>تم العثور على كلمات «{0}»</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>لم يُعثر على كلمات «{0}» عبر الإنترنت</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>«{0}» لها كلمات بالفعل</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>«{0}» مقطوعة موسيقية بلا كلمات</value></data>
 </root>

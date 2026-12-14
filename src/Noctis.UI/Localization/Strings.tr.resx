@@ -5013,4 +5013,8 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>Özel, {0}</value></data>
   <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>Daha kısa</value></data>
   <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>Daha uzun</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>“{0}” için şarkı sözleri bulundu</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>“{0}” için çevrimiçi şarkı sözü bulunamadı</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>“{0}” şarkısının sözleri zaten var</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>“{0}” enstrümantal</value></data>
 </root>

@@ -4959,4 +4959,8 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>Personalizado, {0}</value></data>
   <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>Más corto</value></data>
   <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>Más largo</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>Letra encontrada para «{0}»</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>No se encontró la letra de «{0}» en línea</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>«{0}» ya tiene letra</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>«{0}» es instrumental</value></data>
 </root>

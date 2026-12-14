@@ -361,6 +361,22 @@ public sealed partial class ContextSheetViewModel : ObservableObject
         _shell.IsLyricsOpen = true;
     }
 
+    /// <summary>A song's Search Lyrics (Discord #mobile-beta, Duckyvictus 12-01: with the automatic
+    /// search off there was no way to get one song's lyrics): looked up online now, whatever Find
+    /// Lyrics Online says; the notice banner says what came of it.</summary>
+    public bool CanSearchLyrics => Track != null && _shell.Lyrics.Online != null;
+
+    [RelayCommand]
+    private async Task SearchLyricsAsync()
+    {
+        var track = Track;
+        _shell.CloseSheet();
+        if (track == null) return;
+        _shell.Player.Notice = Loc.T("Mobile.Lyrics.Searching");
+        var outcome = await _shell.Lyrics.SearchSongAsync(track);
+        _shell.Player.Notice = LyricsPageViewModel.OutcomeNotice(outcome, track.Title);
+    }
+
     /// <summary>The second line under Go to Artist: the song's, or the album's, artists.</summary>
     public string? ArtistLine => Track?.Artist ?? Album?.Artist;
 

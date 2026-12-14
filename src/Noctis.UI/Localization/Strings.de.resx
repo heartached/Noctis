@@ -4950,4 +4950,8 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>Eigene Dauer, {0}</value></data>
   <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>Kürzer</value></data>
   <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>Länger</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>Songtext für „{0}“ gefunden</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>Kein Songtext für „{0}“ online gefunden</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>„{0}“ hat schon einen Songtext</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>„{0}“ ist instrumental</value></data>
 </root>
