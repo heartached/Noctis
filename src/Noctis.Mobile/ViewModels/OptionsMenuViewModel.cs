@@ -75,8 +75,8 @@ public sealed class OptionsMenuViewModel
     }
 
     /// <summary>
-    /// Now Playing's Sleep Timer (the desktop player bar's): 15, 30, 45 minutes, 1 hour and End
-    /// of Current Song, the one running ticked; Turn Off Timer after a group break while one is
+    /// Now Playing's Sleep Timer (the desktop player bar's): 15, 30, 45 minutes, 1 hour, a Custom
+    /// length (− and +) and End of Current Song, the one running ticked; Turn Off Timer after a group break while one is
     /// set. Headed "Sleep Timer", with what is left under it.
     /// </summary>
     public static OptionsMenuViewModel ForSleepTimer(ShellViewModel shell, NowPlayingViewModel player)
@@ -86,6 +86,9 @@ public sealed class OptionsMenuViewModel
             items.Add(new OptionsMenuItem(shell, Loc.T("Mobile.SleepTimer.Minutes", minutes), player.SleepTimerMinutes == minutes,
                 () => player.StartSleepTimer(minutes)));
         items.Add(new OptionsMenuItem(shell, Loc.T("Mobile.SleepTimer.OneHour"), player.SleepTimerMinutes == 60, () => player.StartSleepTimer(60)));
+        // Custom: any length from a minute to four hours, the last one kept (Discord, 12-07).
+        var custom = new SleepTimerCustomRow(shell, player);
+        items.Add(new OptionsMenuItem(shell, custom.Label, custom.IsRunning, player.StartCustomSleepTimer) { Stepper = custom });
         if (player.HasTrack)
             items.Add(new OptionsMenuItem(shell, Loc.T("Mobile.SleepTimer.EndOfSong"), player.StopAfterCurrentSong, player.StopAfterThisSong));
         if (player.HasSleepTimer)
@@ -136,10 +139,71 @@ public sealed partial class OptionsMenuItem
     /// <summary>The inset hairline over the row.</summary>
     public bool HasLine { get; internal set; }
 
+    /// <summary>The sleep timer's Custom row: its length with − and + beside it (they keep the
+    /// menu open); the label starts it.</summary>
+    public SleepTimerCustomRow? Stepper { get; init; }
+
+    public bool HasStepper => Stepper != null;
+
     [RelayCommand]
     private void Pick()
     {
         _shell.CloseSheet();
         _pick();
+    }
+}
+
+/// <summary>
+/// The sleep timer menu's Custom row (Discord #mobile-beta, Duckyvictus 12-07): "20 minutes" with
+/// a − and a + beside it, thumb-sized, that change the length in place; tapping the length starts
+/// it and closes the menu. Ticked while a timer of that length runs that no preset row shows.
+/// </summary>
+public sealed partial class SleepTimerCustomRow : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+{
+    private static readonly int[] Presets = { 15, 30, 45, 60 };
+    private readonly ShellViewModel _shell;
+    private readonly NowPlayingViewModel _player;
+
+    public SleepTimerCustomRow(ShellViewModel shell, NowPlayingViewModel player)
+    {
+        _shell = shell;
+        _player = player;
+    }
+
+    public int Minutes => _player.SleepTimerCustomMinutes;
+
+    /// <summary>"20 minutes", "1 minute".</summary>
+    public string Label => Loc.Plural("Mobile.Count.Minutes", Minutes);
+
+    /// <summary>What a screen reader says for the length: "Custom, 20 minutes".</summary>
+    public string AccessibleName => Loc.T("Mobile.SleepTimer.CustomName", Label);
+
+    /// <summary>A timer of a length no preset row ticks is running.</summary>
+    public bool IsRunning => _player.IsSleepTimerActive && Array.IndexOf(Presets, _player.SleepTimerMinutes) < 0;
+
+    public bool CanLess => Minutes > NowPlayingViewModel.MinCustomSleepMinutes;
+    public bool CanMore => Minutes < NowPlayingViewModel.MaxCustomSleepMinutes;
+
+    [RelayCommand]
+    private void Less() => Step(up: false);
+
+    [RelayCommand]
+    private void More() => Step(up: true);
+
+    private void Step(bool up)
+    {
+        _player.StepSleepTimerCustom(up);
+        OnPropertyChanged(nameof(Minutes));
+        OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(AccessibleName));
+        OnPropertyChanged(nameof(CanLess));
+        OnPropertyChanged(nameof(CanMore));
+    }
+
+    [RelayCommand]
+    private void Start()
+    {
+        _shell.CloseSheet();
+        _player.StartCustomSleepTimer();
     }
 }

@@ -10048,4 +10048,7 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} 個資料夾</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
   <data name="Metadata.SecSongs" xml:space="preserve"><value>歌曲</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
   <data name="Metadata.NoLocalFile" xml:space="preserve"><value>串流，此電腦上沒有檔案</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
+  <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>自訂，{0}</value></data>
+  <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>縮短</value></data>
+  <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>延長</value></data>
 </root>

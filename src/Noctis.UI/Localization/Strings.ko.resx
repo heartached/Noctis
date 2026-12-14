@@ -10048,4 +10048,7 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>폴더 {0}개</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
   <data name="Metadata.SecSongs" xml:space="preserve"><value>곡</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
   <data name="Metadata.NoLocalFile" xml:space="preserve"><value>스트리밍, 이 컴퓨터에 파일 없음</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
+  <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>사용자 지정, {0}</value></data>
+  <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>짧게</value></data>
+  <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>길게</value></data>
 </root>

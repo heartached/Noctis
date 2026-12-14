@@ -8,7 +8,7 @@ namespace Noctis.Mobile.ViewModels;
 
 /// <summary>
 /// The sleep timer (Discord #mobile-beta, Duckyvictus), the desktop's (PlayerViewModel's Sleep
-/// timer): 15/30/45/60 minutes or the end of the current song, then playback pauses; the last
+/// timer): 15/30/45/60 minutes, a custom length or the end of the current song, then playback pauses; the last
 /// <see cref="SleepTimerFadeSeconds"/> fade out first (the desktop's quadratic curve and default).
 ///
 /// Android: a UI DispatcherTimer stops whenever the app draws nothing, screen off included
@@ -69,6 +69,55 @@ public sealed partial class NowPlayingViewModel
     {
         var timer = new Timer(_ => _marshal(tick), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         return timer;
+    }
+
+    // ── Custom length (Discord #mobile-beta, Duckyvictus 12-07: "the least time is the song or
+    // 15 minutes, which is a lot in some cases") ──
+
+    public const int MinCustomSleepMinutes = 1, MaxCustomSleepMinutes = 240;
+
+    /// <summary>The menu's Custom row: the length its − and + set, the last one started
+    /// remembered (AppSettings.MobileSleepTimerCustomMinutes).</summary>
+    [ObservableProperty] private int _sleepTimerCustomMinutes = 20;
+
+    /// <summary>The saved custom length (ShellViewModel's start read).</summary>
+    public void ApplySleepTimerSettings(AppSettings settings) =>
+        SleepTimerCustomMinutes = Math.Clamp(settings.MobileSleepTimerCustomMinutes, MinCustomSleepMinutes, MaxCustomSleepMinutes);
+
+    /// <summary>One − or + of the Custom row: a minute at a time up to 10, five up to an hour,
+    /// fifteen after, so 1 minute and 4 hours are each a few taps away.</summary>
+    public static int StepCustomSleepMinutes(int minutes, bool up)
+    {
+        minutes = Math.Clamp(minutes, MinCustomSleepMinutes, MaxCustomSleepMinutes);
+        int next;
+        if (up) next = minutes < 10 ? minutes + 1 : minutes < 60 ? (minutes / 5 + 1) * 5 : (minutes / 15 + 1) * 15;
+        else next = minutes <= 10 ? minutes - 1 : minutes <= 60 ? (minutes - 1) / 5 * 5 : (minutes - 1) / 15 * 15;
+        return Math.Clamp(next, MinCustomSleepMinutes, MaxCustomSleepMinutes);
+    }
+
+    public void StepSleepTimerCustom(bool up) => SleepTimerCustomMinutes = StepCustomSleepMinutes(SleepTimerCustomMinutes, up);
+
+    /// <summary>The latest save of the custom length; tests await it.</summary>
+    internal Task PendingSleepCustomSave { get; private set; } = Task.CompletedTask;
+
+    /// <summary>The Custom row tapped: its length starts and is kept for the next time.</summary>
+    public void StartCustomSleepTimer()
+    {
+        var minutes = SleepTimerCustomMinutes;
+        StartSleepTimer(minutes);
+        PendingSleepCustomSave = SaveCustomSleepMinutesAsync(minutes);
+    }
+
+    private async Task SaveCustomSleepMinutesAsync(int minutes)
+    {
+        try
+        {
+            await _persistence.UpdateSettingsAsync(settings => settings.MobileSleepTimerCustomMinutes = minutes);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Settings", $"Sleep timer length save failed: {ex.Message}");
+        }
     }
 
     /// <summary>Starts (or restarts) a minutes timer; End of Current Song gives way to it.</summary>

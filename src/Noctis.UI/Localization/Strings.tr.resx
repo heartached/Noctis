@@ -5010,4 +5010,7 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} klasör</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
   <data name="Metadata.SecSongs" xml:space="preserve"><value>Şarkılar</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
   <data name="Metadata.NoLocalFile" xml:space="preserve"><value>Akış, bu bilgisayarda dosya yok</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
+  <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>Özel, {0}</value></data>
+  <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>Daha kısa</value></data>
+  <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>Daha uzun</value></data>
 </root>

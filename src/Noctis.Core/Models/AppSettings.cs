@@ -710,6 +710,10 @@ public class AppSettings : IJsonOnDeserializing
         return best;
     }
 
+    /// <summary>The phone's Sleep Timer › Custom: the last length set with its − and + (Discord
+    /// #mobile-beta, 12-07: 15 minutes was the shortest choice). 1 to 240 minutes.</summary>
+    public int MobileSleepTimerCustomMinutes { get; set; } = 20;
+
     // ── YouTube downloads ──
 
     /// <summary>Legacy (unused since 10-29): where "Add from YouTube" saved downloads before it became

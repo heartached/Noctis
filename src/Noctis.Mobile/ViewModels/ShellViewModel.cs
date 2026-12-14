@@ -1886,6 +1886,7 @@ public sealed partial class ShellViewModel : ObservableObject
         await Lyrics.InitializeAsync(settings);
         // ReplayGain before the queue restore too: the restored song's level is set as it loads.
         await Player.LoadReplayGainAsync(settings);
+        if (settings != null) Player.ApplySleepTimerSettings(settings);
         try
         {
             await Player.RestoreStateAsync();

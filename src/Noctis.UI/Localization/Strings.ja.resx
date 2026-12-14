@@ -10048,4 +10048,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} 個のフォルダ</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
   <data name="Metadata.SecSongs" xml:space="preserve"><value>曲</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
   <data name="Metadata.NoLocalFile" xml:space="preserve"><value>ストリーミング、このコンピュータにファイルはありません</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
+  <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>カスタム、{0}</value></data>
+  <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>短く</value></data>
+  <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>長く</value></data>
 </root>
