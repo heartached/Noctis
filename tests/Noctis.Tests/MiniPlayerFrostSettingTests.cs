@@ -259,6 +259,9 @@ public class MiniPlayerFrostSettingTests : IDisposable
 
             vm.SetDesignCommand.Execute("Sleeve");
             Dispatcher.UIThread.RunJobs();
+            // A switch into a design waits for the window's size glide to land before the
+            // Sleeve is shown and given its ground shadow (MiniPlayerWindow._deferredForm).
+            ArtistAboutSheetTests.PumpFor(800);
             Assert.Same(frosted, win.TransparencyLevelHint);
             Assert.Equal(OperatingSystem.IsWindows(), win.FindControl<Border>("SleeveGround")!.BoxShadow.Count == 0);
 
