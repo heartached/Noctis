@@ -4963,4 +4963,13 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>Aucune parole trouvée en ligne pour « {0} »</value></data>
   <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>« {0} » a déjà des paroles</value></data>
   <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>« {0} » est instrumental</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>Statistiques d’écoute</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>Jour</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>Semaine</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>Mois</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>Année</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>Titre le plus écouté</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>Albums les plus écoutés</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Compte les écoutes faites sur ce téléphone. Les écoutes sur votre ordinateur ne sont pas incluses.</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Statistiques d’écoute, {0}. Écoutes : {1}. Temps d’écoute : {2}. Titres : {3}.</value></data>
 </root>

@@ -4963,4 +4963,13 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>متن آهنگ «{0}» در اینترنت پیدا نشد</value></data>
   <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>«{0}» از قبل متن آهنگ دارد</value></data>
   <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>«{0}» بی‌کلام است</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>آمار شنیدن</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>روز</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>هفته</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>ماه</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>سال</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>آهنگ برتر</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>آلبوم‌های برتر</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>پخش‌های این گوشی را می‌شمارد. پخش‌های رایانهٔ شما در آن نیست.</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>آمار شنیدن، {0}. پخش‌ها: {1}. زمان شنیدن: {2}. آهنگ‌ها: {3}.</value></data>
 </root>

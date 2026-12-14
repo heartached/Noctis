@@ -1279,6 +1279,36 @@ public sealed partial class ShellViewModel : ObservableObject
 
     [RelayCommand] private void OpenRecentlyPlayed() => Navigate(new RailGridPageViewModel(this, "Mobile.RecentlyPlayed", () => Library.RecentlyPlayedRail));
 
+    /// <summary>Home's Listening Stats card and Settings › Listening History's figures (Discord
+    /// #mobile-beta, 11-22 and 11-29); built when first shown.</summary>
+    public ListeningStatsViewModel ListeningStats => _listeningStats ??= CreateListeningStats();
+    private ListeningStatsViewModel? _listeningStats;
+
+    private ListeningStatsViewModel CreateListeningStats()
+    {
+        var stats = new ListeningStatsViewModel(this);
+        stats.Refresh();
+        return stats;
+    }
+
+    /// <summary>Home's Listening Stats card: Settings › Listening History, the phone's history page
+    /// that holds the stats (Back goes to Settings' top level).</summary>
+    [RelayCommand]
+    private void OpenListeningStats()
+    {
+        if (Pages.OfType<SettingsPageViewModel>().FirstOrDefault() is { } open)
+        {
+            open.Pane = SettingsPane.History;
+            return;
+        }
+        var page = new SettingsPageViewModel(this) { Pane = SettingsPane.History };
+        Present(page);
+        _ = page.LoadAsync();
+    }
+
+    /// <summary>The play log was cleared: the card (once built) re-reads it.</summary>
+    internal void RefreshListeningStats() => _listeningStats?.Refresh();
+
     /// <summary>Home › Top Artists: the rail's artists as a grid.</summary>
     [RelayCommand] private void OpenTopArtists() => Navigate(new RailGridPageViewModel(this, "Home.TopArtists", () => Library.TopArtistsRail));
 

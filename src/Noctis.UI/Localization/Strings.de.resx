@@ -4954,4 +4954,13 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>Kein Songtext für „{0}“ online gefunden</value></data>
   <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>„{0}“ hat schon einen Songtext</value></data>
   <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>„{0}“ ist instrumental</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>Hörstatistik</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>Tag</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>Woche</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>Monat</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>Jahr</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>Top-Song</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>Top-Alben</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Zählt die Wiedergaben auf diesem Handy. Wiedergaben auf deinem Computer sind nicht enthalten.</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Hörstatistik, {0}. Wiedergaben: {1}. Hörzeit: {2}. Songs: {3}.</value></data>
 </root>

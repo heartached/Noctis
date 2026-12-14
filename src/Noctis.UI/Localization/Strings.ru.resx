@@ -4963,4 +4963,13 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>Текст песни «{0}» в сети не найден</value></data>
   <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>У песни «{0}» уже есть текст</value></data>
   <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>«{0}» — инструментальная композиция</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>Статистика прослушивания</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>День</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>Неделя</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>Месяц</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>Год</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>Лучшая песня</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>Лучшие альбомы</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Учитываются прослушивания на этом телефоне. Прослушивания на компьютере не входят.</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Статистика прослушивания, {0}. Прослушивания: {1}. Время прослушивания: {2}. Песни: {3}.</value></data>
 </root>

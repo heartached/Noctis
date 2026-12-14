@@ -10055,4 +10055,13 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>لم يُعثر على كلمات «{0}» عبر الإنترنت</value></data>
   <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>«{0}» لها كلمات بالفعل</value></data>
   <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>«{0}» مقطوعة موسيقية بلا كلمات</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>إحصاءات الاستماع</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>يوم</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>أسبوع</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>شهر</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>سنة</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>الأغنية الأولى</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>أفضل الألبومات</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>تُحتسب مرات التشغيل على هذا الهاتف فقط. لا تُضمَّن مرات التشغيل على حاسوبك.</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>إحصاءات الاستماع، {0}. مرات التشغيل: {1}. وقت الاستماع: {2}. الأغاني: {3}.</value></data>
 </root>

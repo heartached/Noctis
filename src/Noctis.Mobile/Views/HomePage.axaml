@@ -202,6 +202,50 @@
                         </ItemsControl>
                     </Border>
                 </StackPanel>
+
+                <!-- Listening Stats (Discord #mobile-beta, 11-29): the period last picked on its page
+                     (All Time at first) in three figures and the top song; a tap opens the page.
+                     Gone while the phone has no play. -->
+                <StackPanel Name="ListeningStatsSection" Spacing="10" IsVisible="{Binding ListeningStats.HasHistory}">
+                    <Button Name="ListeningStatsHeader" Classes="row section-header" Command="{Binding OpenListeningStatsCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <PathIcon Data="{DynamicResource LibRecentlyPlayedIcon}" />
+                            <TextBlock Classes="section" Text="{loc:T Mobile.Stats.Title}" />
+                            <PathIcon Classes="chevron" Data="{DynamicResource LibChevronIcon}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Name="ListeningStatsCard" Classes="row" Margin="20,0" Command="{Binding OpenListeningStatsCommand}"
+                            AutomationProperties.Name="{Binding ListeningStats.CardName}">
+                        <Border Classes="card" Padding="16,14">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="subtle" FontSize="13" Text="{Binding ListeningStats.RangeText}" />
+                                <Grid ColumnDefinitions="*,*,*" IsVisible="{Binding ListeningStats.HasPlays}">
+                                    <StackPanel>
+                                        <TextBlock Name="CardPlays" FontSize="22" FontWeight="Bold" MaxLines="1" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding ListeningStats.PlaysText}" />
+                                        <TextBlock Classes="subtle" FontSize="12" Text="{loc:T Stats.PlaysLabel}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Name="CardListened" FontSize="22" FontWeight="Bold" MaxLines="1" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding ListeningStats.ListenedText}" />
+                                        <TextBlock Classes="subtle" FontSize="12" Text="{loc:T Stats.ListeningTimeLabel}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Name="CardSongs" FontSize="22" FontWeight="Bold" MaxLines="1" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding ListeningStats.SongsText}" />
+                                        <TextBlock Classes="subtle" FontSize="12" Text="{loc:T Nav.Songs}" />
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel IsVisible="{Binding ListeningStats.HasTopSong}">
+                                    <TextBlock Name="CardTopSong" Classes="row-title" MaxLines="1" TextTrimming="CharacterEllipsis"
+                                               Text="{Binding ListeningStats.TopSongTitle}" />
+                                    <TextBlock Classes="subtle" FontSize="12" Text="{loc:T Mobile.Stats.TopSong}" />
+                                </StackPanel>
+                                <TextBlock Classes="subtle" Text="{loc:T Stats.NoPlaysInPeriod}" IsVisible="{Binding !ListeningStats.HasPlays}" />
+                            </StackPanel>
+                        </Border>
+                    </Button>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </Grid>

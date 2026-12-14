@@ -5017,4 +5017,13 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>“{0}” için çevrimiçi şarkı sözü bulunamadı</value></data>
   <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>“{0}” şarkısının sözleri zaten var</value></data>
   <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>“{0}” enstrümantal</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>Dinleme İstatistikleri</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>Gün</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>Hafta</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>Ay</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>Yıl</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>En Çok Dinlenen Şarkı</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>En Çok Dinlenen Albümler</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Bu telefonda yapılan dinlemeleri sayar. Bilgisayarınızdaki dinlemeler dahil değildir.</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Dinleme İstatistikleri, {0}. Dinlemeler: {1}. Dinleme süresi: {2}. Şarkılar: {3}.</value></data>
 </root>

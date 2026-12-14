@@ -30,13 +30,13 @@ public partial class ListeningHistoryPane : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        (DataContext as ListeningHistoryViewModel)?.Refresh();
+        (DataContext as ListeningHistoryViewModel)?.Shown();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property == IsVisibleProperty && change.GetNewValue<bool>())
-            (DataContext as ListeningHistoryViewModel)?.Refresh();
+            (DataContext as ListeningHistoryViewModel)?.Shown();
     }
 }

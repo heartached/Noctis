@@ -10055,4 +10055,13 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>未在网上找到“{0}”的歌词</value></data>
   <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>“{0}”已有歌词</value></data>
   <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>“{0}”是纯音乐</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>收听统计</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>日</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>周</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>月</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>年</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>热门歌曲</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>热门专辑</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>统计在这部手机上的播放。不包括电脑上的播放。</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>收听统计，{0}。播放：{1}。收听时长：{2}。歌曲：{3}。</value></data>
 </root>

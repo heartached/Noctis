@@ -10055,4 +10055,13 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>'{0}'의 가사를 온라인에서 찾지 못했습니다</value></data>
   <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>'{0}'에는 이미 가사가 있습니다</value></data>
   <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>'{0}'은(는) 연주곡입니다</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>청취 통계</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>일</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>주</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>월</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>연</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>인기 곡</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>인기 앨범</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>이 휴대폰에서 재생한 횟수를 셉니다. 컴퓨터에서 재생한 곡은 포함되지 않습니다.</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>청취 통계, {0}. 재생: {1}. 청취 시간: {2}. 곡: {3}.</value></data>
 </root>
