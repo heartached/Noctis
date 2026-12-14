@@ -464,6 +464,84 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     {
         Lookups.Clear();
         _files.ForgetFolders();
+        _prefetched = null;
+    }
+
+    /// <summary>The next song's lyrics, read while this one plays (<see cref="StartPrefetch"/>).</summary>
+    private sealed record Prefetch(Track Track, bool Join, string Language, Task<LoadedLyrics> Result);
+    private Prefetch? _prefetched;
+
+    /// <summary>The song whose lyrics were last read ahead (tests read it).</summary>
+    internal Track? PrefetchedTrack => _prefetched?.Track;
+
+    /// <summary>That read-ahead's work (tests await it).</summary>
+    internal Task? PrefetchResult => _prefetched?.Result;
+
+    private static bool IsSameSong(Track a, Track b) =>
+        ReferenceEquals(a, b) || (a.Id == b.Id && a.FilePath == b.FilePath);
+
+    /// <summary>The song's own lyrics (sidecars, stored, its tags; a desktop song's from the
+    /// desktop), parsed: blocking I/O for the background runner.</summary>
+    private LoadedLyrics LoadLocal(Track track, Func<Track, Track>? prepare, bool join, LyricsLookupCache lookups, string uiLanguage)
+    {
+        var prepared = Prepared(track, prepare);
+        return LyricsLoader.Load(prepared, _files, join, prepared.SourceType == SourceType.NoctisServer ? null : lookups, uiLanguage);
+    }
+
+    /// <summary>
+    /// Duckyvictus (11-26): with the lyrics page open, a new song's lyrics took a moment to
+    /// appear. Every song change read the new song's lyrics only then: its folder through SAF,
+    /// its sidecar, its tags (the audio file opened) and, for a song on the computer, a round
+    /// trip to the desktop (up to RemoteLyricsFileAccess's timeout), with the page
+    /// blank meanwhile. Now the song that would come next (<see cref="NowPlayingViewModel.PeekNext"/>)
+    /// is read and parsed in the background as soon as this one's lyrics are on the page, and
+    /// the change takes them at once. Only its own lyrics: the online lookup still waits for
+    /// the song to play (a skipped song asks LRCLIB nothing).
+    /// </summary>
+    private void StartPrefetch(Track current, bool join, string uiLanguage)
+    {
+        Track? next;
+        try
+        {
+            next = _nowPlaying.PeekNext();
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Lyrics", $"Next song unknown: {ex.GetType().Name}");
+            return;
+        }
+        if (next == null || IsSameSong(next, current))
+        {
+            _prefetched = null;
+            return;
+        }
+        if (_prefetched is { } known && IsSameSong(known.Track, next) && known.Join == join && known.Language == uiLanguage) return;
+        var prepare = PrepareTrack;
+        var lookups = Lookups;
+        Task<LoadedLyrics> result;
+        try
+        {
+            result = _runBackground(() => LoadLocal(next, prepare, join, lookups, uiLanguage));
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Lyrics", $"Read-ahead failed for {next.Title}: {ex.Message}");
+            return;
+        }
+        // A read-ahead that is never used (the queue changed) must not leave its failure unobserved.
+        _ = result.ContinueWith(t => DebugLog.Write("Lyrics", $"Read-ahead failed for {next.Title}: {t.Exception?.GetBaseException().Message}"),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        _prefetched = new Prefetch(next, join, uiLanguage, result);
+    }
+
+    /// <summary>The read-ahead for <paramref name="track"/>, taken (used once), or null.</summary>
+    private Task<LoadedLyrics>? TakePrefetched(Track track, bool join, string uiLanguage)
+    {
+        var known = _prefetched;
+        _prefetched = null;
+        return known != null && IsSameSong(known.Track, track) && known.Join == join && known.Language == uiLanguage
+            ? known.Result
+            : null;
     }
 
     private async Task LoadAsync(Track? track)
@@ -499,11 +577,10 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         LoadedLyrics result;
         try
         {
-            result = await _runBackground(() =>
-            {
-                var prepared = Prepared(track, prepare);
-                return LyricsLoader.Load(prepared, _files, join, prepared.SourceType == SourceType.NoctisServer ? null : lookups, uiLanguage);
-            });
+            // Read ahead while the song before played: already done, it is on the page in this
+            // same turn, with no blank frame between the two songs.
+            result = await (TakePrefetched(track, join, uiLanguage)
+                            ?? _runBackground(() => LoadLocal(track, prepare, join, lookups, uiLanguage)));
         }
         catch (Exception ex)
         {
@@ -561,6 +638,7 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
             ApplyOpacities(-1);
             OnFrame(NowMs());
         }
+        StartPrefetch(track, join, uiLanguage);
     }
 
     private static async Task<OnlineLyrics?> FindOnlineAsync(IOnlineLyricsSource online, Track track)
