@@ -272,6 +272,8 @@ public partial class App : Application
 
             desktop.MainWindow = mainWindow;
             AttachRenderDiagnostics(mainWindow);
+            // GitHub #286: what Skia's GPU cache no longer uses is given back while the app runs.
+            GpuCacheTrim.Install(mainWindow);
             // Diagnostic (no-op unless NOCTIS_DRIVE names a folder): scripted navigation for memory runs.
             MemoryProbeDriver.StartIfAsked(mainWindow, mainVm, Services!.GetRequiredService<ILibraryService>());
 

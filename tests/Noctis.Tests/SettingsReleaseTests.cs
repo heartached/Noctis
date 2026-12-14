@@ -305,6 +305,54 @@ public class SettingsReleaseTests : IDisposable
         }
     }
 
+    /// <summary>GitHub #286: with a song playing on the lyrics page no moment is ever quiet, and the closed
+    /// sheet's pages stayed for the whole session. After the longest wait the release goes ahead.</summary>
+    [AvaloniaFact]
+    public async Task Timer_NeverQuiet_ReleasesAfterTheLongestWait()
+    {
+        var keep = (SettingsView.ReleaseAfterClosed, SettingsView.ReleaseRetry, SettingsView.ReleaseQuietWaitMax, SettingsView.ReleaseStepGap);
+        SettingsView.ReleaseAfterClosed = TimeSpan.FromMilliseconds(40);
+        SettingsView.ReleaseRetry = TimeSpan.FromMilliseconds(40);
+        SettingsView.ReleaseQuietWaitMax = TimeSpan.FromMilliseconds(600);
+        SettingsView.ReleaseStepGap = TimeSpan.FromMilliseconds(5);
+        try
+        {
+            var (_, view, window) = await MountWithTabsVisited();
+            var asked = 0;
+            var checks = 0;
+            view.ReleaseRequested += (_, _) => asked++;
+            view.IsQuietMoment = () => { checks++; return false; };
+            view.IsVisible = false;
+            var closedAt = Environment.TickCount64;
+            view.OnSheetClosed();
+            var deadline = Environment.TickCount64 + 8000;
+            long askedAfter = -1;
+            while (asked == 0 && Environment.TickCount64 < deadline)
+            {
+                await Task.Delay(20);
+                Pump();
+                if (asked > 0) askedAfter = Environment.TickCount64 - closedAt;
+            }
+            Assert.Equal(1, asked);
+            Assert.True(checks >= 3, $"the release did not wait for a quiet moment first ({checks} looks)");
+            Assert.True(askedAfter >= 600, $"released after {askedAfter} ms, before the longest wait was over");
+            Assert.Equal(SettingsView.ReleaseOutcome.Nothing, view.CanRelease());
+
+            // The next close starts a new wait: the old one does not count.
+            asked = 0;
+            checks = 0;
+            view.OnSheetClosed();
+            await Task.Delay(150);
+            Pump();
+            Assert.Equal(0, asked);
+            window.Close();
+        }
+        finally
+        {
+            (SettingsView.ReleaseAfterClosed, SettingsView.ReleaseRetry, SettingsView.ReleaseQuietWaitMax, SettingsView.ReleaseStepGap) = keep;
+        }
+    }
+
     /// <summary>In the window: the next view is built ahead only at a quiet moment, and opening
     /// Settings before then builds it on the open.</summary>
     [AvaloniaFact]

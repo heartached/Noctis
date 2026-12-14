@@ -132,6 +132,13 @@ public static class MemoryTrim
     /// </summary>
     public static event Action? PlaybackLongIdle;
 
+    /// <summary>
+    /// Raised (trim thread) after an idle trim ran a collection: what the collection let go of
+    /// outside the managed heap can be given back now (GitHub #286: the GPU cache's share of a
+    /// page that is gone). Not raised for a trim put off while music plays.
+    /// </summary>
+    public static event Action? Collected;
+
     /// <summary>Test seam: runs right before the final playing check of <see cref="CompactWhenSilent"/>
     /// (a resume landing while the background collection ran).</summary>
     internal static Action? BeforeCompactCheck { get; set; }
@@ -306,6 +313,10 @@ public static class MemoryTrim
             if ((compactWanted || ShouldCollect(GC.GetTotalMemory(false))) && CompactWhenSilent() is { } compacted)
                 line += "; " + compacted;
             ReleaseHoldIfIdle();
+            if (!playingNow)
+            {
+                try { Collected?.Invoke(); } catch { /* a listener's failure is not the trim's */ }
+            }
             if (trimWorkingSet && OperatingSystem.IsWindows())
             {
                 // Checked again: the collection took a moment, and a resume may have come in.

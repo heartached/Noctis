@@ -20,11 +20,23 @@ namespace Noctis.Views;
 /// </summary>
 public partial class SettingsView
 {
-    /// <summary>How long the sheet stays closed before this view is replaced.</summary>
-    internal static TimeSpan ReleaseAfterClosed = TimeSpan.FromMinutes(3);
+    /// <summary>How long the sheet stays closed before this view is replaced.
+    /// GitHub #286 (12-14): 30 s, was 3 min: the pages' ~115 MB sat there long after the sheet closed
+    /// (measured: 200 MB idle, 399 MB a minute after closing), which reads as memory never given back.</summary>
+    internal static TimeSpan ReleaseAfterClosed = TimeSpan.FromSeconds(30);
 
     /// <summary>How often a held-back release looks again (work running, or no quiet moment).</summary>
     internal static TimeSpan ReleaseRetry = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long a release waits for a quiet moment before it goes ahead without one
+    /// (GitHub #286). With a song playing and the lyrics page, Cover Flow or the visualizer on
+    /// screen no moment is ever quiet, so the closed sheet's pages stayed for the whole session.
+    /// The release is a page a step (<see cref="ReleaseStepGap"/>), so each block is short; work
+    /// running in Settings, a typed search or the sheet showing still hold it back for good.</summary>
+    internal static TimeSpan ReleaseQuietWaitMax = TimeSpan.FromMinutes(2);
+
+    // When the release first found no quiet moment (Environment.TickCount64; 0: not waiting).
+    private long _quietWaitSince;
 
     /// <summary>
     /// The gap between the release's steps (12-13): letting the whole view go at once blocked the UI
@@ -55,6 +67,7 @@ public partial class SettingsView
         _releaseTimer ??= CreateReleaseTimer();
         _releaseTimer.Stop();
         _releaseTimer.Interval = ReleaseAfterClosed;
+        _quietWaitSince = 0;
         _releaseTimer.Start();
     }
 
@@ -66,7 +79,7 @@ public partial class SettingsView
             var outcome = CanRelease();
             if (outcome == ReleaseOutcome.Nothing && _releaseUnderway) outcome = ReleaseOutcome.Release;
             // Busy, shown, or not a moment nobody can see a short block: look again shortly.
-            if (outcome == ReleaseOutcome.Wait || (outcome == ReleaseOutcome.Release && IsQuietMoment?.Invoke() == false))
+            if (outcome == ReleaseOutcome.Wait || (outcome == ReleaseOutcome.Release && !QuietEnough()))
             {
                 timer.Interval = ReleaseRetry;
                 return;
@@ -83,6 +96,15 @@ public partial class SettingsView
             if (outcome == ReleaseOutcome.Release) ReleaseRequested?.Invoke(this, EventArgs.Empty);
         };
         return timer;
+    }
+
+    /// <summary>A quiet moment, or the wait for one has lasted <see cref="ReleaseQuietWaitMax"/>.</summary>
+    private bool QuietEnough()
+    {
+        if (IsQuietMoment?.Invoke() != false) return true;
+        var now = Environment.TickCount64;
+        if (_quietWaitSince == 0) _quietWaitSince = now;
+        return now - _quietWaitSince >= ReleaseQuietWaitMax.TotalMilliseconds;
     }
 
     /// <summary>Takes one visited page out of the tree, back among the pages waiting for their

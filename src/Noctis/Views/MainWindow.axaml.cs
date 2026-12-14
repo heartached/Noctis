@@ -1335,6 +1335,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         // minutes (measured 12-01: private bytes unchanged 4 min after, -112 MB after a full
         // collection). The idle trim collects it, and compacts only where no one can hear it.
         MemoryTrim.RequestCompactAfterIdle("Settings released");
+        // GitHub #286: the layers and textures the sheet's pages drew stay in Skia's GPU cache
+        // (measured 12-14: 43 MB of cache, and 28 MB of private memory behind its atlases).
+        // GpuCacheTrim frees them once that trim's collection has dropped the old view.
         return true;
     }
 
