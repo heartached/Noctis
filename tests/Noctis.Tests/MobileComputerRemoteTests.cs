@@ -582,6 +582,97 @@ public class MobileComputerRemoteTests
         }
     }
 
+    // ── Play on Computer (Discord #mobile-beta 11-29, Halil: "only one plays at a time") ──
+
+    private static Noctis.Models.Track ComputerSong(string title)
+    {
+        var t = MobileFixtures.Song(title);
+        t.FilePath = "noctis-remote://tr-" + t.Id.ToString("N");
+        return t;
+    }
+
+    private static ShellViewModel ShellFor(MobileFixtures.Rig rig, FakeAccount account) =>
+        new(rig.Shell.Library, rig.Shell.Player, rig.Shell.Lyrics) { Account = account, Marshal = a => a(), TintFactory = rig.Shell.TintFactory };
+
+    /// <summary>The playing song's menu (Now Playing's ⋯): the phone's queue from the playing song
+    /// goes to the computer at the phone's place (its own files, which the computer lacks, left
+    /// out), the computer plays it, the phone pauses and the Remote shows the computer.</summary>
+    [AvaloniaFact]
+    public async Task PlayOnComputer_FromThePlayingSong_MovesThePhonesQueueOver_AndPausesThePhone()
+    {
+        var a = ComputerSong("A");
+        var local = MobileFixtures.Song("Local");
+        var b = ComputerSong("B");
+        using var rig = MobileFixtures.MakeRig(new[] { a, local, b });
+        var account = new FakeAccount { Account = FakeAccount.SignedInAs(), Playback = Playing() };
+        var shell = ShellFor(rig, account);
+        shell.Player.PlayTracks(new[] { a, local, b }, 0);
+        rig.Player.RaisePositionChanged(TimeSpan.FromSeconds(12));
+        Assert.True(shell.Player.IsPlaying);
+
+        shell.OpenNowPlayingMenuCommand.Execute(null);
+        var sheet = shell.Sheet!;
+        Assert.True(sheet.CanPlayOnComputer);
+        Assert.Equal("Play on Studio PC", sheet.PlayOnComputerLabel);
+        await sheet.PlayOnComputerCommand.ExecuteAsync(null);
+
+        var c = Assert.Single(account.Commands);
+        Assert.Equal("playQueue", c.Action);
+        Assert.Equal($"tr-{a.Id:N},tr-{b.Id:N}", c.Value);
+        Assert.Equal(new KeyValuePair<string, string>[] { new("current", $"tr-{a.Id:N}"), new("positionMs", "12000") }, c.More);
+        Assert.False(shell.Player.IsPlaying);                              // only one plays
+        Assert.Null(shell.Sheet);
+        Assert.IsType<ComputerRemotePageViewModel>(shell.CurrentPage);
+    }
+
+    /// <summary>Another song's, an album's or a playlist's menu: its computer songs play there from
+    /// the first, and whatever the phone plays goes on. A phone file alone has nothing to send.</summary>
+    [AvaloniaFact]
+    public async Task PlayOnComputer_FromAnotherMenu_SendsItsSongs_AndLeavesThePhonePlaying()
+    {
+        var a = ComputerSong("A");
+        var b = ComputerSong("B");
+        var local = MobileFixtures.Song("Local");
+        using var rig = MobileFixtures.MakeRig(new[] { a, b, local });
+        var account = new FakeAccount { Account = FakeAccount.SignedInAs(), Playback = Playing() };
+        var shell = ShellFor(rig, account);
+        shell.Player.PlayTracks(new[] { local }, 0);
+
+        Assert.False(ContextSheetViewModel.ForTrack(shell, local).CanPlayOnComputer);
+        var sheet = ContextSheetViewModel.ForTracks(shell, new[] { b, local, a });
+        Assert.True(sheet.CanPlayOnComputer);
+        shell.Sheet = sheet;
+        await sheet.PlayOnComputerCommand.ExecuteAsync(null);
+
+        var c = Assert.Single(account.Commands);
+        Assert.Equal($"tr-{b.Id:N},tr-{a.Id:N}", c.Value);
+        Assert.Equal(new KeyValuePair<string, string>[] { new("current", $"tr-{b.Id:N}"), new("positionMs", "0") }, c.More);
+        Assert.True(shell.Player.IsPlaying);
+
+        // Signed out: not offered.
+        account.Account = null;
+        Assert.False(ContextSheetViewModel.ForTrack(shell, a).CanPlayOnComputer);
+    }
+
+    /// <summary>A computer that refused or could not be reached: the phone keeps playing, a banner
+    /// says it did not work, and the Remote that opens says why.</summary>
+    [AvaloniaFact]
+    public async Task PlayOnComputer_Refused_KeepsThePhonePlaying_AndSaysSo()
+    {
+        var a = ComputerSong("A");
+        using var rig = MobileFixtures.MakeRig(new[] { a });
+        var account = new FakeAccount { Account = FakeAccount.SignedInAs(), Playback = Playing(), CommandError = new NoctisServerException(NoctisErrorKind.Unreachable, "x") };
+        var shell = ShellFor(rig, account);
+        shell.Player.PlayTracks(new[] { a }, 0);
+
+        shell.OpenNowPlayingMenuCommand.Execute(null);
+        await shell.Sheet!.PlayOnComputerCommand.ExecuteAsync(null);
+
+        Assert.True(shell.Player.IsPlaying);
+        Assert.Equal("Couldn't play on Studio PC", shell.Player.Notice);
+        Assert.IsType<ComputerRemotePageViewModel>(shell.CurrentPage);
+    }
+
     // ── Show Remote on Home (Discord beta 11-22) ──
 
     [AvaloniaFact]

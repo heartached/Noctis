@@ -1818,6 +1818,37 @@ public sealed partial class ShellViewModel : ObservableObject
             Navigate(new ComputerRemotePageViewModel(this, Account));
     }
 
+    /// <summary>
+    /// A menu's Play on Computer (Discord #mobile-beta 11-29, Halil: "play directly from pc noctis to
+    /// mobile noctis … so only one plays at a time"): the computer's desktop songs among
+    /// <paramref name="tracks"/> replace its queue and play there. From the playing song's own menu
+    /// the phone's whole queue goes, at its place, and the phone pauses: the music moves over. Then
+    /// the Remote shows the computer playing; a computer that refused or could not be reached
+    /// leaves the phone as it was, and the Remote says why.
+    /// </summary>
+    internal async Task PlayOnComputerAsync(IReadOnlyList<Track> tracks, bool movePlayback)
+    {
+        if (Account is not { IsSignedIn: true } account) return;
+        ComputerCommand? command = null;
+        if (movePlayback && CaptureQueueShare() is { } share)
+            command = ComputerCommand.PlayQueue(share.Ids, share.Current, share.PositionMs);
+        else if (tracks.Select(account.DesktopIdOf).OfType<Guid>().ToList() is { Count: > 0 } ids)
+            command = ComputerCommand.PlayQueue(ids, ids[0], 0);
+        if (command == null) return;
+        var computer = account.Account is { } a ? AccountPageViewModel.ServerLabel(a) : string.Empty;
+        try
+        {
+            await account.ControlComputerAsync(command, withQueue: false);
+            if (movePlayback && Player.IsPlaying) Player.TogglePlayPauseCommand.Execute(null);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Remote", $"Play on computer failed: {(ex as NoctisServerException)?.Kind.ToString() ?? ex.GetType().Name}");
+            Player.Notice = Loc.T("Mobile.Remote.PlayOnFailed", computer);
+        }
+        OpenComputerRemote();
+    }
+
     /// <summary>The sheet's Download: fetches <paramref name="tracks"/> for offline play, as one start
     /// named <paramref name="title"/> (the album page, the Account page and the notification follow
     /// it). The banner says it started; a refusal the user can act on (Wi-Fi only, phone full, signed

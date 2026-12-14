@@ -4296,6 +4296,8 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Mobile.Remote.HintMain" xml:space="preserve"><value>{0} üzerinde çal ve atla. Yalnızca ana hesap.</value><comment>Account page Remote row's grey line for a signed-in phone: what it does and who may use it. {0} = computer name</comment></data>
   <data name="Mobile.Remote.OnHome" xml:space="preserve"><value>Uzaktan Kumandayı Ana Sayfada Göster</value><comment>Account page switch under the Remote row: a Remote button on the Home page header</comment></data>
   <data name="Mobile.Remote.OnHomeHint" xml:space="preserve"><value>Profil fotoğrafının yanında bir düğme</value><comment>Grey line under Mobile.Remote.OnHome: where the button shows (Home header, next to the profile picture)</comment></data>
+  <data name="Mobile.Remote.PlayOn" xml:space="preserve"><value>{0} üzerinde çal</value><comment>Song, album, playlist or artist menu: the signed-in computer plays these songs instead of the phone (from the playing song's menu the phone's queue moves over and the phone pauses). {0} = computer name</comment></data>
+  <data name="Mobile.Remote.PlayOnFailed" xml:space="preserve"><value>{0} üzerinde çalınamadı</value><comment>Banner when Play on Computer failed (the Remote page that opens says why). {0} = computer name</comment></data>
   <data name="Mobile.Language.System" xml:space="preserve"><value>Sistem</value></data>
   <data name="Mobile.Player.LostFolderAccess" xml:space="preserve"><value>Noctis bu şarkının klasörüne erişimi kaybetti. Klasörü Ayarlar → Kitaplık’tan yeniden ekle.</value></data>
   <data name="Mobile.Player.CantDecode" xml:space="preserve"><value>Bu telefon şu biçimi çözemiyor: {0}. Şarkı atlandı.</value></data>

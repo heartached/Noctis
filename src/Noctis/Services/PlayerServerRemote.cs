@@ -119,6 +119,16 @@ public sealed class PlayerServerRemote : IServerRemote
                 if (c.Index < 0 || c.Index >= p.UpNext.Count || p.UpNext[c.Index].Id != c.TrackId) return false;
                 p.PlayFromUpNextAt(c.Index);
                 return true;
+            case RemoteAction.PlayQueue:
+            {
+                // The phone's "Play on Computer": Pick Up on Computer's load (the queue in place,
+                // the song at its place), then Play as the button would. Songs this library lacks
+                // drop out; the song to start with must be here.
+                if (PhoneHandoff.FromWire(c.TrackIds ?? Array.Empty<Guid>(), c.TrackId, c.PositionMs, 0, DateTime.UtcNow, "remote")
+                    is not { } handoff || !p.LoadPhoneHandoff(handoff)) return false;
+                p.PlayPauseCommand.Execute(null);
+                return true;
+            }
         }
         return false;
     }

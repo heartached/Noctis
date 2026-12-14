@@ -265,6 +265,15 @@
                                                     <Border Grid.Column="1" Classes="np-line" />
                                                 </Grid>
                                             </Button>
+                                            <!-- Play on Computer: the signed-in computer plays these (from the playing
+                                                 song's menu: the phone's queue moves over and the phone pauses). -->
+                                            <Button Name="MenuPlayOnComputer" Classes="row np-row" Command="{Binding PlayOnComputerCommand}" IsVisible="{Binding CanPlayOnComputer}">
+                                                <Grid ColumnDefinitions="56,*">
+                                                    <PathIcon Data="{DynamicResource PhComputer}" />
+                                                    <TextBlock Grid.Column="1" Classes="np-label" Text="{Binding PlayOnComputerLabel}" VerticalAlignment="Center" />
+                                                    <Border Grid.Column="1" Classes="np-line" />
+                                                </Grid>
+                                            </Button>
                                             <!-- The playing song's menu: the sleep timer's choices (the desktop's clock glyph, MenuLineTimer). -->
                                             <Button Name="MenuSleepTimer" Classes="row np-row" Command="{Binding ShowSleepTimerCommand}" IsVisible="{Binding CanSleepTimer}">
                                                 <Grid ColumnDefinitions="56,*">

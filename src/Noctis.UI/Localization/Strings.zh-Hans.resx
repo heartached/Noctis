@@ -9334,6 +9334,8 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Mobile.Remote.HintMain" xml:space="preserve"><value>在 {0} 上播放和切歌。仅限主账户</value><comment>Account page Remote row's grey line for a signed-in phone: what it does and who may use it. {0} = computer name</comment></data>
   <data name="Mobile.Remote.OnHome" xml:space="preserve"><value>在主页显示遥控</value><comment>Account page switch under the Remote row: a Remote button on the Home page header</comment></data>
   <data name="Mobile.Remote.OnHomeHint" xml:space="preserve"><value>在你的头像旁显示一个按钮</value><comment>Grey line under Mobile.Remote.OnHome: where the button shows (Home header, next to the profile picture)</comment></data>
+  <data name="Mobile.Remote.PlayOn" xml:space="preserve"><value>在 {0} 上播放</value><comment>Song, album, playlist or artist menu: the signed-in computer plays these songs instead of the phone (from the playing song's menu the phone's queue moves over and the phone pauses). {0} = computer name</comment></data>
+  <data name="Mobile.Remote.PlayOnFailed" xml:space="preserve"><value>无法在 {0} 上播放</value><comment>Banner when Play on Computer failed (the Remote page that opens says why). {0} = computer name</comment></data>
   <data name="Mobile.Language.System" xml:space="preserve"><value>跟随系统</value></data>
   <data name="Mobile.Player.LostFolderAccess" xml:space="preserve"><value>Noctis 已失去这首歌所在文件夹的访问权限。请在“设置”→“资料库”中重新添加该文件夹。</value></data>
   <data name="Mobile.Player.CantDecode" xml:space="preserve"><value>这台手机无法解码 {0}，因此已跳过这首歌。</value></data>
