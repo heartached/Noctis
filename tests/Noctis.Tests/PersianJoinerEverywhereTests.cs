@@ -170,6 +170,14 @@ public class PersianJoinerEverywhereTests
         var (two, _) = ShareCardRenderer.CharSpan(paint, text, 16, 1);
         var (four, _) = ShareCardRenderer.CharSpan(paint, text, 19, 1);
         Assert.True(two < four);                                                // "2024" too
+
+        // A time inside the Persian words stays one number: "3:42", not "42:3".
+        const string time = "ساعت 3:42 شب";
+        var (three, _) = ShareCardRenderer.CharSpan(paint, time, 5, 1);
+        var (fortyTwo, _) = ShareCardRenderer.CharSpan(paint, time, 7, 2);
+        var (night, _) = ShareCardRenderer.CharSpan(paint, time, 10, 2);
+        var (hour, _) = ShareCardRenderer.CharSpan(paint, time, 0, 4);
+        Assert.True(night < three && three < fortyTwo && fortyTwo < hour, $"{night:F1} {three:F1} {fortyTwo:F1} {hour:F1}");
     }
 
     /// <summary>The pixels: a joined pair of Arabic letters is drawn in its joined forms, not as two

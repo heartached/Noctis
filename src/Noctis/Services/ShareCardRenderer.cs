@@ -1378,7 +1378,10 @@ public static class ShareCardRenderer
                 {
                     var digits = char.IsDigit(text[i]);
                     var j = i + 1;
-                    while (j < end && char.IsDigit(text[j]) == digits) j++;
+                    // One separator between two digits stays in the number ("3:42", "1,234", "۱۳۹۹/۰۱/۰۱").
+                    while (j < end && (char.IsDigit(text[j]) == digits
+                        || (digits && text[j] is ',' or '.' or '/' or ':' or '٫' or '٬' && j + 1 < end && char.IsDigit(text[j + 1]))))
+                        j++;
                     subs.Add((i, j - i, digits));
                     i = j;
                 }
