@@ -48,6 +48,12 @@ internal sealed class NoctisSyncState
     /// <summary>The computer's version of each album cover the phone has (album id "N" → its
     /// noctisCover): a cover whose version changed there is downloaded again.</summary>
     public Dictionary<string, string> Covers { get; set; } = new();
+    /// <summary>The computer's play count of each desktop song as the phone last read it (desktop id
+    /// "N" → count), plus the phone's plays sent to it since; only counts above 0. A count read lower
+    /// than this lost plays removed on the computer (Statistics › Play History, a reset), and the phone
+    /// takes the same number off its own (see NoctisAccountService.FollowCount). Absent in a file from
+    /// before it: the first read only records the count.</summary>
+    public Dictionary<string, int> Counts { get; set; } = new();
 }
 
 /// <summary>Phone changes waiting for the next sync. Written on every change.</summary>

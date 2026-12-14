@@ -1921,6 +1921,97 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         Assert.Equal(before + 9, Phone(_t1).PlayCount);
     }
 
+    /// <summary>The computer's Statistics › Play History removes plays (PlaySync.Uncount lowers the
+    /// song's count and the ledger records it). The phone, which keeps no copy of that log, takes the
+    /// same number off its own count at its next sync: once, its own unsent plays kept, never below
+    /// the computer's, and a play added and removed there between two syncs moves nothing.</summary>
+    private void RemovedOnComputer(Track t, int count)
+    {
+        t.PlayCount = count;
+        _sync.RecordTrackStates(new[] { t });
+    }
+
+    [Fact]
+    public async Task PlaysRemovedOnTheComputer_ComeOffThePhonesCount_AtItsNextSync_Once()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var svc = await SignedInAsync();
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);
+
+        Phone(_t3).PlayCount++;                                  // a shared phone play
+        svc.RecordPlay(Phone(_t3), DateTime.UtcNow.AddMinutes(-2));
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(6, _t3.PlayCount);
+        Phone(_t3).PlayCount++;                                  // Share with Computer off: the phone's alone
+        Assert.Equal(7, Phone(_t3).PlayCount);
+
+        // The phone is away while the computer removes two plays (the phone's shared one among them).
+        RemovedOnComputer(_t3, 4);
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);                   // 4 on the computer + the phone's own
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);                   // not taken off twice
+
+        // Played and removed on the computer between two syncs: the phone never counted it.
+        RemovedOnComputer(_t3, 5);
+        RemovedOnComputer(_t3, 4);
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);
+
+        // Across a restart (sync.json), and an unsent phone play kept through a removal.
+        var restarted = Restart();
+        Phone(_t3).PlayCount++;
+        restarted.RecordPlay(Phone(_t3), DateTime.UtcNow.AddMinutes(-1));
+        RemovedOnComputer(_t3, 3);
+        await restarted.SyncNowAsync(ct);
+        Assert.Equal(4, _t3.PlayCount);                          // the computer counted the phone's play
+        Assert.Equal(5, Phone(_t3).PlayCount);                   // 3 + the sent play + the phone's own
+        await restarted.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);
+
+        // Everything removed there: the phone's own play stays, nothing goes below it.
+        RemovedOnComputer(_t3, 0);
+        await restarted.SyncNowAsync(ct);
+        Assert.Equal(1, Phone(_t3).PlayCount);
+        RemovedOnComputer(_t3, 2);                               // played there again: the higher count wins
+        await restarted.SyncNowAsync(ct);
+        Assert.Equal(2, Phone(_t3).PlayCount);
+    }
+
+    [Fact]
+    public async Task APhoneSyncedBeforeCountsWereKept_OnlyRecordsTheCount_AtItsFirstSync()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var svc = await SignedInAsync();
+        await svc.SyncNowAsync(ct);
+        var syncFile = Path.Combine(AccountDir, "sync.json");
+        var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(syncFile))!.AsObject();
+        Assert.True(node.Remove("counts"));                      // as an older phone wrote it
+        File.WriteAllText(syncFile, node.ToJsonString());
+
+        RemovedOnComputer(_t3, 4);
+        var updated = Restart();
+        await updated.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);                   // unknown what it held: kept, as before
+
+        RemovedOnComputer(_t3, 3);
+        await updated.SyncNowAsync(ct);
+        Assert.Equal(4, Phone(_t3).PlayCount);
+    }
+
+    [Theory]
+    [InlineData(5, 5, null, 5)]
+    [InlineData(5, 7, null, 7)]
+    [InlineData(7, 5, null, 7)]      // unknown: the higher count, as before
+    [InlineData(7, 4, 6, 5)]         // two removed there, the phone's own play kept
+    [InlineData(6, 6, 6, 6)]
+    [InlineData(6, 8, 6, 8)]
+    [InlineData(2, 0, 6, 0)]         // never below the computer's, never below 0
+    [InlineData(3, -4, 6, 0)]
+    public void FollowCount_TakesOffWhatTheComputerRemoved(int phone, int desktop, int? agreed, int expected) =>
+        Assert.Equal(expected, NoctisAccountService.FollowCount(phone, desktop, agreed));
+
     [Fact]
     public async Task StartedPlays_WaitForTheirVerdict_AndOnlyThroughComputerCountedOnesAreForwarded_Once()
     {
