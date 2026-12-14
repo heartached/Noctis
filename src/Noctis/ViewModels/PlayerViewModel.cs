@@ -4449,6 +4449,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         // handle previous-frame retention during background decode, so there's no
         // flash. Set null when the file is missing so the placeholder renders.
         var hasArtFile = !string.IsNullOrEmpty(artPath) && File.Exists(artPath);
+        // This cover's own decode is started before the path goes out: the play bar's small cover,
+        // asked for the moment it does, is then made from it instead of decoding the file again
+        // (ArtworkCache.LoadAndCacheInBackground).
+        var cached = hasArtFile ? ArtworkCache.TryGet(artPath, PlayerArtDecodeWidth) : null;
+        var decode = hasArtFile && cached == null ? ArtworkCache.LoadAndCacheInBackground(artPath, PlayerArtDecodeWidth) : null;
         CurrentArtPath = hasArtFile ? artPath : null;
 
         // No artwork available for this track — clear immediately so we don't
@@ -4485,12 +4490,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         });
 
         // Fast path: a cache hit returns synchronously — no I/O or decode on the UI thread.
-        var cached = ArtworkCache.TryGet(artPath, PlayerArtDecodeWidth);
         if (cached != null)
         {
             AlbumArt = cached;
         }
-        else
+        else if (decode != null)
         {
             // Cache miss: decode on a background thread so click-to-play doesn't stall.
             // Keep the previous AlbumArt visible until the new bitmap is ready —
@@ -4499,9 +4503,9 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             // filling the cache's byte budget could evict it, and with no holder it was disposed,
             // so a busy UI thread then gave the player a disposed cover (PlayerArtworkLeaseTests).
             // AlbumArt takes its own hold; the decode's is let go either way.
-            _ = Task.Run(() =>
+            _ = decode.ContinueWith(t =>
             {
-                var bitmap = ArtworkCache.LoadAndCache(artPath, PlayerArtDecodeWidth, exact: false, acquire: true);
+                var bitmap = t.Result;
                 if (bitmap == null) return;
                 Dispatcher.UIThread.Post(() =>
                 {
@@ -4519,7 +4523,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
                         else ArtworkCache.ReleaseAndForget(bitmap);
                     }
                 });
-            });
+            }, TaskScheduler.Default);
         }
 
         CurrentAnimatedCoverPath = _animatedCovers.Resolve(track);
