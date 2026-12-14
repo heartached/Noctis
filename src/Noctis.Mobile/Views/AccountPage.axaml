@@ -172,6 +172,13 @@
         <!-- The eye sits inside the field's own height: a 44 dp target that keeps the password
              row as tall as the other two (it stood 10 dp taller). -->
         <Style Selector="ToggleButton.reveal">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12">
+                        <DoubleTransition.Easing><CubicEaseOut /></DoubleTransition.Easing>
+                    </DoubleTransition>
+                </Transitions>
+            </Setter>
             <Setter Property="Width" Value="44" />
             <Setter Property="Height" Value="34" />
             <Setter Property="Padding" Value="0" />
@@ -183,6 +190,9 @@
         </Style>
         <Style Selector="ToggleButton.reveal:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.reveal:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.reveal:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ToggleButton.reveal:pressed">
+            <Setter Property="Opacity" Value="0.6" />
         </Style>
         <Style Selector="ToggleButton.reveal views|GridIcon">
             <Setter Property="Width" Value="22" />
@@ -205,7 +215,7 @@
             <Setter Property="RenderTransform" Value="scale(1)" />
             <Setter Property="Transitions">
                 <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.15">
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12">
                         <DoubleTransition.Easing><CubicEaseOut /></DoubleTransition.Easing>
                     </DoubleTransition>
                     <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16">
@@ -215,11 +225,11 @@
             </Setter>
         </Style>
         <Style Selector="Button.primary-action:pressed">
-            <Setter Property="Opacity" Value="0.7" />
-            <Setter Property="RenderTransform" Value="scale(0.97)" />
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="RenderTransform" Value="scale(0.96)" />
         </Style>
         <Style Selector="Button.primary-action:disabled">
-            <Setter Property="Opacity" Value="0.4" />
+            <Setter Property="Opacity" Value="0.45" />
         </Style>
         <Style Selector="Button.primary-action.busy:disabled">
             <Setter Property="Opacity" Value="1" />
@@ -269,12 +279,19 @@
             <Setter Property="MinHeight" Value="48" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="Padding" Value="20,0" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12">
+                        <DoubleTransition.Easing><CubicEaseOut /></DoubleTransition.Easing>
+                    </DoubleTransition>
+                </Transitions>
+            </Setter>
         </Style>
         <Style Selector="Button.text-action:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.text-action:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.text-action:disabled /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="Button.text-action:pressed">
-            <Setter Property="Opacity" Value="0.5" />
+            <Setter Property="Opacity" Value="0.6" />
         </Style>
         <Style Selector="Button.text-action TextBlock">
             <Setter Property="FontSize" Value="17" />
