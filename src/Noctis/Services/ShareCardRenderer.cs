@@ -316,15 +316,8 @@ public static class ShareCardRenderer
         float titleBaseline = headRect.MidY - 10;
         float badgeReserve = spec.IsExplicit ? titlePaint.TextSize * 0.72f + 14 : 0;
         var titleText = Ellipsize(SanitizeForRender(spec.Title), textMaxW - badgeReserve, s => MeasureTextFallback(titlePaint, s));
-        DrawTextFallback(canvas, titleText, textX, titleBaseline, titlePaint);
-        if (spec.IsExplicit)
-        {
-            float badgeX = textX + MeasureTextFallback(titlePaint, titleText) + 14;
-            DrawExplicitBadge(canvas, regularFace, fg, badgeLetter,
-                badgeX, titleBaseline - titlePaint.TextSize * 0.34f, titlePaint.TextSize);
-        }
-        DrawTextFallback(canvas, Ellipsize(SanitizeForRender(spec.Artist), textMaxW, s => MeasureTextFallback(artistPaint, s)),
-            textX, titleBaseline + 42, artistPaint);
+        DrawHeaderLines(canvas, titleText, Ellipsize(SanitizeForRender(spec.Artist), textMaxW, s => MeasureTextFallback(artistPaint, s)),
+            textX, textMaxW, titleBaseline, titleBaseline + 42, titlePaint, artistPaint, spec.IsExplicit, regularFace, fg, badgeLetter);
 
         // ── Footer wordmark, pinned to the card's bottom ────────────────
         float footerTop = boxRect.Bottom - pad - FooterHeight;
@@ -339,8 +332,14 @@ public static class ShareCardRenderer
         var (wrapped, lyricSize, lineHeight, _) = FitLyrics(spec, boxContentW, avail, lyricFace);
         float blockH = wrapped.Count * lineHeight;
         float firstBaseline = lyTop + Math.Max(0f, (avail - blockH) / 2f) + lyricSize * 0.80f;
+        // Rows start at the left edge, a line that reads right to left (its first letter's way, as
+        // the lyrics page has it) at the right one.
+        using var lyricMeasure = TextPaint(lyricFace, lyricSize, fg);
         var rowX = new float[wrapped.Count];
-        Array.Fill(rowX, headRect.Left);
+        for (int i = 0; i < wrapped.Count; i++)
+            rowX[i] = Noctis.Helpers.RightToLeftScript.StartsRightToLeft(spec.Lines[wrapped[i].Line])
+                ? headRect.Right - MeasureTextFallback(lyricMeasure, wrapped[i].Text)
+                : headRect.Left;
         return new CardChrome(fg, rowX, firstBaseline, wrapped, lyricSize, lineHeight);
     }
 
@@ -1141,6 +1140,30 @@ public static class ShareCardRenderer
         canvas.DrawText("Noctis", textX, y + logoSize - 13, textPaint);
     }
 
+    /// <summary>
+    /// A header's title (with its explicit badge) and artist beside the artwork, in the column
+    /// from <paramref name="textX"/>, <paramref name="textMaxW"/> wide: against its left edge, or
+    /// its right one for a line that reads right to left (a Persian title, its badge on its left).
+    /// </summary>
+    internal static void DrawHeaderLines(SKCanvas canvas, string title, string artist, float textX, float textMaxW,
+        float titleBaseline, float artistBaseline, SKPaint titlePaint, SKPaint artistPaint, bool isExplicit,
+        SKTypeface badgeFace, SKColor fg, SKColor badgeLetter)
+    {
+        float titleW = MeasureTextFallback(titlePaint, title);
+        bool rtlTitle = Noctis.Helpers.RightToLeftScript.StartsRightToLeft(title);
+        float titleX = rtlTitle ? textX + textMaxW - titleW : textX;
+        DrawTextFallback(canvas, title, titleX, titleBaseline, titlePaint);
+        if (isExplicit)
+        {
+            float size = titlePaint.TextSize;
+            float badgeX = rtlTitle ? titleX - 14 - size * 0.72f : titleX + titleW + 14;
+            DrawExplicitBadge(canvas, badgeFace, fg, badgeLetter, badgeX, titleBaseline - size * 0.34f, size);
+        }
+        float artistX = Noctis.Helpers.RightToLeftScript.StartsRightToLeft(artist)
+            ? textX + textMaxW - MeasureTextFallback(artistPaint, artist) : textX;
+        DrawTextFallback(canvas, artist, artistX, artistBaseline, artistPaint);
+    }
+
     /// <summary>Draws a small rounded "E" explicit badge centered vertically on <paramref name="centerY"/>.</summary>
     internal static void DrawExplicitBadge(SKCanvas canvas, SKTypeface face, SKColor fg, SKColor cardColor,
         float x, float centerY, float refSize)
@@ -1356,15 +1379,110 @@ public static class ShareCardRenderer
     private static readonly ConcurrentDictionary<(string Text, SKTypeface Face), List<BidiPiece>> _pieceCache = new();
 
     /// <summary>
-    /// The line's pieces left to right. The line reads the way of its first letter. A
-    /// right-to-left stretch reads from the right (its face runs reversed), its numbers left to
-    /// right inside it. In a right-to-left line the stretches go from the right, and the spaces
-    /// and punctuation at a left-to-right stretch's ends read with the line (one piece each,
-    /// brackets mirrored): "سلام Hello دنیا 2024" draws "2024 دنیا Hello سلام".
+    /// The line's pieces left to right, in the order the app's screen reads it: Avalonia's own
+    /// Unicode bidi (UAX #9, the TextLayout every TextBlock uses) orders the line the way of its
+    /// first letter, with the joiner rule the desktop and the phone apply (IsolateJoined), so a
+    /// card and the lyrics page place "سلام (دنیا [خوب]) Hello World" alike. Without Avalonia's
+    /// text system (nothing started it: a test, a tool), <see cref="RulePieces"/>.
     /// </summary>
     private static List<BidiPiece> BidiPieces(string text, SKTypeface primary)
     {
         if (_pieceCache.TryGetValue((text, primary), out var cached)) return cached;
+        var pieces = ScreenPieces(text, primary) ?? RulePieces(text, primary);
+        if (_pieceCache.Count >= RunCacheMax) _pieceCache.Clear();
+        _pieceCache.TryAdd((text, primary), pieces);
+        return pieces;
+    }
+
+    private static readonly object _layoutLock = new();
+
+    /// <summary>Whether the line is ordered by Avalonia's bidi here (not <see cref="RulePieces"/>); for tests.</summary>
+    internal static bool OrdersLikeTheScreen(string text)
+    {
+        // Not disposed: SkiaSharp hands out one shared wrapper per font.
+        return ScreenPieces(text, ResolveTypeface(SKFontStyleWeight.Normal)) is not null;
+    }
+
+    /// <summary>
+    /// The pieces as Avalonia's TextLayout orders the line (its runs' places and bidi levels: an
+    /// odd level reads right to left and is shaped so, numbers and Latin words inside keep their
+    /// order, paired brackets follow UAX #9 N0); null when Avalonia's text system is not there.
+    /// The joined right-to-left stretches are isolated first, as the screen's TextBlocks have them
+    /// (the isolate marks themselves draw nothing and are left out).
+    /// </summary>
+    private static List<BidiPiece>? ScreenPieces(string text, SKTypeface primary)
+    {
+        // The line with its joined stretches isolated, and each of its characters' place in the text (-1: a mark).
+        var shown = new StringBuilder(text.Length + 8);
+        var map = new List<int>(text.Length + 8);
+        foreach (var (start, length, rtl) in Noctis.Helpers.RightToLeftScript.Stretches(text))
+        {
+            var joined = rtl && text.AsSpan(start, length).IndexOfAny('\u200C', '\u200D') >= 0;
+            if (joined) { shown.Append('\u2067'); map.Add(-1); }
+            for (var i = start; i < start + length; i++) { shown.Append(text[i]); map.Add(i); }
+            if (joined) { shown.Append('\u2069'); map.Add(-1); }
+        }
+        var rtlLine = Noctis.Helpers.RightToLeftScript.StartsRightToLeft(text);
+        List<(double Left, int Start, int Length, bool Rtl)> runs;
+        try
+        {
+            lock (_layoutLock)
+            {
+                using var layout = new Avalonia.Media.TextFormatting.TextLayout(shown.ToString(), Avalonia.Media.Typeface.Default, 16, null,
+                    flowDirection: rtlLine ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight);
+                runs = new();
+                foreach (var line in layout.TextLines)
+                    foreach (var bounds in line.GetTextBounds(line.FirstTextSourceIndex, line.Length))
+                        foreach (var run in bounds.TextRunBounds)
+                        {
+                            var level = (run.TextRun as Avalonia.Media.TextFormatting.ShapedTextRun)?.BidiLevel
+                                ?? (bounds.FlowDirection == Avalonia.Media.FlowDirection.RightToLeft ? 1 : 0);
+                            runs.Add((run.Rectangle.Left, run.TextSourceCharacterIndex, run.Length, (level & 1) == 1));
+                        }
+            }
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+        // Every character placed once, or the layout is not one to trust.
+        var seen = new bool[text.Length];
+        foreach (var r in runs)
+            for (var k = r.Start; k < r.Start + r.Length && k < map.Count; k++)
+                if (k >= 0 && map[k] >= 0)
+                {
+                    if (seen[map[k]]) return null;
+                    seen[map[k]] = true;
+                }
+        if (seen.Any(b => !b)) return null;
+
+        var pieces = new List<BidiPiece>();
+        foreach (var r in runs.OrderBy(r => r.Left))
+        {
+            // The run's characters of the text, in stretches of consecutive places.
+            var segments = new List<(int Start, int Length)>();
+            for (var k = r.Start; k < r.Start + r.Length && k < map.Count; k++)
+            {
+                if (k < 0 || map[k] < 0) continue;
+                if (segments.Count > 0 && segments[^1].Start + segments[^1].Length == map[k])
+                    segments[^1] = (segments[^1].Start, segments[^1].Length + 1);
+                else segments.Add((map[k], 1));
+            }
+            if (r.Rtl) segments.Reverse();
+            foreach (var (start, length) in segments) AddFaceRuns(pieces, text, start, length, primary, r.Rtl);
+        }
+        return pieces;
+    }
+
+    /// <summary>
+    /// The pieces by the app's direction rule alone, when Avalonia's text system is not running.
+    /// The line reads the way of its first letter. A right-to-left stretch reads from the right
+    /// (its face runs reversed), its numbers left to right inside it. In a right-to-left line the
+    /// stretches go from the right, and the spaces and punctuation at a left-to-right stretch's
+    /// ends read with the line (one piece each, brackets mirrored).
+    /// </summary>
+    private static List<BidiPiece> RulePieces(string text, SKTypeface primary)
+    {
         var rtlLine = Noctis.Helpers.RightToLeftScript.StartsRightToLeft(text);
         var groups = new List<List<BidiPiece>>();
         foreach (var (start, length, rtl) in Noctis.Helpers.RightToLeftScript.Stretches(text))
@@ -1401,10 +1519,7 @@ public static class ShareCardRenderer
             groups.Add(group);
         }
         if (rtlLine) groups.Reverse();
-        var pieces = groups.SelectMany(g => g).ToList();
-        if (_pieceCache.Count >= RunCacheMax) _pieceCache.Clear();
-        _pieceCache.TryAdd((text, primary), pieces);
-        return pieces;
+        return groups.SelectMany(g => g).ToList();
     }
 
     private static BidiPiece Neutral(string text, int i, SKTypeface primary)
@@ -1457,7 +1572,12 @@ public static class ShareCardRenderer
             if (stream is null || stream.Length <= 0) return _hbFonts[key] = null;
             var data = new byte[stream.Length];
             if (stream.Read(data, data.Length) != data.Length) return _hbFonts[key] = null;
-            var blob = HarfBuzzSharp.Blob.FromStream(new MemoryStream(data));
+            // HarfBuzz keeps reading the font's bytes for as long as it lives: they go to memory
+            // the GC never moves, freed by HarfBuzz when the blob goes (never, the font is cached).
+            var native = System.Runtime.InteropServices.Marshal.AllocHGlobal(data.Length);
+            System.Runtime.InteropServices.Marshal.Copy(data, 0, native, data.Length);
+            var blob = new HarfBuzzSharp.Blob(native, data.Length, HarfBuzzSharp.MemoryMode.ReadOnly,
+                () => System.Runtime.InteropServices.Marshal.FreeHGlobal(native));
             var hbFace = new HarfBuzzSharp.Face(blob, index) { Index = index, UnitsPerEm = face.UnitsPerEm };
             font = new HarfBuzzSharp.Font(hbFace);
             font.SetScale(ShapeScale, ShapeScale);

@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Noctis.Controls;
 using Noctis.Helpers;
 using Noctis.Localization;
+using Noctis.Models;
 using Noctis.Mobile.ViewModels;
 using Noctis.Mobile.Views;
 using Noctis.Services;
@@ -134,7 +135,7 @@ public class PersianJoinerEverywhereTests
     /// right of the rest, the same in a left-to-right line ("Love …", the Persian after the Latin)
     /// and as its own line. Before, Skia drew the letters one by one, left to right, unjoined.
     /// </summary>
-    [Theory]
+    [AvaloniaTheory]
     [InlineData("")]
     [InlineData("Love ")]
     public void ShareCard_LaysOutTheJoinedWord_RightToLeft_AsOneWord(string before)
@@ -154,7 +155,7 @@ public class PersianJoinerEverywhereTests
 
     /// <summary>A Persian line reads from the right: its first word on the right, an English word
     /// inside keeps its own order, digits too.</summary>
-    [Fact]
+    [AvaloniaFact]
     public void ShareCard_APersianLine_ReadsFromTheRight()
     {
         using var paint = Paint();
@@ -182,7 +183,7 @@ public class PersianJoinerEverywhereTests
 
     /// <summary>The pixels: a joined pair of Arabic letters is drawn in its joined forms, not as two
     /// separate letters side by side (what Skia's DrawText gave: the same pixels, measured).</summary>
-    [Fact]
+    [AvaloniaFact]
     public void ShareCard_DrawsArabicLettersJoined()
     {
         const string b = "ب";
@@ -212,7 +213,7 @@ public class PersianJoinerEverywhereTests
     }
 
     /// <summary>A karaoke card row in Persian: its words from the right, the first word rightmost.</summary>
-    [Fact]
+    [AvaloniaFact]
     public void ShareCard_KaraokeTokens_OfAPersianRow_GoFromTheRight()
     {
         using var paint = Paint();
@@ -221,5 +222,149 @@ public class PersianJoinerEverywhereTests
         Assert.Equal(new[] { Word, "با", "تو" }, tokens);
         Assert.True(xs[0] > xs[1] && xs[1] > xs[2], string.Join(", ", xs.Select(x => x.ToString("F1"))));
         Assert.True(ws.All(w => w > 0));
+    }
+
+    // ── The card orders a line as the screen does ──
+
+    /// <summary>Where the screen draws a line's characters: Avalonia's TextLayout of the line as a
+    /// TextBlock shows it (its joined stretches isolated, its direction its first letter's).</summary>
+    private static double[] ScreenX(string text)
+    {
+        var shown = new System.Text.StringBuilder();
+        var at = new int[text.Length];
+        foreach (var (start, length, rtl) in RightToLeftScript.Stretches(text))
+        {
+            var joined = rtl && text.AsSpan(start, length).IndexOfAny(Zwnj, (char)0x200D) >= 0;
+            if (joined) shown.Append(Rli);
+            for (var i = start; i < start + length; i++) { at[i] = shown.Length; shown.Append(text[i]); }
+            if (joined) shown.Append(Pdi);
+        }
+        using var layout = new Avalonia.Media.TextFormatting.TextLayout(shown.ToString(), Typeface.Default, 40, Brushes.White,
+            flowDirection: RightToLeftScript.StartsRightToLeft(text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight);
+        return at.Select(i =>
+        {
+            var r = layout.HitTestTextRange(i, 1).ToList();
+            return r.Count == 0 ? double.NaN : r.Average(b => b.X + b.Width / 2);
+        }).ToArray();
+    }
+
+    /// <summary>The line's words, numbers and brackets (logical order), each a run of letters and
+    /// joiners, of digits and separators, or one bracket.</summary>
+    private static List<(int Start, int Length)> Tokens(string text)
+    {
+        var tokens = new List<(int, int)>();
+        for (var i = 0; i < text.Length;)
+        {
+            if (text[i] is '(' or ')' or '[' or ']') { tokens.Add((i, 1)); i++; continue; }
+            if (!char.IsLetterOrDigit(text[i])) { i++; continue; }
+            var j = i + 1;
+            while (j < text.Length && (char.IsLetterOrDigit(text[j]) || text[j] == Zwnj || text[j] == ':')) j++;
+            tokens.Add((i, j - i));
+            i = j;
+        }
+        return tokens;
+    }
+
+    /// <summary>
+    /// Nested brackets and several Latin words in a Persian line, Persian words in a Latin line, a
+    /// time inside Persian words: the card (Avalonia's bidi, ShareCardRenderer.ScreenPieces) puts
+    /// every word, number and bracket in the order the screen's TextLayout puts it.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("سلام (دنیا [خوب] است) Hello")]
+    [InlineData("من Hello World دارم")]
+    [InlineData("من Hello World (Remix) دارم")]
+    [InlineData("I want می\u200Cخواهم تو tonight")]
+    [InlineData("Song (نسخه [جدید]) remix")]
+    [InlineData("ساعت 3:42 شب")]
+    public void ShareCard_OrdersALine_AsTheScreenDoes(string text)
+    {
+        if (!HeadlessTestApp.RealRendering) return; // the screen's positions need real shaping
+        Assert.True(ShareCardRenderer.OrdersLikeTheScreen(text));
+        using var paint = Paint();
+        var screen = ScreenX(text);
+        var tokens = Tokens(text);
+        var card = tokens.Select(t => { var (x, w) = ShareCardRenderer.CharSpan(paint, text, t.Start, t.Length); return x + w / 2; }).ToList();
+        var onScreen = tokens.Select(t => Enumerable.Range(t.Start, t.Length).Select(i => screen[i]).Where(x => !double.IsNaN(x)).Average()).ToList();
+        var cardOrder = Enumerable.Range(0, tokens.Count).OrderBy(i => card[i]).Select(i => text.Substring(tokens[i].Start, tokens[i].Length)).ToList();
+        var screenOrder = Enumerable.Range(0, tokens.Count).OrderBy(i => onScreen[i]).Select(i => text.Substring(tokens[i].Start, tokens[i].Length)).ToList();
+        _out.WriteLine("card:   " + string.Join(" | ", cardOrder));
+        _out.WriteLine("screen: " + string.Join(" | ", screenOrder));
+        Assert.Equal(screenOrder, cardOrder);
+    }
+
+    /// <summary>A karaoke row of a Persian line with two English words: the words from the right,
+    /// the English pair in its own order (Hello left of World), as the screen has them.</summary>
+    [AvaloniaFact]
+    public void ShareCard_KaraokeTokens_KeepLatinWordsInOrder_InAPersianRow()
+    {
+        using var paint = Paint();
+        var (tokens, xs, _) = ShareCardRenderer.MeasureRowTokens(paint, "من Hello World دارم");
+        Assert.Equal(new[] { "من", "Hello", "World", "دارم" }, tokens);
+        Assert.True(xs[3] < xs[1] && xs[1] < xs[2] && xs[2] < xs[0], string.Join(", ", xs.Select(x => x.ToString("F1"))));
+    }
+
+    // ── Left-aligned layouts start a right-to-left line at the right edge ──
+
+    /// <summary>The ink of one row of pixels' band: left and right edge of the light pixels in rows [top, bottom).</summary>
+    private static (int Left, int Right) Ink(SKBitmap bmp, int top, int bottom)
+    {
+        int left = int.MaxValue, right = -1;
+        for (var y = top; y < bottom; y++)
+            for (var x = 0; x < bmp.Width; x++)
+                if (bmp.GetPixel(x, y).Red > 200) { left = Math.Min(left, x); right = Math.Max(right, x); }
+        return (left, right);
+    }
+
+    /// <summary>The bands of rows holding light pixels (text rows), top to bottom.</summary>
+    private static List<(int Top, int Bottom)> Bands(SKBitmap bmp, int from)
+    {
+        var bands = new List<(int, int)>();
+        int? start = null;
+        for (var y = from; y < bmp.Height; y++)
+        {
+            var lit = false;
+            for (var x = 0; x < bmp.Width && !lit; x++) lit = bmp.GetPixel(x, y).Red > 200;
+            if (lit) start ??= y;
+            else if (start is { } s0) { if (y - s0 > 6) bands.Add((s0, y)); start = null; }
+        }
+        return bands;
+    }
+
+    /// <summary>
+    /// The Panel card's lyrics sit against the left edge; a Persian line now against the right one,
+    /// mirrored like the lyrics page (LyricLineAlignmentConverter): its ink ends where an English
+    /// line's starts from the other side. Rendered for real (Skia), read from the pixels.
+    /// </summary>
+    [AvaloniaFact]
+    public void PanelCard_APersianLine_StartsAtTheRightEdge()
+    {
+        var spec = new LyricCardSpec
+        {
+            Title = "Song", Artist = "Band", Lines = new[] { "Hello there my friend", "سلام دنیا" },
+            Format = ShareCardFormat.Square, Layout = ShareCardLayout.Panel,
+            Background = ShareBackground.Solid, SolidColorHex = "#000000", TextColor = ShareTextColor.White, ShowWordmark = false,
+        };
+        using var bmp = SKBitmap.Decode(ShareCardRenderer.RenderLyricCardStyled(spec));
+        var bands = Bands(bmp, bmp.Height / 3);
+        Assert.True(bands.Count >= 2, $"{bands.Count} text rows found");
+        var english = Ink(bmp, bands[^2].Top, bands[^2].Bottom);
+        var persian = Ink(bmp, bands[^1].Top, bands[^1].Bottom);
+        _out.WriteLine($"english {english}, persian {persian}, width {bmp.Width}");
+        Assert.True(persian.Left > english.Left + 100, "the Persian line starts at the left edge");
+        Assert.True(Math.Abs(english.Left - (bmp.Width - 1 - persian.Right)) < 30,
+            $"English starts {english.Left} px from the left, Persian ends {bmp.Width - 1 - persian.Right} px from the right");
+    }
+
+    /// <summary>The Lyrics Page video: a right-to-left line mirrors its voice's side, as the lyrics page does.</summary>
+    [Fact]
+    public void LyricsPage_ARightToLeftLine_MirrorsItsVoicesSide()
+    {
+        var viewport = new SKRect(100, 0, 900, 500);
+        Assert.Equal(100f, Noctis.Services.LyricsPage.LyricsPageLineLayout.AlignX(LyricVoice.Default, 300, viewport));
+        Assert.Equal(600f, Noctis.Services.LyricsPage.LyricsPageLineLayout.AlignX(LyricVoice.Default, 300, viewport, rightToLeft: true));
+        Assert.Equal(600f, Noctis.Services.LyricsPage.LyricsPageLineLayout.AlignX(LyricVoice.Voice2, 300, viewport));
+        Assert.Equal(100f, Noctis.Services.LyricsPage.LyricsPageLineLayout.AlignX(LyricVoice.Voice2, 300, viewport, rightToLeft: true));
+        Assert.Equal(350f, Noctis.Services.LyricsPage.LyricsPageLineLayout.AlignX(LyricVoice.Group, 300, viewport, rightToLeft: true));
     }
 }
