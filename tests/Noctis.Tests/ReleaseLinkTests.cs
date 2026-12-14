@@ -135,7 +135,7 @@ public class ReleaseLinkTests
     }
 
     [Fact]
-    public void AnExplicitCopy_NeverPairsWithOneNotMarkedExplicit()
+    public void AnExplicitCopy_NeverPairsWithACleanRelease()
     {
         var dirty = Song("Flex Musix", "Blonde", isExplicit: true);
         var clean = Song("Flex Musix (Clean)", "Blonde");
@@ -244,7 +244,7 @@ public class ReleaseLinkTests
         public Task<ReleaseLinkScan> FindReleaseCopiesAsync(CancellationToken ct = default) { Scans++; return Task.FromResult(scan); }
         public Task<int> DeleteAsync(IReadOnlyList<Guid> trackIds, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<DeleteLinkResult> DeleteAndLinkAsync(IReadOnlyList<Guid> trackIds, IReadOnlyDictionary<Guid, Guid> keptCopyOf,
-            bool moveLyrics, CancellationToken ct = default)
+            bool moveLyrics, bool carryExplicit = false, CancellationToken ct = default)
         {
             Calls.Add((trackIds.ToList(), keptCopyOf.ToDictionary(kv => kv.Key, kv => kv.Value), moveLyrics));
             return Task.FromResult(new DeleteLinkResult(trackIds.Count, trackIds.Count, 446L * 1_048_576));
@@ -400,7 +400,7 @@ public class ReleaseLinkTests
             CancellationToken ct = default) => Task.FromResult(groups);
         public Task<int> DeleteAsync(IReadOnlyList<Guid> trackIds, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<DeleteLinkResult> DeleteAndLinkAsync(IReadOnlyList<Guid> trackIds, IReadOnlyDictionary<Guid, Guid> keptCopyOf,
-            bool moveLyrics, CancellationToken ct = default)
+            bool moveLyrics, bool carryExplicit = false, CancellationToken ct = default)
         {
             Calls.Add((trackIds.ToList(), keptCopyOf.ToDictionary(kv => kv.Key, kv => kv.Value), moveLyrics));
             return Task.FromResult(new DeleteLinkResult(trackIds.Count, 0, 0));

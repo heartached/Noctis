@@ -160,12 +160,13 @@ public partial class DuplicateFinderViewModel : ViewModelBase
         var rows = new List<LinkRow>();
         foreach (var song in scan.Songs)
             foreach (var other in song.Others)
-                rows.Add(new LinkRow(song.Keep, other) { Changed = RecomputeSelection });
+                rows.Add(new LinkRow(song.Keep, other) { Changed = RecomputeSelection, MixedExplicit = song.MixedExplicit });
 
         // Albums are built from their own files: a release whose every own file is on the list
         // would no longer be listed once they all go. Its rows start unticked and say so, as do
         // the songs of a release tagged live (they may run into each other; no other sign of a
-        // gapless album is read).
+        // gapless album is read), and an explicit copy paired with an untagged one (the untagged
+        // one may be the clean edit: the user looks before it goes).
         var emptied = ReleaseLinkMatcher.EmptiedReleases(rows.Select(r => r.Removed), _releases);
         foreach (var row in rows)
         {
@@ -175,6 +176,8 @@ public partial class DuplicateFinderViewModel : ViewModelBase
                 row.Note = L("DuplicateFinder.NoteLastFiles", gone?.Name ?? row.Removed.Album);
             else if (gone?.IsLive == true || kept?.IsLive == true)
                 row.Note = L("DuplicateFinder.NoteLive");
+            else if (row.MixedExplicit)
+                row.Note = L("DuplicateFinder.NoteExplicit");
             row.SetLinkQuietly(string.IsNullOrEmpty(row.Note));
         }
 
@@ -265,7 +268,7 @@ public partial class DuplicateFinderViewModel : ViewModelBase
         try
         {
             StatusMessage = ResultMessage = L("DuplicateFinder.Linking", Songs(rows.Count));
-            result = await _service.DeleteAndLinkAsync(rows.Select(r => r.TrackId).ToList(), keptCopyOf, moveLyrics: true);
+            result = await _service.DeleteAndLinkAsync(rows.Select(r => r.TrackId).ToList(), keptCopyOf, moveLyrics: true, carryExplicit: true);
             await RepointPlaylists(keptCopyOf);
         }
         finally { IsBusy = false; }
@@ -463,6 +466,8 @@ public partial class DuplicateFinderViewModel : ViewModelBase
         public string Detail { get; }
         /// <summary>Both files, for the tooltip.</summary>
         public string Paths { get; }
+        /// <summary>The song pairs an explicit copy with an untagged one (<see cref="ReleaseCopies.MixedExplicit"/>).</summary>
+        internal bool MixedExplicit { get; init; }
         /// <summary>The space the removed file takes.</summary>
         public long Bytes { get; }
 

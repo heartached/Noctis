@@ -12,14 +12,38 @@ public sealed class DuplicateFinderService : IDuplicateFinderService
 {
     private readonly ILibraryService _library;
     private readonly LibraryRemovalHelper.TrashAttempt _tryTrashFile;
+    private readonly IPlayHistoryService? _history;
+    private readonly Func<string, bool> _markExplicit;
+    private readonly Func<Track, ReleaseFileTags?> _readTags;
 
-    public DuplicateFinderService(ILibraryService library) : this(library, RecycleBin.TryMoveToTrash) { }
+    public DuplicateFinderService(ILibraryService library, IMetadataService metadata, IPlayHistoryService history)
+        : this(library, RecycleBin.TryMoveToTrash, history, path => metadata.WriteAdvisory(path, 1)) { }
 
-    /// <summary>Tests: a trash that does not reach the Recycle Bin.</summary>
-    internal DuplicateFinderService(ILibraryService library, LibraryRemovalHelper.TrashAttempt tryTrashFile)
+    /// <summary>Tests: a trash that does not reach the Recycle Bin, a play log, an explicit-tag
+    /// writer and a tag reader of their own.</summary>
+    internal DuplicateFinderService(ILibraryService library, LibraryRemovalHelper.TrashAttempt tryTrashFile,
+        IPlayHistoryService? history = null, Func<string, bool>? markExplicit = null, Func<Track, ReleaseFileTags?>? readTags = null)
     {
         _library = library;
         _tryTrashFile = tryTrashFile;
+        _history = history;
+        _markExplicit = markExplicit ?? (_ => false);
+        _readTags = readTags ?? ReadFileTags;
+    }
+
+    /// <summary>A file's advisory and ISRC, or null when it cannot be read.</summary>
+    private static ReleaseFileTags? ReadFileTags(Track t)
+    {
+        try
+        {
+            var fields = AdvancedTagIO.ReadAll(t.FilePath);
+            return new ReleaseFileTags(fields.ItunesAdvisory, fields.Isrc ?? string.Empty);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Duplicates", $"tags unreadable, no explicit pairing for '{t.FilePath}': {ex.Message}");
+            return null;
+        }
     }
 
     public Task<IReadOnlyList<DuplicateGroup>> FindAsync(
@@ -35,14 +59,14 @@ public sealed class DuplicateFinderService : IDuplicateFinderService
         var snapshot = _library.Tracks.Where(t => t.SourceType == SourceType.Local).ToList();
         var albums = new Dictionary<Guid, Album>();
         foreach (var a in _library.Albums) albums.TryAdd(a.Id, a);
-        return Task.Run(() => ReleaseLinkMatcher.Find(snapshot, albums), ct);
+        return Task.Run(() => ReleaseLinkMatcher.Find(snapshot, albums, readTags: _readTags), ct);
     }
 
     public async Task<int> DeleteAsync(IReadOnlyList<Guid> trackIds, CancellationToken ct = default)
-        => (await DeleteAndLinkAsync(trackIds, new Dictionary<Guid, Guid>(), moveLyrics: false, ct)).Trashed;
+        => (await DeleteAndLinkAsync(trackIds, new Dictionary<Guid, Guid>(), moveLyrics: false, ct: ct)).Trashed;
 
     public async Task<DeleteLinkResult> DeleteAndLinkAsync(IReadOnlyList<Guid> trackIds,
-        IReadOnlyDictionary<Guid, Guid> keptCopyOf, bool moveLyrics, CancellationToken ct = default)
+        IReadOnlyDictionary<Guid, Guid> keptCopyOf, bool moveLyrics, bool carryExplicit = false, CancellationToken ct = default)
     {
         if (trackIds is null || trackIds.Count == 0) return new DeleteLinkResult(0, 0, 0);
 
@@ -63,6 +87,14 @@ public sealed class DuplicateFinderService : IDuplicateFinderService
                 if (keptCopyOf.TryGetValue(t.Id, out var keptId) && byId.TryGetValue(keptId, out var kept)
                     && !idSet.Contains(keptId) && !string.IsNullOrWhiteSpace(kept.FilePath))
                     lyricsTo.TryAdd(t.FilePath, kept.FilePath);
+        // Link & Save Space paired an explicit copy with an untagged one: the copy that stays keeps the mark.
+        var explicitTo = new List<(Guid RemovedId, Track Kept)>();
+        if (carryExplicit)
+            foreach (var t in targets)
+                if (t.IsExplicit && keptCopyOf.TryGetValue(t.Id, out var keptId) && byId.TryGetValue(keptId, out var kept)
+                    && !idSet.Contains(keptId) && !kept.IsExplicit && !string.IsNullOrWhiteSpace(kept.FilePath))
+                    explicitTo.Add((t.Id, kept));
+        var markedExplicit = new List<Track>();
 
         // Only drop tracks from the library when their file was actually trashed
         // (or is already gone from disk). Removing on a failed trash left the file
@@ -101,7 +133,23 @@ public sealed class DuplicateFinderService : IDuplicateFinderService
             // never called it, so every deleted duplicate left its .lrc/.ttml/.txt behind.
             if (trashedPaths.Count > 0)
                 LibraryRemovalHelper.TrashSidecarFiles(trashedPaths, trashFile);
+
+            // The mark goes into the kept file too: the next read of its tags (a rescan, Edit
+            // Info) would otherwise take it away again.
+            var trashedIds = new HashSet<Guid>(removeIds);
+            foreach (var (removedId, kept) in explicitTo)
+            {
+                if (!trashedIds.Contains(removedId) || markedExplicit.Contains(kept)) continue;
+                bool written;
+                try { written = _markExplicit(kept.FilePath); }
+                catch (Exception ex) { written = false; DebugLog.Write("Duplicates", $"explicit mark not written: {ex.Message}"); }
+                if (!written) DebugLog.Write("Duplicates", $"explicit mark kept in the library only: '{kept.FilePath}'");
+                markedExplicit.Add(kept);
+            }
         }, ct);
+
+        // Before the removal's library save, which then keeps it.
+        foreach (var kept in markedExplicit) kept.IsExplicit = true;
 
         if (trashedPaths.Count > 0)
         {
@@ -119,7 +167,22 @@ public sealed class DuplicateFinderService : IDuplicateFinderService
         if (songLinks.Count > 0)
             await _library.LinkAlbumSongsAsync(songLinks);
 
-        await CarryFavoritesAsync(targets.Where(t => left.Contains(t.Id)), keptCopyOf, byId, left);
+        var gone = targets.Where(t => left.Contains(t.Id)).ToList();
+        await CarryUserStateAsync(gone, keptCopyOf, byId, left);
+
+        // The removed copies' logged plays (skips, listening time, device, playlist) are the kept
+        // copy's now, as its count is: Statistics, the Wrap and a play removed later (which takes
+        // one off its song's count) find them on it. Each play keeps its id, so a linked computer
+        // that has it already does not take it twice.
+        var playsTo = new Dictionary<Guid, Guid>();
+        foreach (var removed in gone)
+            if (keptCopyOf.TryGetValue(removed.Id, out var keptId) && !left.Contains(keptId) && byId.ContainsKey(keptId))
+                playsTo[removed.Id] = keptId;
+        if (playsTo.Count > 0 && _history != null)
+        {
+            try { _history.RemapTrackIds(playsTo); }
+            catch (Exception ex) { DebugLog.Write("Duplicates", $"plays not moved to the kept copies: {ex.Message}"); }
+        }
 
         var linked = links.Where(l => left.Contains(l.RemovedId)).Select(l => l.RemovedId).Distinct().Count();
         return new DeleteLinkResult(trashed, linked, freed);
@@ -204,28 +267,60 @@ public sealed class DuplicateFinderService : IDuplicateFinderService
         return place;
     }
 
-    /// <summary>A removed favourite leaves the kept copy a favourite, with its first favouriting
-    /// time. Saved as user state, so the sync ledger carries it like any heart click.</summary>
-    private async Task CarryFavoritesAsync(IEnumerable<Track> gone, IReadOnlyDictionary<Guid, Guid> keptCopyOf,
+    /// <summary>What a removed copy's listener did goes to the kept copy: its plays add to the
+    /// kept copy's count, "last played" is the later of the two, a favourite leaves the kept copy
+    /// a favourite (with its first favouriting time) and the higher rating stays. Saved as user
+    /// state, so the sync ledger carries it like any heart click or play: a phone or linked
+    /// computer takes the kept copy's new count (counts only ever grow there).</summary>
+    private async Task CarryUserStateAsync(IEnumerable<Track> gone, IReadOnlyDictionary<Guid, Guid> keptCopyOf,
         IReadOnlyDictionary<Guid, Track> tracks, HashSet<Guid> left)
     {
         var changed = new List<Track>();
+        var favourited = new List<Track>();
         foreach (var removed in gone)
         {
-            if (!removed.IsFavorite || !keptCopyOf.TryGetValue(removed.Id, out var keptId) || left.Contains(keptId)
-                || !tracks.TryGetValue(keptId, out var kept) || kept.IsFavorite) continue;
-            kept.FavoritedAt = removed.FavoritedAt;
-            kept.IsFavorite = true;
-            changed.Add(kept);
+            if (!keptCopyOf.TryGetValue(removed.Id, out var keptId) || left.Contains(keptId)
+                || !tracks.TryGetValue(keptId, out var kept)) continue;
+            var touched = false;
+            if (removed.PlayCount > 0)
+            {
+                kept.PlayCount = (int)Math.Min(int.MaxValue, (long)kept.PlayCount + removed.PlayCount);
+                touched = true;
+            }
+            if (removed.LastPlayed is { } played && (kept.LastPlayed is not { } had || Utc(played) > Utc(had)))
+            {
+                kept.LastPlayed = played;
+                touched = true;
+            }
+            if (removed.IsFavorite && !kept.IsFavorite)
+            {
+                kept.FavoritedAt = removed.FavoritedAt;
+                kept.IsFavorite = true;
+                favourited.Add(kept);
+                touched = true;
+            }
+            if (removed.Rating > kept.Rating)
+            {
+                kept.Rating = removed.Rating;
+                touched = true;
+            }
+            if (touched && !changed.Contains(kept)) changed.Add(kept);
         }
         if (changed.Count == 0) return;
         try
         {
             await _library.SaveTrackUserStateAsync(changed);
-            _library.NotifyFavoritesChanged(changed);
+            if (favourited.Count > 0) _library.NotifyFavoritesChanged(favourited);
         }
-        catch (Exception ex) { DebugLog.Write("Duplicates", $"favourites not carried over: {ex.Message}"); }
+        catch (Exception ex) { DebugLog.Write("Duplicates", $"plays and favourites not carried over: {ex.Message}"); }
     }
+
+    private static DateTime Utc(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Utc => value,
+        DateTimeKind.Local => value.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(value, DateTimeKind.Utc),
+    };
 
     /// <summary>Moves a removed copy's lyric sidecars to the copy that stays, only when that copy
     /// has no sidecar at all (its own lyrics are never replaced). Never throws.</summary>

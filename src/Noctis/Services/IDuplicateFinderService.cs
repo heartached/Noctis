@@ -29,10 +29,13 @@ public interface IDuplicateFinderService
     /// <see cref="DeleteAsync"/>, then for every copy that really left and has a kept copy in
     /// <paramref name="keptCopyOf"/> on another release: that release (and any other that listed
     /// the copy) lists the kept copy at the removed copy's place, in one link call. A removed
-    /// favourite makes the kept copy a favourite. <paramref name="moveLyrics"/>: a removed copy's
-    /// lyric sidecars go to a kept copy that has none.
+    /// favourite makes the kept copy a favourite; its plays (count, last played, logged plays) and
+    /// a higher rating go to the kept copy too. <paramref name="moveLyrics"/>: a removed copy's
+    /// lyric sidecars go to a kept copy that has none. <paramref name="carryExplicit"/> (Link &amp;
+    /// Save Space, whose matcher pairs an explicit copy with an untagged one only on agreeing
+    /// evidence): a removed explicit copy leaves its kept copy marked explicit, in the file too.
     /// </summary>
     async Task<DeleteLinkResult> DeleteAndLinkAsync(IReadOnlyList<Guid> trackIds, IReadOnlyDictionary<Guid, Guid> keptCopyOf,
-        bool moveLyrics, CancellationToken ct = default)
+        bool moveLyrics, bool carryExplicit = false, CancellationToken ct = default)
         => new(await DeleteAsync(trackIds, ct), 0, 0);
 }
