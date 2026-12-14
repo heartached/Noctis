@@ -46,6 +46,8 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     // The phone's position source may land a poll a few ms behind the last: hold, don't step back.
     private readonly LyricsPlaybackClock _clock = new() { BackwardToleranceMs = BackwardToleranceMs };
     internal const double BackwardToleranceMs = 250;
+    // After a seek or Play, the clock holds at the target until it passes it (the desktop's rule).
+    private readonly LyricsSeekFloor _seekFloor = new();
 
     /// <summary>The player's last position poll and the wall time it was taken (see OnFrame).</summary>
     private sealed record PolledPosition(double Ms, double AtMs);
@@ -70,7 +72,17 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         _timeline = new LyricsTimeline(Lines, TimeSpan.FromMilliseconds(WordLookaheadMs),
             TimeSpan.FromMilliseconds(WordLookaheadMs + LineMotion.HalfTravelMs));
         _nowPlaying.PropertyChanged += OnNowPlayingChanged;
+        _nowPlaying.Seeked += OnSeeked;
         _player.PositionChanged += OnPlayerPolled;
+    }
+
+    /// <summary>A seek is a new start: the clock anchors on it and holds at its target until it
+    /// has passed it, so a tapped line lights at once, not the line above it for the output
+    /// latency first (the desktop's Seeked handler, LyricsSeekFloor).</summary>
+    private void OnSeeked(object? sender, TimeSpan target)
+    {
+        _clock.Reset();
+        _seekFloor.Set(target.TotalMilliseconds);
     }
 
     /// <summary>Stamps each poll where it is taken. Now Playing's Position gets the same value
@@ -427,6 +439,11 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
                 _ = LoadAsync(_nowPlaying.CurrentTrack);
                 break;
             case nameof(NowPlayingViewModel.IsPlaying):
+                // Play after a pause: the paused page showed the raw position, and the clock
+                // restarts the output latency behind it, so a line starting at the pause point
+                // gave way to the line above for that long. Held there until the clock passes it
+                // (set, not kept: a floor left from before the pause is not this play's).
+                if (_nowPlaying.IsPlaying) _seekFloor.Set(_nowPlaying.Position.TotalMilliseconds);
                 OnPropertyChanged(nameof(WantsFrames));
                 break;
             case nameof(NowPlayingViewModel.Position) when !_nowPlaying.IsPlaying:
@@ -458,6 +475,7 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         IsLoading = track != null;
         _timeline.Reset();
         _clock.Reset();
+        _seekFloor.Clear();   // the last seek was in another song
         ActiveLineIndex = -1;
         ScrollLineIndex = -1;
         Lines.ReplaceAll(Array.Empty<LyricLine>());
@@ -590,7 +608,8 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
             // a poll delivered behind a 200 ms frame otherwise read as the song being 200 ms
             // behind, the sweep slowed, then sped up at the next poll ("desyncs and syncs").
             var rawAt = Volatile.Read(ref _polled) is { } polled && polled.Ms == raw ? polled.AtMs : nowMs;
-            audible = _clock.Sample(raw, rawAt, nowMs) - _player.OutputLatency.TotalMilliseconds;
+            var latency = _player.OutputLatency.TotalMilliseconds;
+            audible = _seekFloor.Apply(_clock.Sample(raw, rawAt, nowMs) - latency, latency);
         }
         else
         {
@@ -601,19 +620,31 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         }
 
         LastAudibleMs = audible;
-        var step = _timeline.Update(TimeSpan.FromMilliseconds(Math.Max(0, audible)));
+        var position = TimeSpan.FromMilliseconds(Math.Max(0, audible));
+        var step = _timeline.Update(position);
+        // The list sets off toward the next word-timed line ScrollLeadMs before its first word,
+        // once the lit lines have been sung (the desktop's lead, LyricsTimeline.Lead): the line
+        // has landed when the voice starts, and it comes in bright and sharp as the list moves.
+        var scroll = _timeline.Lead(position, ScrollLead);
         // Also re-ramp when an overlapping (duet) line joins or leaves the lit set
         // while the active line stays.
-        if (!step.ActiveSetChanged) return;
+        if (!step.ActiveSetChanged)
+        {
+            if (scroll == ScrollLineIndex) return;
+            ScrollLineIndex = scroll;
+            ApplyOpacities(ActiveLineIndex);
+            return;
+        }
         // The scroll target is resolved before the active index is published, so the page's
         // handler of either change reads a settled pair.
-        var scroll = Math.Min(_timeline.ScrollIndex(TimeSpan.FromMilliseconds(Math.Max(0, audible)), TimeSpan.Zero), step.ActiveIndex);
         ScrollLineIndex = scroll;
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         ActiveLineIndex = step.ActiveIndex;
         ApplyOpacities(step.ActiveIndex);
         Services.FrameStallMonitor.AddTime("lyric line restyle", System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
     }
+
+    private static readonly TimeSpan ScrollLead = TimeSpan.FromMilliseconds(LineMotion.ScrollLeadMs);
 
     /// <summary>Before the first line (<paramref name="active"/> &lt; 0) every line is at full
     /// opacity and sharp, as the desktop's UpdateLineOpacities(-1) does: nothing is sung yet, so
@@ -622,7 +653,14 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     /// <see cref="IsBrowsing"/>, no line is blurred and none fades below the browse floor.</summary>
     private void ApplyOpacities(int active)
     {
-        var lit = _timeline.ActiveIndices;
+        IReadOnlyList<int> lit = _timeline.ActiveIndices;
+        // While the list leads into the next line, focus is on that line alone (the desktop's
+        // UpdateLineOpacities): the lead only starts once every lit line has been sung.
+        if (active >= 0 && ScrollLineIndex == active + 1)
+        {
+            active = ScrollLineIndex;
+            lit = Array.Empty<int>();
+        }
         var floor = Math.Clamp(MinLineOpacity, 0, 60) / 100.0;
         if (IsBrowsing) floor = Math.Max(floor, BrowseOpacityFloor);
         for (var i = 0; i < Lines.Count; i++)
@@ -654,15 +692,15 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     private void SeekToLine(LyricLine? line)
     {
         if (!IsSynced || line?.Timestamp is not { } timestamp) return;
-        _nowPlaying.Seek(timestamp);
+        _nowPlaying.Seek(timestamp);   // Seeked anchors the clock on it
         _timeline.Rewind();
-        _clock.Reset();
     }
 
     public void Dispose()
     {
         _disposed = true;
         _nowPlaying.PropertyChanged -= OnNowPlayingChanged;
+        _nowPlaying.Seeked -= OnSeeked;
         _player.PositionChanged -= OnPlayerPolled;
     }
 }

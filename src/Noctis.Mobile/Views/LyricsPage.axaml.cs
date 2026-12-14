@@ -13,6 +13,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Noctis.Helpers;
 using Noctis.Mobile.ViewModels;
+using Noctis.Services;
 
 namespace Noctis.Mobile.Views;
 
@@ -23,10 +24,11 @@ public partial class LyricsPage : UserControl
     /// sung, which fades under the header; the desktop page's 0.32 put it near mid-screen.</summary>
     internal const double AnchorRatio = 0.22;
 
-    /// <summary>The desktop's cascade: each line below the active one starts its glide this
-    /// much later (capped at <see cref="CascadeMaxLines"/>), and may lag the line above by at
-    /// most <see cref="MaxCascadeLagStepPx"/>, so the stack settles top-down without lines
-    /// ever crossing (LyricsView.AnimateScroll).</summary>
+    /// <summary>The desktop's cascade: the line arriving and each line below it start their
+    /// glide <see cref="LineMotion.CascadeDelayPerLineMs"/> later each (capped at
+    /// <see cref="CascadeMaxLines"/>), and close in on the line above by at most
+    /// <see cref="MaxCascadeLagStepPx"/>, so the stack settles top-down without lines ever
+    /// crossing (LyricsScrollDriver.AnimateScroll).</summary>
     private const int CascadeMaxLines = 8;
     private const double MaxCascadeLagStepPx = 16;
 
@@ -50,12 +52,13 @@ public partial class LyricsPage : UserControl
     private bool _heldForMenu;
 
     private bool _gliding;
-    private double _glideFrom;
-    private double _glideTo;
-    private double _glideStartMs;
-    private double _glideDurationMs;
-    private List<(Control Control, double DelayMs)>? _cascade;
-    private double _cascadeMaxDelayMs;
+    // The running glide (kept while it runs: the next one takes over its velocities), the line it
+    // is to, and the realised rows whose lag it draws.
+    private LineGlide? _glide;
+    private int _glideActive;
+    private List<(int Index, Control Control)>? _rows;
+    // The glide's clock is the wall clock less this (OnGlideCommitted restarts it).
+    private double _glideShiftMs;
 
     // Every offset this page writes goes through ApplyOffset; one that lands without matching
     // came from the user's finger (a drag or its fling) and starts browsing.
@@ -616,7 +619,7 @@ public partial class LyricsPage : UserControl
     {
         Services.FrameStallMonitor.Count("lyric frames");
         var now = LyricsPageViewModel.NowMs();
-        if (_gliding && !_onCompositor) StepGlide(now);
+        if (_gliding && !_onCompositor) StepGlide(GlideNow());
         if (_lyrics?.WantsFrames == true && IsVisible) _lyrics.OnFrame(now);
 
         if (KeepsFrames && TopLevel.GetTopLevel(this) is { } top)
@@ -641,9 +644,16 @@ public partial class LyricsPage : UserControl
     }
 
     /// <summary>
-    /// Puts line <paramref name="index"/> on the anchor, gliding with the desktop's line
-    /// motion and cascade or jumping. The list is virtualised, so an off-screen line is
-    /// realised first. Skipped while the user browses. Internal for tests.
+    /// Puts line <paramref name="index"/> on the anchor, gliding or jumping. The glide is the
+    /// desktop's (LyricsScrollDriver.AnimateScroll, measured on Apple Music 12-07): a spring
+    /// chosen by the room before the line (<see cref="LineMotion.ForRoom"/>: the quick one into
+    /// a line that follows closely, the soft one into a line with room), the line arriving and
+    /// those below it setting off <see cref="LineMotion.CascadeDelayPerLineMs"/> later each,
+    /// counted from the line that is leaving, free to spread (<see cref="LineMotion.CascadeStepOpen"/>),
+    /// and a glide that starts while another runs taking over where every line is shown and how
+    /// fast it moves (<see cref="LineGlide"/>), so a fast run of lines or a seek mid-glide never
+    /// stalls the list or pops the lines below back into place. The list is virtualised, so an
+    /// off-screen line is realised first. Skipped while the user browses. Internal for tests.
     /// </summary>
     internal void ScrollToLine(int index, bool animate)
     {
@@ -657,8 +667,9 @@ public partial class LyricsPage : UserControl
         }
 
         if (container.TranslatePoint(new Point(0, 0), LyricsList) is not { } origin) return;
-        // Coordinates relative to the list exclude its margin; the scroll extent includes it.
-        var top = origin.Y + LyricsList.Margin.Top;
+        // Coordinates relative to the list exclude its margin; the scroll extent includes it. A
+        // frame-by-frame glide's lag on the row is not where the row is laid out.
+        var top = origin.Y + LyricsList.Margin.Top - (container.RenderTransform is TranslateTransform lagged ? lagged.Y : 0);
         var target = LyricsScrollAnchor.ComputeAnchorOffset(
             top, container.Bounds.Height, LyricsScroll.Viewport.Height, LyricsScroll.Extent.Height, AnchorRatio);
         // Beta (11-09): sideways on a 360 dp phone the viewport is ~230 dp, and centring a
@@ -666,88 +677,110 @@ public partial class LyricsPage : UserControl
         // The line's top stays below the fade (portrait's taller viewport seldom needs it).
         target = Math.Max(0, Math.Min(target, top - TopFade.Bounds.Height));
 
-        // A glide in flight stops where it stands on screen; the next one sets off from there.
-        StopGlide();
-        if (!animate || Math.Abs(target - LyricsScroll.Offset.Y) < 2)
+        if (!animate || (!_gliding && Math.Abs(target - LyricsScroll.Offset.Y) < 2))
         {
+            StopGlide();
             ApplyOffset(target);
             return;
         }
 
-        _glideFrom = LyricsScroll.Offset.Y;
-        _glideTo = target;
-        _glideStartMs = LyricsPageViewModel.NowMs();
+        // Where the lines stand on screen now, and on the running glide's clock: the new glide
+        // sets off from there, with the old one's velocities.
+        var previous = _gliding ? _glide : null;
+        if (previous == null) _glideShiftMs = 0;
+        var now = GlideNow();
+        var from = VisualOffset();
+        var lines = _lyrics.Lines;
+        if (_shownLag.Length < lines.Count) _shownLag = new double[lines.Count];
+        else Array.Clear(_shownLag);
+        if (previous != null && _rows != null)
+        {
+            if (_lags == null || _lags.Length < _rows.Count) _lags = new double[_rows.Count];
+            GlideAt(now, _lags);
+            for (var k = 0; k < _rows.Count; k++)
+                if (_rows[k].Index < _shownLag.Length) _shownLag[_rows[k].Index] = _lags[k];
+        }
+        ReleaseGlideVisuals();
+
+        var delta = target - from;
+        // The stagger is a settling effect for a line-to-line advance; over a seek-sized jump it
+        // is unreadable (the desktop's rule).
+        var seekSized = Math.Abs(delta) > LyricsScroll.Viewport.Height * 1.5;
+        var cascade = Math.Abs(delta) > 8 && !seekSized;
+        var shown = _shownLag;
+        _glide = LineGlide.Begin(previous, now, from, target, LineMotion.ForRoom(LyricsTimeline.RoomMs(lines, index)),
+            lines.Count, index, cascade ? LineMotion.CascadeDelayPerLineMs : 0, CascadeMaxLines,
+            i => i < shown.Length ? shown[i] : 0);
+        _glideActive = index;
+        _rows = RealisedRows();
         _glideCommitted = false;
-        var distance = Math.Abs(target - _glideFrom);
-        // A line-to-line advance runs exactly LineMotion.DurationMs, landing with the line's
-        // own scale transition; only seek-sized jumps stretch a little (the desktop's rule).
-        _glideDurationMs = Math.Min(1050, Math.Max(LineMotion.DurationMs, distance * 0.85));
-        BuildCascade(index, distance);
         _gliding = true;
         Services.FrameStallMonitor.SetState(Services.FrameStallMonitor.MotionState, true);
-        if (StartCompositorGlide()) return;
-        EnsureFrameLoop();
+        if (StartCompositorGlide(from)) return;
+        StepGlide(now);   // this frame already shows the glide's start (the lags it took over)
+        if (_gliding) EnsureFrameLoop();
     }
 
-    /// <summary>The lines below the active one that take part in the cascade: realised ones
-    /// only (the list is virtualised; an unrealised line is off screen). Over a seek-sized
-    /// jump there is no cascade, as on the desktop.</summary>
-    private void BuildCascade(int activeIndex, double distance)
+    /// <summary>The realised rows (the list is virtualised; an unrealised line is off screen),
+    /// by line index: the ones whose lag behind the list the glide draws.</summary>
+    private List<(int Index, Control Control)> RealisedRows()
     {
-        _cascade = null;
-        _cascadeMaxDelayMs = 0;
-        if (distance <= 8 || distance > LyricsScroll.Viewport.Height * 1.5) return;
         var rows = new List<(int Index, Control Control)>();
         foreach (var c in LyricsList.GetRealizedContainers())
         {
             var i = LyricsList.IndexFromContainer(c);
-            if (i > activeIndex) rows.Add((i, c));
+            if (i >= 0) rows.Add((i, c));
         }
-        if (rows.Count == 0) return;
         rows.Sort((a, b) => a.Index.CompareTo(b.Index));
-        _cascade = rows.Select(r => (r.Control, Math.Min(r.Index - activeIndex, CascadeMaxLines) * LineMotion.CascadeDelayPerLineMs)).ToList();
-        _cascadeMaxDelayMs = _cascade[^1].DelayMs;
+        return rows;
     }
 
-    /// <summary>The glide <paramref name="elapsedMs"/> in: the list's scroll offset (returned)
-    /// and, into <paramref name="lags"/> (one per cascade line), each cascade line's lag behind
-    /// it, the desktop's motion (LyricsView.AnimateScroll).</summary>
-    private double GlideAt(double elapsedMs, double[]? lags)
+    /// <summary>The glide's clock: the wall clock, less where a compositor glide's commit
+    /// restarted it (<see cref="OnGlideCommitted"/>).</summary>
+    private double GlideNow() => LyricsPageViewModel.NowMs() - _glideShiftMs;
+
+    /// <summary>The glide at <paramref name="glideMs"/> (its clock): the list's scroll offset
+    /// (returned) and, into <paramref name="lags"/> (one per realised row), each row's lag behind
+    /// it, chained from the line the glide is to so the lines below it never close in on each
+    /// other by more than <see cref="MaxCascadeLagStepPx"/> a line (the desktop's motion).</summary>
+    private double GlideAt(double glideMs, double[]? lags)
     {
-        var t = Math.Clamp(elapsedMs / _glideDurationMs, 0, 1);
-        var eased = LineMotion.Ease(t);
-        var delta = _glideTo - _glideFrom;
-        if (lags != null && _cascade != null)
+        var glide = _glide!;
+        if (lags != null && _rows != null)
         {
-            // Each cascade line is displaced by the gap between the base ease and its own
-            // delayed ease, clamped to the line above's lag.
             var prevLag = 0.0;
-            for (var i = 0; i < _cascade.Count; i++)
+            for (var k = 0; k < _rows.Count; k++)
             {
-                var tLine = Math.Clamp((elapsedMs - _cascade[i].DelayMs) / _glideDurationMs, 0.0, 1.0);
-                prevLag = LineMotion.CascadeStep(delta * (eased - LineMotion.Ease(tLine)), prevLag, MaxCascadeLagStepPx);
-                lags[i] = prevLag;
+                var i = _rows[k].Index;
+                var lag = glide.LineLag(i, glideMs);
+                if (i >= _glideActive)
+                {
+                    lag = LineMotion.CascadeStepOpen(lag, prevLag, MaxCascadeLagStepPx);
+                    prevLag = lag;
+                }
+                lags[k] = lag;
             }
         }
-        return _glideFrom + delta * eased;
+        return glide.Offset(glideMs);
     }
 
-    private void StepGlide(double nowMs)
+    private void StepGlide(double glideMs)
     {
-        var elapsed = nowMs - _glideStartMs;
-        if (_cascade != null && (_lags == null || _lags.Length < _cascade.Count)) _lags = new double[_cascade.Count];
-        ApplyOffset(GlideAt(elapsed, _cascade == null ? null : _lags));
-        if (_cascade != null)
-            for (var i = 0; i < _cascade.Count; i++) SetLag(_cascade[i].Control, _lags![i]);
+        if (_rows != null && (_lags == null || _lags.Length < _rows.Count)) _lags = new double[_rows.Count];
+        ApplyOffset(GlideAt(glideMs, _rows == null ? null : _lags));
+        if (_rows != null)
+            for (var k = 0; k < _rows.Count; k++) SetLag(_rows[k].Control, _lags![k]);
 
-        if (elapsed >= _glideDurationMs + _cascadeMaxDelayMs)
+        if (_glide!.IsDone(glideMs))
         {
-            ApplyOffset(_glideTo);
+            ApplyOffset(_glide.Target);
             StopGlide();
         }
     }
 
     private double[]? _lags;
+    // Per line index: the lag shown when a glide is taken over (kept between glides).
+    private double[] _shownLag = Array.Empty<double>();
 
     private static void SetLag(Control control, double lag)
     {
@@ -769,56 +802,49 @@ public partial class LyricsPage : UserControl
     /// change per line on every frame, which with the rest of the frame filled the phone's
     /// nursery every 25-30 s, its 80-100 ms GC pause now and then right in a glide. Now the
     /// offset jumps to the target once and the render thread plays the motion back: the list's
-    /// composition Translation runs from where the lines stood to none on the line curve
-    /// (<see cref="LineMotionEase"/>), and each cascade line's own Translation follows its lag,
-    /// worked out from the same motion (<see cref="GlideAt"/>, see <see cref="LagStepMs"/>).
+    /// composition Translation runs from where the lines stood to none on the glide's spring,
+    /// and each row's own Translation follows its lag, both worked out from the same
+    /// <see cref="LineGlide"/> (<see cref="GlideAt"/>, see <see cref="LagStepMs"/>).
     /// The UI thread does nothing per frame. Taps hit what is on screen (Avalonia hit-tests the
     /// compositor's last frame). The lines the motion uncovers must already be realised: the
     /// panel keeps <see cref="RealisedBuffer"/> of a viewport beyond each edge (its CacheLength),
-    /// and a longer jump glides frame by frame as before (<see cref="StepGlide"/>).
+    /// and a longer jump glides frame by frame (<see cref="StepGlide"/>).
     /// </summary>
-    private bool StartCompositorGlide()
+    private bool StartCompositorGlide(double from)
     {
-        var delta = _glideTo - _glideFrom;
-        if (!CompositorGlide || Math.Abs(delta) > LyricsScroll.Viewport.Height * RealisedBuffer
+        var glide = _glide!;
+        var target = glide.Target;
+        if (!CompositorGlide || Math.Abs(target - from) > LyricsScroll.Viewport.Height * RealisedBuffer
             || ElementComposition.GetElementVisual(LyricsList) is not { } list) return false;
         _onCompositor = true;
-        ApplyOffset(_glideTo);
-        // The offset and the animation reach the render thread in the same batch: the jump
-        // never shows.
-        var glide = list.Compositor.CreateVector3DKeyFrameAnimation();
-        glide.InsertKeyFrame(0f, new Vector3D(0, delta, 0), Linear);
-        glide.InsertKeyFrame(1f, default, Ease);
-        glide.Duration = TimeSpan.FromMilliseconds(_glideDurationMs);
-        list.StartAnimation(TranslationProperty, glide);
-        _translated.Add(list);
+        ApplyOffset(target);
 
-        var totalMs = _glideDurationMs + _cascadeMaxDelayMs;
-        if (_cascade != null)
+        // The motion every LagStepMs (column 0 the list's displacement, then one per row), then
+        // per column only the key frames a straight run between them cannot stand in for
+        // (LagKeyFrames). The offset and the animations reach the render thread in the same
+        // batch: the jump never shows.
+        var start = glide.StartMs;
+        var totalMs = Math.Max(LagStepMs, glide.EndMs - start);
+        var rows = _rows!.Count;
+        var stride = rows + 1;
+        var steps = (int)Math.Ceiling(totalMs / LagStepMs);
+        if (_lagCurve == null || _lagCurve.Length < (steps + 1) * stride) _lagCurve = new double[(steps + 1) * stride];
+        if (_lags == null || _lags.Length < rows) _lags = new double[rows];
+        for (var k = 0; k <= steps; k++)
         {
-            // The lags every LagStepMs, then per line only the key frames a straight run between
-            // them cannot stand in for (LagKeyFrames).
-            var rows = _cascade.Count;
-            var steps = (int)Math.Ceiling(totalMs / LagStepMs);
-            if (_lagCurve == null || _lagCurve.Length < (steps + 1) * rows) _lagCurve = new double[(steps + 1) * rows];
-            if (_lags == null || _lags.Length < rows) _lags = new double[rows];
-            for (var k = 0; k <= steps; k++)
-            {
-                GlideAt(Math.Min(k * LagStepMs, totalMs), _lags);
-                Array.Copy(_lags, 0, _lagCurve, k * rows, rows);
-            }
-            for (var i = 0; i < rows; i++)
-            {
-                if (ElementComposition.GetElementVisual(_cascade[i].Control) is not { } row) continue;
-                var lag = row.Compositor.CreateVector3DKeyFrameAnimation();
-                lag.Duration = TimeSpan.FromMilliseconds(totalMs);
-                LagKeyFrames(_lagCurve, steps, rows, i, LagTolerancePx, _keys);
-                foreach (var k in _keys)
-                    lag.InsertKeyFrame(k == steps ? 1f : (float)(k * LagStepMs / totalMs), new Vector3D(0, _lagCurve[k * rows + i], 0), Linear);
-                row.StartAnimation(TranslationProperty, lag);
-                _translated.Add(row);
-            }
+            var offset = GlideAt(start + Math.Min(k * LagStepMs, totalMs), _lags);
+            _lagCurve[k * stride] = target - offset;
+            Array.Copy(_lags, 0, _lagCurve, k * stride + 1, rows);
         }
+        Animate(list, 0);
+        for (var r = 0; r < rows; r++)
+        {
+            if (ElementComposition.GetElementVisual(_rows[r].Control) is not { } row) continue;
+            var moves = false;
+            for (var k = 0; k <= steps && !moves; k++) moves = Math.Abs(_lagCurve[k * stride + 1 + r]) > 0.01;
+            if (moves) Animate(row, r + 1);
+        }
+        _glideStartedAt = start;
         _glideDone.Stop();
         _glideDone.Interval = TimeSpan.FromMilliseconds(totalMs);
         _glideDone.Start();
@@ -829,20 +855,33 @@ public partial class LyricsPage : UserControl
         // hand-over used to jump by that frame's motion (up to ~3 px on the S23, 11-23).
         list.Compositor.RequestCompositionUpdate(_onGlideCommitted);
         return true;
+
+        void Animate(CompositionVisual visual, int column)
+        {
+            var motion = visual.Compositor.CreateVector3DKeyFrameAnimation();
+            motion.Duration = TimeSpan.FromMilliseconds(totalMs);
+            LagKeyFrames(_lagCurve, steps, stride, column, LagTolerancePx, _keys);
+            foreach (var k in _keys)
+                motion.InsertKeyFrame(k == steps ? 1f : (float)(k * LagStepMs / totalMs), new Vector3D(0, _lagCurve[k * stride + column], 0), Linear);
+            visual.StartAnimation(TranslationProperty, motion);
+            _translated.Add(visual);
+        }
     }
 
-    // Whether the running glide's clock has been set at its commit.
+    // Whether the running glide's clock has been set at its commit, and the glide-clock time
+    // its compositor animation starts at.
     private bool _glideCommitted;
+    private double _glideStartedAt;
     private readonly Action _onGlideCommitted;
 
     /// <summary>Runs just before the commit that sends the glide (Compositor.RequestCompositionUpdate).</summary>
     private void OnGlideCommitted()
     {
-        if (!_gliding || !_onCompositor || _glideCommitted) return;
+        if (!_gliding || !_onCompositor || _glideCommitted || _glide == null) return;
         _glideCommitted = true;
-        _glideStartMs = LyricsPageViewModel.NowMs();
+        _glideShiftMs = LyricsPageViewModel.NowMs() - _glideStartedAt;
         _glideDone.Stop();
-        _glideDone.Interval = TimeSpan.FromMilliseconds(_glideDurationMs + _cascadeMaxDelayMs);
+        _glideDone.Interval = TimeSpan.FromMilliseconds(Math.Max(1, _glide.EndMs - _glideStartedAt));
         _glideDone.Start();
     }
 
@@ -853,15 +892,15 @@ public partial class LyricsPage : UserControl
     /// CacheLength in LyricsPage.axaml): the longest glide the compositor plays.</summary>
     internal const double RealisedBuffer = 0.5;
 
-    /// <summary>The cascade lines' lag is worked out this often, and played back as straight runs
-    /// between key frames that stay within <see cref="LagTolerancePx"/> of it (a third of a pixel
-    /// of the true curve at worst, where a backward glide's clamp bends it). A fixed 30 Hz
+    /// <summary>The motion is worked out this often, and played back as straight runs between
+    /// key frames that stay within <see cref="LagTolerancePx"/> of it (under 0.4 px of the
+    /// true curve at worst, where a backward glide's clamp bends it between two samples). A fixed 30 Hz
     /// sampling was 2 px off a line's lag where its delayed start bends the curve sharply, and
     /// 120 Hz took ~1,300 key frames a glide (new objects each time).</summary>
     private const double LagStepMs = 2;
     internal const double LagTolerancePx = 0.25;
 
-    // Scratch for the cascade's key frames, kept between glides.
+    // Scratch for the key frames, kept between glides.
     private double[]? _lagCurve;
     private readonly List<int> _keys = new();
 
@@ -897,10 +936,9 @@ public partial class LyricsPage : UserControl
 
     private const string TranslationProperty = "Translation";
     private static readonly LinearEasing Linear = new();
-    private static readonly LineMotionEase Ease = new();
 
     private bool _onCompositor;
-    // Visuals whose Translation the compositor glide animates (the list and its cascade lines).
+    // Visuals whose Translation the compositor glide animates (the list and its rows).
     private readonly List<CompositionVisual> _translated = new();
 
     /// <summary>A compositor glide is running (tests read it; one that has played out ends here
@@ -909,11 +947,14 @@ public partial class LyricsPage : UserControl
     {
         get
         {
-            if (_gliding && _onCompositor && LyricsPageViewModel.NowMs() - _glideStartMs >= _glideDurationMs + _cascadeMaxDelayMs)
+            if (_gliding && _onCompositor && _glide!.IsDone(GlideNow()))
                 OnCompositorGlideDone();
             return _gliding && _onCompositor;
         }
     }
+
+    /// <summary>The spring the running (or last) glide runs on (tests read it).</summary>
+    internal LineSpring? GlideSpring => _glide?.Spring;
 
     /// <summary>The compositor glide has played out: the translations rest at none.</summary>
     private void OnCompositorGlideDone()
@@ -929,8 +970,8 @@ public partial class LyricsPage : UserControl
     /// what a compositor glide still displaces them by (on the glide's own clock, which starts
     /// with the render thread's: OnGlideCommitted).</summary>
     private double VisualOffset() =>
-        _gliding && _onCompositor
-            ? GlideAt(LyricsPageViewModel.NowMs() - _glideStartMs, null)
+        _gliding && _onCompositor && _glide != null
+            ? _glide.Offset(GlideNow())
             : LyricsScroll.Offset.Y;
 
     /// <summary>Puts a composition Translation at <paramref name="y"/> at once, replacing an
@@ -944,24 +985,36 @@ public partial class LyricsPage : UserControl
         visual.Translation = visual.Translation == at ? new Vector3D(0, y, 1e-6) : at;
     }
 
+    /// <summary>Takes the running glide's motion off the lines (its compositor animations and
+    /// the rows' lags) without moving the offset: a new glide is about to take over from what
+    /// was shown, in the same frame.</summary>
+    private void ReleaseGlideVisuals()
+    {
+        _glideDone.Stop();
+        _onCompositor = false;
+        foreach (var visual in _translated) SetTranslation(visual, 0);
+        _translated.Clear();
+        if (_rows == null) return;
+        foreach (var (_, control) in _rows) SetLag(control, 0);
+    }
+
+    /// <summary>Stops the glide where the lines stand on screen (a touch took them, the page
+    /// closed): the offset takes that place, every lag goes, and the next glide starts at rest.</summary>
     private void StopGlide()
     {
         if (_gliding && _onCompositor)
         {
             // Mid-glide: the offset takes where the lines are on screen and the translations
-            // go, together (the cascade lines drop their lag, as the frame-by-frame glide did).
+            // go, together (the rows drop their lag, as the frame-by-frame glide does).
             var y = VisualOffset();
-            _glideDone.Stop();
-            _onCompositor = false;
-            foreach (var visual in _translated) SetTranslation(visual, 0);
-            _translated.Clear();
+            ReleaseGlideVisuals();
             ApplyOffset(y);
         }
         if (_gliding) Services.FrameStallMonitor.SetState(Services.FrameStallMonitor.MotionState, false);
         _gliding = false;
-        if (_cascade == null) return;
-        foreach (var (control, _) in _cascade) SetLag(control, 0);
-        _cascade = null;
-        _cascadeMaxDelayMs = 0;
+        _glide = null;
+        if (_rows == null) return;
+        foreach (var (_, control) in _rows) SetLag(control, 0);
+        _rows = null;
     }
 }

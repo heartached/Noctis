@@ -589,6 +589,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
         Position = position;
         if (_player.State != PlaybackState.Stopped)
             _player.Seek(position);
+        Seeked?.Invoke(this, position);
         // While paused there are no position ticks to carry this to disk on the usual
         // 5-second cadence, so a seek made just before process death would otherwise be lost.
         if (_player.State != PlaybackState.Playing)
@@ -917,6 +918,10 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
 
     /// <summary>Every position tick, with whether audio is moving (the scrobbler's played-time clock).</summary>
     public event EventHandler<bool>? PlaybackTick;
+
+    /// <summary>A seek was committed (a line tapped, the timeline let go), with its target: the
+    /// lyrics clock anchors on it (the desktop player's Seeked).</summary>
+    public event EventHandler<TimeSpan>? Seeked;
 
     private void RecordStartedPlay()
     {

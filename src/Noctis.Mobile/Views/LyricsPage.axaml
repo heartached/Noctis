@@ -28,6 +28,7 @@
         <conv:LyricVoiceToTextAlignmentConverter x:Key="VoiceTextAlign" />
         <conv:LyricVoiceToItemsAlignmentConverter x:Key="VoiceItemsAlign" />
         <conv:LyricVoiceToTransformOriginConverter x:Key="VoiceOrigin" />
+        <conv:InterludeDotOpacityConverter x:Key="InterludeDot" />
         <SolidColorBrush x:Key="LyricsFg" Color="White" />
 
         <!-- The held-note glow: a blurred copy of the sung letters under a held note's word.
@@ -322,24 +323,29 @@
                                     Command="{Binding $parent[UserControl].((vm:ShellViewModel)DataContext).Lyrics.SeekToLineCommand}"
                                     CommandParameter="{Binding}">
                                 <StackPanel Spacing="4">
-                                    <!-- The intro placeholder (LrcParser, first line after 2 s): the
-                                         desktop's three dots, breathing while the intro plays. -->
+                                    <!-- The intro and break placeholders (LrcParser): the desktop's three
+                                         dots. They fill one after another with the gap's progress
+                                         (LyricLine.InterludeProgress, plain bindings) and, while the row is
+                                         the sung line, breathe slowly in scale only while the song plays:
+                                         paused they hold their size (DotsBreath, GitHub #283). -->
                                     <StackPanel Name="IntroDots" Orientation="Horizontal" Spacing="7" Margin="2,10,0,10"
-                                                IsVisible="{Binding IsIntroPlaceholder}" Classes.active="{Binding IsActive}">
-                                        <StackPanel.Styles>
-                                            <Style Selector="StackPanel.active Ellipse">
-                                                <Style.Animations>
-                                                    <Animation Duration="0:0:0.9" IterationCount="INFINITE" PlaybackDirection="Alternate"
-                                                               FillMode="Backward" Easing="SineEaseInOut">
-                                                        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.35" /></KeyFrame>
-                                                        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1.0" /></KeyFrame>
-                                                    </Animation>
-                                                </Style.Animations>
-                                            </Style>
-                                        </StackPanel.Styles>
-                                        <Ellipse Width="10" Height="10" Fill="{StaticResource LyricsFg}" />
-                                        <Ellipse Width="10" Height="10" Fill="{StaticResource LyricsFg}" />
-                                        <Ellipse Width="10" Height="10" Fill="{StaticResource LyricsFg}" />
+                                                IsVisible="{Binding IsIntroPlaceholder}" RenderTransformOrigin="0%,50%"
+                                                helpers:DotsBreath.IsPlaying="{Binding $parent[UserControl].((vm:ShellViewModel)DataContext).Player.IsPlaying}">
+                                        <helpers:DotsBreath.IsActive>
+                                            <MultiBinding Converter="{x:Static BoolConverters.And}" FallbackValue="{x:False}">
+                                                <Binding Path="IsActive" />
+                                                <Binding Path="IsIntroPlaceholder" />
+                                            </MultiBinding>
+                                        </helpers:DotsBreath.IsActive>
+                                        <StackPanel.RenderTransform>
+                                            <ScaleTransform />
+                                        </StackPanel.RenderTransform>
+                                        <Ellipse Width="10" Height="10" Fill="{StaticResource LyricsFg}"
+                                                 Opacity="{Binding InterludeProgress, Converter={StaticResource InterludeDot}, ConverterParameter=0}" />
+                                        <Ellipse Width="10" Height="10" Fill="{StaticResource LyricsFg}"
+                                                 Opacity="{Binding InterludeProgress, Converter={StaticResource InterludeDot}, ConverterParameter=1}" />
+                                        <Ellipse Width="10" Height="10" Fill="{StaticResource LyricsFg}"
+                                                 Opacity="{Binding InterludeProgress, Converter={StaticResource InterludeDot}, ConverterParameter=2}" />
                                     </StackPanel>
                                     <controls:LyricTextBlock Text="{Binding Text, Converter={x:Static conv:KeepHangulWordsConverter.Instance}}" FontWeight="Bold"
                                                TextWrapping="Wrap" Foreground="{StaticResource LyricsFg}" IsVisible="{Binding ShowLineText}"
