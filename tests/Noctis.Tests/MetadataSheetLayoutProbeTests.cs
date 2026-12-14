@@ -71,14 +71,15 @@ public class MetadataSheetLayoutProbeTests
             var all = win.GetVisualDescendants().ToList();
 RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win); // owner 12-12: hovered, the circles keep their sides
 
-            // Rail groups: album scope shows Info + Playback; the Lyrics and File groups ride
-            // hidden tabs and must not appear.
+            // Rail groups: album scope shows Info + Playback + File (owner 12-14: the album's own
+            // File page, last); the Lyrics group rides hidden tabs and must not appear.
             var labels = all.OfType<TextBlock>().Where(t => t.FontSize == 11.5 && t.IsEffectivelyVisible).Select(t => t.Text).ToList();
             _o.WriteLine("rail groups: " + string.Join(" | ", labels));
             Assert.Contains("Info", labels);
             Assert.Contains("Playback", labels);
             Assert.DoesNotContain("Lyrics", labels);
-            Assert.DoesNotContain("File", labels);
+            Assert.Single(labels, l => l == "File");
+            Assert.True(labels.IndexOf("File") > labels.IndexOf("Playback"), "File should sit below Playback");
 
             // Details pairs: Album Artist and Artist boxes share a row, side by side.
             var boxes = all.OfType<TextBox>().Where(b => b.IsEffectivelyVisible).ToList();

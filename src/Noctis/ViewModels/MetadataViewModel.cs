@@ -102,6 +102,7 @@ public partial class MetadataViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsSyncedLyricsPage));
         OnPropertyChanged(nameof(IsTimestampLyricsPage));
         OnPropertyChanged(nameof(IsLyricsSubPage));
+        if (value == AlbumFileTabIndex) EnsureAlbumFileRows();
     }
 
     /// <summary>GitHub #212: opened from the lyrics page's Add Lyrics / Edit Lyrics, so the
@@ -446,10 +447,12 @@ public partial class MetadataViewModel : ViewModelBase
         : _albumTracks.Select(t => t.Artist ?? string.Empty).Distinct().Count();
     public bool HeaderIsExplicit => _track.IsExplicit;
     public bool HeaderIsFavorite => _track.IsFavorite;
-    public string HeaderAudioQualityBadge => _track.AudioQualityBadge;
-    public string HeaderAudioQualityDetail => _track.AudioQualityDetailedInfo;
-    public string HeaderAudioQualityDescription => _track.AudioQualityDescription;
-    public string HeaderAudioQualityHoverTitle => _track.AudioQualityHoverTitle;
+    // An album (or several songs): the quality of them all, not the first song's (12-14 review:
+    // a mixed album's header said "Hi-Res Lossless").
+    public string HeaderAudioQualityBadge => AlbumHeaderQuality?.Badge ?? _track.AudioQualityBadge;
+    public string HeaderAudioQualityDetail => AlbumHeaderQuality?.Detail ?? _track.AudioQualityDetailedInfo;
+    public string HeaderAudioQualityDescription => AlbumHeaderQuality?.Description ?? _track.AudioQualityDescription;
+    public string HeaderAudioQualityHoverTitle => AlbumHeaderQuality?.HoverTitle ?? _track.AudioQualityHoverTitle;
 
     public bool ShowLyricsTab => !_albumScoped;
     public bool ShowSyncedLyricsTab => !_albumScoped;

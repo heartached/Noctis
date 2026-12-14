@@ -152,10 +152,13 @@ public partial class MetadataWindow : Window
         // A panel opened before this window existed never raised the change above: show it.
         if (viewModel.SearchPanel.IsOpen)
             OnSearchPanelOpenChanged(true);
+        // Album › File: a row's Copy path uses this window's clipboard.
+        viewModel.SetAlbumFileWindow(() => this);
         Closed += (_, _) =>
         {
             viewModel.DisposeSearch();
             viewModel.EndPathCopied(); // Copy path's "Copied!" hold
+            viewModel.ReleaseAlbumFile(); // album File page: its rows and holds
         };
 
         // Both search flyouts are AttachedFlyouts anchored on the preview borders

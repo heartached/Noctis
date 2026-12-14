@@ -4941,4 +4941,10 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="Settings.LyricsFolderMoved" xml:space="preserve"><value>{0} Songtext-Dateien verschoben. {1} übersprungen (dort gab es schon eine Datei mit diesem Namen, oder sie ließ sich nicht verschieben).</value><comment>Result of Move lyrics files: {0} moved, {1} skipped</comment></data>
   <data name="Settings.LyricsFolderNothingToMove" xml:space="preserve"><value>Alle Songtext-Dateien sind schon dort.</value><comment>Result of Move lyrics files when there was nothing to move</comment></data>
   <data name="Settings.LyricsFolderMoveFailed" xml:space="preserve"><value>Die Songtext-Dateien konnten nicht verschoben werden.</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
+  <data name="Metadata.AlbumSongs" xml:space="preserve"><value>Songs</value><comment>Edit Info on an album, File page: label above the number of songs (lowercase like the other labels)</comment></data>
+  <data name="Metadata.AlbumMixedQuality" xml:space="preserve"><value>Gemischt: {0} verlustfrei, {1} verlustbehaftet</value><comment>Edit Info on an album, File page, quality: {0} = lossless songs, {1} = lossy songs</comment></data>
+  <data name="Metadata.AlbumFolders" xml:space="preserve"><value>{0} Ordner in {1}</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders, {1} = the folder holding them</comment></data>
+  <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} Ordner</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
+  <data name="Metadata.SecSongs" xml:space="preserve"><value>Songs</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
+  <data name="Metadata.NoLocalFile" xml:space="preserve"><value>Gestreamt, keine Datei auf diesem Computer</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
 </root>

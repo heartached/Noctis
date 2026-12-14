@@ -5004,4 +5004,10 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Settings.LyricsFolderMoved" xml:space="preserve"><value>{0} söz dosyası taşındı. {1} atlandı (orada aynı adda bir dosya vardı veya taşınamadı).</value><comment>Result of Move lyrics files: {0} moved, {1} skipped</comment></data>
   <data name="Settings.LyricsFolderNothingToMove" xml:space="preserve"><value>Bütün söz dosyaları zaten orada.</value><comment>Result of Move lyrics files when there was nothing to move</comment></data>
   <data name="Settings.LyricsFolderMoveFailed" xml:space="preserve"><value>Söz dosyaları taşınamadı.</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
+  <data name="Metadata.AlbumSongs" xml:space="preserve"><value>şarkılar</value><comment>Edit Info on an album, File page: label above the number of songs (lowercase like the other labels)</comment></data>
+  <data name="Metadata.AlbumMixedQuality" xml:space="preserve"><value>Karışık: {0} kayıpsız, {1} kayıplı</value><comment>Edit Info on an album, File page, quality: {0} = lossless songs, {1} = lossy songs</comment></data>
+  <data name="Metadata.AlbumFolders" xml:space="preserve"><value>{1} içinde {0} klasör</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders, {1} = the folder holding them</comment></data>
+  <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} klasör</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
+  <data name="Metadata.SecSongs" xml:space="preserve"><value>Şarkılar</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
+  <data name="Metadata.NoLocalFile" xml:space="preserve"><value>Akış, bu bilgisayarda dosya yok</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
 </root>

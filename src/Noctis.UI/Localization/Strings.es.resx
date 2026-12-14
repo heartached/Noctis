@@ -4950,4 +4950,10 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Settings.LyricsFolderMoved" xml:space="preserve"><value>Se movieron {0} archivos de letras. Se omitieron {1} (ya había un archivo con ese nombre o no se pudo mover).</value><comment>Result of Move lyrics files: {0} moved, {1} skipped</comment></data>
   <data name="Settings.LyricsFolderNothingToMove" xml:space="preserve"><value>Todos los archivos de letras ya están ahí.</value><comment>Result of Move lyrics files when there was nothing to move</comment></data>
   <data name="Settings.LyricsFolderMoveFailed" xml:space="preserve"><value>No se pudieron mover los archivos de letras.</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
+  <data name="Metadata.AlbumSongs" xml:space="preserve"><value>canciones</value><comment>Edit Info on an album, File page: label above the number of songs (lowercase like the other labels)</comment></data>
+  <data name="Metadata.AlbumMixedQuality" xml:space="preserve"><value>Varios: {0} sin pérdida, {1} con pérdida</value><comment>Edit Info on an album, File page, quality: {0} = lossless songs, {1} = lossy songs</comment></data>
+  <data name="Metadata.AlbumFolders" xml:space="preserve"><value>{0} carpetas en {1}</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders, {1} = the folder holding them</comment></data>
+  <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} carpetas</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
+  <data name="Metadata.SecSongs" xml:space="preserve"><value>Canciones</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
+  <data name="Metadata.NoLocalFile" xml:space="preserve"><value>En streaming, sin archivo en este equipo</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
 </root>

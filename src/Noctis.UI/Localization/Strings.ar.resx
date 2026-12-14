@@ -10042,4 +10042,10 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Settings.LyricsFolderMoved" xml:space="preserve"><value>تم نقل {0} من ملفات الكلمات. تم تخطي {1} (يوجد هناك ملف بالاسم نفسه أو تعذّر نقله).</value><comment>Result of Move lyrics files: {0} moved, {1} skipped</comment></data>
   <data name="Settings.LyricsFolderNothingToMove" xml:space="preserve"><value>كل ملفات الكلمات موجودة هناك بالفعل.</value><comment>Result of Move lyrics files when there was nothing to move</comment></data>
   <data name="Settings.LyricsFolderMoveFailed" xml:space="preserve"><value>تعذّر نقل ملفات الكلمات.</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
+  <data name="Metadata.AlbumSongs" xml:space="preserve"><value>الأغاني</value><comment>Edit Info on an album, File page: label above the number of songs (lowercase like the other labels)</comment></data>
+  <data name="Metadata.AlbumMixedQuality" xml:space="preserve"><value>مختلط: {0} بلا فقدان، {1} مضغوطة بفقدان</value><comment>Edit Info on an album, File page, quality: {0} = lossless songs, {1} = lossy songs</comment></data>
+  <data name="Metadata.AlbumFolders" xml:space="preserve"><value>{0} مجلدات في {1}</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders, {1} = the folder holding them</comment></data>
+  <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} مجلدات</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
+  <data name="Metadata.SecSongs" xml:space="preserve"><value>الأغاني</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
+  <data name="Metadata.NoLocalFile" xml:space="preserve"><value>بث، لا يوجد ملف على هذا الكمبيوتر</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
 </root>

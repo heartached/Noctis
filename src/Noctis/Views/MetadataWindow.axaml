@@ -395,6 +395,52 @@
             <Setter Property="RenderTransform" Value="translateY(0px)"/>
         </Style>
 
+        <!-- Album › File (owner 12-14): the song list's two-line rows. -->
+        <Style Selector="TextBlock.album-file-num">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Opacity" Value="0.5"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.album-file-title">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style Selector="TextBlock.album-file-duration">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Opacity" Value="0.7"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="12,0,8,0"/>
+        </Style>
+        <Style Selector="TextBlock.album-file-detail">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Opacity" Value="0.55"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.album-file-row">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border.album-file-row:pointerover">
+            <Setter Property="Background" Value="{DynamicResource MenuV2HoverBrush}"/>
+        </Style>
+        <Style Selector="Border.album-file-row.missing">
+            <Setter Property="Opacity" Value="0.55"/>
+        </Style>
+        <Style Selector="Button.album-file-action">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
     </Window.Styles>
 
     <!-- Rounded pill pop-up (owner 10-08: rounded pill design from their reference,
@@ -2109,6 +2155,139 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
+            </TabItem>
+
+            <!-- ═══════════ ALBUM FILE TAB ═══════════ -->
+            <!-- Owner 12-14: a whole album's File page. The summary and buttons stay put; the
+                 song list below scrolls inside the page (a virtualized list in the row that takes
+                 the rest of the card's height), so a 500-song box set realizes only the rows in
+                 view. The rows are built the first time the page shows. -->
+            <TabItem Header="{loc:T Metadata.File}" FontSize="14" FontWeight="SemiBold" IsVisible="{Binding ShowAlbumFileTab}"
+                     Tag="{loc:T Metadata.GroupFile}">
+                <Grid x:Name="AlbumFilePage" RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="24,16,24,12">
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
+                        <TextBlock Text="{loc:T Metadata.SecAudio}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.45" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                    <Grid Grid.Row="1" ColumnDefinitions="*,16,*,16,*" RowDefinitions="Auto,Auto" Margin="0,10,0,0">
+                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2" Margin="0,0,0,10">
+                            <TextBlock Text="{loc:T Metadata.AlbumSongs}" FontSize="12" Opacity="0.5" />
+                            <TextBlock Text="{Binding AlbumFileSongCount}" FontSize="14" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="2" Spacing="2" Margin="0,0,0,10">
+                            <TextBlock Text="{loc:T Metadata.Duration}" FontSize="12" Opacity="0.5" />
+                            <TextBlock Text="{Binding AlbumFileDuration}" FontSize="14" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="4" Spacing="2" Margin="0,0,0,10">
+                            <TextBlock Text="{loc:T Metadata.Size}" FontSize="12" Opacity="0.5" />
+                            <TextBlock Text="{Binding AlbumFileSize}" FontSize="14" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="2" Margin="0,0,0,10">
+                            <TextBlock Text="{loc:T Metadata.Format}" FontSize="12" Opacity="0.5" />
+                            <TextBlock Text="{Binding AlbumFileFormats}" FontSize="14" TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding AlbumFileFormats}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="2" Spacing="2" Margin="0,0,0,10">
+                            <TextBlock Text="{loc:T Metadata.Quality}" FontSize="12" Opacity="0.5" />
+                            <TextBlock Text="{Binding AlbumFileQuality}" FontSize="14" TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding AlbumFileQuality}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="4" Spacing="2" Margin="0,0,0,10">
+                            <TextBlock Text="{loc:T Metadata.SampleRate}" FontSize="12" Opacity="0.5" />
+                            <TextBlock Text="{Binding AlbumFileSampleInfo}" FontSize="14" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+                        <StackPanel Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="{loc:T Metadata.FolderName}" FontSize="12" Opacity="0.5" />
+                            <TextBlock Text="{Binding AlbumFileFolder}" FontSize="13" Opacity="0.9"
+                                       TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding AlbumFileFolder}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Content="{loc:T Metadata.ShowInFolder}"
+                                    Command="{Binding ShowAlbumInFolderCommand}"
+                                    Padding="14,6" CornerRadius="999" FontWeight="SemiBold" FontSize="12" Cursor="Hand" />
+                            <Button Classes="copy-path" Classes.copied="{Binding IsAlbumPathCopied}"
+                                    AutomationProperties.Name="{loc:T Metadata.CopyPath}"
+                                    Command="{Binding CopyAlbumPathCommand}"
+                                    CommandParameter="{Binding $parent[Window]}"
+                                    Padding="14,6" CornerRadius="999" FontWeight="SemiBold" FontSize="12" Cursor="Hand">
+                                <Grid>
+                                    <TextBlock Classes="copy-label" Text="{loc:T Metadata.CopyPath}" />
+                                    <TextBlock Classes="copied-label" Text="{loc:T Metadata.Copied}" />
+                                </Grid>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="3" ColumnDefinitions="Auto,*">
+                        <TextBlock Text="{loc:T Metadata.SecSongs}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.45" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                    <ScrollViewer x:Name="AlbumFileScroll" Grid.Row="4" Margin="0,6,0,0"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="AlbumFileList" ItemsSource="{Binding AlbumFileItems}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.DataTemplates>
+                                <DataTemplate DataType="vm:AlbumFileDiscHeader">
+                                    <TextBlock Text="{Binding Text}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.45"
+                                               Margin="6,10,0,4" />
+                                </DataTemplate>
+                                <DataTemplate DataType="vm:AlbumFileRow">
+                                    <Border Classes="album-file-row" Classes.missing="{Binding IsMissing}"
+                                            CornerRadius="8" Padding="6,0" Height="46">
+                                        <!-- Two lines (12-14 review): number, title (all the room left) and
+                                             duration; under the title, dim, the file's details and Lossless / Lossy. -->
+                                        <Grid ColumnDefinitions="24,*,Auto,50" RowDefinitions="Auto,Auto" VerticalAlignment="Center">
+                                            <TextBlock Grid.Column="0" Grid.RowSpan="2" Classes="album-file-num" Text="{Binding Number}" />
+                                            <TextBlock Grid.Column="1" Classes="album-file-title" Text="{Binding Title}"
+                                                       ToolTip.Tip="{Binding Tooltip}" />
+                                            <TextBlock Grid.Column="2" Classes="album-file-duration" Text="{Binding Duration}" />
+                                            <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="1" Orientation="Horizontal" Spacing="6"
+                                                        Margin="0,2,0,0" ClipToBounds="True">
+                                                <TextBlock Classes="album-file-detail" Text="{Binding DetailLine}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <Viewbox Width="13" Height="9" VerticalAlignment="Center" Opacity="0.6" IsVisible="{Binding IsLossless}">
+                                                        <Path Data="{StaticResource LosslessWaveIcon}"
+                                                              Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+                                                    </Viewbox>
+                                                    <TextBlock Classes="album-file-detail" Text="{Binding QualityText}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3" Grid.RowSpan="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Button Classes="album-file-action"
+                                                        AutomationProperties.Name="{loc:T Metadata.ShowInFolder}"
+                                                        ToolTip.Tip="{loc:T Metadata.ShowInFolder}"
+                                                        IsEnabled="{Binding CanShowInFolder}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:MetadataViewModel)DataContext).ShowAlbumSongInFolderCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <controls:LineIcon Data="{StaticResource MenuLineFolder}" Width="14" Height="14" />
+                                                </Button>
+                                                <Button Classes="album-file-action"
+                                                        AutomationProperties.Name="{loc:T Metadata.CopyPath}"
+                                                        ToolTip.Tip="{loc:T Metadata.CopyPath}"
+                                                        IsEnabled="{Binding CanCopyPath}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:MetadataViewModel)DataContext).CopyAlbumSongPathCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <Panel>
+                                                        <PathIcon Data="{StaticResource CopyIcon}" Width="12" Height="12" IsVisible="{Binding !IsCopied}" />
+                                                        <controls:LineIcon Data="{StaticResource MenuLineCheck}" Width="14" Height="14"
+                                                                           Foreground="{DynamicResource AccentColorBrush}"
+                                                                           IsVisible="{Binding IsCopied}" />
+                                                    </Panel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.DataTemplates>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
             </TabItem>
         </TabControl>
 
