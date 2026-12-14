@@ -11,13 +11,20 @@ namespace Noctis.Services;
 /// <see cref="ContainerTrimInput"/> opens its files. Like every media read through callbacks it
 /// is never pre-parsed, so it carries the source format read here (<see cref="TryGetFormat"/>)
 /// for what a pre-parse would have told. Also serves an MP3 from its first audio frame when its
-/// ID3 tag claims more bytes than the file has (<see cref="CreateMediaFrom"/>).
+/// ID3 tag claims more bytes than the file has or junk comes before it, and without the runs of
+/// junk inside its audio (<see cref="CreateMediaFrom"/>).
 /// </summary>
 internal sealed class LongPathInput : MediaInput
 {
     private readonly string _path;
     // Bytes of the file before what LibVLC is served (0: the whole file).
     private readonly long _start;
+    // Runs of the file after _start that LibVLC is not served (sorted, apart), and the file's
+    // length when they were found: a file rewritten since is served whole from _start.
+    private readonly IReadOnlyList<Mp3FrameScan.ByteRun> _cuts;
+    private readonly long _cutsFileLength;
+    // What LibVLC is served, in order: (served offset, file offset, length).
+    private (long At, long File, long Length)[] _parts = [];
     private readonly object _gate = new();
     private FileStream? _stream;
     private byte[] _buffer = Array.Empty<byte>();
@@ -25,10 +32,13 @@ internal sealed class LongPathInput : MediaInput
     private int _opens;
     private bool _released;
 
-    private LongPathInput(string path, long start, int rate, int channels)
+    private LongPathInput(string path, long start, int rate, int channels,
+        IReadOnlyList<Mp3FrameScan.ByteRun>? cuts = null, long cutsFileLength = 0)
     {
         _path = path;
         _start = start;
+        _cuts = cuts ?? [];
+        _cutsFileLength = cutsFileLength;
         Rate = rate;
         Channels = channels;
         CanSeek = true;
@@ -49,9 +59,37 @@ internal sealed class LongPathInput : MediaInput
     }
 
     /// <summary>The media for <paramref name="path"/> served from byte <paramref name="start"/> on,
-    /// with the source format the caller read there.</summary>
-    public static Media CreateMediaFrom(LibVLC libVlc, string path, long start, int rate, int channels) =>
-        new LongPathMedia(libVlc, new LongPathInput(path, start, rate, channels));
+    /// without the runs <paramref name="cuts"/> (of the file as it is now), with the source format
+    /// the caller read there.</summary>
+    public static Media CreateMediaFrom(LibVLC libVlc, string path, long start, int rate, int channels,
+        IReadOnlyList<Mp3FrameScan.ByteRun>? cuts = null) =>
+        new LongPathMedia(libVlc, new LongPathInput(path, start, rate, channels, cuts, cuts == null ? 0 : FileLength(path)));
+
+    private static long FileLength(string path)
+    {
+        try { return new FileInfo(path).Length; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return -1; }
+    }
+
+    /// <summary>The parts of a file of <paramref name="fileLength"/> bytes served from
+    /// <paramref name="start"/> without <paramref name="cuts"/>: (served offset, file offset,
+    /// length) each. Pure; internal for tests.</summary>
+    internal static (long At, long File, long Length)[] PartsOf(long fileLength, long start, IReadOnlyList<Mp3FrameScan.ByteRun> cuts)
+    {
+        var parts = new List<(long, long, long)>();
+        long at = 0, from = Math.Max(0, start);
+        foreach (var cut in cuts)
+        {
+            var end = Math.Min(cut.Start, fileLength);
+            if (end > from) { parts.Add((at, from, end - from)); at += end - from; }
+            from = Math.Max(from, cut.End);
+        }
+        if (fileLength > from) parts.Add((at, from, fileLength - from));
+        return parts.ToArray();
+    }
+
+    /// <summary>True for media served without runs of its file (see <see cref="CreateMediaFrom"/>).</summary>
+    public static bool HasCuts(Media? media) => media is LongPathMedia { Input._cuts.Count: > 0 };
 
     /// <summary>True for media made by <see cref="CreateMedia"/> or <see cref="CreateMediaFrom"/>.</summary>
     public static bool IsLongPathMedia(Media? media) => media is LongPathMedia;
@@ -99,7 +137,9 @@ internal sealed class LongPathInput : MediaInput
                         FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.RandomAccess);
                     Interlocked.Increment(ref s_openFiles);
                 }
-                size = (ulong)Math.Max(0, _stream.Length - _start);
+                var length = _stream.Length;
+                _parts = PartsOf(length, _start, length == _cutsFileLength ? _cuts : []);
+                size = _parts.Length == 0 ? 0 : (ulong)(_parts[^1].At + _parts[^1].Length);
                 _opens++;
                 _position = 0;
                 return true;
@@ -121,11 +161,22 @@ internal sealed class LongPathInput : MediaInput
             if (_buffer.Length < want) _buffer = new byte[want];
             try
             {
-                _stream.Position = _start + _position;
-                var n = _stream.Read(_buffer, 0, want);
+                var n = 0;
+                while (n < want)
+                {
+                    // The part holding the position: read up to its end, then on from the next.
+                    var i = _parts.Length - 1;
+                    while (i >= 0 && _parts[i].At > _position) i--;
+                    if (i < 0 || _position >= _parts[i].At + _parts[i].Length) break;
+                    var into = _position - _parts[i].At;
+                    _stream.Position = _parts[i].File + into;
+                    var read = _stream.Read(_buffer, n, (int)Math.Min(want - n, _parts[i].Length - into));
+                    if (read <= 0) break;
+                    n += read;
+                    _position += read;
+                }
                 if (n <= 0) return 0;
                 Marshal.Copy(_buffer, 0, buf, n);
-                _position += n;
                 return n;
             }
             catch (IOException ex)

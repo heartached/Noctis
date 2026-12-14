@@ -372,6 +372,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // and its error storm is not a wedge to recover from (harness 11-06: it was taken for one,
     // with no position, and the file restarted from 0:00).
     private string? _damageAheadReopenPath;
+    // Junk inside the audio of MP3s too large to walk before the first sound
+    // (JunkInsideAudioScanMaxBytes), found while they play: by path, with the file's size and
+    // write time. Later opens serve the file without it; an input already open on the whole
+    // file ends just before it and reopens past it (see EngineBeginSegment and ScanMp3Damage).
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Bytes, long Ticks, Mp3Head Head)> _mp3Junk =
+        new(StringComparer.FromComparison(Helpers.PathComparison.Comparison));
     // After a storm, act only once the audible position stands still while the errors keep
     // coming: the line names no player (the standby one may be preparing a file), and the
     // engine ring still plays out what was decoded before the damage. Harness: ~4 s of
@@ -5168,6 +5174,13 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 if (sink.Channels > 2)
                     EngineToSpeakerLayout(slot, seg, buf.AsSpan(0, sampleCount), sink);
 
+                // Junk ahead in a file opened whole (see ScanMp3Damage): on either decoder the
+                // input ends right before it and the file reopens past it without it, so the
+                // demuxer never chews it.
+                if (seg.JunkAhead is { } junk && !LongPathInput.HasCuts(_currentMedia) &&
+                    EngineCutBeforeDamage(slot, seg, junk, buf, sampleCount, sink.Channels, seg.SampleRate, isJunk: true))
+                    return;
+
                 // Damaged data ahead (see ScanMp3Damage): on mpg123 the input ends right before
                 // it; FFmpeg's decoder plays through it and what it decodes from it is dropped.
                 if (seg.DamageAhead is { } damage &&
@@ -5219,7 +5232,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// took the block.
     /// </summary>
     private bool EngineCutBeforeDamage(int slot, GaplessTrackSegment seg, Mp3FrameScan.Damage[] damage,
-        short[] buf, int sampleCount, int channels, int sampleRate)
+        short[] buf, int sampleCount, int channels, int sampleRate, bool isJunk = false)
     {
         if (_isPaused || slot != EngineSlotOf(_player) || seg.EndOfStream || seg.Abandoned) return false;
         var writeEndMs = seg.WriteEndMs;
@@ -5231,14 +5244,16 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         seg.EndWithFade(sampleRate * DecoderDamageFadeMs / 1000);
         Volatile.Write(ref _damageAheadReopenPath, path);
         var sessionId = CurrentSessionId;
-        DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "Decoder.DamageAhead",
+        DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, isJunk ? "Decoder.JunkAhead" : "Decoder.DamageAhead",
             $"cutMs={run.CutMs}, resumeMs={run.ResumeMs}, writeEndMs={writeEndMs}, bufferedMs={seg.BufferedSamples / channels * 1000L / sampleRate}");
         ThreadPool.QueueUserWorkItem(_ =>
         {
             if (_disposed || sessionId != CurrentSessionId) return;
-            DebugLog.Write("Audio", $"Damaged MP3 data ahead at {TimeSpan.FromMilliseconds(run.CutMs):h\\:mm\\:ss}; " +
-                                    $"continuing past it on the FFmpeg decoder — {LogName(path)}");
-            ReopenPastDamage(path, run.ResumeMs, seg);
+            DebugLog.Write("Audio", isJunk
+                ? $"Junk in the MP3 ahead at {TimeSpan.FromMilliseconds(run.CutMs):h\\:mm\\:ss}; continuing past it without it — {LogName(path)}"
+                : $"Damaged MP3 data ahead at {TimeSpan.FromMilliseconds(run.CutMs):h\\:mm\\:ss}; " +
+                  $"continuing past it on the FFmpeg decoder — {LogName(path)}");
+            ReopenPastDamage(path, run.ResumeMs, seg, toFfmpegDecoder: !isJunk);
         });
         return true;
     }
@@ -5328,11 +5343,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// Reopens the playing file at <paramref name="atMs"/> on FFmpeg's MP3 decoder (the
     /// Seek.Restart mechanism). With <paramref name="keep"/> (the damaged input's segment) its
     /// ring plays out and the reopened input is queued behind it, so the switch is not a cold
-    /// open. The file goes on the fallback list: it opens on FFmpeg's decoder from then on.
+    /// open. The file goes on the fallback list: it opens on FFmpeg's decoder from then on
+    /// (not past junk, which the reopen leaves out of what it serves).
     /// </summary>
-    private void ReopenPastDamage(string path, long atMs, GaplessTrackSegment? keep)
+    private void ReopenPastDamage(string path, long atMs, GaplessTrackSegment? keep, bool toFfmpegDecoder = true)
     {
-        _avcodecMp3Paths.Add(path);
+        if (toFfmpegDecoder) _avcodecMp3Paths.Add(path);
         Volatile.Write(ref _decoderRecoveryOpenPath, path);
         if (keep != null)
         {
@@ -5604,7 +5620,27 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         _ = Task.Run(() =>
         {
             var started = Environment.TickCount64;
-            var runs = Mp3FrameScan.FindDamage(path).ToArray();
+            // Junk inside the audio of a file too large to walk at open: found here, while it plays.
+            var junk = bytes > JunkInsideAudioScanMaxBytes ? Mp3HeadOf(path, long.MaxValue) : default;
+            if (junk.CutTimes is { Count: > 0 } junkTimes)
+            {
+                _mp3Junk[path] = (bytes, ticks, junk);
+                var times = junkTimes.ToArray();
+                DebugLogger.Info(DebugLogger.Category.Playback, "Mp3.JunkFound",
+                    $"path={LogName(path)}, runs={times.Length}, scanMs={Environment.TickCount64 - started}, at={string.Join(";", times.Take(8).Select(r => $"{r.CutMs}-{r.ResumeMs}"))}");
+                for (var slot = 0; slot < _engineRgInput.Length; slot++)
+                    if (Volatile.Read(ref _engineRgInput[slot]) is { } playing &&
+                        string.Equals(playing.Item2, path, Helpers.PathComparison.Comparison))
+                        playing.Item1.JunkAhead = times;
+                // A seek in the file still open whole reopens it, without the junk.
+                if (_currentMedia is { } open && !LongPathInput.HasCuts(open) &&
+                    string.Equals(_currentMediaPath, path, Helpers.PathComparison.Comparison))
+                    _seekReopensMedia.AddOrUpdate(open, junk);
+            }
+            var runs = Mp3FrameScan.FindDamage(path)
+                // Junk is left out of what is served, not switched past on FFmpeg's decoder.
+                .Where(d => junk.CutTimes is not { } cut || !cut.Any(j => d.CutMs <= j.ResumeMs && j.CutMs <= d.ResumeMs))
+                .ToArray();
             _mp3Damage[path] = (bytes, ticks, runs);
             if (runs.Length == 0) return;
             // Every later play (this session and the next ones) opens it on FFmpeg's decoder,
@@ -5622,6 +5658,18 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     private Mp3FrameScan.Damage[]? KnownMp3Damage(string path) =>
         _mp3Damage.TryGetValue(path, out var known) && known.Runs.Length > 0 ? known.Runs : null;
+
+    /// <summary>The junk found while the file played (see ScanMp3Damage), while its size and write time stay.</summary>
+    private Mp3Head? KnownMp3Junk(string path)
+    {
+        if (!_mp3Junk.TryGetValue(path, out var known)) return null;
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Length == known.Bytes && info.LastWriteTimeUtc.Ticks == known.Ticks ? known.Head : null;
+        }
+        catch { return null; }
+    }
 
     /// <summary>
     /// Frames to cut from the head block after a seek to <paramref name="targetMs"/> on a
@@ -5802,6 +5850,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // On the per-track path VLC converts nothing (EngineSetupFormat says otherwise).
         seg.UpstreamResampler = !_engineNativeRate;
         seg.DamageAhead = KnownMp3Damage(path);
+        seg.JunkAhead = KnownMp3Junk(path)?.CutTimes?.ToArray();
         seg.DecodesThroughDamage = decodesThroughDamage;
         seg.StereoSource = sink.Channels > 2 && sourceChannels is 1 or 2;
         if (ReferenceEquals(player, _player)) Volatile.Write(ref _damageAheadReopenPath, null);
@@ -5976,13 +6025,19 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     {
         var native = NativeFilePath.For(path);
         var head = Mp3HeadOf(path);
+        if (head.Cuts == null && head.SurroundFormat == null && KnownMp3Junk(path) is { } known)
+            head = known;
         Media media;
-        if (head.ServeFrom > 0)
+        if (head.ServeFrom > 0 || head.Cuts != null)
         {
             // An ID3 tag that claims more bytes than the file has, or junk before the audio:
-            // served from the first run of frames.
-            media = LongPathInput.CreateMediaFrom(_libVlc, path, head.ServeFrom, head.Rate, head.Channels);
-            DebugLogger.Info(DebugLogger.Category.Playback, "Open.FromFirstFrames", $"path={LogName(path)}, audioAt={head.ServeFrom}");
+            // served from the first run of frames; junk inside the audio is left out.
+            media = LongPathInput.CreateMediaFrom(_libVlc, path, head.ServeFrom, head.Rate, head.Channels, head.Cuts);
+            if (head.ServeFrom > 0)
+                DebugLogger.Info(DebugLogger.Category.Playback, "Open.FromFirstFrames", $"path={LogName(path)}, audioAt={head.ServeFrom}");
+            if (head.Cuts != null)
+                DebugLogger.Info(DebugLogger.Category.Playback, "Open.JunkLeftOut",
+                    $"path={LogName(path)}, runs={head.Cuts.Count}, at={string.Join(";", head.Cuts.Take(8).Select(c => $"{c.Start}+{c.Length}"))}");
         }
         else
         {
@@ -6179,8 +6234,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// <summary>What the head of a local file named .mp3 says about opening it: a raw surround
     /// stream's format (<see cref="RawSurroundFormat(ReadOnlySpan{byte})"/>), or where to serve
     /// it from (0: as it is; -1: an ID3 tag that claims more bytes than the file has and no audio
-    /// frames after it) with the rate and channels of the frames there.</summary>
-    internal readonly record struct Mp3Head(string? SurroundFormat, long ServeFrom, int Rate, int Channels);
+    /// frames after it) with the rate and channels of the frames there, and the runs of junk
+    /// inside the audio to leave out (<see cref="JunkInsideAudioScanMaxBytes"/>).</summary>
+    internal readonly record struct Mp3Head(string? SurroundFormat, long ServeFrom, int Rate, int Channels,
+        IReadOnlyList<Mp3FrameScan.ByteRun>? Cuts = null, IReadOnlyList<Mp3FrameScan.Damage>? CutTimes = null);
 
     // A run this long of frames of one format is audio, not a tag picture's bytes.
     private const int AudioStartChainFrames = 4;
@@ -6198,9 +6255,24 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // no Layer III frames at all (MP2, a misnamed AAC) is not read whole at every open.
     private const int JunkSearchBytes = 8 << 20;
 
+    /// <summary>
+    /// A local MP3 up to this size is walked frame by frame when it is opened, and runs of more
+    /// than <see cref="JunkBeforeAudioBytes"/> of junk inside its audio are left out of what the
+    /// demuxer is served (12-14, Mp3MidFileJunkTests, a 12 s CBR song with 1 MB of junk 5 s in):
+    /// without a Xing frame mpg123 stopped at the junk, the reopen on FFmpeg's decoder seeked into
+    /// it and FFmpeg's MP3 demuxer chewed it: 3.2 s of silence (about 9 s when the junk holds a frame
+    /// header every 4 KB); with one, the song played but LibVLC counted the junk as 65 s of
+    /// audio, and the position read 1:17 at the end. A song is read whole when it starts anyway
+    /// (PlaybackFileWarmer), so the walk moves that read ahead of the demuxer's. A larger file
+    /// is not read whole before the first sound: it is walked while it plays (ScanMp3Damage),
+    /// and the input ends just before the junk and reopens past it without it.
+    /// </summary>
+    internal const long JunkInsideAudioScanMaxBytes = 24L << 20;
+
     /// <summary>The <see cref="Mp3Head"/> of a local file named .mp3; default for any other file
-    /// or when it cannot be read. Internal for tests.</summary>
-    internal static Mp3Head Mp3HeadOf(string path)
+    /// or when it cannot be read. Junk inside the audio is looked for in a file of up to
+    /// <paramref name="scanMaxBytes"/>. Internal for tests.</summary>
+    internal static Mp3Head Mp3HeadOf(string path, long scanMaxBytes = JunkInsideAudioScanMaxBytes)
     {
         if (!string.Equals(Path.GetExtension(path), ".mp3", StringComparison.OrdinalIgnoreCase)) return default;
         try
@@ -6228,8 +6300,15 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // Junk before the audio: served from the first run of frames when it is far in.
             var audio = Mp3FrameScan.FindFrameChain(stream, tag, AudioStartChainFrames, out var audioRate, out var audioChannels,
                 blockBytes: JunkBeforeAudioBytes, searchBytes: JunkSearchBytes);
-            return audio - tag > JunkBeforeAudioBytes
-                ? new Mp3Head(null, audio, audioRate, audioChannels)
+            if (audio < 0) return default;
+            var serveFrom = audio - tag > JunkBeforeAudioBytes ? audio : 0;
+            // Junk inside the audio: left out.
+            var times = new List<Mp3FrameScan.Damage>();
+            var cuts = stream.Length <= scanMaxBytes
+                ? Mp3FrameScan.FindJunkRuns(stream, audio, JunkBeforeAudioBytes + 1, times)
+                : [];
+            return serveFrom > 0 || cuts.Count > 0
+                ? new Mp3Head(null, serveFrom, audioRate, audioChannels, cuts.Count > 0 ? cuts : null, cuts.Count > 0 ? times : null)
                 : default;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -7640,6 +7719,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                             Interlocked.Exchange(ref _endReachedSessionId, sessionId);
                             Interlocked.Exchange(ref _endReachedDeadlineTicksUtc,
                                 DateTime.UtcNow.AddMilliseconds(_gaplessEngine ? 250 : EndReachedGraceMs).Ticks);
+                            // Engine: the segment that played out is no longer the sink's, so the
+                            // read below would fall back to _player.Time, which stands where the
+                            // input's last block was dated (12-14: 10.7 s of a 12.0 s song): the
+                            // position stepped back 1.2 s at the end of every song. The grace
+                            // reports the full length from the next tick.
+                            if (_gaplessEngine) return;
                         }
                     }
                 }

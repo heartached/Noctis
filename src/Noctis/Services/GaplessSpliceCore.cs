@@ -191,6 +191,13 @@ public sealed class GaplessTrackSegment
     internal volatile Mp3FrameScan.Damage[]? DamageAhead;
 
     /// <summary>
+    /// Runs of junk in the input's file found while it played (see Mp3FrameScan.FindJunkRuns):
+    /// while the file is open whole, the play callback ends the segment before one and the
+    /// file reopens past it without the junk. Set any time.
+    /// </summary>
+    internal volatile Mp3FrameScan.Damage[]? JunkAhead;
+
+    /// <summary>
     /// The input is on FFmpeg's MP3 decoder, which plays through damaged data instead of
     /// failing on it: the play callback drops what it decodes from the damage rather than
     /// ending the input before it. Set before the first write.
