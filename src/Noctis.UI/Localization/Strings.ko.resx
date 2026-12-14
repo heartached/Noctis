@@ -10042,4 +10042,10 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Settings.LyricsFolderMoved" xml:space="preserve"><value>가사 파일 {0}개를 옮겼습니다. {1}개는 건너뛰었습니다(같은 이름의 파일이 이미 있거나 옮길 수 없음).</value><comment>Result of Move lyrics files: {0} moved, {1} skipped</comment></data>
   <data name="Settings.LyricsFolderNothingToMove" xml:space="preserve"><value>모든 가사 파일이 이미 그곳에 있습니다.</value><comment>Result of Move lyrics files when there was nothing to move</comment></data>
   <data name="Settings.LyricsFolderMoveFailed" xml:space="preserve"><value>가사 파일을 옮길 수 없습니다.</value><comment>Settings &gt; Lyrics, SettingsView.axaml</comment></data>
+  <data name="Metadata.AlbumSongs" xml:space="preserve"><value>곡</value><comment>Edit Info on an album, File page: label above the number of songs (lowercase like the other labels)</comment></data>
+  <data name="Metadata.AlbumMixedQuality" xml:space="preserve"><value>혼합: 무손실 {0}곡, 손실 압축 {1}곡</value><comment>Edit Info on an album, File page, quality: {0} = lossless songs, {1} = lossy songs</comment></data>
+  <data name="Metadata.AlbumFolders" xml:space="preserve"><value>{1} 안의 폴더 {0}개</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders, {1} = the folder holding them</comment></data>
+  <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>폴더 {0}개</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
+  <data name="Metadata.SecSongs" xml:space="preserve"><value>곡</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
+  <data name="Metadata.NoLocalFile" xml:space="preserve"><value>스트리밍, 이 컴퓨터에 파일 없음</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
 </root>

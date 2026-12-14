@@ -4950,4 +4950,10 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="Settings.DiscordAnimatedArtworkHint" xml:space="preserve"><value>Shows moving album covers on your Discord card.</value><comment>Settings ▸ Integrations ▸ Discord toggle hint, SettingsView.axaml</comment></data>
   <data name="Settings.DiscordSongInfoAsCardTitle" xml:space="preserve"><value>Artist or Song as Card Title</value><comment>Settings ▸ Integrations ▸ Discord toggle (Discord ask 12-13), SettingsView.axaml</comment></data>
   <data name="Settings.DiscordSongInfoAsCardTitleHint" xml:space="preserve"><value>Shows the artist or song instead of “Noctis” on your Discord card.</value><comment>Settings ▸ Integrations ▸ Discord toggle hint; "Status on Discord" is the setting Settings.DiscordStatusDisplay</comment></data>
+  <data name="Metadata.AlbumSongs" xml:space="preserve"><value>songs</value><comment>Edit Info on an album, File page: label above the number of songs (lowercase like the other labels)</comment></data>
+  <data name="Metadata.AlbumMixedQuality" xml:space="preserve"><value>Mixed: {0} lossless, {1} lossy</value><comment>Edit Info on an album, File page, quality: {0} = lossless songs, {1} = lossy songs</comment></data>
+  <data name="Metadata.AlbumFolders" xml:space="preserve"><value>{0} folders in {1}</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders, {1} = the folder holding them</comment></data>
+  <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} folders</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
+  <data name="Metadata.SecSongs" xml:space="preserve"><value>Songs</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
+  <data name="Metadata.NoLocalFile" xml:space="preserve"><value>Streamed, no file on this computer</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
 </root>

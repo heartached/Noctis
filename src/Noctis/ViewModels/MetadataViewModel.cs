@@ -102,6 +102,7 @@ public partial class MetadataViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsSyncedLyricsPage));
         OnPropertyChanged(nameof(IsTimestampLyricsPage));
         OnPropertyChanged(nameof(IsLyricsSubPage));
+        if (value == AlbumFileTabIndex) EnsureAlbumFileRows();
     }
 
     /// <summary>GitHub #212: opened from the lyrics page's Add Lyrics / Edit Lyrics, so the
