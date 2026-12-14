@@ -875,7 +875,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             // the clock back to the target it has since run past.
             if (target.TotalMilliseconds != _dragTargetMs) _clock.Reset();
             _dragTargetMs = double.NaN;
-            _seekFloorMs = target.TotalMilliseconds;
+            _seekFloor.Set(target.TotalMilliseconds);
         };
 
         // React to accent colour changes so the artist/album text recolours live.
@@ -3405,7 +3405,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack))
         {
             RefreshHeaderCredits();
-            _seekFloorMs = double.NaN; // the last seek was in another song
+            _seekFloor.Clear(); // the last seek was in another song
         }
 
         if (e.PropertyName is nameof(PlayerViewModel.CurrentTrack) or nameof(PlayerViewModel.LyricsCenterWhenNoLyrics))
@@ -3450,7 +3450,8 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         if (e.PropertyName == nameof(PlayerViewModel.Position) && _player.IsSeeking)
         {
             _clock.Reset();
-            _seekFloorMs = _dragTargetMs = _player.Position.TotalMilliseconds;
+            _dragTargetMs = _player.Position.TotalMilliseconds;
+            _seekFloor.Set(_dragTargetMs);
         }
 
         // Manage the sync timer based on playback state changes.
@@ -3461,8 +3462,8 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             // the output latency behind it, so a line starting at the pause point gave way to the
             // line above for that long. Held at the paused position until the clock passes it,
             // as after a seek (at most the latency).
-            if (_player.State == Models.PlaybackState.Playing && double.IsNaN(_seekFloorMs))
-                _seekFloorMs = _player.Position.TotalMilliseconds;
+            if (_player.State == Models.PlaybackState.Playing)
+                _seekFloor.SetIfNone(_player.Position.TotalMilliseconds);
             if (_player.State == Models.PlaybackState.Playing && _hasSyncedLyrics && IsSyncTabSelected)
                 _lyricsSyncTimer.Start();
             else
@@ -4686,24 +4687,15 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         // 73300 ms, "active 0→2 at 73200ms", 2→3 36 ms later). Nothing before the target plays
         // after the seek, so hold at it until the clock has passed it, which takes at most the
         // latency. A floor further ahead than that is not this seek's: the player moved since.
-        if (!double.IsNaN(_seekFloorMs))
-        {
-            if (estimate >= _seekFloorMs || _seekFloorMs - estimate > latencyMs + SeekFloorSlackMs)
-                _seekFloorMs = double.NaN;
-            else
-                estimate = _seekFloorMs;
-        }
+        estimate = _seekFloor.Apply(estimate, latencyMs);
         return TimeSpan.FromMilliseconds(Math.Max(0, estimate));
     }
 
-    // Where the last committed seek went (ms), until the clock has passed it; NaN when none.
-    private double _seekFloorMs = double.NaN;
+    // Where the last committed seek went, until the clock has passed it (shared with the phone).
+    private readonly LyricsSeekFloor _seekFloor = new();
 
     // Where the timeline drag last put the position (ms) until its Seeked arrives; NaN when none.
     private double _dragTargetMs = double.NaN;
-
-    // A seek can land a frame or so before its target; the floor still holds then.
-    private const double SeekFloorSlackMs = 50;
 
     /// <summary>
     /// Starts a RequestAnimationFrame loop on the main window while a word-synced

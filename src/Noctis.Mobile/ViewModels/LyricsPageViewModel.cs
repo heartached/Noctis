@@ -46,6 +46,8 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     // The phone's position source may land a poll a few ms behind the last: hold, don't step back.
     private readonly LyricsPlaybackClock _clock = new() { BackwardToleranceMs = BackwardToleranceMs };
     internal const double BackwardToleranceMs = 250;
+    // After a seek or Play, the clock holds at the target until it passes it (the desktop's rule).
+    private readonly LyricsSeekFloor _seekFloor = new();
 
     /// <summary>The player's last position poll and the wall time it was taken (see OnFrame).</summary>
     private sealed record PolledPosition(double Ms, double AtMs);
@@ -70,7 +72,17 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         _timeline = new LyricsTimeline(Lines, TimeSpan.FromMilliseconds(WordLookaheadMs),
             TimeSpan.FromMilliseconds(WordLookaheadMs + LineMotion.HalfTravelMs));
         _nowPlaying.PropertyChanged += OnNowPlayingChanged;
+        _nowPlaying.Seeked += OnSeeked;
         _player.PositionChanged += OnPlayerPolled;
+    }
+
+    /// <summary>A seek is a new start: the clock anchors on it and holds at its target until it
+    /// has passed it, so a tapped line lights at once, not the line above it for the output
+    /// latency first (the desktop's Seeked handler, LyricsSeekFloor).</summary>
+    private void OnSeeked(object? sender, TimeSpan target)
+    {
+        _clock.Reset();
+        _seekFloor.Set(target.TotalMilliseconds);
     }
 
     /// <summary>Stamps each poll where it is taken. Now Playing's Position gets the same value
@@ -498,6 +510,11 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
                 _ = LoadAsync(_nowPlaying.CurrentTrack);
                 break;
             case nameof(NowPlayingViewModel.IsPlaying):
+                // Play after a pause: the paused page showed the raw position, and the clock
+                // restarts the output latency behind it, so a line starting at the pause point
+                // gave way to the line above for that long. Held there until the clock passes it
+                // (set, not kept: a floor left from before the pause is not this play's).
+                if (_nowPlaying.IsPlaying) _seekFloor.Set(_nowPlaying.Position.TotalMilliseconds);
                 OnPropertyChanged(nameof(WantsFrames));
                 break;
             case nameof(NowPlayingViewModel.Position) when !_nowPlaying.IsPlaying:
@@ -518,6 +535,84 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     {
         Lookups.Clear();
         _files.ForgetFolders();
+        _prefetched = null;
+    }
+
+    /// <summary>The next song's lyrics, read while this one plays (<see cref="StartPrefetch"/>).</summary>
+    private sealed record Prefetch(Track Track, bool Join, string Language, Task<LoadedLyrics> Result);
+    private Prefetch? _prefetched;
+
+    /// <summary>The song whose lyrics were last read ahead (tests read it).</summary>
+    internal Track? PrefetchedTrack => _prefetched?.Track;
+
+    /// <summary>That read-ahead's work (tests await it).</summary>
+    internal Task? PrefetchResult => _prefetched?.Result;
+
+    private static bool IsSameSong(Track a, Track b) =>
+        ReferenceEquals(a, b) || (a.Id == b.Id && a.FilePath == b.FilePath);
+
+    /// <summary>The song's own lyrics (sidecars, stored, its tags; a desktop song's from the
+    /// desktop), parsed: blocking I/O for the background runner.</summary>
+    private LoadedLyrics LoadLocal(Track track, Func<Track, Track>? prepare, bool join, LyricsLookupCache lookups, string uiLanguage)
+    {
+        var prepared = Prepared(track, prepare);
+        return LyricsLoader.Load(prepared, _files, join, prepared.SourceType == SourceType.NoctisServer ? null : lookups, uiLanguage);
+    }
+
+    /// <summary>
+    /// Duckyvictus (11-26): with the lyrics page open, a new song's lyrics took a moment to
+    /// appear. Every song change read the new song's lyrics only then: its folder through SAF,
+    /// its sidecar, its tags (the audio file opened) and, for a song on the computer, a round
+    /// trip to the desktop (up to RemoteLyricsFileAccess's timeout), with the page
+    /// blank meanwhile. Now the song that would come next (<see cref="NowPlayingViewModel.PeekNext"/>)
+    /// is read and parsed in the background as soon as this one's lyrics are on the page, and
+    /// the change takes them at once. Only its own lyrics: the online lookup still waits for
+    /// the song to play (a skipped song asks LRCLIB nothing).
+    /// </summary>
+    private void StartPrefetch(Track current, bool join, string uiLanguage)
+    {
+        Track? next;
+        try
+        {
+            next = _nowPlaying.PeekNext();
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Lyrics", $"Next song unknown: {ex.GetType().Name}");
+            return;
+        }
+        if (next == null || IsSameSong(next, current))
+        {
+            _prefetched = null;
+            return;
+        }
+        if (_prefetched is { } known && IsSameSong(known.Track, next) && known.Join == join && known.Language == uiLanguage) return;
+        var prepare = PrepareTrack;
+        var lookups = Lookups;
+        Task<LoadedLyrics> result;
+        try
+        {
+            result = _runBackground(() => LoadLocal(next, prepare, join, lookups, uiLanguage));
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Lyrics", $"Read-ahead failed for {next.Title}: {ex.Message}");
+            return;
+        }
+        // A read-ahead that is never used (the queue changed) must not leave its failure unobserved.
+        _ = result.ContinueWith(t => DebugLog.Write("Lyrics", $"Read-ahead failed for {next.Title}: {t.Exception?.GetBaseException().Message}"),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        _prefetched = new Prefetch(next, join, uiLanguage, result);
+    }
+
+    /// <summary>The read-ahead for <paramref name="track"/>, taken (used once), or null.</summary>
+    private Task<LoadedLyrics>? TakePrefetched(Track track, bool join, string uiLanguage)
+    {
+        var known = _prefetched;
+        _prefetched = null;
+        return known != null && IsSameSong(known.Track, track) && known.Join == join && known.Language == uiLanguage
+            ? known.Result
+            : null;
     }
 
     private async Task LoadAsync(Track? track, bool searchOnline = false)
@@ -529,6 +624,7 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         IsLoading = track != null;
         _timeline.Reset();
         _clock.Reset();
+        _seekFloor.Clear();   // the last seek was in another song
         ActiveLineIndex = -1;
         ScrollLineIndex = -1;
         Lines.ReplaceAll(Array.Empty<LyricLine>());
@@ -553,11 +649,10 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         LoadedLyrics result;
         try
         {
-            result = await _runBackground(() =>
-            {
-                var prepared = Prepared(track, prepare);
-                return LyricsLoader.Load(prepared, _files, join, prepared.SourceType == SourceType.NoctisServer ? null : lookups, uiLanguage);
-            });
+            // Read ahead while the song before played: already done, it is on the page in this
+            // same turn, with no blank frame between the two songs.
+            result = await (TakePrefetched(track, join, uiLanguage)
+                            ?? _runBackground(() => LoadLocal(track, prepare, join, lookups, uiLanguage)));
         }
         catch (Exception ex)
         {
@@ -626,6 +721,7 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
             ApplyOpacities(-1);
             OnFrame(NowMs());
         }
+        StartPrefetch(track, join, uiLanguage);
     }
 
     private static async Task<OnlineLyrics?> FindOnlineAsync(IOnlineLyricsSource online, Track track)
@@ -686,7 +782,8 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
             // a poll delivered behind a 200 ms frame otherwise read as the song being 200 ms
             // behind, the sweep slowed, then sped up at the next poll ("desyncs and syncs").
             var rawAt = Volatile.Read(ref _polled) is { } polled && polled.Ms == raw ? polled.AtMs : nowMs;
-            audible = _clock.Sample(raw, rawAt, nowMs) - _player.OutputLatency.TotalMilliseconds;
+            var latency = _player.OutputLatency.TotalMilliseconds;
+            audible = _seekFloor.Apply(_clock.Sample(raw, rawAt, nowMs) - latency, latency);
         }
         else
         {
@@ -697,19 +794,31 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         }
 
         LastAudibleMs = audible;
-        var step = _timeline.Update(TimeSpan.FromMilliseconds(Math.Max(0, audible)));
+        var position = TimeSpan.FromMilliseconds(Math.Max(0, audible));
+        var step = _timeline.Update(position);
+        // The list sets off toward the next word-timed line ScrollLeadMs before its first word,
+        // once the lit lines have been sung (the desktop's lead, LyricsTimeline.Lead): the line
+        // has landed when the voice starts, and it comes in bright and sharp as the list moves.
+        var scroll = _timeline.Lead(position, ScrollLead);
         // Also re-ramp when an overlapping (duet) line joins or leaves the lit set
         // while the active line stays.
-        if (!step.ActiveSetChanged) return;
+        if (!step.ActiveSetChanged)
+        {
+            if (scroll == ScrollLineIndex) return;
+            ScrollLineIndex = scroll;
+            ApplyOpacities(ActiveLineIndex);
+            return;
+        }
         // The scroll target is resolved before the active index is published, so the page's
         // handler of either change reads a settled pair.
-        var scroll = Math.Min(_timeline.ScrollIndex(TimeSpan.FromMilliseconds(Math.Max(0, audible)), TimeSpan.Zero), step.ActiveIndex);
         ScrollLineIndex = scroll;
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         ActiveLineIndex = step.ActiveIndex;
         ApplyOpacities(step.ActiveIndex);
         Services.FrameStallMonitor.AddTime("lyric line restyle", System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
     }
+
+    private static readonly TimeSpan ScrollLead = TimeSpan.FromMilliseconds(LineMotion.ScrollLeadMs);
 
     /// <summary>Before the first line (<paramref name="active"/> &lt; 0) every line is at full
     /// opacity and sharp, as the desktop's UpdateLineOpacities(-1) does: nothing is sung yet, so
@@ -718,7 +827,14 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     /// <see cref="IsBrowsing"/>, no line is blurred and none fades below the browse floor.</summary>
     private void ApplyOpacities(int active)
     {
-        var lit = _timeline.ActiveIndices;
+        IReadOnlyList<int> lit = _timeline.ActiveIndices;
+        // While the list leads into the next line, focus is on that line alone (the desktop's
+        // UpdateLineOpacities): the lead only starts once every lit line has been sung.
+        if (active >= 0 && ScrollLineIndex == active + 1)
+        {
+            active = ScrollLineIndex;
+            lit = Array.Empty<int>();
+        }
         var floor = Math.Clamp(MinLineOpacity, 0, 60) / 100.0;
         if (IsBrowsing) floor = Math.Max(floor, BrowseOpacityFloor);
         for (var i = 0; i < Lines.Count; i++)
@@ -750,15 +866,15 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     private void SeekToLine(LyricLine? line)
     {
         if (!IsSynced || line?.Timestamp is not { } timestamp) return;
-        _nowPlaying.Seek(timestamp);
+        _nowPlaying.Seek(timestamp);   // Seeked anchors the clock on it
         _timeline.Rewind();
-        _clock.Reset();
     }
 
     public void Dispose()
     {
         _disposed = true;
         _nowPlaying.PropertyChanged -= OnNowPlayingChanged;
+        _nowPlaying.Seeked -= OnSeeked;
         _player.PositionChanged -= OnPlayerPolled;
     }
 }

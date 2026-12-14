@@ -76,8 +76,12 @@ public class MobileLyricsOverlapScrollTests : IDisposable
         at(4.0);
         Assert.Equal(0, vm.ScrollLineIndex);
 
-        at(6.5);   // line 0 sung out; the answer ended too, nothing overlaps
+        at(6.1);   // line 0 sung out; the answer ended too, nothing overlaps
         Assert.Equal(1, vm.ScrollLineIndex);
+        Assert.Equal(1, vm.ActiveLineIndex);
+
+        at(6.5);   // the desktop's lead: the list sets off for line 2 0.7 s before its first word
+        Assert.Equal(2, vm.ScrollLineIndex);
         Assert.Equal(1, vm.ActiveLineIndex);
 
         at(7.2);
