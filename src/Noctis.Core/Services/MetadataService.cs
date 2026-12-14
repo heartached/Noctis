@@ -801,32 +801,36 @@ public class MetadataService : IMetadataService
     }
 
     /// <summary>
-    /// A TagLib# read of a file on disk. A plain FLAC is opened with its PICTURE blocks hidden
-    /// (<see cref="FlacPictureBlocks"/>): TagLib# would load and copy each of them whatever the
-    /// ReadStyle, and <see cref="BestPicture"/> reads the chosen one itself, once. Everything else
-    /// opens exactly as <c>TagLib.File.Create(path, style)</c> does.
+    /// A TagLib# read of a file on disk. A plain FLAC, MP3 or M4A is opened with its embedded
+    /// pictures hidden (<see cref="DirectPictures"/>): TagLib# would load and copy each of them
+    /// whatever the ReadStyle, and <see cref="BestPicture()"/> reads the chosen one itself, once.
+    /// Everything else opens exactly as <c>TagLib.File.Create(path, style)</c> does.
     /// </summary>
+    /// <summary>Test seam: off, every file is read by TagLib# alone, pictures included (the reference
+    /// the direct reads are compared with).</summary>
+    internal static bool DirectPictureReads { get; set; } = true;
+
     private sealed class TagRead : IDisposable
     {
         private readonly string _path;
         private readonly TagLib.ReadStyle _style;
         private readonly FileStream? _stream;
-        private readonly FlacPictureBlocks? _flac;
+        private readonly DirectPictures? _direct;
 
         public TagLib.File File { get; }
 
-        private TagRead(TagLib.File file, string path, TagLib.ReadStyle style, FileStream? stream, FlacPictureBlocks? flac)
+        private TagRead(TagLib.File file, string path, TagLib.ReadStyle style, FileStream? stream, DirectPictures? direct)
         {
             File = file;
             _path = path;
             _style = style;
             _stream = stream;
-            _flac = flac;
+            _direct = direct;
         }
 
         public static TagRead Open(string path, TagLib.ReadStyle style)
         {
-            if (!Path.GetExtension(path).Equals(".flac", StringComparison.OrdinalIgnoreCase))
+            if (!DirectPictureReads || !DirectPictures.HasReader(path))
                 return new TagRead(TagLib.File.Create(path, style), path, style, null, null);
 
             // FileShare.Read: the sharing TagLib#'s own open asks for, so a file another program
@@ -834,11 +838,12 @@ public class MetadataService : IMetadataService
             var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             try
             {
-                var flac = FlacPictureBlocks.Find(stream);
+                var direct = DirectPictures.Find(path, stream);
                 stream.Position = 0;
-                var source = flac?.Hide(stream) ?? stream;
+                var source = direct?.Hide(stream) ?? stream;
+                source.Position = 0;
                 var file = TagLib.File.Create(new StreamFileAbstraction(path, source), null, style);
-                return new TagRead(file, path, style, stream, flac);
+                return new TagRead(file, path, style, stream, direct);
             }
             catch
             {
@@ -847,37 +852,31 @@ public class MetadataService : IMetadataService
             }
         }
 
+        // The pictures were found and hidden, and TagLib# sees no other picture in the file.
+        private DirectPictures? OnlyDirect =>
+            _direct is { Blocks.Count: > 0 } direct && _stream is not null && File.Tag.Pictures is not { Length: > 0 } ? direct : null;
+
         /// <summary>The picture <see cref="SelectBestEmbeddedPicture"/> picks from the file's pictures.</summary>
         public byte[]? BestPicture()
         {
-            if (_flac is not { Blocks.Count: > 0 } flac || _stream is null)
+            if (_direct is not { Blocks.Count: > 0 } || _stream is null)
                 return SelectBestEmbeddedPicture(File.Tag.Pictures);
-            // Another tag in the file has pictures too (an ID3v2 or APE tag on the FLAC): which set
-            // TagLib# answers with is its call, so this rare file is read as TagLib# sees it.
-            if (File.Tag.Pictures is { Length: > 0 })
-            {
-                using var whole = TagLib.File.Create(_path, _style);
-                return SelectBestEmbeddedPicture(whole.Tag.Pictures);
-            }
-            return flac.ReadBest(_stream);
+            if (OnlyDirect is { } direct) return direct.ReadBest(_stream);
+            // Another tag in the file has pictures too (an ID3v2 or APE tag on the FLAC, a GEOB
+            // frame, an APE tag on the MP3): which set TagLib# answers with is its call, so this
+            // rare file is read as TagLib# sees it.
+            using var whole = TagLib.File.Create(_path, _style);
+            return SelectBestEmbeddedPicture(whole.Tag.Pictures);
         }
 
-        /// <summary>As <see cref="BestPicture()"/>; a plain FLAC's picture goes into a buffer from <paramref name="pool"/>.</summary>
+        /// <summary>As <see cref="BestPicture()"/>; a picture read directly goes into a buffer from <paramref name="pool"/>.</summary>
         public PictureBytes? BestPicture(ArrayPool<byte> pool)
-        {
-            if (_flac is { Blocks.Count: > 0 } flac && _stream is not null && File.Tag.Pictures is not { Length: > 0 })
-                return flac.ReadBest(_stream, pool);
-            return PictureBytes.Of(BestPicture());
-        }
+            => OnlyDirect is { } direct ? direct.ReadBest(_stream!, pool) : PictureBytes.Of(BestPicture());
 
-        /// <summary><see cref="TrackArtwork.Fingerprint"/> of <see cref="BestPicture()"/>; a plain FLAC's
-        /// picture is hashed from the file without being read into memory.</summary>
+        /// <summary><see cref="TrackArtwork.Fingerprint"/> of <see cref="BestPicture()"/>; a picture read
+        /// directly is hashed from the file without being read into memory.</summary>
         public string? BestPictureFingerprint()
-        {
-            if (_flac is not { Blocks.Count: > 0 } flac || _stream is null || File.Tag.Pictures is { Length: > 0 })
-                return TrackArtwork.Fingerprint(BestPicture());
-            return flac.FingerprintBest(_stream);
-        }
+            => OnlyDirect is { } direct ? direct.FingerprintBest(_stream!) : TrackArtwork.Fingerprint(BestPicture());
 
         public void Dispose()
         {
@@ -1739,11 +1738,14 @@ public class MetadataService : IMetadataService
     private static (int BitDepth, int SampleRate) TryReadAlacConfig(Stream stream)
     {
         var position = stream.CanSeek ? stream.Position : 0;
+        byte[]? data = null;
         try
         {
             stream.Position = 0;
             var scanSize = (int)Math.Min(stream.Length, 1024 * 1024);
-            var data = new byte[scanSize];
+            // Pooled: a fresh 1 MB array per ALAC song read was a large-object-heap allocation each
+            // time a scan read one (12-14).
+            data = ArrayPool<byte>.Shared.Rent(scanSize);
             // A content stream may hand back less than asked per read; fill the window.
             var bytesRead = 0;
             while (bytesRead < scanSize)
@@ -1767,6 +1769,7 @@ public class MetadataService : IMetadataService
         }
         finally
         {
+            if (data != null) ArrayPool<byte>.Shared.Return(data);
             try { if (stream.CanSeek) stream.Position = position; } catch { /* already unusable */ }
         }
 
