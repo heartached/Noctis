@@ -276,10 +276,10 @@ public sealed class AnimatedArtworkCache
 public sealed class AnimatedArtworkAutoFetcher
 {
     /// <summary>How long "the store had no clear match with a loop" is remembered.</summary>
-    internal static readonly TimeSpan MissLifetime = TimeSpan.FromDays(14);
+    internal static readonly TimeSpan MissLifetime = AnimatedArtworkBulkService.OnOpenMissLifetime;
 
     /// <summary>Spacing between two requests to Apple (the bulk run's 1.5 s, a little more).</summary>
-    internal static readonly TimeSpan RequestInterval = TimeSpan.FromSeconds(2);
+    internal static readonly TimeSpan RequestInterval = AnimatedArtworkBulkService.OnOpenRequestInterval;
 
     private readonly AnimatedArtworkBulkService _lookup;
     private readonly IAnimatedCoverService _covers;

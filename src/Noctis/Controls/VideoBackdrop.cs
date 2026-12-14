@@ -478,7 +478,7 @@ public sealed class VideoBackdrop : Control
     }
 
     /// <summary>Long-side cap for the decode buffer.</summary>
-    public const int MaxLongSide = 960;
+    public const int MaxLongSide = Noctis.Services.ITunesArtworkService.ArtistVideoWantedWidth;
 
     /// <summary>
     /// Decode-buffer size for a clip of <paramref name="width"/>×<paramref name="height"/>:

@@ -330,8 +330,9 @@ public sealed partial class ITunesArtworkService
     internal const int ArtistVideoMaxHeight = 1080;
 
     /// <summary>The hero's decode width (<c>VideoBackdrop.MaxLongSide</c>): the smallest frame
-    /// at least this wide is saved, since every pixel above it is decoded and thrown away.</summary>
-    internal const int ArtistVideoWantedWidth = Noctis.Controls.VideoBackdrop.MaxLongSide;
+    /// at least this wide is saved, since every pixel above it is decoded and thrown away.
+    /// Defined here (shared with the phone); the desktop's VideoBackdrop takes its cap from it.</summary>
+    internal const int ArtistVideoWantedWidth = 960;
 
     private static readonly Regex ArtistSlugRegex = new(
         @"/artist/(?<slug>[^/?#]+)/(?<id>\d+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
