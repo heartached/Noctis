@@ -1395,9 +1395,11 @@ internal sealed class LibraryView
                              || _tracksByAlbum[a.Id].Any(t => string.Equals(t.AlbumArtist, artist.Name, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(a => a.Year).ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The album's songs as the desktop album page lists them: a song an album lists on its
+    /// own (AlbumSongLink) at the place its link names, not at its own tag's number.</summary>
     public IEnumerable<Track> SongsOf(Album album)
         => LinkedSongsOf(album) is { Count: > 0 } linked
-            ? Noctis.Services.AlbumLinks.InAlbumOrder(_tracksByAlbum[album.Id], linked)
+            ? Noctis.Services.AlbumLinks.InEditionOrder(_tracksByAlbum[album.Id], linked, album.EditionPlaces, out _)
             : _tracksByAlbum[album.Id].OrderBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber).ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The songs <paramref name="album"/> lists from other albums (Link Tracks From, Discord
@@ -1478,6 +1480,20 @@ internal sealed class LibraryView
         // same albums, so its album page lists the same songs.
         if (a.HasLinkedTracks && a.LinkedAlbumIds.Count > 0)
             obj["noctisLinks"] = new JsonArray(a.LinkedAlbumIds.Select(id => (JsonNode)Ids.AlbumId(id)).ToArray());
+        // The single songs it lists from other releases (additive; older phones ignore it), each
+        // with its place on this album when its link names one (discNumber, track; none = the
+        // song's own): the phone links the same songs, so its album page lists them at the same rows.
+        if (a.HasLinkedTracks && (a.SongLinkedIds.Count > 0 || a.EditionPlaces.Count > 0))
+        {
+            var songLinks = new JsonArray();
+            foreach (var t in listed.Where(t => t.AlbumId != a.Id && (a.SongLinkedIds.Contains(t.Id) || a.EditionPlaces.ContainsKey(t.Id))))
+            {
+                var link = new JsonObject { ["id"] = Ids.TrackId(t.Id) };
+                if (a.EditionPlaces.TryGetValue(t.Id, out var place)) { link["discNumber"] = place.Disc; link["track"] = place.Number; }
+                songLinks.Add(link);
+            }
+            if (songLinks.Count > 0) obj["noctisSongLinks"] = songLinks;
+        }
         return obj;
     }
 
