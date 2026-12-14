@@ -269,6 +269,11 @@
     <Style Selector="ToggleButton.switch-row:pressed">
         <Setter Property="Opacity" Value="0.6" />
     </Style>
+    <!-- A switch that cannot move now reads as such on every Settings page (the Tab Bar's Library
+         and limits; Liquid Glass Tab Pill under Reduce Glass, which looked like a dead switch). -->
+    <Style Selector="ToggleButton.switch-row:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
 
     <!-- Avatars: a circle, the picture filling it, else initials or the person glyph on the accent. -->
     <Style Selector="Border.avatar">

@@ -346,6 +346,9 @@ public class MobileReduceGlassTests
             Assert.False(view.FindControl<GlassDroplet>("SelectionPill")!.EffectiveGlassActive);
             await rig.Shell.PendingPlayerBarSave;
             Assert.True((await rig.Persistence.LoadSettingsAsync()).MobileReduceGlass);
+            // Dimmed (after the switch's 120 ms opacity glide): it reads as switched off by Reduce Glass, not as broken.
+            for (var i = 0; i < 40 && pill.Opacity > 0.46; i++) { await Task.Delay(25); Avalonia.Threading.Dispatcher.UIThread.RunJobs(); }
+            Assert.Equal(0.45, pill.Opacity, 2);
 
             reduce.IsChecked = false;
             Assert.False(rig.Shell.ReduceGlass);
