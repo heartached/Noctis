@@ -20,13 +20,17 @@ namespace Noctis.Services;
 public static class ArtworkCache
 {
     /// <summary>
-    /// Whether decoded covers register their native size with GC.AddMemoryPressure (on by default:
-    /// the desktop relies on it). The phone turns it off at startup: on Android the pressure forces
-    /// full collections, and each one makes ART run an explicit concurrent GC on the UI thread
-    /// (9-38 ms on the emulator), a hitch per burst of covers while scrolling (11-05). Read per
-    /// entry when it is added, so flipping it never unbalances Add/Remove.
+    /// Whether decoded covers register their native size with GC.AddMemoryPressure. Off (12-14):
+    /// once the pressure registered passes the runtime's budget, every AddMemoryPressure call starts a
+    /// gen2 collection on the calling thread (a background one while music plays), and a song change
+    /// decodes the new cover at several sizes: 4-5 background gen2s per song change in the app's log,
+    /// pauses the audio render thread felt (GaplessEngine.RenderStall gcPauseMs). They could never
+    /// free a cover: the cache disposes every bitmap it owns itself (TryDispose), so nothing waits for
+    /// a finalizer (SongChangeGcRequestTests has the numbers). The phone turned it off at 11-05 for
+    /// the same reason (on Android each forced collection made ART run an explicit GC on the UI
+    /// thread). Read per entry when it is added, so flipping it never unbalances Add/Remove.
     /// </summary>
-    public static bool UseMemoryPressure { get; set; } = true;
+    public static bool UseMemoryPressure { get; set; }
 
     private sealed class CacheEntry
     {
@@ -475,11 +479,9 @@ public static class ArtworkCache
         }
         EntryByBitmap[bitmap] = newEntry;
         Interlocked.Add(ref _totalBytes, newEntry.Bytes);
-        // The decoded pixels live in native (Skia) memory the GC can't see — the
-        // managed Bitmap wrapper is tiny, so without this hint evicted bitmaps sit
-        // in the finalizer queue for ages while native memory climbs into the GBs.
-        // Registering the real cost makes Gen2 collections (and thus finalization
-        // of evicted, no-longer-referenced bitmaps) keep pace with decode churn.
+        // The decoded pixels live in native (Skia) memory the GC can't see. They are
+        // freed by TryDispose (evicted and unheld), never by a finalizer, so telling
+        // the GC about them only bought induced gen2 collections (see UseMemoryPressure).
         if (UseMemoryPressure)
         {
             GC.AddMemoryPressure(newEntry.Bytes);

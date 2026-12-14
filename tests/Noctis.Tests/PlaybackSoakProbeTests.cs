@@ -25,7 +25,8 @@ namespace Noctis.Tests;
 /// engine's RenderStall lines.
 /// Explicit only: NOCTIS_SOAK_PROBE=1 and NOCTIS_AOUT=dummy (NOCTIS_TEST_SKIA=1 for real bitmaps).
 ///   NOCTIS_SOAK_PAGE=lyrics|home (default lyrics), NOCTIS_SOAK_SECONDS (song length, default 3),
-///   NOCTIS_SOAK_PASSES (default 3), NOCTIS_MEMORY_OUT (append the lines to a file),
+///   NOCTIS_SOAK_PASSES (default 3), NOCTIS_SOAK_COVER (cover px, default 1000),
+///   NOCTIS_SOAK_PRESSURE=1 (covers register GC memory pressure, as before 12-14), NOCTIS_MEMORY_OUT (append the lines to a file),
 ///   NOCTIS_MEMORY_DUMPDIR (a gcdump after each pass), NOCTIS_SOAK_TRIM=1 (item: a background
 ///   gen2 every 10 s while playing, its pauses measured).
 /// </summary>
@@ -90,12 +91,25 @@ public class PlaybackSoakProbeTests
         protected override void OnEventSourceCreated(EventSource source)
         {
             if (source.Name == "Microsoft-Windows-DotNETRuntime")
-                EnableEvents(source, EventLevel.Informational, (EventKeywords)0x1); // GC
+                EnableEvents(source, EventLevel.Verbose, (EventKeywords)0x1); // GC (Verbose: memory pressure events)
         }
+
+        // GC.AddMemoryPressure calls by size (IncreaseMemoryPressure events), and the size of the call
+        // seen last before each induced-not-forced gen2 (reason 7, what AddMemoryPressure starts).
+        private long _lastPressure = -1;
+        public readonly Dictionary<long, int> PressureCalls = new();
+        public readonly Dictionary<long, int> Gen2AfterPressure = new();
 
         protected override void OnEventWritten(EventWrittenEventArgs e)
         {
             if (!Counting || e.EventName == null) return;
+            if (e.EventName.StartsWith("IncreaseMemoryPressure", StringComparison.Ordinal) && e.Payload != null)
+            {
+                var bytes = Convert.ToInt64(e.Payload[0]);
+                Interlocked.Exchange(ref _lastPressure, bytes);
+                lock (PressureCalls) PressureCalls[bytes] = PressureCalls.GetValueOrDefault(bytes) + 1;
+                return;
+            }
             if (e.EventName.StartsWith("GCSuspendEEBegin", StringComparison.Ordinal))
                 _suspendAt = e.TimeStamp.Ticks;
             else if (e.EventName.StartsWith("GCRestartEEEnd", StringComparison.Ordinal) && _suspendAt != 0)
@@ -112,6 +126,8 @@ public class PlaybackSoakProbeTests
                 if (I("Depth") == 2)
                 {
                     lock (Gen2Reasons) Gen2Reasons[I("Reason")] = Gen2Reasons.GetValueOrDefault(I("Reason")) + 1;
+                    if (I("Reason") == 7)
+                        lock (PressureCalls) Gen2AfterPressure[_lastPressure] = Gen2AfterPressure.GetValueOrDefault(_lastPressure) + 1;
                     // Type 1 = background GC.
                     if (I("Type") == 1) Interlocked.Increment(ref Gen2Background);
                     else Interlocked.Increment(ref Gen2Blocking);
@@ -168,6 +184,9 @@ public class PlaybackSoakProbeTests
 
     private const int Songs = 60;
 
+    /// <summary>Cover width and height (NOCTIS_SOAK_COVER, default 1000; 3000 for the owner's covers).</summary>
+    private static int CoverPixels => EnvInt("NOCTIS_SOAK_COVER", 1000);
+
     private static string Ffmpeg =>
         Environment.GetEnvironmentVariable("NOCTIS_FFMPEG") is { Length: > 0 } f ? f : @"C:\ffmpeg\bin\ffmpeg.exe";
 
@@ -186,13 +205,14 @@ public class PlaybackSoakProbeTests
         {
             var albumId = Guid.NewGuid();
             var art = Path.Combine(artDir, $"{albumId}.jpg");
-            using (var bmp = new SKBitmap(1000, 1000))
+            var px = CoverPixels;
+            using (var bmp = new SKBitmap(px, px))
             using (var canvas = new SKCanvas(bmp))
             {
                 canvas.Clear(new SKColor((byte)rnd.Next(256), (byte)rnd.Next(256), (byte)rnd.Next(256)));
                 using var paint = new SKPaint { Color = new SKColor((byte)rnd.Next(256), (byte)rnd.Next(256), (byte)rnd.Next(256)) };
                 for (var c = 0; c < 40; c++)
-                    canvas.DrawCircle(rnd.Next(1000), rnd.Next(1000), rnd.Next(30, 260), paint);
+                    canvas.DrawCircle(rnd.Next(px), rnd.Next(px), rnd.Next(30, 260) * px / 1000f, paint);
                 using var data = bmp.Encode(SKEncodedImageFormat.Jpeg, 90);
                 using var fs = File.Create(art);
                 data.SaveTo(fs);
@@ -263,9 +283,10 @@ public class PlaybackSoakProbeTests
         var passes = EnvInt("NOCTIS_SOAK_PASSES", 3);
         var page = Environment.GetEnvironmentVariable("NOCTIS_SOAK_PAGE") is { Length: > 0 } pg ? pg : "lyrics";
         var trimWhilePlaying = Environment.GetEnvironmentVariable("NOCTIS_SOAK_TRIM") == "1";
-        // Experiment: decoded covers without GC.AddMemoryPressure (the phone's setting), to see
-        // which of the gen2 collections while playing it starts.
-        if (Environment.GetEnvironmentVariable("NOCTIS_SOAK_NOPRESSURE") == "1") ArtworkCache.UseMemoryPressure = false;
+        // Experiment: decoded covers with GC.AddMemoryPressure (as before 12-14; off by default now),
+        // to see which of the gen2 collections while playing it starts.
+        var pressureBefore = ArtworkCache.UseMemoryPressure;
+        if (Environment.GetEnvironmentVariable("NOCTIS_SOAK_PRESSURE") == "1") ArtworkCache.UseMemoryPressure = true;
         WriteLibrary(seconds);
         DebugLogger.IsEnabled = true;
         DebugLogger.EntryAdded += OnLogEntry;
@@ -292,7 +313,7 @@ public class PlaybackSoakProbeTests
         {
             Navigate(vm, page);
             PumpFor(300);
-            Log($"soak: {Songs} songs of {seconds} s, page {page}, {passes} passes, real skia {HeadlessTestApp.RealRendering}, trim while playing {trimWhilePlaying}, cover memory pressure {ArtworkCache.UseMemoryPressure}, pid {Environment.ProcessId}");
+            Log($"soak: {Songs} songs of {seconds} s, {CoverPixels} px covers, page {page}, {passes} passes, real skia {HeadlessTestApp.RealRendering}, trim while playing {trimWhilePlaying}, cover memory pressure {ArtworkCache.UseMemoryPressure}, pid {Environment.ProcessId}");
 
             var changes = 0;
             Track? last = null;
@@ -347,6 +368,13 @@ public class PlaybackSoakProbeTests
                     Log("  gen2 reasons: " + string.Join(", ", gc.Gen2Reasons.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key}={kv.Value}")));
                     gc.Gen2Reasons.Clear();
                 }
+                lock (gc.PressureCalls)
+                {
+                    Log("  GC.AddMemoryPressure calls (bytes x count): " + string.Join(", ", gc.PressureCalls.OrderByDescending(kv => kv.Value).Take(12).Select(kv => $"{kv.Key} x{kv.Value}")));
+                    Log("  reason-7 gen2 by the last pressure call before it (bytes x gen2s): " + string.Join(", ", gc.Gen2AfterPressure.OrderByDescending(kv => kv.Value).Take(12).Select(kv => $"{kv.Key} x{kv.Value}")));
+                    gc.PressureCalls.Clear();
+                    gc.Gen2AfterPressure.Clear();
+                }
                 gc.Gen2Blocking = gc.Gen2Background = gc.Gcs = 0;
                 var s = Settle();
                 LogSample($"pass {pass}", s, prev, changes - before);
@@ -366,7 +394,7 @@ public class PlaybackSoakProbeTests
         {
             trimTimer?.Dispose();
             DebugLogger.EntryAdded -= OnLogEntry;
-            ArtworkCache.UseMemoryPressure = true;
+            ArtworkCache.UseMemoryPressure = pressureBefore;
             try { vm.Player.StopPlaybackCommand.Execute(null); } catch { }
             window.Close();
             Pump();
