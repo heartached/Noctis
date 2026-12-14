@@ -288,15 +288,21 @@ public class MobileAccountTests
         private ComputerPlayback Answer(bool withQueue) =>
             withQueue ? Playback with { UpNext = Playback.UpNext ?? Array.Empty<ComputerTrack>() } : Playback with { UpNext = null, UpNextTotal = 0 };
 
+        /// <summary>When set, asks / presses answer through it (a test holds one in flight).</summary>
+        public Func<bool, Task<ComputerPlayback>>? PlaybackHook { get; set; }
+        public Func<ComputerCommand, Task<ComputerPlayback>>? CommandHook { get; set; }
+
         public Task<ComputerPlayback> GetComputerPlaybackAsync(bool withQueue, CancellationToken ct = default)
         {
             PlaybackAsks.Add(withQueue);
+            if (PlaybackHook is { } hook) return hook(withQueue);
             return PlaybackError != null ? Task.FromException<ComputerPlayback>(PlaybackError) : Task.FromResult(Answer(withQueue));
         }
 
         public Task<ComputerPlayback> ControlComputerAsync(ComputerCommand command, bool withQueue, CancellationToken ct = default)
         {
             Commands.Add(command);
+            if (CommandHook is { } hook) return hook(command);
             return CommandError != null ? Task.FromException<ComputerPlayback>(CommandError) : Task.FromResult(Answer(withQueue));
         }
 

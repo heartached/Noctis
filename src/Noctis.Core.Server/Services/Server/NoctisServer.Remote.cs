@@ -14,8 +14,11 @@ namespace Noctis.Services.Server;
 /// <para><c>noctisRemoteControl</c> (form POST only): <c>action</c> = toggle | play | pause | next |
 /// previous | seek (<c>positionMs</c>) | volume (<c>volume</c> 0-100) | shuffle (<c>enabled</c>
 /// true/false, else toggles) | repeat (<c>mode</c>, else cycles) | jump (<c>index</c> into Up Next and
-/// the <c>id</c> the phone saw there). Answers the player after it, as getNoctisRemote (same
-/// <c>queue</c>). A jump whose row moved on, or a seek with nothing playing, is error 70.</para>
+/// the <c>id</c> the phone saw there) | playQueue (<c>ids</c> "tr-…,tr-…", optional <c>current</c>
+/// and <c>positionMs</c>: "Play on Computer", the phone's songs replace the computer's queue and
+/// play there). Answers the player after it, as getNoctisRemote (same <c>queue</c>). A jump whose
+/// row moved on, a seek with nothing playing, or a playQueue whose first song is not in this
+/// library is error 70.</para>
 /// <para>Who may: only a signed-in phone (a device key, not a password or an account key) of the
 /// computer's main account (the admin, else the first: the account the QR code signs in), and only
 /// on a host that has a player (<see cref="Remote"/>). Everyone else gets error 50. The usual
@@ -110,6 +113,22 @@ public sealed partial class NoctisServer
                 var index = (int)Number("index", 0, int.MaxValue);
                 var id = Ids.TrackGuid(get("id")) ?? throw Bad("Parameter 'id' must be the song's id");
                 return new RemoteCommand(RemoteAction.Jump, Index: index, TrackId: id);
+            }
+            case "playqueue":
+            {
+                // ids: "tr-…,tr-…" in order (at most PhoneHandoff.MaxTracks); current: one of them.
+                var ids = new List<Guid>();
+                foreach (var part in (get("ids") ?? throw Missing("ids")).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (ids.Count >= Noctis.Models.PhoneHandoff.MaxTracks) break;
+                    ids.Add(Ids.TrackGuid(part) ?? throw Bad("Parameter 'ids' must be the songs' ids, separated by commas"));
+                }
+                if (ids.Count == 0) throw Bad("Parameter 'ids' must name at least one song");
+                var current = get("current") is { } c
+                    ? Ids.TrackGuid(c) is { } g && ids.Contains(g) ? g : throw Bad("Parameter 'current' must be one of the ids")
+                    : ids[0];
+                var at = get("positionMs") is null ? 0 : Number("positionMs", 0, 24L * 60 * 60 * 1000);
+                return new RemoteCommand(RemoteAction.PlayQueue, PositionMs: at, TrackId: current, TrackIds: ids);
             }
             case null: throw Missing("action");
             default: throw Bad($"Unknown action '{action}'");

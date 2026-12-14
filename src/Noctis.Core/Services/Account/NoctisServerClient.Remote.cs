@@ -23,8 +23,10 @@ public sealed record ComputerPlayback(
     IReadOnlyList<ComputerTrack>? UpNext,
     int UpNextTotal);
 
-/// <summary>One press on the remote, as noctisRemoteControl's form takes it.</summary>
-public sealed record ComputerCommand(string Action, string? Name = null, string? Value = null, string? Id = null)
+/// <summary>One press on the remote, as noctisRemoteControl's form takes it (<paramref name="More"/>:
+/// further fields, for playQueue).</summary>
+public sealed record ComputerCommand(string Action, string? Name = null, string? Value = null, string? Id = null,
+    IReadOnlyList<KeyValuePair<string, string>>? More = null)
 {
     public static ComputerCommand Toggle { get; } = new("toggle");
     public static ComputerCommand Next { get; } = new("next");
@@ -41,6 +43,18 @@ public sealed record ComputerCommand(string Action, string? Name = null, string?
     /// <summary>Plays Up Next's row <paramref name="index"/>, if it still holds <paramref name="trackId"/>.</summary>
     public static ComputerCommand Jump(int index, Guid trackId) =>
         new("jump", "index", Math.Max(0, index).ToString(CultureInfo.InvariantCulture), NoctisRemoteIds.ToServerTrackId(trackId));
+
+    /// <summary>Most songs one Play on Computer sends (the computer's own cap, PhoneHandoff.MaxTracks).</summary>
+    public const int MaxPlayQueue = 1000;
+
+    /// <summary>Play on Computer: <paramref name="trackIds"/> (desktop ids, in order) replace the
+    /// computer's queue and play there from <paramref name="current"/> at <paramref name="positionMs"/>.</summary>
+    public static ComputerCommand PlayQueue(IEnumerable<Guid> trackIds, Guid current, long positionMs) =>
+        new("playQueue", "ids", string.Join(',', trackIds.Take(MaxPlayQueue).Select(NoctisRemoteIds.ToServerTrackId)), More: new KeyValuePair<string, string>[]
+        {
+            new("current", NoctisRemoteIds.ToServerTrackId(current)),
+            new("positionMs", Math.Max(0, positionMs).ToString(CultureInfo.InvariantCulture)),
+        });
 }
 
 /// <summary>The computer's player as the phone's remote drives it (the desktop's NoctisServer.Remote.cs).</summary>
@@ -70,6 +84,7 @@ internal sealed partial class NoctisServerClient
         var form = new List<KeyValuePair<string, string>> { new("action", command.Action) };
         if (command.Name is not null && command.Value is not null) form.Add(new(command.Name, command.Value));
         if (command.Id is not null) form.Add(new("id", command.Id));
+        if (command.More is { } more) form.AddRange(more);
         if (withQueue) form.Add(new("queue", RemoteQueueLimit.ToString(CultureInfo.InvariantCulture)));
         var r = await PostFormAsync(RemoteControlMethod, form, signingIn: false, withKey: true, ct).ConfigureAwait(false);
         return ParseComputerPlayback(r);

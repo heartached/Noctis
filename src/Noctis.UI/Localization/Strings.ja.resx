@@ -9340,6 +9340,8 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Mobile.Remote.HintMain" xml:space="preserve"><value>{0} で再生・スキップ。メインアカウントのみ</value><comment>Account page Remote row's grey line for a signed-in phone: what it does and who may use it. {0} = computer name</comment></data>
   <data name="Mobile.Remote.OnHome" xml:space="preserve"><value>ホームにリモートを表示</value><comment>Account page switch under the Remote row: a Remote button on the Home page header</comment></data>
   <data name="Mobile.Remote.OnHomeHint" xml:space="preserve"><value>プロフィール写真の横にボタンを表示します</value><comment>Grey line under Mobile.Remote.OnHome: where the button shows (Home header, next to the profile picture)</comment></data>
+  <data name="Mobile.Remote.PlayOn" xml:space="preserve"><value>{0}で再生</value><comment>Song, album, playlist or artist menu: the signed-in computer plays these songs instead of the phone (from the playing song's menu the phone's queue moves over and the phone pauses). {0} = computer name</comment></data>
+  <data name="Mobile.Remote.PlayOnFailed" xml:space="preserve"><value>{0}で再生できませんでした</value><comment>Banner when Play on Computer failed (the Remote page that opens says why). {0} = computer name</comment></data>
   <data name="Mobile.Language.System" xml:space="preserve"><value>システム</value></data>
   <data name="Mobile.Player.LostFolderAccess" xml:space="preserve"><value>この曲のフォルダーへのアクセス権が失われました。設定 → ライブラリでフォルダーをもう一度追加してください。</value></data>
   <data name="Mobile.Player.CantDecode" xml:space="preserve"><value>このスマートフォンは{0}をデコードできないため、曲をスキップしました。</value></data>
