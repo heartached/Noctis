@@ -4452,6 +4452,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         // This cover's own decode is started before the path goes out: the play bar's small cover,
         // asked for the moment it does, is then made from it instead of decoding the file again
         // (ArtworkCache.LoadAndCacheInBackground).
+        // The decode below, the accent colour and the window's accent all read this cover now: once.
+        if (hasArtFile) Noctis.Helpers.SkiaArtworkDecoder.ShareReadsOf(artPath);
         var cached = hasArtFile ? ArtworkCache.TryGet(artPath, PlayerArtDecodeWidth) : null;
         var decode = hasArtFile && cached == null ? ArtworkCache.LoadAndCacheInBackground(artPath, PlayerArtDecodeWidth) : null;
         CurrentArtPath = hasArtFile ? artPath : null;
