@@ -51,9 +51,14 @@ public class OsKeyStoreProtectorTests : IDisposable
     [Fact]
     public void ToolRunningPastTheTimeout_IsKilled_AndReportedAsUnavailable()
     {
+        // A tool that runs for 20 s. Windows' "ping -n <count>"; macOS ping reads -n as "numeric
+        // output" and exits at once with a usage error, so elsewhere sleep stands in.
+        var (tool, args) = OperatingSystem.IsWindows()
+            ? ("ping", new[] { "-n", "20", "127.0.0.1" })
+            : ("sleep", new[] { "20" });
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var ex = Assert.Throws<OsKeyStoreUnavailableException>(() =>
-            OsKeyStore.Run("ping", new[] { "-n", "20", "127.0.0.1" }, null, TimeSpan.FromSeconds(1)));
+            OsKeyStore.Run(tool, args, null, TimeSpan.FromSeconds(1)));
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"took {watch.Elapsed}");
         Assert.Contains("timed out", ex.Message);
         // A tool that is not installed is the same: unavailable, no other exception.

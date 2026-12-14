@@ -530,7 +530,7 @@ public class NoctisServerTests : IAsyncLifetime
     {
         // Schannel refuses ephemeral private keys for a server credential: Kestrel still starts,
         // but every TLS handshake fails. Other platforms' TLS stacks accept either key storage.
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS()) return; // macOS: verified to pass there (12-14)
         var dir = Path.Combine(_dir, "tls");
         using var created = ServerCertificate.LoadOrCreate(dir);  // Create() path
         using var reloaded = ServerCertificate.LoadOrCreate(dir); // stored PFX path

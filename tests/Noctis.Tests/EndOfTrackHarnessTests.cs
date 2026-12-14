@@ -194,7 +194,10 @@ public class EndOfTrackHarnessTests : IDisposable
 
     // ── experiments ──────────────────────────────────────────────
 
-    private static readonly bool EngineOff = Environment.GetEnvironmentVariable("NOCTIS_GAPLESS_ENGINE") == "0";
+    // Off when the run turns it off, and on macOS, where the player never uses the engine
+    // (VlcAudioPlayer.IsGaplessEnginePlatform): nothing reaches NullWavePlayer.Tap there.
+    private static readonly bool EngineOff = Environment.GetEnvironmentVariable("NOCTIS_GAPLESS_ENGINE") == "0"
+        || !VlcAudioPlayer.IsGaplessEnginePlatform(OperatingSystem.IsWindows(), OperatingSystem.IsLinux());
 
     private void StartLog(VlcAudioPlayer player, Func<int> current, Action onEnded, Action<string> onError)
     {

@@ -203,7 +203,7 @@ public class PublicAddress1212Tests : IAsyncLifetime
     public async Task AwayFromHome_ThePhoneSignsInThroughThePublicAddress_ByItsWebCertificate()
     {
         // Schannel refuses ephemeral private keys for a server credential (see NoctisServerTests).
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS()) return; // macOS: verified to pass there (12-14)
         var (server, proxyCert) = await StartAsync();
         await using var serverScope = server;
         using var computersOwn = ServerCertificate.Create();   // what the QR pins; the proxy shows another
@@ -244,7 +244,7 @@ public class PublicAddress1212Tests : IAsyncLifetime
     [Fact]
     public async Task AtHome_ThePhoneSignsInByThePin_KeepsThePublicAddress_AndMovesToItWhenHomeStopsAnswering()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS()) return; // macOS: verified to pass there (12-14)
         var (server, cert) = await StartAsync();
         await using var serverScope = server;
         var network = new Network(server.Port) { AtHome = true };
@@ -277,7 +277,7 @@ public class PublicAddress1212Tests : IAsyncLifetime
     [Fact]
     public async Task AHomeAddress_IsNeverTrustedByAWebCertificate_OnlyByThePin()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS()) return; // macOS: verified to pass there (12-14)
         var (server, cert) = await StartAsync();
         await using var serverScope = server;
         using var other = ServerCertificate.Create();
@@ -315,7 +315,7 @@ public class PublicAddress1212Tests : IAsyncLifetime
     [Fact]
     public async Task TypedAtSignIn_APublicAddressTheWebVouchesFor_SignsIn_AndIsKeptAsThePublicAddress()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS()) return; // macOS: verified to pass there (12-14)
         var (server, cert) = await StartAsync();
         await using var serverScope = server;
         var network = new Network(server.Port);
