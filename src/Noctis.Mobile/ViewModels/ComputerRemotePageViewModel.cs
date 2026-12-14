@@ -52,14 +52,31 @@ public sealed partial class ComputerRemotePageViewModel : MobilePage
     // lands after it would put the old state back for a second.
     private long _sent;
     private long _applied;
+    // Presses go out one after another (a seek, then another, must land in that order) without
+    // greying the buttons in between. While one is on its way no poll is applied, and a poll sent
+    // before the last press answered may not include it: _floor is the first ask that counts.
+    private Task _pressChain = Task.CompletedTask;
+    private int _pressesPending;
+    private long _floor;
+    // The computer's place at its last answer (or the phone's own press), and when: between
+    // answers the playhead runs on from it while the computer plays (AdvancePlayhead).
+    private readonly Func<long> _nowMs;
+    private double _anchorSeconds;
+    private long _anchorAtMs;
+
+    /// <summary>An answer this close to the running playhead leaves it be: the round trip, not a
+    /// jump, and pulling it back made the elapsed time show a second twice.</summary>
+    internal const double PlayheadTolerance = 0.5;
 
     /// <param name="delay">Tests pass a delay they control; the app waits for real.</param>
+    /// <param name="nowMs">A monotonic clock in milliseconds; tests pass their own.</param>
     public ComputerRemotePageViewModel(ShellViewModel shell, INoctisAccountService account,
-        Func<TimeSpan, CancellationToken, Task>? delay = null)
+        Func<TimeSpan, CancellationToken, Task>? delay = null, Func<long>? nowMs = null)
     {
         Shell = shell;
         _account = account;
         _delay = delay ?? Task.Delay;
+        _nowMs = nowMs ?? (() => Environment.TickCount64);
         ComputerName = account.Account is { } a ? AccountPageViewModel.ServerLabel(a) : string.Empty;
         Shell.PropertyChanged += OnShellChanged;
         UpdateActivity();
@@ -232,7 +249,8 @@ public sealed partial class ComputerRemotePageViewModel : MobilePage
                 var ticket = ++_sent;
                 var state = await _account.GetComputerPlaybackAsync(withQueue, ct);
                 if (ct.IsCancellationRequested) return;
-                Apply(state, withQueue, ticket);
+                // A press on its way: this answer may be from before it (it shows with its own).
+                if (_pressesPending == 0) Apply(state, withQueue, ticket);
                 wait = PollInterval;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -293,12 +311,14 @@ public sealed partial class ComputerRemotePageViewModel : MobilePage
 
     internal void Apply(ComputerPlayback state, bool withQueue, long ticket)
     {
-        if (ticket < _applied) return;   // an older ask landing late
+        if (ticket < _applied || ticket < _floor) return;   // an older ask landing late, or one from before a press
         _applied = ticket;
         Status = RemoteStatus.Ready;
 
         var track = state.Track;
         HasTrack = track != null;
+        // Only a song that went on playing keeps a running playhead the answer barely differs from.
+        var keepPlayhead = track?.Id == _trackId && IsPlaying && state.Playing;
         if (track?.Id != _trackId)
         {
             _trackId = track?.Id;
@@ -312,7 +332,9 @@ public sealed partial class ComputerRemotePageViewModel : MobilePage
         IsShuffleOn = state.Shuffle;
         Repeat = state.Repeat;
         DurationSeconds = (track != null && state.DurationMs > 0 ? state.DurationMs : track?.DurationMs ?? 0) / 1000.0;
-        if (!IsSeeking) PositionSeconds = Math.Min(state.PositionMs / 1000.0, Math.Max(DurationSeconds, 0));
+        var answered = Math.Min(state.PositionMs / 1000.0, Math.Max(DurationSeconds, 0));
+        if (!keepPlayhead || Math.Abs(answered - Playhead()) > PlayheadTolerance) Anchor(answered);
+        if (!IsSeeking) PositionSeconds = Playhead();
         if (!IsChangingVolume) VolumeLevel = state.Volume / 100.0;
 
         if (withQueue && state.UpNext is { } upNext)
@@ -324,6 +346,30 @@ public sealed partial class ComputerRemotePageViewModel : MobilePage
             OnPropertyChanged(nameof(HasUpNextMore));
             OnPropertyChanged(nameof(UpNextMoreText));
         }
+    }
+
+    // ── The playhead between answers ──
+
+    private void Anchor(double seconds)
+    {
+        _anchorSeconds = seconds;
+        _anchorAtMs = _nowMs();
+    }
+
+    /// <summary>Where the computer is now by the last answer: run on from it while playing, never
+    /// past the end.</summary>
+    private double Playhead()
+    {
+        var at = IsPlaying ? _anchorSeconds + Math.Max(0, _nowMs() - _anchorAtMs) / 1000.0 : _anchorSeconds;
+        return Math.Clamp(at, 0, Math.Max(0, DurationSeconds));
+    }
+
+    /// <summary>The view's ticker (a few times a second while the page shows): moves the bar and
+    /// the times on between answers. A dragged bar is left alone.</summary>
+    public void AdvancePlayhead()
+    {
+        if (!IsSeen || !IsReady || !HasTrack || !IsPlaying || IsSeeking) return;
+        PositionSeconds = Playhead();
     }
 
     /// <summary>Rows are rebuilt only where they differ: an unchanged Up Next costs nothing.</summary>
@@ -371,50 +417,80 @@ public sealed partial class ComputerRemotePageViewModel : MobilePage
 
     // ── Presses ──
 
-    private async Task SendAsync(ComputerCommand command, bool changesQueue)
+    /// <summary>Queues a press behind any still on its way: the buttons stay live (a second tap on
+    /// Next is a second skip), the computer gets them in the order they were made, and the player
+    /// shows the answer of the last one only (an earlier one's would undo a later press's glyph).</summary>
+    private Task SendAsync(ComputerCommand command, bool changesQueue)
     {
-        if (Status != RemoteStatus.Ready || _loopCts is not { } cts) return;
-        var ct = cts.Token;
+        if (Status != RemoteStatus.Ready || _loopCts is not { } cts) return Task.CompletedTask;
         if (changesQueue) _queueStale = true;
+        _pressesPending++;
+        var press = SendInTurnAsync(_pressChain, command, cts.Token);
+        _pressChain = press;
+        return press;
+    }
+
+    private async Task SendInTurnAsync(Task before, ComputerCommand command, CancellationToken ct)
+    {
+        await before;   // never faults: each press catches its own
+        ComputerPlayback? state = null;
+        var withQueue = false;
+        long ticket = 0;
         try
         {
-            var withQueue = _queueStale;
-            var ticket = ++_sent;
-            var state = await _account.ControlComputerAsync(command, withQueue, ct);
-            if (!ct.IsCancellationRequested) Apply(state, withQueue, ticket);
+            if (!ct.IsCancellationRequested)
+            {
+                withQueue = _queueStale;
+                ticket = ++_sent;
+                state = await _account.ControlComputerAsync(command, withQueue, ct);
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
         }
         catch (Exception ex)
         {
-            if (ct.IsCancellationRequested) return;
-            // A jump whose row moved on, say: the next ask brings Up Next as it is now.
-            _queueStale = true;
-            if (Fail(ex) is RemoteStatus.NotAllowed or RemoteStatus.Outdated or RemoteStatus.SignedOut or RemoteStatus.CertificateChanged) StopIfCurrent(ct);
+            if (!ct.IsCancellationRequested)
+            {
+                // A jump whose row moved on, say: the next ask brings Up Next as it is now.
+                _queueStale = true;
+                if (Fail(ex) is RemoteStatus.NotAllowed or RemoteStatus.Outdated or RemoteStatus.SignedOut or RemoteStatus.CertificateChanged) StopIfCurrent(ct);
+            }
         }
+        finally
+        {
+            _pressesPending--;
+        }
+        if (state != null && !ct.IsCancellationRequested && _pressesPending == 0) Apply(state, withQueue, ticket);
+        // An ask that left before now may have been read before this press ran.
+        _floor = _sent + 1;
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private Task TogglePlayPause()
     {
-        if (IsReady && HasTrack) IsPlaying = !IsPlaying;   // the glyph answers at once; the computer's answer settles it
+        if (IsReady && HasTrack)
+        {
+            // The glyph and the playhead answer at once; the computer's answer settles them.
+            Anchor(Playhead());
+            IsPlaying = !IsPlaying;
+        }
         return SendAsync(ComputerCommand.Toggle, changesQueue: false);
     }
 
-    [RelayCommand] private Task Next() => SendAsync(ComputerCommand.Next, changesQueue: true);
-    [RelayCommand] private Task Previous() => SendAsync(ComputerCommand.Previous, changesQueue: true);
+    [RelayCommand(AllowConcurrentExecutions = true)] private Task Next() => SendAsync(ComputerCommand.Next, changesQueue: true);
+    [RelayCommand(AllowConcurrentExecutions = true)] private Task Previous() => SendAsync(ComputerCommand.Previous, changesQueue: true);
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private Task ToggleShuffle()
     {
         if (IsReady) IsShuffleOn = !IsShuffleOn;
         return SendAsync(ComputerCommand.ToggleShuffle, changesQueue: true);
     }
 
-    [RelayCommand] private Task CycleRepeat() => SendAsync(ComputerCommand.CycleRepeat, changesQueue: false);
+    [RelayCommand(AllowConcurrentExecutions = true)] private Task CycleRepeat() => SendAsync(ComputerCommand.CycleRepeat, changesQueue: false);
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private Task PlayUpNext(ComputerQueueRow? row) =>
         row == null ? Task.CompletedTask : SendAsync(ComputerCommand.Jump(row.Index, row.Id), changesQueue: true);
 
@@ -423,6 +499,7 @@ public sealed partial class ComputerRemotePageViewModel : MobilePage
     {
         IsSeeking = false;
         PositionSeconds = Math.Clamp(seconds, 0, Math.Max(0, DurationSeconds));
+        Anchor(PositionSeconds);
         return SendAsync(ComputerCommand.Seek((long)(PositionSeconds * 1000)), changesQueue: false);
     }
 

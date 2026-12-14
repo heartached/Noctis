@@ -208,6 +208,39 @@ public class NoctisServerRemoteTests : IAsyncLifetime
         Assert.Equal(70, ErrorCode(r));
     }
 
+    /// <summary>Discord #mobile-beta 12-08 ("a bit of lag"): what one ask and one press cost
+    /// through the phone's own client and the real server (loopback, plain HTTP), so the lag is
+    /// placed where it is. Printed; bounded loosely so a slow test machine does not fail it.</summary>
+    [Fact]
+    public async Task Latency_OfAnAskAndAPress_ThroughTheRealClientAndServer()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var key = await DeviceKey();
+        using var client = new Noctis.Mobile.Services.Account.NoctisServerClient(_ => new SocketsHttpHandler(), $"http://127.0.0.1:{_server.Port}", "", key);
+        for (var i = 0; i < 5; i++) await client.GetComputerPlaybackAsync(withQueue: true, ct);   // warm up
+
+        static double Median(List<double> ms) { ms.Sort(); return ms[ms.Count / 2]; }
+        async Task<double> Time(Func<Task> call)
+        {
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            await call();
+            return System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        }
+        var asks = new List<double>();
+        var asksWithQueue = new List<double>();
+        var presses = new List<double>();
+        for (var i = 0; i < 40; i++)
+        {
+            asks.Add(await Time(() => client.GetComputerPlaybackAsync(withQueue: false, ct)));
+            asksWithQueue.Add(await Time(() => client.GetComputerPlaybackAsync(withQueue: true, ct)));
+            presses.Add(await Time(() => client.ControlComputerAsync(Noctis.Mobile.Services.Account.ComputerCommand.Toggle, withQueue: false, ct)));
+        }
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"median ms: ask {Median(asks):F2}, ask with Up Next {Median(asksWithQueue):F2}, press {Median(presses):F2}");
+        Assert.True(Median(presses) < 250);
+        Assert.True(Median(asks) < 250);
+    }
+
     // ── The desktop's adapter over its real player ──
 
     [AvaloniaFact]
