@@ -348,6 +348,11 @@ internal sealed class AnimatedCoverFeed
         private readonly AnimatedCoverFeed _feed;
         private readonly object _playerGate = new(); // Open vs. ShutDown on two workers
         private MediaPlayer? _player;
+        // The endless stream this session plays (CoverLoopInput); every input made is kept until
+        // the player is gone, since LibVLC reads through it until then.
+        private CoverLoopInput? _input;
+        private readonly List<CoverLoopInput> _inputs = new();
+        private int _inputFailed;
 
         // VLC decodes straight into this pinned array, so a frame is copied exactly once
         // (into the bitmap) instead of native buffer → managed scratch → bitmap.
@@ -413,10 +418,21 @@ internal sealed class AnimatedCoverFeed
                     _player = player;
                     player.SetVideoFormat("RV32", RenderSize, RenderSize, Stride);
                     player.SetVideoCallbacks(_lockCb, null, _displayCb);
-                    using var media = new Media(SharedLibVlc.Instance, Noctis.Services.NativeFilePath.For(source), FromType.FromPath, MediaOptions());
+                    // One pass after the other in one stream, so the loop does not stand still where
+                    // it starts again (CoverLoopInput); the file with input-repeat when it can't be.
+                    _input = CoverLoopInput.TryCreate(source);
+                    if (_input != null)
+                    {
+                        _inputs.Add(_input);
+                        player.EncounteredError += OnInputFailed;
+                        _input.Broken += () => OnInputFailed(null, EventArgs.Empty);
+                    }
+                    using var media = _input != null
+                        ? new Media(SharedLibVlc.Instance, _input, MediaOptions())
+                        : new Media(SharedLibVlc.Instance, Noctis.Services.NativeFilePath.For(source), FromType.FromPath, MediaOptions());
                     player.Play(media);
                     DebugLogger.Info(DebugLogger.Category.Playback, "Cover.Play",
-                        $"src={Path.GetFileName(source)} | consumers={consumers}");
+                        $"src={Path.GetFileName(source)} | consumers={consumers} | endless={_input != null}");
                     return;
                 }
                 catch
@@ -425,6 +441,33 @@ internal sealed class AnimatedCoverFeed
                 }
             }
             ShutDown();
+        }
+
+        // LibVLC's event or input thread: the endless stream could not be played (a reader that
+        // refused it, the file unreadable or written over in place). LibVLC must not be called from its own event thread, so a
+        // worker opens the file itself, with input-repeat; a second failure ends there.
+        private void OnInputFailed(object? sender, EventArgs e) => ThreadPool.QueueUserWorkItem(_ => PlayFile());
+
+        private void PlayFile()
+        {
+            lock (_playerGate)
+            {
+                var player = _player;
+                if (player == null || IsDead || Interlocked.Exchange(ref _inputFailed, 1) != 0) return;
+                try
+                {
+                    player.EncounteredError -= OnInputFailed;
+                    _input = null;
+                    using var media = new Media(SharedLibVlc.Instance, Noctis.Services.NativeFilePath.For(_feed.Source), FromType.FromPath, MediaOptions());
+                    player.Play(media);
+                    DebugLogger.Info(DebugLogger.Category.Playback, "Cover.PlayFile",
+                        $"src={Path.GetFileName(_feed.Source)}");
+                }
+                catch
+                {
+                    // The static cover stays.
+                }
+            }
         }
 
         // VLC asks where to write the next frame; hand back the single shared buffer.
@@ -575,6 +618,10 @@ internal sealed class AnimatedCoverFeed
 #pragma warning restore CS8625
                         try { player.Dispose(); } catch { }
                     }
+                    // After the player: LibVLC no longer reads through them.
+                    foreach (var input in _inputs) input.Dispose();
+                    _inputs.Clear();
+                    _input = null;
                 }
                 Dispatcher.UIThread.Post(() =>
                 {
