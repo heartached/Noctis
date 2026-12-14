@@ -36,7 +36,11 @@ public class NoctisApplication : AvaloniaAndroidApplication<AndroidApp>
 #endif
 
     // Arabic-script text (Persian lyrics and titles) draws in the bundled Vazirmatn, as on the
-    // desktop (#269); Android finds every other missing glyph on its own.
+    // desktop (#269). Every other script Inter lacks (CJK, Hangul, Thai, emoji, ...) draws in
+    // the phone's own face through PlatformFallbackFonts, at any weight: Avalonia's own fallback
+    // lost Japanese on the regular-weight artist lines (striped boxes, #mobile-beta 12-05).
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
-        => base.CustomizeAppBuilder(builder).WithInterFont().With(Noctis.Helpers.ScriptFonts.Options());
+        => base.CustomizeAppBuilder(builder).WithInterFont()
+            .ConfigureFonts(fonts => fonts.AddFontCollection(new Noctis.Helpers.PlatformFallbackFonts()))
+            .With(Noctis.Helpers.ScriptFonts.PhoneOptions());
 }
