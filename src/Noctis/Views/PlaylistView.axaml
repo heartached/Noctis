@@ -846,27 +846,27 @@
                                                                          MaxLines="1"
                                                                          VerticalAlignment="Center"
                                                                          TextTrimming="CharacterEllipsis" />
-                                            <Border Grid.Column="1"
-                                                    Classes="explicit-badge compact"
-                                                    Margin="6,0,0,0"
-                                                    IsVisible="{Binding IsExplicit}"
-                                                    ToolTip.Tip="{loc:T Playlist.ExplicitTip}">
-                                                <TextBlock Text="E"
-                                                           Classes="explicit-badge-text compact"
-                                                           FontSize="8"
-                                                           Opacity="0.9" />
-                                            </Border>
-                                            <Border Grid.Column="2"
-                                                    CornerRadius="999"
-                                                    Padding="6,1.5"
-                                                    Margin="6,0,0,0"
-                                                    VerticalAlignment="Center"
-                                                    BorderThickness="1.5"
-                                                    UseLayoutRounding="True"
-                                                    BorderBrush="{DynamicResource AccentTextExactBrush}"
-                                                    ToolTip.Tip="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistNewBadgeTip, FallbackValue={x:Null}}">
+                                            <!-- 12-14: the badges are built the first time one shows (LazyCell): mostly hidden,
+                                                 they were 6 of a row's controls and 9 of its bindings, built and styled for every row. -->
+                                            <controls:LazyCell Grid.Column="1"
+                                                               Margin="6,0,0,0"
+                                                               IsVisible="{Binding IsExplicit}">
+                                                <controls:LazyCell.CellTemplate>
+                                                    <DataTemplate x:DataType="m:Track">
+                                                        <Border Classes="explicit-badge compact"
+                                                                ToolTip.Tip="{loc:T Playlist.ExplicitTip}">
+                                                            <TextBlock Text="E"
+                                                                       Classes="explicit-badge-text compact"
+                                                                       FontSize="8"
+                                                                       Opacity="0.9" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </controls:LazyCell.CellTemplate>
+                                            </controls:LazyCell>
+                                            <controls:LazyCell Grid.Column="2"
+                                                               Margin="6,0,0,0">
                                                 <!-- GitHub #74: the badge can be switched off in Settings. -->
-                                                <Border.IsVisible>
+                                                <controls:LazyCell.IsVisible>
                                                     <!-- New to THIS playlist (a suggestion just added counts), else new to the library. -->
                                                     <MultiBinding Converter="{StaticResource PlaylistAdded}" ConverterParameter="new">
                                                         <Binding Path="Id" />
@@ -875,30 +875,47 @@
                                                         <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistShowNewBadge" FallbackValue="True" />
                                                         <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistNewBadgeDays" FallbackValue="7" />
                                                     </MultiBinding>
-                                                </Border.IsVisible>
-                                                <TextBlock Text="{loc:T Playlist.NEW}"
-                                                           FontSize="8"
-                                                           FontWeight="Bold"
-                                                           Foreground="{DynamicResource AccentTextExactBrush}" />
-                                            </Border>
+                                                </controls:LazyCell.IsVisible>
+                                                <controls:LazyCell.CellTemplate>
+                                                    <DataTemplate x:DataType="m:Track">
+                                                        <Border CornerRadius="999"
+                                                                Padding="6,1.5"
+                                                                VerticalAlignment="Center"
+                                                                BorderThickness="1.5"
+                                                                UseLayoutRounding="True"
+                                                                BorderBrush="{DynamicResource AccentTextExactBrush}"
+                                                                ToolTip.Tip="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistNewBadgeTip, FallbackValue={x:Null}}">
+                                                            <TextBlock Text="{loc:T Playlist.NEW}"
+                                                                       FontSize="8"
+                                                                       FontWeight="Bold"
+                                                                       Foreground="{DynamicResource AccentTextExactBrush}" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </controls:LazyCell.CellTemplate>
+                                            </controls:LazyCell>
                                             <!-- GitHub #74: the user's own badge, coloured by name (BadgePalette). -->
-                                            <Border Grid.Column="3"
-                                                    Classes="user-badge"
-                                                    CornerRadius="999"
-                                                    Padding="6,1.5"
-                                                    Margin="6,0,0,0"
-                                                    VerticalAlignment="Center"
-                                                    BorderThickness="1"
-                                                    BorderBrush="{Binding Badge, Converter={StaticResource BadgeBrush}}"
-                                                    IsVisible="{Binding HasBadge}"
-                                                    ToolTip.Tip="{Binding Badge}">
-                                                <TextBlock Text="{Binding Badge}"
-                                                           FontSize="8"
-                                                           FontWeight="Bold"
-                                                           MaxWidth="90"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           Foreground="{Binding Badge, Converter={StaticResource BadgeBrush}}" />
-                                            </Border>
+                                            <controls:LazyCell Grid.Column="3"
+                                                               Margin="6,0,0,0"
+                                                               IsVisible="{Binding HasBadge}">
+                                                <controls:LazyCell.CellTemplate>
+                                                    <DataTemplate x:DataType="m:Track">
+                                                        <Border Classes="user-badge"
+                                                                CornerRadius="999"
+                                                                Padding="6,1.5"
+                                                                VerticalAlignment="Center"
+                                                                BorderThickness="1"
+                                                                BorderBrush="{Binding Badge, Converter={StaticResource BadgeBrush}}"
+                                                                ToolTip.Tip="{Binding Badge}">
+                                                            <TextBlock Text="{Binding Badge}"
+                                                                       FontSize="8"
+                                                                       FontWeight="Bold"
+                                                                       MaxWidth="90"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Foreground="{Binding Badge, Converter={StaticResource BadgeBrush}}" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </controls:LazyCell.CellTemplate>
+                                            </controls:LazyCell>
                                         </Grid>
                                         <Button Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
                                                 Cursor="Hand" HorizontalAlignment="Left"
