@@ -583,8 +583,11 @@ public class MemoryTrimTests
         var src = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Noctis", relPath.Replace('/', Path.DirectorySeparatorChar)));
         var start = src.IndexOf(method, StringComparison.Ordinal);
         Assert.True(start >= 0, $"{method} not found in {relPath}");
-        var open = src.IndexOf("TagLib.File.Create(", start, StringComparison.Ordinal);
-        Assert.True(open >= 0, $"no TagLib.File.Create after {method}");
+        // 12-14: the scan's read opens through TagRead.Open (pictures read straight from the file).
+        var create = src.IndexOf("TagLib.File.Create(", start, StringComparison.Ordinal);
+        var tagRead = src.IndexOf("TagRead.Open(", start, StringComparison.Ordinal);
+        var open = create < 0 ? tagRead : tagRead < 0 ? create : Math.Min(create, tagRead);
+        Assert.True(open >= 0, $"no TagLib.File.Create or TagRead.Open after {method}");
         var line = src.Substring(open, src.IndexOf('\n', open) - open);
         Assert.Contains("ReadStyle.PictureLazy", line);
     }
