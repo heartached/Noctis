@@ -27,6 +27,9 @@ public sealed partial class ShellViewModel
 
     // ── Album ⋯ › Choose / Remove Animated Cover (Discord #mobile-beta 11-27) ──
 
+    /// <summary>An album's chosen loop was set or removed: its album page looks its loop up again.</summary>
+    internal event Action<Guid>? AnimatedCoverChosen;
+
     /// <summary>The loops chosen on the phone; null where there is no store or no picker.</summary>
     internal ChosenAnimatedCovers? ChosenCovers => PlaylistFiles != null ? AnimatedCoverSource?.Chosen : null;
 
@@ -68,7 +71,9 @@ public sealed partial class ShellViewModel
             ChosenCoverResult.TooBig => Loc.T("Mobile.AnimatedCoverTooBig"),
             _ => Loc.T("Mobile.AnimatedCoverFailed"),
         };
-        if (result == ChosenCoverResult.Saved) _motion?.Reload();
+        if (result != ChosenCoverResult.Saved) return;
+        _motion?.Reload();
+        AnimatedCoverChosen?.Invoke(album.Id);
     }
 
     /// <summary>The album's chosen loop goes; a cover.mp4 beside its music, or the computer's,
@@ -78,5 +83,6 @@ public sealed partial class ShellViewModel
         if (ChosenCovers is not { } chosen) return;
         chosen.Remove(album.Id);
         _motion?.Reload();
+        AnimatedCoverChosen?.Invoke(album.Id);
     }
 }

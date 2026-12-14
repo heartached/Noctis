@@ -8936,7 +8936,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Mobile.AnimatedCovers.Off" xml:space="preserve"><value>关闭</value></data>
   <data name="Mobile.AnimatedCovers.WifiOnly" xml:space="preserve"><value>仅限 Wi-Fi</value></data>
   <data name="Mobile.AnimatedCovers.Always" xml:space="preserve"><value>始终</value></data>
-  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>在正在播放的封面样式中播放。来源：专辑文件夹中的 cover.mp4 或 cover.webm、在专辑 ⋯ 菜单中选择的视频，或你的电脑。</value></data>
+  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>在正在播放的封面样式和专辑页面顶部播放。来源：专辑文件夹中的 cover.mp4 或 cover.webm、在专辑 ⋯ 菜单中选择的视频、你的电脑或 Apple Music。</value></data>
   <data name="Mobile.ChooseAnimatedCover" xml:space="preserve"><value>选择动态封面…</value></data>
   <data name="Mobile.RemoveAnimatedCover" xml:space="preserve"><value>移除动态封面</value></data>
   <data name="Mobile.AnimatedCoverSet" xml:space="preserve"><value>已设置动态封面，将在正在播放中播放。</value></data>

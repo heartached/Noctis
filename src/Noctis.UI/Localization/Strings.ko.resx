@@ -8936,7 +8936,7 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Mobile.AnimatedCovers.Off" xml:space="preserve"><value>끔</value></data>
   <data name="Mobile.AnimatedCovers.WifiOnly" xml:space="preserve"><value>Wi-Fi에서만</value></data>
   <data name="Mobile.AnimatedCovers.Always" xml:space="preserve"><value>항상</value></data>
-  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>지금 재생 중 화면의 커버 스타일에서 재생됩니다. 앨범 폴더의 cover.mp4 또는 cover.webm, 앨범 ⋯ 메뉴에서 고른 동영상, 또는 컴퓨터에서 가져옵니다.</value></data>
+  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>지금 재생 중 화면의 커버 스타일과 앨범 페이지 상단에서 재생됩니다. 앨범 폴더의 cover.mp4 또는 cover.webm, 앨범 ⋯ 메뉴에서 고른 동영상, 컴퓨터 또는 Apple Music에서 가져옵니다.</value></data>
   <data name="Mobile.ChooseAnimatedCover" xml:space="preserve"><value>움직이는 커버 선택…</value></data>
   <data name="Mobile.RemoveAnimatedCover" xml:space="preserve"><value>움직이는 커버 제거</value></data>
   <data name="Mobile.AnimatedCoverSet" xml:space="preserve"><value>움직이는 커버를 설정했습니다. 지금 재생 중에서 재생됩니다.</value></data>

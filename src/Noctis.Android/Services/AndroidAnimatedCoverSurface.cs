@@ -14,7 +14,8 @@ using View = Android.Views.View;
 namespace Noctis.Android.Services;
 
 /// <summary>
-/// Now Playing's animated cover on the phone (AnimatedCoverView hosts it over the still cover):
+/// Now Playing's and the album page's animated cover on the phone (AnimatedCoverView hosts it over
+/// the still cover):
 /// a TextureView fed by an ExoPlayer of its own. That player is NOT the music player and touches
 /// nothing of it: its audio track type is disabled (no audio renderer runs, so no AudioTrack),
 /// its volume is 0, and it is never given audio attributes, so it never asks for audio focus
@@ -33,11 +34,12 @@ internal sealed class AndroidAnimatedCoverSurface : Java.Lang.Object, IAnimatedC
     // Player.REPEAT_MODE_ONE (the interface constant is not bound on IPlayer).
     private const int RepeatModeOne = 1;
     private const long FadeInMs = 250;
-    // The still cover's corner: 10 on its 320 box (NowPlayingPage.axaml).
-    private const float CornerShare = 10f / 320f;
 
     private readonly Context _context;
     private TextureView? _view;
+    private EdgeFade? _frame;
+    // The still cover's corner (Now Playing's 10 on its 320 box unless set) and the edge fades in px.
+    private float _cornerShare = (float)AnimatedCoverView.NowPlayingCornerShare, _fadeTop, _fadeBottom;
     private Surface? _surface;
     private IExoPlayer? _player;
     private Listener? _listener;
@@ -58,13 +60,29 @@ internal sealed class AndroidAnimatedCoverSurface : Java.Lang.Object, IAnimatedC
             Clickable = false,
             Focusable = false,
             ImportantForAccessibility = ImportantForAccessibility.No,
-            OutlineProvider = new RoundCorners(),
+            OutlineProvider = new RoundCorners(this),
             ClipToOutline = true,
         };
         view.SetOpaque(false);
         view.SurfaceTextureListener = this;
         _view = view;
-        return new AndroidViewControlHandle(view);
+        if (_fadeTop <= 0 && _fadeBottom <= 0) return new AndroidViewControlHandle(view);
+        // The album page: the video inside a frame that fades its top and bottom edges out.
+        var frame = new EdgeFade(_context) { Clickable = false, Focusable = false, ImportantForAccessibility = ImportantForAccessibility.No };
+        frame.SetFades(_fadeTop, _fadeBottom);
+        frame.AddView(view, new global::Android.Widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        _frame = frame;
+        return new AndroidViewControlHandle(frame);
+    }
+
+    public void SetShape(double cornerShare, double fadeTop, double fadeBottom)
+    {
+        var density = _context.Resources?.DisplayMetrics?.Density ?? 1f;
+        _cornerShare = (float)Math.Max(0, cornerShare);
+        _fadeTop = (float)Math.Max(0, fadeTop) * density;
+        _fadeBottom = (float)Math.Max(0, fadeBottom) * density;
+        _view?.InvalidateOutline();
+        _frame?.SetFades(_fadeTop, _fadeBottom);
     }
 
     public void DestroyView()
@@ -72,6 +90,7 @@ internal sealed class AndroidAnimatedCoverSurface : Java.Lang.Object, IAnimatedC
         Release();
         if (_view is { } view) view.SurfaceTextureListener = null;
         _view = null;
+        _frame = null;
         ReleaseSurface();
     }
 
@@ -222,10 +241,81 @@ internal sealed class AndroidAnimatedCoverSurface : Java.Lang.Object, IAnimatedC
     /// <summary>The still cover's rounded corners, kept as the view's size changes (rotation, landscape).</summary>
     private sealed class RoundCorners : ViewOutlineProvider
     {
+        private readonly AndroidAnimatedCoverSurface _owner;
+        public RoundCorners(AndroidAnimatedCoverSurface owner) => _owner = owner;
+
         public override void GetOutline(View? view, Outline? outline)
         {
             if (view is null || outline is null) return;
-            outline.SetRoundRect(0, 0, view.Width, view.Height, view.Width * CornerShare);
+            outline.SetRoundRect(0, 0, view.Width, view.Height, view.Width * _owner._cornerShare);
+        }
+    }
+
+    /// <summary>
+    /// The album page's video frame: the video drawn into a layer, then its top and bottom edges
+    /// faded out with a gradient mask (DST_IN), so it blends into the still cover under it rather
+    /// than ending in a hard line under the floating buttons and above the title. The masks are
+    /// made once per size, not per frame: a new Java object per frame makes the next minor GC run
+    /// the Java GC bridge (the 11-17 lyrics stalls).
+    /// </summary>
+    private sealed class EdgeFade : global::Android.Widget.FrameLayout
+    {
+        private readonly Paint _mask = new();
+        private float _top, _bottom;
+        private int _builtWidth = -1, _builtHeight = -1;
+        private LinearGradient? _topShader, _bottomShader;
+
+        public EdgeFade(Context context) : base(context)
+        {
+            _mask.SetXfermode(new PorterDuffXfermode(PorterDuff.Mode.DstIn!));
+        }
+
+        public void SetFades(float top, float bottom)
+        {
+            if (top == _top && bottom == _bottom) return;
+            _top = top;
+            _bottom = bottom;
+            _builtWidth = _builtHeight = -1;
+            Invalidate();
+        }
+
+        protected override void DispatchDraw(Canvas? canvas)
+        {
+            if (canvas is null || Width <= 0 || Height <= 0 || (_top <= 0 && _bottom <= 0))
+            {
+                base.DispatchDraw(canvas);
+                return;
+            }
+            var saved = canvas.SaveLayer(0, 0, Width, Height, null);
+            base.DispatchDraw(canvas);
+            BuildShaders();
+            var top = Math.Min(_top, Height / 2f);
+            var bottom = Math.Min(_bottom, Height / 2f);
+            if (top > 0)
+            {
+                _mask.SetShader(_topShader);
+                canvas.DrawRect(0, 0, Width, top, _mask);
+            }
+            if (bottom > 0)
+            {
+                _mask.SetShader(_bottomShader);
+                canvas.DrawRect(0, Height - bottom, Width, Height, _mask);
+            }
+            _mask.SetShader(null);
+            canvas.RestoreToCount(saved);
+        }
+
+        private void BuildShaders()
+        {
+            if (_builtWidth == Width && _builtHeight == Height) return;
+            _builtWidth = Width;
+            _builtHeight = Height;
+            _topShader?.Dispose();
+            _bottomShader?.Dispose();
+            var top = Math.Min(_top, Height / 2f);
+            var bottom = Math.Min(_bottom, Height / 2f);
+            _topShader = new LinearGradient(0, 0, 0, Math.Max(1, top), Color.Transparent, Color.Black, Shader.TileMode.Clamp!);
+            _bottomShader = new LinearGradient(0, Height - Math.Max(1, bottom), 0, Height, Color.Black, Color.Transparent, Shader.TileMode.Clamp!);
         }
     }
 

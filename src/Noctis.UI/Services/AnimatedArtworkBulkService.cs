@@ -60,6 +60,14 @@ public sealed class AnimatedArtworkBulkService
     /// <summary>Confident candidates opened per album before giving up on it.</summary>
     internal const int CandidatesToOpen = 2;
 
+    /// <summary>The fetch on opening an album (desktop AnimatedArtworkAutoFetcher, the phone's
+    /// AppleMusicLoops): how long "the store had no clear match with a loop" is remembered.</summary>
+    internal static readonly TimeSpan OnOpenMissLifetime = TimeSpan.FromDays(14);
+
+    /// <summary>The fetch on opening an album: spacing between two requests to Apple (the bulk
+    /// run's 1.5 s, a little more).</summary>
+    internal static readonly TimeSpan OnOpenRequestInterval = TimeSpan.FromSeconds(2);
+
     public AnimatedArtworkBulkService(
         Func<ITunesArtworkService.AnimatedArtworkQuery, CancellationToken, Task<IReadOnlyList<ITunesArtworkService.RankedAlbumCandidate>>> find,
         Func<ITunesArtworkService.ArtworkCandidate, CancellationToken, Task<ITunesArtworkService.AnimatedArtworkAlbum?>> open,
@@ -85,6 +93,20 @@ public sealed class AnimatedArtworkBulkService
         PreferMaxQuality = preferMaxQuality ?? (() => false),
         ShowsOwnCover = (rep, coverUrl, posterUrl, ct) => ShowsOwnCoverAsync(itunes, rep, coverUrl, posterUrl, ct),
     };
+
+    /// <summary>The lookup alone (<see cref="FindAndDownloadAsync"/>, with the own-cover check), for
+    /// the phone: no whole-library run, no stored covers to skip or import into.</summary>
+    public static AnimatedArtworkBulkService LookupOnly(ITunesArtworkService itunes) =>
+        For(itunes, NoStoredCovers.Instance, ledgerPath: null);
+
+    private sealed class NoStoredCovers : IAnimatedCoverService
+    {
+        public static readonly NoStoredCovers Instance = new();
+        public string? Resolve(Track track) => null;
+        public Task<string> ImportAsync(Track track, string sourcePath, AnimatedCoverScope scope) =>
+            throw new NotSupportedException("The lookup alone stores no covers.");
+        public Task RemoveAsync(Track track, AnimatedCoverScope scope) => Task.CompletedTask;
+    }
 
     /// <summary>The app's <see cref="ShowsOwnCover"/>: true unless the album's cover file was read and is
     /// clearly another picture than every store picture that could be fetched (none fetched: true).</summary>
