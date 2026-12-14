@@ -1113,6 +1113,34 @@ public sealed class Media3AudioPlayer : IAudioPlayer
         }
 
         public void OnEvents(IPlayer? player, AnalyticsListenerEvents? events) => events?.Dispose();
+
+        // The generated Java side of this class forwards every one of AnalyticsListener's 81
+        // methods into managed code, not only those above (obj/.../Media3AudioPlayer_AudioHealthListener.java),
+        // and one not written here wraps its arguments in new Java peers that die undisposed: the
+        // Java GC bridge inside the next collection (see Listener.OnEvents). These repeat while a
+        // song plays: the loading flag flips each time the 50 s buffer refills (Media3 1.11.1
+        // DefaultLoadControl, min = max = 50 000 ms; a file is read 1 MB at a time,
+        // ProgressiveMediaSource.DEFAULT_LOADING_CHECK_INTERVAL_BYTES), each read a load start and
+        // end, and a stream a bandwidth estimate. Disposed at once like the others.
+        public void OnIsLoadingChanged(AnalyticsListenerEventTime? eventTime, bool isLoading) => eventTime?.Dispose();
+
+        public void OnLoadingChanged(AnalyticsListenerEventTime? eventTime, bool isLoading) => eventTime?.Dispose();
+
+        public void OnLoadStarted(AnalyticsListenerEventTime? eventTime, LoadEventInfo? loadEventInfo, MediaLoadData? mediaLoadData, int retryCount) =>
+            DisposeAll(eventTime, loadEventInfo, mediaLoadData);
+
+        public void OnLoadCompleted(AnalyticsListenerEventTime? eventTime, LoadEventInfo? loadEventInfo, MediaLoadData? mediaLoadData) =>
+            DisposeAll(eventTime, loadEventInfo, mediaLoadData);
+
+        public void OnBandwidthEstimate(AnalyticsListenerEventTime? eventTime, int totalLoadTimeMs, long totalBytesLoaded, long bitrateEstimate) =>
+            eventTime?.Dispose();
+
+        private static void DisposeAll(Java.Lang.Object? a, Java.Lang.Object? b, Java.Lang.Object? c)
+        {
+            a?.Dispose();
+            b?.Dispose();
+            c?.Dispose();
+        }
     }
 
     /// <summary>Java-side listener; every IPlayerListener method has a default body, so only these are overridden.</summary>
