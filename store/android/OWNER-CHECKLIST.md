@@ -1,8 +1,8 @@
 # Noctis for Android — first upload, owner checklist
 
 Do these in order. Commands run in PowerShell from
-`C:\Users\okfer\Downloads\Noctis\Noctis-phase3` (branch `android-phase4`, or wherever
-Phase 4 was merged). Anything in `store/android/` is ready to copy.
+`C:\Users\okfer\Downloads\Noctis\Noctis` (branch `release/1.7.1`; the old Noctis-phase3 /
+android-phase4 checkout is long merged). Anything in `store/android/` is ready to copy.
 
 Prerequisite: your Play Console developer account is created, paid and identity-verified
 (design spec §8 steps 1–4). If verification is still pending, do steps 1–3 below anyway.

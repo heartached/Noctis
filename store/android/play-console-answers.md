@@ -151,6 +151,20 @@ children: No. (Selecting any under-13 group puts the app under the Families poli
     policy, https://www.deezer.com/legal/personal-datas, covers its logs).
   - A Settings switch for online artwork and descriptions (or making them opt-in) would make
     "No" clearly true; not built yet.
+- **Also in the app and in the privacy policy, not answered above (added 12-14, the same
+  reasoning and the same "safer declaration" as Last.fm and Deezer):** Apple Music for animated
+  covers (itunes.apple.com; album title and artist; only while Animated Covers is on), LRCLIB for
+  lyrics (lrclib.net; the song's details; only for a song with no lyrics of its own), and
+  MusicBrainz, fanart.tv and TheAudioDB for artist logos (the artist's name).
+- **Scrobbling (Last.fm, ListenBrainz), only after the user connects one.** The plays (song,
+  artist, album, time) and the user's session key go to the service the user connected. This is
+  the user's listening history sent to a third party under their account, so it is the weakest
+  point of a plain "No". Play does not count a transfer the user started and expects as
+  "sharing", but it is still data leaving the device. Recommended for the public launch: answer
+  **Yes** and declare App activity → App interactions: collected, optional, purpose App
+  functionality, encrypted in transit: Yes; deletion: Disconnect in Settings and the service's
+  own account page. A declaration that says more than needed is never rejected; one that says
+  less than the privacy policy can be.
 - With "No", the Console skips the data-type questions. If it asks about encryption in
   transit or deletion requests, those apply only to collected data: none (or, if you
   declare the Last.fm or Deezer lookups, as listed above).
