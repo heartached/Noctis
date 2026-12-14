@@ -508,6 +508,31 @@ public sealed class YtDlpTool : IYouTubeVideoSource
             return url ?? throw new YtDlpRunException(code, stderr, YtDlpParsing.FirstErrorLine(stderr) ?? "No stream URL.", stdout);
         }, null, ct);
 
+    /// <summary>Largest storyboard sheet read (the 48 x 27 sheets are a few KB).</summary>
+    internal const int StoryboardSheetMaxBytes = 512 * 1024;
+    internal static readonly TimeSpan StoryboardSheetTimeout = TimeSpan.FromSeconds(10);
+
+    /// <inheritdoc/>
+    public async Task<byte[]?> GetStoryboardSheetAsync(string url, CancellationToken ct)
+    {
+        if (!YtDlpParsing.IsStoryboardUrl(url)) return null;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(StoryboardSheetTimeout);
+        try
+        {
+            using var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode) return null;
+            var bytes = await HttpSafety.ReadBytesBoundedAsync(resp.Content, StoryboardSheetMaxBytes, timeout.Token).ConfigureAwait(false);
+            return HttpSafety.LooksLikeImage(bytes) ? bytes : null;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            LogWarn("YtDlp.StoryboardFailed", ex.GetType().Name + ": " + ex.Message);
+            return null;
+        }
+    }
+
     private async Task<string> DownloadToScratchAsync(string operation, string exe, string targetDir,
         Func<string, IReadOnlyList<string>> buildArgs, IProgress<double>? progress, CancellationToken ct)
     {
