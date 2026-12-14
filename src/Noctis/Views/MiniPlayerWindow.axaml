@@ -67,11 +67,12 @@
         <!-- Shared karaoke word cell (glow / dimmed base / gradient sweep) — mini copy
              of the lyrics page template, same glow headroom and the same adaptive ink
              (LyricsPrimaryFg): the lyrics column paints the page's background, which a
-             light solid / gradient colour makes pale, so fixed white text vanished on it. -->
-        <DataTemplate x:Key="MiniWordCellTemplate" x:DataType="m:WordTiming">
-            <Panel Classes="word-cell"
-                   Classes.current="{Binding IsCurrent}"
-                   Classes.emphasis="{Binding IsEmphasis}">
+             light solid / gradient colour makes pale, so fixed white text vanished on it.
+             The ink is set on each word layer and inherited; the words follow their WordTiming,
+             with no binding that can fail while a cell is built or dropped (see the page's
+             template, 12-14). -->
+        <DataTemplate x:Key="MiniWordCellBuild" x:DataType="m:WordTiming">
+            <Panel Classes="word-cell">
                 <!-- DownOnly viewbox: shrinks a merged melisma word that outgrows the
                      line MaxWidth so it can't overflow (WrapPanel cells can't break
                      mid-word); words that fit render 1:1. -->
@@ -80,53 +81,30 @@
                 <!-- Glow hosted in a Canvas so the blur surface has headroom without
                      growing the word cell (see the lyrics page template). -->
                 <Canvas ClipToBounds="False">
-                    <controls:KaraokeWordText Text="{Binding Text}"
-                                              Classes="word-glow"
-                                              IsVisible="{Binding IsEmphasis}"
+                    <controls:KaraokeWordText Classes="word-glow"
+                                              IsHeldNoteGlow="True"
+                                              ComposeLetters="False"
                                               Canvas.Left="-60"
                                               Canvas.Top="-60"
                                               Padding="60"
                                               FontWeight="Bold"
-                                              Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
                                               BaseOpacity="0"
                                               Effect="{Binding $self.FontSize, Converter={StaticResource EmphasisGlowBlur}}"
-                                              Progress="{Binding Progress}"
-                                              LeadIn="{Binding SweepLeadIn}"
-                                              TrailOut="{Binding SweepTrailOut}"
-                                              IsEmphasis="{Binding IsEmphasis}"
-                                              EmphasisMs="{Binding EmphasisMs}"
-                                              HeldDurationMs="{Binding HeldDurationMs}"
-                                              IsLastInLine="{Binding IsLastInLine}"
-                                              Lift="{Binding Lift}"
-                                              RightToLeft="{Binding IsRightToLeft}">
-                        <controls:KaraokeWordText.Opacity>
-                            <MultiBinding Converter="{StaticResource EmphasisGlow}">
-                                <Binding Path="EmphasisMs"/>
-                                <Binding Path="HeldDurationMs"/>
-                                <Binding Path="IsLastInLine"/>
-                                <Binding Path="EmphasisCharCount"/>
-                            </MultiBinding>
-                        </controls:KaraokeWordText.Opacity>
-                    </controls:KaraokeWordText>
+                                              Word="{Binding}"/>
                 </Canvas>
-                <controls:KaraokeWordText Text="{Binding Text}"
-                                          Classes="word-sweep"
+                <controls:KaraokeWordText Classes="word-sweep"
+                                          ComposeLetters="False"
                                           Padding="{Binding Converter={StaticResource WordOverflowPad}}"
                                           FontWeight="Bold"
-                                          Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
-                                          Progress="{Binding Progress}"
-                                          LeadIn="{Binding SweepLeadIn}"
-                                          TrailOut="{Binding SweepTrailOut}"
-                                          IsEmphasis="{Binding IsEmphasis}"
-                                          EmphasisMs="{Binding EmphasisMs}"
-                                          HeldDurationMs="{Binding HeldDurationMs}"
-                                          IsLastInLine="{Binding IsLastInLine}"
-                                          Lift="{Binding Lift}"
-                                              RightToLeft="{Binding IsRightToLeft}"/>
+                                          Word="{Binding}"/>
                 </Panel>
                 </Viewbox>
             </Panel>
         </DataTemplate>
+        <!-- The word layers take their cells from here: a cell a layer lets go is kept and handed
+             to the next line that builds (long word-timed lyrics build and drop a line's cells
+             at every line change, 12-14; see RecycledCellTemplate). -->
+        <helpers:RecycledCellTemplate x:Key="MiniWordCellTemplate" Template="{StaticResource MiniWordCellBuild}"/>
 
         <!-- Ink palette (named for the drawer, where it started; the player controls use it
              too). These are the classic values (white ink on the dark glass); the Pill /
@@ -1562,6 +1540,7 @@
                                                      the resting stand-in below elsewhere) -->
                                                 <ItemsControl ItemsSource="{Binding LiveWords}"
                                                               Classes="word-layer"
+                                                              Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
                                                               Classes.active="{Binding IsSweepFocused}"
                                                               IsVisible="{Binding ShowLiveWords}"
                                                               Opacity="{Binding LineOpacity}"
@@ -1633,6 +1612,7 @@
                                             <!-- Background vocals (adlibs): smaller karaoke row -->
                                             <ItemsControl ItemsSource="{Binding BackgroundWords}"
                                                           Classes="word-layer bg-vocals"
+                                                          Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
                                                           Classes.active="{Binding IsSweepFocused}"
                                                           Opacity="{Binding LineOpacity}"
                                                           HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}"
@@ -1663,6 +1643,7 @@
                                                  mirroring the lyrics page. -->
                                             <ItemsControl ItemsSource="{Binding TransliterationWords}"
                                                           Classes="word-layer romanization"
+                                                          Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
                                                           Classes.active="{Binding IsSweepFocused}"
                                                           Opacity="{Binding LineOpacity}"
                                                           HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}"

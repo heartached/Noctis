@@ -306,6 +306,7 @@ public sealed class SmtcService : IDisposable
             try
             {
                 RandomAccessStreamReference? thumbnail = null;
+                InMemoryRandomAccessStream? copy = null;
                 if (!string.IsNullOrEmpty(path))
                 {
                     // Copy into a WinRT in-memory stream: the overlay clones the
@@ -319,6 +320,7 @@ public sealed class SmtcService : IDisposable
                         writer.Flush();
                         memory.Seek(0);
                         thumbnail = RandomAccessStreamReference.CreateFromStream(memory);
+                        copy = memory;
                     }
                     else
                     {
@@ -326,8 +328,14 @@ public sealed class SmtcService : IDisposable
                     }
                 }
 
-                // A newer track/art superseded this load — drop it.
-                if (generation != _thumbnailGeneration) return;
+                // A newer track/art superseded this load — drop it, and its copy of the cover now:
+                // never handed to Windows, it held up to a megabyte of native memory until its
+                // finalizer ran (12-14; a song change queues this twice, for the track and its art).
+                if (generation != _thumbnailGeneration)
+                {
+                    copy?.Dispose();
+                    return;
+                }
 
                 du.Thumbnail = thumbnail;
                 du.Update();

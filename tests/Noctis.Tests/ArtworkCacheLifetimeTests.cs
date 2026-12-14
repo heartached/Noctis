@@ -108,26 +108,28 @@ public class ArtworkCacheLifetimeTests : IDisposable
     }
 
     /// <summary>11-05: the phone turns GC memory pressure off (on Android it forces full collections,
-    /// each an explicit ART GC on the UI thread). The desktop keeps it, and flipping the switch while
-    /// covers are cached never leaves pressure registered or removes more than was added.</summary>
+    /// each an explicit ART GC on the UI thread); 12-14 the desktop too (each call past the runtime's
+    /// budget started a gen2, SongChangeGcRequestTests). Flipping the switch while covers are cached
+    /// never leaves pressure registered or removes more than was added.</summary>
     [AvaloniaFact]
     public void MemoryPressure_FollowsTheSwitch_AndStaysBalanced()
     {
         try
         {
-            Assert.True(ArtworkCache.UseMemoryPressure);   // desktop default
+            Assert.False(ArtworkCache.UseMemoryPressure);  // the default, desktop and phone (12-14)
+            ArtworkCache.UseMemoryPressure = true;
             var before = ArtworkCache.PressureBytes;
             ArtworkCache.LoadAndCache(Path("p1"), 256);
             Assert.Equal(before + 256L * 256 * 4, ArtworkCache.PressureBytes);
 
-            ArtworkCache.UseMemoryPressure = false;         // the phone's setting
+            ArtworkCache.UseMemoryPressure = false;
             ArtworkCache.LoadAndCache(Path("p2"), 256);
             Assert.Equal(before + 256L * 256 * 4, ArtworkCache.PressureBytes);
 
             ArtworkCache.ClearForTests();                   // disposes both: only p1's pressure comes off
             Assert.Equal(before, ArtworkCache.PressureBytes);
         }
-        finally { ArtworkCache.UseMemoryPressure = true; }
+        finally { ArtworkCache.UseMemoryPressure = false; }
     }
 
     [AvaloniaFact]
