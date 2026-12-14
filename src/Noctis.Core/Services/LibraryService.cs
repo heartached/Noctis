@@ -1905,6 +1905,7 @@ public class LibraryService : ILibraryService
         _tracks = updated;
         DeleteOrphanedArtwork(new[] { track });
         await ExcludeFilePathsAndCleanFoldersAsync(new[] { track.FilePath });
+        await DropSongLinksOfAsync(new[] { track });
         await RebuildIndexesAsync();
         await SaveAsync();
         await _sqliteIndex.DeleteTracksAsync(new[] { id });
@@ -1922,10 +1923,32 @@ public class LibraryService : ILibraryService
 
         DeleteOrphanedArtwork(removedTracks);
         await ExcludeFilePathsAndCleanFoldersAsync(removedTracks.Select(t => t.FilePath));
+        await DropSongLinksOfAsync(removedTracks);
         await RebuildIndexesAsync();
         await SaveAsync();
         await _sqliteIndex.DeleteTracksAsync(idSet);
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Remove from Library took <paramref name="removed"/> out on purpose: the song links
+    /// naming one of them go, and so do those of an album none of whose own songs is left (the
+    /// album was removed). A song that is only missing (hidden folder, unplugged drive, a rescan
+    /// that did not find it) keeps its links: this runs on the removal paths only.</summary>
+    private async Task DropSongLinksOfAsync(IReadOnlyCollection<Track> removed)
+    {
+        var links = _albumSongLinks;
+        if (links.Count == 0 || removed.Count == 0) return;
+        var ids = new HashSet<Guid>(removed.Select(t => t.Id));
+        var goneAlbums = new HashSet<Guid>();
+        foreach (var albumId in removed.Select(t => t.AlbumId).Distinct())
+        {
+            if (_albumIndex.TryGetValue(albumId, out var album) && album.Tracks.All(t => ids.Contains(t.Id)))
+                goneAlbums.Add(albumId);
+        }
+        var next = links.Where(l => !ids.Contains(l.TrackId) && !goneAlbums.Contains(l.AlbumId)).ToList();
+        if (next.Count == links.Count) return;
+        _albumSongLinks = next;
+        await SaveAlbumSongLinksAsync(next).ConfigureAwait(false);
     }
 
     private static bool IsServerTrack(Track t) => t.SourceType == SourceType.NoctisServer;
