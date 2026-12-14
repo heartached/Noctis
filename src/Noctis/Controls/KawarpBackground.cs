@@ -424,7 +424,9 @@ internal sealed class KawarpDrawOp : ICustomDrawOperation
         var canvas = api.SkCanvas;
 
         using var artShader = image.ToShader(SKShaderTileMode.Mirror, SKShaderTileMode.Mirror);
-        var uniforms = new SKRuntimeEffectUniforms(effect)
+        // Disposed here, every frame: the uniforms own a native SKData that was otherwise freed only
+        // by its finalizer (12-14, native memory growing on the lyrics page; ToShader copies it).
+        using var uniforms = new SKRuntimeEffectUniforms(effect)
         {
             ["iResolution"] = new[] { (float)Bounds.Width, (float)Bounds.Height },
             ["iArtSize"] = new[] { (float)image.Width, (float)image.Height },
@@ -434,7 +436,7 @@ internal sealed class KawarpDrawOp : ICustomDrawOperation
             ["iDim"] = _dim,
             ["iBeat"] = _beat,
         };
-        var children = new SKRuntimeEffectChildren(effect) { ["art"] = artShader };
+        using var children = new SKRuntimeEffectChildren(effect) { ["art"] = artShader };
         using var shader = effect.ToShader(uniforms, children);
         using var paint = new SKPaint { Shader = shader };
         canvas.DrawRect(new SKRect((float)Bounds.X, (float)Bounds.Y, (float)Bounds.Right, (float)Bounds.Bottom), paint);
