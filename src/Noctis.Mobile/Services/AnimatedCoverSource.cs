@@ -165,7 +165,7 @@ public sealed class AnimatedCoverSource
         }
         if (apple.MissedRecently(album))
         {
-            Explain(track, "Apple Music had no clear match with a loop when last asked (asked again after two weeks)");
+            Explain(track, "no clear match with a loop on Apple Music when last asked (asked again after two weeks)");
             return null;
         }
         lock (_none)
@@ -193,8 +193,8 @@ public sealed class AnimatedCoverSource
             }
             lock (_none) _none[album] = _now();
             Explain(track, outcome == AnimatedArtworkLookup.NoMatch
-                ? "Apple Music has no clear match with a square loop, or only for another cover"
-                : "Apple Music answered nothing (offline, or no album artist)");
+                ? "no clear match with a square loop on Apple Music, or only for another cover"
+                : "no answer from Apple Music (offline, or no album artist)");
             return null;
         }
         finally
