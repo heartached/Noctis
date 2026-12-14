@@ -268,6 +268,7 @@ public class LibraryService : ILibraryService
     private async Task ScanCoreAsync(IEnumerable<string> folders, CancellationToken ct)
     {
         var scanStarted = Environment.TickCount64;
+        var phaseSpan = ScanSpans.Start();
         var settings = await _persistence.LoadSettingsAsync();
         // Refresh the artwork-toggle mirror from the persisted settings so even a
         // scan that starts before SettingsViewModel finishes loading honors it.
@@ -405,11 +406,13 @@ public class LibraryService : ILibraryService
                     // seen as songs and albums vanishing after launch with Scan on Startup); a
                     // file that is gone leaves at the final publish. Snapshot first: a re-read
                     // file's fresh tags win over the original.
+                    var span = ScanSpans.Start();
                     _tracks = snapshot.Concat(originalTracks).Concat(carriedRemote)
                         .GroupBy(t => t.Id).Select(g => g.First())
                         .OrderBy(t => t.Artist).ThenBy(t => t.Album)
                         .ThenBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber).ToList();
                     await RebuildIndexesAsync(persistCache: false, reuseUnchangedAlbums: true).ConfigureAwait(false);
+                    ScanSpans.Add("scan: publish rebuild", span);
                     didPublishPartial = true;
                     LibraryUpdated?.Invoke(this, EventArgs.Empty);
                 }
@@ -474,9 +477,11 @@ public class LibraryService : ILibraryService
                     tagOpen.Note(filePath);
                     // Every song's picture is fingerprinted (per-track covers), but its bytes are
                     // only wanted while its album has no cover claimed below.
+                    var span = ScanSpans.Start();
                     var track = _metadata.ReadTrackMetadata(entry,
                         t => t.AlbumId != Track.UnknownAlbumBucketId && !albumArtClaimed.ContainsKey(t.AlbumId),
                         pictureBuffers, out var embeddedArt, out var artFingerprint);
+                    ScanSpans.Add("scan: tag read", span);
                     using var embeddedArtLease = embeddedArt;
                     if (track != null)
                     {
@@ -506,6 +511,7 @@ public class LibraryService : ILibraryService
                         // tracks during the scan. Folder-art fallback runs after the scan.
                         if (embeddedArt != null && albumArtClaimed.TryAdd(track.AlbumId, true))
                         {
+                            var saveSpan = ScanSpans.Start();
                             if (existing != null)
                             {
                                 // A file we already knew was re-tagged: its embedded cover is
@@ -518,8 +524,9 @@ public class LibraryService : ILibraryService
                             }
                             else if (!File.Exists(_persistence.GetArtworkPath(track.AlbumId)))
                             {
-                                _persistence.SaveArtwork(track.AlbumId, embeddedArt.Memory);
+                                _persistence.SaveArtworkForPass(track.AlbumId, embeddedArt.Memory);
                             }
+                            ScanSpans.Add("scan: cover save", saveSpan);
                         }
                     }
                     else
@@ -833,8 +840,12 @@ public class LibraryService : ILibraryService
         // into the views live instead of all at once at the end. Groups are complete
         // here (post-scan), and each cover comes from the album's lowest disc/track
         // representative — stable across scans.
+        ScanSpans.Add("phase: walk and tag reads (wall)", phaseSpan);
         DebugLog.Write("Scan", "artwork extract: start");
+        phaseSpan = ScanSpans.Start();
         var extractedCovers = await ExtractArtworkProgressivelyAsync(newTracks, ct);
+        ScanSpans.Add("phase: artwork pass (wall)", phaseSpan);
+        phaseSpan = ScanSpans.Start();
         DebugLog.Write("Scan", $"artwork extract: done ({extractedCovers} cached)");
         if (!ct.IsCancellationRequested)
         {
@@ -895,6 +906,7 @@ public class LibraryService : ILibraryService
             }
         }, ct);
 
+        ScanSpans.Add("phase: after the artwork pass (wall)", phaseSpan);
         DebugLog.Write("Scan", $"done ({_tracks.Count} tracks, t={Environment.TickCount64 - scanStarted}ms)");
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
         RaiseTracksAdded(firstSeen);
@@ -1017,7 +1029,9 @@ public class LibraryService : ILibraryService
                     var now = Volatile.Read(ref extracted);
                     if (now == published) continue;
                     published = now;
+                    var span = ScanSpans.Start();
                     await RebuildIndexesAsync(persistCache: false, reuseUnchangedAlbums: true).ConfigureAwait(false);
+                    ScanSpans.Add("pass: publish rebuild", span);
                     LibraryUpdated?.Invoke(this, EventArgs.Empty);
                 }
             }
@@ -1055,10 +1069,14 @@ public class LibraryService : ILibraryService
                             return;
                         }
                         artOpen.Note(rep.FilePath);
+                        var readSpan = ScanSpans.Start();
                         using var artBytes = _metadata.ExtractAlbumArt(rep.FilePath, pictureBuffers);
+                        ScanSpans.Add("pass: art read", readSpan);
                         if (artBytes is { Length: > 0 })
                         {
-                            _persistence.SaveArtwork(g.Key, artBytes.Memory);
+                            var saveSpan = ScanSpans.Start();
+                            _persistence.SaveArtworkForPass(g.Key, artBytes.Memory);
+                            ScanSpans.Add("pass: cover save", saveSpan);
                             Interlocked.Increment(ref extracted);
                             artless.Forget(g.Key);
                         }
@@ -5104,11 +5122,12 @@ public class LibraryService : ILibraryService
     /// </summary>
     /// <summary>
     /// Buffers for the cover pictures one pass reads (<see cref="PictureBytes"/>), dropped with the
-    /// pass. It keeps two free buffers per size between uses; how many are out at once is
-    /// <see cref="PictureBytes.HeldBudget"/>'s business. Pictures past 64 MB get arrays of their own.
+    /// pass: at most <see cref="PictureBufferBytes"/> held, out or kept for reuse.
     /// </summary>
-    private static System.Buffers.ArrayPool<byte> NewPictureBufferPool()
-        => System.Buffers.ArrayPool<byte>.Create(maxArrayLength: 64 * 1024 * 1024, maxArraysPerBucket: 2);
+    private static PictureBufferPool NewPictureBufferPool() => new(PictureBufferBytes);
+
+    /// <summary>Three 16 MB buffers: one per re-encode that can run at once (CoverCacheJpeg's budget).</summary>
+    internal const long PictureBufferBytes = 48L * 1024 * 1024;
 
     private static int GetScanParallelism()
     {

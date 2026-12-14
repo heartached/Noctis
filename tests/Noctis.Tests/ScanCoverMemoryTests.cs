@@ -203,10 +203,51 @@ public class ScanCoverMemoryTests : IDisposable
             Assert.Equal(CoverCacheJpeg.Encode(pictures[int.Parse(album.Name.Split(' ')[1])]), File.ReadAllBytes(persistence.GetArtworkPath(album.Id)));
         Assert.InRange(rebuilt, 0, 2 * totalPictureBytes + 32L * 1024 * 1024);
 
-        // Nothing went past its budget, and nothing is left held.
-        Assert.InRange(PictureBytes.HeldBudget.PeakInUse, 0, PictureBytes.HeldBudget.Capacity);
+        // No re-encode is left holding its share of the budget.
         Assert.Equal(0, CoverCacheJpeg.EncodeBudget.InUse);
-        Assert.Equal(0, PictureBytes.HeldBudget.InUse);
+    }
+
+    [Fact]
+    public async Task CoversStoredAsTheyCameByAScan_AreReencodedInTheBackground_ToTheSameBytes()
+    {
+        PersistenceService.CoverCacheEncoder = CoverCacheJpeg.Encode;
+        PersistenceService.CoverCacheDeferral = CoverCacheConverter.Enqueue;
+        try
+        {
+            const int albums = 4;
+            var music = Path.Combine(_root, "deferred-music");
+            var pictures = new byte[albums][];
+            for (var a = 0; a < albums; a++)
+            {
+                pictures[a] = ScanCoverMemoryProbe.NoisyPng(seed: 40 + a, amplitude: 64, size: 800);
+                for (var n = 1; n <= 2; n++)
+                    Flac(Path.Combine(music, $"Album {a}"), $"{n:00}.flac", $"Album {a}", Picture(pictures[a], TagLib.PictureType.FrontCover));
+            }
+            var persistence = new PersistenceService(Path.Combine(_root, "deferred-data"));
+            var library = new LibraryService(new MetadataService(), persistence, new SqliteLibraryIndexService(persistence), new NullAudit());
+
+            await library.ScanAsync(new[] { music });
+            // Every album has its cover when the scan ends; the JPEGs follow.
+            Assert.All(library.Albums, a => Assert.True(File.Exists(persistence.GetArtworkPath(a.Id))));
+            Assert.True(CoverCacheConverter.WaitIdle(TimeSpan.FromSeconds(60)), "the background re-encodes did not finish");
+            foreach (var album in library.Albums)
+            {
+                var path = persistence.GetArtworkPath(album.Id);
+                Assert.Equal(CoverCacheJpeg.Encode(pictures[int.Parse(album.Name.Split(' ')[1])]), File.ReadAllBytes(path));
+                Assert.True(CoverCacheStamp.HoldsSource(path, pictures[int.Parse(album.Name.Split(' ')[1])]));
+            }
+
+            // A cover rebuild the same way.
+            foreach (var f in Directory.GetFiles(Path.Combine(_root, "deferred-data", "artwork"), "*.jpg")) File.Delete(f);
+            Assert.Equal(albums, await library.BackfillMissingArtworkAsync());
+            Assert.True(CoverCacheConverter.WaitIdle(TimeSpan.FromSeconds(60)), "the background re-encodes did not finish");
+            foreach (var album in library.Albums)
+                Assert.Equal(CoverCacheJpeg.Encode(pictures[int.Parse(album.Name.Split(' ')[1])]), File.ReadAllBytes(persistence.GetArtworkPath(album.Id)));
+        }
+        finally
+        {
+            PersistenceService.CoverCacheDeferral = null;
+        }
     }
 
     // ── LibraryUpdated during the cover pass ──
@@ -340,6 +381,32 @@ public class ScanCoverMemoryTests : IDisposable
         });
         Assert.Equal(0, budget.InUse);
         Assert.Equal(250, budget.PeakInUse);
+    }
+
+    [Fact]
+    public void PictureBufferPool_HoldsNoMoreThanItsCapacity_OutAndKept_AndReusesWhatFits()
+    {
+        const int Mb = 1024 * 1024;
+        var pool = new PictureBufferPool(48L * Mb);
+        var sizes = new[] { 5 * Mb, 11 * Mb, 7 * Mb, 9 * Mb + 1, 12 * Mb, 6 * Mb };
+        Parallel.For(0, 120, new ParallelOptions { MaxDegreeOfParallelism = 8 }, i =>
+        {
+            var size = sizes[i % sizes.Length];
+            var buffer = pool.Rent(size);
+            Assert.True(buffer.Length >= size);
+            Assert.InRange(pool.Held, 0, pool.Capacity);
+            Thread.SpinWait(5000);
+            pool.Return(buffer);
+        });
+        Assert.InRange(pool.PeakHeld, 0, pool.Capacity);
+        // A free buffer large enough is handed out again rather than a new one.
+        var fresh = new PictureBufferPool(48L * Mb);
+        var a = fresh.Rent(10 * Mb);
+        fresh.Return(a);
+        Assert.Same(a, fresh.Rent(9 * Mb));
+        // One picture larger than the whole pool is still read, on its own.
+        var quiet = new PictureBufferPool(4L * Mb);
+        Assert.True(quiet.Rent(20 * Mb).Length >= 20 * Mb);
     }
 
     private sealed class NullAudit : IAuditTrailService

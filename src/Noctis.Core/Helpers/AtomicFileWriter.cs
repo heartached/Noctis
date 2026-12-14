@@ -52,6 +52,23 @@ public static class AtomicFileWriter
         }
     }
 
+    /// <summary>As <see cref="Write"/>, when <paramref name="writeTemp"/> may decline: false from it
+    /// leaves <paramref name="path"/> as it was (and nothing behind), and is returned.</summary>
+    public static bool TryWrite(string path, Func<string, bool> writeTemp)
+    {
+        var temp = TempBeside(path);
+        try
+        {
+            if (!writeTemp(temp)) return false;
+            MoveIntoPlace(temp, path);
+            return true;
+        }
+        finally
+        {
+            DeleteLeftover(temp);
+        }
+    }
+
     private static string TempBeside(string path)
     {
         var dir = Path.GetDirectoryName(path);

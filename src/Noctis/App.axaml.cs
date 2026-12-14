@@ -167,6 +167,9 @@ public partial class App : Application
         global::Noctis.Services.PersistenceService.ArtworkSaved += global::Noctis.Services.ArtworkCache.FileWritten;
         // Covers go into the cache as JPEG where that loses nothing to see (CoverCacheJpeg).
         global::Noctis.Services.PersistenceService.CoverCacheEncoder = Noctis.Helpers.CoverCacheJpeg.Encode;
+        // A scan or a cover rebuild stores each cover as it came and has it re-encoded right after,
+        // in the background, instead of waiting for the encoder (12-14).
+        global::Noctis.Services.PersistenceService.CoverCacheDeferral = global::Noctis.Services.CoverCacheConverter.Enqueue;
         // Downscaled cover decodes kept on disk: a 3000px cover is decoded at full size once.
         ArtworkThumbnailCache.Enable(System.IO.Path.Combine(Noctis.Helpers.AppPaths.DataRoot, "cache", "artwork_thumbs"));
         // A few cover decodes at a time, so a grid glide leaves cores to the UI and render threads.

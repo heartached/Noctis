@@ -59,6 +59,20 @@ internal static class CoverCacheMigration
     }
 
     /// <summary>
+    /// Covers were stored as they came in <paramref name="folder"/> to be re-encoded later
+    /// (<see cref="CoverCacheConverter"/>): a folder marked done is gone through again at the next
+    /// start, so a cover the app closed before converting still gets converted.
+    /// </summary>
+    internal static void Reopen(string folder)
+    {
+        var statePath = Path.Combine(folder, StateFileName);
+        var state = LoadState(statePath);
+        if (!state.Complete) return;
+        state.Complete = false;
+        SaveState(statePath, state);
+    }
+
+    /// <summary>
     /// Goes through the covers in <paramref name="folder"/> (its "*.jpg" names, not its subfolders).
     /// <paramref name="pace"/> runs between files.
     /// </summary>

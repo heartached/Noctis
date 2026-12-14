@@ -36,8 +36,12 @@ public class ScanCoverMemoryProbe
         var data = Path.Combine(root, "data-" + Guid.NewGuid().ToString("N"));
         var report = new StringBuilder();
         report.AppendLine($"== {label} {DateTime.Now:yyyy-MM-dd HH:mm:ss} albums={albums} tracks/album={perAlbum} " +
-                          $"cpus={Environment.ProcessorCount} fixture={DirSizeMb(music)} MB");
+                          $"cpus={Environment.ProcessorCount} fixture={DirSizeMb(music)} MB encodeBudget={CoverCacheJpeg.EncodeBudget.Capacity / 1048576} MB");
         PersistenceService.CoverCacheEncoder = CoverCacheJpeg.Encode;
+        // As the app wires it, unless NOCTIS_SCANMEM_INLINE=1 (every cover encoded in the pass).
+        var inline = Environment.GetEnvironmentVariable("NOCTIS_SCANMEM_INLINE") == "1";
+        PersistenceService.CoverCacheDeferral = inline ? null : CoverCacheConverter.Enqueue;
+        report.AppendLine($"   covers re-encoded {(inline ? "in the pass" : "after it, in the background")}");
         try
         {
             var persistence = new PersistenceService(data);
@@ -53,10 +57,14 @@ public class ScanCoverMemoryProbe
             {
                 metadata.Reset();
                 Volatile.Write(ref publishes, 0);
+                ScanSpans.Reset();
+                ScanSpans.Enabled = true;
                 var line = await Measure(run);
+                ScanSpans.Enabled = false;
                 report.AppendLine($"{name,-14} {line} publishes={Volatile.Read(ref publishes)} " +
                                   $"tagReads={metadata.TagReads} albumArtReads={metadata.AlbumArtReads} embeddedReads={metadata.EmbeddedReads} " +
                                   $"covers={CountFiles(Path.Combine(data, "artwork"))}");
+                report.AppendLine($"    spans: {ScanSpans.Report()}");
             }
 
             await Phase("first-scan", () => library.ScanAsync(new[] { music }));
@@ -67,9 +75,54 @@ public class ScanCoverMemoryProbe
         finally
         {
             PersistenceService.CoverCacheEncoder = null;
+            PersistenceService.CoverCacheDeferral = null;
             File.AppendAllText(Path.Combine(root, "results.txt"), report.ToString());
             try { Directory.Delete(data, true); } catch { }
         }
+    }
+
+    /// <summary>Wall time and peak private bytes of 16 re-encodes at each concurrency.</summary>
+    [Fact]
+    public void EncodeConcurrency()
+    {
+        var root = Environment.GetEnvironmentVariable("NOCTIS_SCANMEM_PROBE");
+        if (string.IsNullOrWhiteSpace(root)) return;
+        var md = new MetadataService();
+        var pictures = Directory.EnumerateFiles(root, "01.flac", SearchOption.AllDirectories).Take(16)
+            .Select(f => md.ExtractEmbeddedArt(f)!).ToArray();
+        var report = new StringBuilder($"== encode concurrency {DateTime.Now:HH:mm:ss} pictures={pictures.Length} avg={pictures.Average(p => p.Length) / 1048576.0:0.0}MB\n");
+        var saved = CoverCacheJpeg.EncodeBudget;
+        try
+        {
+            CoverCacheJpeg.EncodeBudget = new ByteBudget(long.MaxValue / 4);
+            CoverCacheJpeg.Encode(pictures[0]);
+            foreach (var c in new[] { 1, 2, 4, 6, 8 })
+            {
+                FullCompact();
+                using var p = Process.GetCurrentProcess();
+                p.Refresh();
+                var basePrivate = p.PrivateMemorySize64;
+                long peak = basePrivate;
+                var stop = false;
+                var sampler = new Thread(() =>
+                {
+                    using var q = Process.GetCurrentProcess();
+                    while (!Volatile.Read(ref stop)) { q.Refresh(); peak = Math.Max(peak, q.PrivateMemorySize64); Thread.Sleep(2); }
+                });
+                sampler.Start();
+                var sw = Stopwatch.StartNew();
+                Parallel.ForEach(pictures, new ParallelOptions { MaxDegreeOfParallelism = c }, pic => CoverCacheJpeg.Encode(pic));
+                sw.Stop();
+                Volatile.Write(ref stop, true);
+                sampler.Join();
+                report.AppendLine($"  c={c} t={sw.ElapsedMilliseconds}ms peakPrivate+={(peak - basePrivate) / 1048576.0:0}MB");
+            }
+        }
+        finally
+        {
+            CoverCacheJpeg.EncodeBudget = saved;
+        }
+        File.AppendAllText(Path.Combine(root, "results.txt"), report.ToString());
     }
 
     /// <summary>Managed bytes allocated by each step of reading one song's picture.</summary>
@@ -179,6 +232,9 @@ public class ScanCoverMemoryProbe
         sampler.Start();
         var sw = Stopwatch.StartNew();
         await run();
+        var passMs = sw.ElapsedMilliseconds;
+        // The background re-encodes the pass handed on count too (time and memory).
+        CoverCacheConverter.WaitIdle(TimeSpan.FromMinutes(10));
         sw.Stop();
         Volatile.Write(ref stop, true);
         sampler.Join();
@@ -190,7 +246,7 @@ public class ScanCoverMemoryProbe
         proc.Refresh();
         const double Mb = 1048576.0;
         var gcInfo = GC.GetGCMemoryInfo();
-        return $"t={sw.ElapsedMilliseconds}ms basePrivate={basePrivate / Mb:0}MB peakPrivate+={(peakPrivate - basePrivate) / Mb:0}MB " +
+        return $"t={passMs}ms (re-encoded by {sw.ElapsedMilliseconds}ms) basePrivate={basePrivate / Mb:0}MB peakPrivate+={(peakPrivate - basePrivate) / Mb:0}MB " +
                $"endPrivate+={(endPrivate - basePrivate) / Mb:0}MB afterCompact+={(proc.PrivateMemorySize64 - basePrivate) / Mb:0}MB " +
                $"(gcCommitted={gcInfo.TotalCommittedBytes / Mb:0}MB heap={gcInfo.HeapSizeBytes / Mb:0}MB) " +
                $"peakHeap+={(peakHeap - baseHeap) / Mb:0}MB peakCommitted+={(peakCommitted - baseCommitted) / Mb:0}MB peakLoh={peakLoh / Mb:0}MB alloc={allocated / Mb:0}MB gen2={gen2s}";

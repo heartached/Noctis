@@ -578,21 +578,42 @@ public class PersistenceService : IPersistenceService
     public static event Action<string>? ArtworkSaved;
 
     /// <summary>
-    /// How a cover is kept in the cache, set once by the app that has an image codec (the desktop
-    /// app: JPEG for the big lossless pictures, 12-14). Gets the bytes a cover came as and returns
-    /// what to store: a re-encoded picture carrying its source's fingerprint
-    /// (<see cref="CoverCacheStamp"/>), or null / empty to store the bytes as they came. Null: covers
-    /// are stored as they come. It reads the bytes during the call only (they may be a pooled buffer).
+    /// Writes the form a cover is kept in to <paramref name="output"/> and returns true, or writes
+    /// nothing and returns false to keep the bytes as they came. It reads <paramref name="source"/>
+    /// during the call only (it may be a pooled buffer).
     /// </summary>
-    public static Func<ReadOnlyMemory<byte>, byte[]?>? CoverCacheEncoder { get; set; }
+    public delegate bool CoverEncoder(ReadOnlyMemory<byte> source, Stream output);
 
-    /// <summary>What to store for a cover that came as <paramref name="imageData"/>; the bytes
-    /// themselves when no encoder is set or it fails.</summary>
-    internal static ReadOnlyMemory<byte> EncodeForCache(ReadOnlyMemory<byte> imageData)
+    /// <summary>
+    /// How a cover is kept in the cache, set once by the app that has an image codec (the desktop
+    /// app: JPEG for the big lossless pictures, 12-14): a re-encoded picture carrying its source's
+    /// fingerprint (<see cref="CoverCacheStamp"/>), written straight to the cache file (12-14: no
+    /// copy of the JPEG in memory on the way). Null: covers are stored as they come.
+    /// </summary>
+    public static CoverEncoder? CoverCacheEncoder { get; set; }
+
+    /// <summary>
+    /// Set by the app beside <see cref="CoverCacheEncoder"/>: a cover a scan or a cover rebuild saves
+    /// (<see cref="SaveArtworkForPass"/>) is written as it came and handed here, to be re-encoded
+    /// in the background. The pass then never waits for the encoder: a 3000 px re-encode holds
+    /// ~90 MB of native memory for ~0.4 s, so doing them in the pass either held 700 MB (eight at
+    /// once) or made the pass two to three times slower (three at once, 12-14). Null: encoded at once.
+    /// </summary>
+    public static Action<string>? CoverCacheDeferral { get; set; }
+
+    /// <summary>Writes the cover that came as <paramref name="imageData"/> to <paramref name="path"/>
+    /// (atomically), in the form <see cref="CoverCacheEncoder"/> gives it, else as it came.</summary>
+    internal static void WriteCover(string path, ReadOnlyMemory<byte> imageData)
     {
-        if (CoverCacheEncoder is not { } encode) return imageData;
-        try { return encode(imageData) is { Length: > 0 } stored ? stored : imageData; }
-        catch { return imageData; }
+        // Kept as it came (or the encoder failed): written as it came.
+        if (CoverCacheEncoder is { } encode && Helpers.AtomicFileWriter.TryWrite(path, temp =>
+            {
+                using var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16);
+                try { return encode(imageData, output); }
+                catch { return false; }
+            }))
+            return;
+        Helpers.AtomicFileWriter.WriteAllBytes(path, imageData.Span);
     }
 
     public void SaveArtwork(Guid albumId, byte[] imageData)
@@ -600,6 +621,28 @@ public class PersistenceService : IPersistenceService
         // As before: nothing to write (the write of a null array threw and was swallowed).
         if (imageData is null) return;
         SaveArtwork(albumId, imageData.AsMemory());
+    }
+
+    /// <inheritdoc />
+    public void SaveArtworkForPass(Guid albumId, ReadOnlyMemory<byte> imageData)
+    {
+        if (CoverCacheEncoder is null || CoverCacheDeferral is not { } later)
+        {
+            SaveArtwork(albumId, imageData);
+            return;
+        }
+        if (albumId == Track.UnknownAlbumBucketId) return;
+        try
+        {
+            var path = GetArtworkPath(albumId);
+            Helpers.AtomicFileWriter.WriteAllBytes(path, imageData.Span);
+            ArtworkSaved?.Invoke(path);
+            later(path);
+        }
+        catch
+        {
+            // Non-critical: if artwork save fails, we just won't have a cached image
+        }
     }
 
     public void SaveArtwork(Guid albumId, ReadOnlyMemory<byte> imageData)
@@ -615,7 +658,7 @@ public class PersistenceService : IPersistenceService
         {
             // Never in place: the grid may be decoding this file right now (GitHub #224).
             var path = GetArtworkPath(albumId);
-            Helpers.AtomicFileWriter.WriteAllBytes(path, EncodeForCache(imageData).Span);
+            WriteCover(path, imageData);
             ArtworkSaved?.Invoke(path);
         }
         catch

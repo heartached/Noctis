@@ -26,46 +26,117 @@ public static class CoverCacheJpeg
     internal const double MaxRatio = 0.9;
 
     /// <summary>
-    /// Native memory the re-encodes running at once may hold (<see cref="EncodeCost"/>): one
-    /// 3000 px cover, or several small ones. Internal for tests.
+    /// Native memory the re-encodes running at once may hold (<see cref="EncodeCost"/>): a quarter
+    /// of the memory free when it is first needed, between 128 MB (one 3000 px cover at a time) and
+    /// 288 MB (three). Measured 12-14, 16 covers of 10.6 MB: one at a time 8.4 s and +112 MB, two
+    /// 3.4 s / +211 MB, four 1.7 s / +401 MB, eight 1.0 s / +784 MB. Internal for tests.
     /// </summary>
-    internal static readonly ByteBudget EncodeBudget = new(128L * 1024 * 1024);
+    internal static ByteBudget EncodeBudget
+    {
+        get => _encodeBudget ??= new ByteBudget(BudgetFor(FreeMemoryBytes()));
+        set => _encodeBudget = value;
+    }
+    private static ByteBudget? _encodeBudget;
 
-    /// <summary>What one re-encode holds at its peak: about 10 bytes a pixel, plus the source.</summary>
-    internal static long EncodeCost(int width, int height, long sourceLength) => 10L * width * height + sourceLength;
+    internal const long MinBudget = 128L * 1024 * 1024;
+    internal const long MaxBudget = 288L * 1024 * 1024;
+
+    /// <summary>A quarter of <paramref name="freeBytes"/>, kept between <see cref="MinBudget"/> and <see cref="MaxBudget"/>.</summary>
+    internal static long BudgetFor(long freeBytes) => Math.Clamp(freeBytes / 4, MinBudget, MaxBudget);
+
+    // Physical memory not in use, as the runtime last saw it; 0 when it has not looked yet.
+    private static long FreeMemoryBytes()
+    {
+        try
+        {
+            var info = GC.GetGCMemoryInfo();
+            return Math.Max(0, info.TotalAvailableMemoryBytes - info.MemoryLoadBytes);
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>What one re-encode holds at its peak: about 10 bytes a pixel (the decoded pixels, 4,
+    /// and the encoder's coefficients for its optimised Huffman tables, 6). The source is not copied.</summary>
+    internal static long EncodeCost(int width, int height) => 10L * width * height;
 
     /// <summary>
     /// What to store for a cover that came as <paramref name="source"/>: the stamped JPEG, or
     /// <paramref name="source"/> itself (same instance) when it is kept as it came.
-    /// <see cref="PersistenceService.CoverCacheEncoder"/>.
     /// </summary>
     public static byte[] Encode(byte[] source)
         => source is null ? source! : Encode(source.AsMemory()) ?? source;
 
     /// <summary>
-    /// The stamped JPEG to store for a cover that came as <paramref name="source"/> (which may be
-    /// part of a pooled buffer, read during the call only), or null when it is kept as it came.
-    /// <see cref="PersistenceService.CoverCacheEncoder"/>.
+    /// The stamped JPEG to store for a cover that came as <paramref name="source"/>, or null when
+    /// it is kept as it came.
     /// </summary>
     public static byte[]? Encode(ReadOnlyMemory<byte> source)
     {
-        var bytes = source.Span;
-        if (bytes.Length < MinSourceBytes || CoverCacheStamp.IsJpeg(bytes)) return null;
         try
         {
-            using var data = SKData.CreateCopy(bytes);
-            using var codec = SKCodec.Create(data);
-            if (codec == null) return null;
-            var fingerprint = TrackArtwork.FingerprintOf(bytes);
-            if (fingerprint == null) return null;
-            using var jpeg = EncodeCore(codec, bytes.Length);
+            using var jpeg = ToJpeg(source, out var fingerprint);
             // Stamped straight from the encoder's output: one array, not a copy and then a stamped copy.
-            return jpeg == null ? null : CoverCacheStamp.StampCopy(jpeg.AsSpan(), fingerprint);
+            return jpeg == null ? null : CoverCacheStamp.StampCopy(jpeg.AsSpan(), fingerprint!);
         }
         catch
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// <see cref="PersistenceService.CoverCacheEncoder"/>: the stamped JPEG of a cover that came as
+    /// <paramref name="source"/> (which may be part of a pooled buffer, read during the call only),
+    /// written straight from the encoder's output to <paramref name="output"/>; false, with nothing
+    /// written, when it is kept as it came. Same bytes as <see cref="Encode(ReadOnlyMemory{byte})"/>.
+    /// </summary>
+    public static bool Encode(ReadOnlyMemory<byte> source, Stream output)
+    {
+        using var jpeg = ToJpeg(source, out var fingerprint);
+        return jpeg != null && CoverCacheStamp.WriteStamped(output, jpeg.AsSpan(), fingerprint!);
+    }
+
+    /// <summary>The re-encoded picture (unstamped) and the fingerprint of <paramref name="source"/>;
+    /// null when it is kept as it came.</summary>
+    private static SKData? ToJpeg(ReadOnlyMemory<byte> source, out string? fingerprint)
+    {
+        fingerprint = null;
+        var bytes = source.Span;
+        if (bytes.Length < MinSourceBytes || CoverCacheStamp.IsJpeg(bytes)) return null;
+        try
+        {
+            fingerprint = TrackArtwork.FingerprintOf(bytes);
+            if (fingerprint == null) return null;
+            // Decoded where the bytes are (pinned for the call), not from a native copy of them.
+            if (System.Runtime.InteropServices.MemoryMarshal.TryGetArray(source, out var segment) && segment.Array is { } array)
+            {
+                var pin = System.Runtime.InteropServices.GCHandle.Alloc(array, System.Runtime.InteropServices.GCHandleType.Pinned);
+                try
+                {
+                    using var data = SKData.Create(pin.AddrOfPinnedObject() + segment.Offset, segment.Count);
+                    return EncodeFrom(data, bytes.Length);
+                }
+                finally
+                {
+                    pin.Free();
+                }
+            }
+            using var copy = SKData.CreateCopy(bytes);
+            return EncodeFrom(copy, bytes.Length);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static SKData? EncodeFrom(SKData data, long sourceLength)
+    {
+        using var codec = SKCodec.Create(data);
+        return codec == null ? null : EncodeCore(codec, sourceLength);
     }
 
     /// <summary>
@@ -139,17 +210,41 @@ public static class CoverCacheJpeg
         // a 3000 px PNG of 7.7 MB: 97 MB of native memory at the peak of one encode (36 MB of
         // pixels, about as much again for the encoder's coefficients, the copy of the source),
         // so eight at once went past 700 MB.
-        using var lease = EncodeBudget.Acquire(EncodeCost(native.Width, native.Height, sourceLength));
+        var waitSpan = ScanSpans.Start();
+        using var lease = EncodeBudget.Acquire(EncodeCost(native.Width, native.Height));
+        ScanSpans.Add("encode budget wait", waitSpan);
+        var workSpan = ScanSpans.Start();
+        // Below the UI and audio threads: a scan or a cover rebuild runs several at once.
+        var thread = Thread.CurrentThread;
+        var priority = thread.Priority;
+        try
+        {
+            thread.Priority = ThreadPriority.BelowNormal;
+            return EncodeAtFullSize(codec, native, sourceLength);
+        }
+        finally
+        {
+            thread.Priority = priority;
+            ScanSpans.Add("encode work", workSpan);
+        }
+    }
 
+    private static SKData? EncodeAtFullSize(SKCodec codec, SKImageInfo native, long sourceLength)
+    {
         // In the picture's own colour space: no conversion, and the encoder writes its profile.
         var info = new SKImageInfo(native.Width, native.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul, native.ColorSpace);
         using var bitmap = new SKBitmap();
         if (!bitmap.TryAllocPixels(info)) return null;
-        if (codec.GetPixels(info, bitmap.GetPixels()) != SKCodecResult.Success) return null;
+        var decodeSpan = ScanSpans.Start();
+        var decoded = codec.GetPixels(info, bitmap.GetPixels());
+        ScanSpans.Add("encode: decode source", decodeSpan);
+        if (decoded != SKCodecResult.Success) return null;
         if (native.AlphaType != SKAlphaType.Opaque && HasTransparency(bitmap)) return null;
 
         using var pixmap = bitmap.PeekPixels();
+        var jpegSpan = ScanSpans.Start();
         var jpeg = pixmap.Encode(new SKJpegEncoderOptions(Quality, SKJpegEncoderDownsample.Downsample444, SKJpegEncoderAlphaOption.Ignore));
+        ScanSpans.Add("encode: jpeg", jpegSpan);
         if (jpeg == null) return null;
         var keep = false;
         try
