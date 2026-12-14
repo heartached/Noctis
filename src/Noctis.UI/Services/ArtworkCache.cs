@@ -436,10 +436,70 @@ public static class ArtworkCache
     /// <summary>Decodes started and not finished, by cache key (see <see cref="LoadAndCache(string,int,bool,bool)"/>).</summary>
     private static readonly ConcurrentDictionary<string, Lazy<CacheEntry?>> InFlight = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// As <see cref="LoadAndCache(string,int,bool,bool)"/> with acquire (the caller releases the
+    /// bitmap), run on a pool thread, but registered as running before this returns: a smaller size
+    /// of the same cover asked for from now on waits for this decode and is made from it. At a song
+    /// change the player asks for its cover (512 px) and then tells the play bar the path, whose
+    /// 32 px cover was decoded from the file at the same moment, a second file decode per song
+    /// (12-14). Bucketed widths only.
+    /// </summary>
+    public static Task<Bitmap?> LoadAndCacheInBackground(string path, int decodeWidth)
+    {
+        var width = KeyWidth(decodeWidth, exact: false);
+        var key = BuildKey(path, width);
+        if (Cache.TryGetValue(key, out var hit))
+        {
+            Touch(hit);
+            Acquire(hit.Bitmap);
+            return Task.FromResult<Bitmap?>(hit.Bitmap);
+        }
+        var mine = new Lazy<CacheEntry?>(() => DecodeAndAdd(path, width, key, acquire: true), LazyThreadSafetyMode.ExecutionAndPublication);
+        if (!ReferenceEquals(InFlight.GetOrAdd(key, mine), mine))
+            return Task.Run(() => LoadAndCache(path, width, exact: false, acquire: true));   // already running: join it
+        return Task.Run(() =>
+        {
+            try
+            {
+                // Always through the decode, even for a file that is gone: a smaller request may
+                // already have run it for this one, and the hold it took is this caller's.
+                var entry = mine.Value;
+                if (entry is null && DecoderOverride is null && !File.Exists(path)) NoteMissing(path);
+                return entry?.Bitmap;
+            }
+            catch
+            {
+                return null;
+            }
+            finally
+            {
+                InFlight.TryRemove(new KeyValuePair<string, Lazy<CacheEntry?>>(key, mine));
+            }
+        });
+    }
+
+    /// <summary>
+    /// Waits for a decode of <paramref name="path"/> larger than <paramref name="width"/> that is
+    /// already running (or registered, <see cref="LoadAndCacheInBackground"/>), so
+    /// <see cref="FromLargerDecode"/> can make this size from it. A registered decode nobody has
+    /// started yet is run here, once, for both.
+    /// </summary>
+    private static void AwaitLargerInFlight(string path, int width)
+    {
+        foreach (var observed in _observedWidths.Keys)
+        {
+            if (observed <= width || !InFlight.TryGetValue($"{observed}|{path}", out var larger)) continue;
+            try { _ = larger.Value; }
+            catch { /* that decode failed: this one reads the file itself */ }
+            return;
+        }
+    }
+
     /// <summary>The decode behind a cache miss: <paramref name="width"/> pixels of <paramref name="path"/>,
     /// cached under <paramref name="key"/> (held for the caller with <paramref name="acquire"/>).</summary>
     private static CacheEntry? DecodeAndAdd(string path, int width, string key, bool acquire)
     {
+        AwaitLargerInFlight(path, width);
         // A size of a cover already decoded larger (an Albums tile, then Search's smaller tile
         // or a song row) is made from that decode: the file is not read and decoded again.
         var bitmap = FromLargerDecode(path, width);

@@ -209,6 +209,10 @@ public class EmbeddedArtworkBackfillTests : IDisposable
             Interlocked.Increment(ref Reads);
             return ExtractAlbumArt(filePath);
         }
+
+        // The artwork pass reads into pooled buffers; route that through the read above too.
+        PictureBytes? IMetadataService.ExtractAlbumArt(string filePath, System.Buffers.ArrayPool<byte> pool)
+            => PictureBytes.Of(((IMetadataService)this).ExtractAlbumArt(filePath));
     }
 
     [Fact]
@@ -272,6 +276,10 @@ public class EmbeddedArtworkBackfillTests : IDisposable
             }
             return EmbeddedBytes;
         }
+
+        // The artwork pass reads into pooled buffers; route that through the read above too.
+        PictureBytes? IMetadataService.ExtractAlbumArt(string filePath, System.Buffers.ArrayPool<byte> pool)
+            => PictureBytes.Of(((IMetadataService)this).ExtractAlbumArt(filePath));
     }
 
     [Fact]

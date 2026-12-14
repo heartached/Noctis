@@ -33,6 +33,23 @@ public interface IMetadataService
     }
 
     /// <summary>
+    /// The scan's read: as <see cref="ReadTrackMetadata(ScanEntry, out byte[])"/>, with the embedded
+    /// picture's <see cref="TrackArtwork.Fingerprint"/> for every song but its bytes only when
+    /// <paramref name="wantArt"/> asks for them for the track read (the first song seen of an
+    /// album), in a buffer from <paramref name="pool"/> where the reader can; the caller disposes
+    /// <paramref name="embeddedArt"/>. A big library's songs each carry a picture of up to ~15 MB;
+    /// reading every one into memory only to hash it was most of what a first scan allocated (12-14).
+    /// </summary>
+    Track? ReadTrackMetadata(ScanEntry entry, Func<Track, bool> wantArt, System.Buffers.ArrayPool<byte> pool,
+        out PictureBytes? embeddedArt, out string? artFingerprint)
+    {
+        var track = ReadTrackMetadata(entry, out var art);
+        artFingerprint = TrackArtwork.Fingerprint(art);
+        embeddedArt = track != null && wantArt(track) ? PictureBytes.Of(art) : null;
+        return track;
+    }
+
+    /// <summary>
     /// Extracts album artwork for an audio file: the embedded cover if there is one,
     /// otherwise a cover image sitting next to it — the latter only when the file
     /// names an album, since art for the shared "Unknown Album" bucket would be
@@ -40,6 +57,13 @@ public interface IMetadataService
     /// Returns the raw image bytes, or null when no artwork applies.
     /// </summary>
     byte[]? ExtractAlbumArt(string filePath);
+
+    /// <summary>
+    /// As <see cref="ExtractAlbumArt(string)"/>, into a buffer from <paramref name="pool"/> where
+    /// the reader can (see <see cref="PictureBytes"/>); the caller disposes the result.
+    /// </summary>
+    PictureBytes? ExtractAlbumArt(string filePath, System.Buffers.ArrayPool<byte> pool)
+        => PictureBytes.Wrap(ExtractAlbumArt(filePath));
 
     /// <summary>
     /// The file's own embedded cover only (no folder fallback) — what per-track covers

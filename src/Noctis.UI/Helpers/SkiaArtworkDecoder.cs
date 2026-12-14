@@ -360,13 +360,21 @@ public static class SkiaArtworkDecoder
     }
 
     /// <summary>
-    /// Skia's own file stream (native, no managed buffer). Should the native open ever
-    /// fail for a path the .NET side can read (an exotic encoding), fall back to one
-    /// exact-size managed read copied into native memory: plain garbage, not a pooled
-    /// buffer, so it is collected like anything else.
+    /// A codec over <paramref name="path"/>'s bytes. The new song's cover (<see cref="ShareReadsOf"/>)
+    /// is read once and its bytes shared for a few seconds; anything else is Skia's own file stream
+    /// (native, no managed buffer). Should the native open ever fail for a path the .NET side can read (an exotic
+    /// encoding), fall back to one exact-size managed read copied into native memory: plain
+    /// garbage, not a pooled buffer, so it is collected like anything else.
     /// </summary>
     internal static SKCodec? OpenCodec(string path)
     {
+        if (IsShared(path) && RecentBytes(path) is { } recent)
+        {
+            var shared = SKCodec.Create(recent);
+            if (shared != null) return shared;
+        }
+        Interlocked.Increment(ref _fileOpens);
+        FileOpened?.Invoke(path);
         var codec = SKCodec.Create(path);
         if (codec != null) return codec;
         try
@@ -379,6 +387,185 @@ public static class SkiaArtworkDecoder
         {
             return null;
         }
+    }
+
+    // ── A song change's cover, read once ──
+    // The player's own decode, the accent colour (ArtworkVibrantColor, at full size: its colour is
+    // made from a 1024 px shrink of the whole picture) and the window's accent all open the new
+    // song's cover within moments of each other, and each read the file (12-14). The bytes of that
+    // cover, read for the first of them, are kept for a few seconds in native memory and the others
+    // decode from them: the same bytes, so the same pixels and the same colour. Only the cover the
+    // player named is kept, so a grid scroll still streams each file as before.
+
+    private static string? _sharedPath;
+    private static long _sharedUntil;
+
+    /// <summary>
+    /// The player is about to have <paramref name="path"/> decoded by several readers at once (a
+    /// song change): for <see cref="RecentHold"/> they share one read of the file.
+    /// </summary>
+    public static void ShareReadsOf(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return;
+        lock (Recent)
+        {
+            _sharedPath = path;
+            _sharedUntil = Environment.TickCount64 + (long)RecentHold.TotalMilliseconds;
+        }
+    }
+
+    private static bool IsShared(string path)
+    {
+        lock (Recent)
+            return _sharedPath != null && Environment.TickCount64 < _sharedUntil
+                   && string.Equals(_sharedPath, path, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private sealed class RecentFile(string key, string path, long size)
+    {
+        public readonly string Key = key;
+        public readonly long Size = size;
+        public long LastUse = Environment.TickCount64;
+        // Read by the first that asks; the others at the same moment wait for that read.
+        public readonly Lazy<SKData?> Data = new(() => Read(path, size), LazyThreadSafetyMode.ExecutionAndPublication);
+
+        private static SKData? Read(string path, long size)
+        {
+            var data = ReadToNative(path, size);
+            if (data != null)
+            {
+                Interlocked.Increment(ref _fileOpens);
+                FileOpened?.Invoke(path);
+            }
+            return data;
+        }
+
+        public void Free()
+        {
+            if (Data.IsValueCreated) Data.Value?.Dispose();
+        }
+    }
+
+    private static readonly List<RecentFile> Recent = new();
+
+    /// <summary>How long a cover's bytes are kept after their last use. Internal for tests.</summary>
+    internal static TimeSpan RecentHold { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>Bytes kept at most (a 3000 px JPEG cover is 1-3 MB; a picture kept as it came, up to ~15).</summary>
+    internal const long MaxRecentBytes = 32L * 1024 * 1024;
+
+    private static int _fileOpens;
+
+    /// <summary>Times a cover file was read from disk to decode it (tests).</summary>
+    internal static int FileOpens => Volatile.Read(ref _fileOpens);
+
+    /// <summary>Test seam: each path read from disk to decode it.</summary>
+    internal static Action<string>? FileOpened { get; set; }
+
+    /// <summary>The bytes of <paramref name="path"/>, from the few covers read in the last moments or
+    /// read now and kept; null for a file too large to keep (it is streamed instead) or unreadable.</summary>
+    private static SKData? RecentBytes(string path)
+    {
+        string key;
+        long size;
+        try
+        {
+            var file = new FileInfo(path);
+            if (!file.Exists) return null;
+            size = file.Length;
+            key = $"{file.FullName}|{size}|{file.LastWriteTimeUtc.Ticks}";
+        }
+        catch
+        {
+            return null;
+        }
+        if (size <= 0 || size > MaxRecentBytes / 2) return null;
+
+        RecentFile? entry = null;
+        lock (Recent)
+        {
+            DropExpiredLocked();
+            foreach (var r in Recent)
+                if (string.Equals(r.Key, key, StringComparison.OrdinalIgnoreCase)) entry = r;
+            if (entry == null)
+            {
+                entry = new RecentFile(key, path, size);
+                Recent.Add(entry);
+                while (Recent.Sum(r => r.Size) > MaxRecentBytes && Recent.Count > 1)
+                {
+                    Recent[0].Free();
+                    Recent.RemoveAt(0);
+                }
+                _ = Task.Delay(RecentHold + TimeSpan.FromMilliseconds(50))
+                    .ContinueWith(_ => { lock (Recent) DropExpiredLocked(); }, TaskScheduler.Default);
+            }
+            entry.LastUse = Environment.TickCount64;
+        }
+        try
+        {
+            return entry.Data.Value;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    // A codec made from the bytes holds its own reference: dropping them here never pulls them
+    // from under a decode.
+    private static void DropExpiredLocked()
+    {
+        var now = Environment.TickCount64;
+        for (var i = Recent.Count - 1; i >= 0; i--)
+        {
+            if (now - Recent[i].LastUse < (long)RecentHold.TotalMilliseconds) continue;
+            Recent[i].Free();
+            Recent.RemoveAt(i);
+        }
+    }
+
+    /// <summary>Test seam: forgets every kept cover.</summary>
+    internal static void ForgetRecentForTests()
+    {
+        lock (Recent)
+        {
+            foreach (var r in Recent) r.Free();
+            Recent.Clear();
+            _sharedPath = null;
+        }
+    }
+
+    /// <summary>The file read into native memory through a small pooled buffer (not mapped: a
+    /// mapped cover could not be replaced while it is kept).</summary>
+    private static SKData? ReadToNative(string path, long size)
+    {
+        SKData? data = null;
+        var buffer = System.Buffers.ArrayPool<byte>.Shared.Rent(1 << 16);
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1);
+            if (stream.Length != size) return null;
+            data = SKData.Create(size);
+            var target = data.Data;
+            long done = 0;
+            while (done < size)
+            {
+                var n = stream.Read(buffer, 0, (int)Math.Min(buffer.Length, size - done));
+                if (n <= 0) break;
+                System.Runtime.InteropServices.Marshal.Copy(buffer, 0, target + (nint)done, n);
+                done += n;
+            }
+            if (done == size) return data;
+        }
+        catch
+        {
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<byte>.Shared.Return(buffer);
+        }
+        data?.Dispose();
+        return null;
     }
 
     /// <summary>

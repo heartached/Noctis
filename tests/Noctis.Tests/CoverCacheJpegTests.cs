@@ -305,10 +305,10 @@ public class CoverCacheJpegTests : IDisposable
             Assert.True(CoverCacheStamp.HoldsSource(path, png));
         }
         // An encoder that throws or returns nothing costs nothing: the picture is stored as it came.
-        PersistenceService.CoverCacheEncoder = _ => throw new InvalidOperationException();
+        PersistenceService.CoverCacheEncoder = (_, _) => throw new InvalidOperationException();
         persistence.SaveArtwork(album, png);
         Assert.Equal(png, File.ReadAllBytes(persistence.GetArtworkPath(album)));
-        PersistenceService.CoverCacheEncoder = _ => [];
+        PersistenceService.CoverCacheEncoder = (_, _) => false;
         persistence.SaveArtwork(album, png);
         Assert.Equal(png, File.ReadAllBytes(persistence.GetArtworkPath(album)));
     }
