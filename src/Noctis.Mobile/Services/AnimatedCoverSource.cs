@@ -38,6 +38,7 @@ public sealed class AnimatedCoverSource
     private readonly Dictionary<Guid, DateTime> _none = new();
     private readonly SemaphoreSlim _downloads = new(1, 1);
     private readonly HashSet<Guid> _rechecking = new();
+    private readonly HashSet<Guid> _explained = new();
     private bool _loggedMetered;
 
     public AnimatedCoverSource(AnimatedCoverCache cache, Func<bool> isOnWifi, Func<DateTime>? now = null)
@@ -95,7 +96,13 @@ public sealed class AnimatedCoverSource
                     return own;
                 }
             }
-            if (Fetch is null || IsComputerSong?.Invoke(track) != true || track.AlbumId == Guid.Empty) return null;
+            if (Fetch is null || IsComputerSong?.Invoke(track) != true || track.AlbumId == Guid.Empty)
+            {
+                Explain(track, "none chosen for it on the phone, no cover.mp4 beside its songs"
+                    + (FindSidecar is null || !track.FilePath.StartsWith("content://", StringComparison.Ordinal) || IsDeviceMusic(track) ? " (not looked for: not a song from a folder added on the phone)" : "")
+                    + (Fetch is null || IsComputerSong?.Invoke(track) != true ? ", and not a computer's album: the phone does not fetch Apple Music loops itself" : ""));
+                return null;
+            }
 
             var album = track.AlbumId;
             var network = setting == AnimatedCoversSetting.Always || _isOnWifi();
@@ -113,7 +120,9 @@ public sealed class AnimatedCoverSource
             }
             lock (_none)
                 if (_none.TryGetValue(album, out var when) && _now() - when < NoneMemo) return null;
-            return await DownloadAsync(album, etag: null, ct).ConfigureAwait(false);
+            var loop = await DownloadAsync(album, etag: null, ct).ConfigureAwait(false);
+            if (loop is null) Explain(track, "the computer has none for it (the desktop fetches one when the album is opened there)");
+            return loop;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -124,6 +133,20 @@ public sealed class AnimatedCoverSource
             DebugLog.Write("AnimatedCover", $"no loop: {(ex is NoctisServerException n ? n.Kind.ToString() : ex.GetType().Name)}");
             return null;
         }
+    }
+
+    /// <summary>Music the phone found by itself (Find All Music Automatically): MediaStore, no folder to look in.</summary>
+    private static bool IsDeviceMusic(Track track) => DeviceMusicScan.IsDeviceMusicPath(track.FilePath);
+
+    /// <summary>Why an album shows its still cover, once per album a session (#mobile-beta 11-26 and
+    /// 12-08: "I have the setting on but nothing happens"): "AnimatedCover: no loop for 'Album': …".</summary>
+    private void Explain(Track track, string why)
+    {
+        lock (_explained)
+        {
+            if (_explained.Count >= 256 || !_explained.Add(track.AlbumId)) return;
+        }
+        DebugLog.Write("AnimatedCover", $"no loop for '{track.Album}': {why}");
     }
 
     /// <summary>One download at a time (a loop is tens of MB); a newer song's ask waits its turn.</summary>
