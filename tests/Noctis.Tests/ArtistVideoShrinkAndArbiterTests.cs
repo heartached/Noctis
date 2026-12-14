@@ -96,8 +96,18 @@ public class ArtistVideoShrinkAndArbiterTests : IDisposable
         using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)) // LibVLC holding it
         {
             Assert.True(await fetcher.ReplaceForQualityAsync(Chase, "Chase Atlantic", 1920, 1080, ArtistVideoQualities.Standard, long.MaxValue, CancellationToken.None));
-            Assert.Equal(300, new FileInfo(path).Length);
-            Assert.True(File.Exists(ArtistVideoAutoFetcher.NextPathFor(path)));
+            if (OperatingSystem.IsWindows())
+            {
+                Assert.Equal(300, new FileInfo(path).Length);
+                Assert.True(File.Exists(ArtistVideoAutoFetcher.NextPathFor(path)));
+            }
+            else
+            {
+                // macOS / Linux: an open file does not stop a rename over its name (the reader
+                // keeps the old bytes), so the smaller one takes the name at once.
+                Assert.Equal(100, new FileInfo(path).Length);
+                Assert.False(File.Exists(ArtistVideoAutoFetcher.NextPathFor(path)));
+            }
         }
         // The next visit's start: the smaller one is swapped in before the hero opens it.
         Assert.Equal(path, fetcher.CachedPath(Chase));
