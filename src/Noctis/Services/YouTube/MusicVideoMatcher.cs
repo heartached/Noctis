@@ -26,8 +26,13 @@ public static partial class MusicVideoMatcher
     /// searched again (2: 12-01, the official upload over exact-length re-uploads; 3: 12-01 b,
     /// also when the search gave no channel data; 4: 12-13, the song's version and the video's must
     /// be the same: an a cappella or live song had taken the standard video; 5: 12-13 b, results
-    /// without channel data that could still win are looked up one by one, <see cref="ToLookUp"/>).</summary>
-    public const int Version = 5;
+    /// without channel data that could still win are looked up one by one, <see cref="ToLookUp"/>;
+    /// 6: 12-14, GitHub #307, a still picture (an audio upload titled like the song, read from its
+    /// storyboard by <see cref="StillPictureCheck"/>) is passed over for the next candidate, and a
+    /// named take after the song's title, "(Scotch Mist)", is another performance, <see cref="OtherTake"/>).
+    /// A bump costs one search (and its look-ups and picture checks) per automatically matched
+    /// song, the next time that song plays with its video on.</summary>
+    public const int Version = 6;
 
     /// <summary>Words that make a result a different kind of video than the song's music video.</summary>
     private static readonly string[] Decoys =
@@ -49,7 +54,7 @@ public static partial class MusicVideoMatcher
     }
 
     /// <summary>A result's score for the song (higher is better; see the class remarks).</summary>
-    public static double Score(YouTubeVideoInfo video, string? artist, string? title, double trackSeconds)
+    public static double Score(YouTubeVideoInfo video, string? artist, string? title, double trackSeconds, string? album = null)
     {
         var vt = Pad(Normalize(video.Title));
         var ch = Normalize(video.Channel ?? string.Empty);
@@ -92,6 +97,11 @@ public static partial class MusicVideoMatcher
         // Read with the version words Other Versions uses.
         var songPerformance = SongPerformance(title);
         if (!songPerformance.SetEquals(VideoPerformance(video.Title, core, songPerformance)))
+            score -= 1.0;
+        // A named take the version words do not know ("Faust Arp (Scotch Mist)", "(Choreography
+        // ver.)", "| Reading Festival 2022") is another performance too (12-14), unless the
+        // artist's own channel calls it the official video.
+        else if (!(artistIsChannel && official) && OtherTake(video.Title, core, fullTitle, artists, album) is not null)
             score -= 1.0;
 
         // Who posted it.
@@ -161,6 +171,105 @@ public static partial class MusicVideoMatcher
     [GeneratedRegex(@"[\(\[（［【]([^\)\]）］】]*)[\)\]）］】]")]
     private static partial Regex BracketNoteRegex();
 
+    /// <summary>Words a video title's note may carry and still be the song's own video: what it
+    /// is (official video, clip officiel, Video Oficial, Offizielles Video, 公式, M/V, lyric video,
+    /// visualizer, audio), its quality (HD, 4K, remastered), its edit (explicit, clean, radio
+    /// edit, album version). Lyric, live, audio and the like are scored by the decoy words.</summary>
+    private static readonly HashSet<string> NeutralNoteWords = new(StringComparer.Ordinal)
+    {
+        "official", "officiel", "officielle", "oficial", "offizielles", "offizielle", "ufficiale", "officiale",
+        "music", "musik", "musica", "musique", "video", "videos", "videoclip", "clip", "musikvideo", "mv", "m", "v",
+        "audio", "lyric", "lyrics", "visualizer", "visualiser", "visual", "hd", "hq", "uhd", "full", "remaster",
+        "remastered", "remasterizado", "remasterise", "explicit", "clean", "dirty", "uncensored",
+        "version", "ver", "radio", "edit", "single", "album", "original", "mono", "stereo", "mix",
+        "the", "a", "and", "of", "de", "del", "la", "le", "el", "les", "des", "y", "et", "und", "der", "die", "das",
+        "公式", "官方", "뮤직비디오",
+    };
+
+    /// <summary>A note with one of these is a subtitle / lyrics tag ("Sub. Español + Lyrics",
+    /// "LEGENDADO", "English Subtitles"): neutral as a whole.</summary>
+    private static readonly HashSet<string> SubtitleNoteWords = new(StringComparer.Ordinal)
+    {
+        "sub", "subs", "subtitle", "subtitles", "subtitled", "subtitulado", "subtitulada", "subtitulos", "legendado",
+        "legendas", "traducao", "traduccion", "translation", "translated", "letra", "paroles", "cc", "romaji",
+    };
+
+    /// <summary>A note's credit: what follows is names ("ft. Kimbra", "Dir. by Cole Bennett", "prod. X").</summary>
+    private static readonly HashSet<string> CreditNoteWords = new(StringComparer.Ordinal)
+    {
+        "feat", "ft", "featuring", "with", "prod", "produced", "dir", "directed", "con",
+    };
+
+    /// <summary>"(From The Motion Picture "Barbie")", "(From Barbie The Album)": a note that starts
+    /// with "from" and names a film or a record is where the song comes from, not a take.</summary>
+    private static readonly HashSet<string> FromSourceWords = new(StringComparer.Ordinal)
+    {
+        "album", "motion", "picture", "film", "movie", "soundtrack", "ost", "series", "original",
+    };
+
+    [GeneratedRegex(@"\s+(?:-|–|—|\||//)\s+")]
+    private static partial Regex TitleSeparatorRegex();
+
+    [GeneratedRegex(@"^(?:(?:19|20)\d\d|\d{3,4}p|\d{1,2}k|\d{2,3}fps)$")]
+    private static partial Regex NeutralNumberRegex();
+
+    /// <summary>
+    /// A note in the video's title after the song's title that names a take the version words
+    /// (<see cref="PerformanceMarkers"/>) do not know (12-14, owner: "Radiohead - Faust Arp (Scotch
+    /// Mist)", the band's film performance, had been taken for the album track): returned, or
+    /// null. Notes are brackets after the song's title and " - " / " | " / " // " tails after it.
+    /// A note is neutral when every word is the song's (its full title), the artist's, the
+    /// album's, a <see cref="NeutralNoteWords"/> word, a year, a resolution or frame rate, or
+    /// follows a credit ("ft.", "dir."); a subtitle / lyrics tag and a "from &lt;film / album&gt;"
+    /// note are neutral as a whole. Notes before the song's title (the artist's other name,
+    /// "BTS (방탄소년단) 'Dynamite'") or holding it ("뚜두뚜두 (DDU-DU DDU-DU)") are not read.
+    /// </summary>
+    internal static string? OtherTake(string videoTitle, string normalizedCore, string paddedFullTitle, IEnumerable<string> normalizedArtists, string? album)
+    {
+        if (normalizedCore.Length == 0 || string.IsNullOrEmpty(videoTitle)) return null;
+        var core = Pad(normalizedCore);
+        var known = new HashSet<string>(paddedFullTitle.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
+        foreach (var a in normalizedArtists) known.UnionWith(a.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        known.UnionWith(Normalize(album ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+        foreach (Match m in BracketNoteRegex().Matches(videoTitle))
+        {
+            if (!Pad(Normalize(videoTitle[..m.Index])).Contains(core, StringComparison.Ordinal)) continue;
+            if (!NeutralNote(m.Groups[1].Value, known)) return m.Groups[1].Value.Trim();
+        }
+        var parts = TitleSeparatorRegex().Split(BracketRegex().Replace(videoTitle, " "));
+        var seen = string.Empty;
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (Pad(Normalize(seen)).Contains(core, StringComparison.Ordinal) && !NeutralNote(parts[i], known))
+                return parts[i].Trim();
+            seen += " " + parts[i];
+        }
+        return null;
+    }
+
+    /// <summary><see cref="OtherTake(string, string, string, IEnumerable{string}, string?)"/> for a song as tagged.</summary>
+    internal static string? OtherTake(string videoTitle, string? artist, string? title, string? album = null)
+    {
+        var core = Normalize(StripNotes(title ?? string.Empty));
+        var fullTitle = Pad(Normalize(title ?? string.Empty));
+        if (core.Length == 0) core = fullTitle.Trim();
+        return OtherTake(videoTitle, core, fullTitle, MainArtists(artist).Select(Normalize).Where(a => a.Length > 0).ToList(), album);
+    }
+
+    private static bool NeutralNote(string note, HashSet<string> known)
+    {
+        var words = Normalize(note).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0 || words.Any(SubtitleNoteWords.Contains)) return true;
+        if (words[0] == "from" && words.Any(FromSourceWords.Contains)) return true;
+        foreach (var w in words)
+        {
+            if (CreditNoteWords.Contains(w)) return true;
+            if (!known.Contains(w) && !NeutralNoteWords.Contains(w) && !NeutralNumberRegex().IsMatch(w)) return false;
+        }
+        return true;
+    }
+
     /// <summary>How much longer than the song an official video may run (intro, outro) and still count as its length.</summary>
     public const double OfficialExtraSeconds = 150;
 
@@ -183,16 +292,28 @@ public static partial class MusicVideoMatcher
 
     /// <summary>The best result at or above <see cref="Threshold"/> (YouTube's order breaks
     /// ties), or null.</summary>
-    public static YouTubeVideoInfo? PickBest(IReadOnlyList<YouTubeVideoInfo> results, string? artist, string? title, double trackSeconds)
+    public static YouTubeVideoInfo? PickBest(IReadOnlyList<YouTubeVideoInfo> results, string? artist, string? title, double trackSeconds, string? album = null)
     {
         YouTubeVideoInfo? best = null;
         var bestScore = double.NegativeInfinity;
         foreach (var r in results)
         {
-            var s = Score(r, artist, title, trackSeconds);
+            var s = Score(r, artist, title, trackSeconds, album);
             if (s > bestScore + 1e-9) { best = r; bestScore = s; }
         }
         return bestScore >= Threshold ? best : null;
+    }
+
+    /// <summary>The results at or above <see cref="Threshold"/>, <see cref="PickBest"/>'s pick
+    /// first, then the rest best first: the automatic match takes the first that is not a still
+    /// picture (GitHub #307).</summary>
+    public static IReadOnlyList<YouTubeVideoInfo> Candidates(IReadOnlyList<YouTubeVideoInfo> results, string? artist, string? title, double trackSeconds, string? album = null)
+    {
+        if (PickBest(results, artist, title, trackSeconds, album) is not { } best) return Array.Empty<YouTubeVideoInfo>();
+        var list = new List<YouTubeVideoInfo> { best };
+        list.AddRange(Rank(results, artist, title, trackSeconds, album)
+            .Where(r => !ReferenceEquals(r, best) && Score(r, artist, title, trackSeconds, album) >= Threshold));
+        return list;
     }
 
     /// <summary>Most channel-data look-ups one automatic match may make (<see cref="ToLookUp"/>).</summary>
@@ -213,10 +334,10 @@ public static partial class MusicVideoMatcher
     /// reach <see cref="Threshold"/> with it), best first, at most <see cref="MaxLookUps"/>; none
     /// when there is no contest (one contender already past the threshold). Pure.
     /// </summary>
-    public static IReadOnlyList<YouTubeVideoInfo> ToLookUp(IReadOnlyList<YouTubeVideoInfo> results, string? artist, string? title, double trackSeconds)
+    public static IReadOnlyList<YouTubeVideoInfo> ToLookUp(IReadOnlyList<YouTubeVideoInfo> results, string? artist, string? title, double trackSeconds, string? album = null)
     {
         if (results.Count == 0) return Array.Empty<YouTubeVideoInfo>();
-        var scored = results.Select((r, i) => (r, i, s: Score(r, artist, title, trackSeconds)))
+        var scored = results.Select((r, i) => (r, i, s: Score(r, artist, title, trackSeconds, album)))
             .OrderByDescending(x => x.s).ThenBy(x => x.i).ToList();
         var best = scored[0].s;
         var contenders = scored.Where(x => x.s >= best - ChannelDataWeight - 1e-9 && x.s + ChannelDataWeight >= Threshold - 1e-9).ToList();
@@ -225,8 +346,8 @@ public static partial class MusicVideoMatcher
     }
 
     /// <summary>Results best first (the "Wrong video?" list).</summary>
-    public static IReadOnlyList<YouTubeVideoInfo> Rank(IReadOnlyList<YouTubeVideoInfo> results, string? artist, string? title, double trackSeconds) =>
-        results.Select((r, i) => (r, i, s: Score(r, artist, title, trackSeconds)))
+    public static IReadOnlyList<YouTubeVideoInfo> Rank(IReadOnlyList<YouTubeVideoInfo> results, string? artist, string? title, double trackSeconds, string? album = null) =>
+        results.Select((r, i) => (r, i, s: Score(r, artist, title, trackSeconds, album)))
             .OrderByDescending(x => x.s).ThenBy(x => x.i).Select(x => x.r).ToList();
 
     /// <summary>
