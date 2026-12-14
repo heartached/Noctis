@@ -233,6 +233,7 @@ public partial class AndroidApp : Avalonia.Application, IThemeHost
                 DebugLog.Write("Audio", "Play from outside the app dropped: the queue was not restored in time");
                 return;
             }
+            DebugLog.Write("Audio", "Play from outside the app: starting the restored song");
             shell.Player.Play();
         });
         // Whether those buttons are drawn enabled. Read synchronously from the same Java

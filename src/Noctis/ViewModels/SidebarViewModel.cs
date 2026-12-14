@@ -1344,6 +1344,10 @@ public partial class SidebarViewModel : ViewModelBase
     /// and the next playlist save wrote the old ids back over the remap. An entry whose new
     /// id the playlist already listed is dropped instead (a deleted duplicate whose kept copy
     /// is in the same playlist): rewritten, the song showed twice; left, a dead id stayed.
+    /// Two removed copies of one song (Link &amp; Save Space: a song on three releases) both
+    /// listed become the kept copy once, at the first one's place; an id listed twice on purpose
+    /// stays twice. Each entry's "date added" follows it (the earliest when two meet; the kept
+    /// copy's own when the playlist listed it already).
     /// </summary>
     public async Task ApplyTrackIdRemapAsync(IReadOnlyDictionary<Guid, Guid> remap)
     {
@@ -1354,14 +1358,31 @@ public partial class SidebarViewModel : ViewModelBase
         {
             var changed = false;
             var held = new HashSet<Guid>(pl.TrackIds.Where(id => !remap.ContainsKey(id)));
-            for (var i = pl.TrackIds.Count - 1; i >= 0; i--)
+            var takenBy = new Dictionary<Guid, Guid>();
+            var next = new List<Guid>(pl.TrackIds.Count);
+            foreach (var id in pl.TrackIds)
             {
-                if (remap.TryGetValue(pl.TrackIds[i], out var newId))
-                {
-                    if (held.Contains(newId)) pl.TrackIds.RemoveAt(i);
-                    else pl.TrackIds[i] = newId;
-                    changed = true;
-                }
+                if (!remap.TryGetValue(id, out var newId)) { next.Add(id); continue; }
+                changed = true;
+                if (held.Contains(newId)) continue;
+                if (takenBy.TryGetValue(newId, out var first) && first != id) continue;
+                takenBy[newId] = id;
+                next.Add(newId);
+            }
+            if (changed)
+            {
+                pl.TrackIds.Clear();
+                pl.TrackIds.AddRange(next);
+            }
+            foreach (var old in pl.TrackAddedAt.Keys.Where(remap.ContainsKey).ToList())
+            {
+                var at = pl.TrackAddedAt[old];
+                pl.TrackAddedAt.Remove(old);
+                changed = true;
+                var newId = remap[old];
+                if (held.Contains(newId) || !takenBy.ContainsKey(newId)) continue;
+                if (pl.TrackAddedAt.TryGetValue(newId, out var had) && had <= at) continue;
+                pl.TrackAddedAt[newId] = at;
             }
             if (changed) { pl.ModifiedAt = DateTime.UtcNow; changedIds.Add(pl.Id); }
         }

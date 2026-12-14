@@ -2,6 +2,8 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
+using Android.Views;
+using AndroidX.Media3.Common;
 using AndroidX.Media3.Session;
 using Noctis.Mobile.Services;
 using Noctis.Services;
@@ -209,9 +211,44 @@ public sealed class NoctisPlaybackService : MediaSessionService
                               || session.IsAutomotiveController(controller);
             if (MediaControllerPolicy.Allows(controller.ControllerVersion, controller.Uid, global::Android.OS.Process.MyUid(),
                     controller.IsTrusted, knownSystem))
+            {
+                DebugLog.Write("Audio", $"Media controller connected: {controller.PackageName}");
                 return new MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller).Build();
+            }
             DebugLog.Write("Audio", $"Media controller refused: {controller.PackageName}");
             return MediaSession.ConnectionResult.Reject();
         }
+
+        // Logged only, so a song that starts with no tap (12-14: after an update, the app came
+        // back and played by itself) names who asked. Both answer what Media3's defaults answer
+        // (MediaSession.Callback, 1.11.1: onMediaButtonEvent false = Media3 handles the key,
+        // onPlayerCommandRequest 0 = SessionResult.RESULT_SUCCESS), so nothing else changes.
+
+        /// <summary>A media key reached the session: its key and the app that sent it (a key that
+        /// started the service through <see cref="NoctisMediaButtonReceiver"/> names this app).</summary>
+        public bool OnMediaButtonEvent(MediaSession? session, MediaSession.ControllerInfo? controller, Intent? intent)
+        {
+            var key = MediaKey(intent);
+            if (key is { Action: KeyEventActions.Down })
+                DebugLog.Write("Audio", $"Media key {key.KeyCode} from {controller?.PackageName ?? "?"}");
+            key?.Dispose();
+            return false;
+        }
+
+        /// <summary>Play/pause asked of a player that is not playing: who asked.</summary>
+        public int OnPlayerCommandRequest(MediaSession? session, MediaSession.ControllerInfo? controller, int playerCommand)
+        {
+            if (playerCommand == BasePlayer.InterfaceConsts.CommandPlayPause && session?.Player is { PlayWhenReady: false })
+                DebugLog.Write("Audio", $"Play asked by {controller?.PackageName ?? "?"}");
+            return SessionResult.ResultSuccess;
+        }
+
+        private static KeyEvent? MediaKey(Intent? intent) =>
+            intent == null ? null
+            : Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu
+                ? intent.GetParcelableExtra(Intent.ExtraKeyEvent, Java.Lang.Class.FromType(typeof(KeyEvent))) as KeyEvent
+#pragma warning disable CA1422 // the typed overload above from Android 13
+                : intent.GetParcelableExtra(Intent.ExtraKeyEvent) as KeyEvent;
+#pragma warning restore CA1422
     }
 }

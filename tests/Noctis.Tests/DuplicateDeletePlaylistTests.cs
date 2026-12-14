@@ -111,4 +111,43 @@ public class DuplicateDeletePlaylistTests
         Assert.Equal(new[] { x, live }, sidebar.Playlists.Single(p => p.Name == "OnlyDeleted").TrackIds);
         Assert.Equal(new[] { live, live }, sidebar.Playlists.Single(p => p.Name == "Twice").TrackIds);
     }
+
+    /// <summary>Link &amp; Save Space (a song on three releases): a playlist holding two removed
+    /// copies listed the kept copy twice, and every remapped entry lost its date added.</summary>
+    [Fact]
+    public async Task Playlists_TwoRemovedCopiesOfOneSong_BecomeTheKeptCopyOnce_AndTheDateAddedFollows()
+    {
+        using var persistence = new PlaylistPersistence();
+        var single = Guid.NewGuid();
+        var hits = Guid.NewGuid();
+        var kept = Guid.NewGuid();
+        var x = Guid.NewGuid();
+        var early = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var late = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var own = new DateTime(2024, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+        await persistence.SavePlaylistsAsync(new List<Playlist>
+        {
+            new() { Name = "Both copies", TrackIds = { x, hits, single }, TrackAddedAt = { [hits] = late, [single] = early, [x] = own } },
+            new() { Name = "Has kept", TrackIds = { kept, single }, TrackAddedAt = { [kept] = own, [single] = early } },
+            new() { Name = "Twice", TrackIds = { single, x, single } },
+        });
+        var sidebar = new SidebarViewModel(persistence, new FakeLibraryService());
+        await sidebar.LoadPlaylistsAsync();
+
+        await sidebar.ApplyTrackIdRemapAsync(new Dictionary<Guid, Guid> { [single] = kept, [hits] = kept });
+
+        var both = sidebar.Playlists.Single(p => p.Name == "Both copies");
+        Assert.Equal(new[] { x, kept }, both.TrackIds);              // once, at the first copy's place
+        Assert.Equal(early, both.TrackAddedAt[kept]);                // the earlier of the two
+        Assert.False(both.TrackAddedAt.ContainsKey(single) || both.TrackAddedAt.ContainsKey(hits));
+        Assert.Equal(own, both.TrackAddedAt[x]);
+
+        var hasKept = sidebar.Playlists.Single(p => p.Name == "Has kept");
+        Assert.Equal(new[] { kept }, hasKept.TrackIds);
+        Assert.Equal(own, hasKept.TrackAddedAt[kept]);               // its own date stays
+        Assert.Single(hasKept.TrackAddedAt);
+
+        // An id listed twice on purpose stays twice.
+        Assert.Equal(new[] { kept, x, kept }, sidebar.Playlists.Single(p => p.Name == "Twice").TrackIds);
+    }
 }
