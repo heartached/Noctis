@@ -649,11 +649,21 @@ public sealed partial class ShellViewModel : ObservableObject
         if (value) UnfoldTabBar();
     }
 
+    // Whether the player had a song when the mini bar's visibility was last raised for it.
+    private bool _miniBarHadTrack;
+
     private void OnPlayerChanged(object? sender, PropertyChangedEventArgs e)
     {
         OnPlayerChangedForPickUp(e);
-        if (e.PropertyName is nameof(NowPlayingViewModel.HasTrack) or nameof(NowPlayingViewModel.CurrentTrack))
+        // Only when the player gains or loses its song: every Next and Previous raised these with
+        // the same values, and the shell re-ran its chrome layout for them in the button's press
+        // (Duckyvictus 11-26, "next and previous ... lag and stutter when switching between songs";
+        // 4.9 of a skip's 12.7 ms headless on a 6,072-song queue). The other inputs (Now Playing
+        // open, selecting, the tab bar folded) raise these themselves.
+        if (e.PropertyName is nameof(NowPlayingViewModel.HasTrack) or nameof(NowPlayingViewModel.CurrentTrack)
+            && Player.HasTrack != _miniBarHadTrack)
         {
+            _miniBarHadTrack = Player.HasTrack;
             OnPropertyChanged(nameof(IsMiniBarVisible));
             OnPropertyChanged(nameof(IsMiniBarExpandedVisible));
             OnPropertyChanged(nameof(IsMiniBarInlineVisible));
