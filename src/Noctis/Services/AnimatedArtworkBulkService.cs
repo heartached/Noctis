@@ -48,6 +48,15 @@ public sealed class AnimatedArtworkBulkService
     /// <summary>GitHub #185: true when the whole-library run should take the 2160p loop
     /// (Settings › Artwork › Animated Artwork Quality); read per album, so a change mid-run applies.</summary>
     internal Func<bool> PreferMaxQuality { get; init; } = () => false;
+    /// <summary>
+    /// 12-14: whether a store album found by name shows this album's cover: given the album's
+    /// song, the store's cover and the loop's still (either may be null), false when the album's
+    /// own cover is clearly another picture than both (<see cref="CoverLikeness"/>): another
+    /// edition's loop then stays out, and the album page keeps the cover the Albums grid shows.
+    /// Null (tests): every match by name is taken, as before. Picking a loop by hand in Edit Info
+    /// does not go through this.
+    /// </summary>
+    internal Func<Track, string?, string?, CancellationToken, Task<bool>>? ShowsOwnCover { get; init; }
     /// <summary>Confident candidates opened per album before giving up on it.</summary>
     internal const int CandidatesToOpen = 2;
 
@@ -74,7 +83,32 @@ public sealed class AnimatedArtworkBulkService
         covers, ledgerPath)
     {
         PreferMaxQuality = preferMaxQuality ?? (() => false),
+        ShowsOwnCover = (rep, coverUrl, posterUrl, ct) => ShowsOwnCoverAsync(itunes, rep, coverUrl, posterUrl, ct),
     };
+
+    /// <summary>The app's <see cref="ShowsOwnCover"/>: true unless the album's cover file was read and is
+    /// clearly another picture than every store picture that could be fetched (none fetched: true).</summary>
+    internal static async Task<bool> ShowsOwnCoverAsync(
+        ITunesArtworkService itunes, Track rep, string? coverUrl, string? posterUrl, CancellationToken ct)
+    {
+        var path = rep.AlbumArtworkPath;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return true;
+        var own = await Task.Run(() => CoverLikeness.SignatureOfFile(path), ct).ConfigureAwait(false);
+        if (own is null) return true;
+        var compared = 0;
+        foreach (var url in new[] { coverUrl, posterUrl })
+        {
+            if (string.IsNullOrWhiteSpace(url)) continue;
+            byte[]? bytes;
+            try { bytes = await itunes.DownloadAsync(url, ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch { bytes = null; }
+            if (bytes is null || CoverLikeness.Signature(bytes) is not { } theirs) continue;
+            compared++;
+            if (CoverLikeness.MayBeSame(own, theirs)) return true;
+        }
+        return compared == 0;
+    }
 
     /// <summary>The library's albums as track groups, one per album id (local songs with an album name).</summary>
     public static IReadOnlyList<IReadOnlyList<Track>> GroupAlbums(IEnumerable<Track> tracks)
@@ -211,6 +245,13 @@ public sealed class AnimatedArtworkBulkService
                 var page = await _open(candidate.Candidate, ct).ConfigureAwait(false);
                 // Square loops only: a portrait-only loop would be squashed into the square cover.
                 if (page is null || page.IsTallOnly || page.Variants.Count == 0) continue;
+
+                if (ShowsOwnCover is { } showsOwnCover
+                    && !await showsOwnCover(rep, page.CoverThumbUrl ?? candidate.Candidate.ThumbUrl, page.PosterUrl, ct).ConfigureAwait(false))
+                {
+                    DebugLog.Write(ITunesArtworkService.LogSource, $"auto: \"{title}\" by {artist}: \"{page.Title}\" has another cover, left out");
+                    continue;
+                }
 
                 var variant = PickVariant(page.Variants, preferMax);
                 await gate.WaitTurnAsync(ct).ConfigureAwait(false);
