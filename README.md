@@ -85,95 +85,43 @@ problems on that repository.
 
 ### Sound
 
-- [x] Plays FLAC, ALAC, WAV, AIFF, APE, WavPack, MP3, AAC, OGG, Opus, WMA, M4A and M4B audiobooks
-- [x] Bit-perfect exclusive output on Windows
-- [x] Parametric EQ with presets, and a saved preset per track if you want one
-- [x] Gapless playback, crossfade and AutoMix transitions
-- [x] ReplayGain and Sound Check volume leveling
-- [x] Automatic BPM and musical key detection
-- [x] Track Radio and Autoplay keep the music going when the queue runs out
-- [x] Batch converter between formats (ffmpeg)
-- [x] Audio CD playback
-- [x] Multi-channel upmix, and pitch shift independent of playback speed
-- [x] Spectrogram window and an audio visualizer (Bars, Mirror, Wave)
+- Plays FLAC, ALAC, WAV, MP3, AAC, OGG, Opus and more, plus audio CDs
+- Bit-perfect exclusive output on Windows
+- Equalizer, ReplayGain, gapless playback and crossfade
+- Format converter and spectrogram
 
 ### Library
 
-- [x] Songs, Albums, Artists, Folders and Playlists views
-- [x] Albums split into Albums, Singles and EPs
-- [x] Smart playlists, favorites, star ratings and play counts
-- [x] Full metadata editor for artwork, lyrics and per-track options
-- [x] Auto-tagging and cover art search using Deezer, MusicBrainz and Apple Music
-- [x] Drag and drop import, watched folders, bulk edits
-- [x] Playlist import from Exportify CSV, TuneMyMusic JSON and m3u files
-- [x] Duplicate finder and file organizer
-- [x] Command palette
-- [x] Listening stats with a monthly and yearly Wrap
-- [x] Artist pages with Top Songs, About, Similar Artists and fan counts from Deezer
-- [x] Playlist and album import from TIDAL and Deezer links
-- [x] Send to Folder and Open with Noctis file associations; Add from YouTube as an official plugin
-- [x] Explicit content toggle, with an Explicit badge on albums
-- [x] Group Artists By with editable separators; drag and drop for playlists and the sidebar
-- [x] Rebindable keyboard shortcuts
+- Songs, Albums, Artists, Folders and Playlists, with smart playlists and ratings
+- Tag editor with artwork and metadata search (Deezer, MusicBrainz, Apple Music)
+- Artist pages with top songs, videos, biography and similar artists
+- Duplicate finder, file organizer and a Wishlist for albums you don't own yet
+- Listening stats with a monthly and yearly Wrap
 
 ### Lyrics
 
-- [x] Word-by-word karaoke lyrics, Apple Music style
-- [x] Reads plain text, LRC, word-level LRC, TTML and Lyricsfile sidecars
-- [x] Auto-fetched from LRCLIB, NetEase, Musixmatch, lrc.red, Unison, Kugou and YouTube Music, cached offline
-- [x] Lyrics panel you can keep open next to any page
-- [x] Written By credits for the songwriters and producers
-- [x] Built-in lyrics editor with `.lrc` export
-- [x] Share lyrics as image cards or short clips
-- [x] Lyrics Studio: speech-to-lyrics alignment on your own machine with Whisper
-- [x] Video or GIF backgrounds on the lyrics page, per song or per album, and music videos in the artwork slot
-- [x] Global lyrics offset and lyrics import from file
+- Word-by-word karaoke lyrics, fetched automatically and kept offline
+- Reads LRC, word-level LRC, TTML and plain text
+- Lyrics editor, and Lyrics Studio to time lyrics on your own machine
+- Music videos and video backgrounds on the lyrics page
 
 ### Look and feel
 
-- [x] Cover Flow browsing with Classic, Cascade and Collage layouts
-- [x] Now Playing artwork as a CD, a vinyl record or a cassette
-- [x] Animated cover art
-- [x] Ambient blurred backdrops on the lyrics page
-- [x] Themes and accent colors, plus a custom theme editor
-- [x] Liquid Glass translucent window mode
-- [x] Resizable mini player with search, queue, volume and karaoke lyrics
-- [x] Kawarp warped background, album pages tinted from the cover, accent color that can follow the album art
-- [x] Settings organized into 13 searchable pages
+- Themes, accent colors, a custom theme editor and Liquid Glass
+- Cover Flow, animated covers, and vinyl, CD or cassette artwork
+- Mini player with lyrics, queue and search
 
 ### Connect
 
-- [x] Stream from Jellyfin, Navidrome, Airsonic, Gonic or any Subsonic server
-- [x] Built-in Noctis Server: stream your library to Symfonium, substreamer, Feishin or any Subsonic client
-- [x] Self-hosted `noctis-server` for a NAS, a VPS or Docker, see [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md)
-- [x] Discord Rich Presence
-- [x] Scrobble to Last.fm and ListenBrainz
-- [x] Web remote so you can control playback from your phone
-- [x] Media keys on every platform, plus Windows taskbar controls
-- [x] Artist images from Deezer
-- [x] Sleep timer, tray icon and launch at login
-- [x] Updates itself from GitHub releases
-- [x] Song progress on the Windows taskbar
-- [x] Sync with another computer: favorites, ratings, play counts and playlists stay the same on two PCs
-
-### Use Noctis on more than one computer
-
-- **Sync with another computer.** On the first computer, create your account in Settings › Account &
-  Devices and turn on "Noctis on your phone" and "Sync with your phone"; Connect a phone › Enter
-  manually shows its address and security code. On the second, open Settings › Account & Devices ›
-  Other computers, type that address and your account, check the code, and sign in.
-  Favorites, ratings, dislikes, play counts and playlists then sync both ways every 10 minutes
-  while both are on the same network (Sync now does it at once). Each computer keeps its own music
-  files, in any folder; songs are matched by title, artist and length. Lyrics, artwork, playlist
-  covers and settings stay on each computer, and music files are not copied.
-- **One data folder for both.** Settings › Advanced › Data Folder can point at a folder on a
-  drive you carry between computers. Each computer keeps its own sign-ins and window places there,
-  but the music must be at the same path on both, and only one computer may have Noctis open at a
-  time (the last one to save wins).
+- Stream from Jellyfin, Navidrome or any Subsonic server
+- Share your own library with Subsonic apps, or self-host `noctis-server` ([guide](docs/SELF-HOSTING.md))
+- Sync favorites, ratings, play counts and playlists between two computers (Settings › Account & Devices)
+- Last.fm and ListenBrainz scrobbling, Discord Rich Presence, media keys
+- Plugins, with official ones a click away in Settings › Plugins
 
 ### Languages
 
-- [x] English, Arabic, French, German, Japanese, Korean, Persian, Russian, Spanish, Turkish, Simplified Chinese and Traditional Chinese
+English, Arabic, French, German, Japanese, Korean, Persian, Russian, Spanish, Turkish, Simplified Chinese and Traditional Chinese
 
 <p align="center">
   <img src="docs/images/discord.png" width="380" alt="Discord Rich Presence" />
