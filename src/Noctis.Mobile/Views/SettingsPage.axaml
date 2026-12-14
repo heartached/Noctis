@@ -267,6 +267,18 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="RenderTransform" Value="scale(1)" />
+            <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12">
+                        <DoubleTransition.Easing><CubicEaseOut /></DoubleTransition.Easing>
+                    </DoubleTransition>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16">
+                        <TransformOperationsTransition.Easing><CubicEaseOut /></TransformOperationsTransition.Easing>
+                    </TransformOperationsTransition>
+                </Transitions>
+            </Setter>
         </Style>
         <Style Selector="Button.folder-remove views|GridIcon">
             <Setter Property="Width" Value="22" />
@@ -277,7 +289,8 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="Button.folder-remove:pressed">
-            <Setter Property="Opacity" Value="0.5" />
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="RenderTransform" Value="scale(0.96)" />
         </Style>
         <!-- Settings › Hidden: a row's Unhide, the accent's text at the row's end, a full finger tall. -->
         <Style Selector="Button.unhide">
@@ -290,13 +303,20 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
             <Setter Property="FontSize" Value="16" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12">
+                        <DoubleTransition.Easing><CubicEaseOut /></DoubleTransition.Easing>
+                    </DoubleTransition>
+                </Transitions>
+            </Setter>
         </Style>
         <Style Selector="Button.unhide:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.unhide:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
         </Style>
         <Style Selector="Button.unhide:pressed">
-            <Setter Property="Opacity" Value="0.5" />
+            <Setter Property="Opacity" Value="0.6" />
         </Style>
         <!-- The Windows Settings slider (SettingsView's accent-slider): an 8 dp round-ended track,
              the accent filling up to a round thumb, the rest a soft grey. A SmoothSlider, as on

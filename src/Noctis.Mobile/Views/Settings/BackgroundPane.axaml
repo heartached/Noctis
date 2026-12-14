@@ -83,6 +83,13 @@
             <Setter Property="Padding" Value="16,10" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12">
+                        <DoubleTransition.Easing><CubicEaseOut /></DoubleTransition.Easing>
+                    </DoubleTransition>
+                </Transitions>
+            </Setter>
         </Style>
         <Style Selector="Button.choice-row:pressed">
             <Setter Property="Opacity" Value="0.6" />

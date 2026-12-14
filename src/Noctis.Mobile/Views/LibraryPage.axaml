@@ -84,6 +84,11 @@
             <Setter Property="IsHitTestVisible" Value="True" />
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
+        <!-- Pressed: the phone's round-button press (MobileStyles), declared after the shown state. -->
+        <Style Selector="Grid#LibraryHeader.editing Button.edit-done:pressed">
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="RenderTransform" Value="scale(0.96)" />
+        </Style>
 
         <!-- Library rows (Apple's Library list): accent icon, name, grey ›, a hairline from the
              name to the edge. Under Edit a round check slides in from the left, the icon and
@@ -284,7 +289,7 @@
                                      Command="{Binding OpenSettingsCommand}" VerticalAlignment="Center" />
             </StackPanel>
             <Button Grid.Column="1" Name="LibraryEditDoneButton" Classes="edit-done" Command="{Binding LibraryRows.DoneCommand}">
-                <PathIcon Data="{DynamicResource PhCheck}" />
+                <PathIcon Data="{DynamicResource PhRoundCheck}" />
             </Button>
         </Grid>
 

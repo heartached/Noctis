@@ -60,6 +60,16 @@
             <Setter Property="Foreground" Value="{DynamicResource PhoneSecondaryTextBrush}" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12">
+                        <DoubleTransition.Easing><CubicEaseOut /></DoubleTransition.Easing>
+                    </DoubleTransition>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.seg:pressed">
+            <Setter Property="Opacity" Value="0.6" />
         </Style>
         <Style Selector="Button.seg.on">
             <Setter Property="Background" Value="{DynamicResource PhoneChromeBrush}" />

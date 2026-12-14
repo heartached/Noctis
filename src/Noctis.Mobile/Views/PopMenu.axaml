@@ -65,6 +65,11 @@
             <Setter Property="MaxLines" Value="2" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
+        <!-- A label standing alone in its row keeps clear of the card's edge and, on two lines,
+             of the hairlines above and below it (the Go to rows' detail block's inset). -->
+        <Style Selector="Button.np-row Grid > TextBlock.np-label">
+            <Setter Property="Margin" Value="0,8,16,8" />
+        </Style>
         <Style Selector="Button.np-row TextBlock.np-detail">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Foreground" Value="{DynamicResource MenuGlassSecondaryText}" />
@@ -157,9 +162,8 @@
                                                     IsVisible="{Binding CanAddBeforeCurrent}">
                                                 <Grid ColumnDefinitions="56,*">
                                                     <PathIcon Data="{DynamicResource PhAddToQueue}" RenderTransform="scale(1,-1)" />
-                                                    <!-- Two lines rather than trimmed: the longer translations do not fit the card in one. -->
-                                                    <TextBlock Grid.Column="1" Classes="np-label" Text="{loc:T Mobile.AddBeforeCurrent}" VerticalAlignment="Center"
-                                                               TextWrapping="Wrap" MaxLines="2" Margin="0,8,12,8" />
+                                                    <!-- Two lines rather than trimmed (np-label): the longer translations do not fit the card in one. -->
+                                                    <TextBlock Grid.Column="1" Classes="np-label" Text="{loc:T Mobile.AddBeforeCurrent}" VerticalAlignment="Center" />
                                                     <Border Grid.Column="1" Classes="np-line" />
                                                 </Grid>
                                             </Button>

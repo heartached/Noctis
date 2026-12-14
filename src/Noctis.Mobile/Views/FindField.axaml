@@ -12,7 +12,8 @@
          underline, hover fill). -->
     <UserControl.Styles>
         <Style Selector="Border.find-field">
-            <Setter Property="Background" Value="#1F808080" />
+            <!-- The theme's fill, as the Search tab's field (TextBox.search-field). -->
+            <Setter Property="Background" Value="{DynamicResource PhoneFillBrush}" />
             <Setter Property="CornerRadius" Value="11" />
             <Setter Property="Height" Value="38" />
         </Style>
@@ -43,7 +44,7 @@
             <!-- Not bound to Text: the code-behind hands typing on (FindField.TypingDebounce). -->
             <TextBox Grid.Column="1" Name="FindBox" Classes="find"
                      PlaceholderText="{Binding $parent[views:FindField].Placeholder}" />
-            <Button Grid.Column="2" Name="ClearFindButton" Classes="icon" Width="32" Height="32" Click="OnClear"
+            <Button Grid.Column="2" Name="ClearFindButton" Classes="icon" Margin="-6" Click="OnClear"
                     IsVisible="{Binding #FindBox.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                     AutomationProperties.Name="{loc:T Mobile.ClearSearch}">
                 <PathIcon Data="{DynamicResource PhClose}" Width="20" Height="20" Opacity="0.55" />

@@ -31,24 +31,10 @@
         <Setter Property="Spacing" Value="28" />
     </Style>
 
-    <!-- Header: the page's glyph on an accent disc, its title, the round close button. -->
+    <!-- Header: the page's title and the round close button. -->
     <Style Selector="Grid.sheet-header">
         <Setter Property="Margin" Value="16,10,12,6" />
         <Setter Property="MinHeight" Value="52" />
-    </Style>
-    <Style Selector="Border.sheet-glyph">
-        <Setter Property="Width" Value="30" />
-        <Setter Property="Height" Value="30" />
-        <Setter Property="CornerRadius" Value="15" />
-        <Setter Property="Background" Value="{DynamicResource AccentColorBrush}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Border.sheet-glyph views|GridIcon">
-        <Setter Property="Width" Value="18" />
-        <Setter Property="Height" Value="18" />
-        <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.sheet-title">
         <Setter Property="FontSize" Value="21" />
@@ -88,7 +74,7 @@
     </Style>
     <Style Selector="Button.sheet-close:pressed">
         <Setter Property="Opacity" Value="0.6" />
-        <Setter Property="RenderTransform" Value="scale(0.94)" />
+        <Setter Property="RenderTransform" Value="scale(0.96)" />
     </Style>
     <!-- Fluent repaints the presenter on hover / press; the circle keeps its glass. -->
     <Style Selector="Button.sheet-close:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.sheet-close:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.action-tile:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.action-tile:pressed /template/ ContentPresenter#PART_ContentPresenter">
@@ -97,16 +83,7 @@
         <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
     </Style>
 
-    <!-- Section heads over a card: the desktop Settings rail's icon in the accent, the name grey. -->
-    <Style Selector="Grid.group-head">
-        <Setter Property="Margin" Value="16,0,16,8" />
-    </Style>
-    <Style Selector="Grid.group-head views|GridIcon">
-        <Setter Property="Width" Value="18" />
-        <Setter Property="Height" Value="18" />
-        <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
+    <!-- Section heads over a card: the name. -->
     <Style Selector="TextBlock.group-title">
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -256,6 +233,13 @@
                     </Grid>
                 </Border>
             </ControlTemplate>
+        </Setter>
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.12">
+                    <DoubleTransition.Easing><CubicEaseOut /></DoubleTransition.Easing>
+                </DoubleTransition>
+            </Transitions>
         </Setter>
     </Style>
     <Style Selector="ToggleButton.switch-row /template/ Border#PART_Track">
