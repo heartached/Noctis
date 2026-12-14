@@ -23,4 +23,9 @@ public interface IPlaylistFilePicker
     /// <summary>Album ⋯ › Choose Animated Cover: one MP4 or WebM video from the same picker; null
     /// when the user backs out or the host has no picker.</summary>
     Task<PickedVideoFile?> PickVideoAsync() => Task.FromResult<PickedVideoFile?>(null);
+
+    /// <summary>A playlist's Export Playlist: the system's save picker (ACTION_CREATE_DOCUMENT) offering
+    /// <paramref name="suggestedName"/>, then <paramref name="content"/> written there. False when the
+    /// user backs out or the host has no picker; throws when the write fails.</summary>
+    Task<bool> SavePlaylistFileAsync(string suggestedName, byte[] content) => Task.FromResult(false);
 }

@@ -4346,6 +4346,9 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Mobile.Import.NotPlaylist" xml:space="preserve"><value>“{0}” bir M3U çalma listesi değil</value></data>
   <data name="Mobile.Import.Unreadable" xml:space="preserve"><value>“{0}” okunamadı</value></data>
   <data name="Mobile.Import.OpenPlaylist" xml:space="preserve"><value>Çalma Listesini Aç</value></data>
+  <data name="Mobile.Export.Playlist" xml:space="preserve"><value>Çalma Listesini Dışa Aktar</value><comment>Playlist menu (phone): save the playlist as an .m3u8 file where the user picks</comment></data>
+  <data name="Mobile.Export.Saved" xml:space="preserve"><value>“{0}” kaydedildi</value><comment>Notice after Export Playlist saved the file. {0} = playlist name</comment></data>
+  <data name="Mobile.Export.Failed" xml:space="preserve"><value>Çalma listesi kaydedilemedi</value><comment>Notice when Export Playlist could not write the file</comment></data>
   <data name="Mobile.Folders.AllMusic" xml:space="preserve"><value>Tüm müziği otomatik bul</value></data>
   <data name="Mobile.Folders.AllMusicHint" xml:space="preserve"><value>Telefondaki ve SD karttaki her şarkıyı ekler ama söz dosyaları yalnızca aşağıdaki klasörlerden okunur</value></data>
   <data name="Mobile.Folders.AllMusicValue" xml:space="preserve"><value>Tüm müzik</value></data>

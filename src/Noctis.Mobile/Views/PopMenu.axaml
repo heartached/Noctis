@@ -328,6 +328,14 @@
                                                     <Border Grid.Column="1" Classes="np-line" />
                                                 </Grid>
                                             </Button>
+                                            <!-- Export Playlist: an .m3u8 saved where the user picks (the desktop's Export Playlist). -->
+                                            <Button Name="MenuExportPlaylist" Classes="row np-row" Command="{Binding ExportPlaylistCommand}" IsVisible="{Binding CanExportPlaylist}">
+                                                <Grid ColumnDefinitions="56,*">
+                                                    <PathIcon Data="{DynamicResource PhPlaylist}" />
+                                                    <TextBlock Grid.Column="1" Classes="np-label" Text="{loc:T Mobile.Export.Playlist}" VerticalAlignment="Center" />
+                                                    <Border Grid.Column="1" Classes="np-line" />
+                                                </Grid>
+                                            </Button>
                                             <Button Name="MenuRemoveFromPlaylist" Classes="row np-row np-danger" Command="{Binding RemoveFromPlaylistCommand}"
                                                     IsVisible="{Binding CanRemoveFromPlaylist}">
                                                 <Grid ColumnDefinitions="56,*">

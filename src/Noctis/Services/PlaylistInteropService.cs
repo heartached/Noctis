@@ -10,30 +10,11 @@ public sealed class PlaylistInteropService : IPlaylistInteropService
 {
     public async Task ExportM3uAsync(string filePath, IEnumerable<Track> tracks, CancellationToken ct = default)
     {
-        var ordered = tracks.ToList();
         var baseDir = Path.GetDirectoryName(Path.GetFullPath(filePath)) ?? string.Empty;
-        var sb = new StringBuilder();
-        sb.AppendLine("#EXTM3U");
-
-        foreach (var track in ordered)
-        {
-            ct.ThrowIfCancellationRequested();
-            var seconds = (int)Math.Round(track.Duration.TotalSeconds);
-            sb.AppendLine($"#EXTINF:{seconds},{SanitizeExtinfField(track.Artist)} - {SanitizeExtinfField(track.Title)}");
-            sb.AppendLine(PortablePath(baseDir, track.FilePath));
-        }
-
-        await File.WriteAllTextAsync(filePath, sb.ToString(), new UTF8Encoding(false), ct);
+        // The phone's Export Playlist writes the same text (PlaylistM3uWriter), with its own paths.
+        var text = PlaylistM3uWriter.Write(tracks.ToList(), track => PortablePath(baseDir, track.FilePath), ct);
+        await File.WriteAllTextAsync(filePath, text, new UTF8Encoding(false), ct);
     }
-
-    // Tag text goes into a line-oriented format: a CR/LF embedded in an Artist/
-    // Title tag would inject attacker-chosen lines (including entry paths) into
-    // the exported playlist. A leading '#' is stripped so a tag can't pose as a
-    // directive either. Titles with newlines are already malformed for m3u.
-    private static string SanitizeExtinfField(string? value)
-        => string.IsNullOrEmpty(value)
-            ? string.Empty
-            : value.Replace("\r", string.Empty).Replace("\n", string.Empty).TrimStart('#');
 
     /// <summary>
     /// Relative to the playlist's own folder with forward slashes whenever a
