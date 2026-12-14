@@ -83,6 +83,59 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
+        <!-- Duplicates | Link & Save Space: the Music Video dialog's page switch (Results | Link),
+             the chip bubble with the picked mode the accent pill and the other plain text. -->
+        <Style Selector="Border.page-switch">
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="RadioButton.page-seg">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="56" />
+            <Setter Property="Padding" Value="14,5" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="SegFill"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="999"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.page-seg:pointerover /template/ Border#SegFill">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+        </Style>
+        <Style Selector="RadioButton.page-seg:checked">
+            <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+        </Style>
+        <Style Selector="RadioButton.page-seg:checked:pointerover /template/ Border#SegFill">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrushDark1}" />
+        </Style>
+        <Style Selector="RadioButton.page-seg:focus-visible /template/ Border#SegFill">
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        </Style>
+
         <!-- Footer status, as the editor's change summary. -->
         <Style Selector="TextBlock.df-status">
             <Setter Property="FontSize" Value="12.5" />
@@ -98,7 +151,7 @@
          stays bounded so the group list virtualizes. -->
     <controls:PillDialogHost>
 
-    <Grid Width="720" MaxHeight="700" RowDefinitions="Auto,*,Auto">
+    <Grid Width="720" MaxHeight="700" RowDefinitions="Auto,Auto,*,Auto">
 
         <!-- Header: title, the one-line how-to, and Rescan where the editor has Find online. -->
         <Border Grid.Row="0"
@@ -113,7 +166,9 @@
 
                 <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
                     <TextBlock Text="{loc:T DuplicateFinder.FindDuplicates}" FontSize="18" FontWeight="Bold" />
-                    <TextBlock Text="{loc:T DuplicateFinder.Hint}"
+                    <TextBlock Text="{loc:T DuplicateFinder.Hint}" IsVisible="{Binding IsDuplicatesMode}"
+                               FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{loc:T DuplicateFinder.LinkHint}" IsVisible="{Binding IsLinkMode}"
                                FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
@@ -157,9 +212,22 @@
                             Height="34" MinHeight="0" Padding="14,0" FontSize="12.5"
                             VerticalAlignment="Center"
                             Command="{Binding DeleteSelectedCommand}"
+                            IsVisible="{Binding IsDuplicatesMode}"
                             IsEnabled="{Binding HasSelection}">
                         <TextBlock>
                             <Run Text="{loc:T DuplicateFinder.Delete}" /><Run Text=" " /><Run Text="{Binding SelectedCount}" />
+                        </TextBlock>
+                    </Button>
+                    <!-- Link & Save Space: the same pill, "Link 14"; it asks before anything is trashed. -->
+                    <Button x:Name="LinkButton"
+                            Classes="pill-primary"
+                            Height="34" MinHeight="0" Padding="14,0" FontSize="12.5"
+                            VerticalAlignment="Center"
+                            Command="{Binding LinkSelectedCommand}"
+                            IsVisible="{Binding IsLinkMode}"
+                            IsEnabled="{Binding HasSelection}">
+                        <TextBlock>
+                            <Run Text="{loc:T DuplicateFinder.Link}" /><Run Text=" " /><Run Text="{Binding SelectedCount}" />
                         </TextBlock>
                     </Button>
                     <Button x:Name="CloseButton" Classes="pill-secondary pill-round"
@@ -175,19 +243,39 @@
 
         <!-- Under the list: only what a delete did ("Deleting…", "Deleted 768 files"); owner
              12-12, no "516 groups" line and no footer buttons. -->
-        <TextBlock x:Name="StatusText" Grid.Row="2" Classes="df-status" Text="{Binding ResultMessage}"
+        <!-- Discord (Halil, 12-13): Duplicates (as it always was, first) | Link & Save Space, and in
+             the second what the ticked songs free. -->
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,12,*" Margin="28,14,28,0">
+            <Border Grid.Column="0" Classes="page-switch">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <RadioButton x:Name="DuplicatesModeSeg" Classes="page-seg" GroupName="DuplicateFinderMode"
+                                 Content="{loc:T DuplicateFinder.ModeDuplicates}"
+                                 AutomationProperties.Name="{loc:T DuplicateFinder.ModeDuplicates}"
+                                 IsChecked="{Binding IsDuplicatesMode, Mode=TwoWay}" />
+                    <RadioButton x:Name="LinkModeSeg" Classes="page-seg" GroupName="DuplicateFinderMode"
+                                 Content="{loc:T DuplicateFinder.ModeLink}"
+                                 AutomationProperties.Name="{loc:T DuplicateFinder.ModeLink}"
+                                 IsChecked="{Binding IsLinkMode, Mode=TwoWay}" />
+                </StackPanel>
+            </Border>
+            <TextBlock x:Name="LinkSummaryText" Grid.Column="2" Classes="df-status" Text="{Binding LinkSummary}"
+                       IsVisible="{Binding IsLinkMode}"
+                       HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </Grid>
+
+        <TextBlock x:Name="StatusText" Grid.Row="3" Classes="df-status" Text="{Binding ResultMessage}"
                    Margin="28,4,28,18" TextTrimming="CharacterEllipsis"
                    IsVisible="{Binding ResultMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
         <!-- Scanning, or nothing found: say so where the list would be. -->
-        <TextBlock Grid.Row="1"
+        <TextBlock Grid.Row="2"
                    Text="{Binding ListMessage}"
                    IsVisible="{Binding !HasGroups}"
                    FontSize="13" Opacity="0.5"
                    HorizontalAlignment="Center" VerticalAlignment="Center"
                    Margin="28,48" />
 
-        <ScrollViewer Grid.Row="1"
+        <ScrollViewer Grid.Row="2"
                       IsVisible="{Binding HasGroups}"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
                       Padding="28,0,28,8">
@@ -254,6 +342,55 @@
                                             <controls:LineIcon Data="{StaticResource MenuLineTrash}" Width="14" Height="14" VerticalAlignment="Center" />
                                             <TextBlock Classes="df-chip-text" Text="{loc:T DuplicateFinder.Delete}" />
                                         </StackPanel>
+                                    </Border>
+                                </Panel>
+                            </Grid>
+                        </ToggleButton>
+                    </DataTemplate>
+                    <!-- Link & Save Space: the pair of releases, its song count and size. -->
+                    <DataTemplate DataType="vm:DuplicateFinderViewModel+LinkPair">
+                        <Panel Height="66">
+                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0,2,8" VerticalAlignment="Bottom">
+                                <TextBlock Grid.Column="0" Text="{Binding Title}" FontSize="14" FontWeight="Bold"
+                                           MaxWidth="420" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Artist}" FontSize="13" Opacity="0.55"
+                                           Margin="8,0,8,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <Border Grid.Column="2" Classes="pill-well" CornerRadius="999" Padding="9,2"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding CountText}" FontSize="11" Opacity="0.7" />
+                                </Border>
+                            </Grid>
+                        </Panel>
+                    </DataTemplate>
+                    <!-- One song: the copy card (checked = link it and free the space). Same 60px card. -->
+                    <DataTemplate DataType="vm:DuplicateFinderViewModel+LinkRow">
+                        <ToggleButton Classes="df-copy" IsChecked="{Binding Link}" ToolTip.Tip="{Binding Paths}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="2" Classes.df-dim="{Binding KeepBoth}">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <TextBlock Grid.Column="0" Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
+                                                   MaxWidth="300" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <!-- Why it starts unticked. -->
+                                        <TextBlock Grid.Column="1" Text="{Binding Note}" IsVisible="{Binding HasNote}"
+                                                   Margin="8,0,0,0" FontSize="11.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AccentColorBrush}"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding Detail}" FontSize="11.5" Opacity="0.6"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Panel Grid.Column="1" MinWidth="84" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <Border Classes="df-chip" IsVisible="{Binding Link}"
+                                            Background="{DynamicResource AccentColorBrush}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <controls:LineIcon Data="{StaticResource MenuLineCheck}" Width="13" Height="13" VerticalAlignment="Center"
+                                                      Foreground="{DynamicResource AccentForegroundBrush}" />
+                                            <TextBlock Classes="df-chip-text" Text="{loc:T DuplicateFinder.Link}"
+                                                       Foreground="{DynamicResource AccentForegroundBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="df-chip" IsVisible="{Binding KeepBoth}" Opacity="0.6">
+                                        <TextBlock Classes="df-chip-text" Text="{loc:T DuplicateFinder.KeepBoth}" />
                                     </Border>
                                 </Panel>
                             </Grid>

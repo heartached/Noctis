@@ -1179,6 +1179,23 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="DuplicateFinder.ConfirmKeepNote" xml:space="preserve"><value>Copies marked Keep stay where they are.</value><comment>Second line of the delete confirmation</comment></data>
   <data name="DuplicateFinder.Deleting" xml:space="preserve"><value>Deleting {0}…</value><comment>Duplicate finder status; {0} = "1 file" / "12 files"</comment></data>
   <data name="DuplicateFinder.Deleted" xml:space="preserve"><value>Deleted {0}</value><comment>Duplicate finder status; {0} = "1 file" / "12 files"</comment></data>
+  <data name="DuplicateFinder.ModeDuplicates" xml:space="preserve"><value>Duplicates</value><comment>Find Duplicates mode switch: the plain duplicates mode (first segment)</comment></data>
+  <data name="DuplicateFinder.ModeLink" xml:space="preserve"><value>Link &amp; Save Space</value><comment>Find Duplicates mode switch: the same song on different releases kept as one file (second segment)</comment></data>
+  <data name="DuplicateFinder.LinkHint" xml:space="preserve"><value>Same song on other releases: keep one file, list it on each.</value><comment>Header subtitle in Find Duplicates when the Link &amp; Save Space mode is on</comment></data>
+  <data name="DuplicateFinder.Link" xml:space="preserve"><value>Link</value><comment>Button (followed by a count) and chip on a song row in Link &amp; Save Space: link it and free the space</comment></data>
+  <data name="DuplicateFinder.KeepBoth" xml:space="preserve"><value>Keep both</value><comment>Chip on an unticked song row in Link &amp; Save Space: both files stay</comment></data>
+  <data name="DuplicateFinder.SongsOne" xml:space="preserve"><value>1 song</value><comment>Used inside other DuplicateFinder messages as {0}</comment></data>
+  <data name="DuplicateFinder.SongsMany" xml:space="preserve"><value>{0} songs</value><comment>Used inside other DuplicateFinder messages as {0}; {0} = number of songs</comment></data>
+  <data name="DuplicateFinder.LinkSummary" xml:space="preserve"><value>{0} · frees {1}</value><comment>Link &amp; Save Space, above the list; {0} = "14 songs", {1} = size like "446.0 MB"</comment></data>
+  <data name="DuplicateFinder.LinkDetail" xml:space="preserve"><value>Removes {0} · keeps {1}</value><comment>Song row in Link &amp; Save Space; {0} = the removed file's format and size, {1} = the kept file's</comment></data>
+  <data name="DuplicateFinder.NoteLastFiles" xml:space="preserve"><value>{0} would no longer be listed</value><comment>Note on a song row; {0} = release (album) name whose own files would all go</comment></data>
+  <data name="DuplicateFinder.NoteLive" xml:space="preserve"><value>Live release: songs may run into each other</value><comment>Note on a song row whose release is tagged live</comment></data>
+  <data name="DuplicateFinder.NoReleaseCopies" xml:space="preserve"><value>No song found on more than one release</value><comment>Link &amp; Save Space status when nothing was found</comment></data>
+  <data name="DuplicateFinder.ConfirmLinkNote" xml:space="preserve"><value>The songs stay listed on both releases; the copy that is kept plays on each.</value><comment>Second line of the Link &amp; Save Space confirmation</comment></data>
+  <data name="DuplicateFinder.ReleasesGoneOne" xml:space="preserve"><value>{0} keeps no file of its own and will no longer be listed.</value><comment>Confirmation line; {0} = release (album) name</comment></data>
+  <data name="DuplicateFinder.ReleasesGoneMany" xml:space="preserve"><value>{0} releases keep no file of their own and will no longer be listed.</value><comment>Confirmation line; {0} = number of releases</comment></data>
+  <data name="DuplicateFinder.Linking" xml:space="preserve"><value>Linking {0}…</value><comment>Link &amp; Save Space status; {0} = "14 songs"</comment></data>
+  <data name="DuplicateFinder.Linked" xml:space="preserve"><value>Linked {0}, freed {1}</value><comment>Link &amp; Save Space result; {0} = "14 songs", {1} = size like "446.0 MB"</comment></data>
 
   <!-- EditPlaylistDialog.axaml (auto-migrated) -->
   <data name="EditPlaylist.EditPlaylist" xml:space="preserve"><value>Edit Playlist</value><comment>Title in EditPlaylistDialog.axaml</comment></data>
