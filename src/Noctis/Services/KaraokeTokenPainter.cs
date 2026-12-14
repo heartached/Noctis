@@ -64,8 +64,11 @@ internal static class KaraokeTokenPainter
         else
         {
             paint.Color = litColor;
+            // A Persian or Arabic word is sung from its right end (ShareCardRenderer draws it right to left).
+            var rtl = Noctis.Helpers.RightToLeftScript.StartsRightToLeft(token);
+            float from = rtl ? x + w - lo : x + lo, to = rtl ? x + w - Math.Max(hi, lo + 0.5f) : x + Math.Max(hi, lo + 0.5f);
             paint.Shader = SKShader.CreateLinearGradient(
-                new SKPoint(x + lo, 0), new SKPoint(x + Math.Max(hi, lo + 0.5f), 0),
+                new SKPoint(from, 0), new SKPoint(to, 0),
                 new[] { litColor, dimColor }, null, SKShaderTileMode.Clamp);
         }
         ShareCardRenderer.DrawTextFallback(canvas, token, x, y, paint);

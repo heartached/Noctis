@@ -48,7 +48,21 @@ internal sealed class NoctisSyncState
     /// <summary>The computer's version of each album cover the phone has (album id "N" → its
     /// noctisCover): a cover whose version changed there is downloaded again.</summary>
     public Dictionary<string, string> Covers { get; set; } = new();
+    /// <summary>Plays of desktop songs kept on the phone (desktop id "N" → how many and the latest):
+    /// Share with Computer off, or sent and not counted there. The computer's count never holds
+    /// them, so a desktop song's count on the phone adds them (NoctisAccountService.PhoneCount).</summary>
+    public Dictionary<string, KeptPlays> Kept { get; set; } = new();
+    /// <summary>Plays of desktop songs the phone counts and knows no time of (desktop id "N" → how
+    /// many): a file's own from before its link, and what a phone from before this rule counted
+    /// past the computer (read once, see <see cref="CountsKnown"/>).</summary>
+    public Dictionary<string, int> Extra { get; set; } = new();
+    /// <summary>A settled catalog was read under this rule. False in a file from before it: the
+    /// next catalog read takes what the phone counts past the computer as <see cref="Extra"/>.</summary>
+    public bool CountsKnown { get; set; }
 }
+
+/// <summary>A desktop song's plays kept on the phone: how many, and when the latest was.</summary>
+internal sealed record KeptPlays(int Count, DateTime Latest);
 
 /// <summary>Phone changes waiting for the next sync. Written on every change.</summary>
 internal sealed class NoctisPendingState

@@ -279,16 +279,10 @@ public sealed class LyricsPageAnimator : IShareFrameAnimator
         float badgeReserve = spec.IsExplicit ? g.TitleSize * 0.72f + 14 : 0;
         var title = ShareCardRenderer.Ellipsize(ShareCardRenderer.SanitizeForRender(spec.Title), textMaxW - badgeReserve,
             s => ShareCardRenderer.MeasureTextFallback(titlePaint, s));
-        ShareCardRenderer.DrawTextFallback(canvas, title, textX, titleBaseline, titlePaint);
-        if (spec.IsExplicit)
-        {
-            float badgeX = textX + ShareCardRenderer.MeasureTextFallback(titlePaint, title) + 14;
-            ShareCardRenderer.DrawExplicitBadge(canvas, regularFace, SKColors.White, BadgeLetter,
-                badgeX, titleBaseline - g.TitleSize * 0.34f, g.TitleSize);
-        }
         var artist = ShareCardRenderer.Ellipsize(ShareCardRenderer.SanitizeForRender(spec.Artist), textMaxW,
             s => ShareCardRenderer.MeasureTextFallback(artistPaint, s));
-        ShareCardRenderer.DrawTextFallback(canvas, artist, textX, titleBaseline + g.ArtistSize * 1.25f, artistPaint);
+        ShareCardRenderer.DrawHeaderLines(canvas, title, artist, textX, textMaxW, titleBaseline, titleBaseline + g.ArtistSize * 1.25f,
+            titlePaint, artistPaint, spec.IsExplicit, regularFace, SKColors.White, BadgeLetter);
         return recorder.EndRecording();
     }
 

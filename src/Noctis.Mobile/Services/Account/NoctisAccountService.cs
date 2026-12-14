@@ -742,6 +742,8 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         var client = GetClient();
 
         // 1. Catalog → the library.
+        _listed = new HashSet<string>();
+        _listedKnowsPlayed = _catalogSaysPlayed = _listedSettled = false;
         RaiseSyncProgress(NoctisSyncStage.Catalog, 0, 0);
         await LibraryReady.WaitAsync(ct).ConfigureAwait(false);
         var coverVersions = new Dictionary<Guid, string>();
@@ -781,7 +783,8 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             syncOff = ex;
         }
 
-        // 5. Plays.
+        // 5. Plays (after the edits above went out: a play counted on the computer restamps the
+        // song there, and its older edit from the phone would lose to it).
         var plays = await SendPlaysAsync(client, ct).ConfigureAwait(false);
 
         // 6. The desktop's profile picture and name (best effort: never fail the sync).
@@ -835,6 +838,7 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             var before = await client.GetScanStatusAsync(ct).ConfigureAwait(false);
             songs = await client.GetAllSongsAsync(progress, ct).ConfigureAwait(false);
             var after = await client.GetScanStatusAsync(ct).ConfigureAwait(false);
+            _catalogSaysPlayed = after.SaysPlayed;
             var scanning = before.Scanning || after.Scanning;
             if (!scanning && before.Count >= 0 && before.Count == after.Count && songs.Count == after.Count) return (songs, true);
             var retry = attempt == 0 && !scanning;
@@ -900,7 +904,11 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                         track.Rating = song.UserRating;
                         SetBaselineLocked(hex, song.Starred, song.UserRating, false);
                     }
-                    track.PlayCount = song.PlayCount;
+                    // A song back on the computer: the phone's own plays of it (kept while it was gone) count too.
+                    var (ownCount, ownLatest) = OwnPlaysLocked(hex);
+                    var extra = _sync.Extra.TryGetValue(hex, out var e) ? e : 0;
+                    track.PlayCount = PhoneCount(song.PlayCount, ownCount, extra);
+                    track.LastPlayed = FollowLastPlayed(null, track.PlayCount, song.Played, ownLatest, unknownOwn: false);
                 }
                 if (redate || !known.Contains(song.Id)) arriving.Add(track);
                 tracks.Add(track);
@@ -924,11 +932,15 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         if (links.Count > 0) DiscardDownloadsOf(links.Keys);
         if (redate) await RedateKnownSongsAsync(arriving, known).ConfigureAwait(false);
 
-        // Known songs: the catalog's favorite/rating (unless an edit is pending); counts only grow.
+        // Known songs: the catalog's favorite/rating (unless an edit is pending); the count and
+        // "last played" the computer's plus the phone's own (PhoneCount, FollowLastPlayed).
         // A song just linked to a file of the phone's own: that file takes the desktop's state and
         // keeps what the phone had where the desktop has nothing.
-        var updates = new List<(Track Track, bool Favorite, int Rating, bool? Disliked, int PlayCount, bool Preferences)>();
+        var updates = new List<(Track Track, bool Favorite, int Rating, bool? Disliked, bool Preferences, bool Fresh, RemoteSong Song)>();
         var pendingChanged = false;
+        // A computer that sends "played" says it of every song played there: a song without one has
+        // no play left there (getScanStatus noctisPlayed; an older one: "last played" as before).
+        var knowsPlayed = _catalogSaysPlayed || songs.Any(s => s.Played is not null);
         lock (_gate)
         {
             foreach (var song in songs)
@@ -950,7 +962,7 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                             pendingChanged = true;
                         }
                     }
-                    updates.Add((own, fav, rating, disliked, song.PlayCount, true));
+                    updates.Add((own, fav, rating, disliked, true, true, song));
                     continue;
                 }
                 var lib = links.TryGetValue(song.Id, out var linkedTrack) ? linkedTrack
@@ -958,33 +970,163 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                 if (lib is null || (lib.SourceType != SourceType.NoctisServer && !links.ContainsKey(song.Id))) continue;
                 var preferences = !_pending.Tracks.ContainsKey(hex);
                 if (preferences) SetBaselineLocked(hex, song.Starred, song.UserRating, lib.IsDisliked);
-                if ((preferences && (lib.IsFavorite != song.Starred || lib.Rating != song.UserRating)) || song.PlayCount > lib.PlayCount)
-                    updates.Add((lib, song.Starred, song.UserRating, null, song.PlayCount, preferences));
+                updates.Add((lib, song.Starred, song.UserRating, null, preferences, false, song));
             }
         }
         if (pendingChanged) SchedulePendingSave();
+        _listed = new HashSet<string>(songs.Select(s => s.Id.ToString("N")));
+        _listedKnowsPlayed = knowsPlayed;
+        _listedSettled = !keepUnlisted;
         if (updates.Count > 0)
         {
-            SaveSyncState();
             var favoriteChanged = new List<Track>();
+            var changed = new List<Track>();
             await OnUiAsync(() =>
             {
-                foreach (var (t, fav, rating, disliked, count, preferences) in updates)
+                foreach (var (t, fav, rating, disliked, preferences, isFresh, song) in updates)
                 {
+                    var before = (t.IsFavorite, t.Rating, t.IsDisliked, t.PlayCount, t.LastPlayed);
                     if (preferences)
                     {
                         if (t.IsFavorite != fav) { t.IsFavorite = fav; favoriteChanged.Add(t); }
                         t.Rating = rating;
                         if (disliked is { } d) t.IsDisliked = d;
                     }
-                    if (count > t.PlayCount) t.PlayCount = count;
+                    var hex = song.Id.ToString("N");
+                    int target, extra;
+                    int ownCount;
+                    DateTime? ownLatest;
+                    lock (_gate)
+                    {
+                        (ownCount, ownLatest) = OwnPlaysLocked(hex);
+                        var desktop = Math.Max(0, song.PlayCount);
+                        // The phone's plays of no known time: a file's own before its link (as
+                        // before: the higher of the two counts), or, read once after an update to
+                        // this rule, whatever the phone counted past the computer and its known plays.
+                        if (isFresh) extra = Math.Max(0, t.PlayCount - desktop);
+                        else if (!_sync.CountsKnown) extra = Math.Max(0, t.PlayCount - desktop - ownCount);
+                        else extra = _sync.Extra.TryGetValue(hex, out var e) ? e : 0;
+                        if (isFresh || !_sync.CountsKnown)
+                        {
+                            if (extra > 0) _sync.Extra[hex] = extra;
+                            else _sync.Extra.Remove(hex);
+                        }
+                        target = PhoneCount(desktop, ownCount, extra);
+                    }
+                    t.PlayCount = target;
+                    if (knowsPlayed) t.LastPlayed = FollowLastPlayed(t.LastPlayed, target, song.Played, ownLatest, unknownOwn: extra > 0);
+                    else if (song.Played is { } pd && (t.LastPlayed is not { } lp || pd > lp)) t.LastPlayed = pd;
+                    if ((t.IsFavorite, t.Rating, t.IsDisliked, t.PlayCount, t.LastPlayed) != before) changed.Add(t);
                 }
             }).ConfigureAwait(false);
-            await _library.SaveTrackUserStateAsync(updates.Select(u => u.Track).ToList()).ConfigureAwait(false);
+            if (!keepUnlisted)
+                lock (_gate) _sync.CountsKnown = true;
+            SaveSyncState();
+            if (changed.Count > 0) await _library.SaveTrackUserStateAsync(changed).ConfigureAwait(false);
             if (favoriteChanged.Count > 0) await OnUiAsync(() => _library.NotifyFavoritesChanged(favoriteChanged)).ConfigureAwait(false);
+        }
+        else if (!keepUnlisted)
+        {
+            lock (_gate) _sync.CountsKnown = true;
+            SaveSyncState();
         }
         return (tracks, links.Count);
     }
+
+    /// <summary>
+    /// A desktop song's count on the phone: the computer's count (every play it holds, the phone's
+    /// sent ones and plays from linked computers too, less the plays removed there: Statistics ›
+    /// Play History, PlaySync.Uncount) plus the phone's own plays the computer does not hold:
+    /// unsent ones and ones kept on the phone (<paramref name="own"/>, OwnPlaysLocked: Share with
+    /// Computer off, a sent play the computer did not count) and ones of no known time
+    /// (<paramref name="extra"/>). Set, never added to, so a removal there comes off once and a
+    /// play counted on both sides is one play.
+    /// </summary>
+    internal static int PhoneCount(int desktop, int own, int extra) =>
+        (int)Math.Min(int.MaxValue, (long)Math.Max(0, desktop) + Math.Max(0, own) + Math.Max(0, extra));
+
+    /// <summary>
+    /// A desktop song's "last played" on the phone: the computer's (<paramref name="desktopPlayed"/>,
+    /// its "played", which goes back when its latest play is removed there) or the phone's own
+    /// latest play the computer does not hold (<paramref name="ownLatest"/>), whichever is later:
+    /// never behind a play the phone still counts. With own plays of no known time
+    /// (<paramref name="unknownOwn"/>) it only moves on. No play anywhere: never played.
+    /// </summary>
+    internal static DateTime? FollowLastPlayed(DateTime? phone, int count, DateTime? desktopPlayed, DateTime? ownLatest, bool unknownOwn)
+    {
+        var latest = desktopPlayed is { } dp && (ownLatest is not { } o || dp >= o) ? desktopPlayed : ownLatest;
+        if (unknownOwn) return phone is { } p && (latest is not { } l || p >= l) ? phone : latest;
+        if (latest is null) return count == 0 ? null : phone;
+        return latest;
+    }
+
+    /// <summary>The phone's own plays of a desktop song the computer does not hold: unsent ones and
+    /// ones kept on the phone (Share with Computer off, or sent and not counted there). Under _gate.</summary>
+    private (int Count, DateTime? Latest) OwnPlaysLocked(string hex)
+    {
+        var count = 0;
+        DateTime? latest = null;
+        foreach (var p in _pending.Plays)
+        {
+            if (p.Id != hex) continue;
+            count++;
+            var at = DateTimeOffset.FromUnixTimeMilliseconds(p.Time).UtcDateTime;
+            if (latest is null || at > latest) latest = at;
+        }
+        if (_sync.Kept.TryGetValue(hex, out var kept))
+        {
+            count += kept.Count;
+            if (latest is null || kept.Latest > latest) latest = kept.Latest;
+        }
+        return (count, latest);
+    }
+
+    /// <summary>Sets desktop songs' counts on the phone from the computer's counts just answered
+    /// (PhoneCount: plus the phone's own plays).</summary>
+    private async Task RecountAsync(Dictionary<Guid, int> counts)
+    {
+        var changed = new List<Track>();
+        await OnUiAsync(() =>
+        {
+            foreach (var (id, desktop) in counts)
+            {
+                Track? t;
+                int target;
+                lock (_gate)
+                {
+                    t = ResolveSyncTarget(id);
+                    if (t is null) continue;
+                    var hex = id.ToString("N");
+                    var (own, _) = OwnPlaysLocked(hex);
+                    target = PhoneCount(desktop, own, _sync.Extra.TryGetValue(hex, out var e) ? e : 0);
+                }
+                if (t.PlayCount == target) continue;
+                t.PlayCount = target;
+                changed.Add(t);
+            }
+        }).ConfigureAwait(false);
+        if (changed.Count > 0) await _library.SaveTrackUserStateAsync(changed).ConfigureAwait(false);
+    }
+
+    /// <summary>A play of a desktop song the computer will not hold, kept on the phone. Under _gate.</summary>
+    private void KeepLocked(string hex, DateTime at)
+    {
+        _sync.Kept.TryGetValue(hex, out var kept);
+        _sync.Kept[hex] = new KeptPlays((kept?.Count ?? 0) + 1, kept is { } k && k.Latest > at ? k.Latest : at);
+    }
+
+    /// <summary>The songs the catalog read this sync listed (desktop id "N"): their count and
+    /// "last played" are the computer's as of that read, so the ledger's copy (recorded a moment
+    /// later or earlier there, LibraryService.SaveTrackUserStateAsync's background record) does not
+    /// move them. Only the running sync uses it (syncs run one at a time).</summary>
+    private HashSet<string> _listed = new();
+    private bool _listedKnowsPlayed;
+
+    /// <summary>The computer says its catalog carries "played" (getScanStatus noctisPlayed).</summary>
+    private bool _catalogSaysPlayed;
+
+    /// <summary>This sync's catalog listed every song the computer has (not a partial one).</summary>
+    private bool _listedSettled;
 
     /// <summary>
     /// Discord (Halil): the computer's album links (Link Tracks From, a deluxe edition listing its
@@ -1557,7 +1699,7 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     {
         if (items.Count == 0) return 0;
         var now = UtcNow;
-        var updates = new List<(Track Track, TrackSyncState State, bool Preferences)>();
+        var updates = new List<(Track Track, TrackSyncState State, bool Preferences, string Hex)>();
         var pendingChanged = false;
         lock (_gate)
         {
@@ -1576,7 +1718,7 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                 }
                 // Echo guard first: the library save below must not look like a phone edit.
                 if (preferences) SetBaselineLocked(hex, state.Favorite, state.Rating, state.Disliked, state.SnoozedUntil);
-                updates.Add((lib, state, preferences));
+                updates.Add((lib, state, preferences, hex));
             }
         }
         if (pendingChanged) SchedulePendingSave();
@@ -1587,7 +1729,7 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         var favoriteChanged = new List<Track>();
         await OnUiAsync(() =>
         {
-            foreach (var (t, s, preferences) in updates)
+            foreach (var (t, s, preferences, hex) in updates)
             {
                 var any = false;
                 if (preferences)
@@ -1600,9 +1742,13 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                     // and the save below is not taken for a phone edit. Absent: an older desktop.
                     if (s.SnoozedUntil is { } snooze && t.SnoozedUntil != snooze) { t.SnoozedUntil = snooze; any = true; }
                 }
-                // Counts only grow (the desktop's rule): a device that missed plays never rolls them back.
-                if (s.PlayCount > t.PlayCount) { t.PlayCount = s.PlayCount; any = true; }
-                if (s.LastPlayed is { } lp && (t.LastPlayed is null || lp > t.LastPlayed)) { t.LastPlayed = lp; any = true; }
+                // A song the catalog listed this sync has the computer's live count and "last played"
+                // already (PhoneCount, FollowLastPlayed): the ledger's copy can be a moment older (a
+                // removal there recorded after this pull) and put a removed play back. Any other song
+                // (a partial catalog): counts only grow, as before.
+                var listed = _listed.Contains(hex);
+                if (!listed && s.PlayCount > t.PlayCount) { t.PlayCount = s.PlayCount; any = true; }
+                if (!(listed && _listedKnowsPlayed) && s.LastPlayed is { } lp && (t.LastPlayed is null || lp > t.LastPlayed)) { t.LastPlayed = lp; any = true; }
                 if (any) changed.Add(t);
             }
         }).ConfigureAwait(false);
@@ -1930,13 +2076,33 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             var valid = batch
                 .Select(p => (Ok: NoctisRemoteIds.TryParseSyncId(p.Id, out var id), Id: id, Time: Math.Clamp(p.Time, 0, nowMs), p.Scrobble))
                 .Where(p => p.Ok).Select(p => (p.Id, p.Time, p.Scrobble)).ToList();
-            if (valid.Count > 0) await client.ScrobbleAsync(valid, ct).ConfigureAwait(false);
+            var reply = valid.Count > 0 ? await client.ScrobbleAsync(valid, ct).ConfigureAwait(false) : null;
             var sentSet = new HashSet<PendingPlay>(batch, ReferenceEqualityComparer.Instance);
-            lock (_gate) _pending.Plays.RemoveAll(p => sentSet.Contains(p));
+            var recount = new Dictionary<Guid, int>();
+            lock (_gate)
+            {
+                _pending.Plays.RemoveAll(p => sentSet.Contains(p));
+                // A play the computer does not hold (a song it no longer has) stays the phone's own:
+                // the computer's count lacks it, and PhoneCount adds it. This computer says which
+                // (noctisCounted); an older one counts every play of a song it has, so one whose song
+                // this sync's full catalog did not list is kept.
+                for (var i = 0; i < valid.Count; i++)
+                {
+                    var hex = valid[i].Id.ToString("N");
+                    var held = reply is not null ? reply[i].Held : !_listedSettled || _listed.Contains(hex);
+                    if (!held) KeepLocked(hex, DateTimeOffset.FromUnixTimeMilliseconds(valid[i].Time).UtcDateTime);
+                    else if (reply is not null && reply[i].Count >= 0) recount[valid[i].Id] = reply[i].Count;
+                }
+            }
+            // The song's count there now (noctisPlayCounts) holds the play: the phone's count is
+            // that plus its own again, also for a play sent twice (its first reply lost, so this
+            // sync's catalog had it and the queue still did).
+            if (recount.Count > 0) await RecountAsync(recount).ConfigureAwait(false);
             sent += valid.Count;
             SchedulePendingSave();
             RaiseSyncProgress(NoctisSyncStage.Plays, sent, plays.Count);
         }
+        if (sent > 0) SaveSyncState();
         return sent;
     }
 
@@ -1945,6 +2111,18 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     public void RecordPlay(Track track, DateTime playedUtc) => Record(track, playedUtc, null);
 
     public void RecordStartedPlay(Track track, DateTime playedUtc) => Record(track, playedUtc, PlayScrobbleWire.Pending);
+
+    /// <summary>A desktop song's play kept on the phone (Share with Computer off): never sent, so
+    /// the computer's count never holds it. Its time keeps "last played" from moving behind it when
+    /// plays removed on the computer come off (<see cref="FollowLastPlayed"/>).</summary>
+    public void RecordKeptPlay(Track track, DateTime playedUtc)
+    {
+        if (DesktopIdOf(track) is not { } desktopId) return;
+        var utc = playedUtc.Kind == DateTimeKind.Local ? playedUtc.ToUniversalTime() : DateTime.SpecifyKind(playedUtc, DateTimeKind.Utc);
+        var hex = desktopId.ToString("N");
+        lock (_gate) KeepLocked(hex, utc);
+        SaveSyncState();
+    }
 
     private void Record(Track track, DateTime playedUtc, string? scrobble)
     {
@@ -1956,7 +2134,14 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             // One song plays at a time: a play still held when the next starts never counted.
             if (scrobble == PlayScrobbleWire.Pending) DecideHeld(_ => true, PlayScrobble.No);
             _pending.Plays.Add(new PendingPlay(desktopId.ToString("N"), ms, scrobble));
-            if (_pending.Plays.Count > MaxQueuedPlays) _pending.Plays.RemoveRange(0, _pending.Plays.Count - MaxQueuedPlays);
+            if (_pending.Plays.Count > MaxQueuedPlays)
+            {
+                // The oldest never reach the computer: they stay the phone's own plays (PhoneCount).
+                var dropped = _pending.Plays.Count - MaxQueuedPlays;
+                foreach (var old in _pending.Plays.Take(dropped))
+                    KeepLocked(old.Id, DateTimeOffset.FromUnixTimeMilliseconds(old.Time).UtcDateTime);
+                _pending.Plays.RemoveRange(0, dropped);
+            }
         }
         SchedulePendingSave();
     }
@@ -2121,6 +2306,9 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                     Retired = new Dictionary<string, string>(_sync.Retired),
                     ArrivalDates = _sync.ArrivalDates,
                     Covers = new Dictionary<string, string>(_sync.Covers),
+                    Extra = new Dictionary<string, int>(_sync.Extra),
+                    CountsKnown = _sync.CountsKnown,
+                    Kept = new Dictionary<string, KeptPlays>(_sync.Kept),
                 };
             }
             try { _store.SaveSyncState(copy); }

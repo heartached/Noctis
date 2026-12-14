@@ -913,10 +913,20 @@ public sealed partial class NoctisServer : IAsyncDisposable
                 var user = (ServerUser)ctx.Items["user"]!;
                 var keyDevice = ctx.Items["device"] as ServerDevice;
                 var who = keyDevice is { } d ? $"{user.Name}/{d.DeviceId}" : user.Name;
+                // noctisCounted (a Noctis extension, paired with id= by position; older phones ignore
+                // it): whether this library's count holds each play, a retried one counted the first
+                // time included. A song this library no longer has does not: the phone keeps that
+                // play as its own (NoctisAccountService.PhoneCount). noctisPlayCounts: each song's
+                // count here after the plays (-1: no such song), which the phone's count follows.
+                var counted = new JsonArray();
+                var heldBy = new List<Guid?>();
                 for (var i = 0; i < ids.Count; i++)
                 {
-                    if (Ids.TrackGuid(ids[i]) is not { } g) continue;
+                    if (Ids.TrackGuid(ids[i]) is not { } g) { counted.Add(false); heldBy.Add(null); continue; }
                     long? ms = i < times.Count && long.TryParse(times[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var t) ? t : null;
+                    var held = view.TrackById(g) is not null;
+                    counted.Add(held);
+                    heldBy.Add(held ? g : null);
                     if (ms is not null && !_recentScrobbles.Add($"{who}\n{g:N}\n{ms}")) continue;
                     // Only the main account's plays reach this computer's Last.fm / ListenBrainz (another
                     // account's are its owner's, not this computer's), and only timed ones: the retry
@@ -926,7 +936,8 @@ public sealed partial class NoctisServer : IAsyncDisposable
                     // The phone's play, as its own device's (Statistics shows each device alone).
                     await _library.ScrobbleAsync(g, ScrobbleTime(ms, now), forward, keyDevice?.DeviceId, keyDevice?.DeviceName).ConfigureAwait(false);
                 }
-                return new JsonObject();
+                var counts = new JsonArray(heldBy.Select(g => (JsonNode)(g is { } id && view.TrackById(id) is { } song ? song.PlayCount : -1)).ToArray());
+                return new JsonObject { ["noctisCounted"] = counted, ["noctisPlayCounts"] = counts };
             }
             case "getplaylists":
                 return new JsonObject { ["playlists"] = new JsonObject { ["playlist"] = new JsonArray(snap.Playlists.Select(pl => view.PlaylistObject(pl, (ServerUser)ctx.Items["user"]!)).ToArray()) } };
@@ -979,7 +990,9 @@ public sealed partial class NoctisServer : IAsyncDisposable
             case "getalbuminfo2":
                 return new JsonObject { [method.Equals("getalbuminfo", StringComparison.OrdinalIgnoreCase) ? "albumInfo" : "albumInfo2"] = new JsonObject() };
             case "getscanstatus":
-                return new JsonObject { ["scanStatus"] = new JsonObject { ["scanning"] = _library.IsScanning, ["count"] = snap.Tracks.Count } };
+                // noctisPlayed (a Noctis extension): the catalog's songs carry "played" when played
+                // here, so a song without it has no play left here (a phone takes that over).
+                return new JsonObject { ["scanStatus"] = new JsonObject { ["scanning"] = _library.IsScanning, ["count"] = snap.Tracks.Count, ["noctisPlayed"] = true } };
             // ── Pick Up on Computer: the standard play-queue calls. A phone saves its queue (the inbox
             // keeps it for the desktop's window to offer); getPlayQueue hands it back to any client. ──
             case "saveplayqueue":
@@ -1489,6 +1502,9 @@ internal sealed class LibraryView
             ["playCount"] = t.PlayCount,
             ["created"] = t.DateAdded.ToString("O"),
         };
+        // OpenSubsonic's "played": when the song was last played here (a removed play moves it back).
+        if (t.LastPlayed is { } played)
+            obj["played"] = (played.Kind == DateTimeKind.Local ? played.ToUniversalTime() : DateTime.SpecifyKind(played, DateTimeKind.Utc)).ToString("O");
         if (t.TrackNumber > 0) obj["track"] = t.TrackNumber;
         if (t.DiscNumber > 0) obj["discNumber"] = t.DiscNumber;
         if (t.Year > 0) obj["year"] = t.Year;

@@ -1065,12 +1065,16 @@ public sealed partial class ShellViewModel : ObservableObject
     private void RecordRemotePlay()
     {
         // PlayRecorded fires only while the recorded track is still CurrentTrack. Share with
-        // Computer off keeps the play on the phone.
-        if (!ShareHistoryWithComputer) return;
+        // Computer off keeps the play on the phone (its time noted: the computer's count never holds it).
         if (Account is not { } account || Player.CurrentTrack is not { } track) return;
         try
         {
             if (account.DesktopIdOf(track) is null) return;
+            if (!ShareHistoryWithComputer)
+            {
+                account.RecordKeptPlay(track, DateTime.UtcNow);
+                return;
+            }
             // With the scrobbler following playback, the play waits for its verdict (Through
             // Computer then has the computer send it on, once, only if it counted). Without one
             // nothing would ever decide it: it is sent as a plain count.
