@@ -752,7 +752,8 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         var albumLinks = new Dictionary<Guid, List<Guid>>();
         var albumArtists = await client.GetAlbumArtistsAsync(ct, coverVersions, albumLinks).ConfigureAwait(false);
         var (songs, settled) = await FetchCatalogAsync(client, ct).ConfigureAwait(false);
-        var (tracks, linked) = await ImportCatalogAsync(songs, albumArtists, keepUnlisted: !settled, ct).ConfigureAwait(false);
+        var phoneSongsOnly = await PhoneSongsOnlyAsync().ConfigureAwait(false);
+        var (tracks, linked) = await ImportCatalogAsync(songs, albumArtists, keepUnlisted: !settled, ct, phoneSongsOnly).ConfigureAwait(false);
         await ApplyAlbumLinksAsync(albumLinks, keepUnlisted: !settled).ConfigureAwait(false);
         RaiseSyncProgress(NoctisSyncStage.Catalog, tracks.Count + linked, tracks.Count + linked);
 
@@ -825,6 +826,24 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     }
 
     /// <summary>
+    /// Only Songs on This Phone (Account; Discord #mobile-beta 12-08, 12-10: "a local only player",
+    /// "stop syncing my pc library but keep the playlists and liked"): the computer's songs the phone
+    /// has not downloaded stay off its library. Playlists, favorites and plays still sync, for the
+    /// songs the phone has (its own files, the ones paired with the computer's, downloads); a synced
+    /// playlist shows those and keeps the rest of its songs, unseen, so nothing goes missing on the
+    /// computer. Off again, the next sync brings the songs back. False when the settings cannot be read.
+    /// </summary>
+    private async Task<bool> PhoneSongsOnlyAsync()
+    {
+        try { return (await _persistence.LoadSettingsAsync().ConfigureAwait(false)).MobilePhoneSongsOnly; }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Account", $"settings not read ({ex.GetType().Name}); all of the computer's songs");
+            return false;
+        }
+    }
+
+    /// <summary>
     /// search3 pages between two getScanStatus reads. Settled = neither read saw a scan and both
     /// counted exactly the songs listed: only then is a song missing from the list really gone.
     /// While the desktop scans it lists only what the scan has reached (it publishes partial
@@ -854,10 +873,12 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     /// <param name="keepUnlisted">The catalog may be partial (desktop scanning or changing): desktop
     /// songs already here that it does not list stay, instead of leaving (and dropping out of the
     /// queue) until the next sync brings them back as new songs.</param>
+    /// <param name="phoneSongsOnly">Only Songs on This Phone (<see cref="PhoneSongsOnlyAsync"/>): of the
+    /// computer's songs, only the downloaded ones get a row; the rest stay off the phone.</param>
     /// <returns>The desktop songs added as their own rows, and how many more the phone already has
     /// as its own files (linked: one song, the local file plays, see <see cref="UpdateLinks"/>).</returns>
     private async Task<(List<Track> Tracks, int Linked)> ImportCatalogAsync(List<RemoteSong> songs, Dictionary<Guid, string> albumArtists,
-        bool keepUnlisted, CancellationToken ct)
+        bool keepUnlisted, CancellationToken ct, bool phoneSongsOnly = false)
     {
         // AllTracks: a desktop song hidden on the phone (Hide Song) is still here; read as unknown
         // it took the catalog's state over the phone's and, with keepUnlisted, was dropped.
@@ -886,9 +907,10 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             {
                 // The phone has this one as a file of its own: no second row.
                 if (links.ContainsKey(song.Id)) continue;
-                var track = MapSong(song, albumArtists, now);
                 _suffixes[song.Id] = song.Suffix;
                 if (song.Size > 0) _sizes[song.Id] = song.Size;
+                if (phoneSongsOnly && !_downloaded.ContainsKey(song.Id)) continue;
+                var track = MapSong(song, albumArtists, now);
                 if (!known.Contains(song.Id))
                 {
                     // New to the phone: the catalog's state (an unsent phone edit wins).
@@ -920,13 +942,16 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         if (keepUnlisted)
         {
             var listed = new HashSet<Guid>(songs.Select(s => s.Id));
-            var unlisted = _library.AllTracks.Where(t => t.SourceType == SourceType.NoctisServer && !listed.Contains(t.Id) && !links.ContainsKey(t.Id)).ToList();
+            var unlisted = _library.AllTracks.Where(t => t.SourceType == SourceType.NoctisServer && !listed.Contains(t.Id) && !links.ContainsKey(t.Id)
+                                                         && (!phoneSongsOnly || _downloaded.ContainsKey(t.Id))).ToList();
             if (unlisted.Count > 0) DebugLog.Write("Account", $"catalog: keeping {unlisted.Count} songs the desktop did not list this time");
             tracks.AddRange(unlisted);
         }
         var notOnComputer = SortDownloadsNotListed(songs, links, keepUnlisted);
         SaveSyncState();
-        var albumsBefore = !keepUnlisted && songs.Count > 0
+        // Only Songs on This Phone keeps the covers of the albums it takes off: switched back, the
+        // songs return with the next sync and their covers are still here.
+        var albumsBefore = !keepUnlisted && songs.Count > 0 && !phoneSongsOnly
             ? _library.AllTracks.Where(t => t.SourceType == SourceType.NoctisServer).Select(t => t.AlbumId).ToHashSet()
             : null;
         await _library.ReplaceRemoteTracksAsync(notOnComputer.Count > 0 ? tracks.Concat(notOnComputer).ToList() : tracks, ct).ConfigureAwait(false);

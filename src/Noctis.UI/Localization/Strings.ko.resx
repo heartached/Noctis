@@ -8779,6 +8779,8 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Mobile.Account.SyncNow" xml:space="preserve"><value>지금 동기화</value></data>
   <data name="Mobile.Account.DownloadEverything" xml:space="preserve"><value>모두 다운로드</value></data>
   <data name="Mobile.Account.DownloadEverythingHint" xml:space="preserve"><value>오프라인으로 듣도록 모든 노래를 이 휴대폰에 보관</value></data>
+  <data name="Mobile.Account.PhoneSongsOnly" xml:space="preserve"><value>이 휴대폰의 노래만</value><comment>Account page switch: the computer's songs the phone has not downloaded stay off the phone's library; playlists and favorites still sync</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnlyHint" xml:space="preserve"><value>다운로드한 노래를 제외하고 컴퓨터의 노래는 이 휴대폰에 추가되지 않습니다. 플레이리스트와 즐겨찾기는 이 휴대폰에 있는 노래에 대해 계속 동기화됩니다.</value><comment>Account page footnote under Mobile.Account.PhoneSongsOnly</comment></data>
   <data name="Mobile.Downloaded" xml:space="preserve"><value>다운로드됨</value></data>
   <data name="Mobile.Account.RemoveAllDownloads" xml:space="preserve"><value>모든 다운로드 제거</value></data>
   <data name="Mobile.Account.RemoveDownloads" xml:space="preserve"><value>다운로드 제거</value></data>

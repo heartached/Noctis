@@ -3741,6 +3741,8 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Mobile.Account.SyncNow" xml:space="preserve"><value>Şimdi eşitle</value></data>
   <data name="Mobile.Account.DownloadEverything" xml:space="preserve"><value>Tümünü indir</value></data>
   <data name="Mobile.Account.DownloadEverythingHint" xml:space="preserve"><value>Çevrimdışı dinlemek için her şarkıyı bu telefonda tut</value></data>
+  <data name="Mobile.Account.PhoneSongsOnly" xml:space="preserve"><value>Yalnızca Bu Telefondaki Şarkılar</value><comment>Account page switch: the computer's songs the phone has not downloaded stay off the phone's library; playlists and favorites still sync</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnlyHint" xml:space="preserve"><value>İndirdiklerin dışında bilgisayarındaki şarkılar bu telefona eklenmez. Çalma listeleri ve favoriler bu telefondaki şarkılar için eşitlenmeye devam eder.</value><comment>Account page footnote under Mobile.Account.PhoneSongsOnly</comment></data>
   <data name="Mobile.Downloaded" xml:space="preserve"><value>İndirilenler</value></data>
   <data name="Mobile.Account.RemoveAllDownloads" xml:space="preserve"><value>Tüm indirilenleri kaldır</value></data>
   <data name="Mobile.Account.RemoveDownloads" xml:space="preserve"><value>İndirilenleri kaldır</value></data>

@@ -629,8 +629,20 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- The desktop's library on this phone: everything for offline, its status under it. -->
+                        <!-- Only Songs on This Phone (Discord #mobile-beta 12-08, 12-10): the computer's
+                             songs stay off the phone, playlists and favorites still sync. -->
                         <StackPanel IsVisible="{Binding CanUseServer}">
+                            <Border Name="PhoneSongsCard" Classes="group-card">
+                                <ToggleButton Name="PhoneSongsSwitch" Classes="switch-row" IsChecked="{Binding PhoneSongsOnly}"
+                                              AutomationProperties.Name="{loc:T Mobile.Account.PhoneSongsOnly}">
+                                    <TextBlock Classes="row-label" Text="{loc:T Mobile.Account.PhoneSongsOnly}" />
+                                </ToggleButton>
+                            </Border>
+                            <TextBlock Classes="group-footnote" Text="{loc:T Mobile.Account.PhoneSongsOnlyHint}" />
+                        </StackPanel>
+
+                        <!-- The desktop's library on this phone: everything for offline, its status under it. -->
+                        <StackPanel IsVisible="{Binding ShowsDownloadEverything}">
                             <Border Classes="group-card">
                                 <StackPanel>
                                     <Button Name="DownloadAllButton" Classes="row accent-card" Classes.working="{Binding IsDownloading}" Command="{Binding DownloadAllCommand}"

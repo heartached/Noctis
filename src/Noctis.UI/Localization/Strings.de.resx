@@ -3688,6 +3688,8 @@ Zeilen und Timings werden verworfen und eine leere Songtextbox öffnet sich für
   <data name="Mobile.Account.SyncNow" xml:space="preserve"><value>Jetzt syncen</value><comment>Account page tile</comment></data>
   <data name="Mobile.Account.DownloadEverything" xml:space="preserve"><value>Alles herunterladen</value><comment>Account page tile</comment></data>
   <data name="Mobile.Account.DownloadEverythingHint" xml:space="preserve"><value>Behalte jeden Song auf diesem Handy, um offline zu hören</value><comment>Account page footnote</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnly" xml:space="preserve"><value>Nur Songs auf diesem Handy</value><comment>Account page switch: the computer's songs the phone has not downloaded stay off the phone's library; playlists and favorites still sync</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnlyHint" xml:space="preserve"><value>Die Songs deines Computers kommen nicht auf dieses Handy, außer denen, die du geladen hast. Playlists und Favoriten werden für die Songs auf diesem Handy weiter synchronisiert.</value><comment>Account page footnote under Mobile.Account.PhoneSongsOnly</comment></data>
   <data name="Mobile.Downloaded" xml:space="preserve"><value>Heruntergeladen</value><comment>Songs kept on the phone (label, filter, Library row)</comment></data>
   <data name="Mobile.Account.RemoveAllDownloads" xml:space="preserve"><value>Alle Downloads entfernen</value><comment>Screen reader name of the Remove downloads button</comment></data>
   <data name="Mobile.Account.RemoveDownloads" xml:space="preserve"><value>Downloads entfernen</value><comment>Account page button</comment></data>

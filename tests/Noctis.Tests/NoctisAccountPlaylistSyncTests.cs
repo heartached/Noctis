@@ -14,8 +14,8 @@ namespace Noctis.Tests;
 /// <summary>
 /// 12-14 Discord #mobile-beta, against the real server and ledger: playlists made on the phone go to
 /// the computer (Duckyvictus 12-01, 12-07), one made on both sides under one name becomes one (12-03,
-/// two "Chill"), both sides' changes to one playlist are both kept, and a phone song in a
-/// synced playlist.
+/// two "Chill"), both sides' changes to one playlist are both kept, a phone song in a synced playlist,
+/// and Only Songs on This Phone (DendyAly 12-08, 12-10).
 /// </summary>
 public partial class NoctisAccountServiceTests
 {
@@ -302,5 +302,90 @@ public partial class NoctisAccountServiceTests
 
         Assert.DoesNotContain(await _phonePersistence.LoadPlaylistsAsync(), p => p.Id == _deskMixId);
         Assert.DoesNotContain(_deskPersistence.Playlists, p => p.Id == _deskMixId);
+    }
+
+    /// <summary>DendyAly 12-08, 12-10: "stop the mobile app syncing my pc library but keep the playlists
+    /// and liked". The computer's songs the phone has not downloaded leave its library; playlists and
+    /// favorites still sync for the songs it has; off again, they come back without their covers being
+    /// fetched again.</summary>
+    [Fact]
+    public async Task OnlySongsOnThisPhone_KeepsTheComputersSongsOff_PlaylistsAndFavoritesStillSync()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _desk.SecondHasCover = true;
+        var tab = await LibraryTabAsync();
+        var svc = await SignedInAsync();
+        await svc.SyncNowAsync(ct);
+        await svc.DownloadAsync(new[] { Phone(_t1) }, ct);
+        var secondCover = _phonePersistence.GetArtworkPath(AlbumB);
+        Assert.True(File.Exists(secondCover));
+
+        await _phonePersistence.UpdateSettingsAsync(s => s.MobilePhoneSongsOnly = true);
+        var result = await svc.SyncNowAsync(ct);
+
+        Assert.Equal(new[] { _t1.Id }, _phoneLibrary.Tracks.Where(t => t.SourceType == SourceType.NoctisServer).Select(t => t.Id));
+        Assert.Equal(1, result.Songs);
+        Assert.True(File.Exists(secondCover));                         // kept for when it is switched off
+        var mix = await PhonePlaylistAsync(_deskMixId);
+        Assert.Equal(new[] { _t1.Id, _t3.Id }, mix.TrackIds);         // Gamma stays in it, unseen
+        Assert.Equal(1, tab.PlaylistSongCount(mix));
+
+        // Favorites still follow, for the songs the phone has.
+        _t1.IsFavorite = true;
+        _sync.RecordTrackStates(new[] { _t1 });
+        await svc.SyncNowAsync(ct);
+        Assert.True(Phone(_t1).IsFavorite);
+
+        // A playlist edit on the phone keeps the songs it does not show.
+        await Task.Delay(20, ct);
+        await tab.ReloadPlaylistsAsync();
+        await tab.RenamePlaylistAsync(tab.Playlists.Single(p => p.Id == _deskMixId), "Phone named");
+        await svc.SyncNowAsync(ct);
+        var desk = _deskPersistence.Playlists.Single(p => p.Id == _deskMixId);
+        Assert.Equal("Phone named", desk.Name);
+        Assert.Equal(new[] { _t1.Id, _t3.Id }, desk.TrackIds);
+
+        // Off again: the songs come back with the next sync, no cover fetched again.
+        await _phonePersistence.UpdateSettingsAsync(s => s.MobilePhoneSongsOnly = false);
+        lock (_coverSizes) _coverSizes.Clear();
+        result = await svc.SyncNowAsync(ct);
+        Assert.Equal(3, result.Songs);
+        Assert.NotNull(Phone(_t3));
+        Assert.True(Phone(_t3).IsFavorite);
+        lock (_coverSizes) Assert.Empty(_coverSizes);
+    }
+}
+
+/// <summary>Account › Only Songs on This Phone over a fake account service.</summary>
+public class MobileAccountPhoneSongsOnlyTests
+{
+    [Fact]
+    public async Task TheSwitch_IsSaved_AndASyncAppliesItAtOnce()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new MobileAccountTests.FakeAccount { Account = MobileAccountTests.FakeAccount.SignedInAs() };
+        var shell = new ShellViewModel(rig.Shell.Library, rig.Shell.Player, rig.Shell.Lyrics)
+        {
+            Account = account,
+            Marshal = a => a(),
+            TintFactory = rig.Shell.TintFactory,
+        };
+        var page = new AccountPageViewModel(shell, account);
+        Assert.False(page.PhoneSongsOnly);
+        Assert.True(page.ShowsDownloadEverything);
+
+        page.PhoneSongsOnly = true;
+        await page.PendingPhoneSongsSave;
+
+        Assert.True((await rig.Persistence.LoadSettingsAsync()).MobilePhoneSongsOnly);
+        Assert.Equal(1, account.Syncs);
+        Assert.False(page.ShowsDownloadEverything);                    // nothing for it to fetch
+
+        // Opened again: the switch shows what was saved.
+        var again = new AccountPageViewModel(shell, account);
+        var start = Environment.TickCount64;
+        while (!again.PhoneSongsOnly && Environment.TickCount64 - start < 5000) await Task.Delay(20);
+        Assert.True(again.PhoneSongsOnly);
+        Assert.Equal(1, account.Syncs);                                // showing it syncs nothing
     }
 }

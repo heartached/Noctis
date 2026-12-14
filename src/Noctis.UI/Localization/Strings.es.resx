@@ -3687,6 +3687,8 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Mobile.Account.SyncNow" xml:space="preserve"><value>Sincronizar ahora</value><comment>Account page tile</comment></data>
   <data name="Mobile.Account.DownloadEverything" xml:space="preserve"><value>Descargar todo</value><comment>Account page tile</comment></data>
   <data name="Mobile.Account.DownloadEverythingHint" xml:space="preserve"><value>Guarda todas las canciones en este teléfono para escuchar sin conexión</value><comment>Account page footnote</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnly" xml:space="preserve"><value>Solo canciones de este teléfono</value><comment>Account page switch: the computer's songs the phone has not downloaded stay off the phone's library; playlists and favorites still sync</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnlyHint" xml:space="preserve"><value>Las canciones de tu computadora no se añaden a este teléfono, salvo las que descargaste. Las listas y los favoritos se siguen sincronizando para las canciones de este teléfono.</value><comment>Account page footnote under Mobile.Account.PhoneSongsOnly</comment></data>
   <data name="Mobile.Downloaded" xml:space="preserve"><value>Descargado</value><comment>Songs kept on the phone (label, filter, Library row)</comment></data>
   <data name="Mobile.Account.RemoveAllDownloads" xml:space="preserve"><value>Eliminar todas las descargas</value><comment>Screen reader name of the Remove downloads button</comment></data>
   <data name="Mobile.Account.RemoveDownloads" xml:space="preserve"><value>Eliminar descargas</value><comment>Account page button</comment></data>

@@ -8779,6 +8779,8 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Mobile.Account.SyncNow" xml:space="preserve"><value>المزامنة الآن</value></data>
   <data name="Mobile.Account.DownloadEverything" xml:space="preserve"><value>تنزيل الكل</value></data>
   <data name="Mobile.Account.DownloadEverythingHint" xml:space="preserve"><value>احتفظ بكل أغنية على هذا الهاتف للاستماع دون اتصال</value></data>
+  <data name="Mobile.Account.PhoneSongsOnly" xml:space="preserve"><value>الأغاني الموجودة على هذا الهاتف فقط</value><comment>Account page switch: the computer's songs the phone has not downloaded stay off the phone's library; playlists and favorites still sync</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnlyHint" xml:space="preserve"><value>تبقى أغاني الكمبيوتر خارج هذا الهاتف، إلا التي نزّلتها. تبقى قوائم التشغيل والمفضلة متزامنة للأغاني الموجودة على هذا الهاتف.</value><comment>Account page footnote under Mobile.Account.PhoneSongsOnly</comment></data>
   <data name="Mobile.Downloaded" xml:space="preserve"><value>تم تنزيلها</value></data>
   <data name="Mobile.Account.RemoveAllDownloads" xml:space="preserve"><value>إزالة كل التنزيلات</value></data>
   <data name="Mobile.Account.RemoveDownloads" xml:space="preserve"><value>إزالة التنزيلات</value></data>

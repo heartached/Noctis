@@ -62,6 +62,7 @@ public sealed partial class AccountPageViewModel : MobilePage
             downloads.Changed += OnDownloadsChanged;
         }
         Refresh();
+        _ = LoadPhoneSongsOnlyAsync();
         // Signed out by the sync at app start (which only logs): say why the form is back.
         if (!IsSignedIn && _account.WasSignedOutByComputer) SetError(Describe(NoctisErrorKind.SignedOut, signedIn: false));
     }
@@ -145,7 +146,7 @@ public sealed partial class AccountPageViewModel : MobilePage
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSignedOut), nameof(IsFormVisible), nameof(CanUseServer), nameof(ShowSyncAction), nameof(CanSync), nameof(CanUpload),
-        nameof(ShowStatusLine))]
+        nameof(ShowStatusLine), nameof(ShowsDownloadEverything))]
     private bool _isSignedIn;
 
     public bool IsSignedOut => !IsSignedIn;
@@ -153,7 +154,7 @@ public sealed partial class AccountPageViewModel : MobilePage
     /// <summary>The pinned certificate no longer matches: the only way on is Sign out and a new,
     /// confirmed sign-in — never a silent re-trust — so Sync and Download are hidden.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanUseServer), nameof(ShowSyncAction), nameof(CanSync), nameof(CanUpload))]
+    [NotifyPropertyChangedFor(nameof(CanUseServer), nameof(ShowSyncAction), nameof(CanSync), nameof(CanUpload), nameof(ShowsDownloadEverything))]
     private bool _isCertificateChanged;
 
     public bool CanUseServer => IsSignedIn && !IsCertificateChanged;
@@ -446,6 +447,72 @@ public sealed partial class AccountPageViewModel : MobilePage
 
     [RelayCommand]
     private Task SyncNowAsync() => SyncCoreAsync();
+
+    /// <summary>
+    /// Only Songs on This Phone (AppSettings.MobilePhoneSongsOnly; Discord #mobile-beta 12-08, 12-10):
+    /// the computer's songs the phone has not downloaded stay off its library, while playlists,
+    /// favorites and plays still sync (NoctisAccountService.PhoneSongsOnlyAsync). Saved at once, then
+    /// a sync applies it (after the one running, which read it before).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsDownloadEverything))]
+    private bool _phoneSongsOnly;
+
+    /// <summary>Download Everything fetches the songs in the library: with only the phone's songs
+    /// there, it has nothing to fetch.</summary>
+    public bool ShowsDownloadEverything => CanUseServer && !PhoneSongsOnly;
+
+    /// <summary>The save and sync of the switch; tests await it.</summary>
+    internal Task PendingPhoneSongsSave { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Set by a tap before the load read the file: the load then keeps it.</summary>
+    private bool _phoneSongsSetBeforeLoad;
+    private bool _phoneSongsLoading;
+
+    partial void OnPhoneSongsOnlyChanged(bool value)
+    {
+        if (_phoneSongsLoading) return;
+        _phoneSongsSetBeforeLoad = true;
+        PendingPhoneSongsSave = SavePhoneSongsOnlyAsync(value);
+    }
+
+    private async Task SavePhoneSongsOnlyAsync(bool value)
+    {
+        try
+        {
+            await Shell.Library.Persistence.UpdateSettingsAsync(settings => settings.MobilePhoneSongsOnly = value);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Account", $"Only Songs on This Phone not saved: {ex.Message}");
+            return;
+        }
+        if (!_account.IsSignedIn) return;
+        if (_account.IsSyncing)
+        {
+            // Its result is that sync's own; the one below reads the switch.
+            try { await _account.SyncNowAsync(); } catch (Exception) { }
+        }
+        await SyncCoreAsync();
+    }
+
+    private async Task LoadPhoneSongsOnlyAsync()
+    {
+        bool saved;
+        try
+        {
+            saved = (await Shell.Library.Persistence.LoadSettingsAsync()).MobilePhoneSongsOnly;
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Account", $"Only Songs on This Phone not read: {ex.Message}");
+            return;
+        }
+        if (_phoneSongsSetBeforeLoad) return;
+        _phoneSongsLoading = true;
+        try { PhoneSongsOnly = saved; }
+        finally { _phoneSongsLoading = false; }
+    }
 
     private async Task SyncCoreAsync()
     {
