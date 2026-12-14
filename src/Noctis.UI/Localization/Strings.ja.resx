@@ -8935,7 +8935,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Mobile.AnimatedCovers.Off" xml:space="preserve"><value>オフ</value></data>
   <data name="Mobile.AnimatedCovers.WifiOnly" xml:space="preserve"><value>Wi-Fiのみ</value></data>
   <data name="Mobile.AnimatedCovers.Always" xml:space="preserve"><value>常に</value></data>
-  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>再生中のカバー表示で再生されます。アルバムのフォルダーの cover.mp4 / cover.webm、アルバムの ⋯ メニューで選んだ動画、またはコンピューターから。</value></data>
+  <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>再生中のカバー表示とアルバムページの上部で再生されます。アルバムのフォルダーの cover.mp4 / cover.webm、アルバムの ⋯ メニューで選んだ動画、コンピューター、または Apple Music から。</value></data>
   <data name="Mobile.ChooseAnimatedCover" xml:space="preserve"><value>アニメーションカバーを選択…</value></data>
   <data name="Mobile.RemoveAnimatedCover" xml:space="preserve"><value>アニメーションカバーを削除</value></data>
   <data name="Mobile.AnimatedCoverSet" xml:space="preserve"><value>アニメーションカバーを設定しました。再生中で再生されます。</value></data>
