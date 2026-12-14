@@ -194,7 +194,10 @@ public class EndOfTrackHarnessTests : IDisposable
 
     // ── experiments ──────────────────────────────────────────────
 
-    private static readonly bool EngineOff = Environment.GetEnvironmentVariable("NOCTIS_GAPLESS_ENGINE") == "0";
+    // Off when the run turns it off, and on macOS, where the player never uses the engine
+    // (VlcAudioPlayer.IsGaplessEnginePlatform): nothing reaches NullWavePlayer.Tap there.
+    private static readonly bool EngineOff = Environment.GetEnvironmentVariable("NOCTIS_GAPLESS_ENGINE") == "0"
+        || !VlcAudioPlayer.IsGaplessEnginePlatform(OperatingSystem.IsWindows(), OperatingSystem.IsLinux());
 
     private void StartLog(VlcAudioPlayer player, Func<int> current, Action onEnded, Action<string> onError)
     {
@@ -364,6 +367,57 @@ public class EndOfTrackHarnessTests : IDisposable
         _o.WriteLine($"TrackEnded x{ended}, error={error ?? "none"}, vlcState={vlcState}, after {sw.ElapsedMilliseconds} ms");
         Assert.True(Volatile.Read(ref ended) > 0 || error != null, $"wedged: no TrackEnded and no PlaybackError (VLC state {vlcState})");
         Assert.True(Volatile.Read(ref ended) + (error != null ? 1 : 0) == 1, "ended and failed more than once");
+    }
+
+    /// <summary>
+    /// macOS, where every track ends on the classic path: a file LibVLC reads but plays nothing
+    /// of fails through PlaybackError (the view model's "can't play" notice), never as a song
+    /// ending. It ended like a song 1.4 s in before, so the queue moved on without the notice.
+    /// </summary>
+    [Theory]
+    [InlineData("garbage.flac")]
+    [InlineData("garbage.mp3")]
+    public void UndecodableFile_OnMac_FailsThroughPlaybackError(string name)
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "macOS classic path");
+        var path = Path.Combine(_dir, name);
+        var junk = new byte[256 * 1024];
+        new Random(7).NextBytes(junk);
+        File.WriteAllBytes(path, junk);
+        using var player = NewPlayer();
+        var ended = 0; string? error = null;
+        StartLog(player, () => 0, () => Interlocked.Increment(ref ended), e => error = e);
+        player.Play(path);
+        var sw = Stopwatch.StartNew();
+        while (Volatile.Read(ref ended) == 0 && error == null && sw.ElapsedMilliseconds < 10000) Thread.Sleep(10);
+        Thread.Sleep(1500); // a TrackEnded after the error would land here
+        player.Stop();
+        DumpTimeline("undecodable on mac " + name);
+        Assert.NotNull(error);
+        Assert.Equal(0, Volatile.Read(ref ended));
+    }
+
+    /// <summary>The check above never fails a real song, even one that ends inside the stale-end window.</summary>
+    [Theory]
+    [InlineData(0.3)]
+    [InlineData(2.0)]
+    public void ShortSong_OnMac_StillEndsAsASong(double seconds)
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "macOS classic path");
+        var a = DcWav("short.wav", seconds, 8000);
+        using var player = NewPlayer();
+        var ended = 0; string? error = null;
+        StartLog(player, () => 0, () => Interlocked.Increment(ref ended), e => error = e);
+        player.Play(a);
+        var sw = Stopwatch.StartNew();
+        while (Volatile.Read(ref ended) == 0 && error == null && sw.ElapsedMilliseconds < 10000) Thread.Sleep(10);
+        Thread.Sleep(1500);
+        player.Stop();
+        DumpTimeline($"short song on mac {seconds} s");
+        Assert.Null(error);
+        Assert.Equal(1, Volatile.Read(ref ended));
     }
 
     /// <summary>

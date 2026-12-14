@@ -297,9 +297,20 @@ public class ArtistVideoQualityTests : IDisposable
         using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)) // held without delete sharing
         {
             Assert.True(await Replace(fetcher, 1920, ArtistVideoQualities.Standard));
-            Assert.Equal(1920 / 64, new FileInfo(path).Length);
-            Assert.True(File.Exists(ArtistVideoAutoFetcher.NextPathFor(path)));
-            Assert.Equal((1920 + 1024) / 64, fetcher.Cache.SizeBytes()); // the waiting file counts
+            if (OperatingSystem.IsWindows())
+            {
+                Assert.Equal(1920 / 64, new FileInfo(path).Length);
+                Assert.True(File.Exists(ArtistVideoAutoFetcher.NextPathFor(path)));
+                Assert.Equal((1920 + 1024) / 64, fetcher.Cache.SizeBytes()); // the waiting file counts
+            }
+            else
+            {
+                // macOS / Linux: an open file does not stop a rename over its name (the reader
+                // keeps the old bytes), so the smaller one takes the name at once.
+                Assert.Equal(1024 / 64, new FileInfo(path).Length);
+                Assert.False(File.Exists(ArtistVideoAutoFetcher.NextPathFor(path)));
+                Assert.Equal(1024 / 64, fetcher.Cache.SizeBytes());
+            }
         }
         Assert.Equal(path, fetcher.CachedPath(Chase));
         Assert.Equal(1024 / 64, new FileInfo(path).Length);

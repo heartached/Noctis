@@ -432,6 +432,7 @@ public class Mp3OpenShapesTests
     public void VbrNeedingTheSecondOpen_SeeksLandWhereTheTimelineSays()
     {
         Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipUnless(VlcAudioPlayer.IsGaplessEnginePlatform(OperatingSystem.IsWindows(), OperatingSystem.IsLinux()), "reads the engine's rendered audio (NullWavePlayer.Tap): macOS has no engine");
         var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
         Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
         var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3open-" + Guid.NewGuid().ToString("N"));
@@ -710,6 +711,7 @@ public class Mp3OpenShapesTests
     public void RawSurroundStreamNamedMp3_Plays_Seeks_AndEnds(string format)
     {
         Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipUnless(VlcAudioPlayer.IsGaplessEnginePlatform(OperatingSystem.IsWindows(), OperatingSystem.IsLinux()), "reads the engine's rendered audio (NullWavePlayer.Tap): macOS has no engine");
         var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
         Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
         var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3open-" + Guid.NewGuid().ToString("N"));

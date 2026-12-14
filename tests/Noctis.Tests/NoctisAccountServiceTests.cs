@@ -2877,7 +2877,7 @@ public partial class NoctisAccountServiceTests : IAsyncLifetime
     public async Task Https_ProbeReturnsTheFingerprint_PinnedCallsWork_AndAnyOtherCertificateIsRefusedBeforeCredentialsLeave()
     {
         // Schannel refuses ephemeral private keys for a server credential (see NoctisServerTests).
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS()) return; // macOS: verified to pass there (12-14)
         using var cert = ServerCertificate.LoadOrCreate(Path.Combine(_dir, "tls"));
         using var other = ServerCertificate.Create();
         await using var https = new NoctisServer(_desk, _users, "test", _sync);

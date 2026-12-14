@@ -224,7 +224,7 @@ public class SettingsResetTests : IDisposable
 
     /// <summary>Settings a load or save rewrites by design, so a seeded value does not come back:
     /// derived from other settings, stamped, or only stored with a live connection.</summary>
-    private static readonly HashSet<string> NormalizedOnLoad = new()
+    private static readonly HashSet<string> NormalizedOnLoad = new HashSet<string>
     {
         nameof(AppSettings.CrossfadeEnabled),       // mirror of SongTransitionsEnabled + style
         nameof(AppSettings.LyricsStudioModel),      // one model (Medium) since 10-2026
@@ -237,7 +237,12 @@ public class SettingsResetTests : IDisposable
         nameof(AppSettings.WrittenByVersion),       // stamped on every save
         nameof(AppSettings.OpenedFromNewerVersion), // not saved
         nameof(AppSettings.WebRemoteEnabled), nameof(AppSettings.LocalApiEnabled), // not seeded (above)
-    };
+    }.Concat(OperatingSystem.IsWindows() ? Array.Empty<string>() : new[]
+    {
+        // Windows-only output settings: elsewhere the load turns them off / back to the
+        // default device (SettingsViewModel: IsExclusiveAudioSupported, IsOutputDeviceSupported).
+        nameof(AppSettings.ExclusiveAudioEnabled), nameof(AppSettings.AudioOutputDeviceId),
+    }).ToHashSet();
 
     private static object? Seed(PropertyInfo p, object? baseline)
     {

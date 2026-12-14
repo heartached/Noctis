@@ -28,6 +28,14 @@ public class FullScreenWindowTests
         else ArtistAboutSheetTests.Pump();
     }
 
+    /// <summary>The full-screen key: F11, or Control+Command+F on macOS (Shortcuts: a Mac
+    /// keyboard's F11 is volume up).</summary>
+    private static void PressFullScreenKey(MainWindow w)
+    {
+        if (OperatingSystem.IsMacOS()) w.KeyPressQwerty(PhysicalKey.F, RawInputModifiers.Meta | RawInputModifiers.Control);
+        else w.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+    }
+
     private static void ToggleFullScreen(MainWindow w) =>
         typeof(MainWindow).GetMethod("ToggleFullScreen", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(w, null);
 
@@ -105,7 +113,7 @@ public class FullScreenWindowTests
         {
             if (!openFullScreen)
             {
-                s.Window.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+                PressFullScreenKey(s.Window);
                 Pump();
             }
             Assert.Equal(WindowState.FullScreen, s.Window.WindowState);
@@ -173,6 +181,7 @@ public class FullScreenWindowTests
     [AvaloniaFact]
     public void WindowButtons_OnlyInFullScreen_ShownAtFirst_ThenAtTheTopEdge()
     {
+        Assert.SkipWhen(OperatingSystem.IsMacOS(), "macOS full screen keeps its own title bar: no FullScreenCaption (MainWindow, GitHub #289)");
         using var s = SidebarAutoHideTests.Start(() => Placed());
         var edge = s.Window.FindControl<Border>("FullScreenRevealEdge")!;
         var bar = s.Window.FindControl<Border>("FullScreenCaption")!;
@@ -183,7 +192,7 @@ public class FullScreenWindowTests
         Pump(600);
         Assert.False(bar.IsVisible);
 
-        s.Window.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+        PressFullScreenKey(s.Window);
         Pump(300);
         Assert.Equal(WindowState.FullScreen, s.Window.WindowState);
         Assert.True(edge.IsVisible);
@@ -218,6 +227,7 @@ public class FullScreenWindowTests
     [AvaloniaFact]
     public void CloseButton_ClosesTheWindow_LikeTheTitleBarButton()
     {
+        Assert.SkipWhen(OperatingSystem.IsMacOS(), "macOS full screen keeps its own title bar: no FullScreenCaption (MainWindow, GitHub #289)");
         using var s = SidebarAutoHideTests.Start(() => Placed(fullScreen: true));
         var closing = 0;
         s.Window.Closing += (_, e) =>

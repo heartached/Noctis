@@ -87,8 +87,13 @@ public class StoppedEngineCpuHarnessTests : IDisposable
         // Play after a stop renders again.
         player.Play(a);
         var sw = Stopwatch.StartNew();
-        while (ProviderParked(player) && sw.ElapsedMilliseconds < 5000) Thread.Sleep(10);
-        Assert.False(ProviderParked(player));
+        // macOS has no engine (VlcAudioPlayer.IsGaplessEnginePlatform): no provider to wake there;
+        // the CPU figures above and the position below still hold.
+        if (VlcAudioPlayer.IsGaplessEnginePlatform(OperatingSystem.IsWindows(), OperatingSystem.IsLinux()))
+        {
+            while (ProviderParked(player) && sw.ElapsedMilliseconds < 5000) Thread.Sleep(10);
+            Assert.False(ProviderParked(player));
+        }
         Thread.Sleep(800);
         Assert.True(player.Position > TimeSpan.Zero, "nothing played after the stop");
         player.Stop();

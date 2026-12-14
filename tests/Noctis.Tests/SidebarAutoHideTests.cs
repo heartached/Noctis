@@ -278,11 +278,17 @@ public class SidebarAutoHideTests
         switch (shape)
         {
             case "F11":
-                w.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+                // Control+Command+F on macOS (Shortcuts: a Mac keyboard's F11 is volume up).
+                void FullScreenKey()
+                {
+                    if (OperatingSystem.IsMacOS()) w.KeyPressQwerty(PhysicalKey.F, RawInputModifiers.Meta | RawInputModifiers.Control);
+                    else w.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+                }
+                FullScreenKey();
                 ArtistAboutSheetTests.Pump();
                 Assert.Equal(WindowState.FullScreen, w.WindowState);
                 AssertTuckedAway(s, "F11: in full screen");
-                w.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+                FullScreenKey();
                 ArtistAboutSheetTests.Pump();
                 Assert.Equal(WindowState.Normal, w.WindowState);
                 break;

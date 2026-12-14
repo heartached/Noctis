@@ -7510,6 +7510,30 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         StartPositionTimer();
     }
 
+    // macOS (no splice engine there, so every track ends on the classic path): an input that
+    // read its file and ended without handing a single audio block to the output (random bytes
+    // named .flac, an .mp3 of zeros) ended like a song after the grace, so the queue moved on
+    // with no "can't play" notice. The engine tells this from its empty segment (VLC.NoAudio
+    // above); here the media's own counters say it (harness, dummy output: random .mp3 read
+    // 262 KB, 47 blocks "decoded", 0 played; a 3 s song 141 played). Null for a song that
+    // played, and when the counters say nothing (nothing read), so a song is never failed for it.
+    private string? ClassicInputPlayedNoAudio()
+    {
+        if (!OperatingSystem.IsMacOS() || _gaplessEngine || _currentMedia is not { } media)
+            return null;
+        try
+        {
+            var stats = media.Statistics;
+            return stats.ReadBytes > 0 && stats.PlayedAudioBuffers == 0
+                ? $"read {stats.ReadBytes} B, decoded blocks {stats.DecodedAudio}, played blocks 0"
+                : null;
+        }
+        catch
+        {
+            return null; // media released under us: let the end stand
+        }
+    }
+
     // Arms the end grace for the current input (classic path; on the engine the position
     // tick's drained check arms it, see OnPositionTimerElapsed).
     private void ArmEndGrace(long sessionId)
@@ -7652,7 +7676,21 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 {
                     _positionTimer.Stop();
                     if (pendingEndSessionId == CurrentSessionId)
-                        TrackEnded?.Invoke(this, EventArgs.Empty);
+                    {
+                        if (ClassicInputPlayedNoAudio() is { } stats)
+                        {
+                            if (Interlocked.Exchange(ref _inputErrorReportedSession, sessionId) != sessionId)
+                            {
+                                DebugLogger.Warn(DebugLogger.Category.Playback, "VLC.NoAudio",
+                                    $"input ended without playing audio ({stats}), path={LogName(_currentMediaPath ?? string.Empty)}");
+                                PlaybackError?.Invoke(this, $"No audio in: {_currentMediaPath}");
+                            }
+                        }
+                        else
+                        {
+                            TrackEnded?.Invoke(this, EventArgs.Empty);
+                        }
+                    }
                 }
 
                 return;
