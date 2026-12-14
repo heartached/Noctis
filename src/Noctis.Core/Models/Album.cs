@@ -99,6 +99,21 @@ public class Album : ObservableObject
     /// each row's place on its disc instead of the tag's number.</summary>
     public bool EditionRenumbered { get; set; }
 
+    /// <summary>The songs this album lists one by one from other releases
+    /// (<see cref="AlbumSongLink"/>): what Unlink Song acts on. Empty when there are none.</summary>
+    public HashSet<Guid> SongLinkedIds { get; set; } = new();
+
+    /// <summary>Where a linked song stands on this album when its link says so (track id →
+    /// disc, number): the place of the copy it stands in for, which its own tag does not name.</summary>
+    public Dictionary<Guid, (int Disc, int Number)> EditionPlaces { get; set; } = new();
+
+    /// <summary>The disc and number <paramref name="track"/> has on this album: its link's place
+    /// (<see cref="EditionPlaces"/>), else its own tag (disc 0 reads as 1).</summary>
+    public (int Disc, int Number) PlaceOf(Track track)
+        => EditionPlaces.TryGetValue(track.Id, out var place)
+            ? place
+            : (track.DiscNumber <= 0 ? 1 : track.DiscNumber, track.TrackNumber);
+
     private bool _isCurrent;
     private bool _isNowPlaying;
 

@@ -1286,6 +1286,10 @@ public class AppSettings : IJsonOnDeserializing
     /// borrowing the original's tracks). Read by LibraryService when it builds albums.</summary>
     public List<AlbumLink> AlbumLinks { get; set; } = new();
 
+    /// <summary>Single songs an album lists from another release (<see cref="AlbumSongLink"/>).
+    /// Read by LibraryService when it builds albums.</summary>
+    public List<AlbumSongLink> AlbumSongLinks { get; set; } = new();
+
     /// <summary>GitHub #193: the one-time re-read of songs a 1.6.8 grouping re-keyed without
     /// keeping their own album artist (LibraryService.ResolveUngroupedAlbumsAsync) has run.</summary>
     public bool AlbumGroupingOriginalsRead { get; set; }

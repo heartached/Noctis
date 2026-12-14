@@ -26,19 +26,31 @@ namespace Noctis.Services;
 ///     folders is not listed twice: same title, disc and track, or (12-13) same title and
 ///     length within <see cref="SameSongSeconds"/> whatever its number (a deluxe renumbers).
 ///     Two sources' copies of one song (the album and its single) are listed once too.
+///   * Discord (Halil, 12-13): an album may also list single songs of any other release
+///     (<see cref="AlbumSongLink"/>: a single's song on the album and on a compilation, one
+///     file). Such a link may name the song's place on the album (the place of the copy it
+///     stands in for): the song then sits there whatever its own tag says, and rows show
+///     that number (<see cref="Album.PlaceOf"/>). An own copy of the song still wins, so a
+///     file put back from the Recycle Bin is listed instead of the linked one.
 /// </summary>
 public static class AlbumLinks
 {
     /// <summary>Fills <see cref="Album.EditionTracks"/>, <see cref="Album.LinkedTracks"/>,
     /// <see cref="Album.LinkedAlbumIds"/>, the edition's count and length for every album a link
     /// names. Links to an album not in <paramref name="index"/> (hidden, not scanned yet) wait.</summary>
-    public static void Attach(IReadOnlyDictionary<Guid, Album> index, IReadOnlyList<AlbumLink>? links)
+    /// <param name="songLinks">Single songs an album lists from another release; they need
+    /// <paramref name="tracks"/> (every song by id) to be found.</param>
+    public static void Attach(IReadOnlyDictionary<Guid, Album> index, IReadOnlyList<AlbumLink>? links,
+        IReadOnlyList<AlbumSongLink>? songLinks = null, IReadOnlyDictionary<Guid, Track>? tracks = null)
     {
-        if (links == null || links.Count == 0) return;
+        var byAlbum = (links ?? Array.Empty<AlbumLink>()).Where(l => l.AlbumId != l.SourceAlbumId).ToLookup(l => l.AlbumId);
+        var songsByAlbum = (tracks == null || songLinks == null ? Array.Empty<AlbumSongLink>() : songLinks).ToLookup(l => l.AlbumId);
+        if (byAlbum.Count == 0 && songsByAlbum.Count == 0) return;
 
-        foreach (var group in links.Where(l => l.AlbumId != l.SourceAlbumId).GroupBy(l => l.AlbumId))
+        foreach (var albumId in byAlbum.Select(g => g.Key).Concat(songsByAlbum.Select(g => g.Key)).Distinct().ToList())
         {
-            if (!index.TryGetValue(group.Key, out var album)) continue;
+            if (!index.TryGetValue(albumId, out var album)) continue;
+            var group = byAlbum[albumId];
 
             var seen = new HashSet<Guid>(album.Tracks.Select(t => t.Id));
             var ownKeys = new HashSet<string>(album.Tracks.Select(SongKey), StringComparer.Ordinal);
@@ -59,10 +71,33 @@ public static class AlbumLinks
                     same.Add(t);
                 }
             }
-            if (sources.Count == 0) continue;
 
-            var edition = InAlbumOrder(album.Tracks, linked, out var renumbered);
+            var songIds = new HashSet<Guid>();
+            var places = new Dictionary<Guid, (int Disc, int Number)>();
+            foreach (var link in songsByAlbum[albumId])
+            {
+                if (!tracks!.TryGetValue(link.TrackId, out var t) || t.AlbumId == album.Id) continue;
+                if (seen.Add(t.Id))
+                {
+                    if (IsListed(listed, t)) { seen.Remove(t.Id); continue; }
+                    linked.Add(t);
+                    songIds.Add(t.Id);
+                    var title = SearchText.Normalize(t.Title);
+                    if (!listed.TryGetValue(title, out var same)) listed[title] = same = new List<Track>();
+                    same.Add(t);
+                }
+                else if (album.Tracks.Any(own => own.Id == t.Id)) continue;
+                if (link.TrackNumber > 0)
+                    places[t.Id] = (link.DiscNumber > 0 ? link.DiscNumber : Disc(t), link.TrackNumber);
+            }
+            if (sources.Count == 0 && songIds.Count == 0) continue;
 
+            var edition = InAlbumOrder(album.Tracks, linked.Where(t => !places.ContainsKey(t.Id)), out var renumbered);
+            if (places.Count > 0)
+                edition = WithPlaced(edition, album.Tracks, linked.Where(t => places.ContainsKey(t.Id)).ToList(), places, renumbered);
+
+            album.SongLinkedIds = songIds;
+            album.EditionPlaces = places;
             album.LinkedTracks = linked;
             album.LinkedAlbumIds = sources;
             album.EditionRenumbered = renumbered;
@@ -124,6 +159,40 @@ public static class AlbumLinks
         return slots.OfType<Track>().ToList();
     }
 
+    /// <summary><paramref name="edition"/> with the songs whose link names their place put there.
+    /// By disc and number when the list is in tag order (the own file first on a tie, then the
+    /// placed song); in a renumbered edition, whose rows count their place, as the n-th of its disc.</summary>
+    private static List<Track> WithPlaced(List<Track> edition, IEnumerable<Track> own, List<Track> placed,
+        Dictionary<Guid, (int Disc, int Number)> places, bool renumbered)
+    {
+        (int Disc, int Number) At(Track t) => places.TryGetValue(t.Id, out var p) ? p : (Disc(t), t.TrackNumber);
+
+        if (!renumbered)
+        {
+            var owned = new HashSet<Track>(own, ReferenceEqualityComparer.Instance);
+            return edition.Concat(placed)
+                .OrderBy(t => At(t).Disc)
+                .ThenBy(t => At(t).Number <= 0 ? int.MaxValue : At(t).Number)
+                .ThenBy(t => owned.Contains(t) ? 0 : places.ContainsKey(t.Id) ? 1 : 2)
+                .ToList();
+        }
+
+        var list = edition.ToList();
+        foreach (var t in placed.OrderBy(t => At(t).Disc).ThenBy(t => At(t).Number))
+        {
+            var (disc, number) = At(t);
+            var at = list.Count;
+            var onDisc = 0;
+            for (var i = 0; i < list.Count; i++)
+            {
+                var d = At(list[i]).Disc;
+                if (d > disc || (d == disc && ++onDisc == number)) { at = i; break; }
+            }
+            list.Insert(at, t);
+        }
+        return list;
+    }
+
     private static int Disc(Track t) => t.DiscNumber <= 0 ? 1 : t.DiscNumber;
 
     /// <summary>A song of this title and length (within <see cref="SameSongSeconds"/>) is in the
@@ -165,19 +234,73 @@ public static class AlbumLinks
         }
         return changed ? result : null;
 
-        Guid Follow(Guid id)
-        {
-            if (newIndex.ContainsKey(id) || !oldIndex.TryGetValue(id, out var old)) return id;
-            Guid? target = null;
-            foreach (var t in old.Tracks)
-            {
-                if (!trackIndex.TryGetValue(t.Id, out var now)) continue;
-                if (target is { } other && other != now.AlbumId) return id;
-                target = now.AlbumId;
-            }
-            return target is { } to && newIndex.ContainsKey(to) ? to : id;
-        }
+        Guid Follow(Guid id) => FollowAlbum(id, oldIndex, trackIndex, newIndex);
     }
+
+    private static Guid FollowAlbum(Guid id, IReadOnlyDictionary<Guid, Album> oldIndex,
+        IReadOnlyDictionary<Guid, Track> trackIndex, IReadOnlyDictionary<Guid, Album> newIndex)
+    {
+        if (newIndex.ContainsKey(id) || !oldIndex.TryGetValue(id, out var old)) return id;
+        Guid? target = null;
+        foreach (var t in old.Tracks)
+        {
+            if (!trackIndex.TryGetValue(t.Id, out var now)) continue;
+            if (target is { } other && other != now.AlbumId) return id;
+            target = now.AlbumId;
+        }
+        return target is { } to && newIndex.ContainsKey(to) ? to : id;
+    }
+
+    /// <summary><see cref="Remap"/> for song links: a link whose album key is gone from the new
+    /// build follows that album's own songs to their new key. Returns null when none changes.</summary>
+    public static List<AlbumSongLink>? RemapSongs(IReadOnlyList<AlbumSongLink> links, IReadOnlyDictionary<Guid, Album> oldIndex,
+        IReadOnlyDictionary<Guid, Track> trackIndex, IReadOnlyDictionary<Guid, Album> newIndex)
+    {
+        if (links.Count == 0 || oldIndex.Count == 0) return null;
+
+        var changed = false;
+        var result = new List<AlbumSongLink>(links.Count);
+        foreach (var link in links)
+        {
+            var albumId = FollowAlbum(link.AlbumId, oldIndex, trackIndex, newIndex);
+            if (albumId == link.AlbumId) { result.Add(link); continue; }
+            changed = true;
+            if (result.Any(l => l.AlbumId == albumId && l.TrackId == link.TrackId)) continue;
+            result.Add(new AlbumSongLink
+            {
+                AlbumId = albumId, TrackId = link.TrackId, DiscNumber = link.DiscNumber,
+                TrackNumber = link.TrackNumber, ExtensionData = link.ExtensionData,
+            });
+        }
+        return changed ? result : null;
+    }
+
+    /// <summary>The song links with <paramref name="add"/> in: one link per album and song, the
+    /// newer one replacing the older (its place may differ). Links naming no album or song are left out.</summary>
+    public static List<AlbumSongLink> WithSongs(IReadOnlyList<AlbumSongLink> links, IEnumerable<AlbumSongLink> add)
+    {
+        var result = links.ToList();
+        foreach (var l in add)
+        {
+            if (l.AlbumId == Guid.Empty || l.TrackId == Guid.Empty) continue;
+            result.RemoveAll(o => o.AlbumId == l.AlbumId && o.TrackId == l.TrackId);
+            result.Add(new AlbumSongLink
+            {
+                AlbumId = l.AlbumId, TrackId = l.TrackId, DiscNumber = Math.Max(0, l.DiscNumber),
+                TrackNumber = Math.Max(0, l.TrackNumber), ExtensionData = l.ExtensionData,
+            });
+        }
+        return result;
+    }
+
+    /// <summary>The song links without <paramref name="albumId"/>'s link to <paramref name="trackId"/>.</summary>
+    public static List<AlbumSongLink> WithoutSong(IReadOnlyList<AlbumSongLink> links, Guid albumId, Guid trackId)
+        => links.Where(l => !(l.AlbumId == albumId && l.TrackId == trackId)).ToList();
+
+    /// <summary>Two lists hold the same song links (order aside).</summary>
+    public static bool SameSongLinks(IReadOnlyList<AlbumSongLink> a, IReadOnlyList<AlbumSongLink> b)
+        => a.Count == b.Count && a.All(x => b.Any(y => y.AlbumId == x.AlbumId && y.TrackId == x.TrackId
+            && y.DiscNumber == x.DiscNumber && y.TrackNumber == x.TrackNumber));
 
     /// <summary>The links with <paramref name="albumId"/> listing <paramref name="sourceAlbumId"/>'s
     /// songs added; unchanged when that link is there already or names one album twice.</summary>

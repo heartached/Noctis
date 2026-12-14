@@ -295,6 +295,21 @@ public interface ILibraryService
     /// saved, rebuilt, LibraryUpdated; nothing happens when they are the same.</summary>
     Task SetAlbumLinksAsync(IReadOnlyList<AlbumLink> links) => Task.CompletedTask;
 
+    /// <summary>Single songs an album lists from another release (<see cref="AlbumSongLink"/>).</summary>
+    IReadOnlyList<AlbumSongLink> AlbumSongLinks => Array.Empty<AlbumSongLink>();
+
+    /// <summary>Makes each link's album list its song too, at the link's place when it names one
+    /// (a newer link for the same album and song replaces the older): saved, rebuilt,
+    /// LibraryUpdated once. No file changes.</summary>
+    Task LinkAlbumSongsAsync(IReadOnlyList<AlbumSongLink> links) => Task.CompletedTask;
+
+    /// <summary>Undoes one song link of <see cref="LinkAlbumSongsAsync"/>.</summary>
+    Task UnlinkAlbumSongAsync(Guid albumId, Guid trackId) => Task.CompletedTask;
+
+    /// <summary>Replaces every song link at once (the phone takes the computer's at each sync):
+    /// saved, rebuilt, LibraryUpdated; nothing happens when they are the same.</summary>
+    Task SetAlbumSongLinksAsync(IReadOnlyList<AlbumSongLink> links) => Task.CompletedTask;
+
     /// <summary>
     /// GitHub #193: switches the automatic album grouping (#178) on or off and rebuilds right
     /// away. Off puts every song the grouping re-keyed back on the album artist and album name

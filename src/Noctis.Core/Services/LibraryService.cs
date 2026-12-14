@@ -50,6 +50,8 @@ public class LibraryService : ILibraryService
     // AppSettings.AlbumLinks (Link Tracks From, Discord 11-11), read with the hidden folders and
     // replaced (never mutated) by Link/UnlinkAlbumTracksAsync and the rebuild's re-key follow.
     private volatile List<AlbumLink> _albumLinks = new();
+    // AppSettings.AlbumSongLinks (single songs listed from another release, Discord 12-13).
+    private volatile List<AlbumSongLink> _albumSongLinks = new();
     private readonly SemaphoreSlim _groupingWriteGate = new(1, 1);
 
     // Last VisibleTracks result, keyed by the exact _tracks list and hidden array it came
@@ -2459,6 +2461,7 @@ public class LibraryService : ILibraryService
             _albumGroupingEnabled = settings.AlbumGroupingEnabled;
             _albumGroupingWriteTags = settings.AlbumGroupingWriteTags;
             _albumLinks = settings.AlbumLinks?.ToList() ?? new List<AlbumLink>();
+            _albumSongLinks = settings.AlbumSongLinks?.ToList() ?? new List<AlbumSongLink>();
         }
         catch (Exception ex)
         {
@@ -2771,6 +2774,7 @@ public class LibraryService : ILibraryService
         // after a rescan, and the next hide/link wrote them back into settings.json.
         _hiddenFolders = Array.Empty<string>();
         _albumLinks = new List<AlbumLink>();
+        _albumSongLinks = new List<AlbumSongLink>();
         // GitHub #283: the albums found without art (artwork_none.json, deleted by the reset): forget
         // the loaded copy too, or the next change wrote it back.
         _artlessAlbums = null;
@@ -2862,6 +2866,8 @@ public class LibraryService : ILibraryService
         var previousAlbumIndex = _albumIndex;
         var links = _albumLinks;
         List<AlbumLink>? remappedLinks = null;
+        var songLinks = _albumSongLinks;
+        List<AlbumSongLink>? remappedSongLinks = null;
 
         var (albums, artists, trackIndex, albumIndex, artistGroupingSignature) = await Task.Run(() =>
         {
@@ -2955,7 +2961,8 @@ public class LibraryService : ILibraryService
             // album to a new key first, then each edition gets its borrowed songs. Album.Tracks
             // keeps the own files, so the artwork and artist passes below are unchanged.
             remappedLinks = Services.AlbumLinks.Remap(links, previousAlbumIndex, ti, ai);
-            Services.AlbumLinks.Attach(ai, remappedLinks ?? links);
+            remappedSongLinks = Services.AlbumLinks.RemapSongs(songLinks, previousAlbumIndex, ti, ai);
+            Services.AlbumLinks.Attach(ai, remappedLinks ?? links, remappedSongLinks ?? songLinks, ti);
 
             // Aggregate artists by their grouping name only (GitHub #51: the primary
             // track artist, or the primary album artist when Settings says so).
@@ -3026,6 +3033,11 @@ public class LibraryService : ILibraryService
             _albumLinks = remappedLinks;
             await SaveAlbumLinksAsync(remappedLinks).ConfigureAwait(false);
         }
+        if (remappedSongLinks != null && ReferenceEquals(_albumSongLinks, songLinks))
+        {
+            _albumSongLinks = remappedSongLinks;
+            await SaveAlbumSongLinksAsync(remappedSongLinks).ConfigureAwait(false);
+        }
 
         if (albumMoves is { Count: > 0 })
         {
@@ -3080,6 +3092,48 @@ public class LibraryService : ILibraryService
         await SaveAlbumLinksAsync(next);
         await RebuildIndexesAsync();
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<AlbumSongLink> AlbumSongLinks => _albumSongLinks;
+
+    /// <inheritdoc />
+    public Task LinkAlbumSongsAsync(IReadOnlyList<AlbumSongLink> links)
+        => ChangeAlbumSongLinksAsync(Services.AlbumLinks.WithSongs(_albumSongLinks, links));
+
+    /// <inheritdoc />
+    public Task UnlinkAlbumSongAsync(Guid albumId, Guid trackId)
+        => ChangeAlbumSongLinksAsync(Services.AlbumLinks.WithoutSong(_albumSongLinks, albumId, trackId));
+
+    /// <inheritdoc />
+    public Task SetAlbumSongLinksAsync(IReadOnlyList<AlbumSongLink> links)
+        => ChangeAlbumSongLinksAsync(Services.AlbumLinks.WithSongs(Array.Empty<AlbumSongLink>(), links));
+
+    private async Task ChangeAlbumSongLinksAsync(List<AlbumSongLink> next)
+    {
+        if (Services.AlbumLinks.SameSongLinks(next, _albumSongLinks)) return;
+        _albumSongLinks = next;
+        // No ConfigureAwait(false): LibraryUpdated goes out on the caller's (UI) thread.
+        await SaveAlbumSongLinksAsync(next);
+        await RebuildIndexesAsync();
+        LibraryUpdated?.Invoke(this, EventArgs.Empty);
+    }
+
+    private async Task SaveAlbumSongLinksAsync(List<AlbumSongLink> links)
+    {
+        try
+        {
+            var copy = links.Select(l => new AlbumSongLink
+            {
+                AlbumId = l.AlbumId, TrackId = l.TrackId, DiscNumber = l.DiscNumber,
+                TrackNumber = l.TrackNumber, ExtensionData = l.ExtensionData,
+            }).ToList();
+            await _persistence.UpdateSettingsAsync(s => s.AlbumSongLinks = copy).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Library", $"Album song links not saved: {ex.Message}");
+        }
     }
 
     private async Task SaveAlbumLinksAsync(List<AlbumLink> links)
@@ -5359,7 +5413,7 @@ public class LibraryService : ILibraryService
                         t.AlbumArtworkPath = album.ArtworkPath;
                 }
                 ApplyOwnTrackArtwork(_persistence, tracks);
-                Services.AlbumLinks.Attach(albumIndex, _albumLinks);
+                Services.AlbumLinks.Attach(albumIndex, _albumLinks, _albumSongLinks, trackIndex);
 
                 newAlbums = albums
                     .OrderBy(a => GetPrimaryArtist(a.Artist), StringComparer.OrdinalIgnoreCase)
