@@ -136,6 +136,24 @@ public class AlbumLinksTests : IDisposable
         Assert.False(flex.EditionRenumbered);
     }
 
+    /// <summary>12-14: the phone's album page numbers a renumbered edition's rows by their place,
+    /// as the desktop does; an album that keeps its numbers shows the tags'.</summary>
+    [Fact]
+    public void ThePhonesAlbumPage_NumbersARenumberedEditionsRowsByTheirPlace()
+    {
+        var flex = AlbumOf(Song("Flex Musix", 1, "Blonde"), Song("Flex Musix", 2, "Second"), Song("Flex Musix", 3, "Third"));
+        var flxtra = AlbumOf(Enumerable.Range(1, 6).Select(i => Of(Song("Flex Musix (FLXTRA)", i, $"Bonus {i}"), 9)).ToArray());
+        AlbumLinks.Attach(Index(flex, flxtra), new[] { Link(flxtra, flex) });
+
+        var rows = Noctis.Mobile.ViewModels.AlbumPageViewModel.NumberedRows(flxtra);
+        Assert.Equal(Enumerable.Range(1, 9), rows.Select(r => r.Number));
+        Assert.Equal("Blonde", rows[6].Track.Title);
+        Assert.Equal(1, rows[6].Track.TrackNumber); // the linked file's own tag
+
+        // The original keeps the tags' numbers.
+        Assert.Equal(new[] { 1, 2, 3 }, Noctis.Mobile.ViewModels.AlbumPageViewModel.NumberedRows(flex).Select(r => r.Number));
+    }
+
     /// <summary>New songs set between the original's ("3 of 5", "5 of 5"): they keep their
     /// places and the linked songs fill the free ones in their order.</summary>
     [Fact]

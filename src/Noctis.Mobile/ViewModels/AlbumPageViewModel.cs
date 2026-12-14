@@ -182,12 +182,31 @@ public sealed partial class AlbumPageViewModel : MobilePage, ITintedPage
         return string.Join(" · ", parts);
     }
 
+    /// <summary>The album's rows with the number each shows: the tag's track number, or the row's
+    /// place on its disc when the edition renumbers its songs (12-14, as the desktop's
+    /// AlbumDetailViewModel.DisplayNumberOf: "7 Blonde" on a deluxe that puts six bonus tracks
+    /// before the original's songs, whose linked file is still tagged 1). Internal for tests.</summary>
+    internal static List<AlbumTrackRow> NumberedRows(Album album)
+    {
+        var rows = new List<AlbumTrackRow>(album.EditionTracks.Count);
+        var placeOnDisc = new Dictionary<int, int>();
+        for (var i = 0; i < album.EditionTracks.Count; i++)
+        {
+            var t = album.EditionTracks[i];
+            var disc = t.DiscNumber <= 0 ? 1 : t.DiscNumber;
+            placeOnDisc[disc] = placeOnDisc.GetValueOrDefault(disc) + 1;
+            var number = album.EditionRenumbered ? placeOnDisc[disc] : t.TrackNumber > 0 ? t.TrackNumber : i + 1;
+            rows.Add(new AlbumTrackRow(t, number));
+        }
+        return rows;
+    }
+
     private void Apply(Album album)
     {
         Album = album;
         // The album's own songs plus those linked in from another album (Link Tracks From on the
         // computer), at their disc and track places: the desktop album page's list.
-        Tracks = album.EditionTracks.Select((t, i) => new AlbumTrackRow(t, t.TrackNumber > 0 ? t.TrackNumber : i + 1)).ToList();
+        Tracks = NumberedRows(album);
         Rows = BuildRows(Tracks);
         MetaLine = BuildMetaLine(album);
         QualityLine = BuildQualityLine(album);
