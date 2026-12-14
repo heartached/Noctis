@@ -168,6 +168,27 @@ public class AnimatedCoverServiceTests : IDisposable
         Assert.Equal(new byte[] { 2 }, File.ReadAllBytes(dst));
     }
 
+    /// <summary>12-14: a loop on screen is held open the way a playing cover holds it (shared for
+    /// reading, writing and deleting); Windows refuses to move a file over it with "access
+    /// denied", not the sharing violation the retry waited out, so saving a new loop over the
+    /// one playing failed at once. It is retried until the cover lets go.</summary>
+    [Fact]
+    public async Task ImportAsync_OverALoopStillPlaying_WaitsForItToLetGo()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows' rename-over rule");
+        var t = NewTrack(out var folder);
+        var src1 = Path.Combine(folder, "a.mp4"); File.WriteAllBytes(src1, new byte[] { 1 });
+        var src2 = Path.Combine(folder, "b.mp4"); File.WriteAllBytes(src2, new byte[] { 2 });
+        var dst = await _svc.ImportAsync(t, src1, AnimatedCoverScope.Album);
+
+        var playing = new FileStream(dst, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        _ = Task.Delay(400).ContinueWith(_ => playing.Dispose());
+        var again = await _svc.ImportAsync(t, src2, AnimatedCoverScope.Album);
+
+        Assert.Equal(dst, again);
+        Assert.Equal(new byte[] { 2 }, File.ReadAllBytes(dst));
+    }
+
     [Fact]
     public async Task Remove_DeletesBothScopeEntries()
     {

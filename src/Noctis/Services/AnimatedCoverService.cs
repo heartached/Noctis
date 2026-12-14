@@ -122,7 +122,9 @@ public class AnimatedCoverService : IAnimatedCoverService
         // (UI) thread for the whole copy — a multi-MB animated cover froze the window for
         // 10s+. Overlapped I/O lets the copy run without holding the thread.
         // Retry on sharing violations: replacing the cover that is currently playing
-        // races the asynchronous release of the old file's LibVLC session.
+        // races the asynchronous release of the old file's LibVLC session. A loop still held
+        // (shared for deleting, as a playing cover holds it) refuses the move with "access
+        // denied" instead, which was not retried: the save failed at once (12-14).
         try
         {
             for (var attempt = 0; ; attempt++)
@@ -135,7 +137,7 @@ public class AnimatedCoverService : IAnimatedCoverService
                     File.Move(part, dst, overwrite: true);
                     break;
                 }
-                catch (IOException) when (attempt < 5)
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 5)
                 {
                     await Task.Delay(300);
                 }
