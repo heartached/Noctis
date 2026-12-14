@@ -1803,9 +1803,11 @@ public partial class MetadataViewModel : ViewModelBase
 
             ms.Position = 0;
             var oldArt = ArtworkPreview;
-            _artworkSourceSize = null; // decoded full size: the bitmap IS the source size
+            // At display size, like the cached cover (LoadCachedCover): a full decode of a picked
+            // 3000 px cover held 36 MB for a ~240 px preview. The chip reports the real size.
+            _artworkSourceSize = SkiaArtworkDecoder.ReadPixelSize(_newArtworkData);
             ShowsOwnTrackArtwork = false; // a picked cover applies album-wide
-            ArtworkPreview = new Bitmap(ms);
+            ArtworkPreview = Bitmap.DecodeToWidth(ms, 512);
             DisposePreview(oldArt);
             HasArtwork = true;
         }
@@ -1997,9 +1999,10 @@ public partial class MetadataViewModel : ViewModelBase
 
             using var ms = new MemoryStream(data);
             var oldArt = ArtworkPreview;
-            _artworkSourceSize = null; // decoded full size: the bitmap IS the source size
+            // At display size; the chip reports the real size (see the file pick above).
+            _artworkSourceSize = SkiaArtworkDecoder.ReadPixelSize(data);
             ShowsOwnTrackArtwork = false; // a picked cover applies album-wide
-            ArtworkPreview = new Bitmap(ms);
+            ArtworkPreview = Bitmap.DecodeToWidth(ms, 512);
             DisposePreview(oldArt);
             HasArtwork = true;
             ArtworkSearchStatus = Localization.Loc.T("Metadata.AnimApplied");
