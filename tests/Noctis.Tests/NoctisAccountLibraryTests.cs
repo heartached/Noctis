@@ -315,6 +315,21 @@ public class NoctisAccountLibraryTests : IDisposable
         Assert.Equal(-6.5, now.ReplayGainAlbumDb);
     }
 
+    [Fact]
+    public async Task Replace_TakesTheExplicitFlag_ForAKnownSong()
+    {
+        // Songs synced before the computer sent the flag: nothing else about them changes, and the
+        // next sync must still mark them (the E badge that tells an explicit copy from a clean one).
+        var library = NewLibrary(out _);
+        var song = Remote(Guid.NewGuid(), "Loud one");
+        await library.ReplaceRemoteTracksAsync(new[] { song });
+        Assert.False(library.GetTrackById(song.Id)!.IsExplicit);
+        var marked = Remote(song.Id, "Loud one");
+        marked.IsExplicit = true;
+        await library.ReplaceRemoteTracksAsync(new[] { marked });
+        Assert.True(library.GetTrackById(song.Id)!.IsExplicit);
+    }
+
     /// <summary>Holds the scan at one audit event until released.</summary>
     private sealed class GateAudit(string eventType, TaskCompletionSource reached, Task release) : IAuditTrailService
     {

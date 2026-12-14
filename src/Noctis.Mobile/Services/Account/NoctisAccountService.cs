@@ -1554,6 +1554,8 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             ReplayGainTrackDb = s.TrackGainDb,
             ReplayGainTrackPeak = s.TrackPeak,
             ReplayGainAlbumDb = s.AlbumGainDb,
+            // The E badge: what tells the explicit copy from the clean one on an album that holds both.
+            IsExplicit = s.Explicit,
             // The computer's date: the order a sync's new songs are dated in (StampArrivals).
             DateAdded = created,
             LastModified = created,

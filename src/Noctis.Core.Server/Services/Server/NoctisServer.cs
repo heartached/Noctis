@@ -1531,6 +1531,9 @@ internal sealed class LibraryView
         if (t.IsFavorite) obj["starred"] = DateTime.UtcNow.ToString("O");
         if (_artistsByName.TryGetValue(t.Artist ?? "", out var artist)) obj["artistId"] = Ids.ArtistId(artist);
         if (ReplayGainObject(t) is { } rg) obj["replayGain"] = rg;
+        // OpenSubsonic's explicitStatus: an album that holds the explicit and the clean copy of each
+        // song lists both, and only this tells the phone's rows apart (its E badge).
+        if (t.IsExplicit) obj["explicitStatus"] = "explicit";
         return obj;
     }
 

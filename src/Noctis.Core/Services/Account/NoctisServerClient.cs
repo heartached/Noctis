@@ -15,7 +15,8 @@ internal sealed record RemoteSong(
     Guid Id, Guid? AlbumId, string Title, string Album, string Artist, int DurationSeconds, long Size,
     string Suffix, int Track, int Disc, int Year, string Genre, int BitRate, int SamplingRate,
     int UserRating, bool Starred, int PlayCount, DateTime? Created,
-    double? TrackGainDb = null, double? TrackPeak = null, double? AlbumGainDb = null, DateTime? Played = null);
+    double? TrackGainDb = null, double? TrackPeak = null, double? AlbumGainDb = null, DateTime? Played = null,
+    bool Explicit = false);
 
 internal sealed record SignInResult(string ApiKey, string? User, string? Server, bool SyncEnabled, string? DisplayName = null);
 
@@ -471,7 +472,8 @@ internal sealed partial class NoctisServerClient : IDisposable
             ReplayGainField(e, "trackGain", -MaxReplayGainDb, MaxReplayGainDb),
             ReplayGainField(e, "trackPeak", double.Epsilon, MaxReplayGainPeak),
             ReplayGainField(e, "albumGain", -MaxReplayGainDb, MaxReplayGainDb),
-            Date(e, "played"));
+            Date(e, "played"),
+            string.Equals(Str(e, "explicitStatus"), "explicit", StringComparison.OrdinalIgnoreCase));
     }
 
     // A sane window for the desktop's ReplayGain (OpenSubsonic "replayGain"): anything outside is a

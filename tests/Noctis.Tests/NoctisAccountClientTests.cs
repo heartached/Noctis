@@ -386,6 +386,21 @@ public class NoctisAccountClientTests
     }
 
     [Fact]
+    public void CatalogEntries_CarryTheExplicitFlag()
+    {
+        var id = "tr-" + Guid.NewGuid().ToString("N");
+        using var marked = JsonDocument.Parse(JsonSerializer.Serialize(new { id, title = "x", explicitStatus = "explicit" }));
+        Assert.True(NoctisServerClient.ParseSong(marked.RootElement)!.Explicit);
+        // An older desktop sends nothing; "clean" and anything else is not explicit.
+        using var none = JsonDocument.Parse(JsonSerializer.Serialize(new { id, title = "x" }));
+        Assert.False(NoctisServerClient.ParseSong(none.RootElement)!.Explicit);
+        using var clean = JsonDocument.Parse(JsonSerializer.Serialize(new { id, title = "x", explicitStatus = "clean" }));
+        Assert.False(NoctisServerClient.ParseSong(clean.RootElement)!.Explicit);
+        using var junk = JsonDocument.Parse("{\"id\":\"" + id + "\",\"explicitStatus\":7}");
+        Assert.False(NoctisServerClient.ParseSong(junk.RootElement)!.Explicit);
+    }
+
+    [Fact]
     public void CatalogEntries_CarryTheDesktopsReplayGain_Validated()
     {
         var id = Guid.NewGuid();

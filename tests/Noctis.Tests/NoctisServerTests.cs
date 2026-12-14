@@ -42,7 +42,7 @@ public class NoctisServerTests : IAsyncLifetime
         var art = Path.Combine(_dir, "cover.jpg");
         File.WriteAllBytes(art, new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3 });
 
-        var t1 = new Track { Id = Guid.NewGuid(), Title = "Alpha", Artist = "The Xylophones", AlbumArtist = "The Xylophones", Album = "First", AlbumId = AlbumA, FilePath = audio, Duration = TimeSpan.FromSeconds(200), TrackNumber = 1, Year = 2001, Genre = "Rock", FileSize = 5000, Bitrate = 320, ReplayGainTrackDb = -7.5, ReplayGainTrackPeak = 0.98, ReplayGainAlbumDb = -6.25 };
+        var t1 = new Track { Id = Guid.NewGuid(), Title = "Alpha", Artist = "The Xylophones", AlbumArtist = "The Xylophones", Album = "First", AlbumId = AlbumA, FilePath = audio, Duration = TimeSpan.FromSeconds(200), TrackNumber = 1, Year = 2001, Genre = "Rock", FileSize = 5000, Bitrate = 320, ReplayGainTrackDb = -7.5, ReplayGainTrackPeak = 0.98, ReplayGainAlbumDb = -6.25, IsExplicit = true };
         var t2 = new Track { Id = Guid.NewGuid(), Title = "Beta", Artist = "The Xylophones", AlbumArtist = "The Xylophones", Album = "First", AlbumId = AlbumA, FilePath = audio, Duration = TimeSpan.FromSeconds(100), TrackNumber = 2, Year = 2001, Genre = "Rock", FileSize = 5000 };
         var t3 = new Track { Id = Guid.NewGuid(), Title = "Gamma", Artist = "Yolanda", AlbumArtist = "Yolanda", Album = "Second", AlbumId = AlbumB, FilePath = audio, Duration = TimeSpan.FromSeconds(50), TrackNumber = 1, Year = 2010, Genre = "Jazz; Rock", FileSize = 5000, IsFavorite = true };
         _lib = new FakeServerLibrary(
@@ -159,6 +159,16 @@ public class NoctisServerTests : IAsyncLifetime
         Assert.Equal(0.98, alpha.GetProperty("trackPeak").GetDouble());
         Assert.Equal(-6.25, alpha.GetProperty("albumGain").GetDouble());
         Assert.False(songs.Single(s => s.GetProperty("title").GetString() == "Beta").TryGetProperty("replayGain", out _));
+    }
+
+    [Fact]
+    public async Task Songs_SayWhenTheyAreExplicit()
+    {
+        // An album that holds the explicit and the clean copy of each song lists both: only this
+        // (OpenSubsonic's explicitStatus) lets the phone mark the explicit one.
+        var songs = (await Get("search3", "query=&songCount=500")).GetProperty("searchResult3").GetProperty("song").EnumerateArray().ToList();
+        Assert.Equal("explicit", songs.Single(s => s.GetProperty("title").GetString() == "Alpha").GetProperty("explicitStatus").GetString());
+        Assert.False(songs.Single(s => s.GetProperty("title").GetString() == "Beta").TryGetProperty("explicitStatus", out _));
     }
 
     [Fact]

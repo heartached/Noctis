@@ -2098,7 +2098,9 @@ public class LibraryService : ILibraryService
         && a.FilePath == b.FilePath
         // A ReplayGain scan on the desktop changes nothing else: the new values must still land.
         && a.ReplayGainTrackDb == b.ReplayGainTrackDb && a.ReplayGainTrackPeak == b.ReplayGainTrackPeak
-        && a.ReplayGainAlbumDb == b.ReplayGainAlbumDb;
+        && a.ReplayGainAlbumDb == b.ReplayGainAlbumDb
+        // Songs synced before the computer sent the explicit flag take it with the next sync.
+        && a.IsExplicit == b.IsExplicit;
 
     /// <summary>
     /// Deletes cached covers for albums that no longer have any tracks after a
