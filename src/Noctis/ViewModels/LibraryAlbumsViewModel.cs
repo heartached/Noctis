@@ -1432,7 +1432,7 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
     {
         var albums = SelectionOr(album);
         if (albums.Count == 0) return;
-        var tracks = albums.SelectMany(a => a.Tracks ?? new()).ToList();
+        var tracks = Helpers.AlbumTile.PlaylistTracks(albums);
         if (tracks.Count == 0) return;
         await _sidebar.CreatePlaylistWithTracksAsync(tracks);
         ConsumeCtrlSelection();

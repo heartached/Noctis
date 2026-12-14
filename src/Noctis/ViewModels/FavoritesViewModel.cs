@@ -405,7 +405,7 @@ public partial class FavoritesViewModel : ViewModelBase, ISearchable, IDisposabl
     private async Task AddAlbumToNewPlaylist(Album album)
     {
         if (album?.Tracks == null || album.Tracks.Count == 0) return;
-        await _sidebar.CreatePlaylistWithTracksAsync(album.Tracks.ToList());
+        await _sidebar.CreatePlaylistWithTracksAsync(Helpers.AlbumTile.EditionOrder(album));
     }
 
     [RelayCommand]
