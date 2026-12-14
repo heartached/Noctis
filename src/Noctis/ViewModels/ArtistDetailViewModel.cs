@@ -1480,7 +1480,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     {
         var album = LatestRelease;
         if (album == null || album.Tracks.Count == 0) return;
-        var tracks = album.EditionTracks.OrderBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber).ToList();
+        // The album page's order (a linked song at the place its link names, Discord 12-13).
+        var tracks = AlbumTile.EditionOrder(album);
         _player.WithSource(PlaySource.ForAlbum(album)).PlayAll(tracks);
     }
 

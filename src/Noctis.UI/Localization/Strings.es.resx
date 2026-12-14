@@ -871,6 +871,10 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="AlbumAddSongs.AddOne" xml:space="preserve"><value>Añadir 1 canción</value><comment>Confirm button, one song ticked</comment></data>
   <data name="AlbumAddSongs.AddCount" xml:space="preserve"><value>Añadir {0:N0} canciones</value><comment>Confirm button ({0} = ticked songs, more than one)</comment></data>
   <data name="AlbumAddSongs.MoveNote" xml:space="preserve"><value>Las canciones pasan a este álbum y dejan el actual. Se cambian las etiquetas de álbum de sus archivos.</value><comment>Footer line: what adding does (the songs move, as Move to Album)</comment></data>
+  <data name="AlbumLinkSongs.TitleFor" xml:space="preserve"><value>Vincular canciones a {0}</value><comment>Link Songs picker title on the album page ({0} = album name)</comment></data>
+  <data name="AlbumLinkSongs.LinkOne" xml:space="preserve"><value>Vincular 1 canción</value><comment>Link Songs confirm button, one song ticked</comment></data>
+  <data name="AlbumLinkSongs.LinkCount" xml:space="preserve"><value>Vincular {0:N0} canciones</value><comment>Link Songs confirm button ({0} = ticked songs, more than one)</comment></data>
+  <data name="AlbumLinkSongs.LinkNote" xml:space="preserve"><value>Las canciones se quedan en su propio lanzamiento y también aparecen en este álbum. No se cambia ningún archivo.</value><comment>Link Songs footer line: what linking does (no file changes)</comment></data>
 
   <!-- AddToPlaylistDialog.axaml (auto-migrated) -->
   <data name="AddToPlaylist.AddPlaylist" xml:space="preserve"><value>Añadir a una playlist</value><comment>Title in AddToPlaylistDialog.axaml</comment></data>
@@ -929,6 +933,8 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="AlbumDetail.ShowFolder" xml:space="preserve"><value>Mostrar carpeta</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.LinkTracksFrom" xml:space="preserve"><value>Vincular canciones de</value><comment>Submenu in AlbumDetailView.axaml: list another album's songs on this one (deluxe edition)</comment></data>
   <data name="AlbumDetail.UnlinkTracksFrom" xml:space="preserve"><value>Desvincular canciones de</value><comment>Submenu in AlbumDetailView.axaml</comment></data>
+  <data name="AlbumDetail.LinkSongs" xml:space="preserve"><value>Vincular canciones</value><comment>Album page ⋯ menu row: pick library songs that stay on their own release and are listed on this album too (Discord 12-13)</comment></data>
+  <data name="AlbumDetail.UnlinkSong" xml:space="preserve"><value>Desvincular de este álbum</value><comment>Album page row menu: a song this album lists from another release is no longer listed here (it stays on its own release)</comment></data>
   <data name="AlbumDetail.RemoveFromLibrary" xml:space="preserve"><value>Quitar de la biblioteca</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OtherVersions" xml:space="preserve"><value>Otras versiones</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.Disc" xml:space="preserve"><value>Disco {0}</value><comment>Album page, over a disc’s songs (GitHub #264)</comment></data>

@@ -449,6 +449,10 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         _menuBuilder.Select.Command = _startCheckModeCommand;
         _menuBuilder.Select.CommandParameter = track;
         _menuBuilder.Select.IsVisible = !_checkMode.IsOn;
+        // Discord 12-13: a row this album lists through a song link can be unlinked from it.
+        _menuBuilder.UnlinkFromAlbum.Command = vm.UnlinkSongCommand;
+        _menuBuilder.UnlinkFromAlbum.CommandParameter = track;
+        _menuBuilder.UnlinkFromAlbum.IsVisible = vm.IsSongLinked(track);
     }
 
     /// <summary>Click on a row's stars rates that track (or the Ctrl-selection it is in). The

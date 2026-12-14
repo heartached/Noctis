@@ -2290,6 +2290,10 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="AlbumAddSongs.AddOne" xml:space="preserve"><value>إضافة أغنية واحدة</value><comment>Confirm button, one song ticked</comment></data>
   <data name="AlbumAddSongs.AddCount" xml:space="preserve"><value>إضافة {0:N0} أغنية</value><comment>Confirm button ({0} = ticked songs, more than one)</comment></data>
   <data name="AlbumAddSongs.MoveNote" xml:space="preserve"><value>تنتقل الأغاني إلى هذا الألبوم وتغادر ألبومها الحالي. وتتغير وسوم الألبوم في ملفاتها.</value><comment>Footer line: what adding does (the songs move, as Move to Album)</comment></data>
+  <data name="AlbumLinkSongs.TitleFor" xml:space="preserve"><value>ربط أغانٍ بـ«{0}»</value><comment>Link Songs picker title on the album page ({0} = album name)</comment></data>
+  <data name="AlbumLinkSongs.LinkOne" xml:space="preserve"><value>ربط أغنية واحدة</value><comment>Link Songs confirm button, one song ticked</comment></data>
+  <data name="AlbumLinkSongs.LinkCount" xml:space="preserve"><value>ربط {0:N0} أغنية</value><comment>Link Songs confirm button ({0} = ticked songs, more than one)</comment></data>
+  <data name="AlbumLinkSongs.LinkNote" xml:space="preserve"><value>تبقى الأغاني في إصدارها الأصلي وتظهر في هذا الألبوم أيضًا. لا يتغير أي ملف.</value><comment>Link Songs footer line: what linking does (no file changes)</comment></data>
   <!-- AddToPlaylistDialog.axaml (auto-migrated) -->
   <data name="AddToPlaylist.AddPlaylist" xml:space="preserve">
     <value>إضافة إلى قائمة تشغيل</value>
@@ -2453,6 +2457,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   </data>
   <data name="AlbumDetail.LinkTracksFrom" xml:space="preserve"><value>ربط مقاطع من</value><comment>Submenu in AlbumDetailView.axaml: list another album's songs on this one (deluxe edition)</comment></data>
   <data name="AlbumDetail.UnlinkTracksFrom" xml:space="preserve"><value>إلغاء ربط مقاطع من</value><comment>Submenu in AlbumDetailView.axaml</comment></data>
+  <data name="AlbumDetail.LinkSongs" xml:space="preserve"><value>ربط أغانٍ</value><comment>Album page ⋯ menu row: pick library songs that stay on their own release and are listed on this album too (Discord 12-13)</comment></data>
+  <data name="AlbumDetail.UnlinkSong" xml:space="preserve"><value>إلغاء الربط بهذا الألبوم</value><comment>Album page row menu: a song this album lists from another release is no longer listed here (it stays on its own release)</comment></data>
   <data name="AlbumDetail.RemoveFromLibrary" xml:space="preserve">
     <value>إزالة من المكتبة</value>
     <comment>Header in AlbumDetailView.axaml</comment>

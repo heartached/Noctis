@@ -275,3 +275,35 @@ public static class AddSongsToAlbumFlow
             showNotice, Loc.T("AlbumDetail.AddSongs"));
     }
 }
+
+/// <summary>
+/// Discord (Halil, 12-13) "Link Songs" on the album page: the Add Songs picker in its link form,
+/// then each picked song is linked to the album (<see cref="ILibraryService.LinkAlbumSongsAsync"/>):
+/// it stays on its own release, as one file, and this album lists it too. No file changes. A
+/// link made here names no place (0/0): the song stands where its own disc and number put it.
+/// </summary>
+public static class LinkSongsToAlbumFlow
+{
+    /// <summary>Where the album page offers Link Songs: where it offers Add Songs.</summary>
+    public static bool CanLinkTo(Album? album) => AddSongsToAlbumFlow.CanAddTo(album);
+
+    /// <param name="showDialog">Shows the picker until it closes (tests pass their own).</param>
+    /// <returns>The linked songs, or null when nothing was linked (cancelled, nothing ticked).</returns>
+    public static async Task<IReadOnlyList<Track>?> RunAsync(Album album, ILibraryService library,
+        Func<AddSongsDialogViewModel, Task> showDialog)
+    {
+        if (!CanLinkTo(album)) return null;
+        // A copy: the suggestion pass reads it off the UI thread while the library may rebuild.
+        using var vm = new AddSongsDialogViewModel(library.Tracks.ToList(), album, link: true);
+        IReadOnlyList<Track>? chosen = null;
+        vm.SongsChosen += (_, t) => chosen = t;
+        await showDialog(vm);
+        vm.CancelWork();
+        if (chosen is not { Count: > 0 }) return null;
+
+        await library.LinkAlbumSongsAsync(chosen
+            .Select(t => new AlbumSongLink { AlbumId = album.Id, TrackId = t.Id })
+            .ToList());
+        return chosen;
+    }
+}
