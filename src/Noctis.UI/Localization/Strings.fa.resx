@@ -4154,16 +4154,14 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Mobile.Downloads.RemoveAction" xml:space="preserve"><value>برداشتن دانلودها</value><comment>Prompt button</comment></data>
   <data name="Mobile.Count.SongsN0" xml:space="preserve"><value>{0:N0} آهنگ|{0:N0} آهنگ</value><comment>Count with digit grouping. Plural forms, see Mobile.Count.Songs</comment></data>
   <data name="Mobile.Count.Playlists" xml:space="preserve"><value>{0} لیست پخش|{0} لیست پخش</value><comment>Plural forms, see Mobile.Count.Songs</comment></data>
-  <data name="Mobile.WhatsNew.RemoteHome" xml:space="preserve"><value>دکمهٔ کنترل از راه دور در خانه، کنار تصویر نمایهٔ شما.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Downloads" xml:space="preserve"><value>دانلودها در پس‌زمینه ادامه پیدا می‌کنند، پیشرفتشان را نشان می‌دهند و به‌جای ناموفق شدن، منتظر رایانه یا Wi-Fi می‌مانند.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Deluxe" xml:space="preserve"><value>آلبوم‌های دلوکس، مثل روی رایانه، آهنگ‌های پیوندشده‌شان را پخش می‌کنند.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Looks" xml:space="preserve"><value>پس‌زمینهٔ رنگ‌آمیزی، کاهش شیشه و کاورهای متحرک در صفحهٔ در حال پخش.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Listening" xml:space="preserve"><value>ReplayGain و «روشن ماندن پخش تصادفی» در تنظیمات، بخش گوش دادن.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Library" xml:space="preserve"><value>مرتب‌سازی صفحهٔ آلبوم‌ها و تعیین جداکننده‌های دلخواه برای هنرمند و ژانر.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.History" xml:space="preserve"><value>تاریخچهٔ گوش دادن: روی یک روز بزنید تا پخش‌هایش را ببینید، به‌همراه مجموع کل.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.HomeSearch" xml:space="preserve"><value>هنرمندان برتر در خانه و جستجوهای اخیر در جستجو.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Arabic" xml:space="preserve"><value>عربی اکنون در سراسر برنامه از راست به چپ نمایش داده می‌شود.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Fixes" xml:space="preserve"><value>خرابی نوار زبانه‌ها برطرف شد، فهرست‌ها و شروع برنامه سریع‌تر و متن آهنگ روان‌تر شد.</value><comment>What's New</comment></data>
+  <data name="Mobile.WhatsNew.PlayOnComputer" xml:space="preserve"><value>«پخش روی رایانه» در منوی آهنگ، آلبوم، فهرست پخش و هنرمند، و کنترل از راه دور پایدارتر.</value></data>
+  <data name="Mobile.WhatsNew.PlaylistSync" xml:space="preserve"><value>فهرست‌های پخشِ ساخته‌شده در گوشی به رایانه می‌روند، و «فقط آهنگ‌های این گوشی» در حساب.</value></data>
+  <data name="Mobile.WhatsNew.AnimatedCovers" xml:space="preserve"><value>کاورهای متحرک از Apple Music و از فایل‌های خودتان، در صفحهٔ آلبوم هم.</value></data>
+  <data name="Mobile.WhatsNew.Stats" xml:space="preserve"><value>آمار شنیدن در تاریخچهٔ گوش دادن، با یک کارت در خانه.</value></data>
+  <data name="Mobile.WhatsNew.Lyrics" xml:space="preserve"><value>«جستجوی متن آهنگ» برای یک آهنگ، و متن آهنگی که مثل نسخهٔ دسکتاپ نرم حرکت می‌کند.</value></data>
+  <data name="Mobile.WhatsNew.Library" xml:space="preserve"><value>زمان‌بندی «اسکن کتابخانه» در تنظیمات، و «خروجی گرفتن از فهرست پخش» در منوی فهرست پخش.</value></data>
+  <data name="Mobile.WhatsNew.Artist" xml:space="preserve"><value>زندگی‌نامهٔ هنرمندان، و مدت دلخواه برای زمان‌سنج خواب.</value></data>
+  <data name="Mobile.WhatsNew.Fixes" xml:space="preserve"><value>تنظیمات روان‌تر، متن فارسی از راست به چپ، و بسیاری اصلاحات کوچک.</value></data>
   <data name="Mobile.License.FFmpeg" xml:space="preserve"><value>رمزگشای ALAC همراه برنامه، ساخته‌شده از کد منبع دست‌نخوردهٔ FFmpeg 6.0 بدون بخش‌های GPL یا غیرآزاد: git.ffmpeg.org/ffmpeg.git</value><comment>Open-source licenses</comment></data>
   <data name="Mobile.License.Media3" xml:space="preserve"><value>پخش، جلسهٔ رسانه و پوشش JNI رمزگشا.</value><comment>Open-source licenses</comment></data>
   <data name="Mobile.License.Avalonia" xml:space="preserve"><value>چارچوب رابط کاربری.</value><comment>Open-source licenses</comment></data>

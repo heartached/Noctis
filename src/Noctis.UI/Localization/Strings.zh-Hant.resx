@@ -9236,16 +9236,14 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Mobile.Downloads.RemoveAction" xml:space="preserve"><value>移除下載項目</value></data>
   <data name="Mobile.Count.SongsN0" xml:space="preserve"><value>{0:N0} 首歌曲</value></data>
   <data name="Mobile.Count.Playlists" xml:space="preserve"><value>{0} 個播放清單</value></data>
-  <data name="Mobile.WhatsNew.RemoteHome" xml:space="preserve"><value>首頁的大頭貼旁新增遙控按鈕。</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Downloads" xml:space="preserve"><value>下載會在背景繼續並顯示進度，無法連線時會等待電腦或 Wi-Fi，而不是失敗。</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Deluxe" xml:space="preserve"><value>豪華版專輯會像在電腦上一樣播放連結的歌曲。</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Looks" xml:space="preserve"><value>色彩暈染背景、減少玻璃效果，以及播放中的動態封面。</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Listening" xml:space="preserve"><value>「設定」&gt;「聆聽」中新增 ReplayGain 和保持隨機播放。</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Library" xml:space="preserve"><value>可為專輯頁面排序，並自訂藝人分隔符號和曲風分隔符號。</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.History" xml:space="preserve"><value>聆聽記錄：點一下某一天查看當天的播放，並顯示累計總數。</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.HomeSearch" xml:space="preserve"><value>首頁新增熱門藝人，搜尋新增最近搜尋。</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Arabic" xml:space="preserve"><value>阿拉伯語現在在整個應用程式中由右至左顯示。</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Fixes" xml:space="preserve"><value>修正標籤列當機，清單和啟動更快，歌詞更流暢。</value><comment>What's New</comment></data>
+  <data name="Mobile.WhatsNew.PlayOnComputer" xml:space="preserve"><value>歌曲、專輯、播放清單和藝人選單中的「在電腦上播放」，遙控也更穩定。</value></data>
+  <data name="Mobile.WhatsNew.PlaylistSync" xml:space="preserve"><value>在手機上建立的播放清單會同步到電腦，帳號中新增「僅限此手機上的歌曲」。</value></data>
+  <data name="Mobile.WhatsNew.AnimatedCovers" xml:space="preserve"><value>來自 Apple Music 和你自己檔案的動態封面，專輯頁面也會顯示。</value></data>
+  <data name="Mobile.WhatsNew.Stats" xml:space="preserve"><value>聆聽記錄中的收聽統計，以及首頁上的卡片。</value></data>
+  <data name="Mobile.WhatsNew.Lyrics" xml:space="preserve"><value>為單首歌曲搜尋歌詞，歌詞像桌面版一樣平順捲動。</value></data>
+  <data name="Mobile.WhatsNew.Library" xml:space="preserve"><value>設定中的「掃描資料庫」排程，以及播放清單選單中的「匯出播放清單」。</value></data>
+  <data name="Mobile.WhatsNew.Artist" xml:space="preserve"><value>藝人簡介，以及自訂睡眠定時長度。</value></data>
+  <data name="Mobile.WhatsNew.Fixes" xml:space="preserve"><value>設定更流暢，波斯語由右至左顯示，還有許多小修正。</value></data>
   <data name="Mobile.License.FFmpeg" xml:space="preserve"><value>內建的 ALAC 解碼器，以未經修改的 FFmpeg 6.0 原始碼建構，不含 GPL 或非自由部分：git.ffmpeg.org/ffmpeg.git</value></data>
   <data name="Mobile.License.Media3" xml:space="preserve"><value>播放、媒體工作階段以及解碼器的 JNI 包裝層。</value></data>
   <data name="Mobile.License.Avalonia" xml:space="preserve"><value>使用者介面框架。</value></data>

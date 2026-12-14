@@ -962,15 +962,13 @@ public sealed partial class SettingsPageViewModel : MobilePage
     /// the lines about the computer only where there is an account.</summary>
     public IReadOnlyList<string> WhatsNewItems => new[]
     {
-        Shell.HasAccount ? Loc.T("Mobile.WhatsNew.RemoteHome") : null,
-        Shell.HasAccount ? Loc.T("Mobile.WhatsNew.Downloads") : null,
-        Shell.HasAccount ? Loc.T("Mobile.WhatsNew.Deluxe") : null,
-        Loc.T("Mobile.WhatsNew.Looks"),
-        Loc.T("Mobile.WhatsNew.Listening"),
+        Shell.HasAccount ? Loc.T("Mobile.WhatsNew.PlayOnComputer") : null,
+        Shell.HasAccount ? Loc.T("Mobile.WhatsNew.PlaylistSync") : null,
+        Loc.T("Mobile.WhatsNew.AnimatedCovers"),
+        Loc.T("Mobile.WhatsNew.Stats"),
+        Loc.T("Mobile.WhatsNew.Lyrics"),
         Loc.T("Mobile.WhatsNew.Library"),
-        Loc.T("Mobile.WhatsNew.History"),
-        Loc.T("Mobile.WhatsNew.HomeSearch"),
-        Loc.T("Mobile.WhatsNew.Arabic"),
+        Loc.T("Mobile.WhatsNew.Artist"),
         Loc.T("Mobile.WhatsNew.Fixes"),
     }.OfType<string>().ToArray();
 

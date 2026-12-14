@@ -4144,16 +4144,14 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Mobile.Downloads.RemoveAction" xml:space="preserve"><value>Supprimer les téléchargements</value><comment>Prompt button</comment></data>
   <data name="Mobile.Count.SongsN0" xml:space="preserve"><value>{0:N0} morceau|{0:N0} morceaux</value><comment>Count with digit grouping. Plural forms, see Mobile.Count.Songs</comment></data>
   <data name="Mobile.Count.Playlists" xml:space="preserve"><value>{0} playlist|{0} playlists</value><comment>Plural forms, see Mobile.Count.Songs</comment></data>
-  <data name="Mobile.WhatsNew.RemoteHome" xml:space="preserve"><value>Un bouton Télécommande sur l’Accueil, à côté de votre photo de profil.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Downloads" xml:space="preserve"><value>Les téléchargements continuent en arrière-plan, affichent leur progression et attendent votre ordinateur ou le Wi-Fi au lieu d’échouer.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Deluxe" xml:space="preserve"><value>Les albums deluxe lisent leurs morceaux liés, comme sur votre ordinateur.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Looks" xml:space="preserve"><value>Fond Voile de couleur, Réduire le verre et pochettes animées dans À l’écoute.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Listening" xml:space="preserve"><value>ReplayGain et Garder la lecture aléatoire dans Paramètres, Écoute.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Library" xml:space="preserve"><value>Triez la page Albums et choisissez vos propres séparateurs d’artistes et de genre.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.History" xml:space="preserve"><value>Historique d’écoute : touchez un jour pour voir ses écoutes, avec le total depuis le début.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.HomeSearch" xml:space="preserve"><value>Top artistes sur l’Accueil et Recherches récentes dans Recherche.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Arabic" xml:space="preserve"><value>L’arabe s’affiche désormais de droite à gauche dans toute l’app.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Fixes" xml:space="preserve"><value>Plantage de la barre d’onglets corrigé, listes et démarrage plus rapides, paroles plus fluides.</value><comment>What's New</comment></data>
+  <data name="Mobile.WhatsNew.PlayOnComputer" xml:space="preserve"><value>« Lire sur l’ordinateur » dans le menu des titres, albums, playlists et artistes, et une Télécommande plus fiable.</value></data>
+  <data name="Mobile.WhatsNew.PlaylistSync" xml:space="preserve"><value>Les playlists créées sur le téléphone arrivent sur votre ordinateur, et « Seulement les titres de ce téléphone » dans Compte.</value></data>
+  <data name="Mobile.WhatsNew.AnimatedCovers" xml:space="preserve"><value>Pochettes animées d’Apple Music et de vos propres fichiers, aussi sur la page de l’album.</value></data>
+  <data name="Mobile.WhatsNew.Stats" xml:space="preserve"><value>Statistiques d’écoute dans l’Historique d’écoute, avec une carte sur l’Accueil.</value></data>
+  <data name="Mobile.WhatsNew.Lyrics" xml:space="preserve"><value>« Rechercher les paroles » pour un seul titre, et des paroles qui glissent comme sur l’ordinateur.</value></data>
+  <data name="Mobile.WhatsNew.Library" xml:space="preserve"><value>Planification d’« Analyser la bibliothèque » dans les Réglages, et « Exporter la playlist » dans le menu d’une playlist.</value></data>
+  <data name="Mobile.WhatsNew.Artist" xml:space="preserve"><value>Biographies d’artistes et une durée personnalisée pour la minuterie de veille.</value></data>
+  <data name="Mobile.WhatsNew.Fixes" xml:space="preserve"><value>Réglages plus fluides, persan de droite à gauche et de nombreuses petites corrections.</value></data>
   <data name="Mobile.License.FFmpeg" xml:space="preserve"><value>Le décodeur ALAC intégré, compilé à partir des sources non modifiées de FFmpeg 6.0, sans parties GPL ni non libres : git.ffmpeg.org/ffmpeg.git</value><comment>Open-source licenses</comment></data>
   <data name="Mobile.License.Media3" xml:space="preserve"><value>Lecture, session multimédia et wrapper JNI du décodeur.</value><comment>Open-source licenses</comment></data>
   <data name="Mobile.License.Avalonia" xml:space="preserve"><value>Le framework d’interface utilisateur.</value><comment>Open-source licenses</comment></data>

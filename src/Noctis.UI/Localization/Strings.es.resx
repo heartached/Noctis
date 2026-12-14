@@ -4144,16 +4144,14 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Mobile.Downloads.RemoveAction" xml:space="preserve"><value>Eliminar descargas</value><comment>Prompt button</comment></data>
   <data name="Mobile.Count.SongsN0" xml:space="preserve"><value>{0:N0} canción|{0:N0} canciones</value><comment>Count with digit grouping. Plural forms, see Mobile.Count.Songs</comment></data>
   <data name="Mobile.Count.Playlists" xml:space="preserve"><value>{0} playlist|{0} playlists</value><comment>Plural forms, see Mobile.Count.Songs</comment></data>
-  <data name="Mobile.WhatsNew.RemoteHome" xml:space="preserve"><value>Un botón de Control remoto en Inicio, junto a tu foto de perfil.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Downloads" xml:space="preserve"><value>Las descargas siguen en segundo plano, muestran su progreso y esperan a tu ordenador o al Wi-Fi en lugar de fallar.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Deluxe" xml:space="preserve"><value>Los álbumes deluxe reproducen sus canciones enlazadas, como en tu ordenador.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Looks" xml:space="preserve"><value>Fondo Velo de color, Reducir cristal y portadas animadas en Ahora suena.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Listening" xml:space="preserve"><value>ReplayGain y Mantener el modo aleatorio en Ajustes, Escucha.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Library" xml:space="preserve"><value>Ordena la página de álbumes y elige tus propios separadores de artistas y de género.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.History" xml:space="preserve"><value>Historial de escucha: toca un día para ver sus reproducciones, más el total de siempre.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.HomeSearch" xml:space="preserve"><value>Artistas más escuchados en Inicio y Búsquedas recientes en Buscar.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Arabic" xml:space="preserve"><value>El árabe ahora se muestra de derecha a izquierda en toda la app.</value><comment>What's New</comment></data>
-  <data name="Mobile.WhatsNew.Fixes" xml:space="preserve"><value>Se corrigió el cierre de la barra de pestañas, listas y arranque más rápidos, y letras más fluidas.</value><comment>What's New</comment></data>
+  <data name="Mobile.WhatsNew.PlayOnComputer" xml:space="preserve"><value>«Reproducir en el ordenador» en el menú de canciones, álbumes, listas y artistas, y un Control remoto más fiable.</value></data>
+  <data name="Mobile.WhatsNew.PlaylistSync" xml:space="preserve"><value>Las listas creadas en el teléfono llegan a tu ordenador, y «Solo canciones de este teléfono» en Cuenta.</value></data>
+  <data name="Mobile.WhatsNew.AnimatedCovers" xml:space="preserve"><value>Portadas animadas de Apple Music y de tus propios archivos, también en la página del álbum.</value></data>
+  <data name="Mobile.WhatsNew.Stats" xml:space="preserve"><value>Estadísticas de escucha en el Historial de escucha, con una tarjeta en Inicio.</value></data>
+  <data name="Mobile.WhatsNew.Lyrics" xml:space="preserve"><value>«Buscar letras» para una sola canción, y letras que se deslizan como en el ordenador.</value></data>
+  <data name="Mobile.WhatsNew.Library" xml:space="preserve"><value>Programa «Escanear biblioteca» en Ajustes, y «Exportar lista» en el menú de una lista.</value></data>
+  <data name="Mobile.WhatsNew.Artist" xml:space="preserve"><value>Biografías de artistas y una duración personalizada para el temporizador.</value></data>
+  <data name="Mobile.WhatsNew.Fixes" xml:space="preserve"><value>Ajustes más fluidos, persa de derecha a izquierda y muchas pequeñas correcciones.</value></data>
   <data name="Mobile.License.FFmpeg" xml:space="preserve"><value>El decodificador ALAC incluido, compilado a partir del código fuente sin modificar de FFmpeg 6.0, sin partes GPL ni no libres: git.ffmpeg.org/ffmpeg.git</value><comment>Open-source licenses</comment></data>
   <data name="Mobile.License.Media3" xml:space="preserve"><value>Reproducción, sesión multimedia y el contenedor JNI del decodificador.</value><comment>Open-source licenses</comment></data>
   <data name="Mobile.License.Avalonia" xml:space="preserve"><value>El framework de la interfaz de usuario.</value><comment>Open-source licenses</comment></data>
