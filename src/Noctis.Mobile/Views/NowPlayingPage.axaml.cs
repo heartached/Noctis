@@ -164,6 +164,8 @@ public partial class NowPlayingPage : UserControl
         var shell = _shell;
         view.Source = shell?.Motion?.Path;
         view.IsSeen = IsMotionSeen(shell, IsVisible, _held || ArtworkSwipe?.IsSwiping == true);
+        if (view.Source != null && shell?.BatterySaver?.IsOn == true)
+            Noctis.Services.DebugLog.WriteOnce("AnimatedCover", "AnimatedCover.BatterySaver", "Battery Saver is on: the animated cover stays still");
     }
 
     private Noctis.Mobile.Services.IBatterySaver? _saver;

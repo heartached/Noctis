@@ -192,6 +192,29 @@ public class MobileAnimatedCoverTests : IDisposable
         Assert.Equal(new[] { "cover.mp4", "cover.webm" }, Noctis.Services.AnimatedCoverLocator.SidecarNames);
     }
 
+    /// <summary>#mobile-beta 11-26 / 12-08, "I have the setting on but nothing happens": the log
+    /// says why an album keeps its still cover, once per album.</summary>
+    [Fact]
+    public async Task NoLoop_TheLogSaysWhy_OncePerAlbum()
+    {
+        var computer = new FakeComputer();
+        var source = Source(computer, () => true, sidecar: _ => null);
+        var own = MobileFixtures.Song("Mine");
+        own.AlbumId = Guid.NewGuid();
+        own.Album = "Phone Album " + Guid.NewGuid().ToString("N");
+        Assert.Null(await source.ResolveAsync(own, AnimatedCoversSetting.WifiOnly, CancellationToken.None));
+        Assert.Null(await source.ResolveAsync(own, AnimatedCoversSetting.WifiOnly, CancellationToken.None));
+        var desk = ComputerSong(Guid.NewGuid());
+        desk.Album = "Desk Album " + Guid.NewGuid().ToString("N");
+        Assert.Null(await source.ResolveAsync(desk, AnimatedCoversSetting.WifiOnly, CancellationToken.None));
+
+        var log = Noctis.Services.DebugLog.Snapshot();
+        var phone = log.Split('\n').Where(l => l.Contains(own.Album)).ToList();
+        Assert.Single(phone);
+        Assert.Contains("no cover.mp4 beside its songs, and not a computer's album: the phone does not fetch Apple Music loops itself", phone[0]);
+        Assert.Contains($"no loop for '{desk.Album}': the computer has none for it", log);
+    }
+
     [Fact]
     public async Task WifiOnly_DownloadsTheComputersLoopOnWifiOnly_ThenPlaysTheSavedOneOffline()
     {
