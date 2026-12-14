@@ -225,6 +225,47 @@ public class MetadataAlbumFileTests
     }
 
     [Fact]
+    public void HeaderBadge_FollowsTheWholeAlbum_NotTheFirstSong()
+    {
+        Noctis.Localization.Loc.Instance.SetCulture("en");
+        var id = Guid.NewGuid();
+        // Every song Hi-Res Lossless.
+        var hiRes = AlbumVm(new List<Track> { Flac("a", 1, id, rate: 96000), Flac("b", 2, id, rate: 192000) });
+        Assert.Equal("Hi-Res Lossless", hiRes.HeaderAudioQualityBadge);
+        Assert.Equal(string.Empty, hiRes.HeaderAudioQualityHoverTitle);
+
+        // The first song Hi-Res, the rest CD quality: the album is "Lossless".
+        var lossless = AlbumVm(new List<Track> { Flac("a", 1, id, rate: 96000), Flac("b", 2, id, rate: 44100, bits: 16) });
+        Assert.Equal("Lossless", lossless.HeaderAudioQualityBadge);
+        Assert.Equal(string.Empty, lossless.HeaderAudioQualityDetail); // the songs' lines differ
+
+        // Hi-Res first song on a mixed album (the reported case): "Mixed", never "Hi-Res Lossless".
+        var tracks = Enumerable.Range(1, 19).Select(i => Flac("f" + i, i, id, rate: 96000)).ToList();
+        tracks.Add(Mp3("m20", 20, id));
+        tracks.Add(Mp3("m21", 21, id));
+        var mixed = AlbumVm(tracks);
+        Assert.Equal("Mixed", mixed.HeaderAudioQualityBadge);
+        Assert.Equal("Mixed", mixed.HeaderAudioQualityHoverTitle);
+        Assert.Equal("19 lossless · 2 lossy (MP3)", mixed.HeaderAudioQualityDetail);
+        Assert.Contains("mixes lossless and compressed", mixed.HeaderAudioQualityDescription);
+
+        // No lossless song: the codec, as for one lossy song; nothing when the codecs differ.
+        var mp3 = AlbumVm(new List<Track> { Mp3("a", 1, id), Mp3("b", 2, id) });
+        Assert.Equal("MP3", mp3.HeaderAudioQualityBadge);
+        var aac = Mp3("c", 3, id);
+        aac.Codec = "MPEG-4 Audio (mp4a)";
+        aac.FilePath = Path.ChangeExtension(aac.FilePath, ".m4a");
+        var lossyMix = AlbumVm(new List<Track> { Mp3("a", 1, id), aac });
+        Assert.Equal(string.Empty, lossyMix.HeaderAudioQualityBadge);
+
+        // One song: unchanged, its own badge.
+        var one = Flac("a", 1, id, rate: 96000);
+        var song = SongVm(one);
+        Assert.Equal(one.AudioQualityBadge, song.HeaderAudioQualityBadge);
+        Assert.Equal(one.AudioQualityDetailedInfo, song.HeaderAudioQualityDetail);
+    }
+
+    [Fact]
     public void CommonParent_HandlesRootsAndDrives()
     {
         Assert.Equal("/music", MetadataViewModel.CommonParent(new[] { "/music/a", "/music/b" }));
@@ -249,6 +290,7 @@ public class MetadataAlbumFileTests
         Assert.Equal("1411 kbps", r.Bitrate);
         Assert.Equal("4:27", r.Duration);
         Assert.Equal("50.0 MB", r.Size);
+        Assert.Equal("FLAC · 96 kHz · 24 bit · 1411 kbps · 50.0 MB", r.DetailLine);
         Assert.True(r.IsLossless);
         Assert.Equal("Lossless", r.QualityText);
         Assert.Equal("02 Monaco.flac", r.FileName);
@@ -264,6 +306,7 @@ public class MetadataAlbumFileTests
         Assert.Equal("320 kbps", m.Bitrate);
         Assert.Equal("3:00", m.Duration);
         Assert.False(m.IsLossless);
+        Assert.Equal("MP3 · 44.1 kHz · 320 kbps · 6.7 MB", m.DetailLine);
 
         // A row's Copy path copies its file's path, and its icon says so for a moment.
         var copied = new List<string>();
@@ -457,6 +500,11 @@ public class MetadataAlbumFileTests
             Assert.Contains(win.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "A rather long song title number 500" || t.Text == "Song number 500");
 
             Assert.Equal(cardBefore, card.Bounds.Size);
+
+            // The header badge speaks for the mixed album, not its Hi-Res first song.
+            var texts = win.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+            Assert.Equal("Mixed", vm.HeaderAudioQualityBadge);
+            Assert.DoesNotContain("Hi-Res Lossless", texts);
             Assert.Equal(winBefore, win.Bounds.Size);
 
             // Row actions are named for screen readers.

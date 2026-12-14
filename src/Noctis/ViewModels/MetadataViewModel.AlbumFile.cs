@@ -58,6 +58,49 @@ public partial class MetadataViewModel
     /// <summary>Checks whether a song's file is on disk. Runs off the UI thread; tests replace it.</summary>
     internal Func<string, bool> AlbumFileExists { get; set; } = File.Exists;
 
+    /// <summary>The header's quality badge for several songs; null for one song.</summary>
+    internal sealed record HeaderQuality(string Badge, string Detail, string Description, string HoverTitle);
+
+    private HeaderQuality? _albumHeaderQuality;
+
+    private HeaderQuality? AlbumHeaderQuality =>
+        _albumScoped && _albumTracks is { Count: > 0 } tracks
+            ? _albumHeaderQuality ??= ComputeHeaderQuality(tracks)
+            : null;
+
+    /// <summary>
+    /// The header badge for several songs, by the File page's lossless rule: every song Hi-Res
+    /// Lossless → "Hi-Res Lossless", every song lossless → "Lossless", lossless and lossy songs →
+    /// "Mixed" (the album page's word), none lossless → the codec as for one lossy song ("MP3"),
+    /// or nothing when they differ. The hover's line is the songs' own when they all share it.
+    /// </summary>
+    internal static HeaderQuality ComputeHeaderQuality(IReadOnlyList<Track> tracks)
+    {
+        var lossless = tracks.Where(t => t.IsLossless).ToList();
+        var lossy = tracks.Where(t => !t.IsLossless && t.CodecShortName.Length > 0).ToList();
+        static string Common(IEnumerable<Track> songs)
+        {
+            var lines = songs.Select(t => t.AudioQualityDetailedInfo).Distinct().Take(2).ToList();
+            return lines.Count == 1 ? lines[0] : string.Empty;
+        }
+        if (lossless.Count > 0 && lossy.Count > 0)
+        {
+            var mixed = Loc.T("Statistics.MixedQuality");
+            var codecs = string.Join(", ", lossy.Select(t => t.CodecShortName).Distinct());
+            return new HeaderQuality(mixed, Loc.T("Statistics.MixedQualityDetail", lossless.Count, lossy.Count, codecs),
+                Loc.T("Statistics.MixedMeaning"), mixed);
+        }
+        if (lossless.Count > 0)
+        {
+            var badge = lossless.All(t => t.IsHiResLossless) ? Loc.T("Statistics.HiResLossless") : Loc.T("Statistics.Lossless");
+            return new HeaderQuality(badge, Common(lossless), Loc.T("Statistics.LosslessMeaning"), string.Empty);
+        }
+        var names = lossy.Select(t => t.CodecShortName).Distinct().ToList();
+        return names.Count == 1
+            ? new HeaderQuality(names[0], Common(lossy), Loc.T("Statistics.LossyMeaning"), names[0])
+            : new HeaderQuality(string.Empty, string.Empty, string.Empty, string.Empty);
+    }
+
     /// <summary>Builds the page once, the first time it shows.</summary>
     private void EnsureAlbumFileRows()
     {
@@ -206,6 +249,12 @@ public partial class MetadataViewModel
                 ? new AudioFileInfo { Duration = t.Duration }.DurationFormatted
                 : string.Empty,
             Size = t.FileSize > 0 ? new AudioFileInfo { FileSize = t.FileSize }.FileSizeFormatted : string.Empty,
+            DetailLine = string.Join(" · ", new[]
+            {
+                AudioFileInfo.NameCodec(t.Codec, t.FilePath), SampleInfo(t),
+                t.Bitrate > 0 ? $"{t.Bitrate} kbps" : string.Empty,
+                t.FileSize > 0 ? new AudioFileInfo { FileSize = t.FileSize }.FileSizeFormatted : string.Empty,
+            }.Where(p => p.Length > 0)),
             IsLossless = isLossless,
             QualityText = isLossless ? Loc.T("Statistics.Lossless") : Loc.T("Settings.Lossy"),
             FilePath = t.FilePath,
@@ -338,6 +387,8 @@ public sealed partial class AlbumFileRow : ObservableObject
     public string Bitrate { get; init; } = string.Empty;
     public string Duration { get; init; } = string.Empty;
     public string Size { get; init; } = string.Empty;
+    /// <summary>The row's second line: "FLAC · 96 kHz · 24 bit · 1411 kbps · 50.0 MB".</summary>
+    public string DetailLine { get; init; } = string.Empty;
     public bool IsLossless { get; init; }
     public string QualityText { get; init; } = string.Empty;
     public string FilePath { get; init; } = string.Empty;

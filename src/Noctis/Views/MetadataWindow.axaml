@@ -395,24 +395,28 @@
             <Setter Property="RenderTransform" Value="translateY(0px)"/>
         </Style>
 
-        <!-- Album › File (owner 12-14): the song list's columns (titles and rows share them). -->
-        <Style Selector="Grid.album-file-cols > TextBlock">
+        <!-- Album › File (owner 12-14): the song list's two-line rows. -->
+        <Style Selector="TextBlock.album-file-num">
             <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Opacity" Value="0.5"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-            <Setter Property="Margin" Value="0,0,6,0"/>
         </Style>
-        <Style Selector="Grid.album-file-cols TextBlock.quality">
+        <Style Selector="TextBlock.album-file-title">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style Selector="TextBlock.album-file-duration">
             <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Opacity" Value="0.7"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="Margin" Value="12,0,8,0"/>
         </Style>
-        <Style Selector="Grid.album-file-cols.head > TextBlock">
+        <Style Selector="TextBlock.album-file-detail">
             <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Opacity" Value="0.45"/>
-        </Style>
-        <Style Selector="TextBlock.lossy">
             <Setter Property="Opacity" Value="0.55"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style Selector="Border.album-file-row">
             <Setter Property="Background" Value="Transparent"/>
@@ -2160,7 +2164,7 @@
                  view. The rows are built the first time the page shows. -->
             <TabItem Header="{loc:T Metadata.File}" FontSize="14" FontWeight="SemiBold" IsVisible="{Binding ShowAlbumFileTab}"
                      Tag="{loc:T Metadata.GroupFile}">
-                <Grid x:Name="AlbumFilePage" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" Margin="24,16,24,12">
+                <Grid x:Name="AlbumFilePage" RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="24,16,24,12">
                     <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
                         <TextBlock Text="{loc:T Metadata.SecAudio}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.45" VerticalAlignment="Center" />
                         <Border Grid.Column="1" Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
@@ -2219,18 +2223,7 @@
                         <TextBlock Text="{loc:T Metadata.SecSongs}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.45" VerticalAlignment="Center" />
                         <Border Grid.Column="1" Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
                     </Grid>
-                    <!-- Column titles: the same widths as the rows below. -->
-                    <Grid Grid.Row="4" Classes="album-file-cols head" ColumnDefinitions="22,*,44,92,64,50,56,74,50" Margin="6,8,6,4">
-                        <TextBlock Grid.Column="0" Text="#" />
-                        <TextBlock Grid.Column="1" Text="{loc:T Metadata.Title}" />
-                        <TextBlock Grid.Column="2" Text="{loc:T Metadata.Format}" />
-                        <TextBlock Grid.Column="3" Text="{loc:T Metadata.SampleRate}" />
-                        <TextBlock Grid.Column="4" Text="{loc:T Metadata.Bitrate}" />
-                        <TextBlock Grid.Column="5" Text="{loc:T Metadata.Duration}" />
-                        <TextBlock Grid.Column="6" Text="{loc:T Metadata.Size}" />
-                        <TextBlock Grid.Column="7" Text="{loc:T Metadata.Quality}" />
-                    </Grid>
-                    <ScrollViewer x:Name="AlbumFileScroll" Grid.Row="5"
+                    <ScrollViewer x:Name="AlbumFileScroll" Grid.Row="4" Margin="0,6,0,0"
                                   HorizontalScrollBarVisibility="Disabled"
                                   VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="AlbumFileList" ItemsSource="{Binding AlbumFileItems}">
@@ -2246,26 +2239,26 @@
                                 </DataTemplate>
                                 <DataTemplate DataType="vm:AlbumFileRow">
                                     <Border Classes="album-file-row" Classes.missing="{Binding IsMissing}"
-                                            CornerRadius="8" Padding="6,0" Height="32">
-                                        <Grid Classes="album-file-cols" ColumnDefinitions="22,*,44,92,64,50,56,74,50">
-                                            <TextBlock Grid.Column="0" Text="{Binding Number}" Opacity="0.5" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold"
+                                            CornerRadius="8" Padding="6,0" Height="46">
+                                        <!-- Two lines (12-14 review): number, title (all the room left) and
+                                             duration; under the title, dim, the file's details and Lossless / Lossy. -->
+                                        <Grid ColumnDefinitions="24,*,Auto,50" RowDefinitions="Auto,Auto" VerticalAlignment="Center">
+                                            <TextBlock Grid.Column="0" Grid.RowSpan="2" Classes="album-file-num" Text="{Binding Number}" />
+                                            <TextBlock Grid.Column="1" Classes="album-file-title" Text="{Binding Title}"
                                                        ToolTip.Tip="{Binding Tooltip}" />
-                                            <TextBlock Grid.Column="2" Text="{Binding Format}" />
-                                            <TextBlock Grid.Column="3" Text="{Binding SampleInfo}" />
-                                            <TextBlock Grid.Column="4" Text="{Binding Bitrate}" />
-                                            <TextBlock Grid.Column="5" Text="{Binding Duration}" />
-                                            <TextBlock Grid.Column="6" Text="{Binding Size}" />
-                                            <!-- A Grid, not a StackPanel, so a long word ("Verlustbehaftet") trims in its column. -->
-                                            <Grid Grid.Column="7" ColumnDefinitions="Auto,*" VerticalAlignment="Center" Margin="0,0,4,0">
-                                                <Viewbox Width="14" Height="10" VerticalAlignment="Center" Margin="0,0,4,0" IsVisible="{Binding IsLossless}">
-                                                    <Path Data="{StaticResource LosslessWaveIcon}"
-                                                          Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-                                                </Viewbox>
-                                                <TextBlock Grid.Column="1" Classes="quality" Text="{Binding QualityText}" Classes.lossy="{Binding !IsLossless}"
-                                                           ToolTip.Tip="{Binding QualityText}" />
-                                            </Grid>
-                                            <StackPanel Grid.Column="8" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
+                                            <TextBlock Grid.Column="2" Classes="album-file-duration" Text="{Binding Duration}" />
+                                            <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="1" Orientation="Horizontal" Spacing="6"
+                                                        Margin="0,2,0,0" ClipToBounds="True">
+                                                <TextBlock Classes="album-file-detail" Text="{Binding DetailLine}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <Viewbox Width="13" Height="9" VerticalAlignment="Center" Opacity="0.6" IsVisible="{Binding IsLossless}">
+                                                        <Path Data="{StaticResource LosslessWaveIcon}"
+                                                              Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+                                                    </Viewbox>
+                                                    <TextBlock Classes="album-file-detail" Text="{Binding QualityText}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3" Grid.RowSpan="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                 <Button Classes="album-file-action"
                                                         AutomationProperties.Name="{loc:T Metadata.ShowInFolder}"
                                                         ToolTip.Tip="{loc:T Metadata.ShowInFolder}"
