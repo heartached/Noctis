@@ -427,6 +427,124 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         Assert.Empty(NoctisServerClient.ParseAlbumLinks(albums[2]));
     }
 
+    // ── Single songs an album lists from another release (AlbumSongLink) ──
+
+    /// <summary>Discord (Halil, 12-13): an album on the computer that lists a single song of
+    /// another release at a named place (AlbumSongLink, as Link &amp; Save Space leaves one) lists it
+    /// there on the phone too: the link names the song by the computer's id, which is the phone's
+    /// row's id. Unlinking on the computer undoes it at the next sync.</summary>
+    [Fact]
+    public async Task ASongLinkedOnTheComputer_IsListedAtItsPlaceOnThePhone_AndUnlinkingThereUndoesIt()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var second = _desk.Albums.Single(a => a.Id == AlbumB);
+        AlbumLinks.Attach(_desk.Albums.ToDictionary(a => a.Id), null, new[]
+        {
+            new AlbumSongLink { AlbumId = AlbumB, TrackId = _t1.Id, TrackNumber = 3 },
+            new AlbumSongLink { AlbumId = AlbumB, TrackId = _t2.Id },
+        }, new[] { _t1, _t2, _t3 }.ToDictionary(t => t.Id));
+        var svc = await SignedInAsync();
+
+        await svc.SyncNowAsync(ct);
+
+        Assert.Equal(_t1.Id, Phone(_t1).Id);
+        Assert.Equal(SourceType.NoctisServer, Phone(_t1).SourceType);
+        var edition = _phoneLibrary.GetAlbumById(AlbumB)!;
+        Assert.Equal(second.EditionTracks.Select(t => t.Id), edition.EditionTracks.Select(t => t.Id));
+        Assert.Equal(new[] { _t3.Id, _t2.Id, _t1.Id }, edition.EditionTracks.Select(t => t.Id));
+        Assert.Equal(new[] { 1, 2, 3 }, AlbumPageViewModel.NumberedRows(edition).Select(r => r.Number));
+        Assert.Equal(3, edition.TrackCount);
+        Assert.Equal(new[] { _t1.Id, _t2.Id }, _phoneLibrary.GetAlbumById(AlbumA)!.EditionTracks.Select(t => t.Id));
+        Assert.Equal(new[] { (_t2.Id, 0, 0), (_t1.Id, 1, 3) },
+            _phoneLibrary.AlbumSongLinks.Where(l => l.AlbumId == AlbumB).Select(l => (l.TrackId, l.DiscNumber, l.TrackNumber)));
+        Assert.Empty(_phoneLibrary.AlbumLinks);
+
+        second.LinkedTracks = new();
+        second.SongLinkedIds = new();
+        second.EditionPlaces = new();
+        second.EditionTracks = second.Tracks;
+        await svc.SyncNowAsync(ct);
+
+        Assert.Empty(_phoneLibrary.AlbumSongLinks);
+        Assert.Equal(new[] { _t3.Id }, _phoneLibrary.GetAlbumById(AlbumB)!.EditionTracks.Select(t => t.Id));
+    }
+
+    /// <summary>A partial catalog (the computer scanning) only adds song links, as it does album links:
+    /// one the scan has not listed yet stays until a full catalog.</summary>
+    [Fact]
+    public async Task APartialCatalog_KeepsTheSongLinksItDidNotList()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var second = _desk.Albums.Single(a => a.Id == AlbumB);
+        AlbumLinks.Attach(_desk.Albums.ToDictionary(a => a.Id), null,
+            new[] { new AlbumSongLink { AlbumId = AlbumB, TrackId = _t1.Id, TrackNumber = 3 } },
+            new[] { _t1, _t2, _t3 }.ToDictionary(t => t.Id));
+        var svc = await SignedInAsync();
+        await svc.SyncNowAsync(ct);
+        Assert.Single(_phoneLibrary.AlbumSongLinks);
+
+        second.LinkedTracks = new();
+        second.SongLinkedIds = new();
+        second.EditionPlaces = new();
+        second.EditionTracks = second.Tracks;
+        _desk.IsScanning = true;
+        await svc.SyncNowAsync(ct);
+        Assert.Equal((AlbumB, _t1.Id, 3), _phoneLibrary.AlbumSongLinks.Select(l => (l.AlbumId, l.TrackId, l.TrackNumber)).Single());
+
+        _desk.IsScanning = false;
+        await svc.SyncNowAsync(ct);
+        Assert.Empty(_phoneLibrary.AlbumSongLinks);
+    }
+
+    /// <summary>A linked song the phone has as its own file (paired with the computer's song, so no
+    /// row of the computer's id is on the phone): the link names that file, which the album lists
+    /// at the link's place.</summary>
+    [Fact]
+    public async Task ASongLinkedOnTheComputer_ThatThePhoneHasAsAFile_ListsTheFile()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var local = await PhoneHasDesktopGammaAsync();
+        AlbumLinks.Attach(_desk.Albums.ToDictionary(a => a.Id), null,
+            new[] { new AlbumSongLink { AlbumId = AlbumA, TrackId = _t3.Id, TrackNumber = 3 } },
+            new[] { _t1, _t2, _t3 }.ToDictionary(t => t.Id));
+        var svc = await SignedInAsync();
+
+        await svc.SyncNowAsync(ct);
+
+        Assert.Equal(_t3.Id, svc.DesktopIdOf(local));
+        Assert.Null(_phoneLibrary.GetTrackById(_t3.Id));
+        Assert.Equal(local.Id, _phoneLibrary.AlbumSongLinks.Single().TrackId);
+        var first = _phoneLibrary.GetAlbumById(AlbumA)!;
+        Assert.Equal(new[] { _t1.Id, _t2.Id, local.Id }, first.EditionTracks.Select(t => t.Id));
+        Assert.Equal(new[] { 1, 2, 3 }, AlbumPageViewModel.NumberedRows(first).Select(r => r.Number));
+    }
+
+    /// <summary>An album's noctisSongLinks: song ids with their place (none, or a bad one, = the
+    /// song's own), each song once, at most 500, anything else skipped; none from a computer from before it.</summary>
+    [Fact]
+    public void AnAlbumsSongLinks_ParseAsSongsWithPlaces_JunkIsSkipped_AndTheyAreCapped()
+    {
+        var album = Guid.NewGuid();
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        var c = Guid.NewGuid();
+        using var doc = System.Text.Json.JsonDocument.Parse(
+            $"[{{\"noctisSongLinks\":[{{\"id\":\"tr-{a:N}\",\"discNumber\":2,\"track\":5}},{{\"id\":\"al-{b:N}\"}},\"tr-{b:N}\",7," +
+            $"{{\"id\":\"tr-{a:N}\",\"track\":9}},{{\"id\":\"tr-{b:N}\"}},{{\"id\":\"tr-{c:N}\",\"discNumber\":-1,\"track\":\"x\"}}," +
+            $"{{\"id\":\"tr-{album:N}\",\"discNumber\":5000,\"track\":100000}}]}},{{\"noctisSongLinks\":{{\"id\":\"tr-{a:N}\"}}}},{{}}]");
+        var albums = doc.RootElement.EnumerateArray().ToList();
+
+        var links = NoctisServerClient.ParseAlbumSongLinks(albums[0], album);
+        Assert.Equal(new[] { (a, 2, 5), (b, 0, 0), (c, 0, 0), (album, 0, 0) }, links.Select(l => (l.TrackId, l.DiscNumber, l.TrackNumber)));
+        Assert.All(links, l => Assert.Equal(album, l.AlbumId));
+        Assert.Empty(NoctisServerClient.ParseAlbumSongLinks(albums[1], album));
+        Assert.Empty(NoctisServerClient.ParseAlbumSongLinks(albums[2], album));
+
+        var many = string.Join(",", Enumerable.Range(0, 600).Select(_ => $"{{\"id\":\"tr-{Guid.NewGuid():N}\"}}"));
+        using var big = System.Text.Json.JsonDocument.Parse($"{{\"noctisSongLinks\":[{many}]}}");
+        Assert.Equal(500, NoctisServerClient.ParseAlbumSongLinks(big.RootElement, album).Count);
+    }
+
     // ── The desktop's profile picture ────────────────────────────────────
 
     private string DeskAvatar(string name, byte[] bytes)

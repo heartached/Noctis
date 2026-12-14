@@ -748,10 +748,12 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         await LibraryReady.WaitAsync(ct).ConfigureAwait(false);
         var coverVersions = new Dictionary<Guid, string>();
         var albumLinks = new Dictionary<Guid, List<Guid>>();
-        var albumArtists = await client.GetAlbumArtistsAsync(ct, coverVersions, albumLinks).ConfigureAwait(false);
+        var songLinks = new Dictionary<Guid, List<AlbumSongLink>>();
+        var albumArtists = await client.GetAlbumArtistsAsync(ct, coverVersions, albumLinks, songLinks).ConfigureAwait(false);
         var (songs, settled) = await FetchCatalogAsync(client, ct).ConfigureAwait(false);
         var (tracks, linked) = await ImportCatalogAsync(songs, albumArtists, keepUnlisted: !settled, ct).ConfigureAwait(false);
         await ApplyAlbumLinksAsync(albumLinks, keepUnlisted: !settled).ConfigureAwait(false);
+        await ApplyAlbumSongLinksAsync(songLinks, keepUnlisted: !settled).ConfigureAwait(false);
         RaiseSyncProgress(NoctisSyncStage.Catalog, tracks.Count + linked, tracks.Count + linked);
 
         // 2. Covers.
@@ -1140,6 +1142,26 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         var links = albumLinks.SelectMany(kv => kv.Value.Select(source => new AlbumLink { AlbumId = kv.Key, SourceAlbumId = source })).ToList();
         if (keepUnlisted) links.AddRange(_library.AlbumLinks);
         await _library.SetAlbumLinksAsync(links).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Discord (Halil, 12-13): the single songs the computer's albums list from other releases
+    /// (AlbumSongLink, with the place each takes there) become the phone's, as album links do
+    /// (<see cref="ApplyAlbumLinksAsync"/>, same partial-catalog rule). A song is the desktop
+    /// row of the same id (MapSong keeps the computer's id), or the phone's own file it is paired
+    /// with (<see cref="UpdateLinks"/>): the link then names that file. A song the phone does not
+    /// have yet waits in the link and joins the album when it arrives (AlbumLinks.Attach).
+    /// </summary>
+    private async Task ApplyAlbumSongLinksAsync(Dictionary<Guid, List<AlbumSongLink>> songLinks, bool keepUnlisted)
+    {
+        // The kept ones first: a link the computer sends again replaces its older copy (its place may differ).
+        var links = keepUnlisted ? _library.AlbumSongLinks.ToList() : new List<AlbumSongLink>();
+        lock (_gate)
+            foreach (var l in songLinks.Values.SelectMany(list => list))
+                links.Add(_sync.Links.TryGetValue(l.TrackId.ToString("N"), out var own) && NoctisRemoteIds.TryParseSyncId(own, out var ownId)
+                    ? new AlbumSongLink { AlbumId = l.AlbumId, TrackId = ownId, DiscNumber = l.DiscNumber, TrackNumber = l.TrackNumber }
+                    : l);
+        await _library.SetAlbumSongLinksAsync(links).ConfigureAwait(false);
     }
 
     /// <summary>

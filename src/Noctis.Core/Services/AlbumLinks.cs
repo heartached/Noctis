@@ -92,9 +92,7 @@ public static class AlbumLinks
             }
             if (sources.Count == 0 && songIds.Count == 0) continue;
 
-            var edition = InAlbumOrder(album.Tracks, linked.Where(t => !places.ContainsKey(t.Id)), out var renumbered);
-            if (places.Count > 0)
-                edition = WithPlaced(edition, album.Tracks, linked.Where(t => places.ContainsKey(t.Id)).ToList(), places, renumbered);
+            var edition = InEditionOrder(album.Tracks, linked, places, out var renumbered);
 
             album.SongLinkedIds = songIds;
             album.EditionPlaces = places;
@@ -159,11 +157,24 @@ public static class AlbumLinks
         return slots.OfType<Track>().ToList();
     }
 
+    /// <summary>An edition's list as <see cref="Attach"/> builds it: <see cref="InAlbumOrder(IEnumerable{Track}, IEnumerable{Track}, out bool)"/>,
+    /// then each linked song whose link names its place (<paramref name="places"/>, the album's
+    /// <see cref="Album.EditionPlaces"/>) put there. The phone server lists an album the same way.</summary>
+    public static List<Track> InEditionOrder(IEnumerable<Track> own, IEnumerable<Track> linked,
+        IReadOnlyDictionary<Guid, (int Disc, int Number)> places, out bool renumbered)
+    {
+        var ownList = own as IReadOnlyCollection<Track> ?? own.ToList();
+        var linkedList = linked as IReadOnlyCollection<Track> ?? linked.ToList();
+        var edition = InAlbumOrder(ownList, linkedList.Where(t => !places.ContainsKey(t.Id)), out renumbered);
+        return places.Count == 0 ? edition
+            : WithPlaced(edition, ownList, linkedList.Where(t => places.ContainsKey(t.Id)).ToList(), places, renumbered);
+    }
+
     /// <summary><paramref name="edition"/> with the songs whose link names their place put there.
     /// By disc and number when the list is in tag order (the own file first on a tie, then the
     /// placed song); in a renumbered edition, whose rows count their place, as the n-th of its disc.</summary>
     private static List<Track> WithPlaced(List<Track> edition, IEnumerable<Track> own, List<Track> placed,
-        Dictionary<Guid, (int Disc, int Number)> places, bool renumbered)
+        IReadOnlyDictionary<Guid, (int Disc, int Number)> places, bool renumbered)
     {
         (int Disc, int Number) At(Track t) => places.TryGetValue(t.Id, out var p) ? p : (Disc(t), t.TrackNumber);
 

@@ -144,6 +144,67 @@ public class MobileAlbumPageTests : IDisposable
         Assert.Equal(new[] { tracks[0], tracks[1] }, original.EditionTracks);
     }
 
+    /// <summary>Discord (Halil, 12-13): a compilation that lists a single's song at the place of the
+    /// copy it stands in for (AlbumSongLink, track 3) shows that song as row 3 between its own 2 and
+    /// 4, not at its own tag's number 1; Play, the album menu and the heart act on that list.</summary>
+    [Fact]
+    public async Task SongLinkedAtAPlace_IsThatRowAndNumber_AndPlaysThere()
+    {
+        var one = MobileFixtures.Song("One"); one.TrackNumber = 1;
+        var two = MobileFixtures.Song("Two"); two.TrackNumber = 2;
+        var four = MobileFixtures.Song("Four"); four.TrackNumber = 4;
+        var hits = MobileFixtures.MakeAlbum("Greatest Hits", "The Band", one, two, four);
+        var song = MobileFixtures.Song("Three"); song.TrackNumber = 1;
+        var single = MobileFixtures.MakeAlbum("Three (Single)", "The Band", song);
+        var all = new[] { one, two, song, four };
+        Noctis.Services.AlbumLinks.Attach(new Dictionary<Guid, Album> { [hits.Id] = hits, [single.Id] = single }, null,
+            new[] { new AlbumSongLink { AlbumId = hits.Id, TrackId = song.Id, TrackNumber = 3 } }, all.ToDictionary(t => t.Id));
+        using var rig = MobileFixtures.MakeRig(all, new[] { hits, single });
+
+        rig.Shell.OpenAlbumCommand.Execute(hits);
+        var page = Assert.IsType<AlbumPageViewModel>(rig.Shell.CurrentPage);
+
+        Assert.Equal(all, page.Tracks.Select(r => r.Track));
+        Assert.Equal(new[] { 1, 2, 3, 4 }, page.Tracks.Select(r => r.Number));
+        Assert.DoesNotContain(page.Rows, r => r is AlbumDiscHeader);
+        page.PlayTrackCommand.Execute(page.Tracks[2]);
+        Assert.Same(song, rig.Shell.Player.CurrentTrack);
+        Assert.Equal(new[] { four }, rig.Shell.Player.UpNext);
+        Assert.Equal(all, ContextSheetViewModel.ForAlbum(rig.Shell, hits).Tracks);
+        await page.ToggleFavouriteCommand.ExecuteAsync(null);
+        Assert.All(all, t => Assert.True(t.IsFavorite));
+
+        // The single keeps its own song at its own number.
+        Assert.Equal(new[] { 1 }, AlbumPageViewModel.NumberedRows(single).Select(r => r.Number));
+    }
+
+    /// <summary>A song linked onto disc 2 of a two-disc album sits under Disc 2 with the number its
+    /// link names, whatever disc its own tag says; a disc 0 tag reads as disc 1 (no "Disc 0" header
+    /// above disc 1, as on the desktop's album page).</summary>
+    [Fact]
+    public void SongLinkedOntoAnotherDisc_IsUnderThatDiscsHeader()
+    {
+        var a1 = MobileFixtures.Song("A1"); a1.TrackNumber = 1; a1.DiscNumber = 0;
+        var a2 = MobileFixtures.Song("A2"); a2.TrackNumber = 2; a2.DiscNumber = 1;
+        var b1 = MobileFixtures.Song("B1"); b1.TrackNumber = 1; b1.DiscNumber = 2;
+        var box = MobileFixtures.MakeAlbum("Box", "The Band", a1, a2, b1);
+        var song = MobileFixtures.Song("B2"); song.TrackNumber = 7; song.DiscNumber = 1;
+        var single = MobileFixtures.MakeAlbum("B2 (Single)", "The Band", song);
+        Noctis.Services.AlbumLinks.Attach(new Dictionary<Guid, Album> { [box.Id] = box, [single.Id] = single }, null,
+            new[] { new AlbumSongLink { AlbumId = box.Id, TrackId = song.Id, DiscNumber = 2, TrackNumber = 2 } },
+            new[] { a1, a2, b1, song }.ToDictionary(t => t.Id));
+
+        var rows = AlbumPageViewModel.NumberedRows(box);
+
+        Assert.Equal(new[] { a1, a2, b1, song }, rows.Select(r => r.Track));
+        Assert.Equal(new[] { (1, 1), (1, 2), (2, 1), (2, 2) }, rows.Select(r => (r.Disc, r.Number)));
+        using var rig = MobileFixtures.MakeRig(new[] { a1, a2, b1, song }, new[] { box, single });
+        rig.Shell.OpenAlbumCommand.Execute(box);
+        var page = Assert.IsType<AlbumPageViewModel>(rig.Shell.CurrentPage);
+        Assert.Equal(new object[] { "Disc 1", 1, 2, "Disc 2", 1, 2 },
+            page.Rows.Select(r => r is AlbumDiscHeader h ? (object)h.Label : ((AlbumTrackRow)r).Number));
+    }
+
     /// <summary>Review Focus #3: no cover, genre "Unknown", year 0, no codec.</summary>
     [AvaloniaFact]
     public void AlbumWithoutArtwork_HasNoTint_AndACleanMetaLine()

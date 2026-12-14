@@ -222,6 +222,47 @@ public class NoctisServerTests : IAsyncLifetime
         Assert.False(albums["First"].TryGetProperty("noctisLinks", out _));
     }
 
+    /// <summary>Discord (Halil, 12-13): an album that lists single songs of another release
+    /// (AlbumSongLink) lists them as the desktop album page does: Alpha at the place its link names
+    /// (3, after the own Gamma 1, though its own tag is 1), Beta at its own number 2. Each song keeps
+    /// its own album and tags (getSong and search3 say the same of it). search3 names the songs and
+    /// places (noctisSongLinks, additive) for the phone to link the same way; the album's count,
+    /// length and heart cover them.</summary>
+    [Fact]
+    public async Task SongLinkedAlbum_ListsTheSongsAtTheirPlaces_AndSearch3NamesThem()
+    {
+        foreach (var a in _lib.Albums) a.Tracks = _lib.Tracks.Where(t => t.AlbumId == a.Id).ToList();
+        var alpha = _lib.Tracks.Single(t => t.Title == "Alpha");
+        var beta = _lib.Tracks.Single(t => t.Title == "Beta");
+        Noctis.Services.AlbumLinks.Attach(_lib.Albums.ToDictionary(a => a.Id), null, new[]
+        {
+            new AlbumSongLink { AlbumId = AlbumB, TrackId = alpha.Id, TrackNumber = 3 },
+            new AlbumSongLink { AlbumId = AlbumB, TrackId = beta.Id },
+        }, _lib.Tracks.ToDictionary(t => t.Id));
+        var desktop = _lib.Albums.Single(a => a.Id == AlbumB).EditionTracks.Select(t => t.Title).ToArray();
+
+        var album = (await Get("getAlbum", $"id=al-{AlbumB:N}")).GetProperty("album");
+        var songs = album.GetProperty("song").EnumerateArray().ToList();
+        Assert.Equal(new[] { "Gamma", "Beta", "Alpha" }, songs.Select(s => s.GetProperty("title").GetString()).ToArray());
+        Assert.Equal(desktop, songs.Select(s => s.GetProperty("title").GetString()).ToArray());
+        Assert.Equal($"al-{AlbumA:N}", songs[2].GetProperty("albumId").GetString());
+        Assert.Equal(1, songs[2].GetProperty("track").GetInt32());
+        Assert.Equal(3, album.GetProperty("songCount").GetInt32());
+        Assert.Equal(350, album.GetProperty("duration").GetInt32());
+        Assert.False(album.TryGetProperty("noctisLinks", out _));   // no whole album is linked
+
+        var directory = (await Get("getMusicDirectory", $"id=al-{AlbumB:N}")).GetProperty("directory");
+        Assert.Equal(desktop, directory.GetProperty("child").EnumerateArray().Select(s => s.GetProperty("title").GetString()).ToArray());
+
+        var albums = (await Get("search3", "query=&albumCount=500")).GetProperty("searchResult3").GetProperty("album")
+            .EnumerateArray().ToDictionary(a => a.GetProperty("name").GetString()!);
+        var links = albums["Second"].GetProperty("noctisSongLinks").EnumerateArray().ToList();
+        Assert.Equal(new[] { $"tr-{beta.Id:N}", $"tr-{alpha.Id:N}" }, links.Select(l => l.GetProperty("id").GetString()).ToArray());
+        Assert.Equal((1, 3), (links[1].GetProperty("discNumber").GetInt32(), links[1].GetProperty("track").GetInt32()));
+        Assert.False(links[0].TryGetProperty("track", out _));
+        Assert.False(albums["First"].TryGetProperty("noctisSongLinks", out _));
+    }
+
     /// <summary>GitHub #136: Gamma is tagged "Jazz; Rock". It counts under Jazz and Rock, not
     /// as a third "Jazz; Rock" genre, and browsing either genre finds it.</summary>
     [Fact]
