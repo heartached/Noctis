@@ -55,6 +55,13 @@ internal sealed class AnimatedCoverFeed
     internal static string[] MediaOptions() =>
         [":no-audio", ":input-repeat=65535", DecoderThreads, Demuxer];
 
+    /// <summary>The media options a cover loop's concat list (<see cref="CoverLoopList"/>) opens
+    /// with. Only libavformat reads the list: with no fallback reader a LibVLC that cannot read
+    /// it fails to open (and the loop is opened again on its own) instead of a stray reader
+    /// taking the text for video and ending, and starting again, over and over.</summary>
+    internal static string[] ListMediaOptions() =>
+        [":no-audio", ":input-repeat=65535", DecoderThreads, ":demux=avformat", ":avformat-format=concat"];
+
     // A consumer that stops being visible releases its lease, but the decoder outlives
     // the last lease by this long so a hand-off (main window hidden as the mini player
     // opens, a form switch, a tab re-attach) keeps the running loop instead of restarting.
@@ -348,6 +355,9 @@ internal sealed class AnimatedCoverFeed
         private readonly AnimatedCoverFeed _feed;
         private readonly object _playerGate = new(); // Open vs. ShutDown on two workers
         private MediaPlayer? _player;
+        // The concat list this session plays (CoverLoopList), until it is read and deleted.
+        private string? _list;
+        private int _listFailed;
 
         // VLC decodes straight into this pinned array, so a frame is copied exactly once
         // (into the bitmap) instead of native buffer → managed scratch → bitmap.
@@ -413,10 +423,16 @@ internal sealed class AnimatedCoverFeed
                     _player = player;
                     player.SetVideoFormat("RV32", RenderSize, RenderSize, Stride);
                     player.SetVideoCallbacks(_lockCb, null, _displayCb);
-                    using var media = new Media(SharedLibVlc.Instance, Noctis.Services.NativeFilePath.For(source), FromType.FromPath, MediaOptions());
+                    // One pass after the other in one stream, so the loop does not stand still where
+                    // it starts again (CoverLoopList); input-repeat when there is no list.
+                    _list = CoverLoopList.Write(source, Noctis.Helpers.AppPaths.DataRoot);
+                    if (_list != null) player.EncounteredError += OnListFailed;
+                    using var media = _list != null
+                        ? new Media(SharedLibVlc.Instance, _list, FromType.FromPath, ListMediaOptions())
+                        : new Media(SharedLibVlc.Instance, Noctis.Services.NativeFilePath.For(source), FromType.FromPath, MediaOptions());
                     player.Play(media);
                     DebugLogger.Info(DebugLogger.Category.Playback, "Cover.Play",
-                        $"src={Path.GetFileName(source)} | consumers={consumers}");
+                        $"src={Path.GetFileName(source)} | consumers={consumers} | list={_list != null}");
                     return;
                 }
                 catch
@@ -425,6 +441,34 @@ internal sealed class AnimatedCoverFeed
                 }
             }
             ShutDown();
+        }
+
+        // LibVLC's event thread: the list could not be read (a LibVLC without libavformat's concat
+        // reader, a list gone before it was opened). LibVLC must not be called from its own
+        // event thread, so a worker opens the loop on its own, with input-repeat.
+        private void OnListFailed(object? sender, EventArgs e) => ThreadPool.QueueUserWorkItem(_ => PlayWithoutList());
+
+        private void PlayWithoutList()
+        {
+            lock (_playerGate)
+            {
+                var player = _player;
+                if (player == null || IsDead || Interlocked.Exchange(ref _listFailed, 1) != 0) return;
+                try
+                {
+                    player.EncounteredError -= OnListFailed;
+                    CoverLoopList.Delete(_list);
+                    _list = null;
+                    using var media = new Media(SharedLibVlc.Instance, Noctis.Services.NativeFilePath.For(_feed.Source), FromType.FromPath, MediaOptions());
+                    player.Play(media);
+                    DebugLogger.Info(DebugLogger.Category.Playback, "Cover.PlayWithoutList",
+                        $"src={Path.GetFileName(_feed.Source)}");
+                }
+                catch
+                {
+                    // The static cover stays.
+                }
+            }
         }
 
         // VLC asks where to write the next frame; hand back the single shared buffer.
@@ -472,6 +516,8 @@ internal sealed class AnimatedCoverFeed
                     uint width = 0, height = 0;
                     if (player.Size(0, ref width, ref height) && width > 0 && height > 0)
                         Volatile.Write(ref _aspectRatio, (double)width / height);
+                    // A picture came: the list was read and is not read again.
+                    if (CoverLoopList.Delete(_list)) _list = null;
                 }
             }
             catch
@@ -575,6 +621,7 @@ internal sealed class AnimatedCoverFeed
 #pragma warning restore CS8625
                         try { player.Dispose(); } catch { }
                     }
+                    if (CoverLoopList.Delete(_list)) _list = null;
                 }
                 Dispatcher.UIThread.Post(() =>
                 {
