@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:Noctis.Controls"
+        xmlns:helpers="using:Noctis.Helpers"
         xmlns:views="using:Noctis.Mobile.Views">
     <!-- Phone-wide styles, included once by ShellView so every page, overlay and test mount
          gets them. Colours are DynamicResources from Noctis.UI's theme dictionaries: they
@@ -503,9 +504,12 @@
     </Style>
 
     <!-- A tab page's main list: content scrolls under the floating glass bar, so the list
-         ends ShellBottomInset (kept current by ShellView) below its last row. -->
+         ends ShellBottomInset (kept current by ShellView) below its last row. A tap's focus does
+         not scroll it (a row half under the header jumped into view as its page opened, and the
+         list came back lower on Back); keyboard focus still does. -->
     <Style Selector="ScrollViewer.page-scroll">
         <Setter Property="Padding" Value="{DynamicResource ShellBottomInset}" />
+        <Setter Property="helpers:KeyboardFocusScroll.IsEnabled" Value="True" />
     </Style>
 
     <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.icon:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.round:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.round:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.glass-round:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.glass-round:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.glass-text:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.glass-text:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.pill:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.pill:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.pill-accent:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.pill-accent:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.tab:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.text-chip:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.text-chip:pressed /template/ ContentPresenter#PART_ContentPresenter">
