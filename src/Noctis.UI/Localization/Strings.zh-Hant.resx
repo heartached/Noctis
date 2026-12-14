@@ -10078,4 +10078,20 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} 個資料夾</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
   <data name="Metadata.SecSongs" xml:space="preserve"><value>歌曲</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
   <data name="Metadata.NoLocalFile" xml:space="preserve"><value>串流，此電腦上沒有檔案</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
+  <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>自訂，{0}</value></data>
+  <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>縮短</value></data>
+  <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>延長</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>已找到「{0}」的歌詞</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>未在網路上找到「{0}」的歌詞</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>「{0}」已有歌詞</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>「{0}」是純音樂</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>收聽統計</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>日</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>週</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>月</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>年</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>熱門歌曲</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>熱門專輯</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>統計在這支手機上的播放。不包括電腦上的播放。</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>收聽統計，{0}。播放：{1}。收聽時間：{2}。歌曲：{3}。</value></data>
 </root>

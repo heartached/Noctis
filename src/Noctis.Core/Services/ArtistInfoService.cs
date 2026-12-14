@@ -51,7 +51,8 @@ public sealed class ArtistInfoService
     internal const int CurrentSchema = 3;
 
     private static readonly string UserAgent =
-        $"Noctis/{Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0"} (https://github.com/heartached/Noctis)";
+        // The app's version (the desktop exe, the phone app), as when this lived in the desktop project.
+        $"Noctis/{(Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly()).GetName().Version?.ToString(3) ?? "1.0"} (https://github.com/heartached/Noctis)";
 
     private readonly HttpClient _http;
     private readonly string _dir;

@@ -4986,4 +4986,20 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} carpetas</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
   <data name="Metadata.SecSongs" xml:space="preserve"><value>Canciones</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
   <data name="Metadata.NoLocalFile" xml:space="preserve"><value>En streaming, sin archivo en este equipo</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
+  <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>Personalizado, {0}</value></data>
+  <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>Más corto</value></data>
+  <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>Más largo</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>Letra encontrada para «{0}»</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>No se encontró la letra de «{0}» en línea</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>«{0}» ya tiene letra</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>«{0}» es instrumental</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>Estadísticas de escucha</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>Día</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>Semana</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>Mes</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>Año</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>Canción más escuchada</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>Álbumes más escuchados</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Cuenta las reproducciones de este teléfono. Las reproducciones en tu ordenador no se incluyen.</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Estadísticas de escucha, {0}. Reproducciones: {1}. Tiempo de escucha: {2}. Canciones: {3}.</value></data>
 </root>

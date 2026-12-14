@@ -1,12 +1,13 @@
 # Noctis for Android — Privacy policy
 
-Last updated 27 November 2026. Published at https://noctisapp.cc/privacy/android
+Last updated 14 December 2026. Published at https://noctisapp.cc/privacy/android
 (source: `website/src/pages/privacy/android.astro` on `main`; keep the two identical).
 
 Noctis for Android does not collect, sell or share any personal data or usage data. The
 developer receives nothing from the app: there is no advertising, no analytics, no crash
 reporting and no developer server. The app's network connections are all described under
-Network: it asks Last.fm for album descriptions and artist biographies, sending only the album's artist and title or the artist's name; it
+Network: it asks Last.fm for album descriptions, sending only the album's artist and title; it asks MusicBrainz, Wikidata
+and Wikipedia for artist biographies, sending only the artist's name; it
 asks Deezer for artist photos, sending only the artist's name; it asks LRCLIB for lyrics to
 songs that have none of their own, sending only the song's title, artist and length; it
 may ask MusicBrainz, fanart.tv and TheAudioDB for artists' logos, sending only the artist's name
@@ -31,8 +32,8 @@ desktop app.
   record of library changes and your settings are stored in the app's private storage.
 - **Album descriptions.** Descriptions fetched from Last.fm (see Network) are kept in the
   app's private storage so each album is looked up only once.
-- **Artist biographies.** Biographies fetched from Last.fm (see Network) are kept in the
-  app's private storage so each artist is looked up only once.
+- **Artist biographies.** Biographies fetched from Wikipedia (see Network) are kept in the
+  app's private storage so each artist is looked up at most once a week.
 - **Artist photos.** Photos fetched from Deezer (see Network) are kept in the app's private
   storage so each artist is looked up only once, with a note of the artists Deezer had no
   photo for, so those are not asked about again for a few days.
@@ -68,12 +69,17 @@ nothing else about you, although, as with any website, Last.fm can see your devi
 address. The answers are stored on your phone so each album is looked up only once. Last.fm's
 privacy policy covers its service: https://www.last.fm/legal/privacy.
 
-**Last.fm, for artist biographies.** When you open an artist page, Noctis asks the same
-Last.fm web service, in the same way, for that artist's biography. The request contains only
-the artist's name (if Last.fm has nothing for a joint credit, Noctis asks once more with the
-first artist named) and Noctis's own application key; placeholders such as Unknown Artist and
-Various Artists are never asked. The answers are stored on your phone so each artist is looked
-up only once.
+**MusicBrainz, Wikidata and Wikipedia, for artist biographies.** When you open an artist page,
+Noctis looks up that artist's biography the way the Noctis desktop app does, over encrypted
+(HTTPS) connections: it asks MusicBrainz (musicbrainz.org, run by the MetaBrainz Foundation)
+and, when MusicBrainz is busy, Wikidata (www.wikidata.org) which artist the name belongs to,
+then asks Wikipedia (en.wikipedia.org; Wikidata and Wikipedia are run by the Wikimedia
+Foundation) for the summary of that artist's article. The requests contain only the artist's
+name (if nothing is found for a joint credit, Noctis asks once more with the first artist
+named) and the ids those services give back; placeholders such as Unknown Artist and Various
+Artists are never asked. They contain no account, no device id and nothing else about you,
+although, as with any website, these services can see your device's IP address. The answers
+are stored on your phone so each artist is looked up again at most once a week.
 
 **Deezer, for artist photos.** When you open an artist page, or artists come into view in the
 Artists list, in search results or among your pinned items, Noctis asks Deezer's public web

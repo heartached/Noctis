@@ -5040,4 +5040,20 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} klasör</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
   <data name="Metadata.SecSongs" xml:space="preserve"><value>Şarkılar</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
   <data name="Metadata.NoLocalFile" xml:space="preserve"><value>Akış, bu bilgisayarda dosya yok</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
+  <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>Özel, {0}</value></data>
+  <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>Daha kısa</value></data>
+  <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>Daha uzun</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>“{0}” için şarkı sözleri bulundu</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>“{0}” için çevrimiçi şarkı sözü bulunamadı</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>“{0}” şarkısının sözleri zaten var</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>“{0}” enstrümantal</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>Dinleme İstatistikleri</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>Gün</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>Hafta</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>Ay</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>Yıl</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>En Çok Dinlenen Şarkı</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>En Çok Dinlenen Albümler</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Bu telefonda yapılan dinlemeleri sayar. Bilgisayarınızdaki dinlemeler dahil değildir.</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Dinleme İstatistikleri, {0}. Dinlemeler: {1}. Dinleme süresi: {2}. Şarkılar: {3}.</value></data>
 </root>

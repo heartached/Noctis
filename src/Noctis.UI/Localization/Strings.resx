@@ -4986,4 +4986,20 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} folders</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
   <data name="Metadata.SecSongs" xml:space="preserve"><value>Songs</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
   <data name="Metadata.NoLocalFile" xml:space="preserve"><value>Streamed, no file on this computer</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
+  <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>Custom, {0}</value><comment>Sleep timer menu, Custom row: what a screen reader says; {0} is the length, e.g. 20 minutes</comment></data>
+  <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>Shorter</value><comment>Sleep timer menu, Custom row: the − button (screen reader)</comment></data>
+  <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>Longer</value><comment>Sleep timer menu, Custom row: the + button (screen reader)</comment></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>Lyrics found for “{0}”</value><comment>Notice after a song menu's Search Lyrics; {0} is the song title</comment></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>No lyrics found online for “{0}”</value><comment>Notice after a song menu's Search Lyrics; {0} is the song title</comment></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>“{0}” already has lyrics</value><comment>Notice after a song menu's Search Lyrics: the song has a lyrics file or lyrics in its tags; {0} is the song title</comment></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>“{0}” is instrumental</value><comment>Notice after a song menu's Search Lyrics; {0} is the song title</comment></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>Listening Stats</value><comment>Home card and page title: the phone's listening statistics</comment></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>Day</value><comment>Listening Stats period chip: today</comment></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>Week</value><comment>Listening Stats period chip: the last 7 days</comment></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>Month</value><comment>Listening Stats period chip: the last 30 days</comment></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>Year</value><comment>Listening Stats period chip: this year so far</comment></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>Top Song</value><comment>Home's Listening Stats card: label under the most played song</comment></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>Top Albums</value><comment>Listening Stats page: list header</comment></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Counts the plays made on this phone. Plays on your computer are not included.</value><comment>Listening Stats page footnote: only the phone's own play log is counted</comment></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Listening Stats, {0}. Plays: {1}. Listening time: {2}. Songs: {3}.</value><comment>Home's Listening Stats card, what a screen reader says. {0} period, {1} plays, {2} time, {3} songs</comment></data>
 </root>

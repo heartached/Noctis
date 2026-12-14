@@ -184,6 +184,9 @@ public enum ListeningPeriod
     Last30Days,
     ThisYear,
     AllTime,
+
+    /// <summary>Today only (the phone's Listening Stats Day; the desktop page does not offer it).</summary>
+    Today,
 }
 
 /// <summary>One ranked artist, album or song of a <see cref="ListeningReport"/>.</summary>
@@ -300,7 +303,7 @@ public static class ListeningReportBuilder
     /// <summary>
     /// The period's first day and its comparison window (both inclusive local dates).
     /// 7 / 30 days compare with the 7 / 30 days before; this year compares with last year up
-    /// to the same day; all time has no comparison.
+    /// to the same day; today compares with yesterday; all time has no comparison.
     /// </summary>
     public static (DateTime? Start, DateTime? PrevStart, DateTime? PrevEnd) Range(ListeningPeriod period, DateTime today)
     {
@@ -311,6 +314,8 @@ public static class ListeningReportBuilder
                 return (today.AddDays(-6), today.AddDays(-13), today.AddDays(-7));
             case ListeningPeriod.Last30Days:
                 return (today.AddDays(-29), today.AddDays(-59), today.AddDays(-30));
+            case ListeningPeriod.Today:
+                return (today, today.AddDays(-1), today.AddDays(-1));
             case ListeningPeriod.ThisYear:
                 var jan1 = new DateTime(today.Year, 1, 1);
                 return (jan1, jan1.AddYears(-1), today.AddYears(-1));

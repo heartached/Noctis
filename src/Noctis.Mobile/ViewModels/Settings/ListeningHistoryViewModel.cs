@@ -60,7 +60,8 @@ public sealed record HistoryRow(Track Track, string When, string Sub)
 
 /// <summary>
 /// Settings → Listening History: this week's listening from the phone's play log (or one day's,
-/// a bar tapped), the all-time total, the last few plays with their counts, how long plays are
+/// a bar tapped), the all-time total, Listening Stats for a period (<see cref="Stats"/>), the last
+/// few plays with their counts, how long plays are
 /// kept, whether they are shared with the computer and Clear; and the Pick Up on Computer switch
 /// the main sheet shows. The choices live on <see cref="ShellViewModel"/> (the player and the
 /// sync read them without Settings open); this is their face.
@@ -235,6 +236,16 @@ public sealed partial class ListeningHistoryViewModel : ObservableObject
 
     private static DateTime AsUtc(DateTime d) => d.Kind == DateTimeKind.Utc ? d : DateTime.SpecifyKind(d, DateTimeKind.Utc);
 
+    /// <summary>The Listening Stats figures under This Week (the shell's, shared with Home's card).</summary>
+    public ListeningStatsViewModel Stats => _shell.ListeningStats;
+
+    /// <summary>The pane came into view: the week and the stats read the log again.</summary>
+    public void Shown()
+    {
+        Refresh();
+        Stats.Refresh();
+    }
+
     /// <summary>Reads the play log again (a song started, the pane opened, plays were cleared).</summary>
     public void Refresh()
     {
@@ -380,6 +391,7 @@ public sealed partial class ListeningHistoryViewModel : ObservableObject
             catch (Exception ex) { DebugLog.Write("Settings", $"Clearing the play log failed: {ex.Message}"); }
         }
         _shell.Library.RefreshRecents();
+        _shell.RefreshListeningStats();
         Refresh();
     }
 }

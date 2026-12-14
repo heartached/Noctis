@@ -4986,4 +4986,20 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} папок</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
   <data name="Metadata.SecSongs" xml:space="preserve"><value>Песни</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
   <data name="Metadata.NoLocalFile" xml:space="preserve"><value>Потоковая песня, файла на этом компьютере нет</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
+  <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>Своё время, {0}</value></data>
+  <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>Короче</value></data>
+  <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>Дольше</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>Найден текст песни «{0}»</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>Текст песни «{0}» в сети не найден</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>У песни «{0}» уже есть текст</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>«{0}» — инструментальная композиция</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>Статистика прослушивания</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>День</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>Неделя</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>Месяц</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>Год</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>Лучшая песня</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>Лучшие альбомы</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Учитываются прослушивания на этом телефоне. Прослушивания на компьютере не входят.</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Статистика прослушивания, {0}. Прослушивания: {1}. Время прослушивания: {2}. Песни: {3}.</value></data>
 </root>

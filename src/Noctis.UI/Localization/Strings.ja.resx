@@ -10078,4 +10078,20 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Metadata.AlbumFoldersNoParent" xml:space="preserve"><value>{0} 個のフォルダ</value><comment>Edit Info on an album, File page, folder: the album spread over {0} folders on different drives</comment></data>
   <data name="Metadata.SecSongs" xml:space="preserve"><value>曲</value><comment>Edit Info on an album, File page: title over the list of the album's songs</comment></data>
   <data name="Metadata.NoLocalFile" xml:space="preserve"><value>ストリーミング、このコンピュータにファイルはありません</value><comment>Edit Info on an album, File page: tooltip of a streamed song that has no file on this computer</comment></data>
+  <data name="Mobile.SleepTimer.CustomName" xml:space="preserve"><value>カスタム、{0}</value></data>
+  <data name="Mobile.SleepTimer.Less" xml:space="preserve"><value>短く</value></data>
+  <data name="Mobile.SleepTimer.More" xml:space="preserve"><value>長く</value></data>
+  <data name="Mobile.Lyrics.SearchFound" xml:space="preserve"><value>「{0}」の歌詞が見つかりました</value></data>
+  <data name="Mobile.Lyrics.SearchNotFound" xml:space="preserve"><value>「{0}」の歌詞はオンラインで見つかりませんでした</value></data>
+  <data name="Mobile.Lyrics.SearchHasOwn" xml:space="preserve"><value>「{0}」にはすでに歌詞があります</value></data>
+  <data name="Mobile.Lyrics.SearchInstrumental" xml:space="preserve"><value>「{0}」はインストゥルメンタルです</value></data>
+  <data name="Mobile.Stats.Title" xml:space="preserve"><value>再生統計</value></data>
+  <data name="Mobile.Stats.Day" xml:space="preserve"><value>日</value></data>
+  <data name="Mobile.Stats.Week" xml:space="preserve"><value>週</value></data>
+  <data name="Mobile.Stats.Month" xml:space="preserve"><value>月</value></data>
+  <data name="Mobile.Stats.Year" xml:space="preserve"><value>年</value></data>
+  <data name="Mobile.Stats.TopSong" xml:space="preserve"><value>トップソング</value></data>
+  <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>トップアルバム</value></data>
+  <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>このスマートフォンでの再生を数えます。コンピュータでの再生は含まれません。</value></data>
+  <data name="Mobile.Stats.CardName" xml:space="preserve"><value>再生統計、{0}。再生回数: {1}。再生時間: {2}。曲: {3}。</value></data>
 </root>
