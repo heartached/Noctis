@@ -94,9 +94,43 @@ public partial class LyricsPanelView : UserControl
     // player, so the panel's backdrop drifts and pulses in step with them.
     private readonly FlowingArtworkAnimator _flow;
 
+    /// <summary>The panel's edge fade over the lyrics' height, top to bottom: to nothing at both
+    /// clip edges, full strength through the middle 70%.</summary>
+    internal LinearGradientBrush EdgeMask { get; } = new()
+    {
+        StartPoint = new RelativePoint(0.5, 0, RelativeUnit.Relative),
+        EndPoint = new RelativePoint(0.5, 1, RelativeUnit.Relative),
+        GradientStops =
+        {
+            new GradientStop(Color.FromArgb(0x00, 255, 255, 255), 0.0),
+            new GradientStop(Color.FromArgb(0x80, 255, 255, 255), 0.075),
+            new GradientStop(Color.FromArgb(0xFF, 255, 255, 255), 0.15),
+            new GradientStop(Color.FromArgb(0xFF, 255, 255, 255), 0.85),
+            new GradientStop(Color.FromArgb(0x80, 255, 255, 255), 0.925),
+            new GradientStop(Color.FromArgb(0x00, 255, 255, 255), 1.0),
+        },
+    };
+
+    /// <summary>Tests: the fade as one mask over the whole panel (how it was drawn until 12-14),
+    /// to compare the picture against.</summary>
+    internal bool EdgeFadeAsOneMask
+    {
+        get => PanelLyricsHost.OpacityMask != null;
+        set
+        {
+            PanelLyricsHost.OpacityMask = value ? EdgeMask : null;
+            ApplyLineEdgeMasks();
+        }
+    }
+
+    private void ApplyLineEdgeMasks() =>
+        Helpers.LineEdgeFade.Apply(PanelLyricsHost, PanelScrollContent, PanelItemsControl, PanelLyricsHost.OpacityMask == null ? EdgeMask : null);
+
     public LyricsPanelView()
     {
         InitializeComponent();
+        // Each line's piece of the edge fade follows where the layout pass put the line.
+        PanelScrollContent.LayoutUpdated += (_, _) => ApplyLineEdgeMasks();
         // Plugin API 1.8: a lyrics renderer chosen in Settings draws these lines (none: untouched).
         Controls.PluginLyricLines.Attach(PanelItemsControl, Noctis.Plugins.LyricsSurface.SidePanel, () => DataContext as LyricsViewModel);
 

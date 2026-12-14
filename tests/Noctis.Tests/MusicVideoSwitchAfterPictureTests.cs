@@ -100,7 +100,7 @@ public class MusicVideoSwitchAfterPictureTests
     private static bool BandReserved(LyricsView view)
     {
         var host = view.FindControl<Border>("LyricsContentHost")!;
-        var mask = Assert.IsType<LinearGradientBrush>(host.OpacityMask);
+        var mask = Assert.IsType<LinearGradientBrush>(view.EdgeMask);
         return mask.GradientStops.Count > 0 && mask.GradientStops[0].Color.A == 0
                && mask.GradientStops.Count > 1 && mask.GradientStops[1].Color.A == 0 && mask.GradientStops[1].Offset > 0;
     }

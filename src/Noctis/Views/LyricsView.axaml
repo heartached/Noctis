@@ -1168,27 +1168,23 @@
                            HorizontalAlignment="Center"/>
             </StackPanel>
 
-            <!-- Opacity-masked lyrics container.
+            <!-- Lyrics container.
                  ClipToBounds=False so the active line's 1.07× scale doesn't get hard-clipped
                  on the right edge ("…GOA" → "…GOAT"). Vertical clipping still handled by the
-                 ScrollViewer below; the OpacityMask handles the soft top/bottom fade, down to
-                 nothing at the clip so no line shows sliced letters. Code-behind
-                 (UpdateLyricsEdgeMask) re-fits it to the visible page and the music video
-                 pill; this is its shape before the first layout. -->
+                 ScrollViewer below. The soft top/bottom fade, down to nothing at the clip so
+                 no line shows sliced letters, is fitted to the visible page and the music
+                 video pill in code-behind (UpdateLyricsEdgeMask) and carried by the lines
+                 standing in it (ApplyLineEdgeMasks), not by this container: a mask here made
+                 every sung word repaint the whole column.
+                 TextRenderingMode: under that mask every line was drawn into a layer, where
+                 text is smoothed in greys. The sung line is now drawn straight onto the
+                 page, where the default would be coloured sub-pixel smoothing: the one line
+                 with colour fringes, over a video too. Greys for all of them, as before. -->
             <Border x:Name="LyricsContentHost"
                     ClipToBounds="False"
+                    TextOptions.TextRenderingMode="Antialias"
                     VerticalAlignment="Stretch"
                     Margin="0,20,0,20">
-                <Border.OpacityMask>
-                    <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
-                        <GradientStop Color="#00FFFFFF" Offset="0.0"/>
-                        <GradientStop Color="#80FFFFFF" Offset="0.075"/>
-                        <GradientStop Color="#FFFFFFFF" Offset="0.15"/>
-                        <GradientStop Color="#FFFFFFFF" Offset="0.85"/>
-                        <GradientStop Color="#80FFFFFF" Offset="0.925"/>
-                        <GradientStop Color="#00FFFFFF" Offset="1.0"/>
-                    </LinearGradientBrush>
-                </Border.OpacityMask>
 
                 <!-- Focus never scrolls the lyrics (11-23 feedback): a focused line (Tab, or
                      the one the window focuses again on Alt+Tab back) was brought into view,

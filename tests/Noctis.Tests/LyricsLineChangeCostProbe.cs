@@ -20,7 +20,7 @@ namespace Noctis.Tests;
 /// Opt-in cost probe (12-13): what one line change costs on the lyrics page with a 300-line
 /// synced lyric. Runs only with NOCTIS_LYRIC_STEP_PROBE set to an output file (NOCTIS_TEST_SKIA=1
 /// for real Skia rendering); appends the per-phase timings of 50 line changes.
-/// NOCTIS_LYRIC_STEP_PASSES picks passes (glide, paused, paused-noblur, paused-nomask, glide-nomask;
+/// NOCTIS_LYRIC_STEP_PASSES picks passes (glide, paused, paused-noblur, paused-nomask, glide-nomask, paused-hostmask, glide-hostmask;
 /// a .cmd file splits arguments at commas, so set it in the environment there). Each pass also
 /// reports the renders the compositor made and the rects it invalidated for them (its debug hook):
 /// headless frames often draw nothing, so frame medians alone undercount what a frame that does
@@ -144,11 +144,15 @@ public class LyricsLineChangeCostProbe
             await Pass("paused-noblur", "following paused, blur held at 0 (attribution)", false,
                 () => { noBlur = true; foreach (var line in vm.LyricLines) line.BlurRadius = 0; }, () => noBlur = false);
             // Attribution only: the page's edge fade (LyricsContentHost.OpacityMask) taken off.
-            IBrush? mask = null;
-            await Pass("paused-nomask", "following paused, edge mask off (attribution)", false,
-                () => { mask = maskHost.OpacityMask; maskHost.OpacityMask = null; }, () => maskHost.OpacityMask = mask);
-            await Pass("glide-nomask", "following (glide), edge mask off (attribution)", true,
-                () => { mask = maskHost.OpacityMask; maskHost.OpacityMask = null; }, () => maskHost.OpacityMask = mask);
+            await Pass("paused-nomask", "following paused, edge fade off (attribution)", false,
+                () => view.EdgeFade = LyricsView.EdgeFadeMode.Off, () => view.EdgeFade = LyricsView.EdgeFadeMode.PerLine);
+            await Pass("glide-nomask", "following (glide), edge fade off (attribution)", true,
+                () => view.EdgeFade = LyricsView.EdgeFadeMode.Off, () => view.EdgeFade = LyricsView.EdgeFadeMode.PerLine);
+            // How it was drawn until 12-14: one mask over the whole column.
+            await Pass("paused-hostmask", "following paused, one mask over the column (as before 12-14)", false,
+                () => view.EdgeFade = LyricsView.EdgeFadeMode.Host, () => view.EdgeFade = LyricsView.EdgeFadeMode.PerLine);
+            await Pass("glide-hostmask", "following (glide), one mask over the column (as before 12-14)", true,
+                () => view.EdgeFade = LyricsView.EdgeFadeMode.Host, () => view.EdgeFade = LyricsView.EdgeFadeMode.PerLine);
             report.Add($"Page, visuals in the window: {window.GetVisualDescendants().Count()}");
         }
         finally

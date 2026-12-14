@@ -87,6 +87,8 @@ public partial class LyricsView : UserControl
         LeftPanel.SizeChanged += (_, _) => ApplyNarrowHeaderPadding();
         LeftContentStack.SizeChanged += (_, _) => ApplyNarrowHeaderPadding();
         LyricsContentHost.SizeChanged += (_, _) => UpdateLyricsEdgeMask();
+        // Each line's piece of the edge fade follows where the layout pass put the line.
+        LyricsScrollContent.LayoutUpdated += (_, _) => ApplyLineEdgeMasks();
 
         // Detect manual scroll (scrollbar, keys, touch) to pause auto-follow; the wheel is
         // seen earlier, in OnLyricsOffsetWheel.
@@ -454,9 +456,51 @@ public partial class LyricsView : UserControl
     /// pill (visible or auto-hidden), so no readable line runs into it. Only the mask
     /// changes: the scroller, the active line's place and the line sizes stay as they were.
     /// </summary>
+    /// <summary>How the edge fade is drawn. <see cref="PerLine"/> is the page; the others are
+    /// there to compare against (tests, NOCTIS_SCROLL_BENCH "mask:line|host|off").</summary>
+    internal enum EdgeFadeMode
+    {
+        /// <summary>Each line (and the footer) standing in a fade zone carries its own piece of
+        /// the fade; lines in the full-strength middle and lines out of view carry none.</summary>
+        PerLine,
+        /// <summary>One mask over the whole column (how it was drawn until 12-14).</summary>
+        Host,
+        Off,
+    }
+
+    private EdgeFadeMode _edgeFade = EdgeFadeMode.PerLine;
+
+    internal EdgeFadeMode EdgeFade
+    {
+        get => _edgeFade;
+        set
+        {
+            if (_edgeFade == value) return;
+            _edgeFade = value;
+            UpdateLyricsEdgeMask();
+        }
+    }
+
+    /// <summary>The fade over the lyrics column's height, top to bottom: what the page shows,
+    /// however it is drawn (<see cref="EdgeFadeMode"/>). Null before the first layout.</summary>
+    internal LinearGradientBrush? EdgeMask { get; private set; }
+
+    /// <summary>Each line's piece of the edge fade (<see cref="LineEdgeFade"/>), after a layout pass.</summary>
+    private void ApplyLineEdgeMasks()
+    {
+        if (LyricsContentHost is not { } host || LyricsScrollContent is not { } content || LyricsItemsControl is not { } items) return;
+        LineEdgeFade.Apply(host, content, items, _edgeFade == EdgeFadeMode.PerLine ? EdgeMask : null);
+    }
+
     private void UpdateLyricsEdgeMask()
     {
         if (LyricsContentHost is not { } host) return;
+        if (_edgeFade == EdgeFadeMode.Off)
+        {
+            host.OpacityMask = null;
+            ApplyLineEdgeMasks();
+            return;
+        }
         var height = host.Bounds.Height;
         if (height <= 0) return;
         // Page ↔ host through the wide-mode zoom (RightPanel's RenderTransform).
@@ -479,12 +523,15 @@ public partial class LyricsView : UserControl
             clearTop = Math.Max(0, (pill + MusicVideoPillGap - hostTop.Value.Y) / scale);
         }
         var visibleBottom = Math.Min(height, pageBottom.Value.Y);
-        host.OpacityMask = new LinearGradientBrush
+        var stops = EdgeMaskStops(height, clearTop, visibleBottom);
+        EdgeMask = new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0.5, 0, RelativeUnit.Relative),
             EndPoint = new RelativePoint(0.5, 1, RelativeUnit.Relative),
-            GradientStops = EdgeMaskStops(height, clearTop, visibleBottom),
+            GradientStops = stops,
         };
+        host.OpacityMask = _edgeFade == EdgeFadeMode.Host ? EdgeMask : null;
+        ApplyLineEdgeMasks();
     }
 
     /// <summary>The mask's stops for a host <paramref name="height"/> tall: transparent down to

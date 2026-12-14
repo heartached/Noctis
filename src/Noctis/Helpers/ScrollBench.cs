@@ -34,7 +34,7 @@ namespace Noctis.Helpers;
 /// gpusync:on|off (the closing op waits for the GPU, so the draw time includes its work),
 /// warmlog / warmdump:NAME (Settings page warm-up slices), scroll:LABEL, idle:LABEL[@MS] (CPU,
 /// private bytes, allocations and retakes while nobody touches the app), artist:NAME (opens the
-/// artist's page), hero:LABEL[@MS] (the artist page's video: frames shown, the longest wait
+/// artist's page), lyrics (opens the lyrics page), mask:line|host|off (its edge fade), hero:LABEL[@MS] (the artist page's video: frames shown, the longest wait
 /// between two, times it left the screen, its clip and decode size, with CPU and private bytes),
 /// quit.
 /// </summary>
@@ -175,6 +175,22 @@ internal static class ScrollBench
                         await Task.Delay(1500);
                         break;
                     }
+                    case "lyrics":
+                        vm?.ShowLyricsPage();
+                        await Task.Delay(2500);
+                        break;
+                    case "mask":
+                        // The lyrics page's edge fade: per line (the page), one mask over the column
+                        // (as it was), or off (attribution of its draw cost).
+                        if (window.GetVisualDescendants().OfType<Noctis.Views.LyricsView>().FirstOrDefault() is { } lyricsPage)
+                            lyricsPage.EdgeFade = arg switch
+                            {
+                                "host" => Noctis.Views.LyricsView.EdgeFadeMode.Host,
+                                "off" => Noctis.Views.LyricsView.EdgeFadeMode.Off,
+                                _ => Noctis.Views.LyricsView.EdgeFadeMode.PerLine,
+                            };
+                        await Task.Delay(500);
+                        break;
                     case "lyricmotion":
                         output.WriteLine(await LyricMotionAsync(window, arg));
                         break;

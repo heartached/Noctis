@@ -333,22 +333,15 @@
                    IsVisible="{Binding IsMarkedNoLyrics}"/>
 
         <!-- Lyrics flow. ClipToBounds=False so the active line's swell isn't
-             hard-clipped; the OpacityMask fades the top/bottom edges. -->
-        <Border x:Name="PanelLyricsHost" ClipToBounds="False" Margin="0,10,0,10">
-            <!-- Edges only soften (like the lyrics page) — distant lines stay
-                 visible and the per-line BlurRadius below does the de-focus. The fade
-                 reaches nothing at the scroller's clip: it used to stop at 63% there, so a
-                 line leaving the top showed sliced letters (Discord 11-29). -->
-            <Border.OpacityMask>
-                <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
-                    <GradientStop Color="#00FFFFFF" Offset="0.0"/>
-                    <GradientStop Color="#80FFFFFF" Offset="0.075"/>
-                    <GradientStop Color="#FFFFFFFF" Offset="0.15"/>
-                    <GradientStop Color="#FFFFFFFF" Offset="0.85"/>
-                    <GradientStop Color="#80FFFFFF" Offset="0.925"/>
-                    <GradientStop Color="#00FFFFFF" Offset="1.0"/>
-                </LinearGradientBrush>
-            </Border.OpacityMask>
+             hard-clipped. The top/bottom edges fade (EdgeMask in code-behind): edges only
+             soften, like the lyrics page; distant lines stay visible and the per-line
+             BlurRadius below does the de-focus. The fade reaches nothing at the
+             scroller's clip: it used to stop at 63% there, so a line leaving the top
+             showed sliced letters (Discord 11-29). It is carried by the lines standing in
+             it (LineEdgeFade), not by this container, where it made every sung word
+             repaint the whole panel; text is smoothed in greys, as it was under that mask. -->
+        <Border x:Name="PanelLyricsHost" ClipToBounds="False" Margin="0,10,0,10"
+                TextOptions.TextRenderingMode="Antialias">
 
             <ScrollViewer x:Name="PanelScrollViewer"
                           VerticalScrollBarVisibility="Hidden"
@@ -358,7 +351,7 @@
                      lyrics page). The ItemsControl must stay the FIRST child with
                      nothing above it: the panel's anchor math uses item-panel
                      coordinates directly as extent-space offsets. -->
-                <StackPanel ClipToBounds="False">
+                <StackPanel x:Name="PanelScrollContent" ClipToBounds="False">
                 <!-- FontSize here is inherited by the line and karaoke TextBlocks.
                      MaxWidth bounds the wrap width explicitly (as the lyrics page
                      does) — the ScrollViewer's padding is not subtracted from the

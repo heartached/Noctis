@@ -91,7 +91,7 @@ public class LyricsEdgeMaskTests
         try
         {
             var host = view.FindControl<Border>("LyricsContentHost")!;
-            var mask = Assert.IsType<LinearGradientBrush>(host.OpacityMask);
+            var mask = Assert.IsType<LinearGradientBrush>(view.EdgeMask);
             // Was #A0 (63%) at the clip: the top line's letters were sliced.
             Assert.Equal(0, AlphaAt(mask.GradientStops, 0));
             // Where the page ends inside the host (wide mode: the zoom pushes the host past it).
@@ -125,7 +125,7 @@ public class LyricsEdgeMaskTests
             var pill = view.FindControl<Border>("MusicVideoSwitch")!;
             // In page coordinates, whatever panel holds the switch.
             var pillBottom = pill.Bounds.Height > 0 ? pill.TranslatePoint(new Point(0, pill.Bounds.Height), view)!.Value.Y : 48;
-            var mask = Assert.IsType<LinearGradientBrush>(host.OpacityMask);
+            var mask = Assert.IsType<LinearGradientBrush>(view.EdgeMask);
             // The pill's bottom edge in the host's (zoomed) space.
             var y = view.TranslatePoint(new Point(0, pillBottom), host)!.Value.Y;
             Assert.True(y > 0, "the pill reaches into the lyrics column in wide mode");
@@ -135,7 +135,7 @@ public class LyricsEdgeMaskTests
             // No video: the band is not reserved.
             vm.Player.CurrentMusicVideoPath = null;
             Pump();
-            mask = Assert.IsType<LinearGradientBrush>(host.OpacityMask);
+            mask = Assert.IsType<LinearGradientBrush>(view.EdgeMask);
             Assert.True(AlphaAt(mask.GradientStops, y / host.Bounds.Height) > 0.05);
         }
         finally
@@ -161,7 +161,8 @@ public class LyricsEdgeMaskTests
             win.Show();
             Pump(100);
             var host = panel.FindControl<Border>("PanelLyricsHost")!;
-            var mask = Assert.IsType<LinearGradientBrush>(host.OpacityMask);
+            Assert.Null(host.OpacityMask);   // carried by the lines, not one mask over the panel
+            var mask = panel.EdgeMask;
             Assert.Equal(0, AlphaAt(mask.GradientStops, 0));
             Assert.Equal(0, AlphaAt(mask.GradientStops, 1));
             Assert.Equal(1, AlphaAt(mask.GradientStops, 0.5));
