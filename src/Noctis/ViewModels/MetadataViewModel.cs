@@ -2343,6 +2343,10 @@ public partial class MetadataViewModel : ViewModelBase
                     alts, Artist, Title, _track.Duration.TotalSeconds, requireSynced: true);
                 // Nothing from /search after a /get error is not "no lyrics": /get might have had them.
                 if (result is null && getError is not null) throw getError;
+                // The lyrics page asks again under the first artist and the letters-for-symbols
+                // spelling ("$uicideboy$" is stored as "Suicideboys"); this search did not.
+                result ??= await LrcLibLookup.SearchAlternatesAsync(
+                    _lrcLib, Artist, Title, _track.Duration.TotalSeconds, requireSynced: true);
             }
 
             if (result?.SyncedLyrics is { Length: > 0 } synced)

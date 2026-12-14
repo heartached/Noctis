@@ -124,6 +124,26 @@ public static partial class LrcLibLookup
         return result;
     }
 
+    /// <summary>
+    /// The first validated /search answer under the artist's other spellings
+    /// (<see cref="AlternateArtists"/>), for a caller that ran its own /get and /search and found
+    /// nothing: Edit Info's lyrics search asked only under the tagged name, so a "$uicideboy$" song
+    /// found nothing there while the lyrics page showed LRCLIB's lyrics. Null for a plain
+    /// one-artist name (no request) or when nothing validates.
+    /// </summary>
+    public static async Task<LrcLibResult?> SearchAlternatesAsync(
+        ILrcLibService lrcLib, string artist, string title, double duration, bool requireSynced, CancellationToken ct = default)
+    {
+        if (LyricsSearchSelector.IsUnknownArtist(artist)) return null;
+        foreach (var alternate in AlternateArtists(artist))
+        {
+            var more = await lrcLib.SearchLyricsAsync(alternate, title, ct);
+            var picked = LyricsSearchSelector.PickFromSearchResults(more, artist, title, duration, requireSynced);
+            if (picked is not null) return picked;
+        }
+        return null;
+    }
+
     /// <summary>Other spellings of a credit worth one more search each, at most two: its first artist
     /// ("Kendrick Lamar, SZA" → "Kendrick Lamar") and its letters-for-symbols form ("$uicideboy$" →
     /// "suicideboys", "P!nk" → "Pink"). Empty for a plain one-artist name.</summary>
