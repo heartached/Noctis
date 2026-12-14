@@ -235,6 +235,16 @@ public sealed partial class DownloadActivity : ObservableObject
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>The download notification's Cancel (UI thread): every running, paused or waiting
+    /// download stops and is no longer asked for; songs already downloaded stay. The card goes and the
+    /// keeper ends (<see cref="CallOff"/>, after the service's stop, so no late report puts it back).</summary>
+    public async Task CancelAsync()
+    {
+        try { await _account.CancelDownloadsAsync(); }
+        catch (Exception ex) { DebugLog.Write("Account", $"Cancelling downloads failed: {ex.GetType().Name}"); }
+        CallOff();
+    }
+
     /// <summary>Goes on with the paused songs, each start as before (its title, the album page's row).</summary>
     private void ResumePaused()
     {

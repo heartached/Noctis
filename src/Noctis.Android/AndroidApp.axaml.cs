@@ -489,6 +489,13 @@ public partial class AndroidApp : Avalonia.Application, IThemeHost
         _shell.Library.RecheckDeviceMusic();
     }
 
+    /// <summary>The download notification's Cancel (DownloadCancelReceiver, main thread): every download
+    /// stops and is no longer asked for.</summary>
+    public void CancelDownloads() => Dispatcher.UIThread.Post(() =>
+    {
+        if (_shell?.Downloads is { } downloads) _ = downloads.CancelAsync();
+    });
+
     /// <summary>Activity Back: give the shell first refusal so a full-screen overlay closes
     /// instead of the activity finishing. See <see cref="ShellViewModel.TryHandleSystemBack"/>.</summary>
     public bool TryHandleSystemBack() => _shell?.TryHandleSystemBack() ?? false;

@@ -231,6 +231,11 @@ public interface INoctisAccountService
     /// the running downloads stop, their partial files go, nothing is removed or counted as failed.</summary>
     Task PauseDownloadsAsync() => Task.CompletedTask;
 
+    /// <summary>The download notification's Cancel: the running downloads stop (the song in flight
+    /// too, its .part deleted), songs downloaded already stay, and nothing is left asked for (no
+    /// resume at the next start, no wait for Wi-Fi or the computer). Ends with a called-off report.</summary>
+    Task CancelDownloadsAsync() => Task.CompletedTask;
+
     /// <summary>Goes on with paused downloads: as <see cref="DownloadAsync"/>, except that a song
     /// removed (Remove Download) while they were paused stays removed.</summary>
     Task ResumeDownloadsAsync(IEnumerable<Track> tracks, CancellationToken ct = default) => DownloadAsync(tracks, ct);

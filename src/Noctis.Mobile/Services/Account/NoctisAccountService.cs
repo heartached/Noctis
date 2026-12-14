@@ -2411,6 +2411,17 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         DebugLog.Write("Account", "downloads paused (the system stopped their background job)");
     }
 
+    /// <summary>The notification's Cancel: as sign-out stops them, without signing out or removing a
+    /// file. Cleared after the stop, which keeps a stopped batch's songs asked for.</summary>
+    public async Task CancelDownloadsAsync()
+    {
+        await StopDownloadsAsync().ConfigureAwait(false);
+        ClearUnfinishedDownloads();
+        DebugLog.Write("Account", "downloads cancelled");
+        RaiseDownloadProgress(calledOff: true);
+        RaiseStateChanged();
+    }
+
     /// <summary>As <see cref="DownloadAsync"/>, but a song removed while paused (<see cref="_withdrawn"/>)
     /// stays removed: DownloadAsync takes a song asked for again back from it.</summary>
     public Task ResumeDownloadsAsync(IEnumerable<Track> tracks, CancellationToken ct = default) =>

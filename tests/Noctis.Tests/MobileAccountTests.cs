@@ -210,6 +210,17 @@ public class MobileAccountTests
             return Task.CompletedTask;
         }
 
+        /// <summary>CancelDownloadsAsync calls (the download notification's Cancel).</summary>
+        public int CancelCalls { get; private set; }
+
+        public Task CancelDownloadsAsync()
+        {
+            CancelCalls++;
+            // As the service does: a final report with nothing running, called off.
+            DownloadProgress?.Invoke(this, new NoctisDownloadProgress(0, 0, 0, DownloadedBytes, CalledOff: true));
+            return Task.CompletedTask;
+        }
+
         public Task DownloadAllAsync(CancellationToken ct = default)
         {
             DownloadAllCalls++;
