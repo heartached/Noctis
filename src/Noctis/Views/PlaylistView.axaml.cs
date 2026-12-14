@@ -857,7 +857,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     /// <summary>Child lookups for <see cref="OnTitleCellLayoutUpdated"/>, resolved once
     /// per cell and stashed in Tag: LayoutUpdated fires after EVERY window layout pass,
     /// and a template cell's children never change (recycling reuses the same Grid).</summary>
-    private sealed record TitleCellChildren(TextBlock Title, Border[] Badges);
+    private sealed record TitleCellChildren(TextBlock Title, Control[] Badges);
 
     private static void OnTitleCellLayoutUpdated(object? sender, EventArgs e)
     {
@@ -870,8 +870,8 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             if (title == null)
                 return;
 
-            // Every other child of this cell is a badge Border.
-            children = new TitleCellChildren(title, titleCell.Children.OfType<Border>().ToArray());
+            // Every other child of this cell is a badge (a LazyCell: built when it first shows).
+            children = new TitleCellChildren(title, titleCell.Children.Where(c => c != title).ToArray());
             titleCell.Tag = children;
         }
 
