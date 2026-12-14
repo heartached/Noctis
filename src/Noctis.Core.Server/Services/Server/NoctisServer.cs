@@ -122,6 +122,11 @@ public sealed partial class NoctisServer : IAsyncDisposable
     /// <summary>Raised (from a worker thread) when a device signs in or out, so the signed-in devices list can refresh.</summary>
     public event EventHandler? DevicesChanged;
 
+    /// <summary>Test seam: the address used when a caller passes no <c>bindAddress</c> (the Settings
+    /// phone card does not). The test assembly sets loopback so no test listens on all interfaces,
+    /// which is what makes Windows Firewall prompt for the test runner.</summary>
+    internal static IPAddress? DefaultBindAddressOverride { get; set; }
+
     /// <summary>Starts listening on all interfaces. <paramref name="certificate"/> null = plain HTTP (LAN testing only).
     /// <paramref name="bindAddress"/> narrows the listener (tests pass loopback so Windows Firewall never prompts).</summary>
     public async Task StartAsync(int port, X509Certificate2? certificate, CancellationToken ct = default, IPAddress? bindAddress = null)
@@ -141,7 +146,7 @@ public sealed partial class NoctisServer : IAsyncDisposable
         {
             k.AddServerHeader = false;
             k.Limits.MaxRequestBodySize = 1024 * 1024; // form posts; noctisUploadTrack raises it for its own body
-            k.Listen(bindAddress ?? IPAddress.Any, port, listen =>
+            k.Listen(bindAddress ?? DefaultBindAddressOverride ?? IPAddress.Any, port, listen =>
             {
                 if (certificate is not null) listen.UseHttps(certificate);
             });

@@ -36,5 +36,8 @@ internal static class TestAssemblyInit
         DebugLog.DescribeBuild = UpdateService.DescribeBuild;
         // Studio tests check the review right after a selection; the off-thread read has its own tests.
         Noctis.ViewModels.LyricsStudioViewModel.LoadLyricsInlineDefault = true;
+        // The Settings phone card starts the server with no bind address (all interfaces): that
+        // listener makes Windows Firewall prompt for Noctis.Tests. Loopback for every test.
+        Noctis.Services.Server.NoctisServer.DefaultBindAddressOverride = System.Net.IPAddress.Loopback;
     }
 }
