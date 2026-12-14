@@ -18,6 +18,10 @@ namespace Noctis.Android;
     MainLauncher = true,
     LaunchMode = LaunchMode.SingleTask,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.FontScale)]
+// A music app to the system (Duckyvictus 11-25): what Intent.makeMainSelectorActivity(ACTION_MAIN,
+// CATEGORY_APP_MUSIC) and "default music app" pickers look for. Its own filter, beside the launcher one
+// MainLauncher makes, so the app drawer still shows one icon.
+[IntentFilter(new[] { Intent.ActionMain }, Categories = new[] { Intent.CategoryAppMusic, Intent.CategoryDefault })]
 public class MainActivity : AvaloniaMainActivity
 {
     private const int PickFolderRequest = 4242;

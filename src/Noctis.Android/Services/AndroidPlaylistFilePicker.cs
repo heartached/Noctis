@@ -62,6 +62,23 @@ public sealed class AndroidPlaylistFilePicker : IPlaylistFilePicker
         return new PickedVideoFile(name, () => resolver.OpenInputStream(uri) ?? throw new IOException("The picked video cannot be opened"));
     }
 
+    /// <summary>A playlist's Export Playlist: the save picker (as Settings › Export Logs), then the
+    /// bytes through the content resolver. "audio/x-mpegurl" is the type Android maps .m3u8 to.</summary>
+    public async Task<bool> SavePlaylistFileAsync(string suggestedName, byte[] content)
+    {
+        if (MainActivity.Current is not { } activity) return false;
+        // Inside the caller's try: a device without a documents UI throws here (ActivityNotFoundException).
+        var uri = await activity.CreateDocumentAsync(suggestedName, "audio/x-mpegurl");
+        if (uri == null) return false;
+        await Task.Run(() =>
+        {
+            using var output = _context.ContentResolver!.OpenOutputStream(global::Android.Net.Uri.Parse(uri)!, "wt")
+                ?? throw new IOException("The chosen file cannot be written");
+            output.Write(content, 0, content.Length);
+        });
+        return true;
+    }
+
     private PickedPlaylistFile? Read(global::Android.Net.Uri uri, long maxBytes)
     {
         try

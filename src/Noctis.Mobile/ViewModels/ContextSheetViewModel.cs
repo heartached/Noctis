@@ -145,6 +145,17 @@ public sealed partial class ContextSheetViewModel : ObservableObject
         if (playlist != null) await _shell.RemovePlaylistCoverAsync(playlist);
     }
 
+    /// <summary>A playlist's menu: Export Playlist (an .m3u8 saved where the user picks), where there is a picker.</summary>
+    public bool CanExportPlaylist => Playlist != null && _shell.PlaylistFiles != null;
+
+    [RelayCommand]
+    private async Task ExportPlaylistAsync()
+    {
+        var playlist = Playlist;
+        _shell.CloseSheet();
+        if (playlist != null) await _shell.ExportPlaylistAsync(playlist);
+    }
+
     /// <summary>An album's menu: Choose Animated Cover (a video from the phone), where there is a picker.</summary>
     public bool CanChooseAnimatedCover => Album != null && _shell.ChosenCovers != null;
 

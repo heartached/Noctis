@@ -9411,6 +9411,9 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Mobile.Import.NotPlaylist" xml:space="preserve"><value>“{0}”은(는) M3U 재생목록이 아닙니다</value></data>
   <data name="Mobile.Import.Unreadable" xml:space="preserve"><value>“{0}”을(를) 읽을 수 없습니다</value></data>
   <data name="Mobile.Import.OpenPlaylist" xml:space="preserve"><value>재생목록 열기</value></data>
+  <data name="Mobile.Export.Playlist" xml:space="preserve"><value>플레이리스트 내보내기</value><comment>Playlist menu (phone): save the playlist as an .m3u8 file where the user picks</comment></data>
+  <data name="Mobile.Export.Saved" xml:space="preserve"><value>“{0}” 저장됨</value><comment>Notice after Export Playlist saved the file. {0} = playlist name</comment></data>
+  <data name="Mobile.Export.Failed" xml:space="preserve"><value>플레이리스트를 저장할 수 없습니다</value><comment>Notice when Export Playlist could not write the file</comment></data>
   <data name="Mobile.Folders.AllMusic" xml:space="preserve"><value>모든 음악 자동으로 찾기</value></data>
   <data name="Mobile.Folders.AllMusicHint" xml:space="preserve"><value>휴대폰과 SD 카드의 모든 노래를 추가하지만 가사 파일은 아래 폴더에서만 읽습니다</value></data>
   <data name="Mobile.Folders.AllMusicValue" xml:space="preserve"><value>모든 음악</value></data>

@@ -210,6 +210,42 @@ public class MobileDownloadProgressTests
         Assert.Equal(new[] { "begin|0", "end", "begin|0", "end" }, keeper.Calls);
     }
 
+    /// <summary>The notification's Cancel mid-run (Jafezy 11-22, "Album, 3 of 12" with a Cancel): the
+    /// service stops and forgets the songs, the card goes, the keeper ends once and no wakeup run is
+    /// left to resume them; a later tap downloads as usual.</summary>
+    [Fact]
+    public async Task Cancel_FromTheNotification_StopsTheDownloads_ClearsTheCard_EndsTheKeeper()
+    {
+        var a = RemoteSong("A");
+        var b = RemoteSong("B");
+        using var rig = MobileFixtures.MakeRig(new[] { a, b });
+        var account = new FakeAccount { Account = FakeAccount.SignedInAs() };
+        var notifier = new FakeNotifier();
+        var keeper = new FakeKeeper();
+        var wakeup = new FakeWakeup();
+        var shell = ShellWith(rig, account, notifier, keeper, wakeup);
+        var gate = new TaskCompletionSource();
+
+        var run = shell.Downloads!.RunAsync("Blue Album", new[] { a, b }, () => gate.Task);
+        account.RaiseDownloadProgress(new NoctisDownloadProgress(2, 0, 0, 0));
+        Assert.StartsWith("progress|Blue Album|", notifier.Calls.Last());
+
+        await shell.Downloads.CancelAsync();
+
+        Assert.Equal(1, account.CancelCalls);
+        Assert.Equal("clear", notifier.Calls.Last());
+        Assert.Equal(new[] { "begin|0", "end" }, keeper.Calls);
+        Assert.Equal("cancel", wakeup.Calls.Last());
+        gate.SetResult();   // the stopped batch's task ends after the cancel
+        await run;
+        Assert.Equal(new[] { "begin|0", "end" }, keeper.Calls);
+        Assert.DoesNotContain(notifier.Calls, c => c.StartsWith("finished"));
+        Assert.False(shell.Downloads.IsActive);
+
+        await shell.Downloads.RunAsync("Red Album", new[] { b }, () => Task.CompletedTask);
+        Assert.Equal(new[] { "begin|0", "end", "begin|0", "end" }, keeper.Calls);
+    }
+
     /// <summary>The app ended mid-download: the next start (after its sync with the computer) resumes
     /// the songs still asked for, under the keeper (begun at start, with the app on screen) and with
     /// the usual card, instead of waiting for another tap.</summary>

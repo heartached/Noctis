@@ -4319,6 +4319,9 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Mobile.Import.NotPlaylist" xml:space="preserve"><value>«{0}» no es una playlist M3U</value><comment>Import result: a picked file that is not .m3u/.m3u8. {0} = file name</comment></data>
   <data name="Mobile.Import.Unreadable" xml:space="preserve"><value>No se pudo leer «{0}»</value><comment>Import result: a picked file that could not be read. {0} = file name</comment></data>
   <data name="Mobile.Import.OpenPlaylist" xml:space="preserve"><value>Abrir playlist</value><comment>Import result button: open the new playlist</comment></data>
+  <data name="Mobile.Export.Playlist" xml:space="preserve"><value>Exportar lista</value><comment>Playlist menu (phone): save the playlist as an .m3u8 file where the user picks</comment></data>
+  <data name="Mobile.Export.Saved" xml:space="preserve"><value>«{0}» guardada</value><comment>Notice after Export Playlist saved the file. {0} = playlist name</comment></data>
+  <data name="Mobile.Export.Failed" xml:space="preserve"><value>No se pudo guardar la lista</value><comment>Notice when Export Playlist could not write the file</comment></data>
   <data name="Mobile.Folders.AllMusic" xml:space="preserve"><value>Buscar toda la música automáticamente</value><comment>Setting switch (Music Folders)</comment></data>
   <data name="Mobile.Folders.AllMusicHint" xml:space="preserve"><value>Añade todas las canciones del teléfono y la tarjeta SD pero los archivos de letras solo se leen de las carpetas de abajo</value><comment>Footnote under the switch</comment></data>
   <data name="Mobile.Folders.AllMusicValue" xml:space="preserve"><value>Toda la música</value><comment>Music Folders row value: all the phone's music, no folders</comment></data>

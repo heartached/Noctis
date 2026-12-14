@@ -4329,6 +4329,9 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Mobile.Import.NotPlaylist" xml:space="preserve"><value>«{0}» — не плейлист M3U</value></data>
   <data name="Mobile.Import.Unreadable" xml:space="preserve"><value>Не удалось прочитать «{0}»</value></data>
   <data name="Mobile.Import.OpenPlaylist" xml:space="preserve"><value>Открыть плейлист</value></data>
+  <data name="Mobile.Export.Playlist" xml:space="preserve"><value>Экспортировать плейлист</value><comment>Playlist menu (phone): save the playlist as an .m3u8 file where the user picks</comment></data>
+  <data name="Mobile.Export.Saved" xml:space="preserve"><value>«{0}» сохранён</value><comment>Notice after Export Playlist saved the file. {0} = playlist name</comment></data>
+  <data name="Mobile.Export.Failed" xml:space="preserve"><value>Не удалось сохранить плейлист</value><comment>Notice when Export Playlist could not write the file</comment></data>
   <data name="Mobile.Folders.AllMusic" xml:space="preserve"><value>Находить всю музыку автоматически</value></data>
   <data name="Mobile.Folders.AllMusicHint" xml:space="preserve"><value>Добавляет все песни телефона и SD-карты но файлы текстов читаются только из папок ниже</value></data>
   <data name="Mobile.Folders.AllMusicValue" xml:space="preserve"><value>Вся музыка</value></data>

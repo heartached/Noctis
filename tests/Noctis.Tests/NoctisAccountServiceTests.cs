@@ -1358,6 +1358,41 @@ public partial class NoctisAccountServiceTests : IAsyncLifetime
         Assert.Empty(await Restart().UnfinishedDownloadsAsync());
     }
 
+    /// <summary>The download notification's Cancel mid-run: the run ends, a song downloaded before
+    /// stays, the songs left are neither downloaded nor asked for (no resume at the next start), and
+    /// the last report is a call-off with nothing pending.</summary>
+    [Fact]
+    public async Task CancelDownloads_StopsTheRun_KeepsWhatLanded_AndLeavesNothingAskedFor()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await SignedInAsync();
+        using var gate = new ManualResetEventSlim();
+        using var entered = new ManualResetEventSlim();
+        var svc = HeldAtFirstSong(gate, entered);
+        await svc.SyncNowAsync(ct);
+        gate.Set();
+        await svc.DownloadAsync(new[] { Phone(_t1) }, ct);
+        Assert.True(svc.IsDownloaded(Phone(_t1)));
+        gate.Reset();
+        entered.Reset();
+        NoctisDownloadProgress? last = null;
+        svc.DownloadProgress += (_, p) => last = p;
+
+        var run = svc.DownloadAsync(new[] { Phone(_t2), Phone(_t3) }, ct);
+        Assert.True(entered.Wait(TimeSpan.FromSeconds(10)));
+        var cancel = svc.CancelDownloadsAsync();
+        gate.Set();
+        await cancel;
+        await run;
+
+        Assert.True(svc.IsDownloaded(Phone(_t1)));
+        Assert.False(svc.IsDownloaded(Phone(_t2)));
+        Assert.False(svc.IsDownloaded(Phone(_t3)));
+        Assert.Empty(await Restart().UnfinishedDownloadsAsync());
+        Assert.True(last!.CalledOff);
+        Assert.Equal(0, last.Pending);
+    }
+
     /// <summary>Downloads the system paused stay listed (the app may end before the job runs again);
     /// a song removed meanwhile or gone from the computer's catalog is not, and after Remove All
     /// Downloads nothing is.</summary>
