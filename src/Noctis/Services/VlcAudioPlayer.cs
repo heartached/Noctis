@@ -5977,12 +5977,16 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         var native = NativeFilePath.For(path);
         var head = Mp3HeadOf(path);
         Media media;
-        if (head.ServeFrom > 0)
+        if (head.ServeFrom > 0 || head.Cuts != null)
         {
             // An ID3 tag that claims more bytes than the file has, or junk before the audio:
-            // served from the first run of frames.
-            media = LongPathInput.CreateMediaFrom(_libVlc, path, head.ServeFrom, head.Rate, head.Channels);
-            DebugLogger.Info(DebugLogger.Category.Playback, "Open.FromFirstFrames", $"path={LogName(path)}, audioAt={head.ServeFrom}");
+            // served from the first run of frames; junk inside the audio is left out.
+            media = LongPathInput.CreateMediaFrom(_libVlc, path, head.ServeFrom, head.Rate, head.Channels, head.Cuts);
+            if (head.ServeFrom > 0)
+                DebugLogger.Info(DebugLogger.Category.Playback, "Open.FromFirstFrames", $"path={LogName(path)}, audioAt={head.ServeFrom}");
+            if (head.Cuts != null)
+                DebugLogger.Info(DebugLogger.Category.Playback, "Open.JunkLeftOut",
+                    $"path={LogName(path)}, runs={head.Cuts.Count}, at={string.Join(";", head.Cuts.Take(8).Select(c => $"{c.Start}+{c.Length}"))}");
         }
         else
         {
@@ -6179,8 +6183,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// <summary>What the head of a local file named .mp3 says about opening it: a raw surround
     /// stream's format (<see cref="RawSurroundFormat(ReadOnlySpan{byte})"/>), or where to serve
     /// it from (0: as it is; -1: an ID3 tag that claims more bytes than the file has and no audio
-    /// frames after it) with the rate and channels of the frames there.</summary>
-    internal readonly record struct Mp3Head(string? SurroundFormat, long ServeFrom, int Rate, int Channels);
+    /// frames after it) with the rate and channels of the frames there, and the runs of junk
+    /// inside the audio to leave out (<see cref="JunkInsideAudioScanMaxBytes"/>).</summary>
+    internal readonly record struct Mp3Head(string? SurroundFormat, long ServeFrom, int Rate, int Channels,
+        IReadOnlyList<Mp3FrameScan.ByteRun>? Cuts = null);
 
     // A run this long of frames of one format is audio, not a tag picture's bytes.
     private const int AudioStartChainFrames = 4;
@@ -6197,6 +6203,20 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // How far past the tag the first run of frames is looked for: a file named .mp3 that holds
     // no Layer III frames at all (MP2, a misnamed AAC) is not read whole at every open.
     private const int JunkSearchBytes = 8 << 20;
+
+    /// <summary>
+    /// A local MP3 up to this size is walked frame by frame when it is opened, and runs of more
+    /// than <see cref="JunkBeforeAudioBytes"/> of junk inside its audio are left out of what the
+    /// demuxer is served (12-14, Mp3MidFileJunkTests, a 12 s CBR song with 1 MB of junk 5 s in):
+    /// without a Xing frame mpg123 stopped at the junk, the reopen on FFmpeg's decoder seeked into
+    /// it and FFmpeg's MP3 demuxer chewed it: 3.2 s of silence (about 9 s when the junk holds a frame
+    /// header every 4 KB); with one, the song played but LibVLC counted the junk as 65 s of
+    /// audio, and the position read 1:17 at the end. A song is read whole when it starts anyway
+    /// (PlaybackFileWarmer), so the walk moves that read ahead of the demuxer's. Longer files
+    /// (DJ mixes) are not read whole before the first sound; their damage is found while they
+    /// play (Mp3FrameScan.FindDamage).
+    /// </summary>
+    internal const long JunkInsideAudioScanMaxBytes = 24L << 20;
 
     /// <summary>The <see cref="Mp3Head"/> of a local file named .mp3; default for any other file
     /// or when it cannot be read. Internal for tests.</summary>
@@ -6228,8 +6248,14 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // Junk before the audio: served from the first run of frames when it is far in.
             var audio = Mp3FrameScan.FindFrameChain(stream, tag, AudioStartChainFrames, out var audioRate, out var audioChannels,
                 blockBytes: JunkBeforeAudioBytes, searchBytes: JunkSearchBytes);
-            return audio - tag > JunkBeforeAudioBytes
-                ? new Mp3Head(null, audio, audioRate, audioChannels)
+            if (audio < 0) return default;
+            var serveFrom = audio - tag > JunkBeforeAudioBytes ? audio : 0;
+            // Junk inside the audio: left out.
+            var cuts = stream.Length <= JunkInsideAudioScanMaxBytes
+                ? Mp3FrameScan.FindJunkRuns(stream, audio, JunkBeforeAudioBytes + 1)
+                : [];
+            return serveFrom > 0 || cuts.Count > 0
+                ? new Mp3Head(null, serveFrom, audioRate, audioChannels, cuts.Count > 0 ? cuts : null)
                 : default;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
