@@ -473,7 +473,9 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         lock (_gate)
         {
             client = _account is null ? null : GetClientLocked();
+            // The computer's playlists leave with it; the ones the phone made stay the phone's.
             syncedPlaylists = _sync.Playlists.Keys
+                .Where(k => !_sync.PhoneMade.Contains(k.ToLowerInvariant()))
                 .Select(k => NoctisRemoteIds.TryParseSyncId(k, out var g) ? g : Guid.Empty)
                 .Where(g => g != Guid.Empty).ToList();
         }
@@ -1837,11 +1839,14 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     }
 
     /// <summary>
-    /// Desktop playlists on the phone: pulled states apply unless the phone edited that playlist
-    /// later (ModifiedAt, last writer wins); a synced playlist missing or older on the phone is
-    /// restored from the last agreed copy (the phone has no playlist delete, so "missing" means a
-    /// stale in-memory save dropped it); phone edits of synced playlists are pushed. Playlists
-    /// created on the phone stay on the phone. Returns (desktop playlists on the phone, pushed).
+    /// Playlists both ways. The computer's: pulled states apply unless the phone edited that playlist
+    /// later (ModifiedAt, last writer wins); both sides having changed one since they last agreed
+    /// gives one playlist with both changes (<see cref="MergeEdits"/>); a synced playlist missing or
+    /// older on the phone is restored from the last agreed copy ("missing" means a stale in-memory
+    /// save dropped it: a phone delete is recorded, RecordPlaylistDeleted); phone edits are pushed.
+    /// The phone's own (Discord #mobile-beta 12-01, 12-07): sent to the computer, under their own
+    /// id, and kept in step from then on like the computer's; one made on both sides under one name
+    /// before they met becomes one (<see cref="MergeSameName"/>). Returns (playlists kept in step, pushed).
     /// </summary>
     private async Task<(int Count, int Pushed)> SyncPlaylistsAsync(NoctisServerClient client, Dictionary<Guid, PlaylistSyncState> pulled,
         CancellationToken ct)
@@ -1851,13 +1856,23 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         foreach (var p in phone) read.TryAdd(p.Id, p.ModifiedAt);
         Dictionary<string, PlaylistSyncState> agreed;
         Dictionary<string, DateTime> deleted;
+        HashSet<string> phoneMade;
+        bool mergedBefore;
         lock (_gate)
         {
             agreed = new Dictionary<string, PlaylistSyncState>(_sync.Playlists, StringComparer.OrdinalIgnoreCase);
             deleted = new Dictionary<string, DateTime>(_pending.DeletedPlaylists, StringComparer.OrdinalIgnoreCase);
+            phoneMade = new HashSet<string>(_sync.PhoneMade, StringComparer.OrdinalIgnoreCase);
+            mergedBefore = _sync.PlaylistsMerged;
         }
+        // The computer's playlists the phone had before this sync: one of them never takes in a
+        // same-named playlist made on the phone since (that one was made beside it on purpose).
+        var hadBefore = new HashSet<string>(agreed.Keys, StringComparer.OrdinalIgnoreCase);
         var now = UtcNow;
         var changed = false;
+        // Merged with a newer cover of the computer's: the push says nothing about the cover (the
+        // computer keeps its own), and the next sync fetches it.
+        var theirCover = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // Deleted on the phone: gone from the phone's list even if a stale save brought it back,
         // unless the computer edited it after the delete (last writer wins, the edit is newer).
@@ -1875,8 +1890,27 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         {
             var hex = id.ToString("N");
             var local = phone.FirstOrDefault(p => p.Id == id);
-            var phoneEdited = local is not null && agreed.TryGetValue(hex, out var last) && Newer(local.ModifiedAt, last.ModifiedAt);
-            if (phoneEdited && !Newer(state.ModifiedAt, local!.ModifiedAt)) continue;
+            var hasLast = agreed.TryGetValue(hex, out var last);
+            // A copy never agreed on (one the phone made, kept over a sign-out) counts as edited
+            // when it is newer than the computer's.
+            var phoneEdited = local is not null && Newer(local.ModifiedAt, hasLast ? last!.ModifiedAt : state.ModifiedAt);
+            // Already here before the two agreed on it: the phone's own (signed in again after a
+            // sign-out that left it), still not to be taken by the next sign-out.
+            if (!hasLast && local is not null && !state.Deleted) phoneMade.Add(hex);
+            if (phoneEdited && hasLast && !state.Deleted && !last!.Deleted && Newer(state.ModifiedAt, last.ModifiedAt))
+            {
+                // Both changed it since they last agreed: neither change is lost; pushed below.
+                if (!MergeEdits(local!, last, state, now)) theirCover.Add(hex);
+                agreed[hex] = state;
+                changed = true;
+                continue;
+            }
+            if (phoneEdited && !Newer(state.ModifiedAt, local!.ModifiedAt))
+            {
+                // The computer's copy as what was last agreed, so the phone's newer one is pushed.
+                if (!hasLast && !state.Deleted) agreed[hex] = state;
+                continue;
+            }
             if (state.Deleted)
             {
                 if (local is not null) { phone.Remove(local); changed = true; }
@@ -1912,8 +1946,35 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             }
         }
 
-        if (RepointPlaylists(phone, agreed)) changed = true;
+        if (RepointPlaylists(phone)) changed = true;
         if (await SyncPlaylistCoversAsync(client, phone, agreed, ct).ConfigureAwait(false)) changed = true;
+
+        // The phone's own playlists the computer does not have yet (a smart one has no songs of its
+        // own to send). One made on both sides under one name before they met becomes one, unless
+        // either side has two of that name (made beside each other on purpose).
+        var made = phone.Where(p => !p.IsSmartPlaylist && !agreed.ContainsKey(p.Id.ToString("N")) && !deleted.ContainsKey(p.Id.ToString("N"))).ToList();
+        if (made.Count > 0)
+        {
+            var computerByName = agreed
+                .Where(kv => !kv.Value.Deleted && !deleted.ContainsKey(kv.Key) && NoctisRemoteIds.TryParseSyncId(kv.Key, out _))
+                .Select(kv => (Hex: kv.Key, Local: phone.FirstOrDefault(p => NoctisRemoteIds.TryParseSyncId(kv.Key, out var g) && p.Id == g), kv.Value.Name))
+                .Where(x => x.Local is not null)
+                .GroupBy(x => NameKey(x.Local!.Name ?? x.Name), StringComparer.Ordinal)
+                .Where(g => g.Count() == 1)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            foreach (var group in made.GroupBy(p => NameKey(p.Name), StringComparer.Ordinal).ToList())
+            {
+                if (group.Key.Length == 0 || group.Count() != 1 || !computerByName.TryGetValue(group.Key, out var theirs)) continue;
+                if (mergedBefore && hadBefore.Contains(theirs.Hex)) continue;
+                var mine = group.First();
+                MergeSameName(theirs.Local!, mine, agreed[theirs.Hex], now);
+                phone.Remove(mine);
+                made.Remove(mine);
+                phoneMade.Add(theirs.Hex.ToLowerInvariant());
+                changed = true;
+                DebugLog.Write("Account", "playlists: one the phone made joined the computer's of the same name");
+            }
+        }
 
         var toPush = new List<(string Hex, PlaylistSyncState State)>();
         foreach (var (hex, at) in deleted)
@@ -1922,17 +1983,26 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         {
             if (deleted.ContainsKey(hex)) continue;
             var local = phone.FirstOrDefault(p => NoctisRemoteIds.TryParseSyncId(hex, out var id) && p.Id == id);
-            if (local is null || !Newer(local.ModifiedAt, state.ModifiedAt)) continue;
-            var modified = NotAfter(Utc(local.ModifiedAt), now) ?? now;
-            var cover = await PushedCoverAsync(client, hex, local, state.Cover, ct).ConfigureAwait(false);
-            // Within the server's limits, or it drops the whole item: name ≤ 200, description
-            // ≤ 2000, ≤ 10000 songs, colour #RRGGBB[AA] or none (none keeps the desktop's).
-            toPush.Add((hex, new PlaylistSyncState(
-                NoctisServerClient.Cap(local.Name ?? string.Empty, MaxPlaylistName)!,
-                NoctisServerClient.Cap(local.Description ?? string.Empty, MaxPlaylistDescription)!,
-                IsSyncColor(local.Color) ? local.Color! : string.Empty,
-                DesktopTrackIds(local.TrackIds),
-                modified, Deleted: false, cover)));
+            if (local is null) continue;
+            if (!Newer(local.ModifiedAt, state.ModifiedAt))
+            {
+                // A song of the phone's own in it that the computer has now (sent there, or found
+                // there): the computer's copy still names the phone's file, which it cannot show.
+                var ids = DesktopTrackIds(local.TrackIds);
+                var agreedIds = state.TrackIds ?? new List<Guid>();
+                if (ids.SequenceEqual(agreedIds) || !DesktopTrackIds(agreedIds).SequenceEqual(ids)) continue;
+                local.ModifiedAt = now;
+                changed = true;
+            }
+            var cover = theirCover.Contains(hex) ? null : await PushedCoverAsync(client, hex, local, state.Cover, ct).ConfigureAwait(false);
+            toPush.Add((hex, StateToPush(local, now, cover)));
+        }
+        var madeHex = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var local in made)
+        {
+            var hex = local.Id.ToString("N");
+            madeHex.Add(hex);
+            toPush.Add((hex, StateToPush(local, now, await PushedCoverAsync(client, hex, local, agreedCover: null, ct).ConfigureAwait(false))));
         }
 
         if (changed)
@@ -1955,6 +2025,7 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                 {
                     // No cover said: the computer kept the one agreed before.
                     agreed[hex] = state.Cover is null && agreed.TryGetValue(hex, out var before) ? state with { Cover = before.Cover } : state;
+                    if (madeHex.Contains(hex)) phoneMade.Add(hex.ToLowerInvariant());
                     lock (_gate) coverMarks |= _pending.RemovedCovers.Remove(hex);
                     continue;
                 }
@@ -1973,6 +2044,9 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         lock (_gate)
         {
             _sync.Playlists = agreed;
+            phoneMade.RemoveWhere(hex => !agreed.ContainsKey(hex));
+            _sync.PhoneMade = phoneMade;
+            _sync.PlaylistsMerged = true;
             // Settled without a push (the computer deleted or re-edited it first): not asked again.
             foreach (var hex in resolved) _pending.DeletedPlaylists.Remove(hex);
         }
@@ -1980,12 +2054,100 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         return (agreed.Count, toPush.Count);
     }
 
+    /// <summary>A phone playlist as a push says it, within the server's limits (or it drops the
+    /// whole item): name ≤ 200, description ≤ 2000, ≤ 10000 songs, colour #RRGGBB[AA] or none (none
+    /// keeps the computer's), the songs as the computer knows them.</summary>
+    private PlaylistSyncState StateToPush(Playlist local, DateTime now, string? cover) => new(
+        NoctisServerClient.Cap(local.Name ?? string.Empty, MaxPlaylistName)!,
+        NoctisServerClient.Cap(local.Description ?? string.Empty, MaxPlaylistDescription)!,
+        IsSyncColor(local.Color) ? local.Color! : string.Empty,
+        DesktopTrackIds(local.TrackIds),
+        NotAfter(Utc(local.ModifiedAt), now) ?? now, Deleted: false, cover);
+
+    /// <summary>A playlist name as two sides compare it: capitals and outer spaces aside (as two
+    /// linked computers pair theirs, ComputerLinkService).</summary>
+    private static string NameKey(string? name) => (name ?? string.Empty).Trim().ToUpperInvariant();
+
     /// <summary>
-    /// A desktop playlist lists the desktop's song ids. A song the phone has as a file of its own
-    /// shows once, as that file, so the playlist points at the file's id; when the pair ends (the
-    /// file was deleted, or sign-in changed) it points back at the desktop song.
+    /// The phone and the computer both changed a playlist since they last agreed (<paramref name="last"/>):
+    /// the phone's copy takes both changes, stamped now, so the push sends it (before, the older
+    /// change was dropped whole: songs added on one side were gone). Songs: the newer side's list
+    /// without the ones the other side removed, then the ones the other side added, in its order.
+    /// Name, description and colour: the side that changed it; both did, the newer. The cover goes
+    /// with the newer side; false when that is the computer's picture, which the phone fetches later.
     /// </summary>
-    private bool RepointPlaylists(List<Playlist> phone, Dictionary<string, PlaylistSyncState> agreed)
+    private bool MergeEdits(Playlist local, PlaylistSyncState last, PlaylistSyncState theirs, DateTime now)
+    {
+        var phoneNewer = !Newer(theirs.ModifiedAt, local.ModifiedAt);
+        local.TrackIds = MergeTrackIds(last.TrackIds ?? new List<Guid>(), DesktopTrackIds(local.TrackIds),
+            theirs.TrackIds ?? new List<Guid>(), phoneNewer);
+        string Pick(string mine, string agreedValue, string theirsValue) =>
+            mine == agreedValue ? theirsValue : theirsValue == agreedValue ? mine : phoneNewer ? mine : theirsValue;
+        var name = Pick(local.Name ?? string.Empty, last.Name ?? string.Empty, theirs.Name ?? string.Empty);
+        if (!string.IsNullOrWhiteSpace(name)) local.Name = name;
+        local.Description = Pick(local.Description ?? string.Empty, last.Description ?? string.Empty, theirs.Description ?? string.Empty);
+        var color = Pick(IsSyncColor(local.Color) ? local.Color! : string.Empty, last.Color ?? string.Empty, theirs.Color ?? string.Empty);
+        if (IsSyncColor(color)) local.Color = color;
+        var stamp = Utc(theirs.ModifiedAt).AddMilliseconds(2);
+        local.ModifiedAt = stamp > now ? stamp : now;
+        if (phoneNewer || theirs.Cover is null) return true;
+        if (theirs.Cover.Length == 0) { local.CoverArtPath = null; return true; }
+        return PlaylistCovers.CoverOf(local.CoverArtPath) == theirs.Cover;
+    }
+
+    /// <summary>Two changed song lists from one agreed list (<paramref name="agreed"/>), as
+    /// <see cref="MergeEdits"/> joins them; ids as the computer knows them.</summary>
+    internal static List<Guid> MergeTrackIds(IReadOnlyList<Guid> agreed, IReadOnlyList<Guid> mine, IReadOnlyList<Guid> theirs, bool mineNewer)
+    {
+        var before = new HashSet<Guid>(agreed);
+        var (first, second) = mineNewer ? (mine, theirs) : (theirs, mine);
+        var kept = new HashSet<Guid>(second);
+        var seen = new HashSet<Guid>();
+        var result = new List<Guid>(first.Count + second.Count);
+        // The newer list, less what the other side took out.
+        foreach (var id in first)
+            if (id != Guid.Empty && (!before.Contains(id) || kept.Contains(id)) && seen.Add(id)) result.Add(id);
+        // Then what the other side put in.
+        foreach (var id in second)
+            if (id != Guid.Empty && !before.Contains(id) && seen.Add(id)) result.Add(id);
+        return result.Count > MaxPlaylistTracks ? result.GetRange(0, MaxPlaylistTracks) : result;
+    }
+
+    /// <summary>
+    /// A playlist the phone made, and one of the computer's of the same name made before the two met
+    /// (Discord #mobile-beta 12-03: two "Chill" on the phone, "they did not merge"), become one: the
+    /// computer's, with the phone's songs too (the newer one's first, each song once), the phone's
+    /// description and custom cover where the computer's has none, pinned if either was. Stamped now,
+    /// so the push sends it; the phone's own copy goes.
+    /// </summary>
+    private void MergeSameName(Playlist target, Playlist mine, PlaylistSyncState theirs, DateTime now)
+    {
+        Dictionary<Guid, Guid> map;
+        lock (_gate) map = _linkedByLocal;
+        Guid Song(Guid id) => map.TryGetValue(id, out var d) ? d : id;
+        var phoneNewer = Newer(mine.ModifiedAt, target.ModifiedAt);
+        var (first, second) = phoneNewer ? (mine.TrackIds, target.TrackIds) : (target.TrackIds, mine.TrackIds);
+        var seen = new HashSet<Guid>();
+        target.TrackIds = first.Concat(second).Where(id => id != Guid.Empty && seen.Add(Song(id))).Take(MaxPlaylistTracks).ToList();
+        foreach (var (id, at) in mine.TrackAddedAt) target.TrackAddedAt.TryAdd(id, at);
+        if (string.IsNullOrWhiteSpace(target.Description)) target.Description = mine.Description ?? string.Empty;
+        // The computer's custom cover stays (fetched when the phone lacks it); with none there, the phone's goes up.
+        if (theirs.Cover is not { Length: > 0 } && PlaylistCovers.CoverOf(mine.CoverArtPath) is { Length: > 0 })
+            target.CoverArtPath = mine.CoverArtPath;
+        target.IsPinned |= mine.IsPinned;
+        if (Utc(mine.CreatedAt) < Utc(target.CreatedAt)) target.CreatedAt = mine.CreatedAt;
+        var stamp = Utc(target.ModifiedAt).AddMilliseconds(2);
+        target.ModifiedAt = stamp > now ? stamp : now;
+    }
+
+    /// <summary>
+    /// A playlist lists the desktop's song ids. A song the phone has as a file of its own shows
+    /// once, as that file, so the playlist points at the file's id; when the pair ends (the file
+    /// was deleted, or sign-in changed) it points back at the desktop song. Every playlist on the
+    /// phone: one the phone made with a computer song in it lost that song from view when the
+    /// phone found its own copy (the computer's row goes then), as it was never pointed.
+    /// </summary>
+    private bool RepointPlaylists(List<Playlist> phone)
     {
         Dictionary<Guid, Guid> toLocal = new(), retired = new();
         lock (_gate)
@@ -1999,7 +2161,6 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         var changed = false;
         foreach (var playlist in phone)
         {
-            if (!agreed.ContainsKey(playlist.Id.ToString("N"))) continue;
             var ids = playlist.TrackIds;
             for (var i = 0; i < ids.Count; i++)
             {
@@ -2191,13 +2352,15 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     }
 
     /// <summary>A playlist the phone deleted: one of the computer's is queued for a tombstone on
-    /// the next sync (SyncPlaylistsAsync), which otherwise restored it as a stale save's loss.</summary>
+    /// the next sync (SyncPlaylistsAsync), which otherwise restored it as a stale save's loss. Also
+    /// while the computer has signed the phone out (its key refused): the sync state stays for a
+    /// sign-in to the same computer, whose first sync brought the deleted playlist back.</summary>
     public void RecordPlaylistDeleted(Guid playlistId)
     {
         var hex = playlistId.ToString("N");
         lock (_gate)
         {
-            if (_account is null || !_sync.Playlists.ContainsKey(hex)) return;
+            if (!_sync.Playlists.ContainsKey(hex)) return;
             _pending.DeletedPlaylists[hex] = UtcNow;
         }
         SchedulePendingSave();
@@ -2302,6 +2465,8 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                     Seq = _sync.Seq,
                     Baseline = new Dictionary<string, SyncedTrackState>(_sync.Baseline),
                     Playlists = new Dictionary<string, PlaylistSyncState>(_sync.Playlists),
+                    PhoneMade = new HashSet<string>(_sync.PhoneMade),
+                    PlaylistsMerged = _sync.PlaylistsMerged,
                     Links = new Dictionary<string, string>(_sync.Links),
                     Retired = new Dictionary<string, string>(_sync.Retired),
                     ArrivalDates = _sync.ArrivalDates,

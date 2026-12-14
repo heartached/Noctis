@@ -197,11 +197,12 @@ public interface INoctisAccountService
     Task<AnimatedCoverDownload> FetchAnimatedCoverAsync(Guid albumId, string destination, string? etag, CancellationToken ct) =>
         Task.FromResult(new AnimatedCoverDownload(AnimatedCoverFetch.None, null));
 
-    /// <summary>One of the computer's playlists (synced, not made on the phone).</summary>
+    /// <summary>A playlist kept in step with the computer: one of the computer's, or one the phone made
+    /// and a sync has sent there. One made on the phone since the last sync is not, yet.</summary>
     bool IsSyncedPlaylist(Guid playlistId) => false;
 
-    /// <summary>The phone deleted a playlist: one of the computer's is deleted there too on the
-    /// next sync (instead of being restored as a stale save's loss); a phone-only one is ignored.</summary>
+    /// <summary>The phone deleted a playlist: one kept in step with the computer is deleted there too
+    /// on the next sync (instead of being restored as a stale save's loss); one not sent yet is ignored.</summary>
     void RecordPlaylistDeleted(Guid playlistId) { }
 
     /// <summary>The phone removed a playlist's custom cover: one of the computer's loses it there too

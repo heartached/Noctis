@@ -25,7 +25,7 @@ namespace Noctis.Tests;
 /// a real PersistenceService.
 /// </summary>
 [Collection("MetadataServiceStatics")]
-public class NoctisAccountServiceTests : IAsyncLifetime
+public partial class NoctisAccountServiceTests : IAsyncLifetime
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "NoctisTests", "acc-e2e-" + Guid.NewGuid().ToString("N"));
     private ServerUserStore _users = null!;
@@ -1816,7 +1816,7 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         var svc = await SignedInAsync();
 
         var first = await svc.SyncNowAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(1, first.Playlists);
+        Assert.Equal(2, first.Playlists);                  // the computer's, and the phone's own sent there
         var phoneLists = await _phonePersistence.LoadPlaylistsAsync();
         var mix = Assert.Single(phoneLists, p => p.Id == _deskMixId);
         Assert.Equal("Desk mix", mix.Name);
@@ -1832,7 +1832,7 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         var applied = _desk.AppliedPlaylists.Last(a => a.Id == _deskMixId);
         Assert.Equal(new[] { _t1.Id, _t3.Id, _t2.Id }, applied.State.TrackIds);
         Assert.Equal(new[] { _t1.Id, _t3.Id, _t2.Id }, _deskPersistence.Playlists.Single(p => p.Id == _deskMixId).TrackIds);
-        Assert.DoesNotContain(_desk.AppliedPlaylists, a => a.State.Name == "Phone only");
+        Assert.Single(_deskPersistence.Playlists, p => p.Name == "Phone only");
 
         // Desktop renames it.
         await Task.Delay(20);
@@ -2524,7 +2524,7 @@ public class NoctisAccountServiceTests : IAsyncLifetime
     /// desktop's playlists.json on the next sync; Delete Playlist sends a tombstone, so the
     /// desktop deletes it too and the next sync no longer restores it (it did: "missing" was
     /// read as a stale save's loss), even when a stale save brings the phone's copy back.
-    /// A phone-only playlist is never sent.
+    /// A playlist made on the phone goes there too (12-14); one not sent yet has no delete to send.
     /// </summary>
     [Fact]
     public async Task PhonePlaylistRenameRemoveAndDelete_ReachTheDesktop()
@@ -2546,13 +2546,15 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         var desk = _deskPersistence.Playlists.Single(p => p.Id == _deskMixId);
         Assert.Equal("Phone named", desk.Name);
         Assert.Equal(new[] { _t1.Id }, desk.TrackIds);
-        Assert.DoesNotContain(_deskPersistence.Playlists, p => p.Name == "Phone only");
+        Assert.Contains(_deskPersistence.Playlists, p => p.Id == phoneOnly.Id && p.Name == "Phone only");
+        Assert.True(svc.IsSyncedPlaylist(phoneOnly.Id));
 
         // Delete: what ShellViewModel.DeletePlaylistAsync does.
         var stale = await _phonePersistence.LoadPlaylistsAsync();   // a copy from before the delete
         await Task.Delay(20, ct);
         svc.RecordPlaylistDeleted(_deskMixId);
-        svc.RecordPlaylistDeleted(phoneOnly.Id);                    // ignored: not the computer's
+        var notSent = await tab.CreatePlaylistAsync("Not sent yet");
+        svc.RecordPlaylistDeleted(notSent.Id);                      // ignored: not on the computer yet
         await tab.DeletePlaylistAsync(mix);
         await _phonePersistence.SavePlaylistsAsync(stale);          // a stale save brings it back
         await svc.SyncNowAsync(ct);
@@ -3199,9 +3201,10 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         Assert.Equal(PngA, File.ReadAllBytes((await PhoneMixAsync()).CoverArtPath!));
     }
 
-    /// <summary>Playlists made on the phone stay there, their covers too.</summary>
+    /// <summary>A playlist made on the phone goes to the computer with its cover (12-14; before, it
+    /// stayed on the phone).</summary>
     [Fact]
-    public async Task APhoneOnlyPlaylistsCover_StaysOnThePhone()
+    public async Task APhoneMadePlaylistsCover_GoesToTheComputerWithIt()
     {
         var ct = TestContext.Current.CancellationToken;
         var own = new Playlist { Name = "Phone only" };
@@ -3211,9 +3214,9 @@ public class NoctisAccountServiceTests : IAsyncLifetime
 
         await svc.SyncNowAsync(ct);
 
-        Assert.DoesNotContain(_desk.AppliedPlaylists, a => a.Id == own.Id);
-        Assert.False(Directory.Exists(PlaylistCovers.StagingDirectory(_deskPersistence.DataDirectory)));
+        Assert.Equal(PngB, File.ReadAllBytes(_deskPersistence.Playlists.Single(p => p.Id == own.Id).CoverArtPath!));
         Assert.Equal(PngB, File.ReadAllBytes((await _phonePersistence.LoadPlaylistsAsync()).Single(p => p.Id == own.Id).CoverArtPath!));
+        Assert.Equal(0, (await svc.SyncNowAsync(ct)).StateChangesPushed);
     }
 
     private sealed class DesktopPersistence : TestPersistenceService
