@@ -14,7 +14,7 @@ internal sealed record RemoteSong(
     Guid Id, Guid? AlbumId, string Title, string Album, string Artist, int DurationSeconds, long Size,
     string Suffix, int Track, int Disc, int Year, string Genre, int BitRate, int SamplingRate,
     int UserRating, bool Starred, int PlayCount, DateTime? Created,
-    double? TrackGainDb = null, double? TrackPeak = null, double? AlbumGainDb = null);
+    double? TrackGainDb = null, double? TrackPeak = null, double? AlbumGainDb = null, DateTime? Played = null);
 
 internal sealed record SignInResult(string ApiKey, string? User, string? Server, bool SyncEnabled, string? DisplayName = null);
 
@@ -315,13 +315,14 @@ internal sealed partial class NoctisServerClient : IDisposable
     public async Task<int> GetSongCountAsync(CancellationToken ct) => (await GetScanStatusAsync(ct).ConfigureAwait(false)).Count;
 
     /// <summary>getScanStatus: the song count (-1 when none) and whether a library scan is running
-    /// (the catalog is then partial). Desktops before the flag always say false.</summary>
-    public async Task<(int Count, bool Scanning)> GetScanStatusAsync(CancellationToken ct)
+    /// (the catalog is then partial). Desktops before the flag always say false. SaysPlayed: the
+    /// catalog's songs carry "played" (noctisPlayed); false from a computer from before it.</summary>
+    public async Task<(int Count, bool Scanning, bool SaysPlayed)> GetScanStatusAsync(CancellationToken ct)
     {
         var r = await GetJsonAsync("getScanStatus", Array.Empty<KeyValuePair<string, string>>(), ct).ConfigureAwait(false);
-        if (!r.TryGetProperty("scanStatus", out var s) || s.ValueKind != JsonValueKind.Object) return (-1, false);
+        if (!r.TryGetProperty("scanStatus", out var s) || s.ValueKind != JsonValueKind.Object) return (-1, false, false);
         var count = s.TryGetProperty("count", out var c) && c.TryGetInt32(out var n) ? n : -1;
-        return (count, Bool(s, "scanning"));
+        return (count, Bool(s, "scanning"), Bool(s, "noctisPlayed"));
     }
 
     /// <summary>Every album's artist by album id (search3 with an empty query, paged). With
@@ -437,7 +438,8 @@ internal sealed partial class NoctisServerClient : IDisposable
             Date(e, "created"),
             ReplayGainField(e, "trackGain", -MaxReplayGainDb, MaxReplayGainDb),
             ReplayGainField(e, "trackPeak", double.Epsilon, MaxReplayGainPeak),
-            ReplayGainField(e, "albumGain", -MaxReplayGainDb, MaxReplayGainDb));
+            ReplayGainField(e, "albumGain", -MaxReplayGainDb, MaxReplayGainDb),
+            Date(e, "played"));
     }
 
     // A sane window for the desktop's ReplayGain (OpenSubsonic "replayGain"): anything outside is a
@@ -705,13 +707,16 @@ internal sealed partial class NoctisServerClient : IDisposable
     }
 
     /// <summary>scrobble (form POST, submission=true): each id paired with its play time in ms since the epoch.</summary>
-    public Task ScrobbleAsync(IReadOnlyList<(Guid Id, long TimeMs)> plays, CancellationToken ct)
+    public Task<IReadOnlyList<(bool Held, int Count)>?> ScrobbleAsync(IReadOnlyList<(Guid Id, long TimeMs)> plays, CancellationToken ct)
         => ScrobbleAsync(plays.Select(p => (p.Id, p.TimeMs, (string?)null)).ToList(), ct);
 
     /// <summary>As above, each with its scrobble verdict (noctisScrobble=, <see cref="PlayScrobbleWire"/>)
     /// when any has one: paired by position, so then every id carries one ("no" for a play recorded
-    /// without). A computer that predates it ignores the field and only counts the plays.</summary>
-    public Task ScrobbleAsync(IReadOnlyList<(Guid Id, long TimeMs, string? Scrobble)> plays, CancellationToken ct)
+    /// without). A computer that predates it ignores the field and only counts the plays.
+    /// Returns, by position, whether the computer's count holds each play (noctisCounted) and that
+    /// song's count there after them (noctisPlayCounts, -1 when not said); null from a computer
+    /// that does not say.</summary>
+    public async Task<IReadOnlyList<(bool Held, int Count)>?> ScrobbleAsync(IReadOnlyList<(Guid Id, long TimeMs, string? Scrobble)> plays, CancellationToken ct)
     {
         var form = new List<KeyValuePair<string, string>> { new("submission", "true") };
         var verdicts = plays.Any(p => p.Scrobble != null);
@@ -721,7 +726,14 @@ internal sealed partial class NoctisServerClient : IDisposable
             form.Add(new("time", time.ToString(CultureInfo.InvariantCulture)));
             if (verdicts) form.Add(new("noctisScrobble", scrobble ?? PlayScrobbleWire.Of(PlayScrobble.No)));
         }
-        return PostFormAsync("scrobble", form, signingIn: false, withKey: true, ct);
+        var r = await PostFormAsync("scrobble", form, signingIn: false, withKey: true, ct).ConfigureAwait(false);
+        if (r.ValueKind != JsonValueKind.Object || !r.TryGetProperty("noctisCounted", out var c) || c.ValueKind != JsonValueKind.Array
+            || c.GetArrayLength() != plays.Count) return null;
+        var held = c.EnumerateArray().Select(v => v.ValueKind == JsonValueKind.True).ToList();
+        var counts = r.TryGetProperty("noctisPlayCounts", out var n) && n.ValueKind == JsonValueKind.Array && n.GetArrayLength() == plays.Count
+            ? n.EnumerateArray().Select(v => v.TryGetInt32(out var k) && k >= 0 ? k : -1).ToList()
+            : null;
+        return held.Select((h, i) => (h, counts?[i] ?? -1)).ToList();
     }
 
     /// <summary>savePlayQueue (form POST): the queue in order (id=, repeated), the playing song

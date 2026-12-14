@@ -156,6 +156,9 @@ public interface INoctisAccountService
     /// it passed the scrobble rule (the computer sends on only those, in Through Computer mode).</summary>
     void RecordStartedPlay(Track track, DateTime playedUtc) => RecordPlay(track, playedUtc);
 
+    /// <summary>A desktop song's play kept on the phone (Share with Computer off): never sent.</summary>
+    void RecordKeptPlay(Track track, DateTime playedUtc) { }
+
     /// <summary>The scrobble verdict for the latest play of <paramref name="track"/> still held by
     /// <see cref="RecordStartedPlay"/>; it is sent with that verdict on the next sync.</summary>
     void DecidePlay(Track track, PlayScrobble verdict) { }
