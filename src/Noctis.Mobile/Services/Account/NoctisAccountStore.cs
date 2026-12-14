@@ -36,6 +36,13 @@ internal sealed class NoctisSyncState
     public Dictionary<string, SyncedTrackState> Baseline { get; set; } = new();
     /// <summary>Last agreed version of each desktop playlist (Guid "N" → state).</summary>
     public Dictionary<string, PlaylistSyncState> Playlists { get; set; } = new();
+    /// <summary>Of <see cref="Playlists"/>, the ones the phone made (sent to the computer) or had
+    /// a copy of its own merged into (Guid "N"): sign-out leaves them on the phone.</summary>
+    public HashSet<string> PhoneMade { get; set; } = new();
+    /// <summary>A sync has run under the same-name rule (NoctisAccountService.MergeSameName). False in
+    /// a file from before it: that sync may merge a phone playlist into any of the computer's, which
+    /// is how a pair made on both sides before this rule (Discord 12-03, two "Chill") becomes one.</summary>
+    public bool PlaylistsMerged { get; set; }
     /// <summary>Desktop songs the phone already has as its own files (desktop id "N" → the phone
     /// track's id "N"): one song in the library, the file plays, state syncs under the desktop id.</summary>
     public Dictionary<string, string> Links { get; set; } = new();

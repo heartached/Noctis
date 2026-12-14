@@ -9,8 +9,8 @@ namespace Noctis.Mobile.Services.Account;
 /// the playlist state names the cover by a hash; a cover the phone lacks is fetched
 /// (getNoctisPlaylistCover), and one picked on the phone is sent (noctisUploadPlaylistCover) just
 /// before the playlist push that names it. Best effort: a cover that cannot be fetched or sent is
-/// logged and never fails the sync (a fetch is tried again on the next one). Playlists made on the
-/// phone stay on the phone, covers included.
+/// logged and never fails the sync (a fetch is tried again on the next one). A playlist made on the
+/// phone goes up with its cover when it is first sent.
 /// </summary>
 public sealed partial class NoctisAccountService
 {
@@ -21,13 +21,14 @@ public sealed partial class NoctisAccountService
     private string PlaylistCoversDirectory => PlaylistCovers.CoversDirectory(_persistence.DataDirectory);
 
     /// <summary>The phone removed the custom cover of a playlist: one of the computer's loses it
-    /// there too on the next sync (without this, "no cover" on the phone only means "not fetched yet").</summary>
+    /// there too on the next sync (without this, "no cover" on the phone only means "not fetched yet").
+    /// Also while the computer has signed the phone out, as RecordPlaylistDeleted.</summary>
     public void RecordPlaylistCoverRemoved(Guid playlistId)
     {
         var hex = playlistId.ToString("N");
         lock (_gate)
         {
-            if (_account is null || !_sync.Playlists.ContainsKey(hex)) return;
+            if (!_sync.Playlists.ContainsKey(hex)) return;
             _pending.RemovedCovers[hex] = UtcNow;
         }
         SchedulePendingSave();

@@ -3710,6 +3710,8 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Mobile.Account.SyncNow" xml:space="preserve"><value>Synchroniser</value><comment>Account page tile</comment></data>
   <data name="Mobile.Account.DownloadEverything" xml:space="preserve"><value>Tout télécharger</value><comment>Account page tile</comment></data>
   <data name="Mobile.Account.DownloadEverythingHint" xml:space="preserve"><value>Garder tous les titres sur ce téléphone pour écouter hors ligne</value><comment>Account page footnote</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnly" xml:space="preserve"><value>Seulement les titres de ce téléphone</value><comment>Account page switch: the computer's songs the phone has not downloaded stay off the phone's library; playlists and favorites still sync</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnlyHint" xml:space="preserve"><value>Les titres de votre ordinateur ne sont pas ajoutés à ce téléphone, sauf ceux que vous avez téléchargés. Les playlists et les favoris restent synchronisés pour les titres de ce téléphone.</value><comment>Account page footnote under Mobile.Account.PhoneSongsOnly</comment></data>
   <data name="Mobile.Downloaded" xml:space="preserve"><value>Téléchargé</value><comment>Songs kept on the phone (label, filter, Library row)</comment></data>
   <data name="Mobile.Account.RemoveAllDownloads" xml:space="preserve"><value>Supprimer tous les téléchargements</value><comment>Screen reader name of the Remove downloads button</comment></data>
   <data name="Mobile.Account.RemoveDownloads" xml:space="preserve"><value>Supprimer les téléchargements</value><comment>Account page button</comment></data>

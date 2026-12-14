@@ -3738,6 +3738,8 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Mobile.Account.SyncNow" xml:space="preserve"><value>Sync now</value><comment>Account page tile</comment></data>
   <data name="Mobile.Account.DownloadEverything" xml:space="preserve"><value>Download everything</value><comment>Account page tile</comment></data>
   <data name="Mobile.Account.DownloadEverythingHint" xml:space="preserve"><value>Keep every song on this phone to play offline</value><comment>Account page footnote</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnly" xml:space="preserve"><value>Only Songs on This Phone</value><comment>Account page switch: the computer's songs the phone has not downloaded stay off the phone's library; playlists and favorites still sync</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnlyHint" xml:space="preserve"><value>Your computer's songs stay off this phone, except the ones you downloaded. Playlists and favorites still sync for the songs this phone has.</value><comment>Account page footnote under Mobile.Account.PhoneSongsOnly</comment></data>
   <data name="Mobile.Downloaded" xml:space="preserve"><value>Downloaded</value><comment>Songs kept on the phone (label, filter, Library row)</comment></data>
   <data name="Mobile.Account.RemoveAllDownloads" xml:space="preserve"><value>Remove all downloads</value><comment>Screen reader name of the Remove downloads button</comment></data>
   <data name="Mobile.Account.RemoveDownloads" xml:space="preserve"><value>Remove downloads</value><comment>Account page button</comment></data>

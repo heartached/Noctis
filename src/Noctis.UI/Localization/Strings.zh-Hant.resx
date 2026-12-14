@@ -8802,6 +8802,8 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Mobile.Account.SyncNow" xml:space="preserve"><value>立即同步</value></data>
   <data name="Mobile.Account.DownloadEverything" xml:space="preserve"><value>全部下載</value></data>
   <data name="Mobile.Account.DownloadEverythingHint" xml:space="preserve"><value>把所有歌曲儲存在手機上離線播放</value></data>
+  <data name="Mobile.Account.PhoneSongsOnly" xml:space="preserve"><value>僅限此手機上的歌曲</value><comment>Account page switch: the computer's songs the phone has not downloaded stay off the phone's library; playlists and favorites still sync</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnlyHint" xml:space="preserve"><value>除已下載的歌曲外，電腦上的歌曲不會加入此手機。播放清單和收藏仍會為此手機上的歌曲同步。</value><comment>Account page footnote under Mobile.Account.PhoneSongsOnly</comment></data>
   <data name="Mobile.Downloaded" xml:space="preserve"><value>已下載</value></data>
   <data name="Mobile.Account.RemoveAllDownloads" xml:space="preserve"><value>移除所有下載項目</value></data>
   <data name="Mobile.Account.RemoveDownloads" xml:space="preserve"><value>移除下載項目</value></data>

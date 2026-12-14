@@ -298,6 +298,11 @@ public class AppSettings : IJsonOnDeserializing
     /// computer only on an unmetered network (Wi-Fi), never over mobile data. On by default.</summary>
     public bool MobileDownloadWifiOnly { get; set; } = true;
 
+    /// <summary>Phone, Account › Only Songs on This Phone (Discord #mobile-beta 12-08, 12-10): the
+    /// computer's songs the phone has not downloaded stay off the phone's library, while playlists,
+    /// favorites and plays still sync for the songs it has. Off by default.</summary>
+    public bool MobilePhoneSongsOnly { get; set; }
+
     /// <summary>Phone, Settings › Appearance › Smooth Motion: the app asks the screen for its fastest
     /// refresh rate (up to 120 Hz on phones that have it); off, it asks for 60 Hz, which uses less
     /// battery. On by default.</summary>

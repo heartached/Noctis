@@ -8802,6 +8802,8 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Mobile.Account.SyncNow" xml:space="preserve"><value>今すぐ同期</value></data>
   <data name="Mobile.Account.DownloadEverything" xml:space="preserve"><value>すべてダウンロード</value></data>
   <data name="Mobile.Account.DownloadEverythingHint" xml:space="preserve"><value>すべての曲をこのスマートフォンに保存してオフラインで再生</value></data>
+  <data name="Mobile.Account.PhoneSongsOnly" xml:space="preserve"><value>このスマートフォンの曲のみ</value><comment>Account page switch: the computer's songs the phone has not downloaded stay off the phone's library; playlists and favorites still sync</comment></data>
+  <data name="Mobile.Account.PhoneSongsOnlyHint" xml:space="preserve"><value>ダウンロードした曲を除き、コンピュータの曲はこのスマートフォンに追加されません。プレイリストとお気に入りは、このスマートフォンにある曲について引き続き同期されます。</value><comment>Account page footnote under Mobile.Account.PhoneSongsOnly</comment></data>
   <data name="Mobile.Downloaded" xml:space="preserve"><value>ダウンロード済み</value></data>
   <data name="Mobile.Account.RemoveAllDownloads" xml:space="preserve"><value>すべてのダウンロードを削除</value></data>
   <data name="Mobile.Account.RemoveDownloads" xml:space="preserve"><value>ダウンロードを削除</value></data>
