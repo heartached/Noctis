@@ -501,6 +501,9 @@ public class DiscordAnimatedCoverTests : IDisposable
         bytes[10] = 0;
         bytes[^10] = 7;
         File.WriteAllBytes(loop, bytes);
+        // Two saves inside one clock step carry the same write time (the CI runner's did), and
+        // the name is only read again when the size or the write time changed.
+        File.SetLastWriteTimeUtc(loop, DateTime.UtcNow.AddSeconds(2));
         Assert.NotEqual(key, DiscordMotionCovers.KeyFor(loop));
         Assert.NotEqual(changedStart, DiscordMotionCovers.KeyFor(loop));
 

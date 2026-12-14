@@ -54,7 +54,13 @@ public partial class StatisticsView : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void OnCultureChanged(object? sender, EventArgs e) => (DataContext as StatisticsViewModel)?.Refresh();
+    // The language can be switched off the UI thread (a headless test's clean-up did, while a
+    // Statistics page was still attached): the refresh touches the page, so it goes to its thread.
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
+        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) (DataContext as StatisticsViewModel)?.Refresh();
+        else Avalonia.Threading.Dispatcher.UIThread.Post(() => (DataContext as StatisticsViewModel)?.Refresh());
+    }
 
     /// <summary>GitHub #222: a Last.fm row the library has opens its artist or album page; every
     /// other row stays read-only (the commands ignore rows that aren't linked).</summary>

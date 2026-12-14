@@ -281,9 +281,10 @@ public class ViewThemeVisibilityTests
                 new[] { Settings + "|Value=\"{Binding DownloadFraction}\"|TrackBrush", "SystemControlBackgroundListLowBrush" }),
             new Case(Settings, "IsVisible=\"{Binding IsActive}\"/>", "BorderBrush", 3.0, SettingsCard),
             new Case(Settings, "IsVisible=\"{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).IsCustomAccentSelected}\"/>", "BorderBrush", 3.0, SettingsCard),
-            // The System tile (GitHub #292) is the 7th preview. The "+" tile is the 10th now, past
-            // what "@n" can count, so it is found by its own two lines.
-            new Case(Settings, "<Border Width=\"64\" Height=\"40\" CornerRadius=\"6\"@7", "BorderBrush", 1.3, themeTile),
+            // The System tile (GitHub #292) is two halves, each with its own outline (the Gray
+            // tile's and the Light tile's). The "+" tile is found by its own two lines.
+            new Case(Settings, "Background=\"#1E1E1E\" CornerRadius=\"6,0,0,6\"", "Background", 1.2, themeTile), // 1.26 on Dark, the Gray tile's own look there
+            new Case(Settings, "Background=\"#F5F5F5\" CornerRadius=\"0,6,6,0\"", "Background", 1.3, themeTile),
             new Case(Settings, "<Border Width=\"64\" Height=\"40\" CornerRadius=\"6\"\n                                        BorderBrush=\"{DynamicResource", "BorderBrush", 1.3, themeTile),
             new Case(Settings, "IsVisible=\"{Binding HasMatches}\"", "Background", 1.1, new[] { "SystemControlBackgroundListLowBrush" }),
             new Case(Settings, "MaxHeight=\"190\" Margin=\"0,12,0,0\"", "Background", 1.1, SettingsCard),

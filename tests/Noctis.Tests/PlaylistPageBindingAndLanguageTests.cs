@@ -70,8 +70,11 @@ public class PlaylistPageBindingAndLanguageTests
             Pump();
 
             var de = Loc.Instance.Culture;
-            Assert.Equal(added.ToString(de.DateTimeFormat.YearMonthPattern.Replace("MMMM", "MMM"), de), Added().Text);
-            Assert.NotEqual(english, Added().Text);
+            var german = added.ToString(de.DateTimeFormat.YearMonthPattern.Replace("MMMM", "MMM"), de);
+            Assert.Equal(german, Added().Text);
+            // Some Windows culture data shortens the German January to "Jan", as English does
+            // (the CI runner's): the line above is the check there.
+            if (german != english) Assert.NotEqual(english, Added().Text);
         }
         finally
         {
