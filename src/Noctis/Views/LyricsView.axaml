@@ -35,11 +35,18 @@
         <conv:DuetMinWidthConverter x:Key="DuetMinWidth"/>
 
         <!-- Shared karaoke word cell (held-note glow / swept word), used by the
-             main word layer and the background-vocal (adlib) layer below it. -->
-        <DataTemplate x:Key="WordCellTemplate" x:DataType="m:WordTiming">
-            <Panel Classes="word-cell"
-                   Classes.current="{Binding IsCurrent}"
-                   Classes.emphasis="{Binding IsEmphasis}">
+             main word layer and the background-vocal (adlib) layer below it.
+             Both words FOLLOW their WordTiming (KaraokeWordText.Word): its text and flags once,
+             its per-frame values as they change, with no binding listening to it. They take the
+             line's ink from the word layer (Foreground is inherited, set on each layer).
+             12-14 (GitHub #270): each cell bound ~25 values of its word and the page's brush
+             through $parent[UserControl]; Avalonia starts those bindings when the template is
+             built, before the cell has a DataContext or a parent, and again when the layer drops
+             it, so every cell built or dropped made ~50 failed bindings (an exception object and
+             its message each, never logged), and long lyrics build and drop a line's cells at
+             every line change. The only bindings left resolve without a source ({Binding}, $self). -->
+        <DataTemplate x:Key="WordCellBuild" x:DataType="m:WordTiming">
+            <Panel Classes="word-cell">
                 <!-- DownOnly viewbox: a merged melisma word ("No-o-o-o-…") can outgrow
                      the line MaxWidth, and a WrapPanel cell can't break mid-word — the
                      overflow ran past the line box and was hard-clipped by the button
@@ -50,7 +57,8 @@
                 <Panel>
                 <!-- Soft glow under held-note words: the sung part of the word only
                      (BaseOpacity 0, same sweep, letter swell and float as the word on top),
-                     blurred by the word-glow style, opacity off the hold below.
+                     blurred by the word-glow style; shown for held notes only, its opacity the
+                     hold's bell (IsHeldNoteGlow: EmphasisGlow, per frame off the word's clock).
                      Hosted in a Canvas so its blur surface can be padded out for the
                      gaussian tail WITHOUT growing the word cell (which would space words
                      apart). A negative Margin does NOT work here: unlike WPF, Avalonia
@@ -60,61 +68,36 @@
                      glow's Padding gives the blur room and the matching negative offset
                      re-aligns its glyphs onto the base layer. -->
                 <Canvas ClipToBounds="False">
-                    <controls:KaraokeWordText Text="{Binding Text}"
-                                              Classes="word-glow"
-                                              IsVisible="{Binding IsEmphasis}"
+                    <controls:KaraokeWordText Classes="word-glow"
+                                              IsHeldNoteGlow="True"
+                                              ComposeLetters="False"
                                               Canvas.Left="-60"
                                               Canvas.Top="-60"
                                               Padding="60"
                                               FontWeight="Bold"
-                                              Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                               BaseOpacity="0"
                                               Effect="{Binding $self.FontSize, Converter={StaticResource EmphasisGlowBlur}}"
-                                              Progress="{Binding Progress}"
-                                              LeadIn="{Binding SweepLeadIn}"
-                                              TrailOut="{Binding SweepTrailOut}"
-                                              IsEmphasis="{Binding IsEmphasis}"
-                                              EmphasisMs="{Binding EmphasisMs}"
-                                              HeldDurationMs="{Binding HeldDurationMs}"
-                                              IsLastInLine="{Binding IsLastInLine}"
-                                              Lift="{Binding Lift}"
-                                              RightToLeft="{Binding IsRightToLeft}">
-                        <!-- AMLL per-letter glow bells (mean over the word): they rise and
-                             release letter by letter across the hold, peak scaled by hold
-                             length. Driven per frame off the word's EmphasisMs clock. -->
-                        <controls:KaraokeWordText.Opacity>
-                            <MultiBinding Converter="{StaticResource EmphasisGlow}">
-                                <Binding Path="EmphasisMs"/>
-                                <Binding Path="HeldDurationMs"/>
-                                <Binding Path="IsLastInLine"/>
-                                <Binding Path="EmphasisCharCount"/>
-                            </MultiBinding>
-                        </controls:KaraokeWordText.Opacity>
-                    </controls:KaraokeWordText>
+                                              Word="{Binding}"/>
                 </Canvas>
                 <!-- The word: unsung text (full opacity while the line is inactive, a soft
                      ghost while active — word-sweep styles) and sung text in one draw, split
                      by the soft edge at Progress; held-note words swell and lift letter by
-                     letter (KaraokeWordText). Padding keeps the cell geometry the old base
-                     TextBlock had (WordOverflowPaddingConverter). -->
-                <controls:KaraokeWordText Text="{Binding Text}"
-                                          Classes="word-sweep"
+                     letter (KaraokeWordText, drawn into the word: ComposeLetters off keeps the
+                     desktop's held notes pixel for pixel as they were). Padding keeps the cell
+                     geometry the old base TextBlock had (WordOverflowPaddingConverter). -->
+                <controls:KaraokeWordText Classes="word-sweep"
+                                          ComposeLetters="False"
                                           Padding="{Binding Converter={StaticResource WordOverflowPad}}"
                                           FontWeight="Bold"
-                                          Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
-                                          Progress="{Binding Progress}"
-                                          LeadIn="{Binding SweepLeadIn}"
-                                          TrailOut="{Binding SweepTrailOut}"
-                                          IsEmphasis="{Binding IsEmphasis}"
-                                          EmphasisMs="{Binding EmphasisMs}"
-                                          HeldDurationMs="{Binding HeldDurationMs}"
-                                          IsLastInLine="{Binding IsLastInLine}"
-                                          Lift="{Binding Lift}"
-                                              RightToLeft="{Binding IsRightToLeft}"/>
+                                          Word="{Binding}"/>
                 </Panel>
                 </Viewbox>
             </Panel>
         </DataTemplate>
+        <!-- The word layers take their cells from here: a cell a layer lets go is kept and handed
+             to the next line that builds (long word-timed lyrics build and drop a line's cells
+             at every line change, 12-14; see RecycledCellTemplate). -->
+        <helpers:RecycledCellTemplate x:Key="WordCellTemplate" Template="{StaticResource WordCellBuild}"/>
         <!-- Adaptive button/slider brushes (updated from code-behind) -->
         <SolidColorBrush x:Key="LyricsBtnBgRes" Color="#33FFFFFF"/>
         <SolidColorBrush x:Key="LyricsBtnBgHoverRes" Color="#55FFFFFF"/>
@@ -1286,6 +1269,7 @@
                                              resting control below draws the same words in the same places. -->
                                         <ItemsControl ItemsSource="{Binding LiveWords}"
                                                       Classes="word-layer"
+                                                      Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                                       Classes.active="{Binding IsSweepFocused}"
                                                       IsVisible="{Binding ShowLiveWords}"
                                                       Opacity="{Binding LineOpacity}"
@@ -1368,6 +1352,7 @@
                                          line has one, so wrap geometry never changes on activation. -->
                                     <ItemsControl ItemsSource="{Binding BackgroundWords}"
                                                   Classes="word-layer bg-vocals"
+                                                  Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                                   Classes.active="{Binding IsSweepFocused}"
                                                   Opacity="{Binding LineOpacity}"
                                                   HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}"
@@ -1400,6 +1385,7 @@
                                          lights and dims with the line. Each row also answers its Settings toggle. -->
                                     <ItemsControl ItemsSource="{Binding TransliterationWords}"
                                                   Classes="word-layer romanization"
+                                                  Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                                   Classes.active="{Binding IsSweepFocused}"
                                                   Opacity="{Binding LineOpacity}"
                                                   HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}"

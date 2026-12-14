@@ -68,6 +68,19 @@ public class KaraokeWordText : TextBlock
     public static readonly StyledProperty<WordTiming?> WordProperty =
         AvaloniaProperty.Register<KaraokeWordText, WordTiming?>(nameof(Word));
 
+    /// <summary>A followed held note's letters are composition visuals of their own (the phone,
+    /// the default). False (the desktop) keeps them drawn into the word every frame of the hold,
+    /// pixel for pixel as a bound word draws them (the compositor's pose lands a soft edge pixel
+    /// a quarter pixel apart at a few poses, KaraokeWordFollowTests).</summary>
+    public static readonly StyledProperty<bool> ComposeLettersProperty =
+        AvaloniaProperty.Register<KaraokeWordText, bool>(nameof(ComposeLetters), true);
+
+    /// <summary>This word is the held-note glow under its word (BaseOpacity 0): following a
+    /// <see cref="Word"/>, it shows only for a held note and takes the hold's bell
+    /// (<see cref="EmphasisGlow.Opacity"/>) as its opacity, what the template bound before.</summary>
+    public static readonly StyledProperty<bool> IsHeldNoteGlowProperty =
+        AvaloniaProperty.Register<KaraokeWordText, bool>(nameof(IsHeldNoteGlow));
+
     /// <summary>Front position through the word (driven by <see cref="LyricsTimeline"/>): 0..1
     /// inside it, beyond either end on a neighbour of the current word, sentinels far away.</summary>
     public double Progress { get => _word?.Progress ?? GetValue(ProgressProperty); set => SetValue(ProgressProperty, value); }
@@ -88,6 +101,8 @@ public class KaraokeWordText : TextBlock
     /// right. Such a word is always drawn in one piece.</summary>
     public bool RightToLeft { get => GetValue(RightToLeftProperty); set => SetValue(RightToLeftProperty, value); }
     public WordTiming? Word { get => GetValue(WordProperty); set => SetValue(WordProperty, value); }
+    public bool ComposeLetters { get => GetValue(ComposeLettersProperty); set => SetValue(ComposeLettersProperty, value); }
+    public bool IsHeldNoteGlow { get => GetValue(IsHeldNoteGlowProperty); set => SetValue(IsHeldNoteGlowProperty, value); }
 
     // The word followed while in the visual tree (see WordProperty).
     private WordTiming? _word;
@@ -137,6 +152,7 @@ public class KaraokeWordText : TextBlock
     {
         base.OnPropertyChanged(change);
         if (change.Property == WordProperty) Follow(_attached ? Word : null);
+        else if (change.Property == IsHeldNoteGlowProperty) FollowGlow();
         else OnValueChanged(change.Property);
     }
 
@@ -168,6 +184,7 @@ public class KaraokeWordText : TextBlock
         IsLastInLine = word.IsLastInLine;
         // A Persian word fills from its right (#269); the desktop binds this, the phone follows it.
         RightToLeft = word.IsRightToLeft;
+        FollowGlow();
         OnValueChanged(ProgressProperty);
         OnValueChanged(LiftProperty);
         OnValueChanged(EmphasisMsProperty);
@@ -179,8 +196,29 @@ public class KaraokeWordText : TextBlock
         {
             case nameof(WordTiming.Progress): OnValueChanged(ProgressProperty); break;
             case nameof(WordTiming.Lift): OnValueChanged(LiftProperty); break;
-            case nameof(WordTiming.EmphasisMs): OnValueChanged(EmphasisMsProperty); break;
+            case nameof(WordTiming.EmphasisMs):
+                if (IsHeldNoteGlow) ApplyGlowOpacity();
+                OnValueChanged(EmphasisMsProperty);
+                break;
+            // A line's direction can be set after its cells are built (LyricLine.SetRightToLeft).
+            case nameof(WordTiming.IsRightToLeft): RightToLeft = _word!.IsRightToLeft; break;
         }
+    }
+
+    /// <summary>The held-note glow of a followed word: shown under a held note only, at the
+    /// hold's bell (bound in the template before, with a binding per value per glow).</summary>
+    private void FollowGlow()
+    {
+        if (!IsHeldNoteGlow || _word is not { } word) return;
+        IsVisible = word.IsEmphasis;
+        ApplyGlowOpacity();
+    }
+
+    private void ApplyGlowOpacity()
+    {
+        var word = _word!;
+        var ms = word.EmphasisMs;
+        Opacity = double.IsNaN(ms) ? 0.0 : EmphasisGlow.Opacity(ms, word.HeldDurationMs, word.IsLastInLine, word.EmphasisCharCount);
     }
 
     /// <summary>What a change of <paramref name="p"/> redraws or moves.</summary>
@@ -656,7 +694,8 @@ public class KaraokeWordText : TextBlock
     /// <summary>Makes, keeps or removes the letter visuals to match the pieces (never while drawing).</summary>
     private void SyncLetters()
     {
-        var want = _attached && !_dirty && _word != null && _perLetter && !Posed && LyricsWordEffect.Current is null && _pieces.Count > 1;
+        var want = _attached && !_dirty && _word != null && _perLetter && !Posed && LyricsWordEffect.Current is null && _pieces.Count > 1
+                   && ComposeLetters;
         if (!want)
         {
             if (_letters.Count == 0) return;
@@ -799,7 +838,7 @@ public class KaraokeWordText : TextBlock
             }
             return;
         }
-        if (_word != null && _perLetter && !Posed && LyricsWordEffect.Current is null)
+        if (_word != null && _perLetter && !Posed && LyricsWordEffect.Current is null && ComposeLetters)
             // Built after this frame (never while drawing); drawn here until then.
             Avalonia.Threading.Dispatcher.UIThread.Post(SyncLetters, Avalonia.Threading.DispatcherPriority.Render);
 
