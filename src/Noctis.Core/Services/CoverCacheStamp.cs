@@ -27,15 +27,19 @@ public static class CoverCacheStamp
     /// after the JFIF header when the file starts with one (decoders skip comments). Returned as it
     /// came when it is not a JPEG or the fingerprint is not a SHA-1 in hex.
     /// </summary>
-    public static byte[] Stamp(byte[] jpeg, string sourceFingerprint)
+    public static byte[] Stamp(byte[] jpeg, string sourceFingerprint) => StampCopy(jpeg, sourceFingerprint) ?? jpeg;
+
+    /// <summary>As <see cref="Stamp"/>, into a new array; null when <paramref name="jpeg"/> is not a
+    /// JPEG or the fingerprint is not a SHA-1 in hex.</summary>
+    public static byte[]? StampCopy(ReadOnlySpan<byte> jpeg, string sourceFingerprint)
     {
-        if (!IsJpeg(jpeg) || sourceFingerprint.Length != HashChars) return jpeg;
+        if (!IsJpeg(jpeg) || sourceFingerprint.Length != HashChars) return null;
         var at = StampOffset(jpeg);
         var segment = Segment(sourceFingerprint);
         var result = new byte[jpeg.Length + segment.Length];
-        jpeg.AsSpan(0, at).CopyTo(result);
+        jpeg[..at].CopyTo(result);
         segment.CopyTo(result.AsSpan(at));
-        jpeg.AsSpan(at).CopyTo(result.AsSpan(at + segment.Length));
+        jpeg[at..].CopyTo(result.AsSpan(at + segment.Length));
         return result;
     }
 
@@ -167,12 +171,12 @@ public static class CoverCacheStamp
     /// a re-encoded cover by the fingerprint it carries, any other by its bytes. False when the file
     /// is missing or unreadable.
     /// </summary>
-    public static bool HoldsSource(string path, byte[] freshBytes)
+    public static bool HoldsSource(string path, ReadOnlySpan<byte> freshBytes)
     {
         try
         {
             if (ReadFile(path) is { } stamped)
-                return string.Equals(stamped, TrackArtwork.Fingerprint(freshBytes), StringComparison.Ordinal);
+                return string.Equals(stamped, TrackArtwork.FingerprintOf(freshBytes), StringComparison.Ordinal);
             var info = new FileInfo(path);
             if (!info.Exists || info.Length != freshBytes.Length) return false;
             return File.ReadAllBytes(path).AsSpan().SequenceEqual(freshBytes);

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
@@ -200,7 +201,34 @@ public class MetadataService : IMetadataService
 
     public Track? ReadTrackMetadata(string filePath, out byte[]? embeddedArt)
     {
+        var track = ReadLocalTrack(filePath, wantArt: null, pool: null, out var art, out _);
+        embeddedArt = art?.UnpooledArray;
+        return track;
+    }
+
+    /// <inheritdoc />
+    public Track? ReadTrackMetadata(ScanEntry entry, Func<Track, bool> wantArt, ArrayPool<byte> pool,
+        out PictureBytes? embeddedArt, out string? artFingerprint)
+    {
+        if (entry.LocalPath is { } local)
+            return ReadLocalTrack(local, wantArt, pool, out embeddedArt, out artFingerprint);
+        var track = ReadTrackMetadata(entry, out var art);
+        artFingerprint = TrackArtwork.Fingerprint(art);
+        embeddedArt = track != null && wantArt(track) ? PictureBytes.Of(art) : null;
+        return track;
+    }
+
+    /// <summary>
+    /// A file on disk. With <paramref name="wantArt"/> null the embedded picture is read as part
+    /// of the track, as a plain array (and no fingerprint is made); otherwise
+    /// <paramref name="artFingerprint"/> is filled for every track and the picture's bytes only
+    /// when <paramref name="wantArt"/> asks, into a buffer from <paramref name="pool"/>.
+    /// </summary>
+    private Track? ReadLocalTrack(string filePath, Func<Track, bool>? wantArt, ArrayPool<byte>? pool,
+        out PictureBytes? embeddedArt, out string? artFingerprint)
+    {
         embeddedArt = null;
+        artFingerprint = null;
 
         if (string.IsNullOrWhiteSpace(filePath))
             return null;
@@ -234,7 +262,16 @@ public class MetadataService : IMetadataService
         // Parse its header directly so the file still lands in the library. (.dsf is
         // a different DSD container that TagLib does handle, via the path below.)
         if (Path.GetExtension(filePath).Equals(".dff", StringComparison.OrdinalIgnoreCase))
-            return ReadDsdiffTrack(filePath, out embeddedArt);
+        {
+            var dff = ReadDsdiffTrack(filePath, out var dffArt);
+            if (wantArt != null)
+            {
+                artFingerprint = TrackArtwork.Fingerprint(dffArt);
+                if (dff == null || !wantArt(dff)) dffArt = null;
+            }
+            embeddedArt = PictureBytes.Of(dffArt);
+            return dff;
+        }
 
         for (var attempt = 0; ; attempt++)
         {
@@ -243,9 +280,24 @@ public class MetadataService : IMetadataService
                 // PictureLazy: pictures load only when SelectBestEmbeddedPicture reads
                 // their bytes below, so a file whose art is not wanted (embedded artwork
                 // off) never materialises it.
-                using var file = TagLib.File.Create(filePath, TagLib.ReadStyle.Average | TagLib.ReadStyle.PictureLazy);
+                using var read = TagRead.Open(filePath, TagLib.ReadStyle.Average | TagLib.ReadStyle.PictureLazy);
                 var fileInfo = new FileInfo(filePath);
-                return BuildTrack(file, filePath, fileInfo.Name, fileInfo.Length, fileInfo.LastWriteTimeUtc, localPath: filePath, out embeddedArt);
+                var track = BuildTrack(read.File, filePath, fileInfo.Name, fileInfo.Length, fileInfo.LastWriteTimeUtc, localPath: filePath,
+                    out var art, wantArt == null ? read.BestPicture : static () => null);
+                embeddedArt = PictureBytes.Of(art);
+                if (wantArt != null && track != null && UseEmbeddedArtwork)
+                {
+                    if (wantArt(track))
+                    {
+                        embeddedArt = pool is null ? PictureBytes.Of(read.BestPicture()) : read.BestPicture(pool);
+                        artFingerprint = embeddedArt is null ? null : TrackArtwork.FingerprintOf(embeddedArt.Memory.Span);
+                    }
+                    else
+                    {
+                        artFingerprint = read.BestPictureFingerprint();
+                    }
+                }
+                return track;
             }
             catch (Exception ex) when (IsFileBusy(ex) && attempt < ReadRetryDelaysMs.Length)
             {
@@ -336,7 +388,7 @@ public class MetadataService : IMetadataService
     /// content:// name), so a 24-bit file read as "48 kHz ALAC" and a 96 kHz one as 48 kHz.
     /// </summary>
     private Track? BuildTrack(TagLib.File file, string filePath, string fileName, long length, DateTime lastWriteUtc,
-        string? localPath, out byte[]? embeddedArt)
+        string? localPath, out byte[]? embeddedArt, Func<byte[]?>? bestPicture = null)
     {
         embeddedArt = null;
         var tag = file.Tag;
@@ -451,7 +503,9 @@ public class MetadataService : IMetadataService
 
         // Pull the embedded cover from the already-parsed tag (no extra I/O) so a
         // scan can cache album art inline instead of re-opening every file later.
-        embeddedArt = UseEmbeddedArtwork ? SelectBestEmbeddedPicture(file.Tag.Pictures) : null;
+        embeddedArt = !UseEmbeddedArtwork ? null
+            : bestPicture != null ? bestPicture()
+            : SelectBestEmbeddedPicture(file.Tag.Pictures);
 
         return track;
     }
@@ -543,8 +597,8 @@ public class MetadataService : IMetadataService
                 return tag == null ? null : SelectBestEmbeddedPicture(tag.Pictures);
             }
 
-            using var file = TagLib.File.Create(filePath);
-            return SelectBestEmbeddedPicture(file.Tag.Pictures);
+            using var read = TagRead.Open(filePath, TagLib.ReadStyle.Average);
+            return read.BestPicture();
         }
         catch
         {
@@ -554,19 +608,28 @@ public class MetadataService : IMetadataService
 
     public byte[]? ExtractAlbumArt(string filePath)
     {
+        using var art = ExtractAlbumArtCore(filePath, pool: null);
+        return art?.UnpooledArray;
+    }
+
+    /// <inheritdoc />
+    public PictureBytes? ExtractAlbumArt(string filePath, ArrayPool<byte> pool) => ExtractAlbumArtCore(filePath, pool);
+
+    private static PictureBytes? ExtractAlbumArtCore(string filePath, ArrayPool<byte>? pool)
+    {
         // 1. Try embedded artwork first (most reliable), unless disabled in Settings.
         // Prefer FrontCover if present; within each bucket pick largest payload.
         var namesAnAlbum = false;
         try
         {
-            using var file = TagLib.File.Create(filePath);
+            using var read = TagRead.Open(filePath, TagLib.ReadStyle.Average);
             if (UseEmbeddedArtwork)
             {
-                var bestEmbedded = SelectBestEmbeddedPicture(file.Tag.Pictures);
+                var bestEmbedded = pool is null ? PictureBytes.Of(read.BestPicture()) : read.BestPicture(pool);
                 if (bestEmbedded != null)
                     return bestEmbedded;
             }
-            namesAnAlbum = Track.IsRealAlbumName(file.Tag.Album);
+            namesAnAlbum = Track.IsRealAlbumName(read.File.Tag.Album);
         }
         catch
         {
@@ -585,7 +648,40 @@ public class MetadataService : IMetadataService
             return null;
 
         // 2. Fall back to artwork files in the same directory.
-        return TryReadFolderArt(Path.GetDirectoryName(filePath));
+        return pool is null
+            ? PictureBytes.Wrap(TryReadFolderArt(Path.GetDirectoryName(filePath)))
+            : TryReadFolderArt(Path.GetDirectoryName(filePath), pool);
+    }
+
+    /// <summary>As <see cref="TryReadFolderArt(string?)"/>, into a buffer from <paramref name="pool"/>.</summary>
+    private static PictureBytes? TryReadFolderArt(string? directory, ArrayPool<byte> pool)
+    {
+        try
+        {
+            var bestFile = TryGetFolderArtFile(directory);
+            if (bestFile == null || !bestFile.Exists) return null;
+            // File.ReadAllBytes's own sharing, so a cover being written is refused as before.
+            using var stream = new FileStream(bestFile.FullName, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1);
+            var length = stream.Length;
+            if (length == 0 || length > Array.MaxLength) return PictureBytes.Wrap(File.ReadAllBytes(bestFile.FullName));
+            var picture = PictureBytes.Rent(pool, (int)length);
+            var into = picture.Writable;
+            var read = 0;
+            while (read < into.Length)
+            {
+                var n = stream.Read(into[read..]);
+                if (n <= 0) break;
+                read += n;
+            }
+            if (read == into.Length) return picture;
+            picture.Dispose();
+        }
+        catch
+        {
+            // Non-critical — return null
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -682,24 +778,112 @@ public class MetadataService : IMetadataService
 
         foreach (var picture in pictures)
         {
-            var bytes = picture?.Data?.Data;
-            if (bytes == null || bytes.Length == 0)
+            // Count, not Data: TagLib#'s ByteVector.Data is a fresh copy of the whole picture on
+            // every call (12-14: one more 7.7 MB array per picture per read, for a length).
+            var length = picture?.Data?.Count ?? 0;
+            if (length == 0)
                 continue;
 
-            if (bytes.Length > bestAnyBytes)
+            if (length > bestAnyBytes)
             {
                 bestAny = picture;
-                bestAnyBytes = bytes.Length;
+                bestAnyBytes = length;
             }
 
-            if (picture!.Type == TagLib.PictureType.FrontCover && bytes.Length > bestFrontCoverBytes)
+            if (picture!.Type == TagLib.PictureType.FrontCover && length > bestFrontCoverBytes)
             {
                 bestFrontCover = picture;
-                bestFrontCoverBytes = bytes.Length;
+                bestFrontCoverBytes = length;
             }
         }
 
-        return bestFrontCover?.Data?.Data ?? bestAny?.Data?.Data;
+        return (bestFrontCover ?? bestAny)?.Data?.Data;
+    }
+
+    /// <summary>
+    /// A TagLib# read of a file on disk. A plain FLAC is opened with its PICTURE blocks hidden
+    /// (<see cref="FlacPictureBlocks"/>): TagLib# would load and copy each of them whatever the
+    /// ReadStyle, and <see cref="BestPicture"/> reads the chosen one itself, once. Everything else
+    /// opens exactly as <c>TagLib.File.Create(path, style)</c> does.
+    /// </summary>
+    private sealed class TagRead : IDisposable
+    {
+        private readonly string _path;
+        private readonly TagLib.ReadStyle _style;
+        private readonly FileStream? _stream;
+        private readonly FlacPictureBlocks? _flac;
+
+        public TagLib.File File { get; }
+
+        private TagRead(TagLib.File file, string path, TagLib.ReadStyle style, FileStream? stream, FlacPictureBlocks? flac)
+        {
+            File = file;
+            _path = path;
+            _style = style;
+            _stream = stream;
+            _flac = flac;
+        }
+
+        public static TagRead Open(string path, TagLib.ReadStyle style)
+        {
+            if (!Path.GetExtension(path).Equals(".flac", StringComparison.OrdinalIgnoreCase))
+                return new TagRead(TagLib.File.Create(path, style), path, style, null, null);
+
+            // FileShare.Read: the sharing TagLib#'s own open asks for, so a file another program
+            // is writing is refused (and waited out by the caller) exactly as before.
+            var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            try
+            {
+                var flac = FlacPictureBlocks.Find(stream);
+                stream.Position = 0;
+                var source = flac?.Hide(stream) ?? stream;
+                var file = TagLib.File.Create(new StreamFileAbstraction(path, source), null, style);
+                return new TagRead(file, path, style, stream, flac);
+            }
+            catch
+            {
+                stream.Dispose();
+                throw;
+            }
+        }
+
+        /// <summary>The picture <see cref="SelectBestEmbeddedPicture"/> picks from the file's pictures.</summary>
+        public byte[]? BestPicture()
+        {
+            if (_flac is not { Blocks.Count: > 0 } flac || _stream is null)
+                return SelectBestEmbeddedPicture(File.Tag.Pictures);
+            // Another tag in the file has pictures too (an ID3v2 or APE tag on the FLAC): which set
+            // TagLib# answers with is its call, so this rare file is read as TagLib# sees it.
+            if (File.Tag.Pictures is { Length: > 0 })
+            {
+                using var whole = TagLib.File.Create(_path, _style);
+                return SelectBestEmbeddedPicture(whole.Tag.Pictures);
+            }
+            return flac.ReadBest(_stream);
+        }
+
+        /// <summary>As <see cref="BestPicture()"/>; a plain FLAC's picture goes into a buffer from <paramref name="pool"/>.</summary>
+        public PictureBytes? BestPicture(ArrayPool<byte> pool)
+        {
+            if (_flac is { Blocks.Count: > 0 } flac && _stream is not null && File.Tag.Pictures is not { Length: > 0 })
+                return flac.ReadBest(_stream, pool);
+            return PictureBytes.Of(BestPicture());
+        }
+
+        /// <summary><see cref="TrackArtwork.Fingerprint"/> of <see cref="BestPicture()"/>; a plain FLAC's
+        /// picture is hashed from the file without being read into memory.</summary>
+        public string? BestPictureFingerprint()
+        {
+            if (_flac is not { Blocks.Count: > 0 } flac || _stream is null || File.Tag.Pictures is { Length: > 0 })
+                return TrackArtwork.Fingerprint(BestPicture());
+            return flac.FingerprintBest(_stream);
+        }
+
+        public void Dispose()
+        {
+            File.Dispose();
+            _stream?.Dispose();
+        }
     }
 
     public bool WriteTrackMetadata(Track track) => WriteTrackMetadata(track, track.FilePath, null);

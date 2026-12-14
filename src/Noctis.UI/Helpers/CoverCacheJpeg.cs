@@ -26,26 +26,45 @@ public static class CoverCacheJpeg
     internal const double MaxRatio = 0.9;
 
     /// <summary>
+    /// Native memory the re-encodes running at once may hold (<see cref="EncodeCost"/>): one
+    /// 3000 px cover, or several small ones. Internal for tests.
+    /// </summary>
+    internal static readonly ByteBudget EncodeBudget = new(128L * 1024 * 1024);
+
+    /// <summary>What one re-encode holds at its peak: about 10 bytes a pixel, plus the source.</summary>
+    internal static long EncodeCost(int width, int height, long sourceLength) => 10L * width * height + sourceLength;
+
+    /// <summary>
     /// What to store for a cover that came as <paramref name="source"/>: the stamped JPEG, or
     /// <paramref name="source"/> itself (same instance) when it is kept as it came.
     /// <see cref="PersistenceService.CoverCacheEncoder"/>.
     /// </summary>
     public static byte[] Encode(byte[] source)
+        => source is null ? source! : Encode(source.AsMemory()) ?? source;
+
+    /// <summary>
+    /// The stamped JPEG to store for a cover that came as <paramref name="source"/> (which may be
+    /// part of a pooled buffer, read during the call only), or null when it is kept as it came.
+    /// <see cref="PersistenceService.CoverCacheEncoder"/>.
+    /// </summary>
+    public static byte[]? Encode(ReadOnlyMemory<byte> source)
     {
-        if (source is not { Length: >= MinSourceBytes } || CoverCacheStamp.IsJpeg(source)) return source;
+        var bytes = source.Span;
+        if (bytes.Length < MinSourceBytes || CoverCacheStamp.IsJpeg(bytes)) return null;
         try
         {
-            using var data = SKData.CreateCopy(source);
+            using var data = SKData.CreateCopy(bytes);
             using var codec = SKCodec.Create(data);
-            if (codec == null) return source;
-            var fingerprint = TrackArtwork.Fingerprint(source);
-            if (fingerprint == null) return source;
-            using var jpeg = EncodeCore(codec, source.Length);
-            return jpeg == null ? source : CoverCacheStamp.Stamp(jpeg.ToArray(), fingerprint);
+            if (codec == null) return null;
+            var fingerprint = TrackArtwork.FingerprintOf(bytes);
+            if (fingerprint == null) return null;
+            using var jpeg = EncodeCore(codec, bytes.Length);
+            // Stamped straight from the encoder's output: one array, not a copy and then a stamped copy.
+            return jpeg == null ? null : CoverCacheStamp.StampCopy(jpeg.AsSpan(), fingerprint);
         }
         catch
         {
-            return source;
+            return null;
         }
     }
 
@@ -114,6 +133,13 @@ public static class CoverCacheJpeg
         if (codec.FrameCount > 1) return null;                          // animated: every frame matters
         if (codec.EncodedOrigin != SKEncodedOrigin.TopLeft) return null; // rotated by a tag the JPEG would lose
         SkiaArtworkDecoder.NoteLargeDecode(native.Width, native.Height, codec.EncodedFormat, "(cover cache)");
+
+        // The full-size pixels, the encoder's own working memory and the JPEG, held only for this
+        // moment, but a scan or a cover rebuild runs one of these per worker. Measured 12-14 for
+        // a 3000 px PNG of 7.7 MB: 97 MB of native memory at the peak of one encode (36 MB of
+        // pixels, about as much again for the encoder's coefficients, the copy of the source),
+        // so eight at once went past 700 MB.
+        using var lease = EncodeBudget.Acquire(EncodeCost(native.Width, native.Height, sourceLength));
 
         // In the picture's own colour space: no conversion, and the encoder writes its profile.
         var info = new SKImageInfo(native.Width, native.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul, native.ColorSpace);

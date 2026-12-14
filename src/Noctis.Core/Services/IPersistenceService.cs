@@ -105,6 +105,10 @@ public interface IPersistenceService
     /// <summary>Saves raw image bytes as the cached artwork for an album.</summary>
     void SaveArtwork(Guid albumId, byte[] imageData);
 
+    /// <summary>As <see cref="SaveArtwork(Guid, byte[])"/>, for a picture held in part of a buffer
+    /// (<see cref="PictureBytes"/>); the bytes are not kept after the call.</summary>
+    void SaveArtwork(Guid albumId, ReadOnlyMemory<byte> imageData) => SaveArtwork(albumId, imageData.ToArray());
+
     /// <summary>Cache path of a track's OWN cover (<see cref="TrackArtwork"/>): the
     /// "tracks" folder beside the album covers.</summary>
     string GetTrackArtworkPath(Guid trackId) =>
@@ -117,7 +121,7 @@ public interface IPersistenceService
         {
             var path = GetTrackArtworkPath(trackId);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            Helpers.AtomicFileWriter.WriteAllBytes(path, PersistenceService.EncodeForCache(imageData));
+            Helpers.AtomicFileWriter.WriteAllBytes(path, PersistenceService.EncodeForCache(imageData).Span);
         }
         catch { /* Non-critical: the track just shows its album's cover */ }
     }
