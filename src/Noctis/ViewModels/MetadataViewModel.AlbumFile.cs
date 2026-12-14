@@ -20,7 +20,11 @@ public partial class MetadataViewModel
     public const int AlbumFileTabIndex = 9;
 
     /// <summary>The album File page shows for a whole album, not a multi-song selection.</summary>
-    public bool ShowAlbumFileTab => _albumScoped && !_multiSelect && _albumTracks is { Count: > 0 };
+    public bool ShowAlbumFileTab => _albumScoped && !_multiSelect && _albumTracks is { Count: > 1 };
+
+    /// <summary>Owner 12-14: an album of one song (a single) shows that song's own File page, the
+    /// one the song's Metadata shows, in place of a summary and a list of one row.</summary>
+    internal bool IsOneSongAlbum => _albumScoped && !_multiSelect && _albumTracks is { Count: 1 };
 
     /// <summary>Disc headers and song rows of the page's list; null until the page first shows
     /// and again once the window closed.</summary>

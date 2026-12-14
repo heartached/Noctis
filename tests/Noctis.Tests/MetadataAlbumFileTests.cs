@@ -65,6 +65,18 @@ public class MetadataAlbumFileTests
         return vm;
     }
 
+    /// <summary>Owner 12-14: a single (an album of one song) shows the song's own File page.</summary>
+    [AvaloniaFact]
+    public void AnAlbumOfOneSong_ShowsTheSongsFilePage()
+    {
+        var one = AlbumVm(new List<Track> { new Track { Title = "Only", Album = "Only - Single", Artist = "A", AlbumArtist = "A",
+            AlbumId = Guid.NewGuid(), FilePath = Path.Combine(Path.GetTempPath(), "noctis-one", "01 Only.m4a"), Codec = "ALAC" } });
+        Assert.True(one.ShowFileTab);
+        Assert.False(one.ShowAlbumFileTab);
+        Assert.Equal("01 Only.m4a", one.FileName);
+        Assert.EndsWith("noctis-one", one.FolderName);
+    }
+
     private static MetadataViewModel SongVm(Track track)
     {
         var lib = new FakeLibraryService();

@@ -456,7 +456,7 @@ public partial class MetadataViewModel : ViewModelBase
 
     public bool ShowLyricsTab => !_albumScoped;
     public bool ShowSyncedLyricsTab => !_albumScoped;
-    public bool ShowFileTab => !_albumScoped;
+    public bool ShowFileTab => !_albumScoped || IsOneSongAlbum;
 
     /// <summary>Animated Artwork is per-album; hide it for arbitrary multi-track selections.</summary>
     public bool ShowAnimatedArtworkTab => !_multiSelect;

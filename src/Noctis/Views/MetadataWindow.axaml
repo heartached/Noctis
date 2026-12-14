@@ -2242,12 +2242,13 @@
                                             CornerRadius="8" Padding="6,0" Height="46">
                                         <!-- Two lines (12-14 review): number, title (all the room left) and
                                              duration; under the title, dim, the file's details and Lossless / Lossy. -->
-                                        <Grid ColumnDefinitions="24,*,Auto,50" RowDefinitions="Auto,Auto" VerticalAlignment="Center">
+                                        <Grid ColumnDefinitions="24,*,56,50" RowDefinitions="Auto,Auto" VerticalAlignment="Center">
                                             <TextBlock Grid.Column="0" Grid.RowSpan="2" Classes="album-file-num" Text="{Binding Number}" />
                                             <TextBlock Grid.Column="1" Classes="album-file-title" Text="{Binding Title}"
                                                        ToolTip.Tip="{Binding Tooltip}" />
-                                            <TextBlock Grid.Column="2" Classes="album-file-duration" Text="{Binding Duration}" />
-                                            <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="1" Orientation="Horizontal" Spacing="6"
+                                            <!-- Owner 12-14: one column of its own, level with the buttons, digits of one width. -->
+                                            <TextBlock Grid.Column="2" Grid.RowSpan="2" Classes="album-file-duration" FontFeatures="+tnum" Text="{Binding Duration}" />
+                                            <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal" Spacing="6"
                                                         Margin="0,2,0,0" ClipToBounds="True">
                                                 <TextBlock Classes="album-file-detail" Text="{Binding DetailLine}" />
                                                 <StackPanel Orientation="Horizontal" Spacing="4">
