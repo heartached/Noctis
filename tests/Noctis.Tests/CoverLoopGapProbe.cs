@@ -17,8 +17,8 @@ namespace Noctis.Tests;
 /// input-repeat, a seek to 0 that long before the end). 12-13, a 6 s 2160 px fragmented HEVC clip:
 /// 160-186 ms at the restart whatever the thread count (1, 2, 4, 8); seeking instead fired only
 /// 250 ms ahead (LibVLC's time is coarse), cut those frames and still stood 249 ms.
-/// 12-14: NOCTIS_COVER_LOOP_MODE=plain plays the file with input-repeat even where the feed would
-/// write a concat list (the default plays what the feed plays: the list, CoverLoopList);
+/// 12-14: NOCTIS_COVER_LOOP_MODE=plain plays the file with input-repeat (the default plays what
+/// the feed plays: the endless stream, CoverLoopInput; =list a libavformat concat list, tried first);
 /// NOCTIS_COVER_LOOP_LOG=1 prints LibVLC's own lines around the largest gap; NOCTIS_COVER_LOOP_RUN
 /// sets the seconds per clip; NOCTIS_COVER_LOOP_EXTRA adds media options. Each clip also reports
 /// whether every pass shows the pictures of the pass before in order, and the private bytes.
@@ -46,7 +46,8 @@ public class CoverLoopGapProbe
         // before the end (attribution of the alternatives, not what the app does).
         var mode = Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_MODE") ?? "";
         var seekLead = mode.StartsWith("seek:") ? int.Parse(mode[5..]) : -1;
-        var useList = mode == "";
+        var useInput = mode == "";
+        var useList = mode == "list";
         string[] Adjust(string[] options)
         {
             if (seekLead >= 0) options = options.Where(o => !o.StartsWith(":input-repeat")).ToArray();
@@ -61,19 +62,37 @@ public class CoverLoopGapProbe
         foreach (var clip in clips.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             // The clip's own folder stands in for Noctis's data folder.
-            var list = useList ? CoverLoopList.Write(clip, Path.GetDirectoryName(Path.GetFullPath(clip))!) : null;
+            var list = useList ? WriteList(clip) : null;
+            using var input = useInput ? CoverLoopInput.TryCreate(clip) : null;
             try
             {
                 report.AddRange(list != null
-                    ? Measure(list, Adjust(AnimatedCoverFeed.ListMediaOptions()), seekLead)
-                    : Measure(clip, Adjust(AnimatedCoverFeed.MediaOptions()), seekLead));
+                    ? Measure(list, lib => new Media(lib, list, FromType.FromPath, Adjust(ListOptions)), seekLead)
+                    : input != null
+                        ? Measure(clip + " (endless stream)", lib => new Media(lib, input, Adjust(AnimatedCoverFeed.MediaOptions())), seekLead)
+                        : Measure(clip, lib => new Media(lib, clip, FromType.FromPath, Adjust(AnimatedCoverFeed.MediaOptions())), seekLead));
             }
-            finally { CoverLoopList.Delete(list); }
+            finally { if (list != null) File.Delete(list); }
         }
         File.AppendAllLines(outFile, report);
     }
 
-    private static IEnumerable<string> Measure(string clip, string[] options, int seekLead)
+    // The concat list tried first (12-14): the clip named over and over beside it, each pass its
+    // pictures' length (Apple's covers start 10 s into their timeline). Kept for comparison.
+    private static readonly string[] ListOptions =
+        [":no-audio", ":input-repeat=65535", ":avcodec-threads=4", ":demux=avformat", ":avformat-format=concat"];
+
+    private static string WriteList(string clip)
+    {
+        var input = CoverLoopInput.TryCreate(clip);
+        var duration = input is { WasFragmented: true } ? $"duration {input.PassSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)}\n" : "";
+        input?.Dispose();
+        var list = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(clip))!, ".probe-" + Guid.NewGuid().ToString("N") + ".ffconcat");
+        File.WriteAllText(list, "ffconcat version 1.0\n" + string.Concat(Enumerable.Repeat($"file {Path.GetFileName(clip)}\n{duration}", 1000)));
+        return list;
+    }
+
+    private static IEnumerable<string> Measure(string clip, Func<LibVLC, Media> open, int seekLead)
     {
         var pixels = GC.AllocateUninitializedArray<byte>(Size * Size * 4, pinned: true);
         var address = Marshal.UnsafeAddrOfPinnedArrayElement(pixels, 0);
@@ -133,7 +152,7 @@ public class CoverLoopGapProbe
                     else if (time >= 0 && time < len / 2) armed = true;
                 }
             }) { IsBackground = true }.Start();
-        using (var media = new Media(libVlc, clip, FromType.FromPath, options))
+        using (var media = open(libVlc))
             player.Play(media);
         for (var waited = TimeSpan.Zero; waited < Run; waited += TimeSpan.FromMilliseconds(250))
         {
@@ -151,7 +170,7 @@ public class CoverLoopGapProbe
 
         long[] t;
         lock (gate) t = stamps.ToArray();
-        var lines = new List<string> { $"{Path.GetFileName(clip)} (length {length} ms, errors {errors}, options {string.Join(" ", options)}):" };
+        var lines = new List<string> { $"{Path.GetFileName(clip)} (length {length} ms, errors {errors}):" };
         if (t.Length < 3)
         {
             lines.Add($"  {t.Length} frames only");
@@ -173,11 +192,14 @@ public class CoverLoopGapProbe
         ulong[] h;
         lock (gate) h = hashes.ToArray();
         // The loop's length in frames: the first offset where the opening frames come back.
-        var period = Enumerable.Range(10, Math.Max(0, h.Length - 16)).FirstOrDefault(p => Enumerable.Range(0, 6).All(k => h[p + k] == h[k]));
+        // Measured from the second second on (the first pictures shown can differ: start-up).
+        const int from = 24;
+        var period = h.Length < from + 16 ? 0
+            : Enumerable.Range(10, h.Length - from - 16).FirstOrDefault(p => Enumerable.Range(from, 6).All(k => h[p + k] == h[k]));
         if (period > 0)
         {
-            var wrong = Enumerable.Range(period, h.Length - period).Count(i => h[i] != h[i - period]);
-            lines.Add($"  loop of {period} frames; frames after the first pass that differ from the pass before: {wrong} of {h.Length - period}");
+            var wrong = Enumerable.Range(from + period, h.Length - from - period).Count(i => h[i] != h[i - period]);
+            lines.Add($"  loop of {period} frames; frames after the first pass that differ from the pass before: {wrong} of {h.Length - from - period}");
         }
         else lines.Add("  the opening frames never came back");
         lines.Add($"  private bytes: {bytesBefore / 1048576} MB before, peak {bytesPeak / 1048576} MB while playing");
