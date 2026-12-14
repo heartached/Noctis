@@ -173,7 +173,7 @@ public sealed partial class SleepTimerCustomRow : CommunityToolkit.Mvvm.Componen
     public int Minutes => _player.SleepTimerCustomMinutes;
 
     /// <summary>"20 minutes", "1 minute".</summary>
-    public string Label => Loc.Plural("Mobile.Count.Minutes", Minutes);
+    public string Label => Minutes == 1 ? Loc.Plural("Mobile.Count.Minutes", 1) : Loc.T("Mobile.SleepTimer.Minutes", Minutes);
 
     /// <summary>What a screen reader says for the length: "Custom, 20 minutes".</summary>
     public string AccessibleName => Loc.T("Mobile.SleepTimer.CustomName", Label);

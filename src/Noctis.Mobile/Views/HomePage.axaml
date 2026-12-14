@@ -219,8 +219,8 @@
                         <Border Classes="card" Padding="16,14">
                             <StackPanel Spacing="12">
                                 <TextBlock Classes="subtle" FontSize="13" Text="{Binding ListeningStats.RangeText}" />
-                                <Grid ColumnDefinitions="*,*,*" IsVisible="{Binding ListeningStats.HasPlays}">
-                                    <StackPanel>
+                                <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding ListeningStats.HasPlays}">
+                                    <StackPanel Margin="0,0,24,0">
                                         <TextBlock Name="CardPlays" FontSize="22" FontWeight="Bold" MaxLines="1" TextTrimming="CharacterEllipsis"
                                                    Text="{Binding ListeningStats.PlaysText}" />
                                         <TextBlock Classes="subtle" FontSize="12" Text="{loc:T Stats.PlaysLabel}" />
@@ -230,7 +230,7 @@
                                                    Text="{Binding ListeningStats.ListenedText}" />
                                         <TextBlock Classes="subtle" FontSize="12" Text="{loc:T Stats.ListeningTimeLabel}" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="2">
+                                    <StackPanel Grid.Column="2" Margin="24,0,0,0">
                                         <TextBlock Name="CardSongs" FontSize="22" FontWeight="Bold" MaxLines="1" TextTrimming="CharacterEllipsis"
                                                    Text="{Binding ListeningStats.SongsText}" />
                                         <TextBlock Classes="subtle" FontSize="12" Text="{loc:T Nav.Songs}" />

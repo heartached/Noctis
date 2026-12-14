@@ -140,7 +140,7 @@
                     </ItemsControl>
                 </StackPanel>
             </Border>
-            <TextBlock Name="AllTimeLabel" Classes="group-footnote" Text="{Binding AllTime}" IsVisible="{Binding AllTime, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Name="AllTimeLabel" Classes="group-footnote" Text="{Binding AllTime}" IsVisible="False" />
         </StackPanel>
 
         <!-- Listening Stats (Discord #mobile-beta 11-22 / 11-29; Home's card opens this pane): the

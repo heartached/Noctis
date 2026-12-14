@@ -54,7 +54,7 @@ public class MobilePhoneFeatures1214Tests
         var menu = OptionsMenuViewModel.ForSleepTimer(rig.Shell, player);
         var row = Assert.Single(menu.Items, i => i.HasStepper);
         var custom = row.Stepper!;
-        Assert.Equal("20 minutes", custom.Label);
+        Assert.Equal("20 Minutes", custom.Label);
         Assert.False(row.IsChecked);
         // After 1 Hour, before End of Current Song: the lengths stay together.
         var labels = menu.Items.Select(i => i.HasStepper ? "custom" : i.Label).ToList();
@@ -63,8 +63,8 @@ public class MobilePhoneFeatures1214Tests
         custom.LessCommand.Execute(null);   // 20 → 15 → 10 → 9
         custom.LessCommand.Execute(null);
         custom.LessCommand.Execute(null);
-        Assert.Equal("9 minutes", custom.Label);
-        Assert.Equal("Custom, 9 minutes", custom.AccessibleName);
+        Assert.Equal("9 Minutes", custom.Label);
+        Assert.Equal("Custom, 9 Minutes", custom.AccessibleName);
 
         custom.StartCommand.Execute(null);
         Assert.True(player.IsSleepTimerActive);
@@ -77,7 +77,7 @@ public class MobilePhoneFeatures1214Tests
         var again = OptionsMenuViewModel.ForSleepTimer(rig.Shell, player);
         var running = again.Items.Single(i => i.HasStepper);
         Assert.True(running.IsChecked);
-        Assert.Equal("9 minutes", running.Stepper!.Label);
+        Assert.Equal("9 Minutes", running.Stepper!.Label);
         Assert.False(again.Items.Where(i => !i.HasStepper).Take(4).Any(i => i.IsChecked));
     }
 

@@ -1107,7 +1107,9 @@ public class ListeningHistoryHandoffTests : IDisposable
         Assert.Equal("Today", MobileFixtures.Named<Avalonia.Controls.TextBlock>(pane, "WeekCaption").Text);
         Assert.Contains(buttons[6].GetVisualDescendants().OfType<Avalonia.Controls.Border>(), b => b.Classes.Contains("selected"));
         Assert.Equal("Band · 4 plays", vm.Recent[0].Sub);
-        Assert.True(MobileFixtures.Named<Avalonia.Controls.TextBlock>(pane, "AllTimeLabel").IsVisible);
+        // The all-time figures are the Listening Stats section's (12-14): the older footnote, which counted
+        // every logged play and so disagreed with it on the same page, no longer shows.
+        Assert.False(MobileFixtures.Named<Avalonia.Controls.TextBlock>(pane, "AllTimeLabel").IsVisible);
         window.Close();
     }
 

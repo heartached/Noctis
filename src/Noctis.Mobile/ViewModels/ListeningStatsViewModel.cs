@@ -159,7 +159,7 @@ public sealed partial class ListeningStatsViewModel : ObservableObject
         SongsText = Count(report.UniqueTracks);
         ArtistsText = Count(report.UniqueArtists);
         StreakText = Days(report.CurrentStreakDays);
-        LongestStreakText = Loc.T("Stats.LongestStreak", Days(report.LongestStreakDays));
+        LongestStreakText = Loc.T("Stats.StreakLabel") + " · " + Loc.T("Stats.LongestStreak", Days(report.LongestStreakDays));
 
         var top = report.TopTracks.FirstOrDefault();
         HasTopSong = top != null;
