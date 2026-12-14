@@ -17,10 +17,18 @@ namespace Noctis.Tests;
 /// input-repeat, a seek to 0 that long before the end). 12-13, a 6 s 2160 px fragmented HEVC clip:
 /// 160-186 ms at the restart whatever the thread count (1, 2, 4, 8); seeking instead fired only
 /// 250 ms ahead (LibVLC's time is coarse), cut those frames and still stood 249 ms.
+/// 12-14: NOCTIS_COVER_LOOP_MODE=plain plays the file with input-repeat even where the feed would
+/// write a concat list (the default plays what the feed plays: the list, CoverLoopList);
+/// NOCTIS_COVER_LOOP_LOG=1 prints LibVLC's own lines around the largest gap; NOCTIS_COVER_LOOP_RUN
+/// sets the seconds per clip; NOCTIS_COVER_LOOP_EXTRA adds media options. Each clip also reports
+/// whether every pass shows the pictures of the pass before in order, and the private bytes.
+/// Real 2160 px Apple cover cut to 6 s: input-repeat 164-184 ms at each restart and 2 of 145
+/// pictures lost a pass; the list 44 ms largest step, every picture, the same private bytes.
 /// </summary>
 public class CoverLoopGapProbe
 {
-    private static readonly TimeSpan Run = TimeSpan.FromSeconds(11);
+    private static readonly TimeSpan Run = TimeSpan.FromSeconds(
+        int.TryParse(Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_RUN"), out var s) ? s : 11);
     private const int Size = 600;
 
     [Fact]
@@ -30,19 +38,34 @@ public class CoverLoopGapProbe
         var clips = Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_CLIPS");
         if (string.IsNullOrEmpty(outFile) || string.IsNullOrEmpty(clips)) return;
         var report = new List<string> { $"── animated cover loop gaps, {Run.TotalSeconds:F0} s per clip ──" };
-        var options = (string[])typeof(AnimatedCoverImage).Assembly.GetType("Noctis.Controls.AnimatedCoverFeed")!
-            .GetMethod("MediaOptions", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
-            .Invoke(null, null)!;
         // NOCTIS_COVER_LOOP_MODE=seek:<ms>: no input-repeat; the loop is a seek to 0 that many ms
         // before the end (attribution of the alternatives, not what the app does).
         var mode = Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_MODE") ?? "";
         var seekLead = mode.StartsWith("seek:") ? int.Parse(mode[5..]) : -1;
-        if (seekLead >= 0) options = options.Where(o => !o.StartsWith(":input-repeat")).ToArray();
-        // NOCTIS_COVER_LOOP_THREADS=n: the decoder's thread count instead of the feed's (attribution).
-        if (Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_THREADS") is { Length: > 0 } threads)
-            options = options.Select(o => o.StartsWith(":avcodec-threads=") ? ":avcodec-threads=" + threads : o).ToArray();
+        var useList = mode == "";
+        string[] Adjust(string[] options)
+        {
+            if (seekLead >= 0) options = options.Where(o => !o.StartsWith(":input-repeat")).ToArray();
+            // NOCTIS_COVER_LOOP_THREADS=n: the decoder's thread count instead of the feed's (attribution).
+            if (Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_THREADS") is { Length: > 0 } threads)
+                options = options.Select(o => o.StartsWith(":avcodec-threads=") ? ":avcodec-threads=" + threads : o).ToArray();
+            // NOCTIS_COVER_LOOP_EXTRA=opt|opt: media options added (attribution of candidate fixes).
+            if (Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_EXTRA") is { Length: > 0 } extra)
+                options = options.Concat(extra.Split('|', StringSplitOptions.RemoveEmptyEntries)).ToArray();
+            return options;
+        }
         foreach (var clip in clips.Split(';', StringSplitOptions.RemoveEmptyEntries))
-            report.AddRange(Measure(clip, options, seekLead));
+        {
+            // The clip's own folder stands in for Noctis's data folder.
+            var list = useList ? CoverLoopList.Write(clip, Path.GetDirectoryName(Path.GetFullPath(clip))!) : null;
+            try
+            {
+                report.AddRange(list != null
+                    ? Measure(list, Adjust(AnimatedCoverFeed.ListMediaOptions()), seekLead)
+                    : Measure(clip, Adjust(AnimatedCoverFeed.MediaOptions()), seekLead));
+            }
+            finally { CoverLoopList.Delete(list); }
+        }
         File.AppendAllLines(outFile, report);
     }
 
@@ -53,12 +76,38 @@ public class CoverLoopGapProbe
         var stamps = new List<long>(1024);
         var gate = new object();
         MediaPlayer.LibVLCVideoLockCb lockCb = (_, planes) => { Marshal.WriteIntPtr(planes, address); return address; };
-        MediaPlayer.LibVLCVideoDisplayCb displayCb = (_, _) => { lock (gate) stamps.Add(Stopwatch.GetTimestamp()); };
+        // A sampled hash of each frame shown: the loop's second pass must show the first pass's
+        // pictures in the same order (none lost, none twice) where it wraps.
+        var hashes = new List<ulong>(1024);
+        MediaPlayer.LibVLCVideoDisplayCb displayCb = (_, _) =>
+        {
+            var hash = 14695981039346656037UL;
+            for (var i = 0; i < pixels.Length; i += 509) hash = (hash ^ pixels[i]) * 1099511628211UL;
+            lock (gate)
+            {
+                stamps.Add(Stopwatch.GetTimestamp());
+                hashes.Add(hash);
+            }
+        };
         var ends = 0;
-        using var player = new MediaPlayer(SharedLibVlc.Instance) { EnableHardwareDecoding = false, Mute = true };
+        var errors = 0;
+        // NOCTIS_COVER_LOOP_LOG=1: a private, verbose LibVLC whose messages are time-stamped, so
+        // the lines around the restart say where its time goes.
+        var log = new List<(long At, string Line)>();
+        LibVLC? own = Environment.GetEnvironmentVariable("NOCTIS_COVER_LOOP_LOG") == "1"
+            ? new LibVLC("--verbose=2", "--no-video-title-show", "--aout=none") : null;
+        if (own != null)
+            own.Log += (_, e) => { lock (gate) log.Add((Stopwatch.GetTimestamp(), $"{e.Module}: {e.Message}")); };
+        var libVlc = own ?? SharedLibVlc.Instance;
+        using var process = Process.GetCurrentProcess();
+        process.Refresh();
+        var bytesBefore = process.PrivateMemorySize64;
+        long bytesPeak = 0;
+        using var player = new MediaPlayer(libVlc) { EnableHardwareDecoding = false, Mute = true };
         player.SetVideoFormat("RV32", Size, Size, Size * 4);
         player.SetVideoCallbacks(lockCb, null, displayCb);
         player.EndReached += (_, _) => Interlocked.Increment(ref ends);
+        player.EncounteredError += (_, _) => Interlocked.Increment(ref errors);
         var seeks = 0;
         var armed = true;
         using var stop = new CancellationTokenSource();
@@ -80,22 +129,29 @@ public class CoverLoopGapProbe
                     else if (time >= 0 && time < len / 2) armed = true;
                 }
             }) { IsBackground = true }.Start();
-        using (var media = new Media(SharedLibVlc.Instance, clip, FromType.FromPath, options))
+        using (var media = new Media(libVlc, clip, FromType.FromPath, options))
             player.Play(media);
-        Thread.Sleep(Run);
+        for (var waited = TimeSpan.Zero; waited < Run; waited += TimeSpan.FromMilliseconds(250))
+        {
+            Thread.Sleep(250);
+            process.Refresh();
+            bytesPeak = Math.Max(bytesPeak, process.PrivateMemorySize64);
+        }
         stop.Cancel();
         Thread.Sleep(20);
         var length = player.Length;
         player.Stop();
+        own?.Dispose();
         GC.KeepAlive(lockCb);
         GC.KeepAlive(displayCb);
 
         long[] t;
         lock (gate) t = stamps.ToArray();
-        var lines = new List<string> { $"{Path.GetFileName(clip)} (length {length} ms, options {string.Join(" ", options)}):" };
+        var lines = new List<string> { $"{Path.GetFileName(clip)} (length {length} ms, errors {errors}, options {string.Join(" ", options)}):" };
         if (t.Length < 3)
         {
             lines.Add($"  {t.Length} frames only");
+            lock (gate) lines.AddRange(log.Where(l => !l.Line.StartsWith("lua") && !l.Line.StartsWith("main")).Take(80).Select(l => "    " + l.Line));
             return lines;
         }
         // Skip the first second (start-up).
@@ -110,6 +166,29 @@ public class CoverLoopGapProbe
         lines.Add($"  {t.Length} frames, median gap {median:F1} ms, largest {sorted[^1]:F1} ms; EndReached {ends}, seeks {seeks}");
         lines.Add($"  gaps over 2x the median: {big.Count}: {string.Join(", ", big.Select(g => $"{g.Ms:F0} ms at {g.At / 1000:F2} s"))}");
         lines.Add($"  largest six: {string.Join(", ", gaps.OrderByDescending(g => g.Ms).Take(6).Select(g => $"{g.Ms:F0} ms at {g.At / 1000:F2} s"))}");
+        ulong[] h;
+        lock (gate) h = hashes.ToArray();
+        // The loop's length in frames: the first offset where the opening frames come back.
+        var period = Enumerable.Range(10, Math.Max(0, h.Length - 16)).FirstOrDefault(p => Enumerable.Range(0, 6).All(k => h[p + k] == h[k]));
+        if (period > 0)
+        {
+            var wrong = Enumerable.Range(period, h.Length - period).Count(i => h[i] != h[i - period]);
+            lines.Add($"  loop of {period} frames; frames after the first pass that differ from the pass before: {wrong} of {h.Length - period}");
+        }
+        else lines.Add("  the opening frames never came back");
+        lines.Add($"  private bytes: {bytesBefore / 1048576} MB before, peak {bytesPeak / 1048576} MB while playing");
+        if (own != null)
+        {
+            // The VLC lines from 400 ms before the largest gap's last frame to its next frame.
+            var at = gaps.OrderByDescending(g => g.Ms).First();
+            var end = t[0] + (long)(at.At / 1000 * Stopwatch.Frequency);
+            var begin = end - (long)((at.Ms + 400) / 1000 * Stopwatch.Frequency);
+            (long At, string Line)[] around;
+            lock (gate) around = log.Where(l => l.At >= begin && l.At <= end).ToArray();
+            var frames = t.Where(x => x >= begin && x <= end).Select(x => (At: x, Line: "── frame shown"));
+            foreach (var (stamp, line) in around.Concat(frames).OrderBy(l => l.At))
+                lines.Add($"    {(stamp - end) * 1000.0 / Stopwatch.Frequency,8:F1} ms  {line}");
+        }
         return lines;
     }
 }
