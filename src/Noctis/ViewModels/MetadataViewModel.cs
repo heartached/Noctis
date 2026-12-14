@@ -2510,6 +2510,11 @@ public partial class MetadataViewModel : ViewModelBase
         var artPath = DisplayedArtworkPath();
         if (File.Exists(artPath))
         {
+            // A cover the cache keeps re-encoded (CoverCacheJpeg) names the picture it was made
+            // from: when this song's file still carries that picture, the file's own bytes are
+            // what Download saves, not the cache's copy.
+            if (CoverCacheStamp.SourceOf(artPath, () => _metadata.ExtractAlbumArt(_track.FilePath)) is { } original)
+                return original;
             try { return File.ReadAllBytes(artPath); }
             catch { }
         }

@@ -365,7 +365,7 @@ public static class SkiaArtworkDecoder
     /// exact-size managed read copied into native memory: plain garbage, not a pooled
     /// buffer, so it is collected like anything else.
     /// </summary>
-    private static SKCodec? OpenCodec(string path)
+    internal static SKCodec? OpenCodec(string path)
     {
         var codec = SKCodec.Create(path);
         if (codec != null) return codec;

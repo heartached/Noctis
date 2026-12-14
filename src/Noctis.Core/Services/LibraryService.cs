@@ -1092,18 +1092,9 @@ public class LibraryService : ILibraryService
         if (freshBytes is not { Length: > 0 }) return false;
 
         var artPath = _persistence.GetArtworkPath(albumId);
-        try
-        {
-            if (File.Exists(artPath))
-            {
-                var cached = File.ReadAllBytes(artPath);
-                if (cached.AsSpan().SequenceEqual(freshBytes)) return false;
-            }
-        }
-        catch
-        {
-            // Unreadable cache file — rewrite it below.
-        }
+        // A cover stored re-encoded answers by the fingerprint of what it was made from; one
+        // stored as it came, by its bytes. An unreadable cache file is rewritten below.
+        if (CoverCacheStamp.HoldsSource(artPath, freshBytes)) return false;
 
         _persistence.SaveArtwork(albumId, freshBytes);
         ArtworkFileReplaced?.Invoke(artPath);
@@ -1217,8 +1208,8 @@ public class LibraryService : ILibraryService
             {
                 var albumPath = _persistence.GetArtworkPath(album.Key);
                 string? current = null;
-                try { if (File.Exists(albumPath)) current = TrackArtwork.Fingerprint(File.ReadAllBytes(albumPath)); }
-                catch { /* unreadable cache: let the majority decide */ }
+                // Unreadable cache: null, and the majority decides.
+                if (File.Exists(albumPath)) current = CoverCacheStamp.SourceFingerprintOfFile(albumPath);
 
                 var (albumHash, oddTracks) = TrackArtwork.Resolve(albumTracks.Select(t => (t.Id, t.ArtworkHash)), current);
                 odd = oddTracks.ToHashSet();

@@ -117,7 +117,7 @@ public interface IPersistenceService
         {
             var path = GetTrackArtworkPath(trackId);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            Helpers.AtomicFileWriter.WriteAllBytes(path, imageData);
+            Helpers.AtomicFileWriter.WriteAllBytes(path, PersistenceService.EncodeForCache(imageData));
         }
         catch { /* Non-critical: the track just shows its album's cover */ }
     }

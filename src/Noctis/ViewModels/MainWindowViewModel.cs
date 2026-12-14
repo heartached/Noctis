@@ -1503,12 +1503,28 @@ public partial class MainWindowViewModel : ViewModelBase
         var trackCovers = Path.GetDirectoryName(_persistence.GetTrackArtworkPath(Guid.Empty));
         var albumCovers = Path.GetDirectoryName(_persistence.GetArtworkPath(Guid.Empty));
         if (!string.IsNullOrEmpty(trackCovers) && !string.IsNullOrEmpty(albumCovers))
-            Services.SharedTrackCovers.StartInBackground(new[] { trackCovers, albumCovers }, TimeSpan.FromMinutes(2), TimeSpan.FromMilliseconds(15),
-                (folder, result, error) => Services.DebugLog.Write("Artwork", error != null
-                    ? $"shared covers: stopped ({error.Message})"
-                    : $"shared covers: {result!.Relinked} of {result.Files} {(folder == trackCovers ? "song" : "album")} covers now share a file, " +
-                      $"{result.BytesFreed / 1048576} MB freed, {result.Skipped} left as they were, " +
-                      $"{result.LeftoversRemoved} unfinished links removed, {result.Elapsed.TotalSeconds:F1} s"));
+        {
+            var coverFolders = new[] { trackCovers, albumCovers };
+            void ShareCovers() =>
+                Services.SharedTrackCovers.StartInBackground(coverFolders, TimeSpan.Zero, TimeSpan.FromMilliseconds(15),
+                    (folder, result, error) => Services.DebugLog.Write("Artwork", error != null
+                        ? $"shared covers: stopped ({error.Message})"
+                        : $"shared covers: {result!.Relinked} of {result.Files} {(folder == trackCovers ? "song" : "album")} covers now share a file, " +
+                          $"{result.BytesFreed / 1048576} MB freed, {result.Skipped} left as they were, " +
+                          $"{result.LeftoversRemoved} unfinished links removed, {result.Elapsed.TotalSeconds:F1} s"));
+            // First, once per cache: covers written before the cache kept them as JPEG
+            // (CoverCacheMigration); the sharing pass then sees the files as they stay.
+            Services.CoverCacheMigration.StartInBackground(coverFolders, TimeSpan.FromMinutes(2), TimeSpan.FromMilliseconds(15),
+                (folder, result, error) =>
+                {
+                    if (error != null) Services.DebugLog.Write("Artwork", $"cover cache: stopped ({error.Message})");
+                    else if (result is { AlreadyComplete: false, Files: > 0 })
+                        Services.DebugLog.Write("Artwork",
+                            $"cover cache: {result.Converted + result.Linked} of {result.Files} {(folder == trackCovers ? "song" : "album")} covers now kept as JPEG " +
+                            $"({result.BytesBefore / 1048576} MB -> {result.BytesAfter / 1048576} MB), {result.KeptAsCame} kept as they came, {result.Elapsed.TotalSeconds:F1} s");
+                },
+                ShareCovers);
+        }
 
         // Refresh non-visible content VMs so their data is ready when navigated to.
         // These are data-only refreshes (no visual tree work), so they're cheap.

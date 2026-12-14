@@ -395,7 +395,8 @@ public static class SharedTrackCovers
 /// For one <see cref="LibraryService.ResolveTrackArtwork"/> pass: which own-cover files hold which
 /// picture, so a song whose picture is already on disk gets a second name for that file
 /// (<see cref="SharedTrackCovers.LinkOver"/>) instead of a copy. A candidate is taken from a song's
-/// persisted <see cref="Track.ArtworkHash"/> and checked against the file's bytes before it is used
+/// persisted <see cref="Track.ArtworkHash"/> and checked against the picture the file holds
+/// (<see cref="CoverCacheStamp"/>: a re-encoded cover names its source) before it is used
 /// (a file written before its song was re-read may hold an older picture).
 /// </summary>
 internal sealed class SharedCoverIndex
@@ -429,7 +430,7 @@ internal sealed class SharedCoverIndex
         {
             if (string.Equals(candidate, own, StringComparison.OrdinalIgnoreCase)) continue;
             if (!_verified.TryGetValue(candidate, out var actual))
-                _verified[candidate] = actual = File.Exists(candidate) ? SharedTrackCovers.FingerprintOf(candidate) : null;
+                _verified[candidate] = actual = File.Exists(candidate) ? CoverCacheStamp.SourceFingerprintOfFile(candidate) : null;
             if (!string.Equals(actual, hash, StringComparison.Ordinal)) continue;
             if (!SharedTrackCovers.LinkOver(candidate, own)) return false;
             _verified[own] = hash;

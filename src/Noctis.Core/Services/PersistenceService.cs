@@ -577,6 +577,23 @@ public class PersistenceService : IPersistenceService
     /// </summary>
     public static event Action<string>? ArtworkSaved;
 
+    /// <summary>
+    /// How a cover is kept in the cache, set once by the app that has an image codec (the desktop
+    /// app: JPEG for the big lossless pictures, 12-14). Gets the bytes a cover came as and returns
+    /// what to store: a re-encoded picture carrying its source's fingerprint
+    /// (<see cref="CoverCacheStamp"/>), or the bytes it was given. Null: covers are stored as they come.
+    /// </summary>
+    public static Func<byte[], byte[]>? CoverCacheEncoder { get; set; }
+
+    /// <summary>What to store for a cover that came as <paramref name="imageData"/>; the bytes
+    /// themselves when no encoder is set or it fails.</summary>
+    internal static byte[] EncodeForCache(byte[] imageData)
+    {
+        if (CoverCacheEncoder is not { } encode) return imageData;
+        try { return encode(imageData) is { Length: > 0 } stored ? stored : imageData; }
+        catch { return imageData; }
+    }
+
     public void SaveArtwork(Guid albumId, byte[] imageData)
     {
         // The "Unknown Artist::Unknown Album" bucket is one AlbumId shared by every
@@ -590,7 +607,7 @@ public class PersistenceService : IPersistenceService
         {
             // Never in place: the grid may be decoding this file right now (GitHub #224).
             var path = GetArtworkPath(albumId);
-            Helpers.AtomicFileWriter.WriteAllBytes(path, imageData);
+            Helpers.AtomicFileWriter.WriteAllBytes(path, EncodeForCache(imageData));
             ArtworkSaved?.Invoke(path);
         }
         catch

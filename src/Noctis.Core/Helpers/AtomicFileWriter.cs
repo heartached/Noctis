@@ -17,14 +17,18 @@ public static class AtomicFileWriter
 
     /// <summary>Writes <paramref name="bytes"/> beside <paramref name="path"/> and renames it into place.
     /// Throws when the file could not be written or replaced; nothing is left behind then.</summary>
-    public static void WriteAllBytes(string path, byte[] bytes)
+    public static void WriteAllBytes(string path, byte[] bytes) => Write(path, temp => File.WriteAllBytes(temp, bytes));
+
+    /// <summary>As <see cref="WriteAllBytes"/>, with <paramref name="writeTemp"/> writing the new
+    /// content to the path it is given (a file that does not exist yet, beside <paramref name="path"/>).</summary>
+    public static void Write(string path, Action<string> writeTemp)
     {
         var dir = Path.GetDirectoryName(path);
         if (string.IsNullOrEmpty(dir)) dir = ".";
         var temp = Path.Combine(dir, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
         try
         {
-            File.WriteAllBytes(temp, bytes);
+            writeTemp(temp);
             for (var attempt = 0; ; attempt++)
             {
                 try
