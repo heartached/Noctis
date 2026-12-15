@@ -80,9 +80,6 @@
   <data name="Settings.Language.Title" xml:space="preserve">
     <value>언어</value>
   </data>
-  <data name="Settings.Language.Description" xml:space="preserve">
-    <value>메뉴와 라벨. 번역은 커뮤니티가 만듭니다.</value>
-  </data>
   <data name="Settings.Language.System" xml:space="preserve">
     <value>시스템 언어</value>
     <comment>Picker entry: follow the OS language</comment>
@@ -113,9 +110,6 @@
   </data>
   <data name="Import.Subtitle" xml:space="preserve">
     <value>파일이나 Deezer/TIDAL 링크에서 재생목록을 가져옵니다.</value>
-  </data>
-  <data name="Import.ChooseFile" xml:space="preserve">
-    <value>파일 선택…</value>
   </data>
   <data name="Import.DropHint" xml:space="preserve">
     <value>또는 .csv / .json / .m3u 파일을 이 창 아무 곳에나 끌어다 놓으세요</value>
@@ -313,10 +307,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>오디오 파일을 Noctis로 열기</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AddNoctisWindowsOpen" xml:space="preserve">
-    <value>Noctis가 재생하는 형식에 대해 Windows의 연결 프로그램 목록과 기본 앱에 Noctis를 추가합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Register" xml:space="preserve">
     <value>등록</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -327,10 +317,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.StartupWindowBehaviour" xml:space="preserve">
     <value>시작 및 창 동작</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ControlHowNoctisStarts" xml:space="preserve">
-    <value>Noctis의 시작 방식과 최소화·닫기 동작.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OpenNoctisWhenComputer" xml:space="preserve">
@@ -353,16 +339,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>마지막 재생 트랙 복원</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ReopenLastTrackPlaybar" xml:space="preserve">
-    <value>마지막 곡을 불러온 채 일시정지 상태로 다시 엽니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.TextAnimation" xml:space="preserve">
     <value>텍스트 애니메이션</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ControlHowLongText" xml:space="preserve">
-    <value>들어가지 않는 긴 제목을 스크롤합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PLAYERBAR" xml:space="preserve">
@@ -405,32 +383,16 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>사이드바 항상 펼쳐 두기</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PinSidebarOpenAt" xml:space="preserve">
-    <value>사이드바를 항상 열린 상태로 고정합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HoverExpandSidebar" xml:space="preserve">
     <value>마우스를 올리면 사이드바 펼치기</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SlideSidebarOpenHover" xml:space="preserve">
-    <value>마우스를 올리면 사이드바가 미끄러지듯 열립니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SidebarStartPage" xml:space="preserve">
     <value>시작 페이지</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SidebarStartPageHint" xml:space="preserve">
-    <value>Noctis를 열 때 표시되는 페이지입니다. 숨긴 페이지를 고르면 홈이 열립니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.SidebarPages" xml:space="preserve">
     <value>페이지</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SidebarPagesHint" xml:space="preserve">
-    <value>사이드바의 페이지를 표시하거나 숨기고 순서를 바꿉니다. 설정은 항상 표시됩니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SidebarMoveUp" xml:space="preserve">
@@ -445,16 +407,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>앨범 에디션 묶기</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShowOneTilePer" xml:space="preserve">
-    <value>발매작마다 타일 하나. 다른 에디션은 "다른 버전"에 표시됩니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumGrouping" xml:space="preserve">
     <value>태그 없는 앨범 묶기</value>
-    <comment>Text in SettingsView.axaml (GitHub #193)</comment>
-  </data>
-  <data name="Settings.AlbumGroupingHint" xml:space="preserve">
-    <value>앨범 아티스트 태그가 없고 같은 폴더에서 앨범 이름이 같은 노래를 하나의 앨범으로 표시합니다.</value>
     <comment>Text in SettingsView.axaml (GitHub #193)</comment>
   </data>
   <data name="Settings.AlbumGroupingWriteTags" xml:space="preserve">
@@ -517,10 +471,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>제목의 피처링 아티스트 병합</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TurnFeatXTrack" xml:space="preserve">
-    <value>제목의 "(feat. X)"를 아티스트 크레딧으로 바꿉니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ShowArtistsAsTagged" xml:space="preserve">
     <value>태그에 적힌 그대로 아티스트 표시</value>
     <comment>Text in SettingsView.axaml (GitHub #187)</comment>
@@ -531,10 +481,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.GroupArtistsBy" xml:space="preserve">
     <value>아티스트 분류 기준</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WhichTagArtistsSection" xml:space="preserve">
-    <value>앨범 아티스트는 컴필레이션을 하나로 묶고 곡별 피처링은 무시합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FirstCreditedArtistEachTip" xml:space="preserve">
@@ -589,10 +535,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>나누지 않을 이름</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.KeepNamesTogetherHint" xml:space="preserve">
-    <value>"Tyler, The Creator"나 "AC/DC"처럼 절대 나누지 않을 이름입니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.RemoveNameTip" xml:space="preserve">
     <value>이름 제거</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -607,10 +549,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.IgnoreLeadingWordsInArtistSort" xml:space="preserve">
     <value>아티스트 정렬 시 앞 단어 무시</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.IgnoreLeadingWordsInArtistSortHint" xml:space="preserve">
-    <value>"The Beatles"를 B로 정렬합니다. 이름은 그대로 전부 표시됩니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RemoveWordTip" xml:space="preserve">
@@ -677,10 +615,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>재생과 함께 영상 일시정지</value>
     <comment>Appearance toggle title</comment>
   </data>
-  <data name="Settings.PauseVideoWithPlaybackDesc" xml:space="preserve">
-    <value>곡이 일시정지된 동안 배경 영상을 멈춥니다.</value>
-    <comment>Appearance toggle description</comment>
-  </data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve">
     <value>가사 배경 영상</value>
     <comment>Album page menu</comment>
@@ -705,24 +639,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>공식 웹사이트</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.About.GitHubCaption" xml:space="preserve">
-    <value>저장소에 별표 주기</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.DiscordCaption" xml:space="preserve">
-    <value>도움말 및 업데이트</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.WebsiteCaption" xml:space="preserve">
-    <value>문서 및 다운로드</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.IncludePreReleaseUpdates" xml:space="preserve">
     <value>프리릴리스 업데이트 포함</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.OfferBetaBuildsUpdater" xml:space="preserve">
-    <value>업데이터에서 베타 빌드를 제안합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.YoursTrulyHeartached" xml:space="preserve">
@@ -731,14 +649,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.DeveloperMode" xml:space="preserve">
     <value>개발자 모드</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ShowVersionManagerDebug" xml:space="preserve">
-    <value>버전 관리자와 디버그 로그를 표시합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.DownloadInstallAnyRelease" xml:space="preserve">
-    <value>GitHub에서 원하는 릴리스를 설치합니다. 설치하면 앱이 닫힙니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoReleasesFound" xml:space="preserve">
@@ -765,10 +675,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>베타</value>
     <comment>Badge on the Account and Phone app cards in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SessionLogTroubleshootingShare" xml:space="preserve">
-    <value>버그 신고용 세션 로그.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.CopyLogs" xml:space="preserve">
     <value>로그 복사</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -787,10 +693,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.Themes" xml:space="preserve">
     <value>테마</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ChooseHowNoctisLooks" xml:space="preserve">
-    <value>기기에서 Noctis의 모습을 선택하세요.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Dark" xml:space="preserve">
@@ -837,25 +739,13 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>강조 색상을 앨범 아트에 맞춤</value>
     <comment>Appearance toggle in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AccentFollowsArtworkHint" xml:space="preserve">
-    <value>재생 중인 커버에서 강조 색상을 가져옵니다.</value>
-    <comment>Appearance toggle hint in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AccentTrackLinks" xml:space="preserve">
     <value>아티스트·앨범 이름에 강조 색상</value>
     <comment>Appearance toggle in SettingsView.axaml (GitHub #125)</comment>
   </data>
-  <data name="Settings.AccentTrackLinksHint" xml:space="preserve">
-    <value>아티스트, 앨범, 장르 이름에 강조 색상을 사용합니다.</value>
-    <comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment>
-  </data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve">
     <value>창에 강조 색상 입히기</value>
     <comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment>
-  </data>
-  <data name="Settings.TintWindowWithAccentHint" xml:space="preserve">
-    <value>창과 페이지 배경에 강조 색상을 은은하게 더합니다.</value>
-    <comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment>
   </data>
   <data name="Playlist.DragCount" xml:space="preserve">
     <value>{0}곡</value>
@@ -863,10 +753,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.AccentColor" xml:space="preserve">
     <value>강조 색상</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PickPresetOpenPicker" xml:space="preserve">
-    <value>프리셋을 선택하거나 색상 선택기를 열어 원하는 색을 지정하세요.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.CustomColorTip" xml:space="preserve">
@@ -889,48 +775,24 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>움직이는 앨범 아트</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShowAnimatedCoverArt" xml:space="preserve">
-    <value>가능한 경우 움직이는 커버 아트를 표시합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumPageColour" xml:space="preserve">
     <value>앨범 페이지 색상</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TintEachAlbumS" xml:space="preserve">
-    <value>각 앨범 페이지를 커버 색으로 물들입니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumPageTintStrength" xml:space="preserve">
     <value>색조 강도</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AlbumPageTintStrengthHint" xml:space="preserve">
-    <value>앨범 페이지가 커버 색을 얼마나 강하게 띨지 정합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumPageTintWholePage" xml:space="preserve">
     <value>페이지 전체에 색 입히기</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AlbumPageTintWholePageHint" xml:space="preserve">
-    <value>'다른 버전'과 '아티스트의 다른 앨범' 아래까지 커버 색을 이어 줍니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumPageTintWholeWindow" xml:space="preserve">
     <value>창 전체에 색 입히기</value>
     <comment>Toggle in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AlbumPageTintWholeWindowHint" xml:space="preserve">
-    <value>사이드바와 플레이어 주변의 창 영역도 커버 색으로 채웁니다.</value>
-    <comment>Hint in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.NowPlayingArtwork" xml:space="preserve">
     <value>지금 재생 중 아트워크</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HowCoverAppearsLyrics" xml:space="preserve">
-    <value>가사 페이지에서 커버가 표시되는 방식. 디스크는 재생 중 회전합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumCoverAsTip" xml:space="preserve">
@@ -961,10 +823,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>디스크 스크래칭</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.DiscScratchingDesc" xml:space="preserve">
-    <value>DJ처럼 CD나 바이닐을 드래그해 노래 안에서 이동합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Cassette" xml:space="preserve">
     <value>카세트</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -973,17 +831,9 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>커버 플로우 레이아웃</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowCoverFlowPage" xml:space="preserve">
-    <value>커버 플로우 페이지가 대기열의 커버를 배치하는 방식입니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumsView" xml:space="preserve">
     <value>앨범 보기</value>
     <comment>Settings › Player card title</comment>
-  </data>
-  <data name="Settings.AlbumsViewDesc" xml:space="preserve">
-    <value>앨범 페이지와 캐러셀에서 앨범을 표시하는 방식입니다.</value>
-    <comment>Settings › Player Albums View card subtitle</comment>
   </data>
   <data name="Settings.CarouselCase" xml:space="preserve">
     <value>캐러셀 케이스</value>
@@ -992,10 +842,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   <data name="Settings.CarouselGlow" xml:space="preserve">
     <value>선택한 앨범에 광채</value>
     <comment>Settings › Player Albums View card: glow behind the carousel's centred album (GitHub #233)</comment>
-  </data>
-  <data name="Settings.CarouselGlowDesc" xml:space="preserve">
-    <value>캐러셀 가운데 앨범 뒤에 커버 색의 은은한 빛을 표시합니다.</value>
-    <comment>Settings › Player Albums View card: glow toggle description</comment>
   </data>
   <data name="Menu.CarouselStyle" xml:space="preserve">
     <value>캐러셀 스타일</value>
@@ -1033,10 +879,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>미니 플레이어 디자인</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowMiniPlayerLooks" xml:space="preserve">
-    <value>클래식은 크기에 따라 바뀝니다. 필과 슬리브는 고정 디자인입니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve">
     <value>크기 조절이 가능한 유리 카드: 아이콘, 바, 카드, 큰 아이콘, 가사 형태</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -1044,10 +886,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   <data name="Settings.Classic" xml:space="preserve">
     <value>클래식</value>
     <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve">
-    <value>제목과 재생 컨트롤이 있는 밝은 카드 위에 겹쳐진 둥근 커버</value>
-    <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Pill" xml:space="preserve">
     <value>필</value>
@@ -1073,10 +911,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>앞뒤로 건너뛰기</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.JumpFewSecondsEither" xml:space="preserve">
-    <value>트랙을 벗어나지 않고 몇 초씩 앞뒤로 이동합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.10Seconds" xml:space="preserve">
     <value>10초</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1093,33 +927,17 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>재생 속도</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.1ButtonOpensSpeed" xml:space="preserve">
-    <value>0.75×부터 2×까지의 속도 메뉴. 다음 실행 시 초기화됩니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.SleepTimer" xml:space="preserve">
     <value>취침 타이머</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SleepTimerOneClick" xml:space="preserve">
-    <value>클릭 한 번으로 취침 타이머.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Shuffle" xml:space="preserve">
     <value>셔플</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShuffleButtonAfterRepeat" xml:space="preserve">
-    <value>반복 옆의 셔플 버튼.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.EqualizerButton" xml:space="preserve">
     <value>이퀄라이저</value>
     <comment>Player Island Buttons row: EQ on/off button (GitHub #94)</comment>
-  </data>
-  <data name="Settings.EqualizerButtonHint" xml:space="preserve">
-    <value>셔플 다음에 EQ 켜기/끄기 버튼을 표시합니다.</value>
-    <comment>Player Island Buttons row hint</comment>
   </data>
   <data name="Settings.PlaybackTime" xml:space="preserve">
     <value>재생 시간</value>
@@ -1137,48 +955,24 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>트랙 상자 불투명도</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowSolidTrackBox" xml:space="preserve">
-    <value>재생 바에서 곡 정보를 감싸는 상자의 진하기. 0%는 숨깁니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.RepeatButton" xml:space="preserve">
     <value>반복</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RepeatButtonNextToForward" xml:space="preserve">
-    <value>다음 버튼 뒤의 반복 버튼: 끔 → 전체 → 한 곡 순으로 전환합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FavoriteButton" xml:space="preserve">
     <value>즐겨찾기</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FavoriteButtonHeart" xml:space="preserve">
-    <value>클릭 한 번으로 재생 중인 곡을 즐겨찾기에 넣는 오른쪽의 하트.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MiniPlayerButton" xml:space="preserve">
     <value>미니 플레이어</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MiniPlayerButtonHint" xml:space="preserve">
-    <value>오른쪽에 미니 플레이어로 전환하는 버튼을 표시합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsButton" xml:space="preserve">
     <value>가사 버튼</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.LyricsButtonHint" xml:space="preserve">
-    <value>가사 페이지를 엽니다. 숨겨도 단축키나 아트워크로 열 수 있습니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.QuickPlaylistButton" xml:space="preserve">
     <value>재생목록에 빠르게 추가</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.QuickPlaylistButtonHint" xml:space="preserve">
-    <value>재생 중인 노래를 아래에서 고른 최대 3개의 재생목록 중 하나에 추가합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.QuickPlaylist1" xml:space="preserve">
@@ -1209,10 +1003,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>챕터</value>
     <comment>Text in SettingsView.axaml: the island Chapters button toggle (Discord)</comment>
   </data>
-  <data name="Settings.ChaptersButtonHint" xml:space="preserve">
-    <value>챕터 목록을 엽니다. 챕터가 있는 오디오북을 재생할 때만 표시됩니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.StopButton" xml:space="preserve">
     <value>정지 버튼</value>
     <comment>Text in SettingsView.axaml: the island Stop button toggle (Discord)</comment>
@@ -1224,10 +1014,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   <data name="Settings.StopOnlyInExclusive" xml:space="preserve">
     <value>독점 모드에서만</value>
     <comment>Text in SettingsView.axaml: sub-toggle under the island Stop button</comment>
-  </data>
-  <data name="Settings.StopOnlyInExclusiveHint" xml:space="preserve">
-    <value>플레이어 아일랜드의 공간을 아끼기 위해 독점 모드가 켜져 있을 때만 정지 버튼을 표시합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TrashFolder" xml:space="preserve">
     <value>휴지통 폴더</value>
@@ -1247,10 +1033,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.ArtworkClick" xml:space="preserve">
     <value>아트워크 클릭 시</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ArtworkClickHint" xml:space="preserve">
-    <value>플레이어 아일랜드에서 노래의 아트워크를 클릭하면 열리는 화면입니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ArtworkClick.MiniPlayer" xml:space="preserve">
@@ -1281,10 +1063,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>플레이어 아일랜드 너비</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowWidePlayerIsland" xml:space="preserve">
-    <value>넓을수록 탐색 막대 공간이 커집니다. 손잡이를 더블클릭하면 초기화됩니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Narrower" xml:space="preserve">
     <value>좁게</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1295,10 +1073,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.SongProgressTaskbar" xml:space="preserve">
     <value>작업 표시줄에 노래 진행률 표시</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ShowHowFarAlong" xml:space="preserve">
-    <value>작업 표시줄 버튼에 곡 진행률을 표시합니다. 일시정지 중에는 주황색입니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MediaControlsTaskbar" xml:space="preserve">
@@ -1317,25 +1091,13 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>앨범 커버 크기</value>
     <comment>Accessible name of the cover size slider (Smaller / Larger) in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FiveCoversPerRow" xml:space="preserve">
-    <value>한 줄에 커버 다섯 개를 표시합니다. 끄면 커버 크기를 직접 선택할 수 있습니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumGridMasonry" xml:space="preserve">
     <value>벽돌형 앨범 그리드</value>
     <comment>Settings toggle (GitHub #213)</comment>
   </data>
-  <data name="Settings.AlbumGridMasonryDesc" xml:space="preserve">
-    <value>커버가 실제 높이에 따라 열마다 쌓여 짧은 캡션에도 빈틈이 생기지 않습니다.</value>
-    <comment>Settings toggle description (GitHub #213)</comment>
-  </data>
   <data name="Settings.AlbumGridWideSpacing" xml:space="preserve">
     <value>앨범 간격 넓게</value>
     <comment>Settings toggle: GitHub #210 spacing for the album grids (1.6.9 spacing when off)</comment>
-  </data>
-  <data name="Settings.AlbumGridWideSpacingDesc" xml:space="preserve">
-    <value>커버 사이 간격을 넓힙니다. 각 행은 캡션에 맞춰 높이가 정해집니다.</value>
-    <comment>Settings toggle description</comment>
   </data>
   <data name="Settings.AlbumHoverZoom" xml:space="preserve">
     <value>마우스 오버 시 앨범 확대</value>
@@ -1361,16 +1123,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>오디오 비주얼라이저</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.DrawLiveSpectrumMusic" xml:space="preserve">
-    <value>가사 페이지 하단의 실시간 스펙트럼.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ArtworkColour" xml:space="preserve">
     <value>아트워크 색상</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TintBarsCurrentCover" xml:space="preserve">
-    <value>막대를 커버 색으로 물들입니다. 끄면 흰색으로 그립니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FullSpectrum" xml:space="preserve">
@@ -1405,17 +1159,9 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>뮤직비디오</value>
     <comment>Lyrics Studio card in LyricsStudioView.axaml</comment>
   </data>
-  <data name="Settings.MusicVideosHint" xml:space="preserve">
-    <value>곡과 같은 이름의 영상이 곡 옆이나 videos 폴더에 있으면 가사 페이지의 커버를 대체합니다.</value>
-    <comment>Lyrics Studio card hint</comment>
-  </data>
   <data name="Settings.MusicVideoRounded" xml:space="preserve">
     <value>둥근 모서리</value>
     <comment>Lyrics Studio card toggle</comment>
-  </data>
-  <data name="Settings.MusicVideoRoundedHint" xml:space="preserve">
-    <value>커버처럼 둥근 모서리 또는 평평한 프레임</value>
-    <comment>Lyrics Studio card toggle tooltip</comment>
   </data>
   <data name="PlaybackBar.MusicVideo" xml:space="preserve">
     <value>뮤직비디오</value>
@@ -1425,17 +1171,9 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>뮤직비디오 오디오</value>
     <comment>Options menu toggle in PlaybackBarView.axaml, under Music video</comment>
   </data>
-  <data name="Settings.MusicVideoAudioHint" xml:space="preserve">
-    <value>노래 파일 대신 영상 자체의 오디오를 재생합니다. 다음 노래부터 적용됩니다.</value>
-    <comment>Music video audio toggle tooltip (Lyrics Studio card and options menu)</comment>
-  </data>
   <data name="PlaybackBar.WatchMusicVideo" xml:space="preserve">
     <value>뮤직비디오 보기</value>
     <comment>Options menu toggle in PlaybackBarView.axaml: the lyrics page plays the clip full size</comment>
-  </data>
-  <data name="Settings.MusicVideoBehindLyricsHint" xml:space="preserve">
-    <value>커버 대신 가사 뒤에서 영상을 재생합니다</value>
-    <comment>Behind lyrics toggle tooltip (Lyrics Studio card)</comment>
   </data>
   <data name="Lyrics.MusicVideoAudioSide" xml:space="preserve">
     <value>오디오</value>
@@ -1447,10 +1185,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.LyricsBackgroundVideo" xml:space="preserve">
     <value>가사 배경 동영상</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LoopVideoGIFBehind" xml:space="preserve">
-    <value>가사 뒤에서 반복되는 영상 또는 GIF.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Choose" xml:space="preserve">
@@ -1613,10 +1347,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>전체 화면 가사 집중 모드</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.DimAllButCurrent" xml:space="preserve">
-    <value>현재 줄과 인접한 줄을 제외한 모든 줄을 어둡게 합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.LyricsFullScreenHideIsland" xml:space="preserve">
     <value>전체 화면에서 플레이어 아일랜드 숨기기</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1631,10 +1361,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.LyricsGlowAndLift" xml:space="preserve">
     <value>글로우 및 리프트</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsGlowAndLiftHint" xml:space="preserve">
-    <value>부른 단어가 떠오르고 길게 끄는 음이 빛납니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsRenderer" xml:space="preserve">
@@ -1677,17 +1403,9 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>유리 불투명도</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowSolidPlaybackBar" xml:space="preserve">
-    <value>플레이어, 대기열, 메뉴가 얼마나 불투명하게 보일지 설정합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.BackgroundBlur" xml:space="preserve">
     <value>배경 흐림</value>
     <comment>Settings slider title: blur of the app behind pop-ups and Settings</comment>
-  </data>
-  <data name="Settings.BackgroundBlurHint" xml:space="preserve">
-    <value>팝업과 설정 뒤에서 앱을 얼마나 흐리게 할지 정합니다. 왼쪽 끝까지 내리면 꺼집니다.</value>
-    <comment>Settings slider description (Background Blur)</comment>
   </data>
   <data name="Settings.BackgroundBlurOff" xml:space="preserve">
     <value>끔</value>
@@ -1709,10 +1427,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>미니 플레이어 불투명도</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowMuchDesktopShows" xml:space="preserve">
-    <value>미니 플레이어 배경이 얼마나 불투명하게 보일지 설정합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve">
     <value>반투명 흐림 배경</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1721,20 +1435,12 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>Windows 투명 효과가 꺼져 있어 바탕 화면이 흐려지지 않습니다. Windows 설정 &gt; 개인 설정 &gt; 색에서 켜거나, 텍스트를 읽기 쉽도록 미니 플레이어 불투명도를 높이세요.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.BlurDesktopBehindMiniPlayer" xml:space="preserve">
-    <value>미니 플레이어 뒤의 바탕 화면을 흐리게 합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>재생</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SongTransitions" xml:space="preserve">
     <value>곡 전환</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SongsBlendSmoothlyInto" xml:space="preserve">
-    <value>곡이 서로 자연스럽게 이어집니다. 앨범은 전환 없이 재생됩니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.UnavailableWhileExclusiveMode" xml:space="preserve">
@@ -1749,16 +1455,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>AutoMix</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TransitionsTimedUsingEach" xml:space="preserve">
-    <value>각 곡의 키와 템포를 이용해 전환 타이밍을 맞춥니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Crossfade" xml:space="preserve">
     <value>크로스페이드</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SimpleFadeBetweenSongs" xml:space="preserve">
-    <value>정해진 시간 동안 곡 사이를 단순하게 페이드합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.CrossfadeDuration" xml:space="preserve">
@@ -1771,10 +1469,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.SoundCheck" xml:space="preserve">
     <value>사운드 체크</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.KeepSongVolumeAt" xml:space="preserve">
-    <value>노래 음량을 일정한 수준으로 유지합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PlayPauseFade" xml:space="preserve">
@@ -1793,10 +1487,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>재생 횟수 집계 시점</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PlayCountAfterHint" xml:space="preserve">
-    <value>노래를 얼마나 재생해야 재생 횟수에 포함될지 정합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PlayCountAfterImmediately" xml:space="preserve">
     <value>즉시</value>
     <comment>"Count a play after" choice: counted as soon as the song starts (SettingsViewModel)</comment>
@@ -1805,32 +1495,16 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>갭리스 재생</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TracksFlowIntoEach" xml:space="preserve">
-    <value>트랙이 끊김 없이 이어집니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Autoplay" xml:space="preserve">
     <value>자동 재생</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WhenQueueEndsKeep" xml:space="preserve">
-    <value>대기열이 끝나면 비슷한 곡을 계속 재생합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.KeepPlayedInQueue" xml:space="preserve">
     <value>재생한 곡 유지</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.KeepPlayedInQueueHint" xml:space="preserve">
-    <value>재생한 곡이 대기열에서 지금 재생 중인 곡 위에 남습니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MissingSongs" xml:space="preserve">
     <value>없는 노래</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MissingSongsHint" xml:space="preserve">
-    <value>대기열에 있는 노래의 파일이 없으면 Noctis가 건너뜁니다. 그 노래를 어떻게 처리할지 선택하세요.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MissingSongsMark" xml:space="preserve">
@@ -1881,16 +1555,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>노골적인 콘텐츠</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AllowExplicitSongsWhen" xml:space="preserve">
-    <value>끄면 직접 재생하지 않는 한 선정적인 곡을 건너뜁니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.OutputDevice" xml:space="preserve">
     <value>출력 장치</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.OutputDeviceDesc" xml:space="preserve">
-    <value>Noctis가 음악을 재생하는 장치입니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OutputDeviceDefault" xml:space="preserve">
@@ -1917,32 +1583,16 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>독점 모드</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.BitPerfectOutputBypasses" xml:space="preserve">
-    <value>Windows 믹서를 거치지 않는 비트 퍼펙트 출력. 다른 앱은 소리가 나지 않고 전환 효과가 꺼집니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AnalyzeTempoKey" xml:space="preserve">
     <value>템포 및 키 분석</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.DetectBPMKeyAutoMix" xml:space="preserve">
-    <value>AutoMix와 트랙 라디오를 위해 BPM과 키를 감지합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SaveAnalysisFileTags" xml:space="preserve">
     <value>분석 결과를 파일 태그에 저장</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.WriteBPMKeyInto" xml:space="preserve">
-    <value>BPM과 키를 파일 태그에 기록합니다. 파일이 수정됩니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Equalizer" xml:space="preserve">
     <value>이퀄라이저</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ParametricEQTuneEach" xml:space="preserve">
-    <value>각 밴드의 주파수, 게인, 폭을 조정합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Preamp" xml:space="preserve">
@@ -2045,10 +1695,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>ffmpeg</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UsedByAudioConverter" xml:space="preserve">
-    <value>변환기, 스펙트로그램, 가사 스튜디오에서 사용합니다. 비워 두면 자동 감지합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AutoDetect" xml:space="preserve">
     <value>(자동 감지)</value>
     <comment>Watermark in SettingsView.axaml</comment>
@@ -2061,20 +1707,12 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>파일 열기 프로그램</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.RightClickSongOpen" xml:space="preserve">
-    <value>곡을 마우스 오른쪽 버튼으로 클릭해 이 프로그램으로 파일을 엽니다. 비워 두면 매번 묻습니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.NotSet" xml:space="preserve">
     <value>(설정 안 됨)</value>
     <comment>Watermark in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ReplayGain" xml:space="preserve">
     <value>ReplayGain</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AdjustVolumeUsingReplayGain" xml:space="preserve">
-    <value>ReplayGain 태그로 음량을 고르게 맞춥니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Mode" xml:space="preserve">
@@ -2089,20 +1727,12 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>새 파일 자동 스캔</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ScanNewFilesReplayGainDesc" xml:space="preserve">
-    <value>앨범 복사가 끝나면 새 곡에 ReplayGain 태그를 기록합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.REMOTECONTROL" xml:space="preserve">
     <value>원격 제어</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.WebRemote" xml:space="preserve">
     <value>웹 리모컨</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ControlPlaybackFromPhone" xml:space="preserve">
-    <value>휴대폰 브라우저에서 Noctis를 제어합니다. 신뢰할 수 있는 Wi-Fi에서만 사용하세요.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TapEnlargeTip" xml:space="preserve">
@@ -2181,24 +1811,12 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>Discord Rich Presence</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShowCurrentSongDiscord" xml:space="preserve">
-    <value>현재 듣는 노래를 Discord에 표시합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ShowAlbumDiscord" xml:space="preserve">
     <value>Discord에 앨범 표시</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AddAlbumNameUnder" xml:space="preserve">
-    <value>Discord 카드에서 아티스트 아래에 앨범 이름을 표시합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.DiscordStatusDisplay" xml:space="preserve">
     <value>Discord 상태</value>
-    <comment>Settings ▸ Integrations ▸ Discord, SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.DiscordStatusDisplayHint" xml:space="preserve">
-    <value>멤버 목록에서 Discord가 "듣는 중" 뒤에 표시할 내용입니다.</value>
     <comment>Settings ▸ Integrations ▸ Discord, SettingsView.axaml</comment>
   </data>
   <data name="Settings.DiscordStatusDisplay.Artist" xml:space="preserve">
@@ -2211,10 +1829,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.LastFmScrobbling" xml:space="preserve">
     <value>Last.fm 스크로블링</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SendPlaysLastFm" xml:space="preserve">
-    <value>재생 기록을 Last.fm으로 보냅니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ACCOUNT" xml:space="preserve">
@@ -2235,10 +1849,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.ListenBrainzScrobbling" xml:space="preserve">
     <value>ListenBrainz 스크로블링</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SendPlaysListenBrainz" xml:space="preserve">
-    <value>재생 기록을 ListenBrainz로 보냅니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ListenBrainzUserToken" xml:space="preserve">
@@ -2279,10 +1889,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.MusicServer" xml:space="preserve">
     <value>음악 서버</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.StreamLibraryFromJellyfin" xml:space="preserve">
-    <value>Jellyfin, Navidrome, Airsonic, Gonic 또는 모든 Subsonic 서버에서 스트리밍합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TYPE" xml:space="preserve">
@@ -2333,84 +1939,32 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>가사</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UseOnlineLyricsWhen" xml:space="preserve">
-    <value>로컬 가사가 없을 때 온라인 가사를 사용합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.LRCLIB" xml:space="preserve">
     <value>LRCLIB</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.CommunityLyricsDatabase" xml:space="preserve">
-    <value>커뮤니티 가사 데이터베이스</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NetEaseCloudMusic" xml:space="preserve">
     <value>NetEase Cloud Music</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.LargeSyncedLyricsCatalog" xml:space="preserve">
-    <value>방대한 싱크 가사 카탈로그</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.KugouHint" xml:space="preserve">
-    <value>단어 싱크 가사 카탈로그</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LrcRedHint" xml:space="preserve">
-    <value>듀엣을 지원하는 단어 싱크 가사.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.UnisonHint" xml:space="preserve">
-    <value>Better Lyrics 커뮤니티 가사 · Lyrics from Unison (unison.boidu.dev)</value>
-    <comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment>
-  </data>
-  <data name="Settings.YouTubeMusicLyricsHint" xml:space="preserve">
-    <value>싱크 가사 · 검색이 느림</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsSourcesPickerHint" xml:space="preserve">
-    <value>가사 페이지의 '소스 선택'에서는 여기서 끈 소스도 사용할 수 있습니다.</value>
-    <comment>Text in SettingsView.axaml, under the online lyrics providers</comment>
-  </data>
   <data name="Settings.METADATA" xml:space="preserve">
     <value>메타데이터</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TagSourcesSearchMetadata" xml:space="preserve">
-    <value>검색 메타데이터에 사용할 태그 소스를 순서대로 나열합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Deezer" xml:space="preserve">
     <value>Deezer</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MusicStreamingCatalog" xml:space="preserve">
-    <value>음악 스트리밍 카탈로그</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MusicBrainz" xml:space="preserve">
     <value>MusicBrainz</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.OpenMusicEncyclopedia" xml:space="preserve">
-    <value>개방형 음악 백과사전</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MediaFolderLocations" xml:space="preserve">
     <value>미디어 폴더 위치</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FoldersWhereMusicStored" xml:space="preserve">
-    <value>음악이 저장된 폴더입니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HiddenFolders" xml:space="preserve">
     <value>숨긴 폴더</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiddenFoldersHint" xml:space="preserve">
-    <value>폴더 외의 모든 곳에서 숨깁니다. 아무것도 삭제되지 않습니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ShowHiddenFolder" xml:space="preserve">
@@ -2425,20 +1979,12 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>끌어다 놓은 파일 가져오기</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ImportDroppedFilesHint" xml:space="preserve">
-    <value>Noctis에 끌어다 놓은 파일을 가져오기 폴더로 옮깁니다. 끄면 파일이 원래 위치에 그대로 있습니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve">
     <value>재생목록 페이지</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve">
     <value>앨범 머리글</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve">
-    <value>같은 앨범의 트랙이 이어질 때 그 위에 앨범 이름을 표시합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PlaylistNewBadge" xml:space="preserve">
@@ -2453,10 +1999,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>추가한 날짜 열</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PlaylistAddedColumnHint" xml:space="preserve">
-    <value>각 트랙이 추가된 날짜를 표시합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PlaylistFavoriteColumn" xml:space="preserve">
     <value>즐겨찾기 열</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2469,20 +2011,12 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>라이브러리 스캔</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FindNewTracksUpdate" xml:space="preserve">
-    <value>새 트랙을 찾고 검색을 갱신합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ScanLibrary" xml:space="preserve">
     <value>라이브러리 스캔</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OrganizeFiles" xml:space="preserve">
     <value>파일 정리</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RenameMoveFilesInto" xml:space="preserve">
-    <value>태그별로 파일을 폴더에 정리합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Organize" xml:space="preserve">
@@ -2493,10 +2027,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>중복 찾기</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FindDuplicateTracksRemove" xml:space="preserve">
-    <value>중복된 곡을 찾아 제거합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Find" xml:space="preserve">
     <value>찾기</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2505,16 +2035,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>메타데이터 찾기</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.IdentifyPoorlyTaggedTracks" xml:space="preserve">
-    <value>누락되거나 잘못된 태그를 고칩니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ImportPlaylist" xml:space="preserve">
     <value>재생목록 가져오기</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ImportM3UExportifyCSV" xml:space="preserve">
-    <value>파일 또는 Deezer/TIDAL 링크에서.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Import" xml:space="preserve">
@@ -2525,40 +2047,20 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>시작 시 스캔</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve">
-    <value>Noctis 시작 시 음악 폴더를 스캔합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.WatchFolders" xml:space="preserve">
     <value>폴더 감시</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve">
-    <value>파일이 바뀌면 라이브러리를 자동으로 갱신합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Inbox" xml:space="preserve">
     <value>새 음악 수신함</value>
     <comment>Settings › Library switch</comment>
   </data>
-  <data name="Settings.InboxHint" xml:space="preserve">
-    <value>새 노래는 추가하거나 삭제할 때까지 수신함에서 대기합니다. 끄면 모두 라이브러리에 추가됩니다.</value>
-    <comment>Settings › Library switch hint</comment>
-  </data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve">
     <value>내장 아트워크 사용</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UseArtworkEmbeddedFile" xml:space="preserve">
-    <value>파일 태그에 내장된 아트워크를 앨범 커버로 사용합니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.SnoozedTracks" xml:space="preserve">
     <value>잠시 숨긴 트랙</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiddenFromShuffleRadio" xml:space="preserve">
-    <value>다시 표시될 때까지 셔플, 라디오, 홈 추천에서 제외됩니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoSnoozedTracks" xml:space="preserve">
@@ -2571,10 +2073,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.RemovedTracks" xml:space="preserve">
     <value>제거된 트랙</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve">
-    <value>라이브러리에서 제거되었으며 파일은 디스크에 남아 있습니다. 복원하면 다시 추가됩니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve">
@@ -2591,10 +2089,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.DiskUsage" xml:space="preserve">
     <value>디스크 사용량</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SpaceUsedByNoctis" xml:space="preserve">
-    <value>Noctis 데이터가 사용하는 공간입니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OpenDataFolder" xml:space="preserve">
@@ -2631,10 +2125,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.ResetSettings" xml:space="preserve">
     <value>설정 초기화</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RestoreDefaultsClearSaved" xml:space="preserve">
-    <value>기본값을 복원하고 저장된 라이브러리 데이터를 삭제합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AreYouSureAction" xml:space="preserve">
@@ -3007,10 +2497,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve">
     <value>대기열에 추가됨</value>
-    <comment>Text in AlbumDetailView.axaml</comment>
-  </data>
-  <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve">
-    <value>이 앨범의 모든 노래를 즐겨찾기에 추가</value>
     <comment>Text in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve">
@@ -3559,10 +3045,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="AudioConverter.StateConverting" xml:space="preserve">
     <value>변환 중</value>
-    <comment>Row state chip in AudioConverterDialog</comment>
-  </data>
-  <data name="AudioConverter.StateDone" xml:space="preserve">
-    <value>완료</value>
     <comment>Row state chip in AudioConverterDialog</comment>
   </data>
   <data name="AudioConverter.StateSkipped" xml:space="preserve">
@@ -6397,10 +5879,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>추가한 날짜</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.FolderName" xml:space="preserve">
-    <value>폴더 이름</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve">
     <value>제목</value>
     <comment>Text in MetadataSearchPanel.axaml</comment>
@@ -8027,10 +7505,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>스펙트로그램을 그리는 중…</value>
     <comment>Spectrogram pop-up progress line once decoding finished</comment>
   </data>
-  <data name="Spectrogram.AnalysisCaption" xml:space="preserve">
-    <value>FFT {0} · 해닝 창</value>
-    <comment>Spectrogram pop-up footer; {0} = FFT size</comment>
-  </data>
   <data name="Spectrogram.NeedsFfmpeg" xml:space="preserve">
     <value>스펙트로그램에는 ffmpeg가 필요합니다. 설정에서 ffmpeg 경로를 지정한 뒤 다시 시도하세요.</value>
     <comment>Spectrogram pop-up error</comment>
@@ -8800,14 +8274,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   <data name="Plugins.LegacyBadge" xml:space="preserve">
     <value>레거시</value>
   </data>
-  <data name="Plugins.LegacyNote" xml:space="preserve">
-    <value>plugin.json 없음: 권한이 없는 레거시 플러그인으로 로드되었습니다. 제작자가 매니페스트를 추가하면 새 기능을 사용할 수 있습니다.</value>
-  </data>
   <data name="Plugins.ContentBadge" xml:space="preserve">
     <value>콘텐츠 팩</value>
-  </data>
-  <data name="Plugins.ContentNote" xml:space="preserve">
-    <value>데이터 전용: 테마, 프리셋, 번역만 포함합니다. 코드가 실행되지 않으므로 승인이 필요 없으며 커뮤니티 플러그인이 꺼져 있어도 작동합니다.</value>
   </data>
   <data name="Plugins.ByPack" xml:space="preserve">
     <value>제작: {0}</value>
@@ -8835,9 +8303,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.LyricsPresets.Title" xml:space="preserve">
     <value>스타일 프리셋</value>
-  </data>
-  <data name="Settings.LyricsPresets.Description" xml:space="preserve">
-    <value>미리 만들어진 가사 페이지 스타일입니다. 적용한 뒤에도 모든 항목을 바꿀 수 있습니다.</value>
   </data>
   <data name="Settings.LyricsPresets.Apply" xml:space="preserve">
     <value>적용</value>
@@ -9267,10 +8732,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>로그인하면 링크로 TIDAL 재생목록을 가져올 수 있습니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TidalConnected" xml:space="preserve">
-    <value>로그인됨 — tidal.com 링크를 바로 가져옵니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.FlowingOff" xml:space="preserve">
     <value>끔</value>
     <comment>Flowing-background picker row</comment>
@@ -9624,9 +9085,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>움직이는 아트워크</value>
     <comment>Dialog title (window)</comment>
   </data>
-  <data name="BulkArtwork.Subtitle" xml:space="preserve">
-    <value>움직이는 커버가 없는 앨범에 Apple Music의 움직이는 커버를 추가합니다. 확실히 일치하는 항목만 저장됩니다.</value>
-  </data>
   <data name="BulkArtwork.Recheck" xml:space="preserve">
     <value>이전 실행에서 아무것도 찾지 못한 앨범도 다시 찾기</value>
     <comment>Checkbox</comment>
@@ -9645,10 +9103,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.FindLibraryArtwork" xml:space="preserve">
     <value>움직이는 아트워크 찾기</value>
-    <comment>Settings Tools row</comment>
-  </data>
-  <data name="Settings.FindLibraryArtworkSub" xml:space="preserve">
-    <value>Apple Music에서 앨범에 움직이는 커버를 추가합니다. 확실히 일치하는 항목만 저장합니다.</value>
     <comment>Settings Tools row</comment>
   </data>
   <data name="Import.Hint.Spotify" xml:space="preserve">
@@ -9716,37 +9170,17 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>다채널 업믹스</value>
     <comment>Audio card title</comment>
   </data>
-  <data name="Upmix.Description" xml:space="preserve">
-    <value>스테레오를 5.1 또는 7.1 시스템의 모든 스피커로 재생합니다.</value>
-    <comment>Audio card description</comment>
-  </data>
   <data name="Upmix.Off" xml:space="preserve">
     <value>끔</value>
     <comment>Upmix mode</comment>
-  </data>
-  <data name="Upmix.OffHint" xml:space="preserve">
-    <value>스테레오만</value>
-    <comment>Upmix mode hint</comment>
   </data>
   <data name="Upmix.Duplicate" xml:space="preserve">
     <value>모든 채널에 스테레오</value>
     <comment>Upmix mode</comment>
   </data>
-  <data name="Upmix.DuplicateHint" xml:space="preserve">
-    <value>모든 쌍에 같은 음악, 센터와 저음 채워짐</value>
-    <comment>Upmix mode hint</comment>
-  </data>
   <data name="Upmix.Surround" xml:space="preserve">
     <value>서라운드</value>
     <comment>Upmix mode</comment>
-  </data>
-  <data name="Upmix.SurroundHint" xml:space="preserve">
-    <value>후방에는 앰비언스, 전방에는 넓은 무대</value>
-    <comment>Upmix mode hint</comment>
-  </data>
-  <data name="Upmix.Note" xml:space="preserve">
-    <value>내장 출력 엔진에서만 작동합니다. 독점 모드는 파일 고유의 채널 배치를 유지합니다.</value>
-    <comment>Upmix footnote</comment>
   </data>
   <data name="Settings.HeadphoneSurround" xml:space="preserve">
     <value>헤드폰 서라운드</value>
@@ -9762,10 +9196,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.MultichannelOutput" xml:space="preserve">
     <value>멀티채널 출력</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MultichannelOutputDesc" xml:space="preserve">
-    <value>5.1 및 7.1 파일을 모든 스피커로 재생합니다. 헤드폰 서라운드가 켜져 있으면 꺼집니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MultichannelOutputRestart" xml:space="preserve">
@@ -9923,10 +9353,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   <data name="Pair.QrUnavailable" xml:space="preserve">
     <value>지금은 QR 코드를 표시할 수 없습니다. 위에서 계정을 만들거나 직접 입력을 사용하세요.</value>
     <comment>Connect a phone, QR way, when no code can be shown</comment>
-  </data>
-  <data name="Phone.AdvancedDesc" xml:space="preserve">
-    <value>이 PC의 이름과 다른 음악 앱의 접근 권한.</value>
-    <comment>Phone app card, Advanced row subtitle (folded by default)</comment>
   </data>
   <data name="AccountSync.SignedInDevices" xml:space="preserve">
     <value>내 휴대폰</value>
@@ -10285,10 +9711,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   <data name="LyricsStudio.NudgeLater" xml:space="preserve">
     <value>모든 줄 0.1초 뒤로 · 단축키 ]</value>
     <comment>Tooltip</comment>
-  </data>
-  <data name="LyricsStudio.Redo" xml:space="preserve">
-    <value>대신 받아쓰기 · 실험적</value>
-    <comment>Review "…" menu item</comment>
   </data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve">
     <value>이 가사를 무시하고 Lullaby가 불리는 내용을 받아 적게 합니다. 노래 보컬은 받아쓰기 결과가 좋지 않은 경우가 많으므로, 정렬하기 전에 단어를 고치게 됩니다.</value>
@@ -10776,58 +10198,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>시작할 수 없습니다 — 이 PC에서 음성 엔진을 불러올 수 없습니다. Microsoft Visual C++ Redistributable (x64)를 설치한 뒤 Noctis를 다시 시작하세요.</value>
     <comment>Lyrics Studio status line on Windows when the speech engine (Whisper) fails to load. Keep "Microsoft Visual C++ Redistributable (x64)" in English: it is the download's name</comment>
   </data>
-  <data name="Settings.Desc.General" xml:space="preserve">
-    <value>언어, 시작, 창과 사이드바 동작.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Appearance" xml:space="preserve">
-    <value>테마, 강조 색상, 유리 효과, 텍스트 애니메이션, 아트워크.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Player" xml:space="preserve">
-    <value>플레이어 아일랜드, 미니 플레이어, Cover Flow, 지금 재생 중 아트워크.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Lyrics" xml:space="preserve">
-    <value>가사 페이지, 온라인 가사 소스, 가사 스튜디오.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Shortcuts" xml:space="preserve">
-    <value>키를 클릭해 변경하세요. Esc는 취소, Backspace는 해제합니다.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Audio" xml:space="preserve">
-    <value>재생, 출력, 분석, 이퀄라이저.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Library" xml:space="preserve">
-    <value>미디어 폴더, 스캔, 아티스트와 앨범 정리 방식, 라이브러리 도구.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Advanced" xml:space="preserve">
-    <value>저장 공간, 보조 프로그램, 업데이트, 초기화.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.AccountDevices" xml:space="preserve">
-    <value>계정, 휴대폰, 원격 제어.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Integrations" xml:space="preserve">
-    <value>Discord, 스크로블링, TIDAL, 음악 서버.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Plugins" xml:space="preserve">
-    <value>Noctis에 추가 기능을 더합니다.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Statistics" xml:space="preserve">
-    <value>라이브러리와 감상 기록을 한눈에.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.About" xml:space="preserve">
-    <value>버전, 업데이트, 링크.</value>
-    <comment>Settings page description</comment>
-  </data>
   <data name="Settings.Section.Language" xml:space="preserve">
     <value>언어</value>
     <comment>Settings section label</comment>
@@ -10864,33 +10234,17 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>요즘 반복 감상</value>
     <comment>Appearance › Home toggle</comment>
   </data>
-  <data name="Settings.HomeHeavyRotationDesc" xml:space="preserve">
-    <value>홈 페이지에 "지난 두 주 동안 반복해서 들은 항목" 행을 표시합니다.</value>
-    <comment>Appearance › Home toggle description</comment>
-  </data>
   <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve">
     <value>최근 재생한 앨범</value>
     <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeRecentAlbumsCountDesc" xml:space="preserve">
-    <value>앨범 행에 표시할 최근 재생한 앨범의 개수입니다.</value>
-    <comment>Appearance › Home picker description</comment>
   </data>
   <data name="Settings.HomeNewAlbumsCount" xml:space="preserve">
     <value>라이브러리의 새 항목</value>
     <comment>Appearance › Home picker</comment>
   </data>
-  <data name="Settings.HomeNewAlbumsCountDesc" xml:space="preserve">
-    <value>재생 여부와 관계없이 추가한 날짜순으로 홈에 표시할 최신 앨범의 개수입니다.</value>
-    <comment>Appearance › Home picker description</comment>
-  </data>
   <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve">
     <value>라이브러리의 새 항목 먼저</value>
     <comment>Appearance › Home toggle</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsFirstDesc" xml:space="preserve">
-    <value>최근 재생한 앨범 위에 라이브러리의 새 항목을 표시합니다.</value>
-    <comment>Appearance › Home toggle description</comment>
   </data>
   <data name="Settings.Section.Taskbar" xml:space="preserve">
     <value>작업 표시줄</value>
@@ -10918,10 +10272,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.LyricsSaveTarget" xml:space="preserve">
     <value>가사 저장 위치</value>
-    <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsSaveTargetHint" xml:space="preserve">
-    <value>Noctis가 가사를 저장하는 위치입니다.</value>
     <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsSaveTarget.Sidecar" xml:space="preserve">
@@ -11252,10 +10602,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>배지</value>
     <comment>v2 right-click menu submenu (colored song badges)</comment>
   </data>
-  <data name="Menu.NewBadge" xml:space="preserve">
-    <value>새 배지…</value>
-    <comment>v2 right-click menu, Badge submenu</comment>
-  </data>
   <data name="Menu.RemoveBadge" xml:space="preserve">
     <value>배지 제거</value>
     <comment>v2 right-click menu, Badge submenu</comment>
@@ -11283,10 +10629,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   <data name="Phone.Title" xml:space="preserve">
     <value>휴대폰에서 Noctis 사용</value>
     <comment>Phone app card title; its switch turns Noctis Server on/off</comment>
-  </data>
-  <data name="Phone.Description" xml:space="preserve">
-    <value>이 라이브러리를 휴대폰에서 스트리밍하고 다운로드하세요.</value>
-    <comment>Phone app card subtitle</comment>
   </data>
   <data name="Phone.NeedsAccount" xml:space="preserve">
     <value>먼저 위에서 계정을 만드세요.</value>
@@ -11600,10 +10942,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>앱 아이콘</value>
     <comment>Title of the App Icon card in Settings &gt; Appearance (SettingsView.axaml)</comment>
   </data>
-  <data name="Settings.AppIconDesc" xml:space="preserve">
-    <value>제목 표시줄, 작업 표시줄, 트레이의 아이콘을 바꿉니다. 바탕 화면 바로 가기는 클래식 아이콘을 유지합니다.</value>
-    <comment>Subtitle of the App Icon card in Settings &gt; Appearance: the pick applies live to windows/taskbar/tray; the exe icon cannot change</comment>
-  </data>
   <data name="Settings.AppIcon.Classic" xml:space="preserve">
     <value>클래식</value>
     <comment>Name of an alternate app icon tile in Settings &gt; Appearance &gt; App Icon</comment>
@@ -11646,10 +10984,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.MonoAudio" xml:space="preserve">
     <value>모노 오디오</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MonoAudioDesc" xml:space="preserve">
-    <value>두 채널을 양쪽 귀에서 모두 재생합니다. 이어폰 한쪽만 사용할 때 유용합니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Balance" xml:space="preserve">
@@ -11716,10 +11050,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>대기열 행</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.QueueRowsHint" xml:space="preserve">
-    <value>대기열의 각 노래에 표시할 정보입니다.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.QueueFirstLine" xml:space="preserve">
     <value>첫 번째 줄</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -11742,10 +11072,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.QueueWidth" xml:space="preserve">
     <value>대기열 너비</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.QueueWidthHint" xml:space="preserve">
-    <value>대기열이 열리는 너비입니다. 손잡이를 두 번 클릭하면 초기화됩니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.QueueField.None" xml:space="preserve">
@@ -11984,40 +11310,20 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>기본 제공 기능</value>
     <comment>Plugins page: section title above the switches for features that ship with Noctis</comment>
   </data>
-  <data name="Features.SectionLine" xml:space="preserve">
-    <value>Noctis에 기본으로 포함된 기능입니다. 필요 없는 기능은 끄세요.</value>
-    <comment>Plugins page: line under the Built-in Features title</comment>
-  </data>
   <data name="Features.MiniPlayer.Title" xml:space="preserve">
     <value>미니 플레이어</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.MiniPlayer.Line" xml:space="preserve">
-    <value>항상 위에 표시되는 작은 플레이어: 버튼, 아트워크 클릭, 단축키.</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Features.AnimatedArtwork.Title" xml:space="preserve">
     <value>움직이는 아트워크</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
-  <data name="Features.AnimatedArtwork.Line" xml:space="preserve">
-    <value>지금 재생 중, 가사, 앨범 페이지에서 움직이는 앨범 커버.</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
   <data name="Features.AlbumCarousel.Title" xml:space="preserve">
     <value>앨범 캐러셀</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
-  <data name="Features.AlbumCarousel.Line" xml:space="preserve">
-    <value>앨범을 하나씩 커버, 주얼 케이스, 바이닐 또는 카세트 모양으로 둘러봅니다.</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
   <data name="Features.Visualizer.Title" xml:space="preserve">
     <value>오디오 비주얼라이저</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.Visualizer.Line" xml:space="preserve">
-    <value>비주얼라이저 페이지와 가사 뒤의 스펙트럼.</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Features.NewBadge.Title" xml:space="preserve">
@@ -12036,16 +11342,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>새 노래는 라이브러리에 추가할 때까지 수신함에서 대기합니다.</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
-  <data name="Features.Discord.Line" xml:space="preserve">
-    <value>Discord 프로필에 지금 듣고 있는 음악을 표시합니다.</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
   <data name="Features.Scrobbling.Title" xml:space="preserve">
     <value>스크로블링</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.Scrobbling.Line" xml:space="preserve">
-    <value>재생 기록을 Last.fm과 ListenBrainz로 보냅니다.</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Features.Scrobbling.NeedsAccount" xml:space="preserve">
@@ -12054,10 +11352,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Features.PlaylistSideRail.Title" xml:space="preserve">
     <value>주요 아티스트 및 추천</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.PlaylistSideRail.Line" xml:space="preserve">
-    <value>재생목록 오른쪽에 아티스트와 추천 노래를 보여 주는 패널.</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Settings.PlaylistSideRail" xml:space="preserve">
@@ -12100,10 +11394,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
     <value>움직이는 아트워크 화질</value>
     <comment>Settings › Appearance › Artwork: quality fetched loops are downloaded at (GitHub #185)</comment>
   </data>
-  <data name="Settings.AnimArtQualityDesc" xml:space="preserve">
-    <value>2160p가 더 선명하지만 용량을 약 3배 차지합니다. 2160p가 없는 커버는 1080p를 사용합니다.</value>
-    <comment>Settings › Appearance › Artwork › Animated Artwork Quality hint</comment>
-  </data>
   <data name="Settings.AnimArtQuality2160" xml:space="preserve">
     <value>2160p(최대)</value>
     <comment>Animated Artwork Quality option</comment>
@@ -12114,10 +11404,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   </data>
   <data name="Settings.DataFolder" xml:space="preserve">
     <value>데이터 폴더</value>
-    <comment>Settings › Advanced › Data Folder (GitHub #165)</comment>
-  </data>
-  <data name="Settings.DataFolderHint" xml:space="preserve">
-    <value>라이브러리, 커버, 캐시가 저장되는 곳입니다. 다른 드라이브로 옮겨 공간을 확보하세요.</value>
     <comment>Settings › Advanced › Data Folder (GitHub #165)</comment>
   </data>
   <data name="Settings.DataFolderChange" xml:space="preserve">
@@ -14649,38 +13935,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value>
   <data name="BulkLyrics.UpgradeLine" xml:space="preserve">
     <value>줄 싱크 가사도 단어 싱크로 업그레이드</value>
     <comment>Checkbox in the bulk lyrics dialog, shown when word-synced is the preferred type</comment>
-  </data>
-  <data name="BulkLyrics.FetchWord" xml:space="preserve">
-    <value>온라인에서 가사를 찾으며, 가능하면 단어 싱크 가사를 가져옵니다.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.FetchLine" xml:space="preserve">
-    <value>온라인에서 줄 싱크 가사를 찾습니다.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.FetchPlain" xml:space="preserve">
-    <value>온라인에서 일반 가사를 찾습니다.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.SaveSidecar" xml:space="preserve">
-    <value>노래 옆에 저장됩니다.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.SaveEmbedded" xml:space="preserve">
-    <value>음악 파일 안에 저장됩니다.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.SaveBoth" xml:space="preserve">
-    <value>음악 파일 안과 그 옆에 저장됩니다.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.FollowsSettings" xml:space="preserve">
-    <value>직접 넣은 가사는 유지됩니다.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.NothingRemovedYet" xml:space="preserve">
-    <value>아직 제거된 항목이 없습니다.</value>
-    <comment>Fetch / remove lyrics in bulk dialog</comment>
   </data>
   <data name="BulkLyrics.Ready" xml:space="preserve">
     <value>준비됨.</value>
