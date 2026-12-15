@@ -8,7 +8,7 @@
     <title>Noctis</title>
     <authors>heartached</authors>
     <projectUrl>https://github.com/heartached/Noctis</projectUrl>
-    <iconUrl>https://raw.githubusercontent.com/heartached/Noctis/main/src/Noctis/Assets/Icons/Noctis.ico</iconUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/heartached/Noctis@main/src/Noctis/Assets/Icons/Noctis.ico</iconUrl>
     <licenseUrl>https://github.com/heartached/Noctis/blob/main/LICENSE</licenseUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <projectSourceUrl>https://github.com/heartached/Noctis</projectSourceUrl>
