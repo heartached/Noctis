@@ -105,7 +105,7 @@ public sealed class LrcLibOnlineLyricsSource : IOnlineLyricsSource
                 }
 
                 var result = await LrcLibLookup.FetchAsync(_lrcLib, track.Artist ?? string.Empty, track.Title,
-                    track.Duration.TotalSeconds, timeout.Token);
+                    track.Duration.TotalSeconds, timeout.Token, track.AlbumArtist);
                 if (result is { Instrumental: true })
                 {
                     Write(instrumental, string.Empty);
