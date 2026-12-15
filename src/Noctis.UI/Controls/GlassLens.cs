@@ -400,7 +400,7 @@ public static class GlassLens
                 new SKSamplingOptions(SKFilterMode.Linear), SKMatrix.CreateTranslation(origin.X, origin.Y));
             using var spill = wide?.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp,
                 new SKSamplingOptions(SKFilterMode.Linear), SKMatrix.CreateTranslation(region.Left, region.Top));
-            var uniforms = new SKRuntimeEffectUniforms(effect)
+            using var uniforms = new SKRuntimeEffectUniforms(effect)
             {
                 ["bounds"] = new[] { frame.Bounds.Left, frame.Bounds.Top, frame.Bounds.Right, frame.Bounds.Bottom },
                 ["radii"] = new[] { frame.Radii.TopLeft, frame.Radii.TopRight, frame.Radii.BottomRight, frame.Radii.BottomLeft },
@@ -415,7 +415,7 @@ public static class GlassLens
                 ["spill"] = spill is null ? 0f : Math.Clamp(frame.Spill, 0f, 1f),
                 ["shade"] = Math.Clamp(frame.Shade, 0f, 1f),
             };
-            var children = new SKRuntimeEffectChildren(effect) { ["content"] = content, ["wide"] = spill ?? content };
+            using var children = new SKRuntimeEffectChildren(effect) { ["content"] = content, ["wide"] = spill ?? content };
             using var shader = effect.ToShader(uniforms, children);
             using var paint = new SKPaint
             {
@@ -502,7 +502,7 @@ public static class GlassLens
         var effect = Rim(out _);
         if (effect is null || strength <= 0) return;
         var s = shape ?? GlassRimShape.Diagonal;
-        var uniforms = new SKRuntimeEffectUniforms(effect)
+        using var uniforms = new SKRuntimeEffectUniforms(effect)
         {
             ["bounds"] = new[] { bounds.Left, bounds.Top, bounds.Right, bounds.Bottom },
             ["radii"] = new[] { radii.TopLeft, radii.TopRight, radii.BottomRight, radii.BottomLeft },

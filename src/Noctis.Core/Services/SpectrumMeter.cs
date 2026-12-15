@@ -44,6 +44,15 @@ public sealed class SpectrumMeter
     public const double MinHz = 20;
     public const double MaxHz = 20000;
 
+    /// <summary>The lyrics page / Visualizer range (GitHub #296): an octave under the audible
+    /// range up to the top of a 44.1 kHz file (capped below the output's own Nyquist). With the
+    /// bands ending at 20 Hz and 20 kHz the picture ended wherever the music still had level
+    /// there, so both ends looked cut off; out here music has (next to) nothing, so the picture
+    /// comes down by itself before it reaches either side. The row equalizer and plugins keep
+    /// the audible range: their bands are tied to it.</summary>
+    public const double WideMinHz = 10;
+    public const double WideMaxHz = 22050;
+
     // Silence floor / full-scale span in dB for the 0..1 band normalisation.
     private const double FloorDb = -60;
     private const double CeilDb = -6;
@@ -122,9 +131,10 @@ public sealed class SpectrumMeter
     /// UI-thread read: fills <paramref name="bands"/> with 0..1 log-spaced band levels for the
     /// audio being heard at <paramref name="nowMs"/>. Returns false (bands zeroed) when no live
     /// audio is flowing. <paramref name="fullSpectrum"/> applies the analyser weighting
-    /// (<see cref="FullSpectrumTiltDbPerOctave"/>).
+    /// (<see cref="FullSpectrumTiltDbPerOctave"/>); <paramref name="wideRange"/> spreads the bands
+    /// over <see cref="WideMinHz"/>..<see cref="WideMaxHz"/> instead of the audible range.
     /// </summary>
-    public bool TryRead(double nowMs, Span<float> bands, bool fullSpectrum = false)
+    public bool TryRead(double nowMs, Span<float> bands, bool fullSpectrum = false, bool wideRange = false)
     {
         bands.Clear();
         if (bands.Length == 0 || !IsLive(nowMs)) return false;
@@ -164,7 +174,9 @@ public sealed class SpectrumMeter
             double[]? bassRe = null, bassIm = null;
             var decimation = BassDecimation * scale;
             var span = BassFftSize * decimation + decimation; // + the low-pass tail
-            if (NeedsBassWindow(rate, size, bands.Length))
+            var minHz = wideRange ? WideMinHz : MinHz;
+            var maxHz = wideRange ? WideMaxHz : MaxHz;
+            if (NeedsBassWindow(rate, size, bands.Length, minHz, maxHz))
             {
                 var end = Math.Min(head, heard - size / 2 + span / 2);
                 var start = end - span;
@@ -177,7 +189,7 @@ public sealed class SpectrumMeter
                 }
             }
 
-            MapBands(_re, _im, bassRe, bassIm, rate, rate / (double)decimation, bands, fullSpectrum);
+            MapBands(_re, _im, bassRe, bassIm, rate, rate / (double)decimation, bands, fullSpectrum, minHz, maxHz);
         }
         return true;
     }
@@ -193,11 +205,11 @@ public sealed class SpectrumMeter
     }
 
     /// <summary>The narrowest (first) band is narrower than one bin of the short window.</summary>
-    private static bool NeedsBassWindow(int sampleRate, int size, int bandCount)
+    private static bool NeedsBassWindow(int sampleRate, int size, int bandCount, double minHz = MinHz, double maxHz = MaxHz)
     {
-        var top = Math.Min(MaxHz, (size / 2 - 1) * (double)sampleRate / size);
-        var firstHi = MinHz * Math.Pow(top / MinHz, 1.0 / bandCount);
-        return firstHi - MinHz < (double)sampleRate / size;
+        var top = Math.Min(maxHz, (size / 2 - 1) * (double)sampleRate / size);
+        var firstHi = minHz * Math.Pow(top / minHz, 1.0 / bandCount);
+        return firstHi - minHz < (double)sampleRate / size;
     }
 
     /// <summary>The bass window: each output sample is a triangle-weighted mean of 2D-1 input
@@ -247,13 +259,14 @@ public sealed class SpectrumMeter
     /// either window. <paramref name="fullSpectrum"/> adds the analyser weighting.
     /// </summary>
     internal static void MapBands(double[] re, double[] im, double[]? bassRe, double[]? bassIm,
-        int sampleRate, double bassSampleRate, Span<float> bands, bool fullSpectrum)
+        int sampleRate, double bassSampleRate, Span<float> bands, bool fullSpectrum,
+        double minHz = MinHz, double maxHz = MaxHz)
     {
         var binHz = (double)sampleRate / re.Length;
         var floorDb = fullSpectrum ? FullSpectrumFloorDb : FloorDb;
         var count = bands.Length;
-        var logMin = Math.Log(MinHz);
-        var logSpan = Math.Log(Math.Min(MaxHz, (re.Length / 2 - 1) * binHz)) - logMin;
+        var logMin = Math.Log(minHz);
+        var logSpan = Math.Log(Math.Min(maxHz, (re.Length / 2 - 1) * binHz)) - logMin;
 
         for (var b = 0; b < count; b++)
         {

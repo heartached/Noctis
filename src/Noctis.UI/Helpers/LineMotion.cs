@@ -16,8 +16,8 @@ namespace Noctis.Helpers;
 /// overshot 2.3% — a visible stop-then-drift-back the new captures don't show. The base
 /// curve is ζ <see cref="Zeta"/> = 0.86, ωn <see cref="NaturalFrequency"/> = 9.4
 /// (0.5% overshoot). It runs in real time and is normalized to end exactly at 1 at
-/// <see cref="DurationMs"/>. The scroll glide itself picks a spring by tempo
-/// (<see cref="ForHold"/>) and carries velocity across interruptions (<see cref="LineGlide"/>).
+/// <see cref="DurationMs"/>. The scroll glide itself picks a spring by the room before
+/// the line (<see cref="ForRoom"/>) and carries velocity across interruptions (<see cref="LineGlide"/>).
 /// Pinned by LyricsMotionTests.
 /// </summary>
 public static class LineMotion
@@ -33,46 +33,46 @@ public static class LineMotion
     /// <summary>Natural frequency of the base curve in rad/s.</summary>
     public const double NaturalFrequency = 9.4;
 
-    /// <summary>The base curve as a spring (an ordinary ~2 s line).</summary>
+    /// <summary>The base curve as a spring: a line with room before it (the soft glide).</summary>
     public static readonly LineSpring BaseSpring = new(Zeta, NaturalFrequency);
 
-    /// <summary>Lines held this long or longer glide on <see cref="SlowSpring"/>.</summary>
-    public const double SlowHoldMs = 4000;
+    /// <summary>A line with this little room before it (or less) glides on <see cref="QuickSpring"/>.</summary>
+    public const double CloseRoomMs = 650;
 
-    /// <summary>Lines held this long glide on <see cref="BaseSpring"/>.</summary>
-    public const double BaseHoldMs = 2000;
+    /// <summary>A line with this much room before it (or more) glides on <see cref="BaseSpring"/>.</summary>
+    public const double WideRoomMs = 1050;
 
-    /// <summary>Lines held this briefly or less glide on <see cref="FastSpring"/>.</summary>
-    public const double FastHoldMs = 800;
-
-    /// <summary>Slow parts (ballads, long held lines): a soft glide that lands without a
-    /// drift-back. Apple's slow songs measured ζ 0.78-0.80 / ωn 7.5-8.1 with 1-2% overshoot
-    /// (BIRDS OF A FEATHER, Die With A Smile); Joy's damping (ζ ~0.9) keeps the softness and
-    /// drops the overshoot to 0.3%. 99% at ~590 ms.</summary>
-    public static readonly LineSpring SlowSpring = new(0.88, 8.2);
-
-    /// <summary>Fast lines (rap): Apple's Godzilla line followed 0.6 s later by the next
-    /// one glided at ωn 14.1 (99% in ~290 ms) against ~10 on its 2-3 s lines. 99% at
-    /// ~330 ms, so the list has landed before the next line is due.</summary>
-    public static readonly LineSpring FastSpring = new(0.86, 14.0);
+    /// <summary>A line that follows closely on the one before. Measured 12-07 on Apple Music
+    /// (iPhone, five 60 fps screen recordings: Rap God, Die With A Smile, Thriller, Timeless,
+    /// El Mundo Es Mío), every 96 px strip of the lyric column followed on its own by
+    /// template matching, so one line's curve is not mixed with its neighbours' stagger:
+    /// when the next line's first word follows within about 650 ms of the list setting off,
+    /// each line moves on ζ 0.90 / ωn 13.25 (10/50/90/99% at 40/120/257/387 ms; 16 line
+    /// changes fitted, error 0.2%). With 1050 ms or more it is softer, ζ 0.82 / ωn 9.0 (10 to
+    /// 90% in 286 ms against 218): the same 10 to 90% time as <see cref="BaseSpring"/>, which
+    /// has half the overshoot. In between it blends.
+    ///
+    /// The earlier fits were taken on windows that mixed staggered lines (the whole column of
+    /// the 12-07 recordings fits ζ 0.85 / ωn 10.1 the same way), so an ordinary line ran on
+    /// Apple's soft curve with the stagger added again on top, and a long one on a slower
+    /// curve (ζ 0.88 / ωn 8.2) than Apple uses at all.</summary>
+    public static readonly LineSpring QuickSpring = new(0.90, 13.25);
 
     /// <summary>
-    /// The spring for a glide to a line that stays the scroll target for
-    /// <paramref name="holdMs"/> (its start to the next line's start): <see cref="FastSpring"/>
-    /// at or under <see cref="FastHoldMs"/>, <see cref="BaseSpring"/> at <see cref="BaseHoldMs"/>,
-    /// <see cref="SlowSpring"/> from <see cref="SlowHoldMs"/>, log-interpolated in between.
-    /// Unknown (NaN, last line, plain lyrics) is the base spring.
+    /// The spring for a glide to a line that has <paramref name="roomMs"/> before it: from
+    /// where the line before it stops being sung to this line's start (LyricsTimeline.RoomMs).
+    /// <see cref="QuickSpring"/> up to <see cref="CloseRoomMs"/>, <see cref="BaseSpring"/> from
+    /// <see cref="WideRoomMs"/>, blended in between. Unknown (NaN: the first line, line-timed
+    /// lyrics, where each line lasts until the next) is the quick spring.
     /// </summary>
-    public static LineSpring ForHold(double holdMs)
+    public static LineSpring ForRoom(double roomMs)
     {
-        if (double.IsNaN(holdMs) || holdMs <= 0) return BaseSpring;
-        if (holdMs <= FastHoldMs) return FastSpring;
-        if (holdMs >= SlowHoldMs) return SlowSpring;
-        static LineSpring Lerp(LineSpring a, LineSpring b, double f) =>
-            new(a.Zeta + (b.Zeta - a.Zeta) * f, a.NaturalFrequency + (b.NaturalFrequency - a.NaturalFrequency) * f);
-        return holdMs <= BaseHoldMs
-            ? Lerp(FastSpring, BaseSpring, Math.Log(holdMs / FastHoldMs) / Math.Log(BaseHoldMs / FastHoldMs))
-            : Lerp(BaseSpring, SlowSpring, Math.Log(holdMs / BaseHoldMs) / Math.Log(SlowHoldMs / BaseHoldMs));
+        if (double.IsNaN(roomMs) || roomMs <= CloseRoomMs) return QuickSpring;
+        if (roomMs >= WideRoomMs) return BaseSpring;
+        var f = (roomMs - CloseRoomMs) / (WideRoomMs - CloseRoomMs);
+        return new LineSpring(
+            QuickSpring.Zeta + (BaseSpring.Zeta - QuickSpring.Zeta) * f,
+            QuickSpring.NaturalFrequency + (BaseSpring.NaturalFrequency - QuickSpring.NaturalFrequency) * f);
     }
 
     /// <summary>
@@ -143,6 +143,16 @@ public static class LineMotion
         var excess = step - hardStepPx;
         return prevLag + hardStepPx + hardStepPx * Math.Tanh(excess / hardStepPx);
     }
+
+    /// <summary>
+    /// <see cref="CascadeStep"/> for the desktop lyric surfaces: a closing step keeps the
+    /// hard bound (lines never cross), an opening one is left alone. On Apple Music every
+    /// line keeps its own delayed course whatever the distance (12-07: each line fits the
+    /// same spring with a pure 50 ms delay, up to a two-line move), so the stack opens like
+    /// an accordion and closes again; the 16 px limit held the lower lines back from it.
+    /// </summary>
+    public static double CascadeStepOpen(double rawLag, double prevLag, double hardStepPx) =>
+        rawLag - prevLag < -hardStepPx ? prevLag - hardStepPx : rawLag;
 
     private static double SolveTravel(double fraction)
     {

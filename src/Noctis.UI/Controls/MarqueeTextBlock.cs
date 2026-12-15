@@ -1,7 +1,9 @@
+using System.Collections;
 using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -87,6 +89,13 @@ public class MarqueeTextBlock : UserControl
 
     // ── Styled properties ──
 
+    static MarqueeTextBlock()
+    {
+        // See CoerceOpacity: the caller's Opacity moves under the edge fade while it is on.
+        OpacityProperty.OverrideMetadata<MarqueeTextBlock>(
+            new StyledPropertyMetadata<double>(1.0, coerce: CoerceOpacity));
+    }
+
     public static readonly StyledProperty<string?> TextProperty =
         AvaloniaProperty.Register<MarqueeTextBlock, string?>(nameof(Text));
 
@@ -119,6 +128,37 @@ public class MarqueeTextBlock : UserControl
 
     public static readonly StyledProperty<Control?> InlineContentProperty =
         AvaloniaProperty.Register<MarqueeTextBlock, Control?>(nameof(InlineContent));
+
+    /// <summary>
+    /// Items instead of <see cref="Text"/>: shown in a row through <see cref="ItemTemplate"/> and
+    /// scrolled like a long title when the row does not fit (Discord 12-08: an album's genres, one
+    /// link each, under the cover; ten of them pushed the year and the Lossless badge off the line).
+    /// The lap's loop copy is a second row of the same items, built only while it scrolls, so
+    /// links stay links (both rows take clicks) and nothing is doubled while the row fits.
+    /// </summary>
+    public static readonly StyledProperty<IEnumerable?> ItemsSourceProperty =
+        AvaloniaProperty.Register<MarqueeTextBlock, IEnumerable?>(nameof(ItemsSource));
+
+    public static readonly StyledProperty<IDataTemplate?> ItemTemplateProperty =
+        AvaloniaProperty.Register<MarqueeTextBlock, IDataTemplate?>(nameof(ItemTemplate));
+
+    public IEnumerable? ItemsSource
+    {
+        get => GetValue(ItemsSourceProperty);
+        set => SetValue(ItemsSourceProperty, value);
+    }
+
+    public IDataTemplate? ItemTemplate
+    {
+        get => GetValue(ItemTemplateProperty);
+        set => SetValue(ItemTemplateProperty, value);
+    }
+
+    /// <summary>The row scrolls now (tests).</summary>
+    public bool IsScrolling => _overflow > OverflowThreshold && IsScrollEnabled && _loopShown;
+
+    /// <summary>The items row (tests), else null in text mode.</summary>
+    internal ItemsControl? ItemsRow => _items;
 
     /// <summary>
     /// The marquee takes its text's own direction (<see cref="TextDirection.FirstStrong"/>) rather
@@ -236,6 +276,10 @@ public class MarqueeTextBlock : UserControl
     private readonly StackPanel _contentPanel;
     private readonly TranslateTransform _transform;
     private readonly HostWindowWatch _hostWindow;
+    // Items mode (ItemsSource set): the row and its loop copy, made on first use.
+    private ItemsControl? _items;
+    private ItemsControl? _itemsCopy;
+    private bool _loopShown;
 
     // ── Animation state ──
     // Frame-clock driven (TopLevel.RequestAnimationFrame), NOT a DispatcherTimer: a 16 ms
@@ -368,6 +412,11 @@ public class MarqueeTextBlock : UserControl
             _viewport.MaxWidth = MaxDisplayWidth;
             ResetAndRecalc();
         }
+        else if (change.Property == ItemsSourceProperty || change.Property == ItemTemplateProperty)
+        {
+            ApplyItems();
+            ResetAndRecalc();
+        }
         else if (change.Property == InlineContentProperty)
         {
             if (change.OldValue is Control old)
@@ -375,6 +424,58 @@ public class MarqueeTextBlock : UserControl
             if (change.NewValue is Control newCtrl)
                 _contentPanel.Children.Insert(_contentPanel.Children.IndexOf(_loopCopy), newCtrl);
             ResetAndRecalc();
+        }
+    }
+
+    private bool IsItemsMode => _items != null && ItemsSource != null;
+
+    private static ItemsControl NewItemsRow() => new()
+    {
+        VerticalAlignment = VerticalAlignment.Center,
+        ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = Orientation.Horizontal }),
+    };
+
+    /// <summary>Items mode: the row in place of the text, its copy in place of the text's copy.</summary>
+    private void ApplyItems()
+    {
+        if (ItemsSource == null && _items == null) return;
+        if (_items == null)
+        {
+            _items = NewItemsRow();
+            _itemsCopy = NewItemsRow();
+            _itemsCopy.Margin = _loopCopy.Margin;
+            _itemsCopy.IsVisible = false;
+            _contentPanel.Children.Insert(0, _items);
+            _contentPanel.Children.Add(_itemsCopy);
+        }
+        _items.ItemTemplate = ItemTemplate;
+        _itemsCopy!.ItemTemplate = ItemTemplate;
+        _items.ItemsSource = ItemsSource;
+        var itemsMode = ItemsSource != null;
+        _items.IsVisible = itemsMode;
+        _textBlock.IsVisible = !itemsMode;
+        ShowLoopCopy(false);
+    }
+
+    /// <summary>The loop copy shows only while the content scrolls. Items mode builds its copy's
+    /// rows only then (a hidden copy of links would still be found by automation and tests).</summary>
+    private void ShowLoopCopy(bool shown)
+    {
+        _loopShown = shown;
+        if (IsItemsMode)
+        {
+            _loopCopy.IsVisible = false;
+            _itemsCopy!.ItemsSource = shown ? ItemsSource : null;
+            _itemsCopy.IsVisible = shown;
+        }
+        else
+        {
+            _loopCopy.IsVisible = shown;
+            if (_itemsCopy != null)
+            {
+                _itemsCopy.ItemsSource = null;
+                _itemsCopy.IsVisible = false;
+            }
         }
     }
 
@@ -395,12 +496,18 @@ public class MarqueeTextBlock : UserControl
         if (_scroller != null)
             _scroller.ScrollChanged += OnHostScrollChanged;
 
+        // Back with the fade still on (moved in the tree): its new ancestors.
+        SyncAncestorOpacity();
+
         // Schedule measurement after layout
         Dispatcher.UIThread.Post(RecalcAndStart, DispatcherPriority.Render);
     }
 
     private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
     {
+        UnwatchCover();
+        // Lets go of every ancestor watched and parent asked.
+        SyncAncestorOpacity(attached: false);
         GlobalSettingsChanged -= OnGlobalSettingsChanged;
         if (_scroller != null)
             _scroller.ScrollChanged -= OnHostScrollChanged;
@@ -457,6 +564,104 @@ public class MarqueeTextBlock : UserControl
             false => TrailingFade,
             true => BothEndsFade,
         };
+        SyncMaskedOpacity();
+    }
+
+    /// <summary>
+    /// An Opacity on a visual that carries an OpacityMask below it is applied twice by the
+    /// renderer: a scrolling title at Opacity 0.5 drew at ~0.25 (measured with real Skia, 12-13;
+    /// the album page's genres hit the same and moved their 0.5 onto the items). While the fade
+    /// is on, the caller's Opacity is coerced to 1 here and drawn by the moving text instead,
+    /// under the mask, where it counts once; with the fade off it is the control's again.
+    /// </summary>
+    private static double CoerceOpacity(AvaloniaObject o, double requested)
+    {
+        if (o is not MarqueeTextBlock m) return requested;
+        var masked = m._viewport?.OpacityMask != null && requested < 1;
+        if (m._contentPanel != null) m._contentPanel.Opacity = masked ? requested : 1;
+        return masked ? 1 : requested;
+    }
+
+    private void SyncMaskedOpacity()
+    {
+        CoerceValue(OpacityProperty);
+        SyncAncestorOpacity();
+    }
+
+    // ── Translucent ancestors under the edge fade ──
+    // The same doubling hits an Opacity set on an ANCESTOR (the Cover Flow page's link button at
+    // 0.7 on hover, a row dimmed as a whole): Skia multiplies a plain Opacity into every paint
+    // below it, the mask's included, so the masked text came out at the square of it. Avalonia
+    // draws a visual's Opacity as a layer instead (counted once, the mask inside it at full
+    // strength) when the visual's PARENT asks for full opacity handling (PressOpacity on the
+    // phone measured the same). So while the fade is on, the parent of each translucent ancestor
+    // asks for it, and is put back to its own setting once the fade is off or the marquee leaves.
+    private readonly List<Visual> _watchedAncestors = new();
+    private readonly HashSet<Visual> _groupingParents = new();
+    private static readonly Dictionary<Visual, (int Count, bool? Own)> GroupedParents = new();
+
+    /// <summary>Tests: the parents asked to draw their translucent child as a layer right now.</summary>
+    internal IReadOnlyCollection<Visual> GroupingParents => _groupingParents;
+
+    private void SyncAncestorOpacity(bool attached = true)
+    {
+        var masked = attached && _viewport?.OpacityMask != null && VisualRoot != null;
+        if (masked && _watchedAncestors.Count == 0)
+        {
+            foreach (var ancestor in this.GetVisualAncestors())
+            {
+                ancestor.PropertyChanged += OnAncestorPropertyChanged;
+                _watchedAncestors.Add(ancestor);
+            }
+        }
+        else if (!masked && _watchedAncestors.Count > 0)
+        {
+            foreach (var ancestor in _watchedAncestors) ancestor.PropertyChanged -= OnAncestorPropertyChanged;
+            _watchedAncestors.Clear();
+        }
+
+        HashSet<Visual>? wanted = null;
+        foreach (var ancestor in _watchedAncestors)
+            if (ancestor.Opacity < 1 && ancestor.GetVisualParent() is { } parent)
+                (wanted ??= new HashSet<Visual>()).Add(parent);
+
+        if (_groupingParents.Count > 0)
+            foreach (var parent in _groupingParents.ToArray())
+                if (wanted == null || !wanted.Contains(parent))
+                {
+                    _groupingParents.Remove(parent);
+                    ReleaseGrouping(parent);
+                }
+        if (wanted != null)
+            foreach (var parent in wanted)
+                if (_groupingParents.Add(parent))
+                    EngageGrouping(parent);
+    }
+
+    private void OnAncestorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == OpacityProperty) SyncAncestorOpacity();
+    }
+
+    private static void EngageGrouping(Visual parent)
+    {
+        var (count, own) = GroupedParents.TryGetValue(parent, out var held)
+            ? held
+            : (0, RenderOptions.GetRequiresFullOpacityHandling(parent));
+        GroupedParents[parent] = (count + 1, own);
+        if (count == 0) RenderOptions.SetRequiresFullOpacityHandling(parent, true);
+    }
+
+    private static void ReleaseGrouping(Visual parent)
+    {
+        if (!GroupedParents.TryGetValue(parent, out var held)) return;
+        if (held.Count > 1)
+        {
+            GroupedParents[parent] = (held.Count - 1, held.Own);
+            return;
+        }
+        GroupedParents.Remove(parent);
+        RenderOptions.SetRequiresFullOpacityHandling(parent, held.Own);
     }
 
     private void OnGlobalSettingsChanged(object? sender, EventArgs e) => ResetAndRecalc();
@@ -507,7 +712,12 @@ public class MarqueeTextBlock : UserControl
             viewportWidth = MaxDisplayWidth;
 
         var textWidth = MeasureTextWidth();
-        if (textWidth <= 0) return;
+        if (textWidth <= 0)
+        {
+            // Items mode with nothing to show: no copy left over from a longer row.
+            if (IsItemsMode) ShowLoopCopy(false);
+            return;
+        }
 
         _textWidth = textWidth;
         _viewportWidth = viewportWidth;
@@ -515,6 +725,14 @@ public class MarqueeTextBlock : UserControl
 
         if (_overflow <= OverflowThreshold || !IsScrollEnabled)
         {
+            if (IsItemsMode)
+            {
+                // Items cannot end in "…": a row that does not fit (scrolling off) is cut at the
+                // edge, and the edge fades out the way a scrolling one does.
+                ShowLoopCopy(false);
+                ApplyEdgeFade(_overflow > OverflowThreshold ? false : null);
+                return;
+            }
             // Static: apply trimming when overflow but scroll disabled
             _textBlock.TextTrimming = _overflow > OverflowThreshold
                 ? TextTrimming.CharacterEllipsis
@@ -523,7 +741,7 @@ public class MarqueeTextBlock : UserControl
             if (InlineContent is { IsVisible: true, Bounds.Width: > 0 } ic2)
                 staticWidth = Math.Max(0, staticWidth - _contentPanel.Spacing - ic2.Bounds.Width);
             _textBlock.Width = _overflow > OverflowThreshold ? staticWidth : double.NaN;
-            _loopCopy.IsVisible = false;
+            ShowLoopCopy(false);
             ApplyEdgeFade(null);
             return;
         }
@@ -531,7 +749,7 @@ public class MarqueeTextBlock : UserControl
         // Scrolling mode: no trimming, natural width, loop copy one gap behind
         _textBlock.TextTrimming = TextTrimming.None;
         _textBlock.Width = double.NaN;
-        _loopCopy.IsVisible = true;
+        ShowLoopCopy(true);
         _lapDistance = textWidth + LoopGap;
 
         _offset = 0;
@@ -578,6 +796,33 @@ public class MarqueeTextBlock : UserControl
         QueueNextFrame();
     }
 
+    private bool _watchingCover;
+
+    private void WatchCover()
+    {
+        if (_watchingCover) return;
+        _watchingCover = true;
+        SheetCover.Changed += OnSheetCoverChanged;
+    }
+
+    private void UnwatchCover()
+    {
+        if (!_watchingCover) return;
+        _watchingCover = false;
+        SheetCover.Changed -= OnSheetCoverChanged;
+    }
+
+    private void OnSheetCoverChanged(object? sender, EventArgs e)
+    {
+        if (SheetCover.IsCovered(this)) return;
+        UnwatchCover();
+        // Resume the lap mid-way, from the offset it held.
+        if (_isRunning || VisualRoot == null || !IsScrollEnabled || _overflow <= OverflowThreshold) return;
+        _isRunning = true;
+        _lastFrameTimestamp = Stopwatch.GetTimestamp();
+        QueueNextFrame();
+    }
+
     private void StopScrolling()
     {
         _isRunning = false;
@@ -602,6 +847,15 @@ public class MarqueeTextBlock : UserControl
     {
         _isFrameQueued = false;
         if (!_isRunning) return;
+
+        // Owner 11-30: under the Settings sheet's still copy the text holds where it is (no
+        // reset: the copy shows it there) and carries on from there once the copy comes down.
+        if (SheetCover.IsCovered(this))
+        {
+            StopScrolling();
+            WatchCover();
+            return;
+        }
 
         if (!IsScrollEnabled || _overflow <= OverflowThreshold || VisualRoot == null)
         {
@@ -660,6 +914,13 @@ public class MarqueeTextBlock : UserControl
 
     private double MeasureTextWidth()
     {
+        if (IsItemsMode)
+        {
+            // The row's natural width: what the horizontal content panel gives it anyway.
+            if (!_items!.IsMeasureValid) _items.Measure(Size.Infinity);
+            return _items.DesiredSize.Width;
+        }
+
         var text = _textBlock.Text;
         if (string.IsNullOrWhiteSpace(text)) return 0;
 

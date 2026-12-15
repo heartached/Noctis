@@ -21,8 +21,19 @@ public readonly record struct WordSyllable(TimeSpan Start, TimeSpan? End, int Le
 /// can bind per-word styling without a value converter or element-index binding.
 /// The state is updated by <see cref="LyricLine"/> whenever its CurrentWordIndex moves.
 /// </summary>
-public partial class WordTiming : ObservableObject
+public partial class WordTiming : ObservableObject, LyricRowNotifications.IDeferredNotifier
 {
+    // Batched while LyricRowNotifications.Defer is open (the desktop catch-up after the
+    // Settings sheet); otherwise announced as before.
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (LyricRowNotifications.TryDefer(this, e)) return;
+        base.OnPropertyChanged(e);
+    }
+
+    void LyricRowNotifications.IDeferredNotifier.RaiseDeferred(string? propertyName) =>
+        base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(propertyName));
+
     /// <summary>Word text. Per the Lyricsfile spec, trailing spaces are preserved except on the final word of a line.</summary>
     public string Text { get; init; } = string.Empty;
 
@@ -48,6 +59,20 @@ public partial class WordTiming : ObservableObject
     /// on each syllable's own clock instead of linearly across the whole word.
     /// </summary>
     public IReadOnlyList<WordSyllable>? Syllables { get; init; }
+
+    /// <summary>The word as the lyrics wrote it, when it is shown otherwise: an adlib's brackets
+    /// are taken out for the screen (<see cref="LyricLine.BackgroundWords"/>) but written back to
+    /// a file (TtmlParser.ToLrc), so a saved file keeps them. Null when <see cref="Text"/> is it.</summary>
+    public string? SourceText { get; init; }
+
+    /// <summary><see cref="Syllables"/> counted over <see cref="SourceText"/>. Null with it.</summary>
+    public IReadOnlyList<WordSyllable>? SourceSyllables { get; init; }
+
+    /// <summary>The word as the lyrics wrote it (for writers): itself, or a copy carrying
+    /// <see cref="SourceText"/> and <see cref="SourceSyllables"/>.</summary>
+    public WordTiming AsWritten() => SourceText == null
+        ? this
+        : new WordTiming { Text = SourceText, Start = Start, End = End, Syllables = SourceSyllables };
 
     /// <summary>
     /// True for long-held words (slow vocal passages). Drives the Apple Music-style

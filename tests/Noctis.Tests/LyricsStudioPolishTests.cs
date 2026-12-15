@@ -253,7 +253,24 @@ public class LyricsStudioPolishTests : IDisposable
             var skip = Assert.Single(items, i => ReferenceEquals(i.Command, vm.SkipCommand));
             Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.Skip"), skip.Header);
             var redo = Assert.Single(items, i => ReferenceEquals(i.Command, vm.RedoAsTranscriptionCommand));
-            Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.Redo"), redo.Header);
+            // Owner 12-13: the name without "· Experimental", then a red BETA badge; Publish to LRCLIB too.
+            static (string Name, Border Badge) Parts(MenuItem item)
+            {
+                var panel = Assert.IsType<StackPanel>(item.Header);
+                return (Assert.IsType<TextBlock>(panel.Children[0]).Text!, Assert.IsType<Border>(panel.Children[1]));
+            }
+            var (redoName, redoBadge) = Parts(redo);
+            Assert.Equal("Transcribe instead", redoName);
+            Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.Redo"), redoName);
+            Assert.Equal("Transcribe instead", Avalonia.Automation.AutomationProperties.GetName(redo));
+            Assert.Contains("beta-badge", redoBadge.Classes);
+            Assert.Equal("BETA", Assert.IsType<TextBlock>(redoBadge.Child).Text);
+            // The red is the shared Border.beta-badge style's (Styles.axaml, not loaded by this mount).
+            var publish = Assert.Single(items, i => ReferenceEquals(i.Command, vm.PublishToLrcLibCommand));
+            var (publishName, publishBadge) = Parts(publish);
+            Assert.Equal("Publish to LRCLIB", publishName);
+            Assert.Contains("beta-badge", publishBadge.Classes);
+            Assert.False(publish.IsVisible); // no publisher handed in by this test
             Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.RedoTip"), ToolTip.GetTip(redo));
             Assert.True(redo.IsVisible); // the review is not a transcription
             menu.Hide();

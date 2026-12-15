@@ -44,7 +44,7 @@ public class ArtistCreditJoinTests : IDisposable
         f.Tag.Performers = performers;
         if (albumArtists != null) f.Tag.AlbumArtists = albumArtists;
         f.Tag.Album = name + " Album";
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 
@@ -143,6 +143,34 @@ public class ArtistCreditJoinTests : IDisposable
     }
 
     // ── Existing libraries: re-read once when the stored join is stale ──
+
+    [Fact]
+    public async Task ExistingLibrary_SeparatorChange_TakesTheLoopsAlong_LeavingNoCopyUnderTheOldKey_GitHub287()
+    {
+        var multi = WriteMp3("multi", new[] { "Dìyù", "Lena" }, new[] { "Dìyù", "Lena" });
+        var persistence = new PersistenceService(Path.Combine(_root, "data"));
+        await persistence.SaveSettingsAsync(new AppSettings { MusicFolders = { Path.Combine(_root, "music") } });
+        var library = new LibraryService(new MetadataService(), persistence,
+            new SqliteLibraryIndexService(persistence), new NoctisAccountLibraryTests.NoOpAudit());
+        await library.ScanAsync(new[] { Path.Combine(_root, "music") });
+        if (library.AllTracks.Count != 1) Assert.Fail(ScanMissReport.Describe(library, Path.Combine(_root, "music")));
+        var track = library.AllTracks.Single(t => t.FilePath == multi);
+        var oldAlbumId = track.AlbumId;
+        persistence.EnsureAnimatedCoverDir();
+        var albumLoop = persistence.GetAnimatedCoverPath(oldAlbumId, null, ".mp4");
+        var ownLoop = persistence.GetAnimatedCoverPath(oldAlbumId, track.Id, ".mp4");
+        File.WriteAllBytes(albumLoop, new byte[] { 1, 2, 3, 4 });
+        File.WriteAllBytes(ownLoop, new byte[] { 9, 8, 7 });
+
+        ArtistCredit.Configure(ArtistGroupMode.Artist, SemicolonOnly);
+        Assert.Equal(1, await library.ApplyArtistCreditJoinAsync());
+
+        Assert.NotEqual(oldAlbumId, track.AlbumId);
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, File.ReadAllBytes(persistence.GetAnimatedCoverPath(track.AlbumId, null, ".mp4")));
+        Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(persistence.GetAnimatedCoverPath(track.AlbumId, track.Id, ".mp4")));
+        Assert.False(File.Exists(ownLoop), "the song's own loop stayed under the key it left");
+        Assert.False(File.Exists(albumLoop), "the emptied album key kept its loop");
+    }
 
     [Fact]
     public async Task ExistingLibrary_SeparatorChange_RereadsStaleCredits_KeepingUserState()

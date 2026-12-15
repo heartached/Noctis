@@ -12,7 +12,7 @@ namespace Noctis.ViewModels.MetadataSearch;
 public enum MetadataSearchState { Idle, Unavailable, WaitingForLoad, Searching, Results, Empty, Failed }
 
 /// <summary>
-/// The metadata editor's "Find online" panel (owner 10-08: Search metadata revamp — "it is not
+/// The metadata editor's "Find Metadata" panel (owner 10-08: Search metadata revamp — "it is not
 /// good … I want the user to be able to see the changes before and after"). The old button ran
 /// one silent best guess and listed "old → new" strings. This panel lets the user edit the
 /// query, pick sources, choose between ranked candidates, compare every field and the cover
@@ -35,6 +35,16 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
     private readonly Dictionary<MetadataCandidate, byte[]> _artworkCache = new(ReferenceEqualityComparer.Instance);
     private bool _prefilled;
     private bool _searchWhenLoaded;
+    // Partial results (owner 11-30: a slow source held the whole list back): which display
+    // pass is current, and whether the user picked a row themselves (then it stays picked).
+    private int _showSeq;
+    private bool _searchDone = true;
+    private bool _settingSelection;
+    private bool _userPicked;
+    // Thumbnails of one search: one download per URL and at most four at once, across the
+    // partial lists of that search.
+    private Dictionary<Uri, Task<byte[]?>> _thumbDownloads = new();
+    private SemaphoreSlim _thumbGate = new(4);
     private bool _ownsNewArtwork;
     private bool _suppressArtworkDownload;
 
@@ -77,7 +87,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSearching), nameof(HasResults), nameof(IsEmpty), nameof(IsUnavailable),
         nameof(IsWaitingForLoad), nameof(IsFailed), nameof(ShowMessage), nameof(MessageTitle), nameof(MessageBody),
-        nameof(HasMessageBody), nameof(ShowProviderProblem))]
+        nameof(HasMessageBody), nameof(ShowProviderProblem), nameof(IsStillSearching))]
     private MetadataSearchState _state;
 
     public bool IsSearching => State == MetadataSearchState.Searching;
@@ -103,11 +113,13 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         _ => "MetadataSearch.IdleTitle",
     });
 
-    // Owner 10-08: declutter Find online — the states say what happened in a few words;
+    // Owner 10-08: declutter Find Metadata — the states say what happened in a few words;
     // only "no matches" (what to try) and a failure (what went down) get a second line.
+    // Owner 11-30: only results with the searched title and artist are listed, so "no matches"
+    // says that and points at the fields, not at looser results.
     public string MessageBody => State switch
     {
-        MetadataSearchState.Empty => Localization.Loc.T("MetadataSearch.EmptyBody"),
+        MetadataSearchState.Empty => Localization.Loc.T(AlbumScope ? "MetadataSearch.EmptyAlbumMatchBody" : "MetadataSearch.EmptyMatchBody"),
         MetadataSearchState.Failed => ErrorText,
         _ => string.Empty,
     };
@@ -125,6 +137,11 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
     public bool HasProviderProblem => ProviderStatuses.Any(s => s.IsProblem);
     public bool ShowProviderProblem => HasProviderProblem && !IsFailed;
     public string ProviderProblemText => string.Join(" · ", ProviderStatuses.Where(s => s.IsProblem).Select(s => s.Text));
+
+    /// <summary>Sources still searching while the others' results already show.</summary>
+    public bool IsStillSearching => HasResults && ProviderStatuses.Any(s => s.IsPending);
+    public string StillSearchingText => Localization.Loc.T("MetadataSearch.StillSearching",
+        string.Join(", ", ProviderStatuses.Where(s => s.IsPending).Select(s => s.Provider)));
     public int SelectedSourceCount => Providers.Count(p => p.IsSelected);
     public string SourcesTip => HasProviderStatuses ? ProviderStatusLine : Localization.Loc.T("MetadataSearch.Sources");
 
@@ -239,7 +256,10 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         }
         // First open, or a search the last close cancelled: (re)run it. Otherwise keep the
         // results and re-read the editor, which may have been edited since.
-        if (State is MetadataSearchState.Idle or MetadataSearchState.Searching or MetadataSearchState.WaitingForLoad)
+        // A close while some sources were still out (their partial results showing) cancelled
+        // the rest of that search too.
+        if (State is MetadataSearchState.Idle or MetadataSearchState.Searching or MetadataSearchState.WaitingForLoad
+            || !_searchDone)
         {
             _ = SearchAsync();
         }
@@ -252,6 +272,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
             {
                 var cts = new CancellationTokenSource();
                 _searchCts = cts;
+                _thumbDownloads = new Dictionary<Uri, Task<byte[]?>>(); // the close cancelled those
                 _ = LoadThumbnailsAsync(missing, cts.Token);
             }
         }
@@ -302,17 +323,23 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         var cts = new CancellationTokenSource();
         _searchCts = cts;
         _artworkCts?.Cancel();
-        SelectedCandidate = null;
+        _showSeq++;
+        _searchDone = false;
+        SetSelection(null);
+        _userPicked = false;
         ClearCandidates();
+        _thumbDownloads = new Dictionary<Uri, Task<byte[]?>>();
+        _thumbGate = new SemaphoreSlim(4);
         ProviderStatuses.Clear();
         RaiseStatusLine();
         State = MetadataSearchState.Searching;
         DebugLogger.Info(DebugLogger.Category.UI, "MetadataSearch.Search", $"album={AlbumScope}");
 
         MetadataSearchResult result;
+        var partial = new PartialResults(this, cts);
         try
         {
-            result = await _service.SearchAsync(BuildQuery(), cts.Token);
+            result = await _service.SearchAsync(BuildQuery(), partial, cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -323,66 +350,173 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
             // The contract says providers never throw; a broken service still must not
             // leave the panel spinning.
             if (_searchCts != cts) return;
+            _searchDone = true;
             ErrorText = ex.Message;
             State = MetadataSearchState.Failed;
             return;
         }
         if (_searchCts != cts || cts.IsCancellationRequested) return;
+        partial.Done = true;
+        _searchDone = true;
+        await ShowResultAsync(result, cts, final: true);
+    }
 
+    /// <summary>Partial results of one search, shown on the UI thread while it is current.</summary>
+    private sealed class PartialResults(MetadataSearchPanelViewModel vm, CancellationTokenSource cts) : IProgress<MetadataSearchResult>
+    {
+        public volatile bool Done;
+
+        public void Report(MetadataSearchResult value)
+            => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (Done || vm._searchCts != cts || cts.IsCancellationRequested) return;
+                _ = vm.ShowResultAsync(value, cts, final: false);
+            });
+    }
+
+    /// <summary>
+    /// Lays a (partial or final) result onto the list. Rows that are still the same result
+    /// stay the same objects (cover, selection and the user's ticks stay put); the rest are
+    /// added in rank order. The pick: the user's own if it is still listed, else the top row.
+    /// </summary>
+    private async Task ShowResultAsync(MetadataSearchResult result, CancellationTokenSource cts, bool final)
+    {
+        var seq = ++_showSeq;
+        var old = Candidates.ToList();
+        // Best first, whatever order the service returned (stable for equal scores).
+        var ordered = result.Candidates.OrderByDescending(c => c.Confidence).ToList();
+        var reused = new HashSet<CandidateItem>(ReferenceEqualityComparer.Instance);
+        var items = new List<CandidateItem>(ordered.Count);
+        var fresh = new List<CandidateItem>();
+        foreach (var c in ordered)
+        {
+            var same = old.FirstOrDefault(o => !reused.Contains(o) && SameResult(o.Candidate, c));
+            if (same != null) { reused.Add(same); items.Add(same); continue; }
+            var item = new CandidateItem(c, AlbumScope);
+            items.Add(item);
+            fresh.Add(item);
+        }
+        // A thumbnail fetched earlier this session is on the row before it shows.
+        await DecodeKnownThumbnailsAsync(fresh);
+        if (seq != _showSeq || _searchCts != cts || cts.IsCancellationRequested)
+        {
+            foreach (var item in fresh) item.Dispose();
+            return;
+        }
+
+        ProviderStatuses.Clear();
         foreach (var s in result.Providers)
             ProviderStatuses.Add(StatusItem(s));
         RaiseStatusLine();
 
-        // Best first, whatever order the service returned (stable for equal scores).
-        var items = result.Candidates
-            .OrderByDescending(c => c.Confidence)
-            .Select(c => new CandidateItem(c, AlbumScope))
-            .ToList();
-        // A thumbnail fetched earlier this session is on the row before it shows.
-        await DecodeKnownThumbnailsAsync(items);
-        if (_searchCts != cts || cts.IsCancellationRequested)
+        var picked = _userPicked ? SelectedCandidate : null;
+        SyncCandidates(items);
+        foreach (var gone in old.Where(o => !reused.Contains(o)))
         {
-            foreach (var item in items) item.Dispose();
-            return;
+            if (ReferenceEquals(gone.Thumbnail, NewArtwork) && !_ownsNewArtwork) ReleaseNewArtwork();
+            gone.Dispose();
         }
-        foreach (var item in items) Candidates.Add(item);
 
         // Every queried source down is not "no matches": the user should retry, not reword.
         var queried = result.Providers.Where(p => p.Outcome != ProviderOutcome.Disabled).ToList();
-        if (items.Count == 0 && queried.Count > 0
-            && queried.All(p => p.Outcome is ProviderOutcome.Failed or ProviderOutcome.TimedOut))
+        if (final && items.Count == 0 && queried.Count > 0
+            && queried.All(p => p.Outcome is ProviderOutcome.Failed or ProviderOutcome.TimedOut
+                or ProviderOutcome.Busy or ProviderOutcome.Offline))
         {
+            SetSelection(null);
             ErrorText = ProviderStatusLine;
             State = MetadataSearchState.Failed;
             return;
         }
+        if (items.Count == 0 && !final) return; // still searching: the skeleton stays
         State = items.Count > 0 ? MetadataSearchState.Results : MetadataSearchState.Empty;
-        SelectedCandidate = items.FirstOrDefault();
+        OnPropertyChanged(nameof(IsStillSearching));
+        OnPropertyChanged(nameof(StillSearchingText));
+
+        var next = picked != null && items.Contains(picked) ? picked
+            : picked != null ? items.FirstOrDefault(i => i.Candidate.ProviderId == picked.Candidate.ProviderId) ?? items.FirstOrDefault()
+            : items.FirstOrDefault();
+        if (!ReferenceEquals(next, SelectedCandidate)) SetSelection(next);
         _ = LoadThumbnailsAsync(items.Where(i => !i.HasThumbnail).ToList(), cts.Token);
     }
 
-    private MetadataQuery BuildQuery()
+    /// <summary>The same result as a row already shown: same source(s), id and fields that
+    /// show or apply (a source joining a merged row changes it).</summary>
+    private static bool SameResult(MetadataCandidate a, MetadataCandidate b)
+        => a.Provider == b.Provider && a.ProviderId == b.ProviderId && Math.Abs(a.Confidence - b.Confidence) < 1e-9
+           && a.Title == b.Title && a.Artist == b.Artist && a.Album == b.Album && a.Year == b.Year
+           && a.ReleaseDate == b.ReleaseDate && a.TrackNumber == b.TrackNumber && a.TrackCount == b.TrackCount
+           && a.Isrc == b.Isrc && a.Barcode == b.Barcode && a.CatalogNumber == b.CatalogNumber && a.Label == b.Label && a.Composer == b.Composer
+           && a.Genre == b.Genre && a.Copyright == b.Copyright && a.ArtworkUrl == b.ArtworkUrl && a.Tracks.Count == b.Tracks.Count
+           && a.Explicit == b.Explicit;
+
+    /// <summary>Puts the list in the new order with moves and inserts, so a row that stays is
+    /// never removed (a list control drops the selection of a removed item).</summary>
+    private void SyncCandidates(IReadOnlyList<CandidateItem> items)
+    {
+        var keep = new HashSet<CandidateItem>(items, ReferenceEqualityComparer.Instance);
+        for (var i = Candidates.Count - 1; i >= 0; i--)
+            if (!keep.Contains(Candidates[i])) Candidates.RemoveAt(i);
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (i < Candidates.Count && ReferenceEquals(Candidates[i], items[i])) continue;
+            var at = Candidates.IndexOf(items[i]);
+            if (at >= 0) Candidates.Move(at, i);
+            else Candidates.Insert(i, items[i]);
+        }
+    }
+
+    private void SetSelection(CandidateItem? item)
+    {
+        _settingSelection = true;
+        try { SelectedCandidate = item; }
+        finally { _settingSelection = false; }
+    }
+
+    internal MetadataQuery BuildQuery()
     {
         var seed = _owner.SearchQuerySeed();
         var all = Providers.All(p => p.IsSelected);
+        var artist = AlbumScope ? QueryAlbumArtist.Trim() : QueryArtist.Trim();
+        // The file's ISRC and barcode name ITS recording and release: they go with the search
+        // only while it is for that file. Searching for something else (owner 11-30: "search
+        // differently by editing the fields") must not pull the file's own release back in.
+        var asFiled = AlbumScope
+            ? SameText(QueryAlbum, seed.Album) && SameText(QueryAlbumArtist, seed.AlbumArtist)
+            : SameText(QueryTitle, seed.Title) && SameText(QueryArtist, seed.Artist);
         return seed with
         {
             Title = AlbumScope ? string.Empty : QueryTitle.Trim(),
-            Artist = AlbumScope ? QueryAlbumArtist.Trim() : QueryArtist.Trim(),
+            Artist = artist,
             Album = QueryAlbum.Trim(),
-            AlbumArtist = AlbumScope ? QueryAlbumArtist.Trim() : seed.AlbumArtist,
+            // Track scope: a cleared artist field searches by title alone (the file's album
+            // artist used to stand in for it, unseen).
+            AlbumArtist = AlbumScope ? QueryAlbumArtist.Trim() : artist.Length == 0 ? string.Empty : seed.AlbumArtist,
+            Isrc = asFiled ? seed.Isrc : string.Empty,
+            Barcode = asFiled ? seed.Barcode : string.Empty,
+            Explicit = asFiled ? seed.Explicit : null,
             Providers = all ? Array.Empty<string>() : Providers.Where(p => p.IsSelected).Select(p => p.Name).ToArray(),
         };
     }
 
+    private static bool SameText(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    // Owner 11-30: "MusicBrainz offline" was shown for every failure, though MusicBrainz was
+    // online and refusing for load (HTTP 503). Each outcome now says what happened.
     private static ProviderStatusItem StatusItem(ProviderStatus s) => s.Outcome switch
     {
         ProviderOutcome.Ok => new(s.Provider, $"{s.Provider} {s.ResultCount}", s.ResultCount.ToString(), true, false),
         ProviderOutcome.NoResults => new(s.Provider, $"{s.Provider} 0", "0", false, false),
+        ProviderOutcome.Pending => new(s.Provider, Localization.Loc.T("MetadataSearch.StillSearching", s.Provider),
+            Localization.Loc.T("MetadataSearch.StatusSearching"), false, false) { IsPending = true },
         ProviderOutcome.TimedOut => new(s.Provider, Localization.Loc.T("MetadataSearch.ProviderTimedOut", s.Provider),
             Localization.Loc.T("MetadataSearch.StatusTimedOut"), false, true),
         ProviderOutcome.Disabled => new(s.Provider, Localization.Loc.T("MetadataSearch.ProviderOff", s.Provider),
             Localization.Loc.T("MetadataSearch.StatusOff"), false, false),
+        ProviderOutcome.Busy => new(s.Provider, Localization.Loc.T("MetadataSearch.ProviderBusy", s.Provider),
+            Localization.Loc.T("MetadataSearch.StatusBusy"), false, true),
+        ProviderOutcome.Failed => new(s.Provider, Localization.Loc.T("MetadataSearch.ProviderError", s.Provider),
+            Localization.Loc.T("MetadataSearch.StatusError"), false, true),
         _ => new(s.Provider, Localization.Loc.T("MetadataSearch.ProviderOffline", s.Provider),
             Localization.Loc.T("MetadataSearch.StatusOffline"), false, true),
     };
@@ -403,6 +537,8 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         OnPropertyChanged(nameof(ShowProviderProblem));
         OnPropertyChanged(nameof(ProviderProblemText));
         OnPropertyChanged(nameof(SourcesTip));
+        OnPropertyChanged(nameof(IsStillSearching));
+        OnPropertyChanged(nameof(StillSearchingText));
     }
 
     private void OnProviderChipChanged(object? sender, PropertyChangedEventArgs e)
@@ -416,8 +552,37 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
             return;
         }
         OnPropertyChanged(nameof(SelectedSourceCount));
-        // Re-run what's on screen with the new sources (the previous run is cancelled) — a
-        // search still running too, or it would land results from the sources just turned off.
+        // Owner 12-09: ticking sources in the open Sources menu re-ran the search on every
+        // click, so the results under the menu dropped to the loading skeleton and every
+        // source's count vanished each time (longest with Deezer, the slowest). While the menu
+        // is open the change waits; closing it runs one search with the final choice.
+        if (_sourcesMenuOpen) { _sourcesChangedInMenu = true; return; }
+        RerunForSources();
+    }
+
+    private bool _sourcesMenuOpen;
+    private bool _sourcesChangedInMenu;
+
+    /// <summary>The view's Sources menu opened: source changes wait for it to close.</summary>
+    public void SourcesMenuOpened()
+    {
+        _sourcesMenuOpen = true;
+        _sourcesChangedInMenu = false;
+    }
+
+    /// <summary>The view's Sources menu closed: one search with the sources now picked, if any changed.</summary>
+    public void SourcesMenuClosed()
+    {
+        _sourcesMenuOpen = false;
+        if (!_sourcesChangedInMenu) return;
+        _sourcesChangedInMenu = false;
+        RerunForSources();
+    }
+
+    /// <summary>Re-runs what's on screen with the new sources (the previous run is cancelled) —
+    /// a search still running too, or it would land results from the sources just turned off.</summary>
+    private void RerunForSources()
+    {
         if (IsOpen && State is MetadataSearchState.Results or MetadataSearchState.Empty or MetadataSearchState.Failed
                 or MetadataSearchState.Searching)
             _ = SearchAsync();
@@ -425,13 +590,14 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
 
     private async Task LoadThumbnailsAsync(IReadOnlyList<CandidateItem> items, CancellationToken ct)
     {
-        if (_thumbLoader == null) return;
+        if (_thumbLoader == null || items.Count == 0) return;
         var loader = _thumbLoader;
-        using var gate = new SemaphoreSlim(4);
+        var gate = _thumbGate;
         // One download per distinct URL: MusicBrainz rows of one album all point at the same
         // release-group cover, and fetching it 6× at once left some rows blank (owner 10-08).
         // Bytes are shared, each row decodes its own Bitmap (rows dispose their thumbnails).
-        var downloads = new Dictionary<Uri, Task<byte[]?>>();
+        // Shared by the partial lists of one search, so a row listed again is not refetched.
+        var downloads = _thumbDownloads;
         async Task<byte[]?> DownloadOnce(Uri url)
         {
             if (KnownThumbnail(url) is { } known) return known;
@@ -466,7 +632,8 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
                 if (data is not { Length: > 0 } || ct.IsCancellationRequested) return;
                 var bmp = await Task.Run(() => DecodeThumbnail(data), ct);
                 if (bmp == null) return;
-                if (ct.IsCancellationRequested) { bmp.Dispose(); return; }
+                // A row the next partial list dropped (and disposed) takes no new cover.
+                if (ct.IsCancellationRequested || item.IsDisposed || item.HasThumbnail) { bmp.Dispose(); return; }
                 item.Thumbnail = bmp;
                 if (item == SelectedCandidate && !_ownsNewArtwork) NewArtwork = bmp;
             }
@@ -570,6 +737,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
 
     partial void OnSelectedCandidateChanged(CandidateItem? value)
     {
+        if (!_settingSelection && value != null) _userPicked = true;
         _artworkCts?.Cancel();
         IsDownloadingArtwork = false;
         RebuildComparison();
@@ -641,6 +809,10 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         if (OnlyFillEmpty) return row.CurrentIsEmpty;
         // Filling a gap is always welcome.
         if (row.CurrentIsEmpty) return true;
+        // A file that already carries an ISRC names its own recording: a result with another one
+        // is another recording or edition (clean / explicit, a remaster), so replacing it waits
+        // for a tick (seen live 12-05: "Perm" USAT21602955 → USAT21602947 started ticked).
+        if (row.Field == MetadataSearchField.Isrc) return false;
         // An album's artist is per track: a release artist laid over "Mixed" would wipe every
         // featured artist on the album, so that one waits for an explicit tick.
         if (AlbumScope && row.Field == MetadataSearchField.Artist && _owner.IsSearchFieldMixed(row.Field))
@@ -650,7 +822,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
 
     /// <summary>
     /// Whether replacing a value the file already has starts ticked (owner 10-08: declutter
-    /// Find online, "fix both": a single-track match pre-ticked Track count 17 → 15 from the
+    /// Find Metadata, "fix both": a single-track match pre-ticked Track count 17 → 15 from the
     /// standard edition of a deluxe album, and Composer swapped full legal names for
     /// MusicBrainz credit names). Only facts about the recording itself — the same on every
     /// release it appears on — overwrite by default. Everything that depends on WHICH release
@@ -739,7 +911,7 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
     private void RebuildVisibleRows()
     {
         VisibleRows.Clear();
-        // Owner 10-08: declutter Find online — by default only what can change shows; rows
+        // Owner 10-08: declutter Find Metadata — by default only what can change shows; rows
         // that already match or can't be saved here wait behind "Show all fields".
         foreach (var r in Rows)
             if (r.CanToggle || ShowUnchanged) VisibleRows.Add(r);
@@ -980,24 +1152,43 @@ public sealed partial class MetadataSearchPanelViewModel : ObservableObject, IDi
         MetadataSearchField.Copyright => c.Copyright,
         MetadataSearchField.Isrc => c.Isrc,
         MetadataSearchField.Barcode => c.Barcode,
-        MetadataSearchField.Explicit => c.Explicit is { } e ? (e ? "1" : "0") : null,
+        MetadataSearchField.CatalogNumber => c.CatalogNumber,
+        MetadataSearchField.Explicit => ExplicitValue(c, albumScope),
         MetadataSearchField.Bpm => Positive(c.Bpm),
         _ => null,
     };
 
+    /// <summary>The Explicit field's value: "1" explicit, "0" not explicit, and for a song "2"
+    /// when the result is the clean edition (the advisory picker's Clean). Applying a clean
+    /// result used to set the song's advisory to None. The album box only knows explicit or not.</summary>
+    private static string? ExplicitValue(MetadataCandidate c, bool albumScope) => c.Explicit switch
+    {
+        true => "1",
+        false when !albumScope && c.IsCleanEdition => "2",
+        false => "0",
+        null => null,
+    };
+
     private static string? Positive(int? v) => v is > 0 ? v.Value.ToString() : null;
 
-    /// <summary>Numbers compare as numbers ("03" is 3), text exactly (a capitalisation fix is a change).</summary>
+    /// <summary>Numbers compare as numbers ("03" is 3), text exactly (a capitalisation fix is a change).
+    /// A result that is only "not explicit" leaves a song marked Clean as it is (Clean is not explicit).</summary>
     internal static bool SameValue(MetadataSearchField field, string current, string proposed)
     {
         current = (current ?? string.Empty).Trim();
+        if (field == MetadataSearchField.Explicit && current == "2" && proposed == "0") return true;
         if (int.TryParse(current, out var a) && int.TryParse(proposed, out var b)) return a == b;
         return string.Equals(current, proposed, StringComparison.Ordinal);
     }
 
     internal static string DisplayValue(MetadataSearchField field, string raw) => field switch
     {
-        MetadataSearchField.Explicit => Localization.Loc.T(raw == "1" ? "MetadataSearch.Explicit" : "MetadataSearch.NotExplicit"),
+        MetadataSearchField.Explicit => Localization.Loc.T(raw switch
+        {
+            "1" => "MetadataSearch.Explicit",
+            "2" => "MetadataSearch.Clean",
+            _ => "MetadataSearch.NotExplicit",
+        }),
         _ => raw,
     };
 

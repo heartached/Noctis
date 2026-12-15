@@ -93,6 +93,27 @@ public class Album : ObservableObject
     /// <summary>Some of <see cref="EditionTracks"/> belong to another album.</summary>
     public bool HasLinkedTracks => LinkedTracks.Count > 0;
 
+    /// <summary><see cref="EditionTracks"/> is in an order the songs' own track numbers do not
+    /// give (the linked songs' numbers named the same places as this album's own: see
+    /// <see cref="Services.AlbumLinks"/>). The album page then plays in that order and shows
+    /// each row's place on its disc instead of the tag's number.</summary>
+    public bool EditionRenumbered { get; set; }
+
+    /// <summary>The songs this album lists one by one from other releases
+    /// (<see cref="AlbumSongLink"/>): what Unlink Song acts on. Empty when there are none.</summary>
+    public HashSet<Guid> SongLinkedIds { get; set; } = new();
+
+    /// <summary>Where a linked song stands on this album when its link says so (track id →
+    /// disc, number): the place of the copy it stands in for, which its own tag does not name.</summary>
+    public Dictionary<Guid, (int Disc, int Number)> EditionPlaces { get; set; } = new();
+
+    /// <summary>The disc and number <paramref name="track"/> has on this album: its link's place
+    /// (<see cref="EditionPlaces"/>), else its own tag (disc 0 reads as 1).</summary>
+    public (int Disc, int Number) PlaceOf(Track track)
+        => EditionPlaces.TryGetValue(track.Id, out var place)
+            ? place
+            : (track.DiscNumber <= 0 ? 1 : track.DiscNumber, track.TrackNumber);
+
     private bool _isCurrent;
     private bool _isNowPlaying;
 
@@ -143,8 +164,33 @@ public class Album : ObservableObject
     // and never 0 for an album that has any length.
     public string TotalDurationFormatted =>
         TotalDuration.TotalHours >= 1
-            ? $"{(int)TotalDuration.TotalHours}h {TotalDuration.Minutes}m"
-            : $"{(TotalDuration > TimeSpan.Zero ? Math.Max(1, (int)Math.Round(TotalDuration.TotalMinutes, MidpointRounding.AwayFromZero)) : 0)} min";
+            ? DurationUnits("Duration.HoursMinutes", (int)TotalDuration.TotalHours, TotalDuration.Minutes)
+            : DurationUnits("Duration.Minutes", TotalDuration > TimeSpan.Zero ? Math.Max(1, (int)Math.Round(TotalDuration.TotalMinutes, MidpointRounding.AwayFromZero)) : 0);
+
+    // ── Duration units (11-30: "1h 10m", "55m 51s" read English in every language) ──
+
+    private static readonly Dictionary<string, string> EnglishDurationUnits = new()
+    {
+        ["Duration.HoursMinutes"] = "{0}h {1}m",
+        ["Duration.Minutes"] = "{0} min",
+        ["Duration.MinutesSeconds"] = "{0}m {1:00}s",
+    };
+
+    private static string EnglishDurationText(string key, object[] args) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, EnglishDurationUnits[key], args);
+
+    private static Func<string, object[], string> s_durationText = EnglishDurationText;
+
+    /// <summary>
+    /// How the album durations spell their units: the app passes its string lookup (the
+    /// Duration.* keys: "{0}h {1}m", "{0} min", "{0}m {1:00}s" in the user's language), like
+    /// <see cref="SetDisplayTextFormats"/>. The lookup reads the current language each time, so a
+    /// switch only needs <see cref="NotifyCaptionChanged"/>. Null restores English.
+    /// </summary>
+    public static void SetDurationText(Func<string, object[], string>? text) =>
+        s_durationText = text ?? EnglishDurationText;
+
+    private static string DurationUnits(string key, params object[] args) => s_durationText(key, args);
 
     public const string MixedQualityBadge = "Mixed";
     public const string MixedQualityDescription =
@@ -154,13 +200,19 @@ public class Album : ObservableObject
     /// "Lossless"/"Hi-Res Lossless", the best lossy track's codec (e.g. "AAC"), or
     /// "Mixed" when lossless and lossy tracks sit on the same album.</summary>
     public string AudioQualityBadge => IsMixedQuality
-        ? MixedQualityBadge
+        ? Track.QualityText("Statistics.MixedQuality")
         : GetRepresentativeQualityTrack()?.AudioQualityBadge ?? string.Empty;
 
     /// <summary>Tooltip sentence explaining the badge kind; empty when no badge.</summary>
     public string AudioQualityDescription => IsMixedQuality
-        ? MixedQualityDescription
+        ? Track.QualityText("Statistics.MixedMeaning")
         : GetRepresentativeQualityTrack()?.AudioQualityDescription ?? string.Empty;
+
+    /// <summary>The desktop hover's title: <see cref="Track.AudioQualityHoverTitle"/> of the
+    /// representative track (none for lossless), "Mixed" on a mixed album.</summary>
+    public string AudioQualityHoverTitle => IsMixedQuality
+        ? Track.QualityText("Statistics.MixedQuality")
+        : GetRepresentativeQualityTrack()?.AudioQualityHoverTitle ?? string.Empty;
 
     /// <summary>
     /// True when the album has at least one lossless track and at least one badged
@@ -199,7 +251,7 @@ public class Album : ObservableObject
         var losslessCount = Tracks.Count(t => t.IsLossless);
         var lossy = Tracks.Where(t => !t.IsLossless && t.CodecShortName.Length > 0).ToList();
         var codecs = string.Join(", ", lossy.Select(t => t.CodecShortName).Distinct());
-        return $"{losslessCount} lossless · {lossy.Count} lossy ({codecs})";
+        return Track.QualityText("Statistics.MixedQualityDetail", losslessCount, lossy.Count, codecs);
     }
 
     /// <summary>Gets the representative track for quality display:
@@ -361,6 +413,17 @@ public class Album : ObservableObject
         return Year > 0 ? Year.ToString() : string.Empty;
     }
 
+    /// <summary>The release date in <paramref name="culture"/>'s own words and order (owner 11-30:
+    /// "May 14, 2026" showed in English in every language); the year when the tags carry no
+    /// full date. The two properties above stay in English (tests and English-only uses).</summary>
+    public string FormatReleaseDate(System.Globalization.CultureInfo culture, bool shortMonth)
+    {
+        var releaseDate = Tracks?.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t.ReleaseDate))?.ReleaseDate;
+        if (Track.TryParseReleaseDate(releaseDate, out var parsed))
+            return LocalDateFormat.Date(parsed, culture, shortMonth);
+        return Year > 0 ? Year.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+    }
+
     /// <summary>Whether release date info is available.</summary>
     public bool HasReleaseDate => !string.IsNullOrWhiteSpace(ReleaseDateFormatted);
 
@@ -385,15 +448,15 @@ public class Album : ObservableObject
     /// "Single", "EP", "Live Album"); the kicker keeps its upper-case form. Every word is
     /// capitalised: "Live album" read as a typo next to the other title-case captions
     /// (GitHub #122, 2026-10-10).</summary>
-    public string ReleaseKindTitle
-    {
-        get
-        {
-            var label = ReleaseKindLabel;
-            if (label == "EP") return label;
-            return string.Join(' ', label.Split(' ').Select(w => char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant()));
-        }
-    }
+    public string ReleaseKindTitle => s_kindTitleFormat(ReleaseKindLabel);
+
+    /// <summary>English title case of a <see cref="ReleaseKindLabel"/> ("LIVE ALBUM" to
+    /// "Live Album"); the default until the app passes its localized kinds.</summary>
+    private static string DefaultKindTitle(string label) => label == "EP"
+        ? label
+        : string.Join(' ', label.Split(' ').Select(w => char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant()));
+
+    private static Func<string, string> s_kindTitleFormat = DefaultKindTitle;
 
     /// <summary>Artist-page tile caption: "Album · 1982"; the kind alone when the year is unknown.</summary>
     public string ReleaseKindYearLine => Year > 0 ? $"{ReleaseKindTitle} · {Year}" : ReleaseKindTitle;
@@ -424,6 +487,8 @@ public class Album : ObservableObject
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, string> s_songCountTexts = new();
 
     private static string DefaultSongCount(int n) => n == 1 ? "1 song" : $"{n} songs";
+    private static string DefaultTrackCount(int n) => n == 1 ? "1 track" : $"{n} tracks";
+    private static Func<int, string> s_trackCountFormat = DefaultTrackCount;
 
     /// <summary>How a song count reads ("12 songs" in the user's language); the app passes
     /// its localized plural, and sets it again on a language switch to drop the texts made in
@@ -432,6 +497,19 @@ public class Album : ObservableObject
     {
         s_songCountFormat = format ?? DefaultSongCount;
         s_songCountTexts.Clear();
+    }
+
+    /// <summary>
+    /// Owner 11-30: the album page's "12 tracks" and the release kind on the artist page
+    /// ("Single · 2026") read English in every language. The app passes its localized track
+    /// count (plural forms) and kind title (given the <see cref="ReleaseKindLabel"/>, "SINGLE"),
+    /// and again on a language switch, then re-raises the shown albums
+    /// (<see cref="NotifyCaptionChanged"/>). Null restores the English defaults.
+    /// </summary>
+    public static void SetDisplayTextFormats(Func<int, string>? trackCount, Func<string, string>? kindTitle)
+    {
+        s_trackCountFormat = trackCount ?? DefaultTrackCount;
+        s_kindTitleFormat = kindTitle ?? DefaultKindTitle;
     }
 
     /// <summary>The song count text for <paramref name="count"/>, made once per count: card
@@ -445,6 +523,15 @@ public class Album : ObservableObject
         OnPropertyChanged(nameof(CardCaption));
         OnPropertyChanged(nameof(KindCardCaption));
         OnPropertyChanged(nameof(YearSongsLine));
+        OnPropertyChanged(nameof(ReleaseKindTitle));
+        OnPropertyChanged(nameof(ReleaseKindYearLine));
+        OnPropertyChanged(nameof(TrackCountText));
+        OnPropertyChanged(nameof(TotalDurationFormatted));
+        OnPropertyChanged(nameof(HeaderDurationFormatted));
+        OnPropertyChanged(nameof(AudioQualityBadge));
+        OnPropertyChanged(nameof(AudioQualityDescription));
+        OnPropertyChanged(nameof(AudioQualityHoverTitle));
+        OnPropertyChanged(nameof(AudioQualityDetailedInfo));
     }
 
     /// <summary>
@@ -471,8 +558,9 @@ public class Album : ObservableObject
         return string.Empty;
     }
 
-    /// <summary>"12 tracks" / "1 track" for the album header's facts line.</summary>
-    public string TrackCountText => TrackCount == 1 ? "1 track" : $"{TrackCount} tracks";
+    /// <summary>"12 tracks" / "1 track" for the album header's facts line, in the user's language
+    /// (<see cref="SetDisplayTextFormats"/>).</summary>
+    public string TrackCountText => s_trackCountFormat(TrackCount);
 
     /// <summary>Header duration with seconds ("55m 51s"), hours when long ("1h 12m").</summary>
     public string HeaderDurationFormatted => FormatHeaderDuration(TotalDuration);
@@ -480,8 +568,8 @@ public class Album : ObservableObject
     /// <summary>"55m 51s", or "1h 12m" from an hour up; the Artists list's Time column too.</summary>
     public static string FormatHeaderDuration(TimeSpan duration) =>
         duration.TotalHours >= 1
-            ? $"{(int)duration.TotalHours}h {duration.Minutes}m"
-            : $"{(int)duration.TotalMinutes}m {duration.Seconds:00}s";
+            ? DurationUnits("Duration.HoursMinutes", (int)duration.TotalHours, duration.Minutes)
+            : DurationUnits("Duration.MinutesSeconds", (int)duration.TotalMinutes, duration.Seconds);
 
     public override string ToString() => $"{Artist} - {Name}";
 

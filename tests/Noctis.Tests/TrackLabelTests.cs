@@ -32,7 +32,7 @@ public class TrackLabelTests : IDisposable
             var xiph = (TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true);
             xiph.Title = "Leave the Door Open";
             foreach (var (field, value) in fields) xiph.SetField(field, value);
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return named;
     }
@@ -45,7 +45,7 @@ public class TrackLabelTests : IDisposable
         using (var f = TagLib.File.Create(named))
         {
             tag((TagLib.Id3v2.Tag)f.GetTag(TagLib.TagTypes.Id3v2, true));
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return named;
     }

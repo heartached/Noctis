@@ -19,9 +19,11 @@ namespace Noctis.ViewModels;
 ///   library.json, library.db: tracks, track_user_state (ratings, favorites, play counts,
 ///     snoozes, badges, saved positions: a rescan restored them all), track_analysis (BPM/key)
 ///   playlists.json, playlist_folders.json + playlist_folder_order.json (the empty sidebar folders), queue.json, queue-position.json (dropped by the empty queue save)
-///   play_history.json + play_history.recent.json (Stats, Wrapped, Home), wrap_archive.json
-///   favorite_artists.json, phone_handoff.json
-///   artwork/ (artists/, similar/), animated_covers/, playlist_covers/, artist_info/ (incl.
+///   play_history.json + play_history.recent.json + play_history.sync.json (Stats, Wrapped, Home), wrap_archive.json +
+///     wrap_archive.days.json (the days the capped play log trimmed, Wrap's weeks)
+///   favorite_artists.json, phone_handoff.json, wishlist.json (the Wishlist, GitHub #279; its
+///     covers are in artwork/wishlist/)
+///   artwork/ (artists/, similar/, discography/), animated_covers/, playlist_covers/, artist_info/ (incl.
 ///     pinned MusicBrainz ids), artist_bios/ (legacy), cache/ (artwork_thumbs/, waveforms/,
 ///     lastfm_album_descriptions.json with the user's description overrides,
 ///     lastfm_taste.json, the Last.fm mixes' account charts, lastfm_stats.json, Statistics' Last.fm source)
@@ -33,10 +35,12 @@ namespace Noctis.ViewModels;
 ///     settings, credentials included)
 ///   animated_artwork_bulk_ledger.json, lyrics_bulk_ledger.json, animated_artwork_no_autofetch.json,
 ///     animated_artwork_autofetch_ledger.json (album pages' fetch), artist_video_no_autofetch.json,
-///     artist_video_autofetch_ledger.json, artist_video_index.json, artist_video_shrink_tried.json
-///     (artist pages' video), *-backfill.progress,
+///     artist_video_autofetch_ledger.json, artist_video_index.json, artist_video_shrink_tried.json,
+///     artist_video_picture.json, artist_video_logo.json, artist_page_index.json, artist_no_match.json (artist pages' video and header), *-backfill.progress,
 ///     mp3_decoder_fallback.txt, musixmatch_token (anonymous token, fetched again),
-///     whats_new_cache.json (About's What's new notes, fetched again when it opens),
+///     *.journal (the ledgers' new entries not yet folded in), artwork_none.json (albums found
+///     without art; looked at again), bpm_key_settled.json (songs BPM/key analysis found nothing
+///     confident for; checked again), whats_new_cache.json (About's What's new notes, fetched again when it opens),
 ///     music_video_choices.json (each song's music video, or "no video", picked or found)
 ///   tidal-auth.json (signed out, as the other services' sign-ins live in settings.json)
 ///   computers.json (each computer's own sign-ins and window/device/size settings, GitHub #230;
@@ -68,7 +72,13 @@ public partial class SettingsViewModel
     internal static readonly string[] ResetClearedFiles =
     {
         "indexes.json", "crash.log", "play_history.json", "play_history.recent.json",
-        "wrap_archive.json", "favorite_artists.json", "phone_handoff.json", "playlist_folders.json",
+        // The play log's sync side file: removed plays and device names (12-05).
+        "play_history.sync.json",
+        // What each play count import already holds (12-13); the instance forgets its copy below.
+        "play_count_import.json",
+        "wrap_archive.json", "wrap_archive.days.json", "favorite_artists.json", "phone_handoff.json", "playlist_folders.json",
+        // GitHub #279: the Wishlist. The service forgets its copy below (and the sidebar entry goes).
+        "wishlist.json",
         "playlist_folder_order.json", "queue-position.json", "queue-position.json.tmp",
         "animated_artwork_bulk_ledger.json", "lyrics_bulk_ledger.json",
         "mp3_decoder_fallback.txt", "musixmatch_token", "computers.json", "whats_new_cache.json",
@@ -79,21 +89,30 @@ public partial class SettingsViewModel
         // Artist pages' video (Settings › Artwork › Artist videos): the same, plus the Apple
         // artist each library artist resolved to.
         "artist_video_no_autofetch.json", "artist_video_autofetch_ledger.json", "artist_video_index.json",
-        "artist_video_shrink_tried.json",
+        "artist_video_shrink_tried.json", "artist_video_picture.json", "artist_video_logo.json", "artist_page_index.json", "artist_no_match.json",
         // Settings › Lyrics › Music videos: each song's video (or "no video"), picked or found.
         // The service holds them in memory (cleared below) and would save them straight back.
         "music_video_choices.json",
+        // GitHub #283: albums the artwork heal found without art (LibraryService forgets its copy in ClearAsync).
+        "artwork_none.json",
+        // GitHub #283: songs whose BPM/key analysis found nothing confident (the coordinator forgets its copy below).
+        "bpm_key_settled.json",
     };
 
     /// <summary>File patterns deleted in the data folder itself (not below it).</summary>
-    internal static readonly string[] ResetClearedPatterns = { "*-backfill.progress", "*.corrupt-*", "crashlog-*.log" };
+    internal static readonly string[] ResetClearedPatterns =
+    {
+        "*-backfill.progress", "*.corrupt-*", "crashlog-*.log",
+        // GitHub #283: the lookup ledgers' journals of new entries (BulkRunLedger), beside the ledgers above.
+        "*.journal",
+    };
 
     /// <summary>
     /// Settings › Advanced › Clear Artwork Cache, and the first folders Reset Everything deletes:
     /// artwork/ holds every album cover (taken from the songs' tags or folder images, or
     /// downloaded / picked in Noctis), the covers of songs that differ from their album
     /// (tracks/), the artist photos with the user's picks and "no photo" choices (artists/) and
-    /// the similar artists' photos (similar/). Each is made again empty: the services that write
+    /// the similar artists' photos (similar/) and the Not in Library covers (discography/). Each is made again empty: the services that write
     /// into them created them once, at startup.
     /// Not artwork caches, so kept by Clear Artwork Cache: animated_covers/ (its own Clear sits
     /// under Settings › Artwork, and the saved ones are the user's picks), playlist_covers/ (the
@@ -103,6 +122,8 @@ public partial class SettingsViewModel
     internal static readonly string[] ArtworkCacheFolders =
     {
         "artwork", Path.Combine("artwork", "artists"), Path.Combine("artwork", "similar"),
+        // GitHub #277: the artist page's Not in Library covers.
+        Path.Combine("artwork", "discography"),
     };
 
     /// <summary>Folders deleted; <c>Recreate</c> when a service made it once at startup and
@@ -110,7 +131,7 @@ public partial class SettingsViewModel
     internal static readonly (string Path, bool Recreate)[] ResetClearedFolders =
     {
         // Clear Artwork Cache's folders (ArtworkCacheFolders).
-        (ArtworkCacheFolders[0], true), (ArtworkCacheFolders[1], true), (ArtworkCacheFolders[2], true),
+        (ArtworkCacheFolders[0], true), (ArtworkCacheFolders[1], true), (ArtworkCacheFolders[2], true), (ArtworkCacheFolders[3], true),
         ("animated_covers", true), ("lyrics_cache", true), ("playlist_covers", true), ("cache", true),
         ("audit", true), ("artist_info", true), ("artist_bios", false), ("lyrics_store", false),
         ("lyrics_studio_drafts", false), ("organize_undo", false),
@@ -170,6 +191,7 @@ public partial class SettingsViewModel
         await StepSync("phone handoff", () => services?.GetService<PhoneHandoffInbox>()?.Clear());
         // A table in library.db, so emptied whether or not the analysis service ever started.
         await Step("audio analysis", () => (services?.GetService<IAudioAnalysisStore>() ?? new AudioAnalysisStore(_persistence)).ClearAsync());
+        await StepSync("audio analysis settled files", () => services?.GetService<AudioAnalysisCoordinator>()?.ForgetSettled());
         await Step("album descriptions", () => _lastFm?.ClearAlbumDescriptionsAsync() ?? Task.CompletedTask);
         await Step("Last.fm mixes", () => services?.GetService<LastFmTasteService>()?.ClearAsync() ?? Task.CompletedTask);
         await Step("Last.fm statistics", () => services?.GetService<LastFmStatsService>()?.ClearAsync() ?? Task.CompletedTask);
@@ -177,6 +199,8 @@ public partial class SettingsViewModel
         await StepSync("lyrics store", () => _persistence.ClearLyricsStore());
         await StepSync("TIDAL sign-in", () => { _tidal?.Disconnect(); IsTidalConnected = false; });
         await StepSync("music video choices", () => services?.GetService<Services.YouTube.MusicVideoStreamService>()?.ClearChoices());
+        await StepSync("wishlist", () => services?.GetService<WishlistService>()?.Clear());
+        await StepSync("play count import marks", () => PlayCountImportMarks.For(_persistence.DataDirectory).Clear());
         // Favorite artists are held by the Artists page: MainWindowViewModel clears them on SettingsReset.
 
         // Then the folder. Task.Run: recursive deletes scale with the library (one cover per

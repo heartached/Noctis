@@ -28,7 +28,7 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Owner 10-08: animate artwork search + one Find online style. The Artwork and Animated
+/// Owner 10-08: animate artwork search + one Find Metadata style. The Artwork and Animated
 /// Artwork search pop-ups open and close on the pill dialog's curves and timings — fade, short
 /// rise, slight grow (0.96 → 1), reversed on every way out — and each way out (click outside,
 /// Esc, a pick / the VM flag, the editor closing) plays the exit once, hides the flyout and
@@ -291,11 +291,11 @@ public class MetadataArtworkSearchAnimationTests
     }
 
     /// <summary>Owner 10-08: "remove the Find Online button inside of the Details tab". The
-    /// header pill is the single entry point: the Details tab has no Find online button and
+    /// header pill is the single entry point: the Details tab has no Find Metadata button and
     /// no leftover gap above its first field, and clicking the header pill opens the
     /// panel.</summary>
     [AvaloniaFact]
-    public void DetailsTab_HasNoFindOnline_HeaderPillOpensThePanel()
+    public void DetailsTab_HasNoFindMetadata_HeaderPillOpensThePanel()
     {
         var (vm, win) = Editor("Details");
         try
@@ -304,9 +304,9 @@ public class MetadataArtworkSearchAnimationTests
             var detailsRoot = (Control)tabs.Items.OfType<TabItem>().First(t => Equals(t.Header, "Details")).Content!;
             static string? Label(Button b) => b.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text;
             var detailsButtons = detailsRoot.GetVisualDescendants().OfType<Button>().ToList();
-            Assert.DoesNotContain(detailsButtons, b => b.Classes.Contains("find-online"));
+            Assert.DoesNotContain(detailsButtons, b => b.Classes.Contains("find-metadata"));
             Assert.DoesNotContain(detailsButtons, b => b.Command == vm.OpenSearchPanelCommand);
-            Assert.DoesNotContain(detailsButtons, b => Label(b) == "Find online");
+            Assert.DoesNotContain(detailsButtons, b => Label(b) == "Find Metadata");
 
             // No leftover gap: with no Mixed hint and no applied banner, the first field (Title)
             // sits at the very top of the tab's stack.
@@ -318,8 +318,8 @@ public class MetadataArtworkSearchAnimationTests
             var header = win.GetVisualDescendants().OfType<Button>()
                 .Single(b => b.Command == vm.ToggleSearchPanelCommand);
             Assert.True(header.IsEffectivelyVisible);
-            Assert.Equal("Find online", Label(header));
-            Assert.Contains("find-online", header.Classes);
+            Assert.Equal("Find Metadata", Label(header));
+            Assert.Contains("find-metadata", header.Classes);
             var centre = header.TranslatePoint(new Point(header.Bounds.Width / 2, header.Bounds.Height / 2), win)!.Value;
             win.MouseDown(centre, MouseButton.Left);
             win.MouseUp(centre, MouseButton.Left);

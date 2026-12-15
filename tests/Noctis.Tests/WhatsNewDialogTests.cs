@@ -161,21 +161,28 @@ public class WhatsNewDialogTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Done_Closes_OpenOnGitHub_UsesTheSeam()
+    public void NoFooter_TheXIsTheOnlyButtonBesideTheIssueLinks_AndCloses()
     {
         EnsureAppStyles();
         var opened = new List<string>();
         var (win, _, closed) = Open(LoadedVm(opened));
 
-        // The groups: Added, Improved, Fixed cards, one row per change.
+        // The groups: Fixed, Added, Improved cards, one row per change.
         var sections = win.FindControl<ItemsControl>("SectionList")!;
         Assert.Equal(3, sections.ItemCount);
 
-        Click(win.FindControl<Button>("OpenOnGitHubButton")!);
-        Assert.Equal(new[] { "https://github.com/heartached/Noctis/releases/tag/v1.7.2" }, opened);
-        Assert.Equal(0, closed());
+        // Owner 12-07: no Open on GitHub and no Done under the notes, "just leave the X".
+        Assert.Null(win.FindControl<Button>("OpenOnGitHubButton"));
+        Assert.Null(win.FindControl<Button>("DoneButton"));
+        var card = win.FindControl<DockPanel>("CardRoot")!;
+        var x = win.FindControl<Button>("CloseButton")!;
+        Assert.Equal(new[] { x }, card.GetVisualDescendants().OfType<Button>().Where(b => b.GetType() == typeof(Button) && !b.Classes.Contains("wn-issue")));
+        // The notes run to the card's bottom edge: nothing is docked under them.
+        var notes = win.FindControl<ScrollViewer>("NotesScroll")!;
+        Assert.Equal(card.Bounds.Height, notes.TranslatePoint(new Point(0, notes.Bounds.Height), card)!.Value.Y, 0.5);
+        Assert.Empty(opened);
 
-        Click(win.FindControl<Button>("DoneButton")!);
+        Click(x);
         Assert.True(PumpUntil(() => closed() == 1, 2000));
     }
 

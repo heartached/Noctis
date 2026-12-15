@@ -76,10 +76,20 @@ public interface IServerLibrary : Sync.ISyncApplier
     /// only counts it: a host without scrobbling has nowhere to send it.</summary>
     Task ScrobbleAsync(Guid trackId, DateTime playedUtc, bool forward) => ScrobbleAsync(trackId, playedUtc);
 
+    /// <summary>As above, logged as a play of the phone <paramref name="device"/> (its sync device
+    /// id; null: a caller without a device key) named <paramref name="deviceName"/>, so Statistics
+    /// can show each device alone. The default ignores the device.</summary>
+    Task ScrobbleAsync(Guid trackId, DateTime playedUtc, bool forward, string? device, string? deviceName)
+        => ScrobbleAsync(trackId, playedUtc, forward);
+
     /// <summary>Whether the host sends plays to Last.fm and ListenBrainz (signed in and turned on),
     /// for the phone's Scrobbling page (getNoctisSyncStatus). Null: the host does not forward phone
     /// plays at all.</summary>
     (bool LastFm, bool ListenBrainz)? ScrobbleServices => null;
+
+    /// <summary>The host's "Don't scrobble" songs, albums and artists (ScrobbleExclusionKeys), for a
+    /// phone that sends its plays itself (From This Phone). Null: the host has none to give.</summary>
+    Task<IReadOnlyList<string>?> ScrobbleExcludedKeysAsync() => Task.FromResult<IReadOnlyList<string>?>(null);
 
     Task<Playlist> CreatePlaylistAsync(string name, IReadOnlyList<Guid> trackIds);
 

@@ -4,13 +4,14 @@
              xmlns:vm="using:Noctis.Mobile.ViewModels"
              xmlns:controls="using:Noctis.Controls"
              xmlns:views="using:Noctis.Mobile.Views"
+             xmlns:svc="using:Noctis.Services"
              x:Class="Noctis.Mobile.Views.ListeningHistoryPane"
              x:DataType="vm:ListeningHistoryViewModel">
 
     <!-- Listening History, the content of a page pushed inside the Settings sheet (the sheet draws
          the header and Back): this week's time and plays over seven day bars (today in the accent;
          a bar tapped shows that day's numbers, tapped again or the card tapped shows the week's),
-         the all-time total, the last three songs with their play counts and Show All, then Keep
+         the all-time total, Listening Stats for a period, the last three songs with their play counts and Show All, then Keep
          History, Share with Computer and Clear.
          Everything is the phone's own play log. Shared look: GroupedStyles.axaml. -->
 
@@ -55,12 +56,53 @@
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         </Style>
+        <Style Selector="TextBlock.stat-value">
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="MaxLines" Value="1" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.stat-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource PhoneSecondaryTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.stat-rank">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PhoneSecondaryTextBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
         <Style Selector="Border.history-art">
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="ClipToBounds" Value="True" />
             <Setter Property="Background" Value="{DynamicResource PhoneSeparatorBrush}" />
         </Style>
     </UserControl.Styles>
+
+    <UserControl.Resources>
+        <!-- One ranked row of Listening Stats: its place, the cover, the name over its artist and plays. -->
+        <DataTemplate x:Key="StatsRowBody" x:DataType="vm:ListeningStatsRow">
+            <StackPanel>
+                <Grid ColumnDefinitions="28,Auto,*" Height="60" Margin="8,0,16,0">
+                    <TextBlock Classes="stat-rank" Text="{Binding RankText}" />
+                    <Border Grid.Column="1" Classes="history-art" Width="44" Height="44">
+                        <controls:CachedImage SourcePath="{Binding ArtworkPath}" DecodeWidth="128" Stretch="UniformToFill" />
+                    </Border>
+                    <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Classes="row-title" Text="{Binding Title}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                        <!-- The plays first (docked right, at their full width), so a long artist is the one cut short. -->
+                        <DockPanel HorizontalAlignment="Left">
+                            <TextBlock DockPanel.Dock="Right" Classes="row-sub" Margin="0" Text="{Binding PlaysText}" MaxLines="1" />
+                            <TextBlock Classes="row-sub" Margin="0" Text="{Binding Subtitle, StringFormat='{}{0} · '}" IsVisible="{Binding HasSubtitle}"
+                                       MaxLines="1" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </StackPanel>
+                </Grid>
+                <Border Classes="row-separator plain" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
 
     <StackPanel Classes="grouped-content">
         <StackPanel>
@@ -98,7 +140,92 @@
                     </ItemsControl>
                 </StackPanel>
             </Border>
-            <TextBlock Name="AllTimeLabel" Classes="group-footnote" Text="{Binding AllTime}" IsVisible="{Binding AllTime, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Name="AllTimeLabel" Classes="group-footnote" Text="{Binding AllTime}" IsVisible="False" />
+        </StackPanel>
+
+        <!-- Listening Stats (Discord #mobile-beta 11-22 / 11-29; Home's card opens this pane): the
+             desktop Statistics page's figures for a period (ListeningStatsViewModel, the shared
+             ListeningReportBuilder), the period on the Search page's text chips, then the top
+             songs (with the time each was heard), artists and albums. The phone's own plays only:
+             the footnote says so. -->
+        <StackPanel Name="StatsSection" DataContext="{Binding Stats}" x:DataType="vm:ListeningStatsViewModel">
+            <TextBlock Classes="group-caption" FontWeight="SemiBold" Text="{loc:T Mobile.Stats.Title}" />
+            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,10">
+                <StackPanel Name="PeriodChips" Orientation="Horizontal" Spacing="8" Margin="16,0">
+                    <Button Name="PeriodDay" Classes="text-chip" Classes.selected="{Binding IsToday}" Content="{loc:T Mobile.Stats.Day}"
+                            Command="{Binding SetPeriodCommand}" CommandParameter="{x:Static svc:ListeningPeriod.Today}" />
+                    <Button Name="PeriodWeek" Classes="text-chip" Classes.selected="{Binding IsWeek}" Content="{loc:T Mobile.Stats.Week}"
+                            Command="{Binding SetPeriodCommand}" CommandParameter="{x:Static svc:ListeningPeriod.Last7Days}" />
+                    <Button Name="PeriodMonth" Classes="text-chip" Classes.selected="{Binding IsMonth}" Content="{loc:T Mobile.Stats.Month}"
+                            Command="{Binding SetPeriodCommand}" CommandParameter="{x:Static svc:ListeningPeriod.Last30Days}" />
+                    <Button Name="PeriodYear" Classes="text-chip" Classes.selected="{Binding IsYear}" Content="{loc:T Mobile.Stats.Year}"
+                            Command="{Binding SetPeriodCommand}" CommandParameter="{x:Static svc:ListeningPeriod.ThisYear}" />
+                    <Button Name="PeriodAll" Classes="text-chip" Classes.selected="{Binding IsAllTime}" Content="{loc:T Stats.PeriodAll}"
+                            Command="{Binding SetPeriodCommand}" CommandParameter="{x:Static svc:ListeningPeriod.AllTime}" />
+                </StackPanel>
+            </ScrollViewer>
+            <Border Name="StatsCard" Classes="group-card">
+                <StackPanel Margin="16,14,16,14" Spacing="14">
+                    <TextBlock Name="RangeLabel" Classes="row-value" Margin="0" HorizontalAlignment="Left" FontWeight="SemiBold" Text="{Binding RangeText}" />
+                    <TextBlock Name="NoPlaysLabel" Classes="row-value" Margin="0" HorizontalAlignment="Left" TextWrapping="Wrap"
+                               Text="{loc:T Stats.NoPlaysInPeriod}" IsVisible="{Binding !HasPlays}" />
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,14,Auto,14,Auto" IsVisible="{Binding HasPlays}">
+                        <StackPanel>
+                            <TextBlock Name="PlaysValue" Classes="stat-value" Text="{Binding PlaysText}" />
+                            <TextBlock Classes="stat-label" Text="{loc:T Stats.PlaysLabel}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Name="ListenedValue" Classes="stat-value" Text="{Binding ListenedText}" />
+                            <TextBlock Classes="stat-label" Text="{loc:T Stats.ListeningTimeLabel}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="2">
+                            <TextBlock Name="SongsValue" Classes="stat-value" Text="{Binding SongsText}" />
+                            <TextBlock Classes="stat-label" Text="{loc:T Nav.Songs}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Grid.Column="1">
+                            <TextBlock Name="ArtistsValue" Classes="stat-value" Text="{Binding ArtistsText}" />
+                            <TextBlock Classes="stat-label" Text="{loc:T Stats.ArtistsLabel}" />
+                        </StackPanel>
+                        <!-- The streak spans the whole log, whatever the period (the desktop's). -->
+                        <StackPanel Grid.Row="4">
+                            <TextBlock Name="StreakValue" Classes="stat-value" Text="{Binding StreakText}" />
+                            <TextBlock Classes="stat-label" Text="{Binding LongestStreakText}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <StackPanel Name="TopSongsSection" DataContext="{Binding Stats}" x:DataType="vm:ListeningStatsViewModel" IsVisible="{Binding HasPlays}">
+            <TextBlock Classes="group-caption" FontWeight="SemiBold" Text="{loc:T Stats.TopSongs}" />
+            <Border Classes="group-card">
+                <ItemsControl Name="TopSongsList" ItemsSource="{Binding TopSongs}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ListeningStatsRow">
+                            <Button Classes="row" AutomationProperties.Name="{Binding AccessibleName}"
+                                    Command="{Binding $parent[ItemsControl].((vm:ListeningStatsViewModel)DataContext).PlaySongCommand}"
+                                    CommandParameter="{Binding}">
+                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StatsRowBody}" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+        </StackPanel>
+
+        <StackPanel Name="TopArtistsSection" DataContext="{Binding Stats}" x:DataType="vm:ListeningStatsViewModel" IsVisible="{Binding HasTopArtists}">
+            <TextBlock Classes="group-caption" FontWeight="SemiBold" Text="{loc:T Home.TopArtists}" />
+            <Border Classes="group-card">
+                <ItemsControl Name="TopArtistsList" ItemsSource="{Binding TopArtists}" ItemTemplate="{StaticResource StatsRowBody}" />
+            </Border>
+        </StackPanel>
+
+        <StackPanel Name="TopAlbumsSection" DataContext="{Binding Stats}" x:DataType="vm:ListeningStatsViewModel" IsVisible="{Binding HasTopAlbums}">
+            <TextBlock Classes="group-caption" FontWeight="SemiBold" Text="{loc:T Mobile.Stats.TopAlbums}" />
+            <Border Classes="group-card">
+                <ItemsControl Name="TopAlbumsList" ItemsSource="{Binding TopAlbums}" ItemTemplate="{StaticResource StatsRowBody}" />
+            </Border>
+            <TextBlock Name="PhoneOnlyNote" Classes="group-footnote" Text="{loc:T Mobile.Stats.PhoneOnly}" />
         </StackPanel>
 
         <!-- Recently Played: the last three songs with their play counts, then Show All. -->

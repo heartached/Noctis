@@ -32,7 +32,9 @@
     <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#4E80D2" />
     <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#275AAC" />
     <SolidColorBrush x:Key="ToggleSwitchFillOnDragging" Color="#4E80D2" />
-    <SolidColorBrush x:Key="ToggleTrackOffBrush" Color="#B33A3E4B" />
+    <!-- A step lighter than the settings card it sits on, like Gray's and Ink's tracks: #B33A3E4B
+         was the card's own tone (1.00:1, 12-01). -->
+    <SolidColorBrush x:Key="ToggleTrackOffBrush" Color="#B355596A" />
     <SolidColorBrush x:Key="ToggleKnobOffBrush" Color="#F1F2F6" />
 
     <!-- App surfaces -->
@@ -130,7 +132,9 @@
     <!-- Playback Island -->
     <SolidColorBrush x:Key="IslandBackground" Color="#E6303440" />
     <Color x:Key="IslandBackgroundColor">#303440</Color>
-    <SolidColorBrush x:Key="IslandOutlineBrush" Color="#40FFFFFF" />
+    <!-- No ring on the dark themes (owner 12-07): see IslandLiftBrush in Styles.axaml. -->
+    <SolidColorBrush x:Key="IslandOutlineBrush" Color="#00FFFFFF" />
+    <SolidColorBrush x:Key="IslandLiftBrush" Color="#12FFFFFF" />
     <Color x:Key="IslandTrackBoxColor">#FFFFFF</Color>
     <SolidColorBrush x:Key="IslandBorder" Color="#33FFFFFF" />
     <SolidColorBrush x:Key="IslandForeground" Color="#F1F2F6" />
@@ -156,11 +160,13 @@
     <SolidColorBrush x:Key="MenuV2SeparatorBrush" Color="#14FFFFFF" />
     <SolidColorBrush x:Key="MenuV2HoverBrush" Color="#14FFFFFF" />
     <SolidColorBrush x:Key="MenuV2IconBrush" Color="#A6FFFFFF" />
-    <SolidColorBrush x:Key="MenuV2SecondaryBrush" Color="#8CFFFFFF" />
+    <SolidColorBrush x:Key="MenuV2SecondaryBrush" Color="#94FFFFFF" />
     <SolidColorBrush x:Key="MenuV2TileBrush" Color="#0DFFFFFF" />
     <SolidColorBrush x:Key="MenuV2TileHoverBrush" Color="#1FFFFFFF" />
     <SolidColorBrush x:Key="MenuV2TilePressedBrush" Color="#29FFFFFF" />
     <SolidColorBrush x:Key="MenuV2DangerHoverBrush" Color="#24E74856" />
+    <!-- Destructive labels: the app red lifted to 4.5:1 on this theme's page, menus and cards (12-13). -->
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#F08C95" />
     <!-- Lit stars: the same gold as the base dark theme. -->
     <SolidColorBrush x:Key="StarGoldBrush" Color="#F5C518" />
 </ResourceDictionary>

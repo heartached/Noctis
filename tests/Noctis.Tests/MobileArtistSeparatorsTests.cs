@@ -173,7 +173,7 @@ public class MobileArtistSeparatorsTests : IDisposable
         {
             f.Tag.Title = "Song";
             f.Tag.Performers = new[] { "Boys Noize x ABRA" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
         var persistence = new PersistenceService(Path.Combine(_root, "data"));
         await persistence.SaveSettingsAsync(new AppSettings { MusicFolders = { music } });

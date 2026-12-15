@@ -53,7 +53,7 @@ public class InboxScanTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             f.Tag.Title = title; f.Tag.Performers = new[] { "Tester" }; f.Tag.Album = "Fixture Album";
-            f.Save();
+            TestTagFiles.Save(f);
         }
         // A rescan notices a change by size + mtime; make sure the clock moved.
         File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(1));

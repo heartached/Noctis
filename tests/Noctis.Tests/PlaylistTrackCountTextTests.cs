@@ -25,10 +25,10 @@ public class PlaylistTrackCountTextTests
     }
 
     [Theory]
-    [InlineData(0, "0 tracks")]
-    [InlineData(1, "1 track")]
-    [InlineData(2, "2 tracks")]
-    [InlineData(12, "12 tracks")]
+    [InlineData(0, "0 songs")]
+    [InlineData(1, "1 song")]
+    [InlineData(2, "2 songs")]
+    [InlineData(12, "12 songs")]
     public async Task TrackCountText_IsSingularForOne(int count, string expected)
     {
         var vm = await CreateVm();

@@ -191,6 +191,33 @@ public class LyricsBackgroundPickerDialogTests
             PickFile = pick,
         };
 
+    /// <summary>Discord 11-29: a song's own video plays in step with the song or loops; its row
+    /// shows which (the stored choice, else by the clip's length) and switches it for that song.
+    /// Album rows have no switch: album videos always loop.</summary>
+    [AvaloniaFact]
+    public async Task SongRow_InStepSwitch_ShowsTheDecision_AndStoresTheUsersChoice()
+    {
+        using var f = new Fixture();
+        var key = LyricsBackgroundOverrides.KeyForTrack(f.SongA);
+        f.SongA.Duration = TimeSpan.FromMinutes(3);
+        await f.Settings.SetLyricsBackgroundOverrideAsync(key, f.Clip("own.mp4"));
+        LyricsVideoSync.RememberLengthForTests(f.Settings.GetLyricsBackgroundOverridePath(key)!, TimeSpan.FromMinutes(3));
+        await f.Settings.SetLyricsBackgroundOverrideAsync(LyricsBackgroundOverrides.KeyForAlbum(f.Album), f.Clip("album.mp4"));
+        var vm = NewVm(f);
+        var song = vm.Results.Single(r => !r.IsAlbum);
+        var album = vm.Results.Single(r => r.IsAlbum);
+
+        Assert.True(song.CanPlayInStep);
+        Assert.True(song.InStep);                               // about the song's length
+        Assert.Null(f.Settings.GetLyricsBackgroundSyncMode(key)); // showing it stores nothing
+        Assert.False(album.CanPlayInStep);
+
+        song.InStep = false;
+        Assert.False(f.Settings.GetLyricsBackgroundSyncMode(key));
+        song.InStep = true;
+        Assert.True(f.Settings.GetLyricsBackgroundSyncMode(key));
+    }
+
     // ── Bugs: download / cancel races ──
 
     /// <summary>Bug: Remove on a row whose YouTube download was still running did not stop
@@ -534,8 +561,10 @@ public class LyricsBackgroundPickerDialogTests
                 // One row: one text action ("Change", it has a clip), a round YouTube pill, a quiet Remove.
                 var list = win.FindControl<ItemsControl>("ResultsList")!;
                 Assert.True(PumpUntil(() => list.GetRealizedContainers().Count() == 1));
-                var rowButtons = list.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
+                var rowButtons = list.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b is not CheckBox).ToList();
                 Assert.Equal(3, rowButtons.Count);
+                // Discord 11-29: a song row with its own clip also carries the in step / loop switch.
+                Assert.Single(list.GetVisualDescendants().OfType<CheckBox>(), c => c.IsEffectivelyVisible);
                 var text = Assert.Single(rowButtons, b => b.Content is string);
                 Assert.Equal(Loc.T("LyricsVideo.Change"), text.Content);
                 Assert.Contains("pill-secondary", text.Classes);

@@ -3,6 +3,7 @@
         xmlns:loc="using:Noctis.Localization"
         xmlns:vm="using:Noctis.ViewModels"
         xmlns:controls="using:Noctis.Controls"
+        xmlns:views="using:Noctis.Views"
         x:Class="Noctis.Views.AlbumDescriptionDialog"
         x:DataType="vm:AlbumDetailViewModel"
         Title="{loc:T AlbumDescription.AlbumDescription}"
@@ -20,20 +21,6 @@
             <Setter Property="Opacity" Value="0.5" />
             <Setter Property="Margin" Value="16,0,0,0" />
         </Style>
-        <!-- Fact chips under the title: small filled pills instead of the old big tiles. -->
-        <Style Selector="Border.desc-chip">
-            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
-            <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Padding" Value="10,3" />
-            <Setter Property="Margin" Value="0,0,6,6" />
-        </Style>
-        <Style Selector="Border.desc-chip > TextBlock">
-            <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Opacity" Value="0.8" />
-            <Setter Property="MaxWidth" Value="220" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        </Style>
         <!-- The editor's text: reading size, roomy lines. -->
         <Style Selector="TextBox.desc-editor">
             <Setter Property="FontSize" Value="14" />
@@ -48,40 +35,24 @@
         <Style Selector="TextBox.desc-editor /template/ TextPresenter#PART_TextPresenter, TextBox.desc-editor /template/ TextBlock#PART_Placeholder">
             <Setter Property="Margin" Value="0,0,14,0" />
         </Style>
-        <!-- Clear: a quiet text action beside the count, not a third pill. -->
-        <Style Selector="Button.desc-clear">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Padding" Value="10,4" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Opacity" Value="0.7" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.desc-clear:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-        </Style>
     </Window.Styles>
 
     <!-- Owner 10-08: a brand new design in the rounded pill pop-up (blurred app behind,
-         PillDialogHost's open/close animation; every close path — Cancel, Save, Esc, Alt+F4 —
-         animates out once). Compact header (cover, one-line title, artist, fact chips), one
-         filled editor with a live count, Cancel / Save in the footer. Save goes through the
-         view model and closes on its AlbumDescriptionSaved, never through Close(result). -->
+         PillDialogHost's open/close animation; every close path — X, Save, Esc, Alt+F4 —
+         animates out once). Compact header (cover, one-line title, artist at the title's size),
+         one filled editor (owner 12-09: no fact chips, no count, no Clear). Owner 12-11: no
+         footer, a check (Save) and an X top right. Save goes through the view model and
+         closes on its AlbumDescriptionSaved, never through Close(result). -->
     <controls:PillDialogHost x:Name="DialogHost">
 
-    <Grid x:Name="CardRoot" Width="640" RowDefinitions="Auto,Auto,Auto">
+    <Grid x:Name="CardRoot" Width="640" RowDefinitions="Auto,Auto">
 
         <!-- Header -->
         <Border Grid.Row="0"
-                Padding="28,24,28,16"
+                Padding="28,24,24,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="84,18,*">
+            <Grid ColumnDefinitions="84,18,*,12,Auto">
                 <Border Grid.Column="0"
                         Width="84" Height="84"
                         CornerRadius="18"
@@ -114,7 +85,7 @@
                                    ToolTip.Tip="{Binding Album.Name}"
                                    FontSize="20"
                                    FontWeight="Bold"
-                                   MaxWidth="470" />
+                                   MaxWidth="380" />
                         <Border Grid.Column="1"
                                 Classes="explicit-badge"
                                 Margin="8,0,0,0"
@@ -126,74 +97,56 @@
                                        Opacity="0.9" />
                         </Border>
                     </Grid>
-                    <TextBlock Text="{Binding Album.ArtistDisplay}"
-                               FontSize="13.5"
+                    <!-- The title's size, as on the album page (owner 12-09). -->
+                    <TextBlock x:Name="ArtistText"
+                               Text="{Binding Album.ArtistDisplay}"
+                               FontSize="20"
                                Opacity="0.7"
                                TextTrimming="CharacterEllipsis" />
-                    <ItemsControl x:Name="FactChips" Margin="0,8,0,-6">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <Border Classes="desc-chip">
-                                    <TextBlock Text="{Binding}" ToolTip.Tip="{Binding}" />
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Save (check) and close (X), top right. -->
+                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                    <Button x:Name="SaveButton"
+                            Classes="pill-primary pill-round pill-round-save"
+                            ToolTip.Tip="{loc:T DescriptionDialog.SaveTip, MacKeys=True}"
+                            AutomationProperties.Name="{loc:T AlbumDescription.Save}"
+                            Command="{Binding SaveAlbumDescriptionEditCommand}">
+                        <Path x:Name="SaveGlyph" Classes="pill-glyph"
+                              Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="CloseButton"
+                            Classes="pill-secondary pill-round"
+                            ToolTip.Tip="{loc:T AlbumDescription.CloseTip}"
+                            AutomationProperties.Name="{loc:T AlbumDescription.CloseTip}"
+                            Click="OnCloseClick">
+                        <Path x:Name="CloseGlyph" Classes="pill-glyph"
+                              Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- The description: one filled editor, no white outline (accent ring on focus).
-             Enter is a new line; Ctrl+Enter saves (code-behind). -->
-        <StackPanel Grid.Row="1" Margin="28,18,28,22" Spacing="8">
+        <!-- The description: one filled editor, no white outline (accent ring on focus), taller
+             now that the footer is gone. Enter is a new line; Ctrl+Enter saves (code-behind). -->
+        <StackPanel Grid.Row="1" Margin="28,18,28,28" Spacing="8">
             <TextBlock Classes="desc-label" Text="{loc:T DescriptionDialog.Label}" />
             <TextBox x:Name="DescriptionEditor"
                      Classes="pill-area desc-editor"
                      Text="{Binding AlbumDescriptionEditorText}"
                      Padding="18,14,4,14"
                      Watermark="{loc:T DescriptionDialog.AlbumPlaceholder}"
-                     Height="300"
+                     Height="364"
                      ScrollViewer.VerticalScrollBarVisibility="Auto" />
         </StackPanel>
 
-        <!-- Footer: count + Clear on the left, Cancel / Save on the right. -->
-        <Border Grid.Row="2"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <TextBlock x:Name="CountText"
-                               FontSize="12"
-                               Opacity="0.55"
-                               Margin="16,0,0,0"
-                               VerticalAlignment="Center" />
-                    <Button x:Name="ClearButton"
-                            Classes="desc-clear"
-                            Content="{loc:T DescriptionDialog.Clear}"
-                            ToolTip.Tip="{loc:T DescriptionDialog.ClearTip}"
-                            Click="OnClearClick" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-                    <Button x:Name="CancelButton"
-                            Classes="pill-secondary"
-                            Content="{loc:T AlbumDescription.Cancel}"
-                            Click="OnCancelClick"
-                            MinWidth="108" />
-                    <Button x:Name="SaveButton"
-                            Classes="pill-primary"
-                            Content="{loc:T AlbumDescription.Save}"
-                            ToolTip.Tip="{loc:T DescriptionDialog.SaveTip, MacKeys=True}"
-                            Command="{Binding SaveAlbumDescriptionEditCommand}"
-                            MinWidth="108" />
-                </StackPanel>
-            </Grid>
-        </Border>
+        <!-- X or Esc with unsaved edits asks first (owner 12-11): nothing is lost or saved by
+             accident. Over the whole card, last so it sits on top. -->
+        <views:DiscardQuestion x:Name="DiscardQuestion"
+                               Grid.Row="0" Grid.RowSpan="2"
+                               Body="{loc:T DescriptionDialog.DiscardBody}" />
     </Grid>
     </controls:PillDialogHost>
 </Window>

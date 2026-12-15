@@ -100,8 +100,9 @@ public partial class SettingsViewModel
     [ObservableProperty] private string _syncStatusText = string.Empty;
     [ObservableProperty] private string _syncDeviceIdText = string.Empty;
 
-    /// <summary>The account this computer's owner uses on their devices: the first admin, else the first account.</summary>
-    public ServerUser? PrimaryAccount => ServerUsersList.FirstOrDefault(u => u.IsAdmin) ?? ServerUsersList.FirstOrDefault();
+    /// <summary>The account this computer's owner uses on their devices: the first admin, else the
+    /// first account. Never a guest (the Guests card's accounts, SettingsViewModel.Guests.cs).</summary>
+    public ServerUser? PrimaryAccount => NoctisServer.MainAccount(ServerUsersList);
     public bool HasPrimaryAccount => PrimaryAccount is not null;
     /// <summary>The account's name, empty without one (PrimaryAccount.Name logged a binding warning then).</summary>
     public string PrimaryAccountName => PrimaryAccount?.Name ?? string.Empty;
@@ -110,7 +111,7 @@ public partial class SettingsViewModel
     public string PrimaryAccountSince => PrimaryAccount is { } u
         ? Localization.Loc.T("AccountSync.Since", u.CreatedUtc.ToLocalTime().ToString("MMMM yyyy", Localization.Loc.Instance.Culture))
         : string.Empty;
-    public IReadOnlyList<ServerUser> OtherAccounts => ServerUsersList.Where(u => !ReferenceEquals(u, PrimaryAccount)).ToList();
+    public IReadOnlyList<ServerUser> OtherAccounts => ServerUsersList.Where(u => !u.IsGuest && !ReferenceEquals(u, PrimaryAccount)).ToList();
     public bool HasOtherAccounts => OtherAccounts.Count > 0;
 
     [ObservableProperty] private bool _isPairingVisible;
@@ -127,6 +128,8 @@ public partial class SettingsViewModel
         OnPropertyChanged(nameof(PrimaryAccountSince));
         OnPropertyChanged(nameof(OtherAccounts));
         OnPropertyChanged(nameof(HasOtherAccounts));
+        RebuildGuestAccounts();
+        RaiseLinkedAccountProperties();
         // The first account made with the pairing panel open: its QR can show now; the main
         // account removed: the code for it goes.
         if (IsPairingVisible && HasPairingQr != HasPrimaryAccount) RefreshPairingQr();
@@ -339,7 +342,7 @@ public partial class SettingsViewModel
             else if (row.LedgerId is { } id) Sync?.ForgetDevice(id);
             else return;
         }
-        catch (Exception ex) { ShowServerUserError(ex.Message); }
+        catch (Exception ex) { ShowServerUserError(ex); }
         RefreshPhoneDevices();
     }
 
@@ -349,12 +352,21 @@ public partial class SettingsViewModel
         public bool IsSignedIn => Key is not null;
     }
 
+    /// <summary>Opens Change password's pop-up (owner 12-09: the blurred pill pop-up, not a fold in
+    /// the card). Swappable for tests; a no-op without a main window.</summary>
+    internal Func<SettingsViewModel, Task> ShowChangePasswordDialog { get; set; } = Views.ChangePasswordDialog.ShowAsync;
+
     [RelayCommand]
     private void ToggleChangePassword()
     {
         IsChangePasswordVisible = !IsChangePasswordVisible;
         ChangePasswordValue = string.Empty;
         IsPasswordRevealed = false;
+        if (IsChangePasswordVisible)
+        {
+            ServerUserError = string.Empty;
+            _ = ShowChangePasswordDialog(this);
+        }
     }
 
     /// <summary>The eye in the password boxes (create account, change password): show what was typed.</summary>
@@ -378,7 +390,7 @@ public partial class SettingsViewModel
             if (IssuedApiKeyUser == user.Name) { IssuedApiKey = string.Empty; IssuedApiKeyUser = string.Empty; }
             RefreshServerUsers();
         }
-        catch (Exception ex) { ShowServerUserError(ex.Message); }
+        catch (Exception ex) { ShowServerUserError(ex); }
     }
 
     /// <summary>Create-your-account button on the Account &amp; Sync tab (first account is the admin).</summary>

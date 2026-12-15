@@ -26,7 +26,16 @@ internal static class SharedLibVlc
                 {
                     Core.Initialize();
                     // --aout=none guarantees this LibVLC never opens an audio device.
-                    _instance = new LibVLC("--quiet", "--no-video-title-show", "--aout=none");
+                    _instance = MusicVideoTrace.IsOn
+                        ? new LibVLC("--verbose=2", "--no-video-title-show", "--aout=none")
+                        : new LibVLC("--quiet", "--no-video-title-show", "--aout=none");
+                    if (MusicVideoTrace.IsOn)
+                        _instance.Log += (_, e) =>
+                        {
+                            if (e.Level >= LogLevel.Warning || e.Module is "http" or "adaptive" or "mp4"
+                                || e.Message.Contains("thread", StringComparison.OrdinalIgnoreCase))
+                                MusicVideoTrace.Write($"VLC {e.Level} {e.Module}: {MusicVideoTrace.Scrub(e.Message)}");
+                        };
                 }
                 return _instance;
             }

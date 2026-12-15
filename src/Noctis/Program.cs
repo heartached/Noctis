@@ -18,7 +18,17 @@ internal class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // The Windows publish builds libvlc's plugins cache with the published app (Noctis.csproj,
+        // BuildVlcPluginCache), before anything here touches a profile, a window or a log.
+        if (args.Length > 0 && args[0] == Services.VlcPluginCache.PublishSwitch)
+        {
+            Environment.Exit(Services.VlcPluginCache.BuildForPublish(Console.Out, reset: !args.Contains("--no-reset")));
+            return;
+        }
         Services.StartupTrace.Begin();
+        // A Persian, Thai or Saudi regional format counts years on its own calendar: stamps and
+        // dates formatted without a culture must read 2026, not 1405 (GitHub #271).
+        Helpers.GregorianCulture.ApplyToProcess();
         // Before anything can spawn a host tool: children must not inherit the AppImage's libraries.
         Helpers.PlatformHelper.ScrubAppImageLoaderPathsForChildren();
         // The core's log header must name this app, not the core assembly.
@@ -187,8 +197,12 @@ internal class Program
             // a build that throws inside the lifetime start (the catch below).
             App.StartupFailure?.Throw();
 
-            // Cleanup
-            provider.Dispose();
+            // Cleanup, bounded: the window is gone and the state is saved, but the process (and
+            // the single-instance guard with it) lives until this returns. Disposing the audio
+            // player sat in libvlc_release for over 8 s once (11-29 dump of a session closed
+            // during a library storm; the user saw no window for ~a minute and a relaunch went
+            // to the exiting process). Past the deadline the process exits anyway.
+            DisposeWithDeadline(provider, ServiceDisposeDeadline);
 
             // The lifetime exited under its own power (window close, tray quit,
             // OS session end after the shutdown save) — the only clean-exit path
@@ -219,6 +233,37 @@ internal class Program
                 ShowStartupErrorAlert(ex.Message, Path.Combine(AppPaths.DataRoot, "crash.log"));
             }
         }
+    }
+
+    /// <summary>How long disposing the services may hold the exit (see Main).</summary>
+    internal static readonly TimeSpan ServiceDisposeDeadline = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Disposes <paramref name="disposable"/> on a background thread and waits at most
+    /// <paramref name="deadline"/>; true when it finished. A dispose that throws in time
+    /// rethrows here, as the inline dispose did. Internal for tests.
+    /// </summary>
+    internal static bool DisposeWithDeadline(IDisposable disposable, TimeSpan deadline)
+    {
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo? failure = null;
+        var worker = new Thread(() =>
+        {
+            try { disposable.Dispose(); }
+            catch (Exception ex) { failure = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex); }
+        }) { IsBackground = true, Name = "Noctis service dispose" };
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        worker.Start();
+        if (!worker.Join(deadline))
+        {
+            Services.DebugLog.Write("Shutdown",
+                $"disposing the services did not finish within {deadline.TotalSeconds:0} s: exiting anyway");
+            return false;
+        }
+        var ms = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        if (ms > 1000)
+            Services.DebugLog.Write("Shutdown", $"disposing the services took {ms:0} ms");
+        failure?.Throw();
+        return true;
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
@@ -373,6 +418,13 @@ internal class Program
         }
     }
 
+    /// <summary>Skia's GPU resource cache cap: 128 MB, or NOCTIS_GPU_CACHE_MB (16..1024) for a
+    /// measurement run.</summary>
+    internal static long GpuCacheBytes() =>
+        int.TryParse(Environment.GetEnvironmentVariable("NOCTIS_GPU_CACHE_MB"), out var mb) && mb is >= 16 and <= 1024
+            ? mb * 1024L * 1024
+            : 128L * 1024 * 1024;
+
     public static AppBuilder BuildAvaloniaApp()
     {
         var builder = AppBuilder.Configure<App>()
@@ -387,7 +439,7 @@ internal class Program
             // 128 MB holds the visible+nearby textures for a 10K-track library with
             // room to spare; on integrated GPUs and the software path this cache is
             // host RAM, which is why it is not larger.
-            .With(new SkiaOptions { MaxGpuResourceSizeBytes = 128L * 1024 * 1024 })
+            .With(new SkiaOptions { MaxGpuResourceSizeBytes = GpuCacheBytes() })
             .LogToTrace();
 
         // LogToTrace installed its sink; wrap it so Avalonia's own warnings and
@@ -481,8 +533,12 @@ internal class Program
         {
             var persistence = sp.GetRequiredService<IPersistenceService>();
             var artworkDir = Path.Combine(persistence.DataDirectory, "artwork");
-            return new LoonClient(artworkDir, sp.GetRequiredService<HttpClient>());
+            return new LoonClient(artworkDir, sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<DiscordMotionCovers>().Folder);
         });
+        // Animated covers for the Discord card: small GIFs made from the albums' loops.
+        services.AddSingleton(sp => new DiscordMotionCovers(
+            Path.Combine(sp.GetRequiredService<IPersistenceService>().DataDirectory, "cache", "discord_covers"),
+            () => sp.GetService<IAudioConverterService>()?.GetFfmpegPath()));
         services.AddSingleton<IDiscordPresenceService, DiscordPresenceService>();
         services.AddSingleton<ILastFmService, LastFmService>();
         // GitHub #177: Home's Last.fm mixes and Discover (read-only account charts, cached 12 h).
@@ -492,15 +548,28 @@ internal class Program
         services.AddSingleton(sp => new LastFmStatsService(sp.GetRequiredService<HttpClient>(),
             Path.Combine(AppPaths.DataRoot, "cache", "lastfm_stats.json")));
         services.AddSingleton<IListenBrainzService, ListenBrainzService>();
-        services.AddSingleton<ArtistImageService>();
+        // Apple Music pictures first (12-05): through the shared artist fetcher. Wired here, not as
+        // the service's default, so a service a test builds stays Deezer-only.
+        services.AddSingleton(sp => new ArtistImageService(sp.GetRequiredService<HttpClient>(),
+            sp.GetRequiredService<IPersistenceService>(), sp.GetService<ILibraryService>())
+        {
+            AppleProvider = () => Noctis.ViewModels.MetadataHelper.ArtistVideoFetcher,
+        });
         services.AddSingleton<ArtistInfoService>();
         services.AddSingleton<SimilarArtistsService>();
+        services.AddSingleton<ArtistDiscographyService>(); // GitHub #277: Not in Library tab
+        // GitHub #279: the Wishlist (wishlist.json under the data root, read when first asked for:
+        // at MainWindowViewModel's start, off the UI thread) and its rows' covers (only while its page is open).
+        services.AddSingleton(_ => new WishlistService());
+        services.AddSingleton(sp => new WishlistCoverCache(sp.GetRequiredService<HttpClient>(),
+            Path.Combine(AppPaths.DataRoot, "artwork", "wishlist")));
         services.AddSingleton<ITunesArtworkService>();
         // GitHub #267: one Discogs client for the app, so every genre lookup shares its pacing.
         services.AddSingleton(sp => new DiscogsGenreService(sp.GetRequiredService<HttpClient>()));
         services.AddSingleton<UpdateService>();
         services.AddSingleton<ShortcutService>();
         services.AddSingleton<ILrcLibService, LrcLibService>();
+        services.AddSingleton<Services.Lyrics.ILrcLibPublisher, Services.Lyrics.LrcLibPublisher>();
         services.AddSingleton<INetEaseService, NetEaseService>();
         services.AddSingleton<IMusixmatchService, MusixmatchService>();
         services.AddSingleton<IKugouLyricsService, KugouLyricsService>();
@@ -652,7 +721,13 @@ internal class Program
             new Services.YouTube.MusicVideoStreamService(
                 sp.GetRequiredService<Services.YouTube.YtDlpTool>(),
                 new Services.YouTube.MusicVideoChoiceStore(Path.Combine(
-                    sp.GetRequiredService<IPersistenceService>().DataDirectory, "music_video_choices.json"))));
+                    sp.GetRequiredService<IPersistenceService>().DataDirectory, "music_video_choices.json")))
+            {
+                // 12-01: the decoder reads streams through the loopback relay (bounded ranges).
+                Relay = Services.YouTube.StreamRangeProxy.Shared.Register,
+            });
+        // 12-01 (Duckyvictus): "Save this video", kept as the song's own clip in step.
+        services.AddSingleton<Services.YouTube.MusicVideoSaver>(sp => Services.YouTube.MusicVideoSaving.Create(sp));
 
         // Background BPM/key analysis pipeline. Decodes via ffmpeg out-of-process
         // (reusing AudioConverterService for ffmpeg discovery) and runs managed DSP;
@@ -678,7 +753,9 @@ internal class Program
                 sp.GetRequiredService<IAudioAnalysisStore>(),
                 sp.GetRequiredService<ILibraryService>(),
                 () => App.Services?.GetService<MainWindowViewModel>()?.Settings.GetSettings()
-                      ?? new Noctis.Models.AppSettings()));
+                      ?? new Noctis.Models.AppSettings(),
+                // GitHub #283: songs whose analysis found nothing confident, kept across launches.
+                Path.Combine(sp.GetRequiredService<IPersistenceService>().DataDirectory, "bpm_key_settled.json")));
 
         // GitHub #148: measures and tags new files once their album has finished copying.
         // Inert until Settings → Audio → Output → ReplayGain → "Scan new files automatically" is on.
@@ -741,5 +818,11 @@ internal class Program
 
         // Also surface it in the in-app session log (Settings → About → Developer Mode).
         try { Services.DebugLog.Write(source, ex); } catch { }
+        // The session log is written by a background thread: a fatal fault may end the
+        // process right after this, so wait (bounded) for the marker and the stack.
+        if (fatal)
+        {
+            try { Services.CrashJournal.Flush(); } catch { }
+        }
     }
 }

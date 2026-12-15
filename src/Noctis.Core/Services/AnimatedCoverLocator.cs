@@ -22,6 +22,42 @@ public static class AnimatedCoverLocator
     /// <summary>The names an album's own loop has beside its music: <c>cover.mp4</c>, <c>cover.webm</c>.</summary>
     public static readonly IReadOnlyList<string> SidecarNames = new[] { "cover.mp4", "cover.webm" };
 
+    /// <summary>
+    /// True when <paramref name="path"/> is an album's own loop beside its music: named like
+    /// <see cref="SidecarNames"/>, in a folder that holds at least one song (an importable file
+    /// that is not a video). The library must not import it as a song (12-12: ".mp4" is an
+    /// importable audio extension, so every album with a cover.mp4 got a silent extra "song",
+    /// filed under an album of its own). A cover.mp4 alone in a folder stays importable.
+    /// </summary>
+    public static bool IsAlbumLoop(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return false;
+        string name;
+        string? folder;
+        try
+        {
+            name = Path.GetFileName(path);
+            folder = Path.GetDirectoryName(path);
+        }
+        catch { return false; }
+        if (string.IsNullOrEmpty(folder) || !SidecarNames.Any(n => n.Equals(name, StringComparison.OrdinalIgnoreCase))) return false;
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(folder))
+            {
+                var ext = Path.GetExtension(file);
+                if (MetadataService.SupportedExtensions.Contains(ext) && !MusicVideoClips.IsClipExtension(ext)
+                    && !MetadataService.IsOwnTempFile(file))
+                    return true;
+            }
+        }
+        catch
+        {
+            // An unreadable folder: not known to be a loop, so it imports as before.
+        }
+        return false;
+    }
+
     /// <summary>The album's loop, or null. <paramref name="albumTracks"/> are its songs (their folders
     /// and song-scoped loops are looked in), the song asked for first when there is one.</summary>
     public static string? ResolveAlbum(IPersistenceService persistence, Guid albumId, IReadOnlyList<Track> albumTracks)
@@ -56,6 +92,29 @@ public static class AnimatedCoverLocator
             // An unreadable folder: no loop rather than a failed request.
         }
         return null;
+    }
+
+    /// <summary>True when both files exist with the same size and the same SHA-256 (GitHub #287:
+    /// only such copies of a loop are ever merged). Unreadable counts as different.</summary>
+    public static bool SameBytes(string a, string b)
+    {
+        try
+        {
+            var x = new FileInfo(a);
+            var y = new FileInfo(b);
+            if (!x.Exists || !y.Exists || x.Length != y.Length) return false;
+            return Hash(a).AsSpan().SequenceEqual(Hash(b));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+
+        static byte[] Hash(string path)
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, FileOptions.SequentialScan);
+            return System.Security.Cryptography.SHA256.HashData(fs);
+        }
     }
 
     /// <summary>The loop's media type from its extension (<c>video/mp4</c> or <c>video/webm</c>).</summary>

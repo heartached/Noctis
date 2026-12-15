@@ -55,6 +55,20 @@ public sealed record AlbumTagWrite
         AlbumArtist = albumArtist,
     };
 
+    /// <summary>Group into One Album when its source albums become discs of their own
+    /// (<see cref="AlbumGrouping.PlanDiscs"/>, Discord 12-01): album, album artist and the song's
+    /// numbering, its track number and total as they are, its new disc and disc count.</summary>
+    public static AlbumTagWrite GroupWithDisc(string album, string albumArtist, Track t) => new()
+    {
+        Fields = AlbumTagFields.Album | AlbumTagFields.AlbumArtist | AlbumTagFields.Numbering,
+        Album = album,
+        AlbumArtist = albumArtist,
+        TrackNumber = t.TrackNumber,
+        TrackCount = t.TrackCount,
+        DiscNumber = t.DiscNumber,
+        DiscCount = t.DiscCount,
+    };
+
     /// <summary>Move to Album: the plan's values; its year only when it has one (a song keeps its
     /// own otherwise), the identity tags only when known.</summary>
     public static AlbumTagWrite Move(AlbumMove.Plan plan, AlbumIdentityTags? identity) => new()

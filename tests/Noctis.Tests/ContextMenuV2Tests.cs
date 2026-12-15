@@ -553,6 +553,7 @@ public class ContextMenuV2Tests
     [AvaloniaTheory]
     [InlineData("es")]
     [InlineData("fr")]
+    [InlineData("fa")]
     public void V2Menus_LongTranslations_StayInsideTheCard(string culture)
     {
         EnsureAppStyles();

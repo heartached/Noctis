@@ -31,6 +31,8 @@
                 <x:Double>1</x:Double>
             </x:Arguments>
         </helpers:CubicBezierEase>
+        <!-- Exit full screen: two arrows in from opposite corners (MenuLineExpand reversed). -->
+        <StreamGeometry x:Key="FullScreenExitGlyph">M20 4l-6.5 6.5M13.5 5v5.5H19M4 20l6.5-6.5M10.5 19v-5.5H5</StreamGeometry>
     </Window.Resources>
 
     <!-- Keyboard shortcuts are dispatched in code-behind through ShortcutService
@@ -202,7 +204,8 @@
                      the Library / Cover Flow segment is one icon showing the mode you would
                      switch TO. Order, left to right (11-02, every section): page option
                      (Folders: Manage Folders) · filter (FilterIcon) · sort (SortIcon) · view
-                     (ViewIcon menu or View Options) · shuffle icon + primary pill · Cover Flow.
+                     (ViewIcon layout menu, or Songs' View Options with ViewOptionsIcon) · shuffle
+                     icon + primary pill · Cover Flow.
                      Corner width is now the same band on every section. -->
                 <StackPanel x:Name="CornerActions"
                             Grid.Column="1"
@@ -365,11 +368,14 @@
                         </Panel>
 
                         <!-- View (GitHub #149): grid or album carousel, and the carousel's case
-                             style. The shared View glyph, like every page's view control. Gone with the Album
-                             Carousel built-in feature: the grid is then the only layout. -->
+                             style. The View glyph of every menu that switches a layout (Artists, Cover
+                             Flow); the tooltip names the layout on, as theirs do (Discord 12-01). Gone
+                             with the Album Carousel built-in feature: the grid is then the only layout. -->
                         <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.AlbumView}"
-                                ToolTip.Tip="{loc:T Main.AlbumView}"
                                 IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumCarouselEnabled, FallbackValue=True}">
+                            <ToolTip.Tip>
+                                <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding AlbumLayoutLabel}"/></TextBlock>
+                            </ToolTip.Tip>
                             <PathIcon Data="{StaticResource ViewIcon}"/>
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedRight"
@@ -416,7 +422,8 @@
                                         <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Cassette}"/></MenuItem.Icon>
                                     </MenuItem>
                                     <!-- GitHub #164: the top-right icon is the album carousel here, so the
-                                         queue's Cover Flow is reached from this menu on Albums. -->
+                                         queue's Cover Flow is reached from this menu on Albums (its only
+                                         entry on this page; kept on 12-01 for that reason). -->
                                     <Separator/>
                                     <MenuItem Header="{loc:T Main.NowPlayingCoverFlow}" Command="{Binding SetCoverFlowModeCommand}"/>
                                 </MenuFlyout>
@@ -540,7 +547,9 @@
                                 Command="{Binding PageViewOptionsCommand}"
                                 AutomationProperties.Name="{loc:T Main.ShowViewOptions}"
                                 ToolTip.Tip="{loc:T Main.ShowViewOptions}">
-                            <PathIcon Data="{StaticResource ViewIcon}"/>
+                            <!-- Its own glyph (Discord 12-01): it opens the sort / filter / columns
+                                 dialog, not a layout menu like the View glyph elsewhere. -->
+                            <PathIcon Data="{StaticResource ViewOptionsIcon}"/>
                         </Button>
 
                         <!-- Plugin buttons (API 1.7 library commands on the Songs page), e.g. Album Roulette. -->
@@ -757,9 +766,12 @@
                                 </Button.Flyout>
                             </Button>
                         </Panel>
-                        <!-- View: Grid / List, the same View glyph and menu shape as Albums. -->
-                        <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.AlbumView}"
-                                ToolTip.Tip="{loc:T Main.AlbumView}">
+                        <!-- View: Grid / List, the same View glyph, menu shape and "Layout: …" tooltip
+                             as Albums. -->
+                        <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.AlbumView}">
+                            <ToolTip.Tip>
+                                <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding ArtistLayoutLabel}"/></TextBlock>
+                            </ToolTip.Tip>
                             <PathIcon Data="{StaticResource ViewIcon}"/>
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedRight"
@@ -861,9 +873,18 @@
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedRight"
                                             helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                    <MenuItem Header="{loc:T Main.Carousel}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Carousel"/>
-                                    <MenuItem Header="{loc:T Main.Cascade}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Cascade"/>
-                                    <MenuItem Header="{loc:T Main.Collage}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Collage"/>
+                                    <!-- Checks like the Albums / Artists View menus (Discord 12-01). The
+                                         "Carousel" layout reads "Classic" (Main.Carousel), so it is not
+                                         taken for the Albums page's Carousel; the setting keeps its name. -->
+                                    <MenuItem Header="{loc:T Main.Carousel}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Carousel">
+                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Carousel}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.Cascade}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Cascade">
+                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Cascade}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.Collage}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Collage">
+                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Collage}"/></MenuItem.Icon>
+                                    </MenuItem>
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
@@ -948,7 +969,9 @@
                             </DoubleTransition>
                         </Transitions>
                     </Border.Transitions>
-                    <Grid Width="340">
+                    <Panel>
+                    <!-- Width = the user's (MainWindowViewModel.LyricsPanelWidth, MainWindow.LyricsPanel.cs). -->
+                    <Grid x:Name="LyricsPanelBody" Width="340">
                         <!-- Opaque dark base so the panel never bleeds through; the view
                              itself paints the page-matched background (artwork/solid/gradient). -->
                         <Border Background="{DynamicResource AppSidebarBackground}" CornerRadius="16"/>
@@ -957,6 +980,17 @@
                              InitializeComponent and the panel starts closed. -->
                         <ContentControl x:Name="LyricsPanelHost"/>
                     </Grid>
+                    <!-- Discord 12-08: drag the panel's left edge to resize it; double-click it for
+                         the stock 340 (LyricsPanelResizeGrip). Fills the 8 px gutter left of the
+                         panel, so it takes no clicks from the page or the lyrics. -->
+                    <Border x:Name="LyricsPanelResizeGrip"
+                            Width="8"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Stretch"
+                            Background="Transparent"
+                            Cursor="SizeWestEast"
+                            ToolTip.Tip="{loc:T LyricsPanel.GripTip}"/>
+                    </Panel>
                 </Border>
 
                 <!-- Queue drawer frost (Liquid Glass only, GitHub #104). A sibling UNDER the
@@ -1119,12 +1153,15 @@
                                                    Foreground="{DynamicResource QueueDrawerForeground}"
                                                    IsVisible="{Binding !Player.KeepPlayedInQueue}"/>
                                 <controls:LineIcon Data="{StaticResource MenuLineHistory}" Width="14" Height="14"
-                                                   Foreground="{DynamicResource AccentColorBrush}"
+                                                   Foreground="{DynamicResource IslandIconAccent}"
                                                    IsVisible="{Binding Player.KeepPlayedInQueue}"/>
                             </Panel>
                         </Button>
                         <!-- GitHub #144: Repeat in the panel too (the island's Repeat is opt-in),
-                             Off → All → One like everywhere else; the tooltip names the mode. -->
+                             Off → All → One like everywhere else; the tooltip names the mode. The lit
+                             glyphs here and on Show Played take the island's readable accent
+                             (IslandIconAccent): the raw one vanished on the dark drawer with a
+                             near-black custom accent (12-13). -->
                         <Button x:Name="QueueRepeatButton"
                                 Classes="queue-clear-played"
                                 Command="{Binding Player.CycleRepeatCommand}"
@@ -1142,10 +1179,10 @@
                                           Foreground="{DynamicResource QueueDrawerForeground}"
                                           IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.Off}}"/>
                                 <PathIcon Data="{StaticResource RepeatAllIcon}" Width="13" Height="13"
-                                          Foreground="{DynamicResource AccentColorBrush}"
+                                          Foreground="{DynamicResource IslandIconAccent}"
                                           IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.All}}"/>
                                 <PathIcon Data="{StaticResource RepeatOneIcon}" Width="13" Height="13"
-                                          Foreground="{DynamicResource AccentColorBrush}"
+                                          Foreground="{DynamicResource IslandIconAccent}"
                                           IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.One}}"/>
                             </Panel>
                         </Button>
@@ -2077,18 +2114,21 @@
 
     <!-- "Added to Queue" / "Playing Next" confirmation (owner 10-08): rises just above the
          island (16 margin + 50 island + 14 gap), above it in Z, never hit-tested. -->
-    <views:QueueToastView DataContext="{Binding QueueToast}"
+    <views:QueueToastView x:Name="QueueToastHost"
+                          DataContext="{Binding QueueToast}"
                           Margin="0,0,0,80"
                           ZIndex="40" />
 
     <!-- "Continue from your phone" (Pick Up on Computer): above the queue toast's spot. -->
-    <views:HandoffPromptView DataContext="{Binding HandoffPrompt}"
+    <views:HandoffPromptView x:Name="HandoffPromptHost"
+                             DataContext="{Binding HandoffPrompt}"
                              Margin="0,0,0,132"
                              ZIndex="41" />
 
     <!-- Bottom playback island (Apple Music-style glass pill). No clip: the island's glass
          must hear of repaints right beside the pill, which its blur reads (see GlassReach). -->
-    <views:PlaybackBarView DataContext="{Binding Player}"
+    <views:PlaybackBarView x:Name="PlaybackIsland"
+                           DataContext="{Binding Player}"
                            ClipToBounds="False"
                            CompactWhenLyricsPageActive="False"
                            BackdropColor="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IslandBackdropColor, FallbackValue={x:Null}}"
@@ -2103,7 +2143,8 @@
     <!-- GitHub #92: idle island. The island above unmounts while nothing is loaded, and its
          Queue button with it; this pill takes its place so the queue (and anything dropped
          into it) stays one click away. Same glass fill and ring as the island. -->
-    <Border IsVisible="{Binding IsIdleIslandVisible}"
+    <Border x:Name="IdleIsland"
+            IsVisible="{Binding IsIdleIslandVisible}"
             HorizontalAlignment="Center"
             VerticalAlignment="Bottom"
             Margin="0,0,0,16"
@@ -2112,16 +2153,23 @@
             BorderBrush="{DynamicResource IslandOutlineBrush}"
             BorderThickness="1.5"
             ZIndex="30">
-        <controls:GlassPanel CornerRadius="999" BlurRadius="14" EdgeThickness="0">
+        <controls:GlassPanel x:Name="IdleIslandGlass" CornerRadius="999" BlurRadius="14" EdgeThickness="0">
             <controls:GlassPanel.Background>
                 <SolidColorBrush Color="{DynamicResource IslandBackgroundColor}" Opacity="{Binding Player.IslandBackgroundOpacity}"/>
             </controls:GlassPanel.Background>
+            <!-- IdleIslandScope: MainWindow.UpdateIdleIslandSurface writes IslandContrast's dark
+                 family here when the theme's island text would not read on the pill (Light). -->
+            <Panel x:Name="IdleIslandScope">
+            <!-- The island's dark-theme wash in place of a ring (see IslandLift in PlaybackBarView). -->
+            <Border CornerRadius="999" Background="{DynamicResource IslandLiftBrush}" IsHitTestVisible="False"/>
             <StackPanel Orientation="Horizontal" Spacing="14" Margin="20,0,6,0" VerticalAlignment="Center">
-                <TextBlock Text="{loc:T Main.NothingPlaying}"
+                <!-- The island's secondary text colour, which IslandContrast keeps at 4.5:1 (the
+                     old IslandForeground at Opacity 0.6 could not be: 3.5:1 even flipped dark). -->
+                <TextBlock x:Name="IdleIslandLabel"
+                           Text="{loc:T Main.NothingPlaying}"
                            FontSize="13"
                            FontWeight="SemiBold"
-                           Foreground="{DynamicResource IslandForeground}"
-                           Opacity="0.6"
+                           Foreground="{DynamicResource IslandForegroundSecondary}"
                            VerticalAlignment="Center" />
                 <Button Classes="accent-pill"
                         Command="{Binding Player.ShowQueueCommand}"
@@ -2140,6 +2188,7 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
+            </Panel>
         </controls:GlassPanel>
     </Border>
 
@@ -2162,7 +2211,7 @@
             HorizontalAlignment="Left"
             VerticalAlignment="Stretch"
             Width="8"
-            Margin="68,8,0,12"
+            Margin="68,8,0,18"
             Background="Transparent"
             Cursor="SizeWestEast"
             ToolTip.Tip="{loc:T Sidebar.GripTip, MacKeys=True}"
@@ -2173,11 +2222,16 @@
             HorizontalAlignment="Left"
             VerticalAlignment="Stretch"
             Width="60"
-            Margin="8,8,8,12"
-            CornerRadius="20"
+            Margin="8,8,8,18"
+            CornerRadius="30"
             ZIndex="10">
         <!-- Width moves are animated by SidebarMotion (code-behind): one curve for hover,
              peek and pin, with the content held still while the rail resizes. -->
+        <!-- Owner 12-08 (mockup A): the rail wears the player bar's look: its colour, its
+             white wash on the dark themes, its ring on the Light theme, round ends. The fill
+             and the text colours are set by MainWindow.SidebarSurface.cs. Bottom margin 18: the
+             rail ends level with the bar's pill. -->
+        <Panel>
         <!-- Liquid Glass host: off, paints the sidebar fill the view used to paint
              itself; on, frosts the page content scrolling past under the rail. The
              rounded clip sits on the content, not on SidebarWrapper: the glass draws its
@@ -2185,15 +2239,25 @@
              the page beside the rail that its blur reads (see GlassReach). -->
         <!-- Tint follows Settings › Glass Opacity, like the queue drawer and the islands
              (it was a fixed 0.55, so sidebar and queue never matched). -->
-        <controls:GlassPanel Background="{DynamicResource IslandBackground}"
-                             CornerRadius="20"
+        <controls:GlassPanel x:Name="SidebarGlass"
+                             Background="{DynamicResource IslandBackground}"
+                             CornerRadius="30"
                              GlassTintOpacity="{Binding Player.IslandBackgroundOpacity}">
-            <Border CornerRadius="20" ClipToBounds="True">
-                <views:SidebarView x:Name="SidebarPane"
-                                   HorizontalAlignment="Stretch"
-                                   DataContext="{Binding Sidebar}" />
-            </Border>
+            <Panel>
+                <!-- The island's dark-theme wash (IslandLift in PlaybackBarView). -->
+                <Border CornerRadius="30" Background="{DynamicResource IslandLiftBrush}" IsHitTestVisible="False"/>
+                <Border x:Name="SidebarScope" CornerRadius="30" ClipToBounds="True">
+                    <views:SidebarView x:Name="SidebarPane"
+                                       HorizontalAlignment="Stretch"
+                                       DataContext="{Binding Sidebar}" />
+                </Border>
+            </Panel>
         </controls:GlassPanel>
+        <!-- The island's ring (IslandBorder in PlaybackBarView), drawn over the fill so the
+             rail's width and layout stay as they were. -->
+        <Border CornerRadius="30" BorderBrush="{DynamicResource IslandOutlineBrush}" BorderThickness="1.5"
+                IsHitTestVisible="False"/>
+        </Panel>
     </Border>
 
     </Panel>
@@ -2337,6 +2401,81 @@
       </Panel>
     </Border>
 
+    <!-- Artist About pop-up (owner 11-30: "opens a pop up and blurs the background just like
+         when i open the settings"). The Settings sheet's machinery, not a second one: it sits on
+         SettingsScrim (the same live blur, stand-in, retake holds and SheetCover notices), the
+         frost is a GlassPanel under the card with the card's geometry, and the open/close is the
+         same 140 ms fade and scale (code-behind: ArtistAboutPage handler). One sheet at a time:
+         Settings closes it. A centred card sized to its content, at most 680 wide and 80 % of
+         the window high (code-behind), never larger than the window. -->
+    <Border Name="ArtistAboutOverlay"
+            IsVisible="False"
+            Background="Transparent"
+            ZIndex="100"
+            Tapped="OnArtistAboutBackdropTapped">
+      <Panel Name="ArtistAboutSheet"
+             MaxWidth="680" Margin="24"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Center">
+        <controls:GlassPanel Name="ArtistAboutGlass"
+                             BeneathRepaintsWhole="{Binding #SettingsScrim.IsOpaqueCover}"
+                             CornerRadius="22"
+                             Background="{DynamicResource AppMainBackground}"
+                             GlassTintOpacity="0.3"
+                             BlurRadius="22"
+                             EdgeThickness="0"
+                             Fade="0"
+                             IsHitTestVisible="False"
+                             RenderTransformOrigin="50%,50%"
+                             RenderTransform="scale(0.96)">
+            <controls:GlassPanel.Transitions>
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14">
+                        <TransformOperationsTransition.Easing>
+                            <CubicEaseOut/>
+                        </TransformOperationsTransition.Easing>
+                    </TransformOperationsTransition>
+                    <DoubleTransition Property="Fade" Duration="0:0:0.14">
+                        <DoubleTransition.Easing>
+                            <CubicEaseOut/>
+                        </DoubleTransition.Easing>
+                    </DoubleTransition>
+                </Transitions>
+            </controls:GlassPanel.Transitions>
+        </controls:GlassPanel>
+        <Border Name="ArtistAboutCard"
+                Opacity="0"
+                BorderBrush="#22FFFFFF"
+                BorderThickness="1"
+                CornerRadius="22"
+                RenderTransformOrigin="50%,50%"
+                RenderTransform="scale(0.96)"
+                Tapped="OnSettingsCardTapped"
+                KeyboardNavigation.TabNavigation="Cycle"
+                BoxShadow="0 24 60 0 #80000000">
+            <Border.Transitions>
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14">
+                        <TransformOperationsTransition.Easing>
+                            <CubicEaseOut/>
+                        </TransformOperationsTransition.Easing>
+                    </TransformOperationsTransition>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.14">
+                        <DoubleTransition.Easing>
+                            <CubicEaseOut/>
+                        </DoubleTransition.Easing>
+                    </DoubleTransition>
+                </Transitions>
+            </Border.Transitions>
+            <Border CornerRadius="21" ClipToBounds="True">
+                <!-- Kept between opens (the page's view model swaps in); null while closed, so a
+                     closed pop-up holds no page. -->
+                <views:ArtistAboutSheetView Name="ArtistAboutView" DataContext="{x:Null}" />
+            </Border>
+        </Border>
+      </Panel>
+    </Border>
+
     <!-- Drag chip: follows the pointer while tracks / an album are dragged (the OS drag
          shows no picture of what is moving). Artwork, title, artist, and a count badge
          when more than one song rides along. Filled and positioned from code-behind
@@ -2419,6 +2558,70 @@
                            MaxLines="1" />
             </StackPanel>
         </Grid>
+    </Border>
+
+    <!-- GitHub #289: a full-screen window has no title bar, so nothing on screen left it or
+         closed it. The pointer at the top edge brings the window's buttons down at the top-right
+         corner (FullScreenCaption), over every page and the Settings sheet alike; they show for a
+         moment when full screen starts, so they can be found. Always shown they would sit on the
+         pages' own corner buttons (filter, sort, view), which use that corner. -->
+    <Border x:Name="FullScreenRevealEdge"
+            VerticalAlignment="Top"
+            Height="6"
+            Background="Transparent"
+            IsVisible="False"
+            ZIndex="120" />
+    <Border x:Name="FullScreenCaption"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            Margin="0,6,6,0"
+            CornerRadius="999"
+            Background="{DynamicResource AppMainBackground}"
+            BorderBrush="{DynamicResource ChipBackground}"
+            BorderThickness="1"
+            IsVisible="False"
+            ZIndex="121">
+        <Border.Styles>
+            <!-- Styles, not attributes: a local value would win over the revealed style. -->
+            <Style Selector="Border#FullScreenCaption">
+                <Setter Property="Opacity" Value="0"/>
+                <Setter Property="RenderTransform" Value="translateY(-10px)"/>
+            </Style>
+            <Style Selector="Border#FullScreenCaption.revealed">
+                <Setter Property="Opacity" Value="1"/>
+                <Setter Property="RenderTransform" Value="translateY(0px)"/>
+            </Style>
+        </Border.Styles>
+        <Border.Transitions>
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.16"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16">
+                    <TransformOperationsTransition.Easing>
+                        <CubicEaseOut/>
+                    </TransformOperationsTransition.Easing>
+                </TransformOperationsTransition>
+            </Transitions>
+        </Border.Transitions>
+        <!-- The page's own colour and corner buttons (the top bar's look, readable on every
+             theme), twice like PageSurroundTop: with Liquid Glass one layer is see-through. -->
+        <Border CornerRadius="999" Padding="5" Background="{DynamicResource AppMainBackground}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button x:Name="ExitFullScreenButton"
+                    Classes="corner-icon"
+                    ToolTip.Tip="{loc:T Main.ExitFullScreen}"
+                    AutomationProperties.Name="{loc:T Main.ExitFullScreen}"
+                    Click="OnExitFullScreenClick">
+                <controls:LineIcon Data="{StaticResource FullScreenExitGlyph}" Width="16" Height="16"/>
+            </Button>
+            <Button x:Name="FullScreenCloseButton"
+                    Classes="corner-icon"
+                    ToolTip.Tip="{loc:T Common.Close}"
+                    AutomationProperties.Name="{loc:T Common.Close}"
+                    Click="OnFullScreenCloseClick">
+                <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="18" Height="18"/>
+            </Button>
+        </StackPanel>
+        </Border>
     </Border>
 
     </Panel>

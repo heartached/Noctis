@@ -12,8 +12,8 @@
         x:Class="Noctis.Views.MiniPlayerWindow"
         x:DataType="vm:MiniPlayerViewModel"
         Title="{loc:T MiniPlayer.NoctisMiniPlayer}"
-        Width="420" Height="188"
-        MinWidth="160" MinHeight="140"
+        Width="400" Height="84"
+        MinWidth="160" MinHeight="84"
         MaxWidth="960" MaxHeight="840"
         CanResize="True"
         helpers:UiScale.Exclude="True"
@@ -67,11 +67,12 @@
         <!-- Shared karaoke word cell (glow / dimmed base / gradient sweep) — mini copy
              of the lyrics page template, same glow headroom and the same adaptive ink
              (LyricsPrimaryFg): the lyrics column paints the page's background, which a
-             light solid / gradient colour makes pale, so fixed white text vanished on it. -->
-        <DataTemplate x:Key="MiniWordCellTemplate" x:DataType="m:WordTiming">
-            <Panel Classes="word-cell"
-                   Classes.current="{Binding IsCurrent}"
-                   Classes.emphasis="{Binding IsEmphasis}">
+             light solid / gradient colour makes pale, so fixed white text vanished on it.
+             The ink is set on each word layer and inherited; the words follow their WordTiming,
+             with no binding that can fail while a cell is built or dropped (see the page's
+             template, 12-14). -->
+        <DataTemplate x:Key="MiniWordCellBuild" x:DataType="m:WordTiming">
+            <Panel Classes="word-cell">
                 <!-- DownOnly viewbox: shrinks a merged melisma word that outgrows the
                      line MaxWidth so it can't overflow (WrapPanel cells can't break
                      mid-word); words that fit render 1:1. -->
@@ -80,53 +81,30 @@
                 <!-- Glow hosted in a Canvas so the blur surface has headroom without
                      growing the word cell (see the lyrics page template). -->
                 <Canvas ClipToBounds="False">
-                    <controls:KaraokeWordText Text="{Binding Text}"
-                                              Classes="word-glow"
-                                              IsVisible="{Binding IsEmphasis}"
+                    <controls:KaraokeWordText Classes="word-glow"
+                                              IsHeldNoteGlow="True"
+                                              ComposeLetters="False"
                                               Canvas.Left="-60"
                                               Canvas.Top="-60"
                                               Padding="60"
                                               FontWeight="Bold"
-                                              Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
                                               BaseOpacity="0"
                                               Effect="{Binding $self.FontSize, Converter={StaticResource EmphasisGlowBlur}}"
-                                              Progress="{Binding Progress}"
-                                              LeadIn="{Binding SweepLeadIn}"
-                                              TrailOut="{Binding SweepTrailOut}"
-                                              IsEmphasis="{Binding IsEmphasis}"
-                                              EmphasisMs="{Binding EmphasisMs}"
-                                              HeldDurationMs="{Binding HeldDurationMs}"
-                                              IsLastInLine="{Binding IsLastInLine}"
-                                              Lift="{Binding Lift}"
-                                              RightToLeft="{Binding IsRightToLeft}">
-                        <controls:KaraokeWordText.Opacity>
-                            <MultiBinding Converter="{StaticResource EmphasisGlow}">
-                                <Binding Path="EmphasisMs"/>
-                                <Binding Path="HeldDurationMs"/>
-                                <Binding Path="IsLastInLine"/>
-                                <Binding Path="EmphasisCharCount"/>
-                            </MultiBinding>
-                        </controls:KaraokeWordText.Opacity>
-                    </controls:KaraokeWordText>
+                                              Word="{Binding}"/>
                 </Canvas>
-                <controls:KaraokeWordText Text="{Binding Text}"
-                                          Classes="word-sweep"
+                <controls:KaraokeWordText Classes="word-sweep"
+                                          ComposeLetters="False"
                                           Padding="{Binding Converter={StaticResource WordOverflowPad}}"
                                           FontWeight="Bold"
-                                          Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
-                                          Progress="{Binding Progress}"
-                                          LeadIn="{Binding SweepLeadIn}"
-                                          TrailOut="{Binding SweepTrailOut}"
-                                          IsEmphasis="{Binding IsEmphasis}"
-                                          EmphasisMs="{Binding EmphasisMs}"
-                                          HeldDurationMs="{Binding HeldDurationMs}"
-                                          IsLastInLine="{Binding IsLastInLine}"
-                                          Lift="{Binding Lift}"
-                                              RightToLeft="{Binding IsRightToLeft}"/>
+                                          Word="{Binding}"/>
                 </Panel>
                 </Viewbox>
             </Panel>
         </DataTemplate>
+        <!-- The word layers take their cells from here: a cell a layer lets go is kept and handed
+             to the next line that builds (long word-timed lyrics build and drop a line's cells
+             at every line change, 12-14; see RecycledCellTemplate). -->
+        <helpers:RecycledCellTemplate x:Key="MiniWordCellTemplate" Template="{StaticResource MiniWordCellBuild}"/>
 
         <!-- Ink palette (named for the drawer, where it started; the player controls use it
              too). These are the classic values (white ink on the dark glass); the Pill /
@@ -186,8 +164,9 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="CornerRadius" Value="999"/>
         </Style>
+        <!-- No circle on hover (owner 12-10): only the round "…" (glass-circle) keeps a disc. -->
         <Style Selector="Button.mini-transport:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#28FFFFFF"/>
+            <Setter Property="Background" Value="Transparent"/>
         </Style>
         <Style Selector="Button.mini-transport:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="#40FFFFFF"/>
@@ -270,24 +249,8 @@
             <Setter Property="IsVisible" Value="{Binding Player.CurrentTrack, Converter={x:Static ObjectConverters.IsNull}}"/>
         </Style>
 
-        <!-- Round 30px buttons (heart, More, shuffle, repeat) on the glass-circle disc;
-             16px glyphs; accent when on. -->
-        <Style Selector="Button.mini-heart" x:DataType="vm:MiniPlayerViewModel">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Command" Value="{Binding Player.ToggleCurrentTrackFavoriteCommand}"/>
-            <Setter Property="ToolTip.Tip" Value="{loc:T MiniPlayer.FavoritesTip}"/>
-            <Setter Property="Content">
-                <Template>
-                    <!-- Shared HeartIcon: pops in BOTH directions, like every other heart. -->
-                    <Panel Classes="mini-heart-glyph" x:DataType="vm:MiniPlayerViewModel">
-                        <controls:HeartIcon Size="16" OffBrush="{DynamicResource MiniGlyph}"
-                                            IsFavorite="{Binding Player.CurrentTrack.IsFavorite, FallbackValue=False}"/>
-                    </Panel>
-                </Template>
-            </Setter>
-        </Style>
+        <!-- The round 30px "…" on the glass-circle disc, 16px glyph. Heart, shuffle and repeat
+             are the "…" menu's top row since 12-10 (no form carries them). -->
         <Style Selector="Button.mini-more">
             <Setter Property="Width" Value="30"/>
             <Setter Property="Height" Value="30"/>
@@ -304,65 +267,6 @@
                 </Template>
             </Setter>
         </Style>
-        <Style Selector="Button.mini-shuffle" x:DataType="vm:MiniPlayerViewModel">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Grid.Column" Value="0"/>
-            <Setter Property="HorizontalAlignment" Value="Left"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Command" Value="{Binding Player.ToggleShuffleCommand}"/>
-            <Setter Property="ToolTip.Tip" Value="{loc:T MiniPlayer.ShuffleTip}"/>
-            <Setter Property="Content">
-                <Template>
-                    <Panel x:DataType="vm:MiniPlayerViewModel">
-                        <Viewbox Width="16" Height="16" IsVisible="{Binding !Player.IsShuffleEnabled}">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource MiniGlyph}" Data="{DynamicResource ShuffleIcon}"/>
-                            </Canvas>
-                        </Viewbox>
-                        <Viewbox Width="16" Height="16" IsVisible="{Binding Player.IsShuffleEnabled}">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource AccentColorBrush}" Data="{DynamicResource ShuffleIcon}"/>
-                            </Canvas>
-                        </Viewbox>
-                    </Panel>
-                </Template>
-            </Setter>
-        </Style>
-        <Style Selector="Button.mini-repeat" x:DataType="vm:MiniPlayerViewModel">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Grid.Column" Value="2"/>
-            <Setter Property="HorizontalAlignment" Value="Right"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Command" Value="{Binding Player.CycleRepeatCommand}"/>
-            <Setter Property="ToolTip.Tip" Value="{Binding Player.RepeatModeTip}"/>
-            <Setter Property="Content">
-                <Template>
-                    <Panel x:DataType="vm:MiniPlayerViewModel">
-                        <Viewbox Width="16" Height="16"
-                                 IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.Off}}">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource MiniGlyph}" Data="{DynamicResource RepeatAllIcon}"/>
-                            </Canvas>
-                        </Viewbox>
-                        <Viewbox Width="16" Height="16"
-                                 IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.All}}">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource AccentColorBrush}" Data="{DynamicResource RepeatAllIcon}"/>
-                            </Canvas>
-                        </Viewbox>
-                        <Viewbox Width="16" Height="16"
-                                 IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.One}}">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource AccentColorBrush}" Data="{DynamicResource RepeatOneIcon}"/>
-                            </Canvas>
-                        </Viewbox>
-                    </Panel>
-                </Template>
-            </Setter>
-        </Style>
-
         <!-- Previous / Play-Pause / Next: borderless glyphs, 34 / 38 / 34, 10 apart. -->
         <Style Selector="StackPanel.mini-transport-center">
             <Setter Property="Grid.Column" Value="1"/>
@@ -431,7 +335,13 @@
             <Setter Property="Height" Value="16"/>
             <Setter Property="Margin" Value="0,-7,0,7"/>
         </Style>
+        <!-- No layout rounding on the two line parts: rounded, the remainder's left edge
+             (negative margin) and its width were snapped apart, so it ran up to one device
+             pixel past the slider's right edge (1 px at 100%, 0.8 at every width at 125%)
+             and ClipToBounds cut its round end square (Discord, 12-10). Unrounded, it ends
+             exactly at the track's edge. -->
         <Style Selector="Slider.mini-slider /template/ RepeatButton">
+            <Setter Property="UseLayoutRounding" Value="False"/>
             <Setter Property="Template">
                 <ControlTemplate>
                     <Panel Background="Transparent">
@@ -533,64 +443,35 @@
             <Setter Property="IsVisible" Value="{Binding Player.Duration, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static sys:TimeSpan.Zero}}"/>
         </Style>
 
-        <!-- Seek row and volume row share one slot ("…" ▸ Volume swaps them), so the volume
-             control is part of the card in every form and design — the seek bar's twin,
-             same insets — instead of a strip docked under the window. The row hands back
-             to the seek bar a few seconds after the last volume change (VM). -->
-        <Style Selector="Grid.mini-seek-row" x:DataType="vm:MiniPlayerViewModel">
-            <Setter Property="IsVisible" Value="{Binding !IsVolumeShown}"/>
-        </Style>
-        <Style Selector="Grid.mini-volume-row" x:DataType="vm:MiniPlayerViewModel">
-            <Setter Property="IsVisible" Value="{Binding IsVolumeShown}"/>
-        </Style>
-        <!-- Mute toggle at the row's low end, its glyph following the level like the
-             playback bar's volume button (VolumeToIcon); the high-end speaker is a label. -->
-        <Style Selector="Button.mini-mute" x:DataType="vm:MiniPlayerViewModel">
-            <Setter Property="Grid.Column" Value="0"/>
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Margin" Value="0,-7"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Command" Value="{Binding Player.ToggleMuteCommand}"/>
-            <Setter Property="ToolTip.Tip" Value="{loc:T MiniPlayer.MuteTip}"/>
-            <Setter Property="Content">
-                <Template>
-                    <Panel x:DataType="vm:MiniPlayerViewModel">
-                        <Viewbox Width="16" Height="16" Opacity="0.4" IsVisible="{Binding Player.IsMuted}">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource MiniGlyph}" Data="{DynamicResource SpeakerMuteIcon}"/>
-                            </Canvas>
-                        </Viewbox>
-                        <Viewbox Width="16" Height="16" IsVisible="{Binding !Player.IsMuted}">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource MiniGlyph}" Data="{Binding Player.Volume, Converter={StaticResource VolumeToIcon}}"/>
-                            </Canvas>
-                        </Viewbox>
-                    </Panel>
-                </Template>
-            </Setter>
-        </Style>
-        <Style Selector="Viewbox.mini-volume-max">
-            <Setter Property="Grid.Column" Value="2"/>
-            <Setter Property="Width" Value="16"/>
-            <Setter Property="Height" Value="16"/>
-            <Setter Property="Margin" Value="7,0"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Child">
-                <Template>
-                    <Canvas Width="24" Height="24">
-                        <Path Fill="{DynamicResource MiniGlyph}" Data="{DynamicResource SpeakerHighIcon}"/>
-                    </Canvas>
-                </Template>
-            </Setter>
-        </Style>
-
-
         <!-- The transport row: shuffle | prev play next | repeat. MaxWidth keeps the five
              together on a wide card instead of flinging the toggles to its far ends; on a
              row too narrow for five the toggles step aside (SyncTransportToggles). -->
         <Style Selector="Grid.mini-transport-row">
             <Setter Property="MaxWidth" Value="280"/>
+        </Style>
+
+        <!-- The Bar's seek bar (design B, 12-10): a thin line at rest; its thumb and the
+             times come up while the pointer is over it. Opacity, not visibility, so the
+             line keeps its width. -->
+        <Style Selector="Grid.mini-hairline TextBlock.mini-time">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid.mini-hairline:pointerover TextBlock.mini-time">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="Grid.mini-hairline Slider.mini-slider /template/ RepeatButton /template/ Border">
+            <Setter Property="Height" Value="3"/>
+        </Style>
+        <Style Selector="Grid.mini-hairline Slider.mini-slider /template/ Thumb">
+            <Setter Property="Opacity" Value="0"/>
+        </Style>
+        <Style Selector="Grid.mini-hairline:pointerover Slider.mini-slider /template/ Thumb">
+            <Setter Property="Opacity" Value="1"/>
         </Style>
 
         <!-- Missing artwork: the same note mark on every cover slot. -->
@@ -736,6 +617,85 @@
             <Setter Property="Background" Value="{DynamicResource MenuV2SeparatorBrush}"/>
         </Style>
 
+        <!-- "…" menu top row (design B, 12-10): round 34px toggles on a theme disc; the tint
+             (accent, faint) shows while the toggle is on. Theme brushes: the menu card is the
+             theme's colour, so a light theme must stay readable. -->
+        <Style Selector="Button.mini-quick">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="RenderTransform" Value="scale(1)"/>
+        </Style>
+        <Style Selector="Button.mini-quick:pointerover">
+            <Setter Property="RenderTransform" Value="scale(1)"/>
+        </Style>
+        <Style Selector="Button.mini-quick:pressed">
+            <Setter Property="RenderTransform" Value="scale(1)"/>
+            <Setter Property="Opacity" Value="0.7"/>
+        </Style>
+        <Style Selector="Button.mini-quick /template/ ContentPresenter">
+            <Setter Property="CornerRadius" Value="999"/>
+        </Style>
+        <Style Selector="Button.mini-quick:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"/>
+        </Style>
+        <Style Selector="Border.mini-quick-tint">
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrush}"/>
+            <Setter Property="Opacity" Value="0.2"/>
+        </Style>
+
+        <!-- The menu's volume slider: the shared slider look, with the theme's track ink
+             (the classic white track vanished on a light theme's menu card). -->
+        <Style Selector="Slider.menu-volume /template/ RepeatButton#PART_IncreaseButton /template/ Border">
+            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"/>
+        </Style>
+
+        <!-- On/off switch drawn in a menu row (Equalizer, Pin): the row is the button. -->
+        <Style Selector="Panel.mini-switch">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Panel.mini-switch Border.mini-switch-track">
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"/>
+        </Style>
+        <Style Selector="Panel.mini-switch.on Border.mini-switch-track">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrush}"/>
+        </Style>
+        <Style Selector="Panel.mini-switch Ellipse.mini-switch-knob">
+            <Setter Property="Width" Value="14"/>
+            <Setter Property="Height" Value="14"/>
+            <Setter Property="Fill" Value="White"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Panel.mini-switch.on Ellipse.mini-switch-knob">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+
+        <!-- "Back to full view" closes the menu as a filled footer row. -->
+        <Style Selector="Button.mini-menu-item.mini-menu-footer">
+            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.mini-menu-item.mini-menu-footer /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
+            <Setter Property="CornerRadius" Value="12"/>
+        </Style>
+        <Style Selector="Button.mini-menu-item.mini-menu-footer:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource MenuV2HoverBrush}"/>
+        </Style>
+
         <!-- Icon-form hover overlay fade -->
         <Style Selector="Border.icon-overlay">
             <Setter Property="Opacity" Value="0"/>
@@ -746,6 +706,28 @@
             </Setter>
         </Style>
         <Style Selector="Grid#IconFormRoot:pointerover Border.icon-overlay">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+
+        <!-- The tall cards (design C, owner 12-10) and Full Artwork: the cover alone; the
+             controls and their frost / ramp come up while the pointer is over the card (and
+             stay while the "…" menu or a drawer is open: chrome-hold, set in code). Before
+             12-10 only Full Artwork hid them; the tall card reached by size kept them shown.
+             The parts are named by type (a Border, a Button, a panel), never :is(Control): a
+             descendant selector on :is(Control) keeps every Viewbox container watching its
+             ancestors' classes after it left (AncestorClassSelectorLeakTests, RAM pass 11-30). -->
+        <Style Selector=":is(Panel).hover-chrome Border.hover-chrome-part, :is(Panel).hover-chrome Button.hover-chrome-part, :is(Panel).hover-chrome :is(Panel).hover-chrome-part">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector=":is(Panel).hover-chrome:pointerover Border.hover-chrome-part, :is(Panel).hover-chrome:pointerover Button.hover-chrome-part, :is(Panel).hover-chrome:pointerover :is(Panel).hover-chrome-part">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector=":is(Panel).hover-chrome.chrome-hold Border.hover-chrome-part, :is(Panel).hover-chrome.chrome-hold Button.hover-chrome-part, :is(Panel).hover-chrome.chrome-hold :is(Panel).hover-chrome-part">
             <Setter Property="Opacity" Value="1"/>
         </Style>
 
@@ -833,23 +815,6 @@
             </Setter>
         </Style>
 
-        <!-- Intro / interlude dots: the active row breathes slowly in scale, as on the
-             lyrics page (the per-dot fill comes from InterludeProgress). -->
-        <Style Selector="StackPanel.mini-intro-dots.active">
-            <Style.Animations>
-                <Animation Duration="0:0:2.1" IterationCount="INFINITE" PlaybackDirection="Alternate" Easing="SineEaseInOut">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="ScaleTransform.ScaleX" Value="1.0"/>
-                        <Setter Property="ScaleTransform.ScaleY" Value="1.0"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="ScaleTransform.ScaleX" Value="0.88"/>
-                        <Setter Property="ScaleTransform.ScaleY" Value="0.88"/>
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
-
         <!-- Resize grips: invisible hit areas along edges/corners -->
         <Style Selector="Border.resize-grip">
             <Setter Property="Background" Value="Transparent"/>
@@ -892,18 +857,6 @@
             </Setter>
         </Style>
 
-        <!-- Optically centre the heart in its disc. The icon's bounding box is centred
-             already, but a heart carries its mass in the top lobes and tapers to a
-             point, so box-centring reads high: measured under Skia-headless, the ink's
-             centroid sits 0.84px above the disc centre, and +0.8px lands it dead on.
-             Layout rounding is the other half — it snaps the 14px glyph box half a
-             device pixel left/up at 125% and 150% scaling, which is the "it's a bit
-             left" tell. The disc keeps rounding (it stays crisp); only the glyph opts
-             out. -->
-        <Style Selector="Panel.mini-heart-glyph">
-            <Setter Property="RenderTransform" Value="translateY(0.8px)"/>
-            <Setter Property="UseLayoutRounding" Value="False"/>
-        </Style>
     </Window.Styles>
 
     <!-- Starts faded/scaled down; code-behind animates to full on open and back down
@@ -913,11 +866,8 @@
          clip is a slightly smaller rounded rect, so a child fill left a bare arc at
          each corner between the fill and the stroke — the fill must follow the same
          rounded outline the stroke draws. -->
-    <!-- 1.5px, not 1px: a 1-device-pixel stroke cannot resolve the corner arcs. Measured
-         under Skia at 100% and 125% scaling, the arc's brightness swings between 50% and
-         98% of the straight edges' as the curve crosses the pixel grid, so the corners
-         read as thin and broken while the flat sides stay solid. 1.5px is the first width
-         that renders the whole outline at one strength (1.25px is still broken at 100%). -->
+    <!-- No outline (owner 12-10: the white 1.5px stroke made the card look cluttered): the
+         card's edge is its own fill. BorderBrush stays for the opaque fallback's square card. -->
     <!-- Genuinely translucent: the fill's alpha is the "Mini Player Opacity" setting, so
          the desktop reads through the card (per-pixel alpha, see the TransparencyLevelHint
          note in code-behind). By default there is no OS backdrop behind it — acrylic paints
@@ -936,7 +886,7 @@
             CornerRadius="28"
             ClipToBounds="False"
             BorderBrush="#8CFFFFFF"
-            BorderThickness="1.5"
+            BorderThickness="0"
             UseLayoutRounding="True"
             Opacity="0"
             RenderTransform="scale(0.92)"
@@ -1019,13 +969,13 @@
             <!-- ── Form: Icon (tiny square — artwork only, hover controls) ── -->
             <Grid x:Name="IconFormRoot" Classes="form-root" Background="Transparent">
                 <Panel x:Name="IconArtClip">
-                    <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True"
+                    <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True" ForgetReplaced="True"
                                           DecodeWidth="512"
                                           Stretch="UniformToFill"
                                           RenderOptions.BitmapInterpolationMode="HighQuality"
                                           IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     <controls:AnimatedCoverImage x:Name="IconAnimatedArt"
-                                                 Source="{Binding Player.CurrentAnimatedCoverPath}"
+                                                 Source="{Binding Player.CurrentAnimatedCoverPath}" IsPaused="{Binding !Player.IsPlaying}"
                                                  IsActive="{Binding Settings.EnableAnimatedCovers}"/>
                     <TextBlock Classes="mini-art-placeholder" FontSize="56"/>
                 </Panel>
@@ -1073,112 +1023,104 @@
             <!-- ── Form: Bar (wide + short) ───────────────────────────────── -->
             <!-- Every form below builds its controls from the shared classes in
                  Window.Styles ("Shared player controls"): the markup only places them. -->
+            <!-- One row (owner 12-10, design B): cover, title / artist, previous / play / next
+                 and "…"; heart, shuffle and repeat live in the "…" menu's top row. The seek bar
+                 is a thin line under the row; its thumb and the times come up on hover. -->
             <Grid x:Name="BarFormRoot" Classes="form-root"
-                  Margin="14,12,14,10" RowDefinitions="*,Auto,Auto">
-                <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-                    <!-- 60 is the largest thumb that still fits row 0 at the bar form's
-                         minimum height (140): 140 - 22 margins - 18 seek - 38 transport. -->
-                    <Border Grid.Column="0" Width="60" Height="60" CornerRadius="13" VerticalAlignment="Center">
+                  Margin="12,10,10,6" RowDefinitions="*,Auto">
+                <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
+                    <Border Grid.Column="0" Width="48" Height="48" CornerRadius="11" VerticalAlignment="Center">
                         <Panel>
                             <Panel.Clip>
-                                <RectangleGeometry Rect="0,0,60,60" RadiusX="13" RadiusY="13"/>
+                                <RectangleGeometry Rect="0,0,48,48" RadiusX="11" RadiusY="11"/>
                             </Panel.Clip>
                             <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
-                                                  DecodeWidth="256" Width="60" Height="60"
+                                                  DecodeWidth="256" Width="48" Height="48"
                                                   Stretch="UniformToFill"/>
-                            <TextBlock Classes="mini-art-placeholder" FontSize="24"/>
+                            <TextBlock Classes="mini-art-placeholder" FontSize="20"/>
                         </Panel>
                     </Border>
-                    <StackPanel Grid.Column="1" x:Name="BarInfoHost" VerticalAlignment="Center" Margin="12,0,8,0" Spacing="1">
+                    <StackPanel Grid.Column="1" x:Name="BarInfoHost" VerticalAlignment="Center" Margin="11,0,6,0" Spacing="1">
                         <controls:MarqueeTextBlock Classes="mini-title"/>
                         <TextBlock Classes="mini-no-track"/>
                         <Grid Classes="mini-artist-row" ColumnDefinitions="*,Auto">
                             <Border><controls:MarqueeTextBlock Classes="mini-artist"/></Border>
                         </Grid>
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button x:Name="BarHeartButton" Classes="mini-transport glass-circle mini-heart"/>
-                        <Button x:Name="BarMoreButton" Classes="mini-transport glass-circle mini-more" Click="OnMoreMenuClick"/>
-                    </StackPanel>
+                    <Grid Grid.Column="2" x:Name="BarTransport" Classes="mini-transport-row" VerticalAlignment="Center">
+                        <StackPanel Classes="mini-transport-center" Spacing="2">
+                            <Button x:Name="BarPrevButton" Classes="mini-transport tx mini-prev"/>
+                            <Button x:Name="BarPlayButton" Classes="mini-transport tx mini-play"/>
+                            <Button x:Name="BarNextButton" Classes="mini-transport tx mini-next"/>
+                        </StackPanel>
+                    </Grid>
+                    <Button Grid.Column="3" x:Name="BarMoreButton" Classes="mini-transport glass-circle mini-more" Margin="2,0,0,0" Click="OnMoreMenuClick"/>
                 </Grid>
 
-                <Panel Grid.Row="1" Margin="0,2,0,0">
-                    <Grid Classes="mini-seek-row" ColumnDefinitions="Auto,*,Auto">
-                        <TextBlock Classes="mini-time mini-elapsed"/>
-                        <controls:WaveformSeekBar Classes="mini-wave"/>
-                        <Slider x:Name="BarSeekSlider" Classes="mini-slider mini-seek"/>
-                        <TextBlock Classes="mini-time mini-remaining"/>
-                    </Grid>
-                    <Grid Classes="mini-volume-row" ColumnDefinitions="Auto,*,Auto">
-                        <Button Classes="mini-transport mini-mute"/>
-                        <Slider x:Name="BarVolumeSlider" Classes="mini-slider mini-volume"/>
-                        <Viewbox Classes="mini-volume-max"/>
-                    </Grid>
-                </Panel>
-
-                <Grid Grid.Row="2" x:Name="BarTransport" Classes="mini-transport-row" ColumnDefinitions="Auto,*,Auto">
-                    <Button x:Name="BarShuffleButton" Classes="mini-transport glass-circle mini-shuffle"/>
-                    <StackPanel Classes="mini-transport-center">
-                        <Button x:Name="BarPrevButton" Classes="mini-transport tx mini-prev"/>
-                        <Button x:Name="BarPlayButton" Classes="mini-transport tx mini-play"/>
-                        <Button x:Name="BarNextButton" Classes="mini-transport tx mini-next"/>
-                    </StackPanel>
-                    <Button x:Name="BarRepeatButton" Classes="mini-transport glass-circle mini-repeat"/>
+                <Grid Grid.Row="1" Classes="mini-seek-row mini-hairline" ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
+                    <TextBlock Classes="mini-time mini-elapsed"/>
+                    <controls:WaveformSeekBar Classes="mini-wave"/>
+                    <Slider x:Name="BarSeekSlider" Classes="mini-slider mini-seek"/>
+                    <TextBlock Classes="mini-time mini-remaining"/>
                 </Grid>
             </Grid>
 
             <!-- ── Form: Card (default vertical) ──────────────────────────── -->
-            <Grid x:Name="CardFormRoot" Classes="form-root"
-                  Margin="16,14,16,12" RowDefinitions="Auto,Auto,Auto,Auto,*">
-                <!-- Art thumb + info + heart / "…" -->
-                <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,20,0,0">
-                    <Border Grid.Column="0" Width="72" Height="72" CornerRadius="16" VerticalAlignment="Center">
-                        <Panel>
-                            <Panel.Clip>
-                                <RectangleGeometry Rect="0,0,72,72" RadiusX="16" RadiusY="16"/>
-                            </Panel.Clip>
-                            <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
-                                                  DecodeWidth="256" Width="72" Height="72"
-                                                  Stretch="UniformToFill"/>
-                            <TextBlock Classes="mini-art-placeholder" FontSize="30"/>
-                        </Panel>
-                    </Border>
-                    <StackPanel Grid.Column="1" x:Name="CardInfoHost" VerticalAlignment="Center" Margin="12,0,8,0" Spacing="1">
-                        <controls:MarqueeTextBlock Classes="mini-title"/>
-                        <TextBlock Classes="mini-no-track"/>
-                        <Grid Classes="mini-artist-row" ColumnDefinitions="*,Auto">
-                            <Border><controls:MarqueeTextBlock Classes="mini-artist"/></Border>
-                        </Grid>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button x:Name="CardHeartButton" Classes="mini-transport glass-circle mini-heart"/>
-                        <Button x:Name="CardMoreButton" Classes="mini-transport glass-circle mini-more" Click="OnMoreMenuClick"/>
-                    </StackPanel>
-                </Grid>
+            <!-- Design C's tall card (owner 12-10): the cover edge to edge; the title, heart,
+                 seek bar and transport over a dark ramp at the bottom, and "…" in the top-right
+                 corner, all coming up while the pointer is over the card (and held while the
+                 menu or a drawer is open: chrome-hold, set in code). -->
+            <Grid x:Name="CardFormRoot" Classes="form-root hover-chrome" Background="Transparent">
+                <Panel x:Name="CardArtClip" ClipToBounds="True">
+                    <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
+                                          DecodeWidth="768"
+                                          Stretch="UniformToFill"
+                                          RenderOptions.BitmapInterpolationMode="HighQuality"
+                                          IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <controls:AnimatedCoverImage x:Name="CardAnimatedArt"
+                                                 Source="{Binding Player.CurrentAnimatedCoverPath}" IsPaused="{Binding !Player.IsPlaying}"
+                                                 IsActive="{Binding Settings.EnableAnimatedCovers}"/>
+                    <TextBlock Classes="mini-art-placeholder" FontSize="72"/>
+                </Panel>
 
-                <Panel Grid.Row="1" Margin="0,12,0,0">
-                    <Grid Classes="mini-seek-row" ColumnDefinitions="Auto,*,Auto">
+                <Border Classes="hover-chrome-part" IsHitTestVisible="False">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                            <GradientStop Offset="0.30" Color="#00000000"/>
+                            <GradientStop Offset="0.72" Color="#B0000000"/>
+                            <GradientStop Offset="1" Color="#D9000000"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+
+                <Button x:Name="CardMoreButton" Classes="mini-transport glass-circle mini-more hover-chrome-part"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0" Click="OnMoreMenuClick"/>
+
+                <Grid Classes="hover-chrome-part" VerticalAlignment="Bottom" Margin="16,0,16,12" RowDefinitions="Auto,Auto,Auto">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,0,0,0">
+                        <StackPanel Grid.Column="0" x:Name="CardInfoHost" VerticalAlignment="Center" Margin="0,0,8,0" Spacing="1">
+                            <controls:MarqueeTextBlock Classes="mini-title"/>
+                            <TextBlock Classes="mini-no-track"/>
+                            <Grid Classes="mini-artist-row" ColumnDefinitions="*,Auto">
+                                <Border><controls:MarqueeTextBlock Classes="mini-artist"/></Border>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Classes="mini-seek-row" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0">
                         <TextBlock Classes="mini-time mini-elapsed"/>
                         <controls:WaveformSeekBar Classes="mini-wave"/>
                         <Slider x:Name="CardSeekSlider" Classes="mini-slider mini-seek"/>
                         <TextBlock Classes="mini-time mini-remaining"/>
                     </Grid>
-                    <Grid Classes="mini-volume-row" ColumnDefinitions="Auto,*,Auto">
-                        <Button Classes="mini-transport mini-mute"/>
-                        <Slider x:Name="CardVolumeSlider" Classes="mini-slider mini-volume"/>
-                        <Viewbox Classes="mini-volume-max"/>
+
+                    <Grid Grid.Row="2" x:Name="CardTransport" Classes="mini-transport-row" ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,0">
+                        <StackPanel Classes="mini-transport-center">
+                            <Button x:Name="CardPrevButton" Classes="mini-transport tx mini-prev"/>
+                            <Button x:Name="CardPlayButton" Classes="mini-transport tx mini-play"/>
+                            <Button x:Name="CardNextButton" Classes="mini-transport tx mini-next"/>
+                        </StackPanel>
                     </Grid>
-                </Panel>
-
-
-                <Grid Grid.Row="3" x:Name="CardTransport" Classes="mini-transport-row" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0">
-                    <Button x:Name="CardShuffleButton" Classes="mini-transport glass-circle mini-shuffle"/>
-                    <StackPanel Classes="mini-transport-center">
-                        <Button x:Name="CardPrevButton" Classes="mini-transport tx mini-prev"/>
-                        <Button x:Name="CardPlayButton" Classes="mini-transport tx mini-play"/>
-                        <Button x:Name="CardNextButton" Classes="mini-transport tx mini-next"/>
-                    </StackPanel>
-                    <Button x:Name="CardRepeatButton" Classes="mini-transport glass-circle mini-repeat"/>
                 </Grid>
             </Grid>
 
@@ -1189,7 +1131,22 @@
                  the backdrop everything else sits on. RootPanel's rounded clip is what
                  rounds the artwork now, which is why LargeArtClip no longer gets its
                  own 16px clip in code-behind. -->
-            <Panel x:Name="LargeIconFormRoot" Classes="form-root">
+            <Panel x:Name="LargeIconFormRoot" Classes="form-root hover-chrome" Background="Transparent">
+
+                <!-- L0, Full Artwork only: the cover is shown whole there (Uniform, set in code),
+                     so a window of another shape than the cover gets bands; they show the
+                     pre-blurred cover (the lyrics backdrop's cached 128 px copy) dimmed over the
+                     card's own glass rather than bare glass. Clipped: the 1.18 bleed scale must
+                     not spill into the drawer below. -->
+                <Panel ClipToBounds="True" IsHitTestVisible="False" IsVisible="{Binding IsFullArtworkActive}">
+                    <Image x:Name="LargeFullArtFill" Stretch="UniformToFill" Opacity="0.55"
+                           RenderOptions.BitmapInterpolationMode="HighQuality"
+                           Source="{Binding Player.AlbumArt, Converter={StaticResource PreBlurArt}}">
+                        <Image.RenderTransform>
+                            <ScaleTransform ScaleX="1.18" ScaleY="1.18"/>
+                        </Image.RenderTransform>
+                    </Image>
+                </Panel>
 
                 <!-- L1: the artwork, at full opacity. "Mini Player Opacity" deliberately
                      does NOT apply here — it is documented as background-only ("the artwork
@@ -1199,13 +1156,16 @@
                      since the frost is a copy of that same artwork, both the sharp top and
                      the frosted bottom faded together — which left no visible band at all. -->
                 <Panel x:Name="LargeArtClip">
-                    <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True"
+                    <!-- PixelExact: decoded at the device pixels it is drawn at, so Full Artwork at
+                         any window size is drawn 1:1 (up to the source's own width). -->
+                    <controls:CachedImage x:Name="LargeArtImage"
+                                          SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True" ForgetReplaced="True"
                                           DecodeWidth="768"
                                           Stretch="UniformToFill"
                                           RenderOptions.BitmapInterpolationMode="HighQuality"
                                           IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     <controls:AnimatedCoverImage x:Name="LargeAnimatedArt"
-                                                 Source="{Binding Player.CurrentAnimatedCoverPath}"
+                                                 Source="{Binding Player.CurrentAnimatedCoverPath}" IsPaused="{Binding !Player.IsPlaying}"
                                                  IsActive="{Binding Settings.EnableAnimatedCovers}"/>
                     <TextBlock Classes="mini-art-placeholder" FontSize="72"/>
                 </Panel>
@@ -1233,7 +1193,7 @@
                      reads as frost (4% at 100% scaling). Note BlurEffect.Radius is in
                      DEVICE pixels, so the same radius blurs ~20% weaker at 125% scaling —
                      hence the headroom. -->
-                <Panel x:Name="LargeFrostBand" IsHitTestVisible="False"
+                <Panel x:Name="LargeFrostBand" Classes="hover-chrome-part" IsHitTestVisible="False"
                        OpacityMask="{StaticResource MiniFrostMask}"
                        IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
@@ -1254,13 +1214,17 @@
                      floor with margin, while staying lighter than the next step up so dark
                      covers don't get crushed. Full frost lands at 0.64, just above where
                      the controls start (~0.66 at the canonical 340x520). -->
-                <Border x:Name="LargeFrostScrim" IsHitTestVisible="False" Background="{StaticResource MiniFrostScrim}"/>
+                <Border x:Name="LargeFrostScrim" Classes="hover-chrome-part" IsHitTestVisible="False" Background="{StaticResource MiniFrostScrim}"/>
 
                 <!-- L4: the controls, anchored to the bottom of the frosted band. The volume
-                     bar here is permanent (the "…" menu has no Volume item on this form), so
-                     both rows pin their visibility locally over the swap styles. -->
-                <Grid x:Name="LargeControls" VerticalAlignment="Bottom" Margin="16,0,16,12"
-                      RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                     is the "…" menu's slider (12-10), so there is no volume row here. -->
+                <!-- Settings ▸ "Scale Controls With Window Size" (Discord 12-08): the controls
+                     scale with the window in Full Artwork (code-behind sets LayoutTransform; none
+                     with the setting off). A layout transform, so the row widths, the transport's
+                     toggle rule and the frost band all work in the scaled units. -->
+                <LayoutTransformControl x:Name="LargeChromeScale" VerticalAlignment="Bottom" ClipToBounds="False">
+                <Grid x:Name="LargeControls" Classes="hover-chrome-part" VerticalAlignment="Bottom" Margin="16,0,16,12"
+                      RowDefinitions="Auto,Auto,Auto,Auto">
 
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,0,0,0">
                     <StackPanel Grid.Column="0" x:Name="LargeInfoHost" VerticalAlignment="Center" Margin="0,0,8,0" Spacing="1">
@@ -1269,10 +1233,6 @@
                         <Grid Classes="mini-artist-row" ColumnDefinitions="*,Auto">
                             <Border><controls:MarqueeTextBlock Classes="mini-artist"/></Border>
                         </Grid>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button x:Name="LargeHeartButton" Classes="mini-transport glass-circle mini-heart"/>
-                        <Button x:Name="LargeMoreButton" Classes="mini-transport glass-circle mini-more" Click="OnMoreMenuClick"/>
                     </StackPanel>
                 </Grid>
 
@@ -1285,22 +1245,23 @@
 
 
                 <Grid Grid.Row="3" x:Name="LargeTransport" Classes="mini-transport-row" ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,0">
-                    <Button x:Name="LargeShuffleButton" Classes="mini-transport glass-circle mini-shuffle"/>
                     <StackPanel Classes="mini-transport-center">
                         <Button x:Name="LargePrevButton" Classes="mini-transport tx mini-prev"/>
                         <Button x:Name="LargePlayButton" Classes="mini-transport tx mini-play"/>
                         <Button x:Name="LargeNextButton" Classes="mini-transport tx mini-next"/>
                     </StackPanel>
-                    <Button x:Name="LargeRepeatButton" Classes="mini-transport glass-circle mini-repeat"/>
                 </Grid>
 
-                <Grid Grid.Row="4" Classes="mini-volume-row" IsVisible="True" ColumnDefinitions="Auto,*,Auto" Margin="0,10,0,0">
-                    <Button Classes="mini-transport mini-mute"/>
-                    <Slider x:Name="LargeVolumeSlider" Classes="mini-slider mini-volume"/>
-                    <Viewbox Classes="mini-volume-max"/>
-                </Grid>
 
                 </Grid>
+                </LayoutTransformControl>
+
+                <!-- "…" in the top-right corner (design C), on hover like the rest; it scales with
+                     the controls (Scale Controls With Window Size: same transform as LargeChromeScale). -->
+                <LayoutTransformControl x:Name="LargeMoreScale" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Margin="0,12,12,0" ClipToBounds="False">
+                    <Button x:Name="LargeMoreButton" Classes="mini-transport glass-circle mini-more hover-chrome-part" Click="OnMoreMenuClick"/>
+                </LayoutTransformControl>
             </Panel>
 
             <!-- ── Form: Lyrics (wide split view, Liqoria 1.5 layout) ─────── -->
@@ -1329,58 +1290,77 @@
                      120 DIP of bright, un-scrimmed colour under the lyrics. The rounded
                      left corners still come from RootPanel's clip (clips intersect). -->
                 <Panel Grid.Column="0" x:Name="LyricsArtColumn" ClipToBounds="True">
-                    <!-- L1: the artwork, full-bleed — same construction as the Large-icon
-                         form. The sharp cover runs the whole column and the frost band
-                         fades in OVER it near the controls. (It used to be a square
-                         pinned to the top with a full-strength, differently-scaled blur
-                         filling the rest of the column — on short windows the square ran
-                         out mid-column and parked a hard-edged blur smudge above the
-                         transport buttons.) -->
-                    <Panel x:Name="LyricsArtClip">
-                        <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True"
-                                              DecodeWidth="512"
-                                              Stretch="UniformToFill"
-                                              RenderOptions.BitmapInterpolationMode="HighQuality"
-                                              IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                        <controls:AnimatedCoverImage x:Name="LyricsAnimatedArt"
-                                                     Source="{Binding Player.CurrentAnimatedCoverPath}"
-                                                     IsActive="{Binding Settings.EnableAnimatedCovers}"/>
-                        <TextBlock Classes="mini-art-placeholder" FontSize="42"/>
+                    <!-- The cover layers (L1 to the scrim). Hidden in Lyrics below (GitHub #272): its
+                         header is the bar's layout over the lyrics backdrop instead. -->
+                    <Panel x:Name="LyricsArtLayers">
+                        <!-- L1: the artwork, full-bleed — same construction as the Large-icon
+                             form. The sharp cover runs the whole column and the frost band
+                             fades in OVER it near the controls. (It used to be a square
+                             pinned to the top with a full-strength, differently-scaled blur
+                             filling the rest of the column — on short windows the square ran
+                             out mid-column and parked a hard-edged blur smudge above the
+                             transport buttons.) -->
+                        <Panel x:Name="LyricsArtClip">
+                            <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False" PixelExact="True" ForgetReplaced="True"
+                                                  DecodeWidth="512"
+                                                  Stretch="UniformToFill"
+                                                  RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                  IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            <controls:AnimatedCoverImage x:Name="LyricsAnimatedArt"
+                                                         Source="{Binding Player.CurrentAnimatedCoverPath}" IsPaused="{Binding !Player.IsPlaying}"
+                                                         IsActive="{Binding Settings.EnableAnimatedCovers}"/>
+                            <TextBlock Classes="mini-art-placeholder" FontSize="42"/>
+                        </Panel>
+
+                        <!-- L2: the frosted band — a blurred copy of the same crop, revealed by
+                             MiniFrostMask so the frost fades in down the card. Exactly the
+                             Large-icon recipe: see the notes there for the mask-on-wrapper
+                             rule, the asymmetric bleed margin and the measured radius. -->
+                        <Panel x:Name="LyricsFrostBand" IsHitTestVisible="False"
+                               OpacityMask="{StaticResource MiniFrostMask}"
+                               IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
+                                                  DecodeWidth="512"
+                                                  Stretch="UniformToFill"
+                                                  Margin="-120,0,-120,-60"
+                                                  RenderOptions.BitmapInterpolationMode="HighQuality">
+                                <controls:CachedImage.Effect>
+                                    <BlurEffect Radius="90"/>
+                                </controls:CachedImage.Effect>
+                            </controls:CachedImage>
+                        </Panel>
+
+                        <Border x:Name="LyricsFrostScrim" IsHitTestVisible="False" Background="{StaticResource MiniFrostScrim}"/>
                     </Panel>
 
-                    <!-- L2: the frosted band — a blurred copy of the same crop, revealed by
-                         MiniFrostMask so the frost fades in down the card. Exactly the
-                         Large-icon recipe: see the notes there for the mask-on-wrapper
-                         rule, the asymmetric bleed margin and the measured radius. -->
-                    <Panel x:Name="LyricsFrostBand" IsHitTestVisible="False"
-                           OpacityMask="{StaticResource MiniFrostMask}"
-                           IsVisible="{Binding Player.CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
-                                              DecodeWidth="512"
-                                              Stretch="UniformToFill"
-                                              Margin="-120,0,-120,-60"
-                                              RenderOptions.BitmapInterpolationMode="HighQuality">
-                            <controls:CachedImage.Effect>
-                                <BlurEffect Radius="90"/>
-                            </controls:CachedImage.Effect>
-                        </controls:CachedImage>
-                    </Panel>
-
-                    <Border x:Name="LyricsFrostScrim" IsHitTestVisible="False" Background="{StaticResource MiniFrostScrim}"/>
-
+                    <!-- Scaled with the window like Full Artwork's (LargeChromeScale). -->
+                    <LayoutTransformControl x:Name="LyricsChromeScale" VerticalAlignment="Bottom" ClipToBounds="False">
                     <Grid x:Name="LyricsArtControls" VerticalAlignment="Bottom" Margin="12,0,12,10"
                           RowDefinitions="Auto,Auto,Auto,Auto">
 
-                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,4,0,0">
-                        <StackPanel Grid.Column="0" x:Name="LyricsInfoHost" Spacing="1" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="2,4,0,0">
+                        <!-- Lyrics below only (GitHub #272): the bar's cover thumb, its header being the
+                             bar's layout (the full-bleed cover above is hidden there). -->
+                        <Border Grid.Column="0" x:Name="LyricsBelowThumb" IsVisible="False"
+                                Width="60" Height="60" CornerRadius="13" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <Panel>
+                                <Panel.Clip>
+                                    <RectangleGeometry Rect="0,0,60,60" RadiusX="13" RadiusY="13"/>
+                                </Panel.Clip>
+                                <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
+                                                      DecodeWidth="256" Width="60" Height="60"
+                                                      Stretch="UniformToFill"/>
+                                <TextBlock Classes="mini-art-placeholder" FontSize="24"/>
+                            </Panel>
+                        </Border>
+                        <StackPanel Grid.Column="1" x:Name="LyricsInfoHost" Spacing="1" VerticalAlignment="Center" Margin="0,0,6,0">
                             <controls:MarqueeTextBlock Classes="mini-title"/>
                             <TextBlock Classes="mini-no-track"/>
                             <Grid Classes="mini-artist-row" ColumnDefinitions="*,Auto">
                                 <Border><controls:MarqueeTextBlock Classes="mini-artist"/></Border>
                             </Grid>
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <Button x:Name="LyricsHeartButton" Classes="mini-transport glass-circle mini-heart"/>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Button x:Name="LyricsMoreButton" Classes="mini-transport glass-circle mini-more" Click="OnMoreMenuClick"/>
                         </StackPanel>
                     </Grid>
@@ -1392,25 +1372,19 @@
                             <Slider x:Name="LyricsSeekSlider" Classes="mini-slider mini-seek"/>
                             <TextBlock Classes="mini-time mini-remaining"/>
                         </Grid>
-                        <Grid Classes="mini-volume-row" ColumnDefinitions="Auto,*,Auto">
-                            <Button Classes="mini-transport mini-mute"/>
-                            <Slider x:Name="LyricsVolumeSlider" Classes="mini-slider mini-volume"/>
-                            <Viewbox Classes="mini-volume-max"/>
-                        </Grid>
                     </Panel>
 
 
                     <Grid Grid.Row="3" x:Name="LyricsTransport" Classes="mini-transport-row" ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,0">
-                        <Button x:Name="LyricsShuffleButton" Classes="mini-transport glass-circle mini-shuffle"/>
                         <StackPanel Classes="mini-transport-center">
                             <Button x:Name="LyricsPrevButton" Classes="mini-transport tx mini-prev"/>
                             <Button x:Name="LyricsPlayButton" Classes="mini-transport tx mini-play"/>
                             <Button x:Name="LyricsNextButton" Classes="mini-transport tx mini-next"/>
                         </StackPanel>
-                        <Button x:Name="LyricsRepeatButton" Classes="mini-transport glass-circle mini-repeat"/>
                     </Grid>
 
                     </Grid>
+                    </LayoutTransformControl>
                 </Panel>
 
                 <!-- Lyrics backdrop: the same construction as the lyrics PAGE's background
@@ -1420,7 +1394,7 @@
                      the desktop was unreadable. ClipToBounds: the pre-blur's 1.18 outward
                      scale otherwise spills across the seam into the art column. The
                      rounded right corners still come from RootPanel's clip. -->
-                <Panel Grid.Column="1" ClipToBounds="True" IsHitTestVisible="False"
+                <Panel Grid.Column="1" x:Name="LyricsBackdrop" ClipToBounds="True" IsHitTestVisible="False"
                        Background="{Binding Lyrics.FullBackgroundBrush}">
                     <Panel IsVisible="{Binding Lyrics.IsColorModeArtwork}">
                         <!-- Pulse host: FlowingArtworkAnimator breathes this whole stack about its
@@ -1476,7 +1450,7 @@
                      page's LyricsContentHost): without it the ScrollContentPresenter's
                      hard clip guillotined lines mid-glyph at the top instead of letting
                      them fade out as they flow up. -->
-                <Panel Grid.Column="1" Margin="14,12,10,10">
+                <Panel Grid.Column="1" x:Name="LyricsPane" Margin="14,12,10,10">
                     <Panel.OpacityMask>
                         <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
                             <GradientStop Offset="0" Color="#00000000"/>
@@ -1566,6 +1540,7 @@
                                                      the resting stand-in below elsewhere) -->
                                                 <ItemsControl ItemsSource="{Binding LiveWords}"
                                                               Classes="word-layer"
+                                                              Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
                                                               Classes.active="{Binding IsSweepFocused}"
                                                               IsVisible="{Binding ShowLiveWords}"
                                                               Opacity="{Binding LineOpacity}"
@@ -1601,18 +1576,27 @@
 
                                                 <!-- Intro / interlude dots, the page's: they fill one after another
                                                      with the gap's progress (InterludeProgress) and the active row
-                                                     breathes in scale; sized to the mini's type (the page's 12 / 8 /
-                                                     10 at its 46px, here 7 / 5 / 6). -->
+                                                     breathes in scale, only while the song plays (GitHub #283): paused
+                                                     it holds its size and nothing runs (DotsBreath, as the page's);
+                                                     sized to the mini's type (the page's 12 / 8 / 10 at its 46px,
+                                                     here 7 / 5 / 6). -->
                                                 <StackPanel Orientation="Horizontal"
                                                             Spacing="5"
                                                             Classes="mini-intro-dots"
                                                             Classes.active="{Binding IsActive}"
+                                                            helpers:DotsBreath.IsPlaying="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Player.IsPlaying}"
                                                             HorizontalAlignment="Left"
                                                             VerticalAlignment="Center"
                                                             Margin="6,5,0,5"
                                                             RenderTransformOrigin="0%,50%"
                                                             Opacity="{Binding LineOpacity}"
                                                             IsVisible="{Binding IsIntroPlaceholder}">
+                                                    <helpers:DotsBreath.IsActive>
+                                                        <MultiBinding Converter="{x:Static BoolConverters.And}" FallbackValue="{x:False}">
+                                                            <Binding Path="IsActive"/>
+                                                            <Binding Path="IsIntroPlaceholder"/>
+                                                        </MultiBinding>
+                                                    </helpers:DotsBreath.IsActive>
                                                     <StackPanel.RenderTransform>
                                                         <ScaleTransform/>
                                                     </StackPanel.RenderTransform>
@@ -1628,6 +1612,7 @@
                                             <!-- Background vocals (adlibs): smaller karaoke row -->
                                             <ItemsControl ItemsSource="{Binding BackgroundWords}"
                                                           Classes="word-layer bg-vocals"
+                                                          Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
                                                           Classes.active="{Binding IsSweepFocused}"
                                                           Opacity="{Binding LineOpacity}"
                                                           HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}"
@@ -1658,6 +1643,7 @@
                                                  mirroring the lyrics page. -->
                                             <ItemsControl ItemsSource="{Binding TransliterationWords}"
                                                           Classes="word-layer romanization"
+                                                          Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
                                                           Classes.active="{Binding IsSweepFocused}"
                                                           Opacity="{Binding LineOpacity}"
                                                           HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}"
@@ -1768,108 +1754,84 @@
             </Panel>
 
             <!-- ── Design: Pill (Settings ▸ Mini Player Design, community mockup) ──
-                 A round cover (spinning like a disc, CoverSpinner) centred on the left edge
-                 of a card in the app's theme colours, carrying the same controls as every
-                 classic form (shared classes; theme ink via the design palette). The
-                 window's dark glass is hidden for this form (SyncChrome) because the
-                 silhouette isn't a rectangle. -->
-            <Grid x:Name="PillFormRoot" Classes="form-root design-root" Margin="6,6,10,6"
+                 A capsule in the app's theme colours with a round cover (spinning like a disc,
+                 CoverSpinner) inside it, carrying the same shared controls as every classic
+                 form (theme ink via the design palette). The window's dark glass is hidden for
+                 this form (SyncChrome) because the silhouette isn't a rectangle. -->
+            <Grid x:Name="PillFormRoot" Classes="form-root design-root" Margin="6"
                   PointerWheelChanged="OnDesignVolumeWheel">
                 <!-- Design ground: the ONE theme-coloured slab the card and its drawer
                      share (AppMainBackgroundColor at the Mini Player Opacity setting, like
                      the classic glass - GitHub #76; DynamicResource, so a theme switch
-                     repaints it live). The card and
-                     the drawer sheet are transparent; opening a drawer just stretches this
-                     slab down past the root's bottom edge, the same lockstep glide the
-                     classic glass gets from RootBorder, with no corner or margin changes.
+                     repaints it live). The card and the drawer sheet are transparent;
+                     opening a drawer just stretches this slab down past the root's bottom
+                     edge, the same lockstep glide the classic glass gets from RootBorder.
                      It lives INSIDE the form root so the form's cross-fade / scale carries
-                     it too (a sibling slab popped in at full opacity while the content was
-                     still fading). Canvas host on purpose: a Canvas reports no desired
-                     size for its children, so the slab can never feed back into the row
-                     it is measured against (a margined Border grew the star row to its
-                     own stale insets and the wrong measurement became self-consistent).
-                     Rect from SyncDesignGround / ApplyDesignGroundRect. -->
+                     it too. Canvas host on purpose: a Canvas reports no desired size for its
+                     children, so the slab can never feed back into the row it is measured
+                     against. Rect from SyncDesignGround / ApplyDesignGroundRect. -->
                 <Canvas x:Name="PillGroundHost" IsHitTestVisible="False" ClipToBounds="False">
-                    <!-- Square on the left: that end sits under the round cover, whose centre is
-                         on the slab's left edge. A rounded corner there curved away exactly where
-                         the cover's arc did and left a notch of desktop between them, top and
-                         bottom (1v1ctus, 2026-10-05). See also PillGroundTrim. -->
-                    <Border x:Name="PillGround" CornerRadius="0,24,24,0">
+                    <!-- A capsule since 12-10 (design B): the round cover sits inside it. -->
+                    <Border x:Name="PillGround" CornerRadius="36">
                         <Border.Background>
                             <SolidColorBrush Color="{DynamicResource AppMainBackgroundColor}" Opacity="{Binding Settings.MiniPlayerBackgroundOpacity}"/>
                         </Border.Background>
                     </Border>
                 </Canvas>
-                <Panel VerticalAlignment="Center">
-                    <!-- Transparent: the fill and shadow are DesignGround's (see the grid above),
-                         so the drawer can share them. -->
-                    <Border x:Name="PillCard" Margin="60,0,0,0" MinHeight="116" CornerRadius="24"
-                            Background="Transparent">
-                        <Grid Margin="72,10,14,10" RowDefinitions="Auto,Auto,*">
-                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                                <StackPanel Grid.Column="0" x:Name="PillInfoHost" VerticalAlignment="Center" Spacing="1">
-                                    <controls:MarqueeTextBlock Classes="mini-title"/>
-                                    <TextBlock Classes="mini-no-track"/>
-                                    <Grid Classes="mini-artist-row" ColumnDefinitions="*,Auto">
-                                        <Border><controls:MarqueeTextBlock Classes="mini-artist"/></Border>
-                                    </Grid>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="8,0,0,0">
-                                    <Button x:Name="PillHeartButton" Classes="mini-transport glass-circle mini-heart"/>
-                                    <Button x:Name="PillMoreButton" Classes="mini-transport glass-circle mini-more" Click="OnMoreMenuClick"/>
-                                </StackPanel>
-                            </Grid>
-                            <Panel Grid.Row="1" Margin="0,4,0,0">
-                                <Grid Classes="mini-seek-row" ColumnDefinitions="Auto,*,Auto">
-                                    <TextBlock Classes="mini-time mini-elapsed"/>
-                                    <controls:WaveformSeekBar Classes="mini-wave"/>
-                                    <Slider x:Name="PillSeekSlider" Classes="mini-slider mini-seek"/>
-                                    <TextBlock Classes="mini-time mini-remaining"/>
-                                </Grid>
-                                <Grid Classes="mini-volume-row" ColumnDefinitions="Auto,*,Auto">
-                                    <Button Classes="mini-transport mini-mute"/>
-                                    <Slider x:Name="PillVolumeSlider" Classes="mini-slider mini-volume"/>
-                                    <Viewbox Classes="mini-volume-max"/>
-                                </Grid>
-                            </Panel>
-                            <!-- On a card too narrow for five the toggles step aside (SyncTransportToggles). -->
-                            <Grid Grid.Row="2" x:Name="PillTransport" Classes="mini-transport-row" ColumnDefinitions="Auto,*,Auto"
-                                  VerticalAlignment="Center" Margin="0,2,0,0">
-                                <Button x:Name="PillShuffleButton" Classes="mini-transport glass-circle mini-shuffle"/>
-                                <StackPanel x:Name="PillTransportCenter" Classes="mini-transport-center">
-                                    <Button x:Name="PillPrevButton" Classes="mini-transport tx mini-prev"/>
-                                    <Button x:Name="PillPlayButton" Classes="mini-transport tx mini-play"/>
-                                    <Button x:Name="PillNextButton" Classes="mini-transport tx mini-next"/>
-                                </StackPanel>
-                                <Button x:Name="PillRepeatButton" Classes="mini-transport glass-circle mini-repeat"/>
-                            </Grid>
-                        </Grid>
-                    </Border>
-                    <!-- Round cover, its centre on the card's left edge. -->
-                    <Border x:Name="PillCover" Width="120" Height="120" CornerRadius="60" Background="{DynamicResource AppSidebarBackground}"
-                            HorizontalAlignment="Left" VerticalAlignment="Center"
-                            BoxShadow="0 6 18 0 #40000000">
-                        <!-- PillCoverSpin is rotated about its centre by CoverSpinner (code-behind)
-                             while music plays and coasts to a stop on pause, like the CD costume. -->
-                        <Panel x:Name="PillCoverSpin">
-                            <Panel.Clip>
-                                <RectangleGeometry Rect="0,0,120,120" RadiusX="60" RadiusY="60"/>
-                            </Panel.Clip>
-                            <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
-                                                  DecodeWidth="256" Width="120" Height="120"
-                                                  Stretch="UniformToFill"/>
-                            <TextBlock Classes="mini-art-placeholder" FontSize="34"/>
+                <!-- One row (owner 12-10, design B): round cover with the song's progress as a
+                     ring around it, title / artist, previous / play / next, "…". Heart, shuffle
+                     and repeat are in the "…" menu's top row. Transparent: the fill and shadow
+                     are the ground's (see above), so the drawer can share them. -->
+                <Border x:Name="PillCard" Height="72" CornerRadius="36" VerticalAlignment="Center"
+                        Background="Transparent">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="7,0,10,0">
+                        <Panel Grid.Column="0" Width="58" Height="58" VerticalAlignment="Center">
+                            <Ellipse Stroke="{DynamicResource MiniDrawerTrack}" StrokeThickness="3"/>
+                            <Arc x:Name="PillProgressRing" StartAngle="-90" Stroke="{DynamicResource AccentColorBrush}"
+                                 StrokeThickness="3" StrokeLineCap="Round"
+                                 SweepAngle="{Binding Player.PositionFraction, Converter={StaticResource FontScale}, ConverterParameter=360}"/>
+                            <Border x:Name="PillCover" Width="48" Height="48" CornerRadius="24"
+                                    Background="{DynamicResource AppSidebarBackground}"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    BoxShadow="0 2 6 0 #33000000">
+                                <!-- PillCoverSpin is rotated about its centre by CoverSpinner (code-behind)
+                                     while music plays and coasts to a stop on pause, like the CD costume. -->
+                                <Panel x:Name="PillCoverSpin">
+                                    <Panel.Clip>
+                                        <RectangleGeometry Rect="0,0,48,48" RadiusX="24" RadiusY="24"/>
+                                    </Panel.Clip>
+                                    <controls:CachedImage SourcePath="{Binding Player.CurrentArtPath}" ClearOnSourceChange="False"
+                                                          DecodeWidth="128" Width="48" Height="48"
+                                                          Stretch="UniformToFill"/>
+                                    <TextBlock Classes="mini-art-placeholder" FontSize="18"/>
+                                </Panel>
+                            </Border>
                         </Panel>
-                    </Border>
-                </Panel>
+                        <StackPanel Grid.Column="1" x:Name="PillInfoHost" VerticalAlignment="Center" Margin="10,0,6,0" Spacing="1">
+                            <controls:MarqueeTextBlock Classes="mini-title"/>
+                            <TextBlock Classes="mini-no-track"/>
+                            <Grid Classes="mini-artist-row" ColumnDefinitions="*,Auto">
+                                <Border><controls:MarqueeTextBlock Classes="mini-artist"/></Border>
+                            </Grid>
+                        </StackPanel>
+                        <Grid Grid.Column="2" x:Name="PillTransport" Classes="mini-transport-row" VerticalAlignment="Center">
+                            <StackPanel x:Name="PillTransportCenter" Classes="mini-transport-center" Spacing="2">
+                                <Button x:Name="PillPrevButton" Classes="mini-transport tx mini-prev"/>
+                                <Button x:Name="PillPlayButton" Classes="mini-transport tx mini-play"/>
+                                <Button x:Name="PillNextButton" Classes="mini-transport tx mini-next"/>
+                            </StackPanel>
+                        </Grid>
+                        <Button Grid.Column="3" x:Name="PillMoreButton" Classes="mini-transport glass-circle mini-more" Margin="2,0,0,0" Click="OnMoreMenuClick"/>
+                    </Grid>
+                </Border>
             </Grid>
 
             <!-- ── Design: Sleeve (Settings ▸ Mini Player Design, community mockup) ──
                  A disc (the Now Playing CD costume, spinning while music plays) peeks out
-                 of the top of a rounded card in the theme's colours; the app's EQ bars,
-                 then the same controls as every other form: heart | title / artist | "…",
-                 the seek row with times, the transport row. Nothing sits on the disc, so
-                 the "…" button reads over any artwork. -->
+                 of the top of a rounded card in the theme's colours; under it (design B, owner
+                 12-10) title / artist with "…", the seek row with times and previous / play /
+                 next. Heart, shuffle and repeat are in the "…" menu's top row. Nothing sits on
+                 the disc, so the "…" button reads over any artwork. -->
             <Grid x:Name="SleeveFormRoot" Classes="form-root design-root" Margin="10"
                   PointerWheelChanged="OnDesignVolumeWheel">
                 <!-- Same ground arrangement as the Pill's (see there). -->
@@ -1897,6 +1859,7 @@
                                                DecodeWidth="768"
                                                AnimatedSource="{Binding Player.CurrentAnimatedCoverPath}"
                                                AnimatedActive="{Binding Settings.EnableAnimatedCovers}"
+                                               AnimatedPaused="{Binding !Player.IsPlaying}"
                                                ScratchEnabled="{Binding Settings.DiscScratching}"
                                                ScratchTarget="{Binding Player}">
                             <controls:MediaArtwork.IsSpinning>
@@ -1907,19 +1870,9 @@
                             </controls:MediaArtwork.IsSpinning>
                         </controls:MediaArtwork>
                         <StackPanel Grid.Row="1" Spacing="2" Margin="18,0,18,16">
-                            <!-- The app's animated now-playing bars (EqVisualizer) in the accent
-                                 colour, where the mockup drew a static grip. -->
-                            <controls:EqVisualizer x:Name="SleeveEq" HorizontalAlignment="Center" Margin="0,0,0,6"
-                                                   Foreground="{DynamicResource AccentColorBrush}">
-                                <controls:EqVisualizer.IsPlaying>
-                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding Path="IsSleeveForm"/>
-                                        <Binding Path="Player.IsPlaying"/>
-                                    </MultiBinding>
-                                </controls:EqVisualizer.IsPlaying>
-                            </controls:EqVisualizer>
                             <Grid ColumnDefinitions="Auto,*,Auto">
-                                <Button Grid.Column="0" x:Name="SleeveHeartButton" Classes="mini-transport glass-circle mini-heart"/>
+                                <!-- Keeps the title centred against "…". -->
+                                <Border Grid.Column="0" Width="30"/>
                                 <StackPanel Grid.Column="1" x:Name="SleeveInfoHost" VerticalAlignment="Center" Margin="8,0" Spacing="1">
                                     <controls:MarqueeTextBlock x:Name="SleeveTitle" Classes="mini-title" HorizontalAlignment="Center"/>
                                     <TextBlock Classes="mini-no-track" HorizontalAlignment="Center"/>
@@ -1936,27 +1889,20 @@
                                     <Slider x:Name="SleeveSeekSlider" Classes="mini-slider mini-seek"/>
                                     <TextBlock Classes="mini-time mini-remaining"/>
                                 </Grid>
-                                <Grid Classes="mini-volume-row" ColumnDefinitions="Auto,*,Auto">
-                                    <Button Classes="mini-transport mini-mute"/>
-                                    <Slider x:Name="SleeveVolumeSlider" Classes="mini-slider mini-volume"/>
-                                    <Viewbox Classes="mini-volume-max"/>
-                                </Grid>
                             </Panel>
                             <Grid x:Name="SleeveTransport" Classes="mini-transport-row" ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,0">
-                                <Button x:Name="SleeveShuffleButton" Classes="mini-transport glass-circle mini-shuffle"/>
                                 <StackPanel Classes="mini-transport-center">
                                     <Button x:Name="SleevePrevButton" Classes="mini-transport tx mini-prev"/>
                                     <Button x:Name="SleevePlayButton" Classes="mini-transport tx mini-play"/>
                                     <Button x:Name="SleeveNextButton" Classes="mini-transport tx mini-next"/>
                                 </StackPanel>
-                                <Button x:Name="SleeveRepeatButton" Classes="mini-transport glass-circle mini-repeat"/>
                             </Grid>
                         </StackPanel>
                     </Grid>
                 </Border>
             </Grid>
 
-            <!-- ── Drawer sheet (Search / Queue / Volume layers) ──────────────
+            <!-- ── Drawer sheet (Search / Queue layers) ──────────────
                  Height is driven by code-behind in lockstep with the window height, so the
                  player area above it never changes size while the card grows. Starts at 0.
 
@@ -2304,87 +2250,150 @@
                         </Transitions>
                     </Border.Transitions>
                     <StackPanel Spacing="0">
-                        <!-- AutomationProperties.Name on each row: the content is a StackPanel and
-                             there is no tooltip to mirror, so screen readers read the rows as
-                             "Avalonia.Controls.StackPanel" (UIA, live 10-10). -->
-                        <Button Classes="mini-menu-item" Command="{Binding ToggleSearchDrawerCommand}"
-                                AutomationProperties.Name="{loc:T MiniPlayer.Search}"
-                                Click="OnMenuItemClick" IsVisible="{Binding SupportsDrawer}">
-                            <StackPanel Orientation="Horizontal" Spacing="11">
-                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSearch}"/>
-                                <TextBlock Text="{loc:T MiniPlayer.Search}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="mini-menu-item" Command="{Binding ToggleQueueDrawerCommand}"
-                                AutomationProperties.Name="{loc:T MiniPlayer.Queue}"
-                                Click="OnMenuItemClick" IsVisible="{Binding SupportsDrawer}">
-                            <StackPanel Orientation="Horizontal" Spacing="11">
-                                <!-- The v2 menus' line icons (10-09): Queue (play mark on the last
-                                     line) and Lyrics (speech bubble) read apart, as in the track menu.
-                                     Theme brushes, not white overlays: the card is painted in the
-                                     app's theme background, so a light theme must stay readable. -->
-                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineQueue}"/>
-                                <TextBlock Text="{loc:T MiniPlayer.Queue}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <!-- Swaps the card's seek row for its volume row (accent while shown). The
-                             large-icon form has its own always-visible volume bar. -->
-                        <Button Classes="mini-menu-item" Command="{Binding ToggleVolumeCommand}"
-                                AutomationProperties.Name="{loc:T MiniPlayer.Volume}"
-                                Click="OnMenuItemClick"
-                                IsVisible="{Binding ShowVolumeMenuItem}">
-                            <StackPanel Orientation="Horizontal" Spacing="11">
-                                <Panel Width="16" Height="16">
-                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineVolume}" IsVisible="{Binding !IsVolumeShown}"/>
-                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineVolume}" Foreground="{DynamicResource AccentColorBrush}" IsVisible="{Binding IsVolumeShown}"/>
+                        <!-- Design B (owner 12-10): what the forms no longer carry is a round toggle
+                             in the top row (heart, shuffle, repeat), next to the panels (lyrics,
+                             queue, search); accent with a tint while on. Heart / shuffle / repeat
+                             leave the menu open so the change shows; the panels close it.
+                             AutomationProperties.Name on each: the content is a glyph only. -->
+                        <UniformGrid x:Name="MenuQuickRow" Rows="1" Margin="4,4,4,6">
+                            <Button Classes="mini-quick" Command="{Binding Player.ToggleCurrentTrackFavoriteCommand}"
+                                    AutomationProperties.Name="{loc:T MiniPlayer.FavoritesTip}" ToolTip.Tip="{loc:T MiniPlayer.FavoritesTip}">
+                                <Panel>
+                                    <Border Classes="mini-quick-tint" IsVisible="{Binding Player.CurrentTrack.IsFavorite, FallbackValue=False}"/>
+                                    <controls:HeartIcon Size="16" OffBrush="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                        IsFavorite="{Binding Player.CurrentTrack.IsFavorite, FallbackValue=False}"/>
                                 </Panel>
-                                <TextBlock Text="{loc:T MiniPlayer.Volume}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <!-- Stays in the list while lyrics are open: it is the only way back
-                             out of the split view, so hiding it stranded the user there. -->
-                        <Button Classes="mini-menu-item" Command="{Binding ToggleLyricsFormCommand}"
-                                AutomationProperties.Name="{Binding LyricsMenuLabel}"
+                            </Button>
+                            <Button Classes="mini-quick" Command="{Binding Player.ToggleShuffleCommand}"
+                                    AutomationProperties.Name="{loc:T MiniPlayer.ShuffleTip}" ToolTip.Tip="{loc:T MiniPlayer.ShuffleTip}">
+                                <Panel>
+                                    <Border Classes="mini-quick-tint" IsVisible="{Binding Player.IsShuffleEnabled}"/>
+                                    <Viewbox Width="16" Height="16" IsVisible="{Binding !Player.IsShuffleEnabled}">
+                                        <Canvas Width="24" Height="24"><Path Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" Data="{DynamicResource ShuffleIcon}"/></Canvas>
+                                    </Viewbox>
+                                    <Viewbox Width="16" Height="16" IsVisible="{Binding Player.IsShuffleEnabled}">
+                                        <Canvas Width="24" Height="24"><Path Fill="{DynamicResource AccentColorBrush}" Data="{DynamicResource ShuffleIcon}"/></Canvas>
+                                    </Viewbox>
+                                </Panel>
+                            </Button>
+                            <Button Classes="mini-quick" Command="{Binding Player.CycleRepeatCommand}"
+                                    AutomationProperties.Name="{Binding Player.RepeatModeTip}" ToolTip.Tip="{Binding Player.RepeatModeTip}">
+                                <Panel>
+                                    <Border Classes="mini-quick-tint"
+                                            IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static m:RepeatMode.Off}}"/>
+                                    <Viewbox Width="16" Height="16"
+                                             IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.Off}}">
+                                        <Canvas Width="24" Height="24"><Path Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" Data="{DynamicResource RepeatAllIcon}"/></Canvas>
+                                    </Viewbox>
+                                    <Viewbox Width="16" Height="16"
+                                             IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.All}}">
+                                        <Canvas Width="24" Height="24"><Path Fill="{DynamicResource AccentColorBrush}" Data="{DynamicResource RepeatAllIcon}"/></Canvas>
+                                    </Viewbox>
+                                    <Viewbox Width="16" Height="16"
+                                             IsVisible="{Binding Player.RepeatMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:RepeatMode.One}}">
+                                        <Canvas Width="24" Height="24"><Path Fill="{DynamicResource AccentColorBrush}" Data="{DynamicResource RepeatOneIcon}"/></Canvas>
+                                    </Viewbox>
+                                </Panel>
+                            </Button>
+                            <!-- Stays reachable while lyrics are open: it is the only way back out of
+                                 the split view (its name says which way it goes). -->
+                            <Button Classes="mini-quick" Command="{Binding ToggleLyricsFormCommand}" Click="OnMenuItemClick"
+                                    AutomationProperties.Name="{Binding LyricsMenuLabel}" ToolTip.Tip="{Binding LyricsMenuLabel}">
+                                <Panel>
+                                    <Border Classes="mini-quick-tint" IsVisible="{Binding IsLyricsForm}"/>
+                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLyrics}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" IsVisible="{Binding !IsLyricsForm}"/>
+                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLyrics}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource AccentColorBrush}" IsVisible="{Binding IsLyricsForm}"/>
+                                </Panel>
+                            </Button>
+                            <Button Classes="mini-quick" Command="{Binding ToggleQueueDrawerCommand}" Click="OnMenuItemClick"
+                                    IsVisible="{Binding SupportsDrawer}"
+                                    AutomationProperties.Name="{loc:T MiniPlayer.Queue}" ToolTip.Tip="{loc:T MiniPlayer.Queue}">
+                                <Panel>
+                                    <Border Classes="mini-quick-tint" IsVisible="{Binding IsQueueDrawer}"/>
+                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineQueue}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" IsVisible="{Binding !IsQueueDrawer}"/>
+                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineQueue}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource AccentColorBrush}" IsVisible="{Binding IsQueueDrawer}"/>
+                                </Panel>
+                            </Button>
+                            <Button Classes="mini-quick" Command="{Binding ToggleSearchDrawerCommand}" Click="OnMenuItemClick"
+                                    IsVisible="{Binding SupportsDrawer}"
+                                    AutomationProperties.Name="{loc:T MiniPlayer.Search}" ToolTip.Tip="{loc:T MiniPlayer.Search}">
+                                <Panel>
+                                    <Border Classes="mini-quick-tint" IsVisible="{Binding IsSearchDrawer}"/>
+                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSearch}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" IsVisible="{Binding !IsSearchDrawer}"/>
+                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSearch}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource AccentColorBrush}" IsVisible="{Binding IsSearchDrawer}"/>
+                                </Panel>
+                            </Button>
+                        </UniformGrid>
+
+                        <!-- Volume right in the menu (design B): the forms no longer swap their seek
+                             row for a volume row. Mute at the low end; theme ink, so a light theme's
+                             menu card keeps it readable. -->
+                        <Grid ColumnDefinitions="Auto,*" Margin="2,0,8,2">
+                            <Button Grid.Column="0" Classes="mini-transport" Width="30" Height="30"
+                                    Command="{Binding Player.ToggleMuteCommand}"
+                                    AutomationProperties.Name="{loc:T MiniPlayer.MuteTip}" ToolTip.Tip="{loc:T MiniPlayer.MuteTip}">
+                                <Panel>
+                                    <Viewbox Width="16" Height="16" Opacity="0.4" IsVisible="{Binding Player.IsMuted}">
+                                        <Canvas Width="24" Height="24"><Path Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" Data="{DynamicResource SpeakerMuteIcon}"/></Canvas>
+                                    </Viewbox>
+                                    <Viewbox Width="16" Height="16" IsVisible="{Binding !Player.IsMuted}">
+                                        <Canvas Width="24" Height="24"><Path Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" Data="{Binding Player.Volume, Converter={StaticResource VolumeToIcon}}"/></Canvas>
+                                    </Viewbox>
+                                </Panel>
+                            </Button>
+                            <Slider Grid.Column="1" x:Name="MenuVolumeSlider" Classes="mini-slider mini-volume menu-volume"/>
+                        </Grid>
+
+                        <Border Classes="mini-menu-separator"/>
+                        <!-- The lyrics' other shape (GitHub #272): below the controls in a tall
+                             panel, or back beside them. The lyrics toggle above leaves either. -->
+                        <Button x:Name="LyricsShapeMenuItem" Classes="mini-menu-item" Command="{Binding ToggleLyricsShapeCommand}"
+                                AutomationProperties.Name="{Binding LyricsShapeMenuLabel}"
                                 Click="OnMenuItemClick">
                             <StackPanel Orientation="Horizontal" Spacing="11">
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLyrics}"/>
-                                <TextBlock Text="{Binding LyricsMenuLabel}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding LyricsShapeMenuLabel}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <!-- Full Artwork: jumps to the tall artwork card, so lyrics can be hidden without
-                             losing the full-height cover (Hide Lyrics returns to the form it came from). -->
-                        <Button Classes="mini-menu-item" Command="{Binding ShowFullArtworkCommand}"
+                        <!-- Full Artwork: a mode turned on and off here (accent while on). The whole
+                             cover at any window size; from the lyrics split it hides the lyrics. -->
+                        <Button Classes="mini-menu-item" Command="{Binding ToggleFullArtworkCommand}"
                                 IsVisible="{Binding ShowFullArtworkMenuItem}"
                                 AutomationProperties.Name="{loc:T MiniPlayer.FullArtwork}"
                                 Click="OnMenuItemClick">
                             <StackPanel Orientation="Horizontal" Spacing="11">
-                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineImage}"/>
+                                <Panel Width="16" Height="16">
+                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineImage}" IsVisible="{Binding !IsFullArtworkActive}"/>
+                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineImage}" Foreground="{DynamicResource AccentColorBrush}" IsVisible="{Binding IsFullArtworkActive}"/>
+                                </Panel>
                                 <TextBlock Text="{loc:T MiniPlayer.FullArtwork}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <!-- EQ on/off (GitHub #94): the Settings → Audio master switch, reachable
-                             from every form that has this menu. Accent glyph + "On" while enabled. -->
+                        <!-- EQ on/off (GitHub #94): the Settings → Audio master switch, as a switch. -->
                         <Button Classes="mini-menu-item" Command="{Binding Settings.ToggleEqualizerCommand}"
                                 Click="OnMenuItemClick" HorizontalContentAlignment="Stretch"
                                 ToolTip.Tip="{loc:T MiniPlayer.EqualizerTip}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="11">
-                                <Panel Width="16" Height="16">
-                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEqualizer}" IsVisible="{Binding !Settings.EqualizerEnabled}"/>
-                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEqualizer}" Foreground="{DynamicResource AccentColorBrush}" IsVisible="{Binding Settings.EqualizerEnabled}"/>
-                                </Panel>
+                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEqualizer}"/>
                                 <TextBlock Grid.Column="1" Text="{loc:T MiniPlayer.Equalizer}"
                                            Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
-                                <Panel Grid.Column="2">
-                                    <TextBlock Text="{loc:T MiniPlayer.EqualizerOn}" IsVisible="{Binding Settings.EqualizerEnabled}"
-                                               FontSize="12" Foreground="{DynamicResource AccentColorBrush}" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{loc:T MiniPlayer.EqualizerOff}" IsVisible="{Binding !Settings.EqualizerEnabled}"
-                                               FontSize="12" Opacity="0.5" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
+                                <Panel Grid.Column="2" Classes="mini-switch" Classes.on="{Binding Settings.EqualizerEnabled}">
+                                    <Border Classes="mini-switch-track"/>
+                                    <Ellipse Classes="mini-switch-knob"/>
                                 </Panel>
                             </Grid>
                         </Button>
+
+                        <Border Classes="mini-menu-separator"/>
                         <!-- Design switcher: the Settings ▸ Mini Player Design picker within reach.
                              Same setting, so Settings and this segment stay in step. -->
-                        <Border Classes="mini-menu-separator"/>
                         <Border CornerRadius="999" Padding="2" Margin="4,2,4,2"
                                 Background="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                 ToolTip.Tip="{loc:T MiniPlayer.MiniPlayerDesignTip}">
@@ -2416,30 +2425,60 @@
                                 </Grid>
                             </Panel>
                         </Border>
-                        <!-- Was the corner badge. No OnMenuItemClick needed: closing the
-                             window takes the popup with it. -->
-                        <Border Classes="mini-menu-separator"/>
-                        <!-- Pin (Windows): survives Show desktop / Minimize all and stays
-                             above games; the label says which way it goes. -->
+                        <!-- Where the window sits (GitHub #272): above every window, among them,
+                             or on the desktop behind them. Desktop only where the platform can
+                             do it (MiniPlayerLayers); the thumb slides like the Design one. -->
+                        <Border CornerRadius="999" Padding="2" Margin="4,4,4,2"
+                                Background="{DynamicResource SystemControlForegroundBaseLowBrush}">
+                            <Panel x:Name="LayerSegmentPanel">
+                                <Border x:Name="LayerSegmentThumb" HorizontalAlignment="Left" Width="50"
+                                        CornerRadius="999" Background="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+                                    <Border.Transitions>
+                                        <Transitions>
+                                            <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2">
+                                                <TransformOperationsTransition.Easing>
+                                                    <CubicEaseOut/>
+                                                </TransformOperationsTransition.Easing>
+                                            </TransformOperationsTransition>
+                                        </Transitions>
+                                    </Border.Transitions>
+                                </Border>
+                                <UniformGrid Rows="1">
+                                    <Button x:Name="LayerOnTopSegment" Classes="mini-segment" Classes.active="{Binding IsLayerOnTop}"
+                                            Content="{loc:T MiniPlayer.LayerOnTop}" Command="{Binding SetLayerCommand}" CommandParameter="OnTop"
+                                            ToolTip.Tip="{loc:T MiniPlayer.LayerOnTopTip}"
+                                            Click="OnMenuItemClick"/>
+                                    <Button x:Name="LayerNormalSegment" Classes="mini-segment" Classes.active="{Binding IsLayerNormal}"
+                                            Content="{loc:T MiniPlayer.LayerNormal}" Command="{Binding SetLayerCommand}" CommandParameter="Normal"
+                                            ToolTip.Tip="{loc:T MiniPlayer.LayerNormalTip}"
+                                            Click="OnMenuItemClick"/>
+                                    <Button x:Name="LayerDesktopSegment" Classes="mini-segment" Classes.active="{Binding IsLayerDesktop}"
+                                            Content="{loc:T MiniPlayer.LayerDesktop}" Command="{Binding SetLayerCommand}" CommandParameter="Desktop"
+                                            ToolTip.Tip="{loc:T MiniPlayer.LayerDesktopTip}"
+                                            IsVisible="{Binding CanUseDesktopLayer}"
+                                            Click="OnMenuItemClick"/>
+                                </UniformGrid>
+                            </Panel>
+                        </Border>
+                        <!-- Pin (Windows): survives Show desktop / Minimize all and stays above
+                             games. Only on top. A switch; screen readers hear which way it goes. -->
                         <Button x:Name="PinMenuItem" Classes="mini-menu-item" Command="{Binding TogglePinCommand}"
-                                AutomationProperties.Name="{Binding PinMenuLabel}"
+                                AutomationProperties.Name="{Binding PinMenuLabel}" HorizontalContentAlignment="Stretch"
                                 Click="OnMenuItemClick" IsVisible="{Binding CanPin}">
-                            <StackPanel Orientation="Horizontal" Spacing="11">
-                                <Panel Width="16" Height="16">
-                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePin}" IsVisible="{Binding !IsPinned}"/>
-                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePin}" Foreground="{DynamicResource AccentColorBrush}" IsVisible="{Binding IsPinned}"/>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="11">
+                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePin}"/>
+                                <TextBlock Grid.Column="1" Text="{loc:T MiniPlayer.PinOnTop}"
+                                           Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
+                                <Panel Grid.Column="2" Classes="mini-switch" Classes.on="{Binding IsPinned}">
+                                    <Border Classes="mini-switch-track"/>
+                                    <Ellipse Classes="mini-switch-knob"/>
                                 </Panel>
-                                <Panel>
-                                    <TextBlock Text="{loc:T MiniPlayer.PinOnTop}" IsVisible="{Binding !IsPinned}"
-                                               Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{loc:T MiniPlayer.Unpin}" IsVisible="{Binding IsPinned}"
-                                               Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
-                                </Panel>
-                            </StackPanel>
+                            </Grid>
                         </Button>
-                        <Button Classes="mini-menu-item" Click="OnCloseClick"
+                        <!-- No OnMenuItemClick needed: closing the window takes the popup with it. -->
+                        <Button Classes="mini-menu-item mini-menu-footer" Click="OnCloseClick"
                                 AutomationProperties.Name="{loc:T MiniPlayer.BackFullViewTip}">
-                            <StackPanel Orientation="Horizontal" Spacing="11">
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineExpand}"/>
                                 <TextBlock Text="{loc:T MiniPlayer.BackFullViewTip}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" VerticalAlignment="Center"/>
                             </StackPanel>

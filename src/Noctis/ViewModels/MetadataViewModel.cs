@@ -56,6 +56,54 @@ public partial class MetadataViewModel : ViewModelBase
     /// tabs (hidden tabs keep their index). Pinned by LyricsEditEntryTests.</summary>
     public const int PlainLyricsTabIndex = 4;
     public const int SyncedLyricsTabIndex = 5;
+    public const int ArtworkTabIndex = 2;
+    public const int AnimatedArtworkTabIndex = 3;
+    public const int TimestampLyricsTabIndex = 6;
+
+    // ── Page switches (owner 12-09) ──
+    // Artwork and Animated Artwork share one sidebar row, as do the three lyrics pages: a
+    // switch at the top of the page picks one (the artist page's Video | Picture look). The
+    // pages stay their own tabs (the positions above), so each switch segment is a two-way
+    // view of SelectedTabIndex; setting a segment false is ignored (the other one is set).
+
+    public bool IsStillArtworkPage
+    {
+        get => SelectedTabIndex == ArtworkTabIndex;
+        set { if (value) SelectedTabIndex = ArtworkTabIndex; }
+    }
+    public bool IsAnimatedArtworkPage
+    {
+        get => SelectedTabIndex == AnimatedArtworkTabIndex;
+        set { if (value) SelectedTabIndex = AnimatedArtworkTabIndex; }
+    }
+    public bool IsPlainLyricsPage
+    {
+        get => SelectedTabIndex == PlainLyricsTabIndex;
+        set { if (value) SelectedTabIndex = PlainLyricsTabIndex; }
+    }
+    public bool IsSyncedLyricsPage
+    {
+        get => SelectedTabIndex == SyncedLyricsTabIndex;
+        set { if (value) SelectedTabIndex = SyncedLyricsTabIndex; }
+    }
+    public bool IsTimestampLyricsPage
+    {
+        get => SelectedTabIndex == TimestampLyricsTabIndex;
+        set { if (value) SelectedTabIndex = TimestampLyricsTabIndex; }
+    }
+    /// <summary>The Lyrics row stays lit on the Synced and Timing pages (their own rows are hidden).</summary>
+    public bool IsLyricsSubPage => IsSyncedLyricsPage || IsTimestampLyricsPage;
+
+    partial void OnSelectedTabIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsStillArtworkPage));
+        OnPropertyChanged(nameof(IsAnimatedArtworkPage));
+        OnPropertyChanged(nameof(IsPlainLyricsPage));
+        OnPropertyChanged(nameof(IsSyncedLyricsPage));
+        OnPropertyChanged(nameof(IsTimestampLyricsPage));
+        OnPropertyChanged(nameof(IsLyricsSubPage));
+        if (value == AlbumFileTabIndex) EnsureAlbumFileRows();
+    }
 
     /// <summary>GitHub #212: opened from the lyrics page's Add Lyrics / Edit Lyrics, so the
     /// window lands where the song's lyrics are edited (see <see cref="OpenOnLyrics"/>).</summary>
@@ -319,7 +367,10 @@ public partial class MetadataViewModel : ViewModelBase
     [ObservableProperty] private string _fileName = string.Empty;
     [ObservableProperty] private string _fileFormat = string.Empty;
     [ObservableProperty] private string _codec = string.Empty;
-    [ObservableProperty] private string _losslessOrLossy = string.Empty;
+    [ObservableProperty] private string _tagFormat = string.Empty;
+    /// <summary>The song's file is not where the library has it (deleted, moved, or its
+    /// drive is unplugged): the page says so instead of only showing empty values.</summary>
+    [ObservableProperty] private bool _isFileMissing;
     [ObservableProperty] private string _bitrate = string.Empty;
     [ObservableProperty] private string _sampleRate = string.Empty;
     [ObservableProperty] private string _bitsPerSample = string.Empty;
@@ -396,13 +447,16 @@ public partial class MetadataViewModel : ViewModelBase
         : _albumTracks.Select(t => t.Artist ?? string.Empty).Distinct().Count();
     public bool HeaderIsExplicit => _track.IsExplicit;
     public bool HeaderIsFavorite => _track.IsFavorite;
-    public string HeaderAudioQualityBadge => _track.AudioQualityBadge;
-    public string HeaderAudioQualityDetail => _track.AudioQualityDetailedInfo;
-    public string HeaderAudioQualityDescription => _track.AudioQualityDescription;
+    // An album (or several songs): the quality of them all, not the first song's (12-14 review:
+    // a mixed album's header said "Hi-Res Lossless").
+    public string HeaderAudioQualityBadge => AlbumHeaderQuality?.Badge ?? _track.AudioQualityBadge;
+    public string HeaderAudioQualityDetail => AlbumHeaderQuality?.Detail ?? _track.AudioQualityDetailedInfo;
+    public string HeaderAudioQualityDescription => AlbumHeaderQuality?.Description ?? _track.AudioQualityDescription;
+    public string HeaderAudioQualityHoverTitle => AlbumHeaderQuality?.HoverTitle ?? _track.AudioQualityHoverTitle;
 
     public bool ShowLyricsTab => !_albumScoped;
     public bool ShowSyncedLyricsTab => !_albumScoped;
-    public bool ShowFileTab => !_albumScoped;
+    public bool ShowFileTab => !_albumScoped || IsOneSongAlbum;
 
     /// <summary>Animated Artwork is per-album; hide it for arbitrary multi-track selections.</summary>
     public bool ShowAnimatedArtworkTab => !_multiSelect;
@@ -592,6 +646,7 @@ public partial class MetadataViewModel : ViewModelBase
         FileLocation = _track.FilePath;
         FullFilePath = _track.FilePath;
         FolderName = Path.GetDirectoryName(_track.FilePath) ?? string.Empty;
+        SeedFileInfoFromLibrary();
         Copyright = _track.Copyright;
         // The animated cover, the lyric sidecars and the rename-preview conflict checks all
         // probe the track's folder; InitializeAsync does them off the UI thread (owner 10-08:
@@ -660,6 +715,9 @@ public partial class MetadataViewModel : ViewModelBase
         var load = Task.Run(() =>
         {
             var fileInfo = _metadata.ReadFileInfo(_track.FilePath);
+            // Asked of the disk here, off the UI thread (an unplugged or sleeping drive
+            // answers slowly), not taken from the library's flag, which only the player sets.
+            var fileMissing = fileInfo == null && !File.Exists(_track.FilePath);
 
             AdvancedTagIO.AdvancedFields? advancedFields = null;
             if (!_albumScoped)
@@ -683,7 +741,7 @@ public partial class MetadataViewModel : ViewModelBase
                 catch { }
             }
 
-            return (fileInfo, advancedFields, lrc, txt, animated, renamePreviews);
+            return (fileInfo, fileMissing, advancedFields, lrc, txt, animated, renamePreviews);
         });
         var coverApplied = false;
         try
@@ -704,6 +762,7 @@ public partial class MetadataViewModel : ViewModelBase
             _editedWhileLoading = edited;
 
             ApplyFileInfo(loaded.fileInfo);
+            IsFileMissing = loaded.fileMissing;
             ApplyFileGenre(loaded.fileInfo?.Genre, edited);
             if (loaded.advancedFields != null)
             {
@@ -758,8 +817,8 @@ public partial class MetadataViewModel : ViewModelBase
         if (!needed) return (null, false);
         try
         {
-            var path = Path.ChangeExtension(audioPath, extension);
-            return (File.Exists(path) ? File.ReadAllText(path) : null, false);
+            var path = LyricsSidecarLocator.CandidatePaths(audioPath, extension).FirstOrDefault(File.Exists);
+            return (path != null ? File.ReadAllText(path) : null, false);
         }
         catch
         {
@@ -977,6 +1036,10 @@ public partial class MetadataViewModel : ViewModelBase
     public bool PlainLyricsChanged { get; private set; }
     public bool SyncedLyricsChanged { get; private set; }
     public bool OptionsChanged { get; private set; }
+    /// <summary>The shared sidebar rows' change dots (owner 12-09): Artwork covers Animated
+    /// Artwork, Lyrics covers Synced and Timing (their rows are hidden).</summary>
+    public bool ArtworkGroupChanged => ArtworkChanged || AnimatedArtworkChanged;
+    public bool LyricsGroupChanged => PlainLyricsChanged || SyncedLyricsChanged;
 
     /// <summary>Footer line: "No changes yet" / "3 changes · applies to 22 files".</summary>
     public string ChangeSummary
@@ -1049,7 +1112,7 @@ public partial class MetadataViewModel : ViewModelBase
                 perSection[(int)section]++;
         }
         if (_resetPlayCountPending) perSection[(int)MetadataSection.Details]++;
-        // Per-track values staged by a Find online apply (album editor): one change per track.
+        // Per-track values staged by a Find Metadata apply (album editor): one change per track.
         perSection[(int)MetadataSection.Details] += _stagedTrackChanges.Count;
         if (CustomTagsSignature() != _customTagsBaseline) perSection[(int)MetadataSection.Advanced]++;
         if (_newArtworkData != null || _artworkRemoved) perSection[(int)MetadataSection.Artwork]++;
@@ -1066,6 +1129,8 @@ public partial class MetadataViewModel : ViewModelBase
         // inside the PropertyChanged handler, so raising first would hand them the stale one.
         foreach (var name in new[] { raiseDetails, raiseAdvanced, raiseArtwork, raiseAnimated, raisePlain, raiseSynced, raiseOptions })
             if (name != null) OnPropertyChanged(name);
+        if (raiseArtwork != null || raiseAnimated != null) OnPropertyChanged(nameof(ArtworkGroupChanged));
+        if (raisePlain != null || raiseSynced != null) OnPropertyChanged(nameof(LyricsGroupChanged));
 
         var total = perSection.Sum();
         if (ChangeCount != total)
@@ -1151,7 +1216,7 @@ public partial class MetadataViewModel : ViewModelBase
         t.Version);
 
     // ── Search metadata ── lives in MetadataViewModel.Search.cs (owner 10-08: Search
-    // metadata revamp): the Find online panel, its field mapping, apply and undo.
+    // metadata revamp): the Find Metadata panel, its field mapping, apply and undo.
 
     // Opens the Spotify-style share card for the current lyrics (plain, else synced
     // with timestamps stripped). Reuses the existing LyricShareDialog.
@@ -1169,12 +1234,7 @@ public partial class MetadataViewModel : ViewModelBase
             .ToList();
         if (lines.Count == 0) return;
 
-        // The remembered watermark choice, known before the first preview is drawn.
-        bool showWordmark = true;
-        try { showWordmark = (await _persistence.LoadSettingsAsync()).ShareLyricsShowWordmark; }
-        catch (Exception ex) { DebugLogger.Log(DebugLogger.Category.Lyrics, DebugLogger.Level.Warn, "Share lyrics settings load failed", ex.Message); }
-        var vm = new LyricShareViewModel(_track, lines, null, null, null, null, 0, null,
-            new LyricShareOpenState { ShowWordmark = showWordmark });
+        var vm = new LyricShareViewModel(_track, lines);
         await Noctis.Views.LyricShareDialog.ShowAsync(vm);
     }
 
@@ -1315,12 +1375,43 @@ public partial class MetadataViewModel : ViewModelBase
     [RelayCommand]
     private void ShowInFolder() => PlatformHelper.ShowInFileManager(_track.FilePath);
 
-    [RelayCommand]
+    /// <summary>Owner 12-07: Copy path's own label says "Copied!" for a moment after a copy
+    /// (as the Wishlist row and Settings' copy buttons; the button animates the swap).</summary>
+    [ObservableProperty] private bool _isPathCopied;
+    private CancellationTokenSource? _pathCopiedCts;
+
+    /// <summary>How long "Copied!" shows; tests end it by hand.</summary>
+    internal Func<CancellationToken, Task> PathCopiedHold { get; set; } = ct => Task.Delay(1500, ct);
+
+    /// <summary>Puts the path on the window's clipboard; false when there is none or the copy
+    /// failed. Tests replace it.</summary>
+    internal Func<Avalonia.Controls.Window?, string, Task<bool>> SetPathClipboardText { get; set; } =
+        (window, text) => AppClipboard.SetTextAsync(window?.Clipboard, text);
+
+    // Concurrent: the button stays clickable while it says "Copied!", and a second click
+    // restarts the hold (the first one's is cancelled, so it cannot clear the label early).
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task CopyPath(Avalonia.Controls.Window? window)
     {
-        var clipboard = window?.Clipboard ?? Avalonia.Controls.TopLevel.GetTopLevel(window)?.Clipboard;
-        if (clipboard != null)
-            await clipboard.SetTextAsync(_track.FilePath);
+        if (!await SetPathClipboardText(window, _track.FilePath)) return;
+        _pathCopiedCts?.Cancel();
+        var cts = _pathCopiedCts = new CancellationTokenSource();
+        IsPathCopied = true;
+        try { await PathCopiedHold(cts.Token); }
+        catch (OperationCanceledException) { return; }
+        finally { cts.Dispose(); }
+        if (!ReferenceEquals(_pathCopiedCts, cts)) return;
+        _pathCopiedCts = null;
+        IsPathCopied = false;
+    }
+
+    /// <summary>The window closed: stop the "Copied!" hold.</summary>
+    public void EndPathCopied()
+    {
+        var cts = _pathCopiedCts;
+        _pathCopiedCts = null;
+        cts?.Cancel();
+        IsPathCopied = false;
     }
     public string MixedHint => ShowMixedHint ? Localization.Loc.T("Metadata.MixedHint", _albumTracks!.Count) : string.Empty;
 
@@ -1615,15 +1706,44 @@ public partial class MetadataViewModel : ViewModelBase
         SelectedEqPreset = string.IsNullOrEmpty(_track.EqPreset) ? "None" : _track.EqPreset;
     }
 
+    /// <summary>
+    /// The File page from the library's record of the song: what it shows while the file is
+    /// read, and what stays when the file cannot be (owner 12-06: a missing file showed bare
+    /// labels). Only what the record holds: a value it lacks stays empty, never "N/A" or zero.
+    /// </summary>
+    private void SeedFileInfoFromLibrary()
+    {
+        var culture = Localization.Loc.Instance.Culture;
+        var known = new AudioFileInfo
+        {
+            FilePath = _track.FilePath,
+            Codec = _track.Codec ?? string.Empty,
+            Bitrate = _track.Bitrate,
+            SampleRate = _track.SampleRate,
+            BitsPerSample = _track.BitsPerSample,
+            FileSize = _track.FileSize,
+            Duration = _track.Duration,
+        };
+        FileFormat = MetadataService.GetFileFormat(Path.GetExtension(_track.FilePath).ToLowerInvariant());
+        Codec = known.CodecName;
+        if (known.Bitrate > 0) Bitrate = known.BitrateFormatted;
+        if (known.SampleRate > 0) SampleRate = known.SampleRateFormatted;
+        BitsPerSample = known.BitsPerSampleFormatted;
+        if (known.FileSize > 0) FileSize = known.FileSizeFormatted;
+        if (known.Duration > TimeSpan.Zero) Duration = known.DurationFormatted;
+        if (_track.DateAdded != default) DateAdded = _track.DateAdded.ToLocalTime().ToString("g", culture);
+        if (_track.LastModified != default) DateModified = _track.LastModified.ToLocalTime().ToString("g", culture);
+    }
+
     private void ApplyFileInfo(AudioFileInfo? info)
     {
         if (info == null)
-            return; // ctor already seeded the path-derived fallback fields
+            return; // the ctor seeded the path and what the library knows of the file
 
         FileName = info.FileName;
         FileFormat = info.FileFormat;
-        Codec = FormatCodecForFileTab(info.Codec);
-        LosslessOrLossy = info.IsLossless ? "Lossless" : "Lossy";
+        Codec = info.CodecName;
+        TagFormat = info.TagFormat;
         Bitrate = info.BitrateFormatted;
         SampleRate = info.SampleRateFormatted;
         BitsPerSample = info.BitsPerSampleFormatted;
@@ -1658,19 +1778,6 @@ public partial class MetadataViewModel : ViewModelBase
         => _loadedTagSignatures.TryGetValue(track, out var loaded)
            && !string.Equals(Track.NormalizeGenre(loaded.Genre), Track.NormalizeGenre(track.Genre), StringComparison.Ordinal);
 
-    private static string FormatCodecForFileTab(string codec)
-    {
-        if (string.IsNullOrWhiteSpace(codec))
-            return string.Empty;
-
-        var normalized = codec.Trim();
-        var lower = normalized.ToLowerInvariant();
-
-        return lower.Contains("alac") || lower.Contains("apple lossless")
-            ? "ALAC"
-            : normalized;
-    }
-
     [RelayCommand]
     private async Task AddArtwork(Avalonia.Visual visual)
     {
@@ -1699,9 +1806,11 @@ public partial class MetadataViewModel : ViewModelBase
 
             ms.Position = 0;
             var oldArt = ArtworkPreview;
-            _artworkSourceSize = null; // decoded full size: the bitmap IS the source size
+            // At display size, like the cached cover (LoadCachedCover): a full decode of a picked
+            // 3000 px cover held 36 MB for a ~240 px preview. The chip reports the real size.
+            _artworkSourceSize = SkiaArtworkDecoder.ReadPixelSize(_newArtworkData);
             ShowsOwnTrackArtwork = false; // a picked cover applies album-wide
-            ArtworkPreview = new Bitmap(ms);
+            ArtworkPreview = Bitmap.DecodeToWidth(ms, 512);
             DisposePreview(oldArt);
             HasArtwork = true;
         }
@@ -1893,9 +2002,10 @@ public partial class MetadataViewModel : ViewModelBase
 
             using var ms = new MemoryStream(data);
             var oldArt = ArtworkPreview;
-            _artworkSourceSize = null; // decoded full size: the bitmap IS the source size
+            // At display size; the chip reports the real size (see the file pick above).
+            _artworkSourceSize = SkiaArtworkDecoder.ReadPixelSize(data);
             ShowsOwnTrackArtwork = false; // a picked cover applies album-wide
-            ArtworkPreview = new Bitmap(ms);
+            ArtworkPreview = Bitmap.DecodeToWidth(ms, 512);
             DisposePreview(oldArt);
             HasArtwork = true;
             ArtworkSearchStatus = Localization.Loc.T("Metadata.AnimApplied");
@@ -2233,6 +2343,10 @@ public partial class MetadataViewModel : ViewModelBase
                     alts, Artist, Title, _track.Duration.TotalSeconds, requireSynced: true);
                 // Nothing from /search after a /get error is not "no lyrics": /get might have had them.
                 if (result is null && getError is not null) throw getError;
+                // The lyrics page asks again under the first artist and the letters-for-symbols
+                // spelling ("$uicideboy$" is stored as "Suicideboys"); this search did not.
+                result ??= await LrcLibLookup.SearchAlternatesAsync(
+                    _lrcLib, Artist, Title, _track.Duration.TotalSeconds, requireSynced: true);
             }
 
             if (result?.SyncedLyrics is { Length: > 0 } synced)
@@ -2406,6 +2520,11 @@ public partial class MetadataViewModel : ViewModelBase
         var artPath = DisplayedArtworkPath();
         if (File.Exists(artPath))
         {
+            // A cover the cache keeps re-encoded (CoverCacheJpeg) names the picture it was made
+            // from: when this song's file still carries that picture, the file's own bytes are
+            // what Download saves, not the cache's copy.
+            if (CoverCacheStamp.SourceOf(artPath, () => _metadata.ExtractAlbumArt(_track.FilePath)) is { } original)
+                return original;
             try { return File.ReadAllBytes(artPath); }
             catch { }
         }
@@ -2793,7 +2912,7 @@ public partial class MetadataViewModel : ViewModelBase
                 // not File.Delete, so a mistake is recoverable.
                 try
                 {
-                    var lrcPath = Path.ChangeExtension(audioPath, ".lrc");
+                    var lrcPath = LyricsSidecarLocator.ForWrite(audioPath, ".lrc");
                     if (!string.IsNullOrWhiteSpace(synced))
                     {
                         // Only a real change creates the file, and only when lyrics files are wanted:
@@ -2801,18 +2920,26 @@ public partial class MetadataViewModel : ViewModelBase
                         // used to gain a .lrc beside the song on any save, a title fix included. One
                         // already there is kept up to date, as before — it is read before the tags.
                         if (File.Exists(lrcPath) || (syncedChanged && lyricsTarget.WritesSidecars()))
+                        {
+                            LyricsSidecarLocator.EnsureDirectory(lrcPath);
                             File.WriteAllText(lrcPath, synced);
+                        }
                         if (syncedChanged)
                         {
                             TrashSidecarsAboveLrc(audioPath);
                             if (ttml != null)
-                                File.WriteAllText(Path.ChangeExtension(audioPath, ".ttml"), ttml);
+                            {
+                                var ttmlPath = LyricsSidecarLocator.ForWrite(audioPath, ".ttml");
+                                LyricsSidecarLocator.EnsureDirectory(ttmlPath);
+                                File.WriteAllText(ttmlPath, ttml);
+                            }
                         }
                     }
                     else if (syncedRemoved)
                     {
                         if (File.Exists(lrcPath)) TrashFile(lrcPath);
                         TrashSidecarsAboveLrc(audioPath);
+                        LyricsSidecarLocator.RemoveIfEmptied(Path.GetDirectoryName(lrcPath));
                     }
                 }
                 catch { /* Best effort — sidecar write is non-fatal */ }
@@ -2824,11 +2951,17 @@ public partial class MetadataViewModel : ViewModelBase
                 // no .txt; one already there is kept current.
                 try
                 {
-                    var txtPath = Path.ChangeExtension(audioPath, ".txt");
+                    var txtPath = LyricsSidecarLocator.ForWrite(audioPath, ".txt");
                     if (!string.IsNullOrWhiteSpace(plain) && (plainChanged || File.Exists(txtPath)))
+                    {
+                        LyricsSidecarLocator.EnsureDirectory(txtPath);
                         File.WriteAllText(txtPath, plain);
+                    }
                     else if (plainRemoved && File.Exists(txtPath))
+                    {
                         Helpers.RecycleBin.TryMoveToTrash(txtPath);
+                        LyricsSidecarLocator.RemoveIfEmptied(Path.GetDirectoryName(txtPath));
+                    }
                 }
                 catch { /* Best effort — sidecar write is non-fatal */ }
             });
@@ -2939,7 +3072,8 @@ public partial class MetadataViewModel : ViewModelBase
         }
 
         // Animated cover handling — scope follows how the dialog was opened:
-        // album right-click → whole album; individual track right-click → that track only.
+        // album right-click → whole album; individual track right-click → the album's loop too,
+        // unless it differs from the album's own (ImportAsync, GitHub #287).
         var animScope = _albumScoped ? AnimatedCoverScope.Album : AnimatedCoverScope.Track;
         if (_newAnimatedCoverSource != null)
         {
@@ -2973,11 +3107,34 @@ public partial class MetadataViewModel : ViewModelBase
                     try
                     {
                         if (moveLoop) File.Move(oldP, newP, true);
-                        else File.Copy(oldP, newP, true);
+                        // One song joining an album never replaces that album's own loop.
+                        else if (!File.Exists(newP)) File.Copy(oldP, newP);
                     }
                     catch { }
                 }
             });
+
+            // A song's own loop follows it (GitHub #287): it stayed under the album it left, where
+            // nothing shows it. Saved the way a song's pick is: the new album's loop when that has
+            // none, nothing when it is that loop already, the song's own when it differs.
+            var reKeyed = (_albumScoped && _albumTracks != null ? _albumTracks : new List<Track> { _track })
+                .Where(t => t.AlbumId == _track.AlbumId).ToList();
+            var ownLoops = reKeyed
+                .SelectMany(t => new[] { ".mp4", ".webm" }.Select(ext => (Track: t, Path: _persistence.GetAnimatedCoverPath(oldAlbumId, t.Id, ext))))
+                .Where(x => File.Exists(x.Path)).ToList();
+            if (ownLoops.Count > 0)
+            {
+                AnimatedCoverChanging?.Invoke(this, EventArgs.Empty);
+                foreach (var (t, path) in ownLoops)
+                {
+                    try
+                    {
+                        await _animatedCovers.ImportAsync(t, path, AnimatedCoverScope.Track);
+                        File.Delete(path);
+                    }
+                    catch { /* kept where it was: nothing lost */ }
+                }
+            }
         }
 
         // Rename files by pattern (multi-select only). Done after tag writes so the
@@ -3108,14 +3265,9 @@ public partial class MetadataViewModel : ViewModelBase
     private static void MoveLyricSidecars(string oldPath, string newPath)
     {
         foreach (var ext in RenamedSidecarExtensions)
+        foreach (var (oldSidecar, newSidecar) in LyricsSidecarLocator.RenamedPaths(oldPath, newPath, ext))
         {
-            try
-            {
-                var oldSidecar = Path.ChangeExtension(oldPath, ext);
-                var newSidecar = Path.ChangeExtension(newPath, ext);
-                if (File.Exists(oldSidecar) && !File.Exists(newSidecar))
-                    File.Move(oldSidecar, newSidecar);
-            }
+            try { LyricsSidecarLocator.MoveIfPresent(oldSidecar, newSidecar); }
             catch { /* Best effort — the audio rename already succeeded */ }
         }
     }
@@ -3128,9 +3280,10 @@ public partial class MetadataViewModel : ViewModelBase
         if (watcher == null) return;
         var paths = new List<string> { oldPath, newPath };
         foreach (var ext in RenamedSidecarExtensions)
+        foreach (var (oldSidecar, newSidecar) in LyricsSidecarLocator.RenamedPaths(oldPath, newPath, ext))
         {
-            paths.Add(Path.ChangeExtension(oldPath, ext));
-            paths.Add(Path.ChangeExtension(newPath, ext));
+            paths.Add(oldSidecar);
+            paths.Add(newSidecar);
         }
         watcher.SuppressPaths(paths, TimeSpan.FromSeconds(30));
     }

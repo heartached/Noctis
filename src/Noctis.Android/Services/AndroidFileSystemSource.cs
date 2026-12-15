@@ -162,12 +162,16 @@ public sealed class AndroidFileSystemSource : IFileSystemSource
         // malformed tree) would otherwise loop the DFS forever, re-yielding the same files
         // with the track list growing unbounded.
         var visited = new HashSet<string>(StringComparer.Ordinal);
+        // A "videos" folder's name and the file names of the folder above it: a song's clip may sit
+        // there (MusicVideoClips.IsNotASongInListing), keyed by the folder's document id.
+        var videoFolders = new Dictionary<string, (string Name, List<string> ParentNames)>(StringComparer.Ordinal);
         stack.Push(DocumentsContract.GetTreeDocumentId(treeUri)!);
 
         while (stack.Count > 0)
         {
             var docId = stack.Pop();
             if (!visited.Add(docId)) continue;
+            videoFolders.Remove(docId, out var videosOf);
 
             var childrenUri = DocumentsContract.BuildChildDocumentsUriUsingTree(treeUri, docId)!;
             // Reported on failure as the directory's DOCUMENT uri: every track under it has a
@@ -247,6 +251,7 @@ public sealed class AndroidFileSystemSource : IFileSystemSource
             // fails this the same way for every file under the directory, and 500 identical
             // log lines would tell the reader nothing that one didn't.
             var timestampFailureReported = false;
+            var fileNames = rows.Where(r => r.Mime != DocumentsContract.Document.MimeTypeDir).Select(r => r.Name).ToList();
 
             foreach (var row in rows)
             {
@@ -254,10 +259,15 @@ public sealed class AndroidFileSystemSource : IFileSystemSource
                 if (row.Mime == DocumentsContract.Document.MimeTypeDir)
                 {
                     if (ignoredFolderNames.Contains(row.Name.ToLowerInvariant())) continue;
+                    if (MusicVideoClips.SubFolders.Any(s => s.Equals(row.Name, StringComparison.OrdinalIgnoreCase)))
+                        videoFolders[row.Id] = (row.Name, fileNames);
                     stack.Push(row.Id);
                     continue;
                 }
                 if (!MetadataService.SupportedExtensions.Contains(Path.GetExtension(row.Name))) continue;
+                // A song's music video clip and the album's cover.mp4 are not songs (the desktop
+                // scan's rules, LocalFileSystemSource; 12-13).
+                if (MusicVideoClips.IsNotASongInListing(row.Name, fileNames, videosOf.Name, videosOf.ParentNames)) continue;
                 if (!TryConvertModified(row.ModifiedMs, out var modified))
                 {
                     // A silent per-file skip here is wrong: if a provider is systematically

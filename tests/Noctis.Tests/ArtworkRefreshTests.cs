@@ -50,7 +50,7 @@ public class ArtworkRefreshTests : IDisposable
                 new TagLib.Picture(new TagLib.ByteVector(embeddedArt))
                     { Type = TagLib.PictureType.FrontCover, MimeType = "image/jpeg" }
             };
-        f.Save();
+        TestTagFiles.Save(f);
     }
 
     private static (LibraryService Library, ArtworkTestPersistence Persistence) MakeLibrary()

@@ -146,11 +146,12 @@ public class AlbumsMenuAuditTests
     [AvaloniaFact]
     public void AlbumPage_FooterOfAOneSongAlbum_ReadsOneSong()
     {
-        // Owner 10-09: the album page footer read "1 songs, 3 min".
+        // Owner 10-09: the album page footer read "1 songs, 3 min". Owner 12-09: it gives the
+        // seconds as the header does ("47m 20s"), not a rounded "3 min".
         AddToPlaylistDialogTests.EnsureAppStyles();
         var track = Trk("Only", number: 1);
         var album = Alb("Single", track);
-        album.TotalDuration = track.Duration;
+        album.TotalDuration = TimeSpan.FromSeconds(200);
         var lib = new FakeLibraryService();
         lib.TrackList.Add(track);
         var persistence = new TestPersistenceService();
@@ -166,7 +167,7 @@ public class AlbumsMenuAuditTests
             Dispatcher.UIThread.RunJobs();
 
             var texts = view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-            Assert.Contains("1 song, 3 min", texts);
+            Assert.Contains("1 song, 3m 20s", texts);
             Assert.DoesNotContain(texts, t => t != null && t.Contains("1 songs"));
         }
         finally
@@ -196,7 +197,7 @@ public class AlbumsMenuAuditTests
         {
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            Assert.Contains("1 song, 3 min", view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+            Assert.Contains("1 song, 3m 00s", view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
 
             // The footer keys are English-only so far; a language pack supplies the Spanish.
             Noctis.Localization.Loc.Instance.SetOverlays(new Dictionary<string, IReadOnlyDictionary<string, string>>
@@ -207,7 +208,8 @@ public class AlbumsMenuAuditTests
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
-            Assert.Contains("1 canción, 3 min", view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text),
+                t => t != null && t.StartsWith("1 canción, 3", StringComparison.Ordinal));
         }
         finally
         {

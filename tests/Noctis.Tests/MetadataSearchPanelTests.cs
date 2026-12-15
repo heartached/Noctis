@@ -15,7 +15,7 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Owner 10-08: Search metadata revamp — the editor's Find online panel against a fake
+/// Owner 10-08: Search metadata revamp — the editor's Find Metadata panel against a fake
 /// search service: query prefill, ranked results with per-provider status, the before/after
 /// rows (changed, unchanged, blocked, only-fill-empty), apply into the edit fields without
 /// saving, undo, the cover download/stage, album track mapping, cancellation, the
@@ -186,7 +186,7 @@ public class MetadataSearchPanelTests
                 {
                     new ProviderStatus("Deezer", ProviderOutcome.Ok, 2),
                     new ProviderStatus("MusicBrainz", ProviderOutcome.TimedOut, 1),
-                    new ProviderStatus("Apple Music", ProviderOutcome.Failed, 0, "offline"),
+                    new ProviderStatus("Apple Music", ProviderOutcome.Offline, 0, "offline"),
                 },
             },
         };
@@ -231,7 +231,7 @@ public class MetadataSearchPanelTests
             {
                 Providers = new[]
                 {
-                    new ProviderStatus("Deezer", ProviderOutcome.Failed, 0, "offline"),
+                    new ProviderStatus("Deezer", ProviderOutcome.Offline, 0, "offline"),
                     new ProviderStatus("MusicBrainz", ProviderOutcome.TimedOut, 0),
                     new ProviderStatus("Apple Music", ProviderOutcome.Disabled, 0),
                 },
@@ -247,7 +247,7 @@ public class MetadataSearchPanelTests
         {
             Providers = new[]
             {
-                new ProviderStatus("Deezer", ProviderOutcome.Failed, 0, "offline"),
+                new ProviderStatus("Deezer", ProviderOutcome.Offline, 0, "offline"),
                 new ProviderStatus("MusicBrainz", ProviderOutcome.NoResults, 0),
             },
         };
@@ -270,6 +270,34 @@ public class MetadataSearchPanelTests
         panel.Providers[2].IsSelected = false; // the last one on: refused
         Assert.True(panel.Providers[2].IsSelected);
         Assert.Equal(new[] { "Apple Music" }, search.Queries.Last().Providers);
+    }
+
+    [AvaloniaFact]
+    public async Task SourcesMenu_PicksWaitForItToClose_ThenOneSearch()
+    {
+        // Owner 12-09: each tick in the open Sources menu re-ran the search, so the results
+        // under it dropped to the loading skeleton and the counts vanished on every click.
+        var search = new FakeSearch();
+        var vm = await SingleVm(search);
+        var panel = vm.SearchPanel;
+        panel.Open();
+        var before = search.Queries.Count;
+
+        panel.SourcesMenuOpened();
+        panel.Providers[0].IsSelected = false;
+        panel.Providers[0].IsSelected = true;
+        panel.Providers[1].IsSelected = false;
+        Assert.Equal(before, search.Queries.Count);       // nothing ran while picking
+        Assert.Equal(2, panel.SelectedSourceCount);       // the count still follows the ticks
+
+        panel.SourcesMenuClosed();
+        Assert.Equal(before + 1, search.Queries.Count);   // one search with the final choice
+        Assert.Equal(new[] { "Deezer", "Apple Music" }, search.Queries.Last().Providers);
+
+        // Opened and closed without a change: no search.
+        panel.SourcesMenuOpened();
+        panel.SourcesMenuClosed();
+        Assert.Equal(before + 1, search.Queries.Count);
     }
 
     [AvaloniaFact]
@@ -372,7 +400,7 @@ public class MetadataSearchPanelTests
                 {
                     new ProviderStatus("Deezer", ProviderOutcome.Ok, 2),
                     new ProviderStatus("MusicBrainz", ProviderOutcome.NoResults, 0),
-                    new ProviderStatus("Apple Music", ProviderOutcome.Failed, 0, "offline"),
+                    new ProviderStatus("Apple Music", ProviderOutcome.Offline, 0, "offline"),
                 },
             },
         };
@@ -771,7 +799,7 @@ public class MetadataSearchPanelTests
     }
 
     [AvaloniaFact]
-    public async Task MultiSelect_HasNoFindOnline()
+    public async Task MultiSelect_HasNoFindMetadata()
     {
         var id = Guid.NewGuid();
         var tracks = new List<Track> { T("a", 1, id), T("b", 2, Guid.NewGuid()) };
@@ -793,6 +821,395 @@ public class MetadataSearchPanelTests
         Providers = new[] { new ProviderStatus(c.Provider, ProviderOutcome.Ok, 1) },
     };
 
+    // ── Owner 11-30: results as each source answers, status words, what the query carries ──
+
+    private static async Task WaitFor(Func<bool> done)
+    {
+        for (var i = 0; i < 300 && !done(); i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            await Task.Delay(5);
+        }
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public async Task PartialResults_ShowWhileASourceIsStillSearching_AndTheUsersPickStays()
+    {
+        var search = new FakeSearch { Gate = true };
+        var vm = await SingleVm(search);
+        var panel = vm.SearchPanel;
+        panel.Open();
+        Assert.True(panel.IsSearching);
+
+        // Deezer and Apple Music answered; MusicBrainz is still out.
+        var deezer = Cand("Deezer", 0.9);
+        var apple = Cand("Apple Music", 0.8) with { Album = "nadie sabe lo que va a pasar mañana (Deluxe)" };
+        search.Progress!.Report(new MetadataSearchResult
+        {
+            Candidates = new[] { deezer, apple },
+            Providers = new[]
+            {
+                new ProviderStatus("Deezer", ProviderOutcome.Ok, 1),
+                new ProviderStatus("MusicBrainz", ProviderOutcome.Pending, 0),
+                new ProviderStatus("Apple Music", ProviderOutcome.Ok, 1),
+            },
+        });
+        await WaitFor(() => panel.HasResults);
+        Assert.True(panel.HasResults);
+        Assert.True(panel.IsStillSearching);
+        Assert.Equal("Still searching MusicBrainz", panel.StillSearchingText);
+        Assert.Equal(2, panel.Candidates.Count);
+        Assert.Same(panel.Candidates[0], panel.SelectedCandidate);
+
+        // The user picks the second row and unticks one of its changes.
+        var picked = panel.Candidates[1];
+        panel.SelectedCandidate = picked;
+        var row = panel.Rows.First(r => r.CanToggle && r.IsChecked);
+        row.IsChecked = false;
+
+        // MusicBrainz lands with a better row: it is listed first, the user's pick stays as it was.
+        search.Release(0, new MetadataSearchResult
+        {
+            Candidates = new[] { Cand("MusicBrainz", 0.95), deezer, apple },
+            Providers = new[]
+            {
+                new ProviderStatus("Deezer", ProviderOutcome.Ok, 1),
+                new ProviderStatus("MusicBrainz", ProviderOutcome.Ok, 1),
+                new ProviderStatus("Apple Music", ProviderOutcome.Ok, 1),
+            },
+        });
+        await WaitFor(() => panel.Candidates.Count == 3);
+        Assert.Equal(3, panel.Candidates.Count);
+        Assert.Equal("MusicBrainz", panel.Candidates[0].Provider);
+        Assert.False(panel.IsStillSearching);
+        Assert.Same(picked, panel.SelectedCandidate);
+        Assert.Contains(row, panel.Rows);
+        Assert.False(row.IsChecked);
+    }
+
+    [AvaloniaFact]
+    public async Task ClosedWhileASourceWasStillOut_ReopeningSearchesAgain()
+    {
+        var search = new FakeSearch { Gate = true };
+        var vm = await SingleVm(search);
+        var panel = vm.SearchPanel;
+        panel.Open();
+        search.Progress!.Report(new MetadataSearchResult
+        {
+            Candidates = new[] { Cand("Deezer", 0.9) },
+            Providers = new[] { new ProviderStatus("Deezer", ProviderOutcome.Ok, 1), new ProviderStatus("MusicBrainz", ProviderOutcome.Pending, 0) },
+        });
+        await WaitFor(() => panel.HasResults);
+        Assert.True(panel.IsStillSearching);
+
+        panel.Close();
+        Assert.True(search.Tokens[0].IsCancellationRequested);
+        panel.Open();
+        // The partial list is not left standing with "still searching" that never ends.
+        Assert.Equal(2, search.Queries.Count);
+    }
+
+    [AvaloniaFact]
+    public async Task ProviderStatus_SaysBusy_Offline_OrError_NotOfflineForEverything()
+    {
+        // Owner 11-30: "MusicBrainz offline" while MusicBrainz was up and refusing for load.
+        var search = new FakeSearch
+        {
+            Result = new MetadataSearchResult
+            {
+                Candidates = new[] { Cand("Deezer", 0.9) },
+                Providers = new[]
+                {
+                    new ProviderStatus("Deezer", ProviderOutcome.Ok, 1),
+                    new ProviderStatus("MusicBrainz", ProviderOutcome.Busy, 0, "Busy"),
+                    new ProviderStatus("Apple Music", ProviderOutcome.Offline, 0, "Offline or unreachable"),
+                    new ProviderStatus("Discogs", ProviderOutcome.Failed, 0, "HTTP 500"),
+                },
+            },
+        };
+        var vm = await SingleVm(search);
+        vm.SearchPanel.Open();
+
+        Assert.Equal("MusicBrainz busy · Apple Music offline · Discogs error", vm.SearchPanel.ProviderProblemText);
+    }
+
+    [AvaloniaFact]
+    public async Task EverySourceBusyOrOffline_ReadsAsFailed()
+    {
+        var search = new FakeSearch
+        {
+            Result = new MetadataSearchResult
+            {
+                Providers = new[]
+                {
+                    new ProviderStatus("Deezer", ProviderOutcome.Offline, 0),
+                    new ProviderStatus("MusicBrainz", ProviderOutcome.Busy, 0),
+                },
+            },
+        };
+        var vm = await SingleVm(search);
+        vm.SearchPanel.Open();
+        Assert.True(vm.SearchPanel.IsFailed);
+    }
+
+    [AvaloniaFact]
+    public async Task Query_CarriesTheFilesIds_OnlyWhileItSearchesForTheFile()
+    {
+        var search = new FakeSearch { Result = One(Cand("Deezer", 0.9)) };
+        var vm = await SingleVm(search);
+        vm.Isrc = "QM6MZ2370002";
+        vm.Barcode = "00602448633637";
+        var panel = vm.SearchPanel;
+        panel.Open();
+        Assert.Equal("QM6MZ2370002", search.Queries[^1].Isrc);
+        Assert.Equal("00602448633637", search.Queries[^1].Barcode);
+
+        // Searching for another song: the file's ids would pull its own release back in.
+        panel.QueryTitle = "FINA";
+        await panel.SearchAsync();
+        Assert.Equal(string.Empty, search.Queries[^1].Isrc);
+        Assert.Equal(string.Empty, search.Queries[^1].Barcode);
+
+        // A cleared artist searches by title alone: the album artist doesn't stand in unseen.
+        panel.QueryTitle = "monaco";
+        panel.QueryArtist = "";
+        await panel.SearchAsync();
+        Assert.Equal(string.Empty, search.Queries[^1].Artist);
+        Assert.Equal(string.Empty, search.Queries[^1].AlbumArtist);
+        Assert.Equal("monaco", search.Queries[^1].Title);
+    }
+
+    /// <summary>Lead 12-05, seen live ("Perm": USAT21602955 → USAT21602947 started ticked): a
+    /// file's own ISRC names its recording, so a result with another ISRC (another edition) fills
+    /// an empty box but never replaces one without a tick. The other recording facts still do.</summary>
+    [AvaloniaFact]
+    public async Task Isrc_FillsAnEmptyBox_ButWaitsForATickToReplaceTheFilesOwn()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var tags = new MetadataService();
+            async Task<MetadataViewModel> Open(FakeSearch s)
+            {
+                var track = tags.ReadTrackMetadata(ReplayGainWriteTests.CreateFlac(dir))!;
+                var lib = new FakeLibraryService();
+                lib.TrackList.Add(track);
+                var vm = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(), metadataSearch: s);
+                await vm.InitializeAsync();
+                return vm;
+            }
+            var result = One(Cand("Apple Music", 0.95) with { Isrc = "USAT21602947", Title = "Another Title" });
+
+            var empty = await Open(new FakeSearch { Result = result });
+            empty.SearchPanel.Open();
+            Assert.True(empty.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.Isrc).IsChecked); // fills the gap
+
+            var own = await Open(new FakeSearch { Result = result });
+            own.Isrc = "USAT21602955";
+            own.SearchPanel.Open();
+            var row = own.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.Isrc);
+            Assert.Equal("USAT21602955", row.Current);
+            Assert.Equal("USAT21602947", row.New);
+            Assert.False(row.IsChecked);
+            Assert.True(row.CanToggle); // still there to tick
+            Assert.True(own.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.Title).IsChecked);
+            // The master tick still reaches it.
+            own.SearchPanel.SelectAllCommand.Execute(null);
+            Assert.True(row.IsChecked);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    /// <summary>Owner 12-05: the catalog number joins the field list. It fills an empty box
+    /// (ticked), waits for a tick to replace one (it names one edition, like the barcode), and
+    /// the album editor shows it as saved per track.</summary>
+    [AvaloniaFact]
+    public async Task CatalogNumber_IsAFieldRow_LikeTheBarcode()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            // A real file: the extended tags (where the catalog number lives) must have loaded.
+            var tags = new MetadataService();
+            async Task<MetadataViewModel> Open(FakeSearch s)
+            {
+                var track = tags.ReadTrackMetadata(ReplayGainWriteTests.CreateFlac(dir))!;
+                var lib = new FakeLibraryService();
+                lib.TrackList.Add(track);
+                var vm = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(), metadataSearch: s);
+                await vm.InitializeAsync();
+                return vm;
+            }
+            var result = One(Cand("MusicBrainz", 0.95) with { CatalogNumber = "XLCD450" });
+            var vm = await Open(new FakeSearch { Result = result });
+            var panel = vm.SearchPanel;
+            panel.Open();
+            var row = panel.Rows.Single(r => r.Field == MetadataSearchField.CatalogNumber);
+            Assert.Equal("Catalog number", row.Label);
+            Assert.Equal("XLCD450", row.New);
+            Assert.False(row.IsBlocked);
+            Assert.True(row.IsChecked); // fills an empty box
+            panel.SelectNoneCommand.Execute(null);
+            row.IsChecked = true;
+            panel.ApplyCommand.Execute(null);
+            Assert.Equal("XLCD450", vm.CatalogNumber);
+
+            var again = await Open(new FakeSearch { Result = result });
+            again.CatalogNumber = "WIGCD 1";
+            again.SearchPanel.Open();
+            var replace = again.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.CatalogNumber);
+            Assert.Equal("WIGCD 1", replace.Current);
+            Assert.False(replace.IsChecked);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+
+        var (album, _) = await AlbumVm(new FakeSearch { Result = One(Cand("MusicBrainz", 0.95) with { CatalogNumber = "XLCD450" }) });
+        album.SearchPanel.Open();
+        Assert.Equal(Noctis.Localization.Loc.T("MetadataSearch.BlockedAlbum"),
+            album.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.CatalogNumber).BlockedReason);
+    }
+
+    /// <summary>Owner 12-05: does an applied explicit flag reach the file? It lands in the
+    /// advisory picker ("Explicit"), and Save writes ITUNESADVISORY 1 and marks the library row
+    /// explicit, as a hand edit does. On a real FLAC copy.</summary>
+    [AvaloniaFact]
+    public async Task ApplyingAnExplicitResult_MarksTheFileExplicit_OnSave()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = ReplayGainWriteTests.CreateFlac(dir);
+            var tags = new MetadataService();
+            var track = tags.ReadTrackMetadata(path)!;
+            Assert.False(track.IsExplicit);
+            var lib = new FakeLibraryService();
+            lib.TrackList.Add(track);
+            var search = new FakeSearch { Result = One(Cand("Deezer", 0.95, track.Title)) };
+            var vm = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(), metadataSearch: search);
+            await vm.InitializeAsync();
+            var panel = vm.SearchPanel;
+            panel.Open();
+            panel.SelectNoneCommand.Execute(null);
+            var row = panel.Rows.Single(r => r.Field == MetadataSearchField.Explicit);
+            Assert.Equal("Explicit", row.New);
+            row.IsChecked = true;
+            panel.ApplyCommand.Execute(null);
+            Assert.Equal("Explicit", vm.SelectedAdvisory);
+
+            await vm.SaveCommand.ExecuteAsync(null);
+            Assert.Equal(string.Empty, vm.SaveErrorMessage);
+            Assert.Equal(1, AdvancedTagIO.ReadAll(path).ItunesAdvisory);
+            Assert.True(track.IsExplicit);
+            Assert.True(tags.ReadTrackMetadata(path)!.IsExplicit);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    /// <summary>12-13 report: applying the clean edition's result set the song's advisory to
+    /// None. A clean result now offers Clean and Save writes ITUNESADVISORY 2; a result that is
+    /// only "not explicit" leaves a Clean song as it is, and still clears an Explicit one.</summary>
+    [AvaloniaFact]
+    public async Task ApplyingACleanResult_SetsClean_AndANotExplicitResultLeavesCleanAlone()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = ReplayGainWriteTests.CreateFlac(dir);
+            var tags = new MetadataService();
+            var track = tags.ReadTrackMetadata(path)!;
+            var lib = new FakeLibraryService();
+            lib.TrackList.Add(track);
+            var clean = Cand("Deezer", 0.95, track.Title) with { Explicit = false, ExplicitEdition = false };
+            var vm = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(),
+                metadataSearch: new FakeSearch { Result = One(clean) });
+            await vm.InitializeAsync();
+            vm.SelectedAdvisory = "Explicit";
+            var panel = vm.SearchPanel;
+            panel.Open();
+            panel.SelectNoneCommand.Execute(null);
+            var row = panel.Rows.Single(r => r.Field == MetadataSearchField.Explicit);
+            Assert.Equal(Noctis.Localization.Loc.T("MetadataSearch.Clean"), row.New);
+            Assert.True(row.IsChanged);
+            row.IsChecked = true;
+            panel.ApplyCommand.Execute(null);
+            Assert.Equal("Clean", vm.SelectedAdvisory);
+            await vm.SaveCommand.ExecuteAsync(null);
+            Assert.Equal(string.Empty, vm.SaveErrorMessage);
+            Assert.Equal(2, AdvancedTagIO.ReadAll(path).ItunesAdvisory);
+
+            // Only "not explicit" (no clean edition named): a Clean song keeps Clean...
+            var plain = Cand("Deezer", 0.95, track.Title) with { Explicit = false, ExplicitEdition = null };
+            var again = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(),
+                metadataSearch: new FakeSearch { Result = One(plain) });
+            await again.InitializeAsync();
+            Assert.Equal("Clean", again.SelectedAdvisory);
+            again.SearchPanel.Open();
+            Assert.False(again.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.Explicit).IsChanged);
+
+            // ...and an Explicit one becomes None, as before.
+            var third = new MetadataViewModel(track, tags, lib, new TestPersistenceService(), new FakeAnimatedCoverService(),
+                metadataSearch: new FakeSearch { Result = One(plain) });
+            await third.InitializeAsync();
+            third.SelectedAdvisory = "Explicit";
+            third.SearchPanel.Open();
+            third.SearchPanel.SelectNoneCommand.Execute(null);
+            var toNone = third.SearchPanel.Rows.Single(r => r.Field == MetadataSearchField.Explicit);
+            Assert.True(toNone.IsChanged);
+            Assert.Equal(Noctis.Localization.Loc.T("MetadataSearch.NotExplicit"), toNone.New);
+            toNone.IsChecked = true;
+            third.SearchPanel.ApplyCommand.Execute(null);
+            Assert.Equal("None", third.SelectedAdvisory);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    /// <summary>Owner 12-05: the file's advisory goes with the search (it breaks the tie between
+    /// the explicit and the clean edition), as the ISRC does: only while it is for the file.</summary>
+    [AvaloniaFact]
+    public async Task Query_CarriesTheFilesAdvisory_OnlyWhileItSearchesForTheFile()
+    {
+        var search = new FakeSearch { Result = One(Cand("Deezer", 0.9)) };
+        var vm = await SingleVm(search);
+        var panel = vm.SearchPanel;
+        vm.SelectedAdvisory = "Explicit";
+        panel.Open();
+        Assert.True(search.Queries[^1].Explicit);
+        vm.SelectedAdvisory = "Clean";
+        await panel.SearchAsync();
+        Assert.False(search.Queries[^1].Explicit);
+        vm.SelectedAdvisory = "None";
+        await panel.SearchAsync();
+        Assert.Null(search.Queries[^1].Explicit);
+
+        vm.SelectedAdvisory = "Explicit";
+        panel.QueryTitle = "FINA";
+        await panel.SearchAsync();
+        Assert.Null(search.Queries[^1].Explicit);
+    }
+
+    [Fact]
+    public void ResultRow_GivesTheAlbumItsOwnLine_AndMarksTheCleanEdition()
+    {
+        // Owner 11-30: "Difficult · Gracie Abrams · Good ..." twice, the album cut short and
+        // the clean and explicit editions alike.
+        var c = new MetadataCandidate
+        {
+            Provider = "Apple Music", ProviderId = "1", Title = "Difficult", Artist = "Gracie Abrams",
+            Album = "Good Riddance (Deluxe)", Year = 2023, ExplicitEdition = false,
+        };
+        var row = new CandidateItem(c, albumScope: false);
+        Assert.Equal("Gracie Abrams · Clean", row.ArtistText);
+        Assert.Equal("Good Riddance (Deluxe)", row.DetailText);
+        Assert.Equal("Gracie Abrams", new CandidateItem(c with { ExplicitEdition = null }, false).ArtistText);
+        Assert.Contains("Good Riddance (Deluxe)", row.Tip);
+        Assert.Contains("Gracie Abrams · Clean", row.Tip);
+    }
+
     // ── Fakes ──
 
     internal sealed class FakeSearch : IMetadataSearchService
@@ -806,6 +1223,15 @@ public class MetadataSearchPanelTests
         /// <summary>When set, each search waits until <see cref="Release"/> (or cancellation).</summary>
         public bool Gate { get; set; }
         private readonly List<TaskCompletionSource<MetadataSearchResult>> _pending = new();
+
+        /// <summary>The partial-results sink of the last search.</summary>
+        public IProgress<MetadataSearchResult>? Progress { get; private set; }
+
+        public Task<MetadataSearchResult> SearchAsync(MetadataQuery query, IProgress<MetadataSearchResult>? progress, CancellationToken ct = default)
+        {
+            Progress = progress;
+            return SearchAsync(query, ct);
+        }
 
         public Task<MetadataSearchResult> SearchAsync(MetadataQuery query, CancellationToken ct = default)
         {

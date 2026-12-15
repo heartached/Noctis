@@ -6,6 +6,7 @@
              xmlns:controls="using:Noctis.Controls"
              xmlns:conv="using:Noctis.Converters"
              xmlns:helpers="using:Noctis.Helpers"
+             xmlns:views="using:Noctis.Views"
              x:Class="Noctis.Views.LibrarySongsView"
              x:DataType="vm:LibrarySongsViewModel"
              Focusable="True"
@@ -27,7 +28,7 @@
              header to sort (again to flip), drag a divider to resize (double-click: automatic
              width), drag a header sideways to move the column, right-click for the column list.
              Title / Artist / Album flex with the window until resized; the rest keep their
-             widths. Composer and Format have no sort field, so their headers are labels.
+             widths. Composer has no sort field, so its header is a label.
              Margin 1,_,9,_ mirrors the track-list row insets (1px ListBoxItem border
              each side + 8px right padding) so header cells sit exactly over row cells. -->
         <controls:ColumnHeaderPanel x:Name="ColumnHeader" DockPanel.Dock="Top" Margin="1,0,9,8"
@@ -60,8 +61,8 @@
                     Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Cursor="Hand" HorizontalContentAlignment="Left" HorizontalAlignment="Left" />
             <TextBlock controls:ColumnsPanel.Column="Composer" Text="{loc:T LibrarySongs.Composer}"
                        FontSize="12" FontWeight="SemiBold" Opacity="0.7" HorizontalAlignment="Left" VerticalAlignment="Center" />
-            <TextBlock controls:ColumnsPanel.Column="Format" Text="{loc:T LibrarySongs.Format}"
-                       FontSize="12" FontWeight="SemiBold" Opacity="0.7" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Button controls:ColumnsPanel.Column="Format" Content="{loc:T LibrarySongs.Format}" Command="{Binding SortCommand}" CommandParameter="Format"
+                    Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Cursor="Hand" HorizontalContentAlignment="Center" HorizontalAlignment="Center" />
             <Button controls:ColumnsPanel.Column="DateAdded" Content="{loc:T Main.DateAdded}" Command="{Binding SortCommand}" CommandParameter="Date Added"
                     Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Cursor="Hand" HorizontalContentAlignment="Center" HorizontalAlignment="Center" />
             <Button controls:ColumnsPanel.Column="ReplayGain" Content="{loc:T LibrarySongs.ReplayGain}" Command="{Binding SortCommand}" CommandParameter="ReplayGain"
@@ -298,7 +299,7 @@
                                     ClipToBounds="True"
                                     Margin="0,0,10,0"
                                     VerticalAlignment="Center"
-                                    Background="#18FFFFFF"
+                                    Background="{DynamicResource ChipBackground}"
                                     IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.ShowArtworkColumn, FallbackValue=True}">
                                 <Panel>
                                     <PathIcon Data="{StaticResource SongsIcon}"
@@ -600,6 +601,11 @@
                            HorizontalAlignment="Center"
                            TextAlignment="Center" />
             </StackPanel>
+
+            <!-- Floating selection bar (shared with the album and playlist pages): checkbox
+                 mode, or two or more rows selected. -->
+            <views:TrackSelectionBar x:Name="SelectionBar"
+                                     DataContext="{Binding Selection}" />
         </Grid>
 
         </DockPanel>

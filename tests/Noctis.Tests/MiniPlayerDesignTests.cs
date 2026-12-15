@@ -131,7 +131,7 @@ public class MiniPlayerDesignTests
         {
             Assert.Equal(MiniPlayerForm.Card, vm.Form);
             var root = win.FindControl<Border>("RootBorder")!;
-            Assert.Equal(1.5, root.BorderThickness.Top, 3);
+            Assert.Equal(0, root.BorderThickness.Top, 3); // no outline since 12-10
 
             vm.Settings.IsMiniStylePill = true;
             await PumpFor(500);
@@ -145,7 +145,7 @@ public class MiniPlayerDesignTests
             Assert.Equal(0, root.BorderThickness.Top, 3);
             Assert.False(win.FindControl<Border>("GlassSheen")!.IsVisible);
             Assert.True(win.FindControl<Border>("PillGround")!.IsVisible);
-            Assert.Equal(24, win.FindControl<Border>("PillGround")!.CornerRadius.TopRight, 3); // left end is square under the cover
+            Assert.Equal(36, win.FindControl<Border>("PillGround")!.CornerRadius.TopRight, 3); // a capsule since 12-10
             // The window took the design's canonical size.
             var (pw, ph) = MiniPlayerViewModel.CanonicalSize(MiniPlayerForm.Pill);
             Assert.Equal(pw, win.Width, 1.0);
@@ -161,9 +161,9 @@ public class MiniPlayerDesignTests
             Assert.Equal(MiniPlayerForm.Sleeve, vm.Form);
             Assert.True(win.FindControl<Grid>("SleeveFormRoot")!.IsVisible);
             Assert.NotNull(win.FindControl<Noctis.Controls.MediaArtwork>("SleeveDisc"));
-            // The app's animated bars replaced the mockup's static grip, and the pill's
-            // round cover is rigged to turn like a disc.
-            Assert.NotNull(win.FindControl<Noctis.Controls.EqVisualizer>("SleeveEq"));
+            // Design B (12-10) dropped the Sleeve's bars; the pill's round cover is rigged to
+            // turn like a disc.
+            Assert.Null(win.FindControl<Noctis.Controls.EqVisualizer>("SleeveEq"));
             Assert.IsType<Avalonia.Media.RotateTransform>(win.FindControl<Panel>("PillCoverSpin")!.RenderTransform);
 
             // Back to Classic: the card comes back as the form and exact size it left
@@ -172,7 +172,7 @@ public class MiniPlayerDesignTests
             await PumpFor(700);
             Assert.False(vm.IsStyleLocked);
             Assert.False(vm.IsDesignForm);
-            Assert.Equal(1.5, root.BorderThickness.Top, 3);
+            Assert.Equal(0, root.BorderThickness.Top, 3);
             Assert.True(win.FindControl<Border>("GlassSheen")!.IsVisible);
             Assert.Equal(Avalonia.Media.Brushes.Transparent, win.FindControl<Border>("DrawerSheet")!.Background);
             Assert.Equal(340, win.Width, 1.0);
@@ -209,7 +209,6 @@ public class MiniPlayerDesignTests
 
     [AvaloniaTheory]
     [InlineData("Classic", "CardSeekSlider")]
-    [InlineData("Pill", "PillSeekSlider")]
     [InlineData("Sleeve", "SleeveSeekSlider")]
     public async Task SeekBar_PressDragRelease_SeeksThePlayer(string style, string sliderName)
     {
@@ -271,13 +270,10 @@ public class MiniPlayerDesignTests
             vm.ToggleQueueDrawerCommand.Execute(null);
             await PumpFor(400);
             Assert.Equal(MiniDrawer.Queue, vm.Drawer);
-            // Volume is no drawer: it swaps into the design card's own seek row.
-            vm.ToggleVolumeCommand.Execute(null);
-            await PumpFor(200);
-            Assert.True(vm.IsVolumeShown);
-            Assert.True(win.FindControl<Slider>("PillVolumeSlider")!.IsEffectivelyVisible);
-            Assert.False(win.FindControl<Slider>("PillSeekSlider")!.IsEffectivelyVisible);
-            vm.ToggleVolumeCommand.Execute(null);
+            // Volume is no drawer: it is the "…" menu's slider (12-10), and the Pill shows
+            // its progress as the ring around the cover, with no seek bar of its own.
+            Assert.Null(win.FindControl<Slider>("PillSeekSlider"));
+            Assert.NotNull(win.FindControl<Slider>("MenuVolumeSlider"));
             vm.CloseDrawerCommand.Execute(null);
             await PumpFor(400);
 
@@ -363,9 +359,9 @@ public class MiniPlayerDesignTests
             Assert.False(win.FindControl<Border>("DrawerSheet")!.IsVisible);
             Assert.Equal(pw, win.Width, 1.0);
             Assert.Equal(ph, win.Height, 1.0);
-            // The pill's card gets the whole window: nothing squashed.
+            // The pill's card gets its whole row: nothing squashed (72 tall since 12-10).
             var card = win.FindControl<Border>("PillCard")!;
-            Assert.True(card.Bounds.Height >= 116, $"pill card height {card.Bounds.Height}");
+            Assert.Equal(72, card.Bounds.Height, 0.5);
         }
         finally { win.Close(); }
     }
@@ -527,7 +523,7 @@ public class MiniPlayerDesignTests
         try
         {
             var button = win.GetVisualDescendants().OfType<Button>()
-                .First(b => b.IsEffectivelyVisible && ToolTip.GetTip(b) as string == vm.Player.RepeatModeTip);
+                .First(b => b.IsEffectivelyVisible && b.Classes.Contains("mini-next")); // no repeat on the forms since 12-10
             var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true);
             var at = new Point(button.Bounds.Width / 2, button.Bounds.Height / 2);
             for (var clicks = 1; clicks <= 2; clicks++)
@@ -715,15 +711,17 @@ public class MiniPlayerDesignTests
             Assert.Equal(MiniPlayerForm.Lyrics, vm.Form);
             Assert.True(vm.ShowFullArtworkMenuItem);
 
-            var (aw, ah) = MiniPlayerViewModel.CanonicalSize(MiniPlayerForm.LargeIcon);
-            vm.ShowFullArtworkCommand.Execute(null);
+            // Full Artwork is a mode since 12-05 (MiniPlayerFullArtworkTests): it opens at its own
+            // square size, and the item stays in the menu (accent while on) to turn it off.
+            var (aw, ah) = MiniPlayerViewModel.FullArtworkSize;
+            vm.ToggleFullArtworkCommand.Execute(null);
             await PumpUntil(() => vm.Form == MiniPlayerForm.LargeIcon
                                   && Math.Abs(win.Width - aw) <= 1.0 && Math.Abs(win.Height - ah) <= 1.0, 3000);
             Assert.Equal(MiniPlayerForm.LargeIcon, vm.Form);
             Assert.Equal(aw, win.Width, 1.0);
             Assert.Equal(ah, win.Height, 1.0);
-            // Already there: the item leaves the menu.
-            Assert.False(vm.ShowFullArtworkMenuItem);
+            Assert.True(vm.IsFullArtworkActive);
+            Assert.True(vm.ShowFullArtworkMenuItem);
 
             // A fixed design keeps its own form: no Full Artwork there.
             vm.Settings.IsMiniStyleSleeve = true;
@@ -757,5 +755,67 @@ public class MiniPlayerDesignTests
         var angleAtClose = spin.Angle;
         await PumpFor(400);
         Assert.Equal(angleAtClose, spin.Angle);
+    }
+
+    /// <summary>
+    /// Closing the mini player disposes its VM (MainWindow.OnMiniPlayerClosed). The factory
+    /// handed that same disposed VM back on the next open (12-10, owner: "sometimes I can't
+    /// change the style"): it no longer heard Settings, so the "…" menu's Pill / Sleeve lit up
+    /// while the card stayed Classic. Each open must get a live VM.
+    /// </summary>
+    [AvaloniaFact]
+    public void ReopenAfterClose_GetsALiveViewModel_ThatFollowsTheDesign()
+    {
+        var template = MakeViewModel();
+        var main = (MainWindowViewModel)System.Runtime.CompilerServices.RuntimeHelpers
+            .GetUninitializedObject(typeof(MainWindowViewModel));
+        void Set(string field, object value) => typeof(MainWindowViewModel)
+            .GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .SetValue(main, value);
+        Set("<Player>k__BackingField", template.Player);
+        Set("<Settings>k__BackingField", template.Settings);
+        Set("_lyricsVm", template.Lyrics);
+        Set("_library", new FakeLibraryService());
+
+        var first = main.CreateMiniPlayerViewModel();
+        first.Dispose();
+        var second = main.CreateMiniPlayerViewModel();
+
+        Assert.NotSame(first, second);
+        template.Settings.IsMiniStylePill = true;
+        Assert.Equal(MiniPlayerForm.Pill, second.Form);
+        second.Dispose();
+    }
+
+    /// <summary>12-13 ("the card shows empty space at one size, older design"): the Classic card
+    /// form at every size that picks it is the cover edge to edge (design C, 12-10); the old card
+    /// (72 px cover, rows, a * row at the bottom) left a band empty under its controls in a tall
+    /// window. Card sizes from the smallest to the largest that stay Card.</summary>
+    [AvaloniaTheory]
+    [InlineData(240, 280)]
+    [InlineData(300, 300)]
+    [InlineData(340, 432)]
+    [InlineData(480, 300)]
+    [InlineData(520, 560)]
+    public async Task ClassicCard_TheCoverFillsTheCard_AtEverySize(double w, double h)
+    {
+        EnsureAppResources();
+        var vm = MakeViewModel();
+        vm.Player.CurrentTrack = new Track { Title = "T", Artist = "A", FilePath = @"C:\t.flac" };
+        vm.SetDesignCommand.Execute("Classic");
+        var win = new MiniPlayerWindow { DataContext = vm, Width = w, Height = h };
+        win.Show();
+        await PumpFor(300);
+        try
+        {
+            Assert.Equal(MiniPlayerForm.Card, vm.Form);
+            var root = win.FindControl<Grid>("CardFormRoot")!;
+            var art = win.FindControl<Panel>("CardArtClip")!;
+            Assert.True(root.IsEffectivelyVisible);
+            Assert.Equal(win.Bounds.Size, root.Bounds.Size);
+            Assert.Equal(root.Bounds.Size, art.Bounds.Size);
+            Assert.Equal(new Point(0, 0), art.TranslatePoint(default, root));
+        }
+        finally { win.Close(); }
     }
 }

@@ -75,13 +75,13 @@ public class IslandLightTintContrastTests
         }
     }
 
-    private static Rig Build()
+    private static Rig Build(ThemeVariant? variant = null)
     {
         EnsureAppStyles();
         var vm = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(),
             new TestPersistenceService(), new FakeAnimatedCoverService());
         var bar = new PlaybackBarView { DataContext = vm };
-        var window = new Window { Width = 900, Height = 300, Content = bar, RequestedThemeVariant = ThemeVariant.Dark };
+        var window = new Window { Width = 900, Height = 300, Content = bar, RequestedThemeVariant = variant ?? ThemeVariant.Dark };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return new Rig(window, bar, vm);
@@ -150,6 +150,22 @@ public class IslandLightTintContrastTests
         }
     }
 
+    /// <summary>The Light theme's own page (no album tint, no window tint: BackdropColor null).
+    /// The fill is IslandBackgroundColor #202020 at Glass Opacity 40 % over white, a light grey
+    /// (#A6A6A6), and the theme's island text is #F0F0F0: 2.1:1 before the theme page counted
+    /// as the backdrop (12-01).</summary>
+    [AvaloniaFact]
+    public void LightThemePage_NoBackdrop_TitleAndIconsGoDark()
+    {
+        var rig = Build(ThemeVariant.Light);
+        rig.Backdrop(null);
+        var page = rig.Window.TryFindResource("AppMainBackgroundColor", ThemeVariant.Light, out var v) && v is Color c ? c : Colors.White;
+        Assert.Equal(Colors.White, page);
+        var surface = IslandContrast.SurfaceOf(rig.Glass, page);
+        Assert.True(rig.Bar.IsOnLightSurface, $"surface {surface}");
+        AssertReadable(rig, surface, "Light theme page");
+    }
+
     /// <summary>The lead's measured pill colour round the title, whatever opacity made it.</summary>
     [Fact]
     public void MeasuredLiveSurface_GetsDarkFamily()
@@ -189,18 +205,20 @@ public class IslandLightTintContrastTests
         Assert.Equal(iconsBefore, rig.IconBrushes());
     }
 
-    /// <summary>The volume pop-up's own fill is near-opaque (IslandBackground) with Liquid Glass
-    /// off, so it keeps the theme's light icons even while the island over a light page goes dark.</summary>
+    /// <summary>Owner 12-07: the volume capsule is part of the bar, so over a light page it goes
+    /// light with the translucent island (it used to keep the theme's near-black fill and light
+    /// icons) and takes the island's dark, contrast-checked colours on it.</summary>
     [AvaloniaFact]
-    public void VolumePopup_KeepsReadableColoursOnItsOwnFill()
+    public void VolumePopup_GoesLightWithTheIsland_AndKeepsReadableColours()
     {
         var rig = Build();
         rig.Backdrop(LavenderHaze);
         var content = rig.Bar.FindControl<GlassPanel>("VolumeFlyoutContent")!;
         var surface = IslandContrast.SurfaceOf(content, LavenderHaze);
+        Assert.True(IslandContrast.UsesDarkForeground(surface), $"capsule {surface} over a light page");
         var icon = (IBrush)content.FindResource("IslandIconFill")!;
         Assert.True(Contrast(icon, surface) >= 3, $"volume icon {icon} on {surface}");
-        Assert.Equal(((ISolidColorBrush)rig.Theme("IslandIconFill")).Color, ((ISolidColorBrush)icon).Color);
+        Assert.NotEqual(((ISolidColorBrush)rig.Theme("IslandIconFill")).Color, ((ISolidColorBrush)icon).Color);
     }
 
     [AvaloniaFact]
@@ -221,6 +239,12 @@ public class IslandLightTintContrastTests
         Assert.Null(MainWindowViewModel.IslandBackdropFor(null, page));
         // ...unless the whole window is tinted.
         Assert.Equal(LavenderHaze, MainWindowViewModel.IslandBackdropFor(new SolidColorBrush(LavenderHaze), page));
+
+        // 12-13 (seen live on Light): the Visualizer is a dark stage on every theme, so the island
+        // over it reads its colours from that, not from the theme's white page.
+        var visualizer = new VisualizerViewModel(null!, null!);
+        Assert.Equal(VisualizerViewModel.StageColor, MainWindowViewModel.IslandBackdropFor(null, visualizer));
+        Assert.True(VisualizerViewModel.StageColor.R < 0x30);
     }
 
     private static double DominantLuminance(Color c) => Noctis.Services.DominantColorExtractor.GetRelativeLuminance(c);

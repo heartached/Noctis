@@ -208,6 +208,82 @@ public class NoctisServerRemoteTests : IAsyncLifetime
         Assert.Equal(70, ErrorCode(r));
     }
 
+    /// <summary>Play on Computer (Discord #mobile-beta 11-29): the phone's songs, in order, with the
+    /// song to start with and its place, through the phone's own client; the same checks as every
+    /// command (main account's phone, POST), and a malformed list is refused before the player.</summary>
+    [Fact]
+    public async Task PlayQueue_CarriesThePhonesSongs_InOrder_FromTheRealClient()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var key = await DeviceKey();
+        var a = Guid.Parse("44444444-4444-4444-4444-444444444444");
+        var b = Guid.Parse("55555555-5555-5555-5555-555555555555");
+        using var client = new Noctis.Mobile.Services.Account.NoctisServerClient(_ => new SocketsHttpHandler(), $"http://127.0.0.1:{_server.Port}", "", key);
+
+        var after = await client.ControlComputerAsync(Noctis.Mobile.Services.Account.ComputerCommand.PlayQueue(new[] { a, b }, b, 61_000), withQueue: false, ct);
+
+        Assert.Equal("Song", after.Track!.Title);                              // answered with the player after it
+        var c = Assert.Single(_remote.Commands);
+        Assert.Equal(RemoteAction.PlayQueue, c.Action);
+        Assert.Equal(new[] { a, b }, c.TrackIds);
+        Assert.Equal(b, c.TrackId);
+        Assert.Equal(61_000, c.PositionMs);
+
+        // No current: the first; malformed: error 10, nothing reaches the player.
+        await Send(HttpMethod.Post, NoctisServer.RemoteControlMethod, key, new Dictionary<string, string>
+            { ["action"] = "playQueue", ["ids"] = "tr-" + a.ToString("N") });
+        Assert.Equal(a, _remote.Commands[^1].TrackId);
+        Assert.Equal(0, _remote.Commands[^1].PositionMs);
+        foreach (var form in new[]
+        {
+            new Dictionary<string, string> { ["action"] = "playQueue" },
+            new Dictionary<string, string> { ["action"] = "playQueue", ["ids"] = "tr-" + a.ToString("N") + ",bogus" },
+            new Dictionary<string, string> { ["action"] = "playQueue", ["ids"] = "tr-" + a.ToString("N"), ["current"] = "tr-" + b.ToString("N") },
+        })
+            Assert.Equal(10, ErrorCode(await Send(HttpMethod.Post, NoctisServer.RemoteControlMethod, key, form)));
+        Assert.Equal(2, _remote.Commands.Count);
+
+        // Another account's phone, or a GET: refused like every command.
+        var guestKey = await DeviceKey("guest@example.com", "battery staple", "phone-0002");
+        var ids = new Dictionary<string, string> { ["action"] = "playQueue", ["ids"] = "tr-" + a.ToString("N") };
+        Assert.Equal(50, ErrorCode(await Send(HttpMethod.Post, NoctisServer.RemoteControlMethod, guestKey, ids)));
+        Assert.Equal(0, ErrorCode(await Send(HttpMethod.Get, NoctisServer.RemoteControlMethod, key, query: "&action=playQueue&ids=tr-" + a.ToString("N"))));
+        Assert.Equal(2, _remote.Commands.Count);
+    }
+
+    /// <summary>Discord #mobile-beta 12-08 ("a bit of lag"): what one ask and one press cost
+    /// through the phone's own client and the real server (loopback, plain HTTP), so the lag is
+    /// placed where it is. Printed; bounded loosely so a slow test machine does not fail it.</summary>
+    [Fact]
+    public async Task Latency_OfAnAskAndAPress_ThroughTheRealClientAndServer()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var key = await DeviceKey();
+        using var client = new Noctis.Mobile.Services.Account.NoctisServerClient(_ => new SocketsHttpHandler(), $"http://127.0.0.1:{_server.Port}", "", key);
+        for (var i = 0; i < 5; i++) await client.GetComputerPlaybackAsync(withQueue: true, ct);   // warm up
+
+        static double Median(List<double> ms) { ms.Sort(); return ms[ms.Count / 2]; }
+        async Task<double> Time(Func<Task> call)
+        {
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            await call();
+            return System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        }
+        var asks = new List<double>();
+        var asksWithQueue = new List<double>();
+        var presses = new List<double>();
+        for (var i = 0; i < 40; i++)
+        {
+            asks.Add(await Time(() => client.GetComputerPlaybackAsync(withQueue: false, ct)));
+            asksWithQueue.Add(await Time(() => client.GetComputerPlaybackAsync(withQueue: true, ct)));
+            presses.Add(await Time(() => client.ControlComputerAsync(Noctis.Mobile.Services.Account.ComputerCommand.Toggle, withQueue: false, ct)));
+        }
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"median ms: ask {Median(asks):F2}, ask with Up Next {Median(asksWithQueue):F2}, press {Median(presses):F2}");
+        Assert.True(Median(presses) < 250);
+        Assert.True(Median(asks) < 250);
+    }
+
     // ── The desktop's adapter over its real player ──
 
     [AvaloniaFact]
@@ -251,6 +327,36 @@ public class NoctisServerRemoteTests : IAsyncLifetime
 
         Assert.True(await remote.ControlAsync(new RemoteCommand(RemoteAction.Next)));
         Assert.Equal(tracks[3].Id, player.CurrentTrack!.Id);
+    }
+
+    /// <summary>Play on Computer on the desktop: the phone's songs become the queue (one this library
+    /// lacks drops out), the chosen song plays from the phone's place; a song to start with that is
+    /// not here is refused and leaves the player as it was.</summary>
+    [AvaloniaFact]
+    public async Task PlayerServerRemote_PlayQueue_PlaysThePhonesSongsHere_FromTheirPlace()
+    {
+        var library = new FakeLibraryService();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), library, new TestPersistenceService(), new FakeAnimatedCoverService());
+        var remote = new PlayerServerRemote(player, a => { a(); return Task.CompletedTask; });
+        var tracks = Enumerable.Range(0, 3).Select(i => new Track
+        {
+            Id = Guid.NewGuid(), Title = "P" + i, Artist = "A", Album = "Al", AlbumId = Guid.NewGuid(),
+            FilePath = TestPaths.Primary("remote", $"p{i}.flac"), Duration = TimeSpan.FromMinutes(3),
+        }).ToList();
+        library.TrackList.AddRange(tracks);
+        var elsewhere = Guid.NewGuid();
+
+        Assert.False(await remote.ControlAsync(new RemoteCommand(RemoteAction.PlayQueue, TrackId: elsewhere, TrackIds: new[] { elsewhere })));
+        Assert.Null(player.CurrentTrack);
+
+        Assert.True(await remote.ControlAsync(new RemoteCommand(RemoteAction.PlayQueue, PositionMs: 30_000, TrackId: tracks[1].Id,
+            TrackIds: new[] { tracks[0].Id, tracks[1].Id, elsewhere, tracks[2].Id })));
+
+        Assert.Equal(tracks[1].Id, player.CurrentTrack!.Id);
+        Assert.Equal(PlaybackState.Playing, player.State);
+        Assert.Equal(30, player.Position.TotalSeconds, 3);
+        Assert.Equal(new[] { tracks[2].Id }, player.UpNext.Select(t => t.Id));
+        Assert.Contains(player.History, t => t.Id == tracks[0].Id);
     }
 
     private sealed class EmptyLibrary : IServerLibrary

@@ -223,14 +223,22 @@ public static class LibraryRemovalHelper
     {
         foreach (var audio in trashedAudioPaths)
         {
-            foreach (var ext in SidecarExtensions)
+            IReadOnlyList<string> lyricsDirs;
+            List<string> sidecars;
+            try
             {
-                string? sidecar;
-                try { sidecar = Path.ChangeExtension(audio, ext); }
-                catch { continue; }
+                // Every place the song's lyrics can be (Settings > Lyrics > Lyrics location).
+                lyricsDirs = LyricsSidecarLocator.SearchDirectories(audio);
+                sidecars = SidecarExtensions.SelectMany(ext => LyricsSidecarLocator.CandidatePaths(audio, ext)).ToList();
+            }
+            catch { continue; } // malformed path: nothing to find
+            foreach (var sidecar in sidecars)
+            {
                 if (!string.IsNullOrWhiteSpace(sidecar) && File.Exists(sidecar))
                     tryTrash(sidecar);
             }
+            // A lyrics subfolder this emptied would keep the album folder from being swept.
+            foreach (var dir in lyricsDirs) LyricsSidecarLocator.RemoveIfEmptied(dir);
         }
     }
 

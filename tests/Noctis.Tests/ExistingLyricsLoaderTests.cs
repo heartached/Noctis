@@ -25,7 +25,7 @@ public class ExistingLyricsLoaderTests : IDisposable
     {
         using var f = TagLib.File.Create(_audio);
         f.Tag.Lyrics = lyrics;
-        f.Save();
+        TestTagFiles.Save(f);
     }
 
     private Track NewTrack() => new() { Title = "Song", FilePath = _audio, SourceType = SourceType.Local };
@@ -119,8 +119,8 @@ public class ExistingLyricsLoaderTests : IDisposable
     {
         // The lyrics page applies [offset:]; the Studio read the bare stamps, so it timed and
         // showed every line 0.5 s off what the page showed, and a save (absolute stamps, no
-        // offset tag) moved the song's lyrics by that much.
-        const string text = "[offset:+500]\n[00:01.00]<00:01.00>Hello <00:01.40>you<00:01.80>\n[bg: <00:01.50>(you)<00:01.70>]\n[00:03.00]Line two";
+        // offset tag) moved the song's lyrics by that much. -500: half a second later (common rule).
+        const string text = "[offset:-500]\n[00:01.00]<00:01.00>Hello <00:01.40>you<00:01.80>\n[bg: <00:01.50>(you)<00:01.70>]\n[00:03.00]Line two";
 
         var lines = ExistingLyricsLoader.ParseTimed(text);
 
@@ -134,8 +134,8 @@ public class ExistingLyricsLoaderTests : IDisposable
         Assert.Equal(page.Select(l => l.Timestamp), saved.Select(l => l.Timestamp));
         Assert.Equal(page[0].Words!.Select(w => w.Start), saved[0].Words!.Select(w => w.Start));
 
-        // A negative offset never takes a line below 0:00.
-        Assert.Equal(new[] { TimeSpan.Zero, S(1) }, ExistingLyricsLoader.ParseTimed("[offset:-2000]\n[00:01.00]a\n[00:03.00]b").Select(l => l.Start));
+        // A positive offset (earlier) never takes a line below 0:00.
+        Assert.Equal(new[] { TimeSpan.Zero, S(1) }, ExistingLyricsLoader.ParseTimed("[offset:+2000]\n[00:01.00]a\n[00:03.00]b").Select(l => l.Start));
     }
 
     [Fact]

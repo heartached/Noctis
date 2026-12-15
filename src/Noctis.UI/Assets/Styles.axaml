@@ -58,6 +58,10 @@
                     <SolidColorBrush x:Key="MenuV2TileHoverBrush" Color="#1FFFFFFF" />
                     <SolidColorBrush x:Key="MenuV2TilePressedBrush" Color="#29FFFFFF" />
                     <SolidColorBrush x:Key="MenuV2DangerHoverBrush" Color="#24E74856" />
+                    <!-- Destructive labels ("Remove", "Delete", uninstall): the app red, lifted just
+                         enough to clear 4.5:1 on the page, a menu (also its red-washed hover row), a
+                         pop-up card and a settings card (#E74856 measured 2.96-4.79:1, 12-13). -->
+                    <SolidColorBrush x:Key="DangerTextBrush" Color="#EF848E" />
 
                     <!-- Background Colors -->
                     <Color x:Key="SystemChromeMediumColor">#252525</Color>
@@ -158,7 +162,12 @@
                          user's Track Box Opacity). Built-ins keep the white literals; derived
                          themes flip them to the text polarity so a light pill still shows both
                          (Discord, Mistery 2026-10-10). -->
-                    <SolidColorBrush x:Key="IslandOutlineBrush" Color="#40FFFFFF" />
+                    <!-- Owner 12-07: no ring on the dark themes (it read as an outline drawn
+                         around the bar). The pill is told from a dark page by IslandLiftBrush
+                         instead: a faint white wash over its fill, so it sits a shade lighter
+                         than the page at any Glass Opacity, as the reference player's dark bar does. -->
+                    <SolidColorBrush x:Key="IslandOutlineBrush" Color="#00FFFFFF" />
+                    <SolidColorBrush x:Key="IslandLiftBrush" Color="#12FFFFFF" />
                     <Color x:Key="IslandTrackBoxColor">#FFFFFF</Color>
                     <SolidColorBrush x:Key="PrimaryTextBrush" Color="White" />
                     <SolidColorBrush x:Key="SecondaryTextBrush" Color="#80FFFFFF" />
@@ -206,7 +215,8 @@
                     <SolidColorBrush x:Key="AccentTextBrush" Color="{StaticResource SystemAccentColor}" />
                     <SolidColorBrush x:Key="AccentTextExactBrush" Color="{StaticResource SystemAccentColor}" />
                     <SolidColorBrush x:Key="NowPlayingRowBrush" Color="{StaticResource SystemAccentColor}" />
-                    <SolidColorBrush x:Key="StarGoldBrush" Color="#E0A200" />
+                    <!-- #E0A200 read 2.25:1 on the white page, 1.97:1 in the sidebar (12-01). -->
+                    <SolidColorBrush x:Key="StarGoldBrush" Color="#B38100" />
                     <!-- Light theme: black row text. App.SetAccent overrides with the same rule. -->
                     <SolidColorBrush x:Key="NowPlayingRowForegroundBrush" Color="Black" />
 
@@ -227,11 +237,13 @@
                     <SolidColorBrush x:Key="MenuV2SeparatorBrush" Color="#12000000" />
                     <SolidColorBrush x:Key="MenuV2HoverBrush" Color="#0F000000" />
                     <SolidColorBrush x:Key="MenuV2IconBrush" Color="#99000000" />
-                    <SolidColorBrush x:Key="MenuV2SecondaryBrush" Color="#8C000000" />
+                    <SolidColorBrush x:Key="MenuV2SecondaryBrush" Color="#91000000" />
                     <SolidColorBrush x:Key="MenuV2TileBrush" Color="#0A000000" />
                     <SolidColorBrush x:Key="MenuV2TileHoverBrush" Color="#17000000" />
                     <SolidColorBrush x:Key="MenuV2TilePressedBrush" Color="#21000000" />
                     <SolidColorBrush x:Key="MenuV2DangerHoverBrush" Color="#1FE74856" />
+                    <!-- Destructive labels, deepened for the white page (#E74856 read 2.92-3.85:1, 12-13). -->
+                    <SolidColorBrush x:Key="DangerTextBrush" Color="#B23742" />
 
                     <!-- Background Colors -->
                     <Color x:Key="SystemChromeMediumColor">#FFFFFF</Color>
@@ -320,14 +332,18 @@
                     <!-- Sidebar highlight -->
                     <SolidColorBrush x:Key="SidebarSelectedBrush" Color="#545454" />
                     <SolidColorBrush x:Key="SidebarSelectedHoverBrush" Color="#D0D0D0" />
+                    <!-- White wash, as on the dark themes: every consumer (rail buttons, sidebar
+                         rows, the search capsule) sits on the dark rail / island fill here too. -->
                     <SolidColorBrush x:Key="SidebarHoverBrush" Color="#20FFFFFF" />
 
                     <!-- Keys introduced with the Ink / Smoke themes (see the Dark
-                         block). The Light theme keeps its current look, so the drawer, toggle
-                         and multi-select values stay the dark-tuned literals they were. -->
+                         block). The Light theme keeps its current look, so the drawer and toggle
+                         values stay the dark-tuned literals they were. -->
                     <SolidColorBrush x:Key="AppWindowBackgroundBrush" Color="#FFFFFF" />
                     <Color x:Key="IslandBackgroundColor">#202020</Color>
                     <SolidColorBrush x:Key="IslandOutlineBrush" Color="#40FFFFFF" />
+                    <!-- No wash here: on a light page the pill already stands out (see the Dark block). -->
+                    <SolidColorBrush x:Key="IslandLiftBrush" Color="#00FFFFFF" />
                     <Color x:Key="IslandTrackBoxColor">#FFFFFF</Color>
                     <SolidColorBrush x:Key="PrimaryTextBrush" Color="Black" />
                     <SolidColorBrush x:Key="SecondaryTextBrush" Color="#80FFFFFF" />
@@ -336,8 +352,11 @@
                          showed the page through it sharp (10-17). Glass on tints with the RGB only. -->
                     <SolidColorBrush x:Key="QueueDrawerBackground" Color="#1C1C1C" />
                     <SolidColorBrush x:Key="QueueDrawerForeground" Color="White" />
-                    <SolidColorBrush x:Key="InputOutlineBrush" Color="White" />
-                    <SolidColorBrush x:Key="TrackListMultiSelectBrush" Color="#3FFFFFFF" />
+                    <!-- The text box outline and the selected-row wash follow the white page (the
+                         dark theme's white ones read 1.00:1 on it, 12-01). The wash is a mid grey
+                         because the dark queue drawer above uses it too (Clear Played hover). -->
+                    <SolidColorBrush x:Key="InputOutlineBrush" Color="Black" />
+                    <SolidColorBrush x:Key="TrackListMultiSelectBrush" Color="#4D808080" />
                     <!-- GitHub #209: the one Ctrl-selection look (album tiles, track rows, queue):
                          an accent-tinted plate with an accent outline. App.SetAccent re-derives both. -->
                     <SolidColorBrush x:Key="SelectionFillBrush" Color="{StaticResource SystemAccentColor}" Opacity="0.2" />
@@ -365,7 +384,7 @@
                         <!-- GitHub #209: the Ctrl-selection plate is its own overlay above the
                              row, faded by opacity (see Border.select-ring), so selecting never
                              touches the row's layout or its stripe/hover/now-playing fills. -->
-                        <Panel>
+                        <Panel Name="PART_Root">
                             <ContentPresenter Name="PART_ContentPresenter"
                                               Background="{TemplateBinding Background}"
                                               BorderBrush="{TemplateBinding BorderBrush}"
@@ -378,6 +397,27 @@
                                               VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
                             <Border Name="PART_SelectRing" Classes="select-ring"
                                     CornerRadius="{TemplateBinding CornerRadius}" />
+                            <!-- Checkbox mode (Discord, Mapletic 12-05): shown only while the list
+                                 carries .check-mode; ticked = the row is selected. Collapsed it is
+                                 never measured. The look of the app's round tick
+                                 (CheckBox.metadata-pill-checkbox), drawn without a CheckBox: a
+                                 click goes to the row, which toggles, and a row's buttons stay
+                                 its own (a CheckBox is a Button). -->
+                            <Border Name="PART_RowCheck" Classes="row-check"
+                                    IsVisible="False"
+                                    IsHitTestVisible="False"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Width="22" Height="22"
+                                    CornerRadius="11"
+                                    BorderThickness="1.5">
+                                <Path Classes="row-check-tick"
+                                      Data="M 0 3.5 L 3 7 L 9 0"
+                                      StrokeThickness="1.5"
+                                      StrokeLineCap="Round"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                            </Border>
                         </Panel>
                     </ControlTemplate>
                 </Setter>
@@ -397,6 +437,13 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
+    <!-- Search matches in titles and names (the songs / albums / artists filter): the
+         control's own #FFE066 was 1.30:1 on the white Light page; this key keeps it on the
+         dark themes and uses a deep amber on light ones (Assets/StatusBrushes.axaml). -->
+    <Style Selector="controls|HighlightTextBlock">
+        <Setter Property="HighlightForeground" Value="{DynamicResource SearchMatchTextBrush}" />
+    </Style>
+
     <!-- Same rule for the highlighting variant. Avalonia type selectors match the
          EXACT type, so the TextBlock rule above never reached HighlightTextBlock even
          though it derives from TextBlock — the playlist title silently kept
@@ -406,6 +453,21 @@
         <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="MaxLines" Value="1" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <!-- A small red "BETA" pill after a feature's name (owner 12-13: Lyrics Studio's Publish to
+         LRCLIB and Transcribe instead). Fixed red with white text on every theme and accent. -->
+    <Style Selector="Border.beta-badge">
+        <Setter Property="Background" Value="#E74856" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.beta-badge > TextBlock">
+        <Setter Property="FontSize" Value="9.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <!-- Shared explicit badge styling (keeps the E glyph centered in its gray box) -->
@@ -776,6 +838,10 @@
     <!-- Tooltip popup chrome (matches the pill-rounded card look used by menus) -->
     <Style Selector="ToolTip">
         <Setter Property="CornerRadius" Value="14" />
+        <!-- Even top and bottom (Fluent's ToolTipBorderThemePadding is 8,5,8,7, made for Segoe
+             UI): Inter's line box already sits its capitals centred, so the extra 2px below
+             left the text 1px high in the card, 2px at 200 % (Discord 11-29). Same height. -->
+        <Setter Property="Padding" Value="8,6,8,6" />
         <!-- Match the active theme background like menus do. -->
         <Setter Property="Background" Value="{DynamicResource AppSidebarBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
@@ -940,16 +1006,33 @@
         <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
     </Style>
 
+    <!-- Keyboard focus ring (Tab): Fluent's two borders laid exactly over the control, here
+         with the button's own corners, so a round button gets a round ring (Fluent's were
+         square on every round and pill button, 12-13). -->
+    <Style Selector="Button">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <Border BorderThickness="2"
+                        BorderBrush="{DynamicResource SystemControlFocusVisualPrimaryBrush}"
+                        CornerRadius="{ReflectionBinding $self.(AdornerLayer.AdornedElement).CornerRadius}">
+                    <Border BorderThickness="1"
+                            BorderBrush="{DynamicResource SystemControlFocusVisualSecondaryBrush}"
+                            CornerRadius="{ReflectionBinding $parent[Border].CornerRadius}" />
+                </Border>
+            </FocusAdornerTemplate>
+        </Setter>
+    </Style>
+
     <!-- Destructive ghost pill (e.g. Find Duplicates "Delete N"): red text on the
          default pill background, mirroring the "Remove from Library" menu item. -->
     <Style Selector="Button.danger-ghost-pill">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="Button.danger-ghost-pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="Button.danger-ghost-pill:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
 
     <!-- Menu rows (every ContextMenu, MenuFlyout and submenu): 32px, pill-shaped (999)
@@ -1020,10 +1103,10 @@
     </Style>
     <!-- Destructive rows: semantically red, not themed by accent, with a red-tinted hover. -->
     <Style Selector="MenuItem.danger">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="MenuItem.danger PathIcon">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="MenuItem.danger:pointerover /template/ Border#PART_LayoutRoot">
         <Setter Property="Background" Value="{DynamicResource MenuV2DangerHoverBrush}" />
@@ -1032,7 +1115,7 @@
         <Setter Property="Background" Value="{DynamicResource MenuV2DangerHoverBrush}" />
     </Style>
     <Style Selector="MenuItem.danger:pointerover /template/ ContentPresenter#PART_HeaderPresenter">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <!-- Line icons (MenuV2.LineIcon): muted stroke; red on the destructive row. -->
     <Style Selector="Path.mv2-icon">
@@ -1049,14 +1132,14 @@
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <Style Selector="MenuItem.danger controls|LineIcon.mv2-icon">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="controls|LineIcon.mv2-icon.mv2-fav">
         <Setter Property="Foreground" Value="#E74856" />
         <Setter Property="Fill" Value="#E74856" />
     </Style>
     <Style Selector="MenuItem.danger Path.mv2-icon">
-        <Setter Property="Stroke" Value="#E74856" />
+        <Setter Property="Stroke" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="Path.mv2-icon.mv2-fav">
         <Setter Property="Stroke" Value="#E74856" />
@@ -1293,7 +1376,7 @@
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <Style Selector="Border.now-playing MenuItem.danger :is(TextBlock)">
-        <Setter Property="Foreground" Value="#E74856" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <!-- Keep the explicit "E" badge glyph on the row foreground, not the page foreground. -->
     <Style Selector="Border.now-playing TextBlock.explicit-badge-text">
@@ -1457,6 +1540,43 @@
         <Setter Property="Transitions">
             <Transitions />
         </Setter>
+    </Style>
+
+    <!-- Checkbox mode of a song list (TrackCheckMode, Discord Mapletic 12-05): the list carries
+         .check-mode; each row shows its round tick and its content moves over to make room. A
+         ticked row is a selected row (.ctrl-selected), so there is one selection, not two. -->
+    <Style Selector="ListBox.check-mode ListBoxItem /template/ Border.row-check">
+        <Setter Property="IsVisible" Value="True" />
+        <Setter Property="Margin" Value="10,0,0,0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="ListBox.check-mode ListBoxItem /template/ Path.row-check-tick">
+        <Setter Property="IsVisible" Value="False" />
+        <Setter Property="Stroke" Value="{DynamicResource AccentForegroundBrush}" />
+    </Style>
+    <Style Selector="ListBox.check-mode ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Margin" Value="36,0,0,0" />
+    </Style>
+    <!-- The strip the checkbox sits in is the row's too: a click on the box checks the row. -->
+    <Style Selector="ListBox.check-mode ListBoxItem /template/ Panel#PART_Root">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.check-mode ListBoxItem.ctrl-selected /template/ Border.row-check">
+        <Setter Property="Background" Value="{DynamicResource AccentColorBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
+    </Style>
+    <Style Selector="ListBox.check-mode ListBoxItem.ctrl-selected /template/ Path.row-check-tick">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <!-- The keyboard cursor (Up / Down) of checkbox mode: the selection ring's outline, a little
+         heavier, on its own when the row is not checked. -->
+    <Style Selector="ListBoxItem.check-cursor /template/ Border.select-ring">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="BorderThickness" Value="2.5" />
+    </Style>
+    <Style Selector="ListBoxItem.check-cursor:not(.ctrl-selected) /template/ Border.select-ring">
+        <Setter Property="Background" Value="Transparent" />
     </Style>
 
     <!-- Album/single tile hover (09-13, Apple Music): the artwork dims a little, a

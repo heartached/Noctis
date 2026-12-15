@@ -57,9 +57,7 @@ public class PlaybackBarIslandWidthTests
     public void MountingOnTheMainWindow_StaysAtTheBaseWidth()
     {
         var player = MakePlayer();
-        player.IsLyricsPageActive = true;
 
-        // The persistent bottom bar opts out of the compact state entirely.
         var bar = new PlaybackBarView { DataContext = player, CompactWhenLyricsPageActive = false };
         var win = new Window { Width = 900, Height = 200, Content = bar };
         try
@@ -68,6 +66,42 @@ public class PlaybackBarIslandWidthTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal(IslandBaseWidth + ExtraButtonWidth, Island(bar).Width);
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
+
+    /// <summary>Owner 12-09: the bottom bar shows on the lyrics page while the music video plays
+    /// full size. Its track box is hidden there, so at the user's width it was a wide pill with
+    /// the buttons bunched to one side: there it takes the lyrics page's pill width, has no
+    /// resize grips, and goes back to the user's width when the page closes.</summary>
+    [AvaloniaFact]
+    public void MainWindowBar_OnTheLyricsPage_TakesTheLyricsPagePillWidth()
+    {
+        var player = MakePlayer();
+        player.PlaybackBarIslandWidth = 720;
+
+        var bar = new PlaybackBarView { DataContext = player, CompactWhenLyricsPageActive = false };
+        var win = new Window { Width = 1200, Height = 200, Content = bar };
+        try
+        {
+            win.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(720, Island(bar).Width);
+
+            player.IsLyricsPageActive = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(IslandLyricsPageWidth + ExtraButtonWidth, Island(bar).Width);
+            Assert.False(bar.FindControl<Border>("LeftResizeGrip")!.IsVisible);
+            Assert.False(bar.FindControl<Border>("RightResizeGrip")!.IsVisible);
+            Assert.Equal(720, player.PlaybackBarIslandWidth); // the user's width is kept
+
+            player.IsLyricsPageActive = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(720, Island(bar).Width);
+            Assert.True(bar.FindControl<Border>("LeftResizeGrip")!.IsVisible);
         }
         finally
         {
@@ -253,7 +287,8 @@ public class PlaybackBarIslandWidthTests
 
             // The content row (transport … volume) fits inside the island's chrome (12px
             // padding each side + the 1.5px ring); wider would overflow the rounded ends.
-            var row = Assert.IsType<Grid>(button.Parent!.Parent);
+            // (The button sits in the right-hand buttons group, inside the right cluster.)
+            var row = Assert.IsType<Grid>(button.Parent!.Parent!.Parent);
             var inner = Island(bar).Width - 24 - 3;
             Assert.True(row.DesiredSize.Width <= inner + 0.5,
                 $"row needs {row.DesiredSize.Width:F1}px, the island has {inner:F1}");

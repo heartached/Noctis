@@ -192,6 +192,29 @@ public class MobileAnimatedCoverTests : IDisposable
         Assert.Equal(new[] { "cover.mp4", "cover.webm" }, Noctis.Services.AnimatedCoverLocator.SidecarNames);
     }
 
+    /// <summary>#mobile-beta 11-26 / 12-08, "I have the setting on but nothing happens": the log
+    /// says why an album keeps its still cover, once per album.</summary>
+    [Fact]
+    public async Task NoLoop_TheLogSaysWhy_OncePerAlbum()
+    {
+        var computer = new FakeComputer();
+        var source = Source(computer, () => true, sidecar: _ => null);
+        var own = MobileFixtures.Song("Mine");
+        own.AlbumId = Guid.NewGuid();
+        own.Album = "Phone Album " + Guid.NewGuid().ToString("N");
+        Assert.Null(await source.ResolveAsync(own, AnimatedCoversSetting.WifiOnly, CancellationToken.None));
+        Assert.Null(await source.ResolveAsync(own, AnimatedCoversSetting.WifiOnly, CancellationToken.None));
+        var desk = ComputerSong(Guid.NewGuid());
+        desk.Album = "Desk Album " + Guid.NewGuid().ToString("N");
+        Assert.Null(await source.ResolveAsync(desk, AnimatedCoversSetting.WifiOnly, CancellationToken.None));
+
+        var log = Noctis.Services.DebugLog.Snapshot();
+        var phone = log.Split('\n').Where(l => l.Contains(own.Album)).ToList();
+        Assert.Single(phone);
+        Assert.Contains("no cover.mp4 beside its songs, and not a computer's album: the phone does not fetch Apple Music loops itself", phone[0]);
+        Assert.Contains($"no loop for '{desk.Album}': the computer has none for it", log);
+    }
+
     [Fact]
     public async Task WifiOnly_DownloadsTheComputersLoopOnWifiOnly_ThenPlaysTheSavedOneOffline()
     {
@@ -214,6 +237,27 @@ public class MobileAnimatedCoverTests : IDisposable
         computer.Unreachable = true;                                     // away from home, offline
         Assert.Equal(path, await source.ResolveAsync(song, AnimatedCoversSetting.WifiOnly, CancellationToken.None));
         Assert.Single(computer.Asked);
+    }
+
+    [Fact]
+    public async Task TheSongsOfOneAlbum_ShareOneSavedLoop_DownloadedOnce_GitHub287()
+    {
+        // GitHub #287: the phone asks the computer per album (al-<id>), not per song, and keeps
+        // one file per album, so every song of the album plays the one copy.
+        var computer = new FakeComputer();
+        var album = Guid.NewGuid();
+        computer.Loops[album] = new byte[] { 4, 5, 6 };
+        var cache = Cache();
+        var source = Source(computer, () => true, cache);
+
+        var paths = new List<string?>();
+        for (var i = 0; i < 4; i++)
+            paths.Add(await source.ResolveAsync(ComputerSong(album), AnimatedCoversSetting.WifiOnly, CancellationToken.None));
+
+        Assert.Single(paths.Distinct());
+        Assert.Equal(cache.PathFor(album), paths[0]);
+        Assert.Single(computer.Asked);
+        Assert.Single(Directory.GetFiles(cache.Folder, "*.mp4"));
     }
 
     [Fact]

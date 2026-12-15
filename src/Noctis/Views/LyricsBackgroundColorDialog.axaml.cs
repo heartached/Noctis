@@ -15,7 +15,7 @@ namespace Noctis.Views;
 /// The lyrics page's Background Color pop-up (Artwork / Solid / Gradient and their swatches),
 /// in the shared rounded pill shell. It works on the page's own LyricsViewModel: every pick
 /// runs the same command the old strip under the player bar ran, so the page behind repaints
-/// at once and the choice is saved as before. Nothing is pending, so Done, Escape and a click
+/// at once and the choice is saved as before. Nothing is pending, so the X, Escape and a click
 /// outside the card all just close.
 /// </summary>
 public partial class LyricsBackgroundColorDialog : Window
@@ -140,7 +140,7 @@ public partial class LyricsBackgroundColorDialog : Window
         base.OnKeyDown(e);
     }
 
-    private void OnDoneClick(object? sender, RoutedEventArgs e) => Close();
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
     private void OnBackdropPointerPressed(object? sender, PointerPressedEventArgs e)
     {

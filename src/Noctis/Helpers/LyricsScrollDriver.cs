@@ -19,7 +19,7 @@ namespace Noctis.Helpers;
 /// panel (owner 11-27: "lyrics flowing should be the same as the lyrics page"). Moved out
 /// of LyricsView unchanged:
 /// <list type="bullet">
-/// <item>a line advance glides on a tempo spring (<see cref="LineMotion.ForHold"/> of the
+/// <item>a line advance glides on a spring (<see cref="LineMotion.ForRoom"/> of the
 /// line's hold) with the lines below the active one setting off a stagger later each
 /// (<see cref="LineGlide"/> cascade, capped per-step lag), handing velocities on;</item>
 /// <item>line changes arriving on top of each other (a scrub) or right after a committed
@@ -68,9 +68,9 @@ internal sealed class LyricsScrollDriver
     public static Route ChooseRoute(double sinceLastMs, double sinceSeekMs) =>
         sinceLastMs < ScrubWindowMs || sinceSeekMs < SeekFollowWindowMs ? Route.Chase : Route.Glide;
 
-    /// <summary>The glide spring for line <paramref name="index"/>: follows its hold.</summary>
+    /// <summary>The glide spring for line <paramref name="index"/>: follows the room before it.</summary>
     public static LineSpring SpringFor(IReadOnlyList<LyricLine> lines, int index) =>
-        LineMotion.ForHold(Noctis.Services.LyricsTimeline.HoldMs(lines, index));
+        LineMotion.ForRoom(Noctis.Services.LyricsTimeline.RoomMs(lines, index));
 
     // ── Host ──
 
@@ -123,6 +123,9 @@ internal sealed class LyricsScrollDriver
     /// <summary>The target offset of the last line change (tests/diagnostics).</summary>
     public double LastTarget { get; private set; } = double.NaN;
 
+    /// <summary>The glide's clock in ms (Stopwatch); tests drive frames on a fake one.</summary>
+    internal Func<double> Clock { get; set; } = NowMs;
+
     private int _generation;
     private HashSet<Control>? _cascadeLines;
     private LineGlide? _glide;
@@ -150,6 +153,8 @@ internal sealed class LyricsScrollDriver
         CancelAutoFollowResumeTimer();
     }
 
+    /// <summary>Stops the glide or chase in flight; lines still trailing the list ease back
+    /// into place (<see cref="EaseCascadeToRest"/>).</summary>
     public void Cancel()
     {
         if (IsProgrammaticScroll || _chaseRunning)
@@ -158,7 +163,7 @@ internal sealed class LyricsScrollDriver
         IsProgrammaticScroll = false;
         _chaseRunning = false;
         _glide = null;
-        ClearCascadeTransforms();
+        EaseCascadeToRest();
     }
 
     /// <summary>Every offset this driver (or its host) writes goes through here, so a write
@@ -188,19 +193,41 @@ internal sealed class LyricsScrollDriver
         return true;
     }
 
-    /// <summary>A wheel turn over the lyrics (not consumed as Ctrl+wheel offset).</summary>
-    public void OnWheel()
+    /// <summary>A wheel turn over the lyrics (not consumed as Ctrl+wheel offset), seen on its
+    /// way down (Tunnel), before the scroller's smooth wheel claims it. When it will scroll, the
+    /// reader takes the list: the glide or chase in flight stops where it is (left running it
+    /// kept writing the offset and pulled the list back from under the wheel) and following
+    /// pauses. A turn that cannot scroll (past an end, or a list that fits) changes nothing.</summary>
+    public void OnWheel(ScrollViewer? scroller, PointerWheelEventArgs e)
     {
-        if (!IsProgrammaticScroll)
-            PauseAutoFollow();
+        if (scroller == null || !IsOver(scroller, e) || !WheelCanScroll(scroller, e.Delta.Y)) return;
+        if (IsAnimating)
+        {
+            _trace("wheel turn: the reader takes the list");
+            Cancel();
+        }
+        PauseAutoFollow();
     }
+
+    /// <summary>SmoothScrollBehavior's own test: something to scroll, and not already at the
+    /// end the turn points to.</summary>
+    private static bool WheelCanScroll(ScrollViewer scroller, double deltaY)
+    {
+        var maxY = Math.Max(0, scroller.Extent.Height - scroller.Viewport.Height);
+        if (Math.Abs(deltaY) < 0.01 || maxY <= 0) return false;
+        var y = scroller.Offset.Y;
+        return !(y <= 0 && deltaY > 0) && !(y >= maxY && deltaY < 0);
+    }
+
+    private static bool IsOver(ScrollViewer scroller, PointerWheelEventArgs e) =>
+        e.Source is Visual source && (source == scroller || scroller.IsVisualAncestorOf(source));
 
     /// <summary>Ctrl/⌘+wheel over the lyrics nudges the lyrics timing offset (the view
     /// model's step and persistence). Returns true when it was consumed.</summary>
     public static bool TryNudgeOffset(LyricsViewModel? vm, ScrollViewer? scroller, PointerWheelEventArgs e)
     {
         if (vm == null || scroller == null || !SmoothScrollBehavior.HasCommandModifier(e)) return false;
-        if (e.Source is not Visual source || !(source == scroller || scroller.IsVisualAncestorOf(source))) return false;
+        if (!IsOver(scroller, e)) return false;
         return vm.NudgeLyricsOffset(e.Delta.Y);
     }
 
@@ -294,7 +321,7 @@ internal sealed class LyricsScrollDriver
                 LastTarget = scrubTarget;
                 _generation++;   // supersede the eased glide, keep the chase
                 _glide = null;
-                ClearCascadeTransforms();
+                EaseCascadeToRest();
                 ChaseTo(scroller, scrubTarget);
                 return;
             }
@@ -304,6 +331,10 @@ internal sealed class LyricsScrollDriver
         // starts from exactly what is on screen — offset, cascade translates and their
         // velocities (LineGlide). Every early return below cancels properly instead.
         // Started NOW, on the same frame the line's scale/opacity transitions start.
+        // A seek's chase still on its way ends here and the glide starts from where it got:
+        // left running it kept writing toward the old line and, landing, dropped
+        // IsProgrammaticScroll in the middle of the glide.
+        _chaseRunning = false;
         _generation++;
         var started = false;
         try
@@ -328,7 +359,7 @@ internal sealed class LyricsScrollDriver
             // The spring follows the tempo: how long this line stays the target (its start
             // to the next line's start). Fast rap lines land quickly, slow lines glide.
             var lines = _vm()?.LyricLines;
-            var spring = lines != null ? SpringFor(lines, index) : LineMotion.ForHold(double.NaN);
+            var spring = lines != null ? SpringFor(lines, index) : LineMotion.ForRoom(double.NaN);
             LastSpring = spring;
             LastRoute = Route.Glide;
             _trace($"scroll→{index} glide {currentOffset:0}→{targetOffset:0} ({diff:+0;-0}px) " +
@@ -446,6 +477,56 @@ internal sealed class LyricsScrollDriver
     }
 
     /// <summary>
+    /// A glide stopped early (a seek's chase took over, or <see cref="Cancel"/>): the lines still
+    /// trailing the list ease back on the chase's curve instead of all jumping into place in one
+    /// frame. Each translate only shrinks, so no line crosses another. A new glide starts from
+    /// where they are (it reads the translates) and ends this; with no frame clock, or once the
+    /// driver is stopped, they snap.
+    /// </summary>
+    private void EaseCascadeToRest()
+    {
+        if (_cascadeLines is not { Count: > 0 } lines) return;
+        if (_stopped || TopLevel.GetTopLevel(_host) is not { } topLevel)
+        {
+            ClearCascadeTransforms();
+            return;
+        }
+        var generation = _generation;
+        var lastMs = Clock();
+
+        void Frame(TimeSpan _)
+        {
+            if (generation != _generation || !ReferenceEquals(lines, _cascadeLines)) return;
+            if (_stopped || TopLevel.GetTopLevel(_host) is not { } tl)
+            {
+                ClearCascadeTransforms();
+                return;
+            }
+            var now = Clock();
+            // As the chase: clamped so a stalled UI thread cannot snap them.
+            var dt = Math.Clamp((now - lastMs) / 1000.0, 0, 0.1);
+            lastMs = now;
+            var keep = Math.Exp(-dt / (ScrubSettleMs / 4600.0));
+            lines.RemoveWhere(control =>
+            {
+                if (control.RenderTransform is not TranslateTransform tt) return true;
+                var y = tt.Y * keep;
+                if (Math.Abs(y) < LineGlide.SettleTolerancePx) y = 0;
+                tt.Y = y;
+                return y == 0;
+            });
+            if (lines.Count == 0)
+            {
+                _cascadeLines = null;
+                return;
+            }
+            tl.RequestAnimationFrame(Frame);
+        }
+
+        topLevel.RequestAnimationFrame(Frame);
+    }
+
+    /// <summary>
     /// Frame-clock scroll animation: the offset and every line follow one <see cref="LineGlide"/>
     /// on <paramref name="spring"/>; lines below the active one set off a stagger later each (a
     /// transient translate that relaxes to zero), so the stack settles top-down. A glide still in
@@ -466,7 +547,7 @@ internal sealed class LyricsScrollDriver
 
         var lines = linesPanel?.Children;
         var lineCount = lines?.Count ?? 0;
-        var glide = LineGlide.Begin(_glide, NowMs(), from, to, spring, lineCount, activeIndex,
+        var glide = LineGlide.Begin(_glide, Clock(), from, to, spring, lineCount, activeIndex,
             cascade ? CascadeDelayPerLineMs : 0, CascadeMaxLines,
             i => lines![i].RenderTransform is TranslateTransform tt ? tt.Y : 0);
         _glide = glide;
@@ -483,7 +564,7 @@ internal sealed class LyricsScrollDriver
         void Frame(TimeSpan _)
         {
             if (generation != _generation || _stopped) return;
-            var now = NowMs();
+            var now = Clock();
             var elapsed = now - startMs;
             frames++;
             if (!double.IsNaN(lastFrameMs))
@@ -510,9 +591,9 @@ internal sealed class LyricsScrollDriver
                 for (var i = 0; i < n; i++)
                 {
                     var lag = glide.LineLag(i, now);
-                    if (i > activeIndex)
+                    if (i >= activeIndex)
                     {
-                        lag = LineMotion.CascadeStep(lag, prevLag, MaxCascadeLagStepPx);
+                        lag = LineMotion.CascadeStepOpen(lag, prevLag, MaxCascadeLagStepPx);
                         prevLag = lag;
                     }
                     var control = lines[i];

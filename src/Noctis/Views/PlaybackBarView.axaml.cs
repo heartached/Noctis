@@ -109,10 +109,7 @@ public partial class PlaybackBarView : UserControl
     // stale Thumb state or stray pointer moves from triggering seeks.
     private bool _isSeekDragging;
     private bool _isVolumeDragging;
-    // Matches VolumeThumb's Width/Height in the XAML (compact pill, 10-08).
-    private const double VolumeThumbSize = 10;
     private const int VolumeStep = 5;
-    private readonly TranslateTransform _volumeThumbTransform = new();
     private readonly VolumeWheelAccumulator _volumeWheel = new();
     // The pop-up was opened / driven from the keyboard while the speaker button holds focus:
     // the pointer is nowhere near it, so the hover-close must not fire (see Reevaluate…).
@@ -160,21 +157,27 @@ public partial class PlaybackBarView : UserControl
         SeekSlider.PropertyChanged += OnSeekSliderPropertyChanged;
         SeekSlider.SizeChanged += (_, _) => UpdateSeekSliderVisual();
         DispatcherTimer.RunOnce(UpdateSeekSliderVisual, TimeSpan.FromMilliseconds(10));
+        // Seek hover: the times' Opacity is the one animated value; every frame of it moves
+        // the bar, the blur and the fade with it (ApplySeekHover).
+        SeekHoverTimes.Transitions = new Avalonia.Animation.Transitions
+        {
+            new Avalonia.Animation.DoubleTransition { Property = Visual.OpacityProperty, Duration = SeekHoverDuration, Easing = SeekHoverEase },
+        };
+        SeekHoverTimes.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Visual.OpacityProperty) ApplySeekHover(SeekHoverTimes.Opacity);
+        };
 
         // Volume slider: our own drag (Tunnel, ahead of the Slider's internals), as the seek bar.
         VolumeSlider.AddHandler(InputElement.PointerPressedEvent, OnVolumeSliderPressed, RoutingStrategies.Tunnel);
         VolumeSlider.AddHandler(InputElement.PointerMovedEvent, OnVolumeSliderMoved, RoutingStrategies.Tunnel);
         VolumeSlider.AddHandler(InputElement.PointerReleasedEvent, OnVolumeSliderReleased, RoutingStrategies.Tunnel);
         VolumeSlider.PointerCaptureLost += OnVolumeSliderCaptureLost;
-        VolumeThumb.RenderTransform = _volumeThumbTransform;
 
         // Track volume changes (drag, wheel, keys, and outside writers: shortcuts, the mini
-        // player, the Local API, MPRIS) to move the fill/thumb and the % readout.
+        // player, the Local API, MPRIS) to move the fill.
         VolumeSlider.PropertyChanged += OnVolumeSliderPropertyChanged;
         VolumeSlider.SizeChanged += (_, _) => UpdateVolumeSliderVisual();
-        UpdateVolumeReadout();
-        // The pop-up's content is attached (with the window's font) each time it opens.
-        VolumeReadout.AttachedToVisualTree += (_, _) => FitVolumeReadoutWidth();
 
         // Keyboard: arrows on the focused speaker button step the volume; Esc closes the pop-up.
         // Tunnel so the keys are ours before any directional focus handling sees them.
@@ -183,16 +186,12 @@ public partial class PlaybackBarView : UserControl
 
         // Hidden pose first, transitions after, so nothing animates at construction.
         SetVolumeFlyoutRevealed(false);
-        var reveal = new CubicBezierEase(0.2, 0.8, 0.2, 1); // quick start, soft settle — both ways
-        VolumeFlyoutContent.Transitions = new Avalonia.Animation.Transitions
+        VolumeCapsule.Transitions = new Avalonia.Animation.Transitions
         {
-            new Avalonia.Animation.DoubleTransition { Property = GlassPanel.FadeProperty, Duration = VolumeFlyoutRevealDuration, Easing = reveal },
-            new Avalonia.Animation.TransformOperationsTransition { Property = Visual.RenderTransformProperty, Duration = VolumeFlyoutRevealDuration, Easing = reveal },
+            new Avalonia.Animation.DoubleTransition { Property = WidthProperty, Duration = VolumeFlyoutRevealDuration, Easing = VolumeFlyoutEase },
         };
-        VolumePill.Transitions = new Avalonia.Animation.Transitions
-        {
-            new Avalonia.Animation.DoubleTransition { Property = Visual.OpacityProperty, Duration = VolumeFlyoutRevealDuration, Easing = reveal },
-        };
+        VolumeFlyoutContent.Transitions = new Avalonia.Animation.Transitions { _volumeFillFade };
+        VolumePill.Transitions = new Avalonia.Animation.Transitions { _volumePillFade };
 
         // GitHub #96: bar tooltips sit above their button (Placement=Top, the #52 fix) —
         // exactly where the slider popup opens, and the tooltip's native window draws over
@@ -208,6 +207,7 @@ public partial class PlaybackBarView : UserControl
         // Shape follows the ARRANGED width, so a window squeeze (MaxWidth clamping the
         // island) morphs the layout exactly like a user drag does.
         IslandBorder.SizeChanged += OnIslandBorderSizeChanged;
+        IslandContentGrid.LayoutUpdated += (_, _) => FitTrackViewportsToSpread();
         UpdateResizeGripVisibility();
 
         PropertyChanged += OnPlaybackBarPropertyChanged;
@@ -224,6 +224,11 @@ public partial class PlaybackBarView : UserControl
         ArtistNameButton.PointerExited += OnArtistNamePointerExited;
         ArtistNameButton.PropertyChanged += OnArtistNameButtonPropertyChanged;
         ArtistNameButton.Click += OnArtistNameClick;
+        // 12-13 (seen live): the seek hit strip lay over the lower half of the artist's name, so a
+        // click there jumped the song instead of opening the artist.
+        ArtistNameViewport.SizeChanged += (_, _) => UpdateSeekHitShape();
+        SeekHitStrip.SizeChanged += (_, _) => UpdateSeekHitShape();
+        SeekHitStrip.LayoutUpdated += (_, _) => UpdateSeekHitShape();
         AttachedToVisualTree += OnPlaybackBarAttachedToVisualTree;
         DetachedFromVisualTree += OnPlaybackBarDetachedFromVisualTree;
         DataContextChanged += OnPlaybackBarDataContextChanged;
@@ -312,11 +317,17 @@ public partial class PlaybackBarView : UserControl
     /// </summary>
     internal void UpdateSurfaceContrast()
     {
-        var backdrop = BackdropColor;
+        // No tint under the island: the theme's own page is. On the Light theme that is white,
+        // and the 40 % #202020 fill over it a light grey under #F0F0F0 text (2.1:1, 12-01); a dark
+        // theme's page keeps its own colours (OverridesFor returns null there).
+        var backdrop = BackdropColor
+            ?? (this.TryFindResource("AppMainBackgroundColor", ActualThemeVariant, out var page) && page is Color pc ? (Color?)pc : null);
         Dictionary<string, IBrush>? island = null, volume = null;
         if (backdrop is { } under)
         {
-            island = IslandContrast.OverridesFor(IslandContrast.SurfaceOf(IslandGlass, under), InheritedIslandBrush);
+            var islandSurface = IslandContrast.SurfaceOf(IslandGlass, under);
+            island = IslandContrast.OverridesFor(islandSurface, InheritedIslandBrush);
+            ApplyVolumeCapsuleFill(islandSurface);
             volume = IslandContrast.OverridesFor(IslandContrast.SurfaceOf(VolumeFlyoutContent, under), InheritedIslandBrush);
             // The pop-up sits inside the island's resource scope: where it needs the theme's
             // own colours while the island wears overrides, it re-states them.
@@ -328,8 +339,13 @@ public partial class PlaybackBarView : UserControl
             }
         }
 
+        else
+        {
+            ApplyVolumeCapsuleFill(null);
+        }
+
         IslandContrast.Apply(IslandGlass.Resources, island);
-        IslandContrast.Apply(VolumeFlyoutContent.Resources, volume);
+        IslandContrast.Apply(VolumeCapsule.Resources, volume); // the fill, the slider and the glyph all sit in it
         IsOnLightSurface = island != null
             && island.TryGetValue("IslandForeground", out var fg) && fg is ISolidColorBrush s
             && s.Color == IslandContrast.DarkForeground;
@@ -337,11 +353,36 @@ public partial class PlaybackBarView : UserControl
         _artistNameBoxPainted = null; // the next pointer move repaints the hover box in the new fill
     }
 
+    /// <summary>
+    /// The volume pill's fill (owner 12-07: the reference web player's capsule is part of the
+    /// bar, not a dark pill dropped on it). With Liquid Glass off it is the island's own look
+    /// over the page, made opaque — the island's fill at its Glass Opacity over
+    /// <paramref name="islandSurface"/>'s backdrop, plus the dark themes' wash, plus a touch of
+    /// white so the capsule still reads — because it has to cover what it lies over (the faded
+    /// buttons, the track box's end). With Liquid Glass on, or no known backdrop, it is the
+    /// theme's island brush as before (the frost and its tint do the covering).
+    /// </summary>
+    private void ApplyVolumeCapsuleFill(Color? islandSurface)
+    {
+        if (islandSurface is not { } surface || IslandGlass.EffectiveGlassActive)
+        {
+            if (InheritedIslandBrush("IslandBackground") is { } themed) VolumeFlyoutContent.Background = themed;
+            return;
+        }
+        var color = surface;
+        if (InheritedIslandBrush("IslandLiftBrush") is ISolidColorBrush lift)
+            color = AlbumTintPalette.Flatten(Color.FromArgb((byte)Math.Round(lift.Color.A * lift.Opacity), lift.Color.R, lift.Color.G, lift.Color.B), color);
+        color = AlbumTintPalette.Flatten(Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF), color);
+        VolumeFlyoutContent.Background = new SolidColorBrush(color);
+    }
+
     private void OnPlaybackBarDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         AppGlass.Changed -= OnSurfaceInputsChanged;
         ActualThemeVariantChanged -= OnSurfaceInputsChanged;
         ResourcesChanged -= OnSurfaceResourcesChanged;
+        CancelVolumeHoverOpen();
+        CancelSeekHoverIntent();
 
         // Safety: ensure seek drag state is fully cleared on detach
         if (_isSeekDragging)
@@ -377,6 +418,7 @@ public partial class PlaybackBarView : UserControl
         // at the base width until the next IsLyricsPageActive change — which, entering the
         // lyrics page, has already fired.
         UpdateIslandWidth();
+        UpdateResizeGripVisibility();
         ScheduleTrackTitleMarqueeUpdate(resetAnimation: true);
         ScheduleArtistNameMarqueeUpdate(resetAnimation: true);
         DispatcherTimer.RunOnce(RefreshTrackInfoLayout, TimeSpan.FromMilliseconds(10));
@@ -424,6 +466,12 @@ public partial class PlaybackBarView : UserControl
         {
             UpdateIslandWidth();
         }
+
+        if (e.PropertyName == nameof(PlayerViewModel.IsLyricsPageActive))
+            UpdateResizeGripVisibility();
+
+        if (e.PropertyName == nameof(PlayerViewModel.IslandSpreadControls))
+            UpdateSpreadControls();
 
         if (e.PropertyName == nameof(PlayerViewModel.IslandInlineVolume))
         {
@@ -747,6 +795,39 @@ public partial class PlaybackBarView : UserControl
         }
     }
 
+    /// <summary>How much of the seek hit strip's foot stays the seek bar's under the artist's
+    /// name: the drawn line and the room under it.</summary>
+    internal const double SeekHitFootUnderArtist = 8;
+
+    private Rect _seekHitHole;
+    private Size _seekHitSize;
+
+    /// <summary>
+    /// The seek hit strip (17 px, Discord 11-23 "too hard to click") reaches up over the lower
+    /// half of the artist's name: there the name wins, the strip keeps its foot
+    /// (<see cref="SeekHitFootUnderArtist"/>) and all of its width beside the name. Done by
+    /// cutting the name's box out of the strip's clip, which hit testing follows; the strip
+    /// draws nothing itself (the line is SeekVisual), so nothing changes on screen.
+    /// </summary>
+    internal void UpdateSeekHitShape()
+    {
+        var size = SeekHitStrip.Bounds.Size;
+        var hole = default(Rect);
+        if (size.Width > 0 && size.Height > 0 && ArtistNameViewport.IsEffectivelyVisible
+            && ArtistNameViewport.Bounds is { Width: > 0, Height: > 0 } name
+            && ArtistNameViewport.TranslatePoint(default, SeekHitStrip) is { } origin)
+        {
+            var box = new Rect(origin, name.Size).Intersect(new Rect(0, 0, size.Width, Math.Max(0, size.Height - SeekHitFootUnderArtist)));
+            if (box.Width > 0 && box.Height > 0) hole = box;
+        }
+        if (hole == _seekHitHole && size == _seekHitSize) return;
+        _seekHitHole = hole;
+        _seekHitSize = size;
+        SeekHitStrip.Clip = hole == default
+            ? null
+            : new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(size)), new RectangleGeometry(hole));
+    }
+
     private void OnArtistNameViewportPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == Visual.BoundsProperty)
@@ -1005,7 +1086,6 @@ public partial class PlaybackBarView : UserControl
     {
         if (e.Property == Slider.ValueProperty)
         {
-            UpdateVolumeReadout();
             UpdateVolumeSliderVisual();
         }
         else if (e.Property.Name is nameof(Bounds) or nameof(IsEnabled))
@@ -1077,11 +1157,111 @@ public partial class PlaybackBarView : UserControl
         }
     }
 
-    /// <summary>The thumb fades in while the pointer is over the seek hit strip or a seek drag
-    /// runs. The strip reaches below the card, outside the seek row, so the row's own
-    /// :pointerover no longer sees it.</summary>
-    private void UpdateSeekHover() =>
-        SeekRow.Classes.Set("seek-hover", _isSeekDragging || SeekSlider.IsPointerOver);
+    // ── Seek hover (owner 12-07: the reference web player's timeline) ──
+    // At rest the seek line is 3px along the card's bottom edge. With the pointer on the seek
+    // hit strip, or during a drag, it grows into a 7px bar pulled in from the card's sides (so
+    // its own round ends show instead of the card's corner clip), the art / title / artist blur
+    // and fade behind it, and the elapsed / remaining times fade in above its ends.
+    private const double SeekRestThickness = 3;
+    private const double SeekHoverThickness = 7;
+    /// <summary>The line's bottom edge in the 6px seek row: 1px above the card's bottom.</summary>
+    private const double SeekTrackBottom = 5;
+    /// <summary>How far the hover bar is pulled in from each side of the card.</summary>
+    private const double SeekHoverInset = 5;
+    private const double SeekHoverContentOpacity = 0.16;
+    private const double SeekHoverBlurRadius = 6;
+    // Owner 12-07 ("smoother and cleaner"): 220 ms on a quick-start curve put most of the blur
+    // and the fade into the first few frames, so it popped in and snapped back. The web's own
+    // "ease" over 320 ms starts gently and settles gently, both ways.
+    private static readonly TimeSpan SeekHoverDuration = TimeSpan.FromMilliseconds(320);
+    private static readonly Avalonia.Animation.Easings.Easing SeekHoverEase = new CubicBezierEase(0.25, 0.1, 0.25, 1);
+    // The strip covers the card's lower third, which the pointer crosses on its way to the
+    // title, the artist or the buttons beside the box: the hover starts once it has rested there.
+    private static readonly TimeSpan SeekHoverIntentDelay = TimeSpan.FromMilliseconds(70);
+    private DispatcherTimer? _seekHoverIntentTimer;
+    private bool _seekHoverShown;
+    private double _seekHoverProgress;
+    private readonly BlurEffect _seekHoverBlur = new();
+
+    /// <summary>Test hooks (InternalsVisibleTo Noctis.Tests): the hover pose is the target /
+    /// how far the pose has got (0 rest .. 1 hover).</summary>
+    internal bool IsSeekHoverShown => _seekHoverShown;
+    internal double SeekHoverProgress => _seekHoverProgress;
+
+    /// <summary>The seek hover follows the pointer on the seek hit strip (after a short rest)
+    /// and a seek drag (at once). The strip reaches below the card, outside the seek row, so
+    /// the row's own :pointerover does not see it.</summary>
+    private void UpdateSeekHover()
+    {
+        var over = SeekSlider.IsPointerOver;
+        SeekRow.Classes.Set("seek-hover", _isSeekDragging || over);
+
+        if (_isSeekDragging)
+        {
+            CancelSeekHoverIntent();
+            SetSeekHoverShown(true);
+        }
+        else if (!over)
+        {
+            CancelSeekHoverIntent();
+            SetSeekHoverShown(false);
+        }
+        else if (!_seekHoverShown && _seekHoverIntentTimer == null)
+        {
+            _seekHoverIntentTimer = new DispatcherTimer { Interval = SeekHoverIntentDelay };
+            _seekHoverIntentTimer.Tick += (_, _) =>
+            {
+                CancelSeekHoverIntent();
+                if (_isSeekDragging || SeekSlider.IsPointerOver) SetSeekHoverShown(true);
+            };
+            _seekHoverIntentTimer.Start();
+        }
+    }
+
+    private void CancelSeekHoverIntent()
+    {
+        _seekHoverIntentTimer?.Stop();
+        _seekHoverIntentTimer = null;
+    }
+
+    private void SetSeekHoverShown(bool shown)
+    {
+        if (_seekHoverShown == shown) return;
+        _seekHoverShown = shown;
+        // Its transition walks the value; each step lands in ApplySeekHover.
+        SeekHoverTimes.Opacity = shown ? 1 : 0;
+    }
+
+    /// <summary>Lays the whole hover out for <paramref name="progress"/> (0 rest .. 1 hover).</summary>
+    internal void ApplySeekHover(double progress)
+    {
+        var p = double.IsNaN(progress) ? 0 : Math.Clamp(progress, 0, 1);
+        _seekHoverProgress = p;
+
+        // The bar grows upward from the line's bottom edge.
+        var thickness = SeekRestThickness + (SeekHoverThickness - SeekRestThickness) * p;
+        SeekTrackBackground.Height = thickness;
+        SeekTrackFill.Height = thickness;
+        Canvas.SetTop(SeekTrackBackground, SeekTrackBottom - thickness);
+        Canvas.SetTop(SeekTrackFill, SeekTrackBottom - thickness);
+
+        TrackBoxContent.Opacity = 1 - (1 - SeekHoverContentOpacity) * p;
+        if (p > 0.01)
+        {
+            _seekHoverBlur.Radius = SeekHoverBlurRadius * p;
+            if (!ReferenceEquals(TrackBoxContent.Effect, _seekHoverBlur)) TrackBoxContent.Effect = _seekHoverBlur;
+        }
+        else if (TrackBoxContent.Effect != null)
+        {
+            TrackBoxContent.Effect = null;
+        }
+
+        UpdateSeekSliderVisual();
+    }
+
+    /// <summary>The waveform seek bar draws itself and keeps its own inset: only the plain
+    /// line is pulled in from the card's sides on hover.</summary>
+    private bool SeekLineInsetApplies => _observedPlayerViewModel?.WaveformSeekBarEnabled != true;
 
     private void UpdateSeekSliderVisual()
     {
@@ -1103,11 +1283,31 @@ public partial class PlaybackBarView : UserControl
         // centre (the volume slider uses it as-is). Shaving another half-thumb off
         // left a visible dark gap between the fill's rounded end and the thumb, and
         // an unfilled sliver at the track's right end even at 100%.
+
+        // Hover: the bar is pulled in from both sides, the fill keeping its share of what is left.
+        var inset = SeekHoverInset * _seekHoverProgress;
+        if (inset <= 0 || !SeekSlider.IsEnabled || !SeekLineInsetApplies) return;
+        var range = SeekSlider.Maximum - SeekSlider.Minimum;
+        var fraction = range <= 0 ? 0 : Math.Clamp((SeekSlider.Value - SeekSlider.Minimum) / range, 0, 1);
+        var inner = Math.Max(0, SeekTrackBackground.Width - 2 * inset);
+        var left = SeekThumbSize / 2 + inset;
+        SeekTrackBackground.Width = inner;
+        Canvas.SetLeft(SeekTrackBackground, left);
+        SeekTrackFill.Width = inner * fraction;
+        Canvas.SetLeft(SeekTrackFill, left);
     }
 
-    private static double GetPercentageFromPointer(Slider slider, Point position)
+    /// <summary>Pointer → position. While the hover bar shows (or is on its way: a press always
+    /// brings it) the pointer is read against the pulled-in bar, so the fill ends under it.</summary>
+    private double GetPercentageFromPointer(Slider slider, Point position)
     {
-        return PillSliderVisualHelper.GetValueFromPointer(slider, position, SeekThumbSize);
+        if (!(_seekHoverShown || _isSeekDragging) || !SeekLineInsetApplies)
+            return PillSliderVisualHelper.GetValueFromPointer(slider, position, SeekThumbSize);
+        if (slider.Bounds.Width <= 0) return slider.Minimum;
+        var left = SeekThumbSize / 2 + SeekHoverInset;
+        var width = Math.Max(1, slider.Bounds.Width - 2 * left);
+        var fraction = Math.Clamp((position.X - left) / width, 0, 1);
+        return slider.Minimum + fraction * (slider.Maximum - slider.Minimum);
     }
 
     // Clicking the album-art thumbnail toggles the compact always-on-top mini player window.
@@ -1156,31 +1356,6 @@ public partial class PlaybackBarView : UserControl
     {
         if (TopLevel.GetTopLevel(this) is MainWindow mainWindow)
             mainWindow.ToggleMiniPlayer();
-    }
-
-    // The pill's live readout. Fed from the slider (TwoWay-bound to PlayerViewModel.Volume),
-    // so every writer — drag, wheel, keys, shortcuts, mini player, Local API — shows here.
-    private void UpdateVolumeReadout() =>
-        VolumeReadout.Text = $"{(int)Math.Round(VolumeSlider.Value)}%";
-
-    /// <summary>Discord 11-23: "100%" overflowed the readout's fixed 26px. Its width is now the
-    /// widest text it shows, "100%" (tabular digits: every digit is as wide), measured in the
-    /// readout's own font, so 0%..100% all fit and the pill (and the slider in it) never resizes
-    /// as the level changes.</summary>
-    internal void FitVolumeReadoutWidth()
-    {
-        var widest = new TextBlock
-        {
-            Text = "100%",
-            FontFamily = VolumeReadout.FontFamily,
-            FontSize = VolumeReadout.FontSize,
-            FontWeight = VolumeReadout.FontWeight,
-            FontStyle = VolumeReadout.FontStyle,
-            FontFeatures = VolumeReadout.FontFeatures,
-        };
-        widest.Measure(Size.Infinity);
-        var width = Math.Ceiling(widest.DesiredSize.Width) + 1;
-        if (Math.Abs(VolumeReadout.Width - width) > 0.1) VolumeReadout.Width = width;
     }
 
     private void SetVolumeDragging(bool dragging)
@@ -1373,69 +1548,44 @@ public partial class PlaybackBarView : UserControl
         ScheduleVolumeFlyoutClose();
     }
 
+    /// <summary>
+    /// The volume bar (owner 12-07: the reference web player's): the rest track spans the whole
+    /// slider, the fill runs from its left end to the level and stops square there (round again
+    /// at 100 %, where it meets the track's own round end). No thumb. Muted, the level stays
+    /// visible (unmuting restores it) but dims; the slider itself stays enabled so dragging
+    /// still unmutes.
+    /// </summary>
     private void UpdateVolumeSliderVisual()
     {
-        if (VolumeSlider == null ||
-            VolumeTrackBackground == null ||
-            VolumeTrackFill == null ||
-            VolumeThumb == null)
+        if (VolumeSlider == null || VolumeTrackBackground == null || VolumeTrackFill == null)
             return;
-
-        PillSliderVisualHelper.UpdateVisual(
-            VolumeSlider,
-            VolumeTrackBackground,
-            VolumeTrackFill,
-            VolumeThumb,
-            _volumeThumbTransform,
-            VolumeThumbSize,
-            // Rest track = IslandIconFill at this strength: a soft fill like the Settings
-            // pill fields (#1C white), visible on every island colour, accent only for the level.
-            enabledBackgroundOpacity: 0.18,
-            disabledBackgroundOpacity: 0.12);
-
-        if (_observedPlayerViewModel?.IsMuted == true)
-            ApplyVolumeMutedLayout();
-    }
-
-    /// <summary>
-    /// Muted: the level stays visible (unmuting restores it) but dims, in the dimmed layout
-    /// PillSliderVisualHelper gives a disabled slider — the fill stops at the thumb and the rest
-    /// track starts past it, square ends tucked onto the circle — because a dimmed thumb is
-    /// see-through: the overlapping enabled layout showed the fill and track through it (seen
-    /// in a real-Skia render, 10-08; Opacity on the Canvas reaches each child separately). The
-    /// slider itself stays enabled so dragging still unmutes. The next enabled pass restores
-    /// the bars' own corners (the helper keeps them).
-    /// </summary>
-    private void ApplyVolumeMutedLayout()
-    {
         var width = VolumeSlider.Bounds.Width;
         if (width <= 0) return;
-        var radius = VolumeThumbSize / 2;
-        var trackWidth = Math.Max(0, width - VolumeThumbSize);
+
         var range = VolumeSlider.Maximum - VolumeSlider.Minimum;
         var fraction = range <= 0 ? 0 : Math.Clamp((VolumeSlider.Value - VolumeSlider.Minimum) / range, 0, 1);
-        var fillWidth = trackWidth * fraction;
-        var half = Math.Min(VolumeTrackFill.Height / 2, radius);
-        var tuck = radius - Math.Sqrt(radius * radius - half * half) + 0.15;
-
-        VolumeTrackFill.Width = Math.Max(0, fillWidth - radius + tuck);
-        Canvas.SetLeft(VolumeTrackFill, radius);
-        VolumeTrackBackground.Width = Math.Max(0, trackWidth - fillWidth - radius + tuck);
-        Canvas.SetLeft(VolumeTrackBackground, fillWidth + VolumeThumbSize - tuck);
+        VolumeTrackBackground.Width = width;
+        Canvas.SetLeft(VolumeTrackBackground, 0);
+        VolumeTrackFill.Width = width * fraction;
+        Canvas.SetLeft(VolumeTrackFill, 0);
         var r = VolumeTrackFill.Height / 2;
-        VolumeTrackFill.CornerRadius = new CornerRadius(r, 0, 0, r);
-        VolumeTrackBackground.CornerRadius = new CornerRadius(0, r, r, 0);
+        VolumeTrackFill.CornerRadius = fraction >= 0.995 ? new CornerRadius(r) : new CornerRadius(r, 0, 0, r);
 
-        VolumeTrackFill.Opacity = VolumeMutedStrength;
-        VolumeThumb.Opacity = VolumeMutedStrength;
-        VolumeTrackBackground.Opacity = 0.12;
+        var dimmed = !VolumeSlider.IsEnabled || _observedPlayerViewModel?.IsMuted == true;
+        VolumeTrackFill.Opacity = dimmed ? VolumeMutedStrength : 1;
+        // Rest track = IslandIconFill at this strength: a soft fill like the Settings pill
+        // fields (#1C white), visible on every island colour; the theme's fill only for the level.
+        VolumeTrackBackground.Opacity = dimmed ? 0.12 : 0.18;
     }
 
     private const double VolumeMutedStrength = 0.45;
 
+    /// <summary>Pointer to level: the bar spans the whole slider and has no thumb to allow for.</summary>
     private static double GetVolumeFromPointer(Slider slider, Point position)
     {
-        return PillSliderVisualHelper.GetValueFromPointer(slider, position, VolumeThumbSize);
+        if (slider.Bounds.Width <= 0) return slider.Minimum;
+        var fraction = Math.Clamp(position.X / slider.Bounds.Width, 0, 1);
+        return slider.Minimum + fraction * (slider.Maximum - slider.Minimum);
     }
 
     // Stock width: 3 transport + the track box + 3 right icons. Repeat and the favorite
@@ -1472,24 +1622,80 @@ public partial class PlaybackBarView : UserControl
     // One duration and one curve for show AND hide: a reversal mid-flight (close while still
     // opening, reopen during the exit) simply retargets the running transitions from wherever
     // they are, with no curve swap that could restart them from an end value.
-    private static readonly TimeSpan VolumeFlyoutRevealDuration = TimeSpan.FromMilliseconds(180);
+    // Owner 12-07 ("comes from the volume icon, smooth and clean"): the capsule's width runs
+    // between the speaker button's and its open width over this long, on the web's own "ease".
+    // Show and hide share the duration and the curve, so a reversal mid-flight (close while
+    // still opening, reopen during the exit) retargets the running transition from where it is.
+    private static readonly TimeSpan VolumeFlyoutRevealDuration = TimeSpan.FromMilliseconds(300);
+    private static readonly Avalonia.Animation.Easings.Easing VolumeFlyoutEase = new CubicBezierEase(0.25, 0.1, 0.25, 1);
+    // The fill and the slider fade faster than the capsule moves. Opening they lead (the fill is
+    // there as the capsule starts to grow); closing they wait, so the capsule is seen shrinking
+    // back into the speaker before it goes.
+    private static readonly TimeSpan VolumeFlyoutFadeDuration = TimeSpan.FromMilliseconds(140);
+    private static readonly TimeSpan VolumeFlyoutFadeOutDelay = TimeSpan.FromMilliseconds(150);
+    private readonly Avalonia.Animation.DoubleTransition _volumeFillFade =
+        new() { Property = GlassPanel.FadeProperty, Duration = VolumeFlyoutFadeDuration };
+    private readonly Avalonia.Animation.DoubleTransition _volumePillFade =
+        new() { Property = Visual.OpacityProperty, Duration = VolumeFlyoutFadeDuration };
     // The exit transition plus a frame or two of slack, so the popup unmaps only after the
-    // fade + drop has finished (a DispatcherTimer lands on the ~15.6 ms timer grid).
-    private static readonly TimeSpan VolumeFlyoutExitDuration = TimeSpan.FromMilliseconds(200);
+    // capsule is back in the speaker (a DispatcherTimer lands on the ~15.6 ms timer grid).
+    private static readonly TimeSpan VolumeFlyoutExitDuration = TimeSpan.FromMilliseconds(330);
+    /// <summary>The closed capsule is the speaker button's own box.</summary>
+    private const double VolumeCapsuleClosedWidth = 34;
+    /// <summary>The open capsule where there is room: the speaker's 34 + 4 + the 84px bar + 14.</summary>
+    private const double VolumeCapsuleMaxWidth = 136;
+    /// <summary>The narrowest open capsule (a 48px bar). Narrower would not be a slider any more:
+    /// with fewer buttons than that needs, it lies over the track box's end after all.</summary>
+    private const double VolumeCapsuleMinWidth = 100;
+    /// <summary>What the capsule holds besides the bar: the speaker's box, the gap before it, the left padding.</summary>
+    private const double VolumeCapsuleChrome = 34 + 4 + 14;
+    /// <summary>The always-on island slider keeps the full bar (InlineVolumeWidth counts on it).</summary>
+    private const double VolumeBarFullWidth = VolumeCapsuleMaxWidth - VolumeCapsuleChrome;
+    /// <summary>Clear space kept between the open capsule and the track box.</summary>
+    private const double VolumeCapsuleTrackBoxGap = 4;
 
-    // Constant literals, so no culture can format them (GitHub #79 was a culture-formatted
-    // translateX). Same operation list in both, so the transition interpolates each part.
-    private static readonly Avalonia.Media.Transformation.TransformOperations VolumeFlyoutShownTransform =
-        Avalonia.Media.Transformation.TransformOperations.Parse("translateY(0px) scale(1)");
-    private static readonly Avalonia.Media.Transformation.TransformOperations VolumeFlyoutHiddenTransform =
-        Avalonia.Media.Transformation.TransformOperations.Parse("translateY(6px) scale(0.92)");
+    /// <summary>
+    /// Owner 12-07: with two buttons beside the speaker the 136px capsule lay over the track
+    /// box's end, cutting its title and seek line. The open width is now what fits between the
+    /// speaker and the track box (the bar shortens with it, down to 48px); only with fewer
+    /// buttons than that does it still reach into the box. No track box (compact pill, lyrics
+    /// page): the full width. Plain geometry on the island, so it needs no popup to be mapped.
+    /// </summary>
+    private void FitVolumeCapsule()
+    {
+        var width = VolumeCapsuleMaxWidth;
+        if (TrackInfoPanel.IsVisible && TrackInfoBox.Bounds.Width > 0 && VolumeButton.Bounds.Width > 0
+            && TrackInfoBox.TranslatePoint(new Point(TrackInfoBox.Bounds.Width, 0), VolumeButton) is { } boxRight)
+        {
+            // boxRight.X is how far left of the speaker button the box ends (negative).
+            var room = VolumeButton.Bounds.Width - boxRight.X - VolumeCapsuleTrackBoxGap;
+            width = Math.Clamp(Math.Floor(room), VolumeCapsuleMinWidth, VolumeCapsuleMaxWidth);
+        }
+        VolumeFlyoutRoot.Width = width;
+        VolumeCapsuleHitArea.Width = width - VolumeCapsuleClosedWidth;
+        SetVolumeBarWidth(width - VolumeCapsuleChrome);
+    }
+
+    private void SetVolumeBarWidth(double width)
+    {
+        VolumeTrackHost.Width = width;
+        VolumeVisual.Width = width;
+        VolumeSlider.Width = width;
+    }
+
+    // Owner 12-07: resting the pointer on the speaker opens the pill (the reference web player
+    // opens on hover). A short rest, not the first touch: the pill covers the buttons to the
+    // speaker's left, so a pointer only crossing the speaker on its way to one must not open it.
+    private static readonly TimeSpan VolumeHoverOpenDelay = TimeSpan.FromMilliseconds(110);
+    private DispatcherTimer? _volumeHoverOpenTimer;
 
     private DispatcherTimer? _volumeFlyoutCloseTimer;
     private DispatcherTimer? _volumeFlyoutExitTimer;
 
     private void OnVolumeIconClick(object? sender, RoutedEventArgs e)
     {
-        // First click opens the popup without muting; subsequent clicks while it's open
+        // A click on a closed pill (keyboard, touch, or faster than the hover-open) opens it
+        // without muting; clicks while it's open
         // toggle mute and keep the popup visible so the user can keep adjusting.
         // A click during the close animation (still IsOpen, but fading out) re-opens it.
         // With the slider on the island there is no pop-up: a click mutes / unmutes.
@@ -1519,6 +1725,7 @@ public partial class PlaybackBarView : UserControl
         {
             // Start in the hidden pose (it already is, from construction or the last close),
             // map, and reveal on the next render pass so the transitions have a first frame.
+            FitVolumeCapsule();
             SetVolumeFlyoutRevealed(false);
             VolumeFlyout.IsOpen = true;
             UpdateVolumeSliderVisual();
@@ -1538,15 +1745,45 @@ public partial class PlaybackBarView : UserControl
         Dispatcher.UIThread.Post(() => ReevaluateVolumeFlyoutHover(), DispatcherPriority.Input);
     }
 
-    /// <summary>Shown: full strength, resting on its anchor. Hidden: faded out, 6px lower and
-    /// at 92 %, scaled about its bottom edge (toward the speaker button). The frost fades on
-    /// GlassPanel.Fade, not Opacity — the GPU backend does not apply an opacity layer to the
-    /// custom blur — and the content fades on its own Opacity.</summary>
+    /// <summary>Shown: the capsule at its open width (its left end out over the buttons, its right
+    /// end still around the speaker), fill and slider at full strength. Hidden: back at the
+    /// speaker button's own width and faded out. The frost fades on GlassPanel.Fade, not Opacity
+    /// — the GPU backend does not apply an opacity layer to the custom blur — and the slider
+    /// fades on its own Opacity. What the capsule lies over fades the other way: the right-hand
+    /// buttons always (they also stop taking clicks), the track box's bars and dots only when the
+    /// capsule reaches them.</summary>
     private void SetVolumeFlyoutRevealed(bool shown)
     {
+        // Hiding, the fill waits for the capsule to shrink (see VolumeFlyoutFadeOutDelay); the
+        // slider goes at once (the shrinking clip is already taking it).
+        _volumeFillFade.Delay = shown ? TimeSpan.Zero : VolumeFlyoutFadeOutDelay;
         VolumeFlyoutContent.Fade = shown ? 1 : 0;
         VolumePill.Opacity = shown ? 1 : 0;
-        VolumeFlyoutContent.RenderTransform = shown ? VolumeFlyoutShownTransform : VolumeFlyoutHiddenTransform;
+        VolumeCapsule.Width = shown ? VolumeFlyoutRoot.Width : VolumeCapsuleClosedWidth;
+        SetVolumeNeighboursHidden(shown);
+    }
+
+    private void SetVolumeNeighboursHidden(bool hidden)
+    {
+        // Coming back, the buttons wait until the capsule has mostly left them.
+        if (RightButtons.Transitions is { Count: > 0 } fades && fades[0] is Avalonia.Animation.DoubleTransition fade)
+            fade.Delay = hidden ? TimeSpan.Zero : VolumeFlyoutFadeOutDelay;
+        RightButtons.Opacity = hidden ? 0 : 1;
+        RightButtons.IsHitTestVisible = !hidden;
+        var overBox = hidden && VolumePillReachesTrackBox();
+        TrackBoxTrailing.Opacity = overBox ? 0 : 1;
+        TrackBoxTrailing.IsHitTestVisible = !overBox;
+    }
+
+    /// <summary>Whether the open capsule's left end lies over the track box's trailing bars and
+    /// dots: its right end sits on the speaker button's right edge, so this is plain geometry
+    /// on the island and needs no popup to be mapped.</summary>
+    private bool VolumePillReachesTrackBox()
+    {
+        if (!TrackInfoPanel.IsVisible) return false;
+        var reach = VolumeFlyoutRoot.Width - VolumeButton.Bounds.Width;
+        if (VolumeButton.TranslatePoint(new Point(-reach, 0), TrackBoxTrailing) is not { } capsuleLeft) return false;
+        return capsuleLeft.X < TrackBoxTrailing.Bounds.Width;
     }
 
     private void CloseVolumeFlyout()
@@ -1580,6 +1817,7 @@ public partial class PlaybackBarView : UserControl
     // The pointer arriving means the mouse has taken over from the keyboard.
     private void OnVolumeButtonPointerExited(object? sender, PointerEventArgs e)
     {
+        CancelVolumeHoverOpen();
         if (VolumeFlyout.IsOpen)
             ScheduleVolumeFlyoutClose();
     }
@@ -1588,7 +1826,31 @@ public partial class PlaybackBarView : UserControl
     {
         _volumeKeyboardHold = false;
         CancelVolumeFlyoutClose();
+        // The tip names the output device: read it again, Windows' default may have changed.
+        _observedPlayerViewModel?.RefreshOutputDeviceName();
+        // With the slider on the island there is no pill to open. Touch has no hover: a tap opens it.
+        if (_volumeInline || e.Pointer.Type == PointerType.Touch) return;
+        // Closed, or on its way out: open once the pointer has rested here.
+        if (VolumeFlyout.IsOpen && _volumeFlyoutExitTimer == null) return;
+        CancelVolumeHoverOpen();
+        _volumeHoverOpenTimer = new DispatcherTimer { Interval = VolumeHoverOpenDelay };
+        _volumeHoverOpenTimer.Tick += (_, _) =>
+        {
+            CancelVolumeHoverOpen();
+            if (_volumeInline || !VolumeButton.IsPointerOver) return;
+            if (!VolumeFlyout.IsOpen || _volumeFlyoutExitTimer != null) OpenVolumeFlyout();
+        };
+        _volumeHoverOpenTimer.Start();
     }
+
+    private void CancelVolumeHoverOpen()
+    {
+        _volumeHoverOpenTimer?.Stop();
+        _volumeHoverOpenTimer = null;
+    }
+
+    /// <summary>Test hook (InternalsVisibleTo Noctis.Tests): a hover-open is pending.</summary>
+    internal bool IsVolumeHoverOpenArmed => _volumeHoverOpenTimer != null;
 
     private void OnVolumeFlyoutPointerExited(object? sender, PointerEventArgs e) =>
         ScheduleVolumeFlyoutClose();
@@ -1628,7 +1890,7 @@ public partial class PlaybackBarView : UserControl
             // elsewhere by definition. This used to arm the hover-close right after a keyboard
             // open, so the pop-up vanished ~140 ms after Enter. It now lasts while the button
             // keeps focus; Esc, Tab away or the mouse taking over closes it as usual.
-            if (VolumeButton.IsPointerOver || VolumeFlyoutContent.IsPointerOver || IsVolumeKeyboardHeld) return;
+            if (VolumeButton.IsPointerOver || VolumeCapsule.IsPointerOver || IsVolumeKeyboardHeld) return;
         }
         else if (IsPointerOverVolumeUi(e))
         {
@@ -1641,17 +1903,17 @@ public partial class PlaybackBarView : UserControl
     // Position-based hit check against the popup content and the icon button.
     private bool IsPointerOverVolumeUi(PointerEventArgs e)
     {
-        var contentPos = e.GetPosition(VolumeFlyoutContent);
+        var contentPos = e.GetPosition(VolumeCapsule);
         if (contentPos.X >= 0 && contentPos.Y >= 0 &&
-            contentPos.X <= VolumeFlyoutContent.Bounds.Width &&
-            contentPos.Y <= VolumeFlyoutContent.Bounds.Height)
+            contentPos.X <= VolumeCapsule.Bounds.Width &&
+            contentPos.Y <= VolumeCapsule.Bounds.Height)
             return true;
 
         // The icon button lives in the main window while the event comes from the
         // popup's root; GetPosition can't map across visual trees (it returns default
         // for an unreachable visual, which would false-positive at the button's 0,0).
         // Round-trip through screen coordinates instead.
-        if (TopLevel.GetTopLevel(VolumeFlyoutContent) is { } popupTop &&
+        if (TopLevel.GetTopLevel(VolumeCapsule) is { } popupTop &&
             TopLevel.GetTopLevel(VolumeButton) is { } mainTop)
         {
             var screenPoint = popupTop.PointToScreen(e.GetPosition(popupTop));
@@ -1677,11 +1939,10 @@ public partial class PlaybackBarView : UserControl
     // one slider, one set of drag / wheel / mute-look handlers. The compact shape (and the
     // lyrics page's fixed pill) have no room for it and keep the pop-up.
 
-    /// <summary>Room the inline slider adds to the island: 3 + the 64px track + 5 (the pill's
-    /// inline margins; its readout is hidden there). The host's -5 margin cancels the row
-    /// spacing, so this is all it adds.</summary>
-    private const double InlineVolumeWidth = 72;
-    private static readonly Thickness PopupVolumePillMargin = new(9, 0, 7, 0);
+    /// <summary>Room the inline slider adds to the island: 3 + the 84px bar + 5 (the pill's
+    /// inline margins). The host's -5 margin cancels the row spacing, so this is all it adds.</summary>
+    private const double InlineVolumeWidth = 92;
+    private static readonly Thickness PopupVolumePillMargin = default; // its slot in the capsule places it
     private static readonly Thickness InlineVolumePillMargin = new(3, 0, 5, 0);
     private static readonly TimeSpan InlineVolumeSlideDuration = TimeSpan.FromMilliseconds(280);
     private static readonly Avalonia.Animation.Easings.Easing InlineVolumeEase = new CubicBezierEase(0.22, 1, 0.36, 1);
@@ -1724,12 +1985,15 @@ public partial class PlaybackBarView : UserControl
         if (inline)
         {
             // The pop-up is about to lose its content: shut it at once.
+            CancelVolumeHoverOpen();
             CancelVolumeFlyoutClose();
             CancelVolumeFlyoutExit();
             VolumeFlyout.IsOpen = false;
+            SetVolumeNeighboursHidden(false); // it shut without its hide pose: the buttons come back
             if (!ReferenceEquals(VolumePill.Parent, InlineVolumeCanvas))
             {
-                VolumeFlyoutContent.Child = null;
+                VolumePillSlot.Children.Remove(VolumePill);
+                SetVolumeBarWidth(VolumeBarFullWidth); // the capsule may have fitted it shorter
                 VolumePill.Margin = InlineVolumePillMargin;
                 InlineVolumeCanvas.Children.Add(VolumePill);
             }
@@ -1759,7 +2023,7 @@ public partial class PlaybackBarView : UserControl
         if (_isVolumeDragging) SetVolumeDragging(false);
         InlineVolumeCanvas.Children.Remove(VolumePill);
         VolumePill.Margin = PopupVolumePillMargin;
-        VolumeFlyoutContent.Child = VolumePill;
+        VolumePillSlot.Children.Add(VolumePill);
     }
 
     /// <summary>The island's Width is an instant write (see IslandBorder in the XAML); toggling
@@ -1857,6 +2121,8 @@ public partial class PlaybackBarView : UserControl
     {
         if (_isResizeDragging) return; // the live drag owns the width until release
 
+        UpdateSpreadControls();
+
         // The podcast/audiobook extras widen the transport cluster; the stock width
         // (and the fixed lyrics-page pill) grow with them so the layout budget holds.
         // A width the user chose themselves is left alone — the shape thresholds
@@ -1879,6 +2145,15 @@ public partial class PlaybackBarView : UserControl
             var scale = LyricsPageIslandScale(IslandBorder.Width, LyricsPageFitWidth);
             IslandBorder.RenderTransform = scale < 1 ? new ScaleTransform(scale, scale) : null;
             MinWidth = scale < 1 ? LyricsPageFitWidth : IslandBorder.Width;
+        }
+        else if (!CompactWhenLyricsPageActive && _observedPlayerViewModel is { IsLyricsPageActive: true })
+        {
+            // The bottom bar shows on the lyrics page only while the music video plays full
+            // size (MainWindowViewModel.IsPlaybackBarVisible). Its track box is hidden there
+            // (UpdateTrackInfoVisibility), so at the user's width it was a wide pill with the
+            // buttons in a bunch (owner 12-09): it takes the lyrics page's own pill width.
+            IslandBorder.Width = IslandLyricsPageWidth + extra;
+            IslandBorder.RenderTransform = null;
         }
         else if (!CompactWhenLyricsPageActive && _observedPlayerViewModel is { } vm)
         {
@@ -1904,6 +2179,71 @@ public partial class PlaybackBarView : UserControl
         var target = IslandBorder.GetBaseValue(WidthProperty) is { HasValue: true } set ? set.Value : IslandBorder.Width;
         if (_islandWidthAnimating) _islandWidthTarget = target;
         ApplyIslandShape(target);
+    }
+
+    /// <summary>Spread Controls (GitHub #293): the track box takes the pill's spare room, which
+    /// puts the transport at the pill's left end and the right cluster at its right end. Off,
+    /// or on the lyrics page's pill: the stock layout, three groups in the middle.
+    /// The seek line is left as it is: it already runs the track box's full width, so it
+    /// grows with the box, and its hover bar (ApplySeekHover) keeps its own heights.</summary>
+    private void UpdateSpreadControls()
+    {
+        if (!IsSpreadActive) ClearSpreadViewports();
+    }
+
+    private bool IsSpreadActive =>
+        _observedPlayerViewModel?.IslandSpreadControls == true && !CompactWhenLyricsPageActive;
+
+    private void ClearSpreadViewports()
+    {
+        if (!_spreadViewportsSet) return;
+        TrackTitleViewport.ClearValue(WidthProperty);
+        ArtistNameViewport.ClearValue(WidthProperty);
+        TrackInfoContent.MaxWidth = TrackInfoContentMaxWidth;
+        _spreadViewportsSet = false;
+    }
+
+    private bool _spreadViewportsSet;
+    private const double TrackInfoContentMaxWidth = 520; // mirrors the XAML value
+    /// <summary>The title / artist widths the styles give (160; 110 in the mid shape): the
+    /// spread never narrows the track box below what the stock layout shows.</summary>
+    private double StockViewportWidth => IslandBorder.Classes.Contains("bar-mid") ? 110 : 160;
+
+    /// <summary>Hands the pill's spare room to the title/artist viewports so the track box
+    /// grows, and shrinks, with the island; a local Width is needed because the styled 160px
+    /// can't follow it. Runs after each layout pass and settles in one more.
+    /// <para>The room is read from the grid's three Auto columns (what the content wants, never
+    /// cut down to what it was given) against the pill's inner width. The pull request read the
+    /// track box's arranged width in a star column instead: once the island was narrowed the
+    /// box was simply clipped to the column, the two numbers matched, and the title stayed at
+    /// its old width, cut off at the right.</para></summary>
+    private void FitTrackViewportsToSpread()
+    {
+        if (!IsSpreadActive || !TrackInfoPanel.IsVisible || IslandContentGrid.Parent is not Control host)
+            return;
+
+        var wanted = 0.0;
+        foreach (var column in IslandContentGrid.ColumnDefinitions) wanted += column.ActualWidth;
+        var slack = host.Bounds.Width - wanted;
+        if (host.Bounds.Width <= 0 || Math.Abs(slack) < 0.5)
+            return;
+
+        var current = TrackTitleViewport.Bounds.Width;
+        var width = Math.Max(StockViewportWidth, current + slack);
+        if (Math.Abs(width - current) < 0.5)
+            return;
+
+        // Back at the stock width (the island was narrowed again): the styles take over.
+        if (width <= StockViewportWidth + 0.5)
+        {
+            ClearSpreadViewports();
+            return;
+        }
+
+        TrackInfoContent.MaxWidth = double.PositiveInfinity;
+        TrackTitleViewport.Width = width;
+        ArtistNameViewport.Width = width;
+        _spreadViewportsSet = true;
     }
 
     /// <summary>Width the visible island extras add to the transport cluster.</summary>
@@ -2009,8 +2349,9 @@ public partial class PlaybackBarView : UserControl
 
     private void UpdateResizeGripVisibility()
     {
-        // Grips exist on the persistent bottom bar only; the lyrics-page copy is fixed.
-        var visible = !CompactWhenLyricsPageActive;
+        // Grips exist on the persistent bottom bar only; the lyrics-page copy is fixed, and so
+        // is the bottom bar while it stands on the lyrics page (the music video, full size).
+        var visible = !CompactWhenLyricsPageActive && _observedPlayerViewModel?.IsLyricsPageActive != true;
         LeftResizeGrip.IsVisible = visible;
         RightResizeGrip.IsVisible = visible;
     }
@@ -2144,9 +2485,21 @@ public partial class PlaybackBarView : UserControl
         BindViewArtist(vm, track);
         TrackContextMenuBuilder.BindOtherVersions(OtherVersionsMenuItem, track);
         BindChapters(vm);
+        // Discord 12-08: the panel may be kept open; the item says what a click does.
+        if (this.FindLogicalAncestorOfType<MainWindow>()?.DataContext is MainWindowViewModel mainVm)
+            LyricsPanelMenuItem.Header = Loc.T(mainVm.IsLyricsPanelShown ? "PlaybackBar.HideLyricsPanel" : "PlaybackBar.LyricsPanel");
 
-        LyricsBackgroundClearMenuItem.IsVisible = track != null &&
+        var hasOwnVideo = track != null &&
             LyricsBackgroundOverrides.HasOverride(LyricsBackgroundOverrides.KeyForTrack(track));
+        LyricsBackgroundClearMenuItem.IsVisible = hasOwnVideo;
+        LyricsBackgroundInStepMenuItem.IsVisible = hasOwnVideo;
+        LyricsBackgroundInStepCheck.IsVisible = false;
+        // What is known now; an unknown clip length is read off the UI thread (12-01).
+        if (hasOwnVideo)
+            _ = LyricsBackgroundOverrides.ShowInStep(track!, on =>
+            {
+                if (ReferenceEquals(vm.CurrentTrack, track)) LyricsBackgroundInStepCheck.IsVisible = on;
+            });
 
         OpenWithMenuItem.Header = ExternalOpenApp.MenuHeader;
         OpenWithMenuItem.IsVisible = ExternalOpenApp.IsAvailable;

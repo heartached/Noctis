@@ -50,7 +50,7 @@ public class TrackArtworkScanTests : IDisposable
                 new TagLib.Picture(new TagLib.ByteVector(art))
                     { Type = TagLib.PictureType.FrontCover, MimeType = "image/jpeg" }
             };
-        f.Save();
+        TestTagFiles.Save(f);
     }
 
     private static string Own(IPersistenceService p, Guid trackId) => p.GetTrackArtworkPath(trackId);

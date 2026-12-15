@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -189,7 +190,7 @@ public class BlurredBackdrop : Panel
         RenderOptions.SetBitmapInterpolationMode(_fadingOut, BitmapInterpolationMode.MediumQuality);
         _dim = new Border();
         _dim.Bind(Border.BackgroundProperty, this.GetObservable(DimProperty));
-        _probe = new ChangeProbe(RequestRetake);
+        _probe = new ChangeProbe(large => { if (large) RequestRetake(); else RequestAmbientRetake(); });
         _bands = new BandFrame[4];
         _standIn = new Panel { IsVisible = false, IsHitTestVisible = false };
         for (var i = 0; i < _bands.Length; i++)
@@ -711,6 +712,56 @@ public class BlurredBackdrop : Panel
     /// frame a retake showed is not seen as a change (see ChangeProbe), this catches it.</summary>
     internal static readonly TimeSpan TrailingRetakeDelay = TimeSpan.FromMilliseconds(150);
 
+    /// <summary>
+    /// Owner 11-29 ("scrolling inside of the settings feels like 30fps"): while the sheet's own
+    /// content scrolls, a retake waits until the scroll has been still this long. A retake renders
+    /// the whole app twice (two composition snapshots, ~10 ms each to land, measured) and replaces
+    /// the frame in every band; with a song playing (the island's progress just below the card
+    /// counts as a change behind) that ran ~21 times a second through the scroll and cost a
+    /// missed frame each time (250 Hz: 83 frames over 8 ms in 5.5 s of scrolling, against 0-2 with
+    /// nothing playing). The blurred app outside the card holds still meanwhile and catches up
+    /// once the scroll settles. See <see cref="HoldRetakesWhileScrolling"/>.
+    /// </summary>
+    internal static readonly TimeSpan ScrollRetakeQuiet = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>Longest a scroll holds the retakes back: a scroll that goes on longer still lets one
+    /// through this often, so the blur never falls further behind than this.</summary>
+    internal static readonly TimeSpan ScrollRetakeMaxHold = TimeSpan.FromSeconds(1);
+
+    /// <summary>Stopwatch timestamps: the latest scroll step of the sheet, and when the current hold
+    /// began (0 = none).</summary>
+    private long _lastSheetScroll, _scrollHoldStart;
+
+    /// <summary>
+    /// Holds this layer's stand-in retakes back while a ScrollViewer inside <paramref name="sheet"/>
+    /// scrolls (<see cref="ScrollRetakeQuiet"/>, <see cref="ScrollRetakeMaxHold"/>). Only offset
+    /// changes count; the handler costs a timestamp per scroll step.
+    /// </summary>
+    public void HoldRetakesWhileScrolling(Interactive sheet) =>
+        sheet.AddHandler(ScrollViewer.ScrollChangedEvent, (_, e) =>
+        {
+            if (e.OffsetDelta != default) NoteSheetScrolled();
+        }, RoutingStrategies.Bubble, handledEventsToo: true);
+
+    internal void NoteSheetScrolled()
+    {
+        var now = Stopwatch.GetTimestamp();
+        if (_scrollHoldStart == 0 || Stopwatch.GetElapsedTime(_lastSheetScroll, now) >= ScrollRetakeQuiet)
+            _scrollHoldStart = now;
+        _lastSheetScroll = now;
+    }
+
+    /// <summary>How much longer a scroll of the sheet holds the next retake back (zero: none).</summary>
+    private TimeSpan ScrollHoldLeft()
+    {
+        if (_scrollHoldStart == 0) return TimeSpan.Zero;
+        var now = Stopwatch.GetTimestamp();
+        var quietLeft = ScrollRetakeQuiet - Stopwatch.GetElapsedTime(_lastSheetScroll, now);
+        var capLeft = ScrollRetakeMaxHold - Stopwatch.GetElapsedTime(_scrollHoldStart, now);
+        if (quietLeft <= TimeSpan.Zero || capLeft <= TimeSpan.Zero) return TimeSpan.Zero;
+        return quietLeft < capLeft ? quietLeft : capLeft;
+    }
+
     /// <summary>The stand-in renders Target at this many device pixels per blur sigma at least,
     /// and at no less than <see cref="MinStandInScale"/> of the screen's density.</summary>
     internal const double StandInPixelsPerSigma = 4, MinStandInScale = 0.125;
@@ -732,7 +783,9 @@ public class BlurredBackdrop : Panel
     private bool _standingIn;
     private Task? _entering;
     private Task? _retaking;
-    private bool _retakeWanted, _trailingQueued;
+    private bool _retakeWanted, _ambientWanted, _trailingQueued;
+    /// <summary>Completed by a prompt request while the loop waits out <see cref="AmbientRetakeInterval"/>.</summary>
+    private TaskCompletionSource? _promptWake;
     private long _lastRetake;
     private Bitmap? _standInFrame;
     /// <summary>Device pixels per layout unit of the current stand-in frame.</summary>
@@ -761,8 +814,9 @@ public class BlurredBackdrop : Panel
     /// Gaussian of it is the same picture) blurred by the same Skia blur at that resolution and
     /// stretched back. It is drawn only outside the sheet's opaque surface and retaken when
     /// something behind changes (<see cref="ChangeProbe"/>), at most every <see cref="RetakeInterval"/>,
-    /// so with nothing moving it costs nothing, and scrolling the sheet never touches it. The
-    /// open and close fades run on the live blur as before.
+    /// so with nothing moving it costs nothing, and scrolling the sheet never touches it (nor, while
+    /// it scrolls, does a change behind: <see cref="ScrollRetakeQuiet"/>). The open and close fades
+    /// run on the live blur as before.
     /// </summary>
     private bool CanStandIn =>
         _live && !_blurHidden && !_handingOff && LiveEffectRadius > 0 && Opacity >= 1 && IsEffectivelyVisible
@@ -836,7 +890,9 @@ public class BlurredBackdrop : Panel
         _standInEpoch++;
         _entering = null;
         _retaking = null;
-        _retakeWanted = _trailingQueued = false;
+        _retakeWanted = _ambientWanted = _trailingQueued = false;
+        _promptWake?.TrySetResult();
+        _promptWake = null;
         _probe.Disarm();
         if (!_standingIn) return;
         _standingIn = false;
@@ -853,19 +909,67 @@ public class BlurredBackdrop : Panel
     {
         if (!_standingIn) return;
         _retakeWanted = true;
+        _promptWake?.TrySetResult();
         _retaking ??= RetakeLoopAsync(_standInEpoch);
     }
+
+    /// <summary>
+    /// Owner 11-29 (Settings open with a song playing: 20-44 % of a core and +300-900 MB, for as long
+    /// as the sheet stayed open): asks for a retake for a small change behind the sheet
+    /// (<see cref="ChangeProbe.SmallArea"/>), which waits for <see cref="AmbientRetakeInterval"/>
+    /// since the last retake. The island's seek bar repainted a sliver of ~34x9 device px about ten
+    /// times a second, and each one cost a full retake (two renders of the whole app and two
+    /// bitmaps of up to ~3 MB each), up to 30 a second. A bigger change arriving meanwhile is
+    /// retaken at once (<see cref="RequestRetake"/>).
+    /// </summary>
+    internal void RequestAmbientRetake()
+    {
+        if (!_standingIn) return;
+        _ambientWanted = true;
+        _retaking ??= RetakeLoopAsync(_standInEpoch);
+    }
+
+    /// <summary>
+    /// Shortest time between retakes for small changes only. A seek bar moves ~1-2 px a second
+    /// and a clock once a second, so a retake a second shows what they show; under a blur of
+    /// several pixels sigma a change that small is a smudge either way.
+    /// </summary>
+    internal static readonly TimeSpan AmbientRetakeInterval = TimeSpan.FromSeconds(1);
+
+    /// <summary>A change outside the sheet of at most (this many blur sigmas)² device px is small.</summary>
+    internal const double SmallChangeSigmas = 6;
 
     private async Task RetakeLoopAsync(int epoch)
     {
         try
         {
-            while (_retakeWanted)
+            while (_retakeWanted || _ambientWanted)
             {
-                _retakeWanted = false;
+                if (!_retakeWanted)
+                {
+                    // Small changes only: wait out the ambient interval, unless a bigger one comes.
+                    var due = _lastRetake + (long)(AmbientRetakeInterval.TotalSeconds * Stopwatch.Frequency) - Stopwatch.GetTimestamp();
+                    if (due > 0)
+                    {
+                        var wake = _promptWake = new TaskCompletionSource();
+                        await Task.WhenAny(Task.Delay(TimeSpan.FromSeconds(due / (double)Stopwatch.Frequency)), wake.Task);
+                        if (ReferenceEquals(_promptWake, wake)) _promptWake = null;
+                        if (epoch != _standInEpoch) return;
+                        continue;
+                    }
+                }
+                _retakeWanted = _ambientWanted = false;
                 var wait = _lastRetake + (long)(RetakeInterval.TotalSeconds * Stopwatch.Frequency) - Stopwatch.GetTimestamp();
                 if (wait > 0) await Task.Delay(TimeSpan.FromSeconds(wait / (double)Stopwatch.Frequency));
                 if (epoch != _standInEpoch) return;
+                // The sheet is scrolling: wait for it to settle (or for the hold's cap).
+                for (var hold = ScrollHoldLeft(); hold > TimeSpan.Zero; hold = ScrollHoldLeft())
+                {
+                    await Task.Delay(hold);
+                    if (epoch != _standInEpoch) return;
+                }
+                // A retake let through by the cap starts the next hold's clock.
+                if (_scrollHoldStart != 0) _scrollHoldStart = Stopwatch.GetTimestamp();
                 // Start to start: a retake takes a couple of frames itself (two renders, each
                 // landing after a frame), so counting from its end would halve the rate.
                 _lastRetake = Stopwatch.GetTimestamp();
@@ -888,6 +992,11 @@ public class BlurredBackdrop : Panel
     {
         await Task.Delay(TrailingRetakeDelay);
         if (epoch != _standInEpoch) return;
+        for (var hold = ScrollHoldLeft(); hold > TimeSpan.Zero; hold = ScrollHoldLeft())
+        {
+            await Task.Delay(hold);
+            if (epoch != _standInEpoch) return;
+        }
         if (_retaking is null) await RetakeOnceAsync(epoch);
         if (epoch == _standInEpoch) _trailingQueued = false;
     }
@@ -909,7 +1018,11 @@ public class BlurredBackdrop : Panel
             _blurrer.Height = px.Height;
             // The live effect's sigma, in pixels of this render (Skia: sigma = 0.288675 R + 0.5).
             var lowSigma = sigma.Sigma * scale / sigma.DeviceScale;
-            _blurrer.Effect = new ImmutableBlurEffect(Math.Max(0, (lowSigma - 0.5) / 0.288675));
+            // Kept while the radius holds: a new effect object every retake was garbage, and a
+            // changed effect on the blurrer.
+            var lowRadius = Math.Max(0, (lowSigma - 0.5) / 0.288675);
+            if (_blurrer.Effect is not IBlurEffect { } current || current.Radius != lowRadius)
+                _blurrer.Effect = new ImmutableBlurEffect(lowRadius);
             _blurSource.Source = raw;
             _blurSource.SourceRect = new Rect(0, 0, px.Width, px.Height);
             _blurHost.UpdateLayout();
@@ -964,6 +1077,7 @@ public class BlurredBackdrop : Panel
         // Repaints within the sheet's whole bounds are its own (its list scrolling edge to edge,
         // a hover); a change of the app hidden under it does not show either.
         _probe.Hole = ComputeHole(inner: false);
+        _probe.SmallArea = LiveSigma() is { } sigma ? Math.Pow(SmallChangeSigmas * sigma.Sigma, 2) : 0;
         Span<Rect> rects = stackalloc Rect[4];
         var count = 0;
         if (_hole.Width <= 0 || _hole.Height <= 0)
@@ -1044,6 +1158,9 @@ public class BlurredBackdrop : Panel
         }
         else if (_hostOpacityWasSet) host.Opacity = _hostOpacityWas;
         else host.ClearValue(OpacityProperty);
+        // What lies under the host can't be seen until it shows again: frame-driven work there
+        // may wait (SheetCover). Set and cleared here only, with the host's Opacity.
+        SheetCover.Set(host, hide);
     }
 
     /// <summary>Device pixels per layout unit at Target: the window's scaling times any scale
@@ -1248,14 +1365,23 @@ internal sealed class BandFrame : Control
 /// </summary>
 internal sealed class ChangeProbe : Control
 {
-    private readonly Action _changed;
+    /// <summary>Called on the UI thread; true when a change since the last call was not small.</summary>
+    private readonly Action<bool> _changed;
     private readonly object _gate = new();
     private Rect _hole;
-    private int _selfFrame, _posted;
+    private double _smallArea;
+    private int _selfFrame, _posted, _largePending;
     /// <summary>0 off, 1 waiting for the stand-in's first frame, 2 listening.</summary>
     private int _armed;
+    /// <summary>Render thread only: the bounds of the small changes seen lately, and when the last
+    /// one was (Stopwatch timestamp).</summary>
+    private SKRect _ambientZone;
+    private long _ambientSeen;
 
-    public ChangeProbe(Action changed)
+    /// <summary>How long a small change keeps its place in the ambient zone.</summary>
+    internal static readonly TimeSpan AmbientZoneLife = TimeSpan.FromSeconds(2);
+
+    public ChangeProbe(Action<bool> changed)
     {
         _changed = changed;
         IsHitTestVisible = false;
@@ -1266,6 +1392,20 @@ internal sealed class ChangeProbe : Control
     {
         get { lock (_gate) return _hole; }
         set { lock (_gate) _hole = value; }
+    }
+
+    /// <summary>
+    /// Device px²: a change whose part outside <see cref="Hole"/> is no bigger than this is small
+    /// (the island's seek bar, a clock), and is retaken at a low rate. Zero: every change counts as
+    /// big. Also small: a frame whose outside part lies within the bounds of the hole and of the
+    /// small changes seen lately. The compositor tracks one dirty rect a frame, the bounds of all
+    /// it repaints, so a hover or a slider on the sheet repainted together with the seek bar below
+    /// it spans the whole gap between them.
+    /// </summary>
+    internal double SmallArea
+    {
+        get { lock (_gate) return _smallArea; }
+        set { lock (_gate) _smallArea = value; }
     }
 
     /// <summary>Render thread: the frame being drawn shows a new frame of the layer's own.</summary>
@@ -1287,19 +1427,53 @@ internal sealed class ChangeProbe : Control
         }
         if (Volatile.Read(ref _armed) != 2 || clip.IsEmpty) return;
         var hole = Hole;
+        var device = SKRect.Empty;
+        var area = new SKRect(clip.Left, clip.Top, clip.Right, clip.Bottom);
         if (hole.Width > 0 && hole.Height > 0)
         {
-            var device = toDevice.MapRect(new SKRect((float)hole.X, (float)hole.Y, (float)hole.Right, (float)hole.Bottom));
+            device = toDevice.MapRect(new SKRect((float)hole.X, (float)hole.Y, (float)hole.Right, (float)hole.Bottom));
             // The compositor's 1 px inflation and round-out of every dirty rect (GlassBackdropCache.DirtySlack).
             device.Inflate(GlassBackdropCache.DirtySlack, GlassBackdropCache.DirtySlack);
-            if (device.Contains(new SKRect(clip.Left, clip.Top, clip.Right, clip.Bottom))) return;
+            if (device.Contains(area)) return;
         }
+        if (!IsSmall(area, device, Stopwatch.GetTimestamp())) Interlocked.Exchange(ref _largePending, 1);
         if (Interlocked.Exchange(ref _posted, 1) == 1) return;
         Dispatcher.UIThread.Post(() =>
         {
             Volatile.Write(ref _posted, 0);
-            if (Volatile.Read(ref _armed) == 2) _changed();
+            var large = Interlocked.Exchange(ref _largePending, 0) == 1;
+            if (Volatile.Read(ref _armed) == 2) _changed(large);
         });
+    }
+
+    /// <summary>Render thread: whether a change repainting <paramref name="clip"/> (device px) is
+    /// small, given the hole's device rect (empty: none). See <see cref="SmallArea"/>.</summary>
+    internal bool IsSmall(SKRect clip, SKRect hole, long now)
+    {
+        var small = SmallArea;
+        if (!(small > 0)) return false;
+        if (!_ambientZone.IsEmpty && now - _ambientSeen > AmbientZoneLife.TotalSeconds * Stopwatch.Frequency)
+            _ambientZone = SKRect.Empty;
+        if (OutsideArea(clip, hole) <= small)
+        {
+            // Remembered, so a frame repainting it together with the sheet is still small; a zone
+            // that would grow past a few small changes starts over from this one instead.
+            var grown = _ambientZone.IsEmpty ? clip : SKRect.Union(_ambientZone, clip);
+            _ambientZone = OutsideArea(grown, hole) <= 4 * small ? grown : clip;
+            _ambientSeen = now;
+            return true;
+        }
+        if (hole.IsEmpty || _ambientZone.IsEmpty) return false;
+        return SKRect.Union(hole, _ambientZone).Contains(clip);
+    }
+
+    /// <summary>The part of <paramref name="clip"/> outside <paramref name="hole"/>, in px².</summary>
+    internal static double OutsideArea(SKRect clip, SKRect hole)
+    {
+        var whole = (double)clip.Width * clip.Height;
+        if (hole.IsEmpty) return whole;
+        var inside = SKRect.Intersect(clip, hole);
+        return inside.IsEmpty ? whole : whole - (double)inside.Width * inside.Height;
     }
 
     public override void Render(DrawingContext context) => context.Custom(new ProbeOp(new Rect(Bounds.Size), this));
@@ -1315,7 +1489,9 @@ internal sealed class ChangeProbe : Control
         public void Render(ImmediateDrawingContext context)
         {
             var lease = context.TryGetFeature<ISkiaSharpApiLeaseFeature>();
-            if (lease is null) { _owner.OnFrame(new SKRectI(0, 0, 1, 1), SKMatrix.Identity); return; }
+            // No Skia here (the headless test backend): the dirty rect is unknown, so count it as a
+            // big change everywhere.
+            if (lease is null) { _owner.OnFrame(new SKRectI(0, 0, 1 << 20, 1 << 20), SKMatrix.Identity); return; }
             using var api = lease.Lease();
             _owner.OnFrame(api.SkCanvas.DeviceClipBounds, api.SkCanvas.TotalMatrix);
         }

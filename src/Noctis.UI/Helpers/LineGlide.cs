@@ -54,8 +54,8 @@ public readonly record struct LineSpring(double Zeta, double NaturalFrequency)
 
 /// <summary>
 /// One scroll glide of the lyric list, with the cascade: the scroll offset and every line's
-/// own displayed scroll position follow <see cref="LineSpring"/>s toward one target; lines
-/// below the active one set off <c>delay</c> later each (Apple: 50 ms per line).
+/// own displayed scroll position follow <see cref="LineSpring"/>s toward one target; the
+/// line arriving and those below it set off <c>delay</c> later each (Apple: 50 ms per line).
 ///
 /// A glide that starts while another is in flight (fast rap: lines 0.6-1.3 s apart, inside
 /// the old 1 s + cascade) takes over each line's displayed position AND velocity: a line
@@ -116,8 +116,8 @@ public sealed class LineGlide
     /// <paramref name="nowMs"/>. <paramref name="previous"/> (the glide being superseded, or
     /// null) hands over the offset's and each line's velocity; <paramref name="displayedLag"/>
     /// gives each line's current render translate (0 when it has none), so the new glide
-    /// starts from exactly what is on screen. Lines after <paramref name="activeIndex"/>
-    /// start <paramref name="delayPerLineMs"/> later each, the delay capped at
+    /// starts from exactly what is on screen. Line <paramref name="activeIndex"/> and the
+    /// lines after it start <paramref name="delayPerLineMs"/> later each, the delay capped at
     /// <paramref name="maxDelayLines"/> lines; pass 0 for no cascade.
     /// </summary>
     public static LineGlide Begin(LineGlide? previous, double nowMs, double from, double to,
@@ -150,8 +150,10 @@ public sealed class LineGlide
                 aTarget = x;
             }
 
-            var delay = i > activeIndex && delayPerLineMs > 0
-                ? Math.Min(i - activeIndex, maxDelayLines) * delayPerLineMs
+            // Counted from the line that is leaving: the line arriving starts one step late
+            // (Apple, 12-07: +50 ms for the new line, +100 for the one under it, ...).
+            var delay = i >= activeIndex && delayPerLineMs > 0
+                ? Math.Min(i - activeIndex + 1, maxDelayLines) * delayPerLineMs
                 : 0;
             g._ax0[i] = x;
             g._av0[i] = v;

@@ -19,7 +19,10 @@ namespace Noctis.Helpers;
 /// mini player's old 33 ms timer stepped 2-2-2-3 frames). Only transform/opacity
 /// values are written, never layout, so a frame costs a handful of property sets.
 /// The loop stops itself while the host is detached, hidden, disabled or in a minimized
-/// window and resumes when it can be seen again.
+/// window and resumes when it can be seen again. Paused or stopped (GitHub #283: the fans ran
+/// with the lyrics page open and nothing playing), the layers hold their pace for
+/// <see cref="PauseHoldMs"/>, slow to a stop over <see cref="PauseEaseMs"/> and the loop parks
+/// on that pose; play picks the motion up from it over <see cref="ResumeEaseMs"/>.
 /// </summary>
 public sealed class FlowingArtworkAnimator : IDisposable
 {
@@ -39,12 +42,33 @@ public sealed class FlowingArtworkAnimator : IDisposable
     private double _lastFrameMs;
     private double _speed = 1.0;
     private double _motionOffsetMs; // see FlowingArtworkMotion.MotionTimeMs
+    /// <summary>Share of the pace in effect: 1 while playing, down to 0 after a pause.</summary>
+    private double _play = 1.0;
+    /// <summary>Clock time the player was last seen playing, ms.</summary>
+    private double _lastPlayingMs = double.NaN;
+    /// <summary>Parked at rest because nothing plays; <see cref="_playPoll"/> watches for play.</summary>
+    private bool _restingPaused;
+    private DispatcherTimer? _playPoll;
     private double _pulse; // smoothed on-screen pulse
     private bool _enabled;
     private bool _running;
+    /// <summary>Owner 11-30: parked under the Settings sheet's still copy (SheetCover) since this
+    /// clock time, ms; NaN when not parked. The pose stays where it was and the motion resumes
+    /// from it, the time covered taken out of the motion clock.</summary>
+    private double _coveredAtMs = double.NaN;
     private bool _disposed;
     private DispatcherTimer? _visibilityPoll;
     private readonly HostWindowWatch _hostWindow;
+
+    /// <summary>How long a pause keeps the full pace before the slow-down starts. Internal for tests.</summary>
+    internal static double PauseHoldMs { get; set; } = 1000;
+    /// <summary>How long the slow-down to a stop takes. Internal for tests.</summary>
+    internal static double PauseEaseMs { get; set; } = 2000;
+    /// <summary>How long play takes to bring the pace back up. Internal for tests.</summary>
+    internal static double ResumeEaseMs { get; set; } = 600;
+
+    /// <summary>The pace the motion clock runs at: the Movement knob times the play share.</summary>
+    private double MotionSpeed => _speed * _play;
 
     private sealed class LayerTransforms
     {
@@ -109,13 +133,17 @@ public sealed class FlowingArtworkAnimator : IDisposable
             if (!double.IsFinite(value)) value = 1.0;
             value = Math.Max(0, value);
             if (value == _speed) return;
-            _motionOffsetMs = FlowingArtworkMotion.RebaseOffsetMs(_clock.Elapsed.TotalMilliseconds, _speed, _motionOffsetMs, value);
+            var before = MotionSpeed;
             _speed = value;
+            _motionOffsetMs = FlowingArtworkMotion.RebaseOffsetMs(_clock.Elapsed.TotalMilliseconds, before, _motionOffsetMs, MotionSpeed);
         }
     }
 
     /// <summary>True while a frame callback is pending.</summary>
     public bool IsRunning => _running;
+
+    /// <summary>True while parked on its last pose because nothing plays.</summary>
+    internal bool IsRestingPaused => _restingPaused;
 
     /// <summary>Turns the animation on or off. Off snaps the backdrop back to rest.</summary>
     public bool Enabled
@@ -147,9 +175,42 @@ public sealed class FlowingArtworkAnimator : IDisposable
             return;
         }
         StopVisibilityPoll();
+        if (ParkWhileCovered()) return;
+        if (_restingPaused)
+        {
+            if (!_context().IsPlaying)
+            {
+                StartPlayPoll();
+                return;
+            }
+            _restingPaused = false;
+            StopPlayPoll();
+        }
         _running = true;
         _lastFrameMs = _clock.Elapsed.TotalMilliseconds;
         topLevel.RequestAnimationFrame(OnFrame);
+    }
+
+    /// <summary>True (and the loop parked) while the host is under the sheet's still copy.</summary>
+    private bool ParkWhileCovered()
+    {
+        if (!SheetCover.IsCovered(_host)) return false;
+        if (double.IsNaN(_coveredAtMs))
+        {
+            _coveredAtMs = _clock.Elapsed.TotalMilliseconds;
+            SheetCover.Changed += OnSheetCoverChanged;
+        }
+        return true;
+    }
+
+    private void OnSheetCoverChanged(object? sender, EventArgs e)
+    {
+        if (double.IsNaN(_coveredAtMs) || (!_disposed && SheetCover.IsCovered(_host))) return;
+        SheetCover.Changed -= OnSheetCoverChanged;
+        // Resume from the pose it stopped at: the covered time never happened for the motion.
+        _motionOffsetMs -= (_clock.Elapsed.TotalMilliseconds - _coveredAtMs) * MotionSpeed;
+        _coveredAtMs = double.NaN;
+        TryStart();
     }
 
     private void OnFrame(TimeSpan _)
@@ -166,21 +227,79 @@ public sealed class FlowingArtworkAnimator : IDisposable
             StartVisibilityPoll();
             return;
         }
+        if (ParkWhileCovered())
+        {
+            _running = false;
+            return;
+        }
 
         var nowMs = _clock.Elapsed.TotalMilliseconds;
         var dtMs = Math.Clamp(nowMs - _lastFrameMs, 0, 100);
         _lastFrameMs = nowMs;
 
-        var target = BeatReactive ? BeatPulseSource.Evaluate(_meter, _meter.NowMs, _context()) : 0;
+        var context = _context();
+        StepPlay(context.IsPlaying, nowMs, dtMs);
+        var target = BeatReactive ? BeatPulseSource.Evaluate(_meter, _meter.NowMs, context) : 0;
         _pulse = FlowingArtworkMotion.Smooth(_pulse, target, dtMs);
 
         var size = _backdrop.Bounds.Size;
         if (size.Width > 0 && size.Height > 0)
             Apply(FlowingArtworkMotion.Evaluate(
-                FlowingArtworkMotion.MotionTimeMs(nowMs, _speed, _motionOffsetMs) / 1000.0,
+                FlowingArtworkMotion.MotionTimeMs(nowMs, MotionSpeed, _motionOffsetMs) / 1000.0,
                 size.Width, size.Height, _pulse));
 
+        // Still and nothing playing: this pose is what every further frame would draw.
+        if (!context.IsPlaying && _play <= 0 && _pulse < RestingPulse)
+        {
+            _running = false;
+            _restingPaused = true;
+            StartPlayPoll();
+            return;
+        }
+
         topLevel.RequestAnimationFrame(OnFrame);
+    }
+
+    /// <summary>Below this the beat pulse no longer shows (scale within 0.01%, glow invisible).</summary>
+    private const double RestingPulse = 0.002;
+
+    /// <summary>Moves the play share toward 1 while playing, toward 0 once a pause has held for
+    /// <see cref="PauseHoldMs"/>; the motion clock is rebased so the layers never jump.</summary>
+    private void StepPlay(bool playing, double nowMs, double dtMs)
+    {
+        if (playing || double.IsNaN(_lastPlayingMs)) _lastPlayingMs = nowMs;
+        double next;
+        if (playing)
+            next = ResumeEaseMs <= 0 ? 1 : Math.Min(1, _play + dtMs / ResumeEaseMs);
+        else if (nowMs - _lastPlayingMs < PauseHoldMs)
+            next = _play;
+        else
+            next = PauseEaseMs <= 0 ? 0 : Math.Max(0, _play - dtMs / PauseEaseMs);
+        if (next == _play) return;
+        var before = MotionSpeed;
+        _play = next;
+        _motionOffsetMs = FlowingArtworkMotion.RebaseOffsetMs(nowMs, before, _motionOffsetMs, MotionSpeed);
+    }
+
+    /// <summary>While parked for a pause: a quarter-second look at the player (far cheaper than
+    /// the frame loop) that starts the motion again on play.</summary>
+    private void StartPlayPoll()
+    {
+        if (_playPoll != null) return;
+        _playPoll = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _playPoll.Tick += (_, _) =>
+        {
+            if (_disposed || !_enabled) { StopPlayPoll(); return; }
+            if (_context().IsPlaying) TryStart();
+        };
+        _playPoll.Start();
+    }
+
+    private void StopPlayPoll()
+    {
+        if (_playPoll == null) return;
+        _playPoll.Stop();
+        _playPoll = null;
     }
 
     private void Apply(FlowFrame frame)
@@ -206,6 +325,7 @@ public sealed class FlowingArtworkAnimator : IDisposable
     {
         _running = false;
         StopVisibilityPoll();
+        StopPlayPoll();
         _pulse = 0;
         _backdropScale.ScaleX = 1;
         _backdropScale.ScaleY = 1;
@@ -234,6 +354,8 @@ public sealed class FlowingArtworkAnimator : IDisposable
 
     public void Dispose()
     {
+        if (!double.IsNaN(_coveredAtMs)) SheetCover.Changed -= OnSheetCoverChanged;
+        _coveredAtMs = double.NaN;
         _disposed = true;
         _enabled = false;
         Rest();

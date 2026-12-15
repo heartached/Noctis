@@ -319,8 +319,8 @@ public class EnhancedLrcParserTests
         Assert.Single(lines);
         var bg = main.BackgroundWords!;
         Assert.Equal(2, bg.Count);
-        Assert.Equal("(Ooh) ", bg[0].Text);
-        Assert.Equal("(Ahh)", bg[1].Text);
+        Assert.Equal("Ooh ", bg[0].Text); // shown without brackets (12-10)
+        Assert.Equal("Ahh", bg[1].Text);
     }
 
     [Fact]
@@ -351,8 +351,8 @@ public class EnhancedLrcParserTests
         Assert.Equal("yeah", mixed.Words![0].Text.TrimEnd());
         var bg = mixed.BackgroundWords!;
         Assert.Equal(2, bg.Count);
-        Assert.Equal("(Hey) ", bg[0].Text);
-        Assert.Equal("(hey)", bg[1].Text);
+        Assert.Equal("Hey ", bg[0].Text); // shown without brackets (12-10)
+        Assert.Equal("hey", bg[1].Text);
     }
 
     [Fact]
@@ -372,9 +372,47 @@ public class EnhancedLrcParserTests
         Assert.Equal("night", line.Words![2].Text.TrimEnd());
         Assert.True(line.HasBackgroundWords);
         Assert.Equal(3, line.BackgroundWords!.Count);
-        Assert.Equal("(I ", line.BackgroundWords![0].Text);
-        Assert.Equal("wait)", line.BackgroundWords![2].Text);
+        Assert.Equal("I ", line.BackgroundWords![0].Text); // shown without brackets (12-10)
+        Assert.Equal("wait", line.BackgroundWords![2].Text);
         Assert.Equal(TimeSpan.FromSeconds(12.5), line.BackgroundEndTimestamp);
+    }
+
+    /// <summary>A background vocal that starts while the main vocal is still singing: its first
+    /// tag is earlier than the main vocal's last word (the timing of a real file, Human Nature,
+    /// 12-07). That word took the tag as its end, so it ended before it began and snapped to lit
+    /// instead of sweeping. It has no end of its own now: the sweep bounds it by the next line.</summary>
+    [Fact]
+    public void AnInlineBackgroundVocalThatStartsEarlier_DoesNotEndTheMainVocalsLastWord()
+    {
+        var lines = LrcParser.Parse(
+            "[01:42.13]<01:42.13>One <01:42.49>two <01:42.84>three, <01:43.29>four, <01:44.16>five " +
+            "<01:43.07>(Six <01:43.33>seven <01:43.69>eight <01:44.02>nine)\n" +
+            "[01:45.74]<01:45.74>Next <01:45.98>line");
+
+        var line = lines.Single(l => l.Text.StartsWith("One", StringComparison.Ordinal));
+        var last = line.Words![^1];
+        Assert.Equal("five", last.Text.TrimEnd());
+        Assert.Equal(TimeSpan.FromMilliseconds(104_160), last.Start);
+        Assert.Null(last.End);
+        // The words before it keep the ends their own next word gives them.
+        Assert.Equal(TimeSpan.FromMilliseconds(104_160), line.Words![^2].End);
+        Assert.Equal(4, line.BackgroundWords!.Count);
+        Assert.Equal(TimeSpan.FromMilliseconds(103_070), line.BackgroundWords![0].Start);
+    }
+
+    /// <summary>The main vocal goes on after the adlib: the word before the adlib ends where the
+    /// next main word starts, as if the adlib were not between them.</summary>
+    [Fact]
+    public void AMainWordBeforeAnEarlierInlineBackgroundVocal_EndsAtTheNextMainWord()
+    {
+        var line = WordLine("One two (six) three", 10,
+            ("One ", 10, 10.5), ("two ", 10.5, 10.2), ("(six) ", 10.2, 11.5), ("three", 11.5, 12));
+        var lines = new List<Noctis.Models.LyricLine> { line };
+
+        EnhancedLrcParser.FoldBackgroundLines(lines);
+
+        Assert.Equal(3, line.Words!.Count);
+        Assert.Equal(TimeSpan.FromSeconds(11.5), line.Words![1].End);
     }
 
     [Fact]
@@ -403,8 +441,8 @@ public class EnhancedLrcParserTests
         Assert.Single(main.Words!);
         var bg = main.BackgroundWords!;
         Assert.Equal(2, bg.Count);
-        Assert.Equal("(yeah) ", bg[0].Text);
-        Assert.Equal("(Ooh)", bg[1].Text);
+        Assert.Equal("yeah ", bg[0].Text); // shown without brackets (12-10)
+        Assert.Equal("Ooh", bg[1].Text);
         Assert.Equal(TimeSpan.FromSeconds(12.5), main.BackgroundEndTimestamp);
     }
 

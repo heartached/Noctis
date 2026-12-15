@@ -168,7 +168,7 @@ public class MobileGenreSeparatorsTests : IDisposable
             f.Tag.Album = "Album";
             f.Tag.Performers = new[] { "Artist" };
             f.Tag.Genres = new[] { "Rock, Pop" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
         var persistence = new PersistenceService(Path.Combine(_root, "data"));
         await persistence.SaveSettingsAsync(new AppSettings { MusicFolders = { music } });

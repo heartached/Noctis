@@ -548,31 +548,18 @@ internal sealed record ContainerGaplessInfo(
     internal static bool TryParseMp4(Stream stream, out ContainerGaplessInfo? info)
     {
         info = null;
-        long moovStart = -1, moovSize = 0;
-        long pos = 0;
-        var len = stream.Length;
-        var hdr = new byte[16];
-        while (pos + 8 <= len)
-        {
-            stream.Position = pos;
-            if (stream.ReadAtLeast(hdr, 16, throwOnEndOfStream: false) < 8) return false;
-            long size = BinaryPrimitives.ReadUInt32BigEndian(hdr);
-            var headerLen = 8;
-            if (size == 1) { size = (long)BinaryPrimitives.ReadUInt64BigEndian(hdr.AsSpan(8)); headerLen = 16; }
-            else if (size == 0) size = len - pos;
-            if (size < headerLen || pos + size > len) return false;
-            if (hdr.AsSpan(4, 4).SequenceEqual("moov"u8)) { moovStart = pos; moovSize = size; break; }
-            pos += size;
-        }
-        if (moovStart < 0 || moovSize > MaxMoovBytes) return false;
-        var moov = new byte[moovSize];
-        stream.Position = moovStart;
-        if (stream.ReadAtLeast(moov, moov.Length, throwOnEndOfStream: false) < moov.Length) return false;
-        return TryParseMoov(moov, moovStart, out info);
+        // Without the cover (see Mp4Moov); patch offsets map back to the file.
+        var moov = Mp4Moov.Read(stream, MaxMoovBytes);
+        return moov != null && TryParseMoov(moov.Box, moov.FileOffsetOf, out info);
     }
 
     /// <summary>Parses a whole 'moov' box (header included) found at <paramref name="fileOffset"/>. Pure.</summary>
-    internal static bool TryParseMoov(ReadOnlySpan<byte> moov, long fileOffset, out ContainerGaplessInfo? info)
+    internal static bool TryParseMoov(ReadOnlySpan<byte> moov, long fileOffset, out ContainerGaplessInfo? info) =>
+        TryParseMoov(moov, index => fileOffset + index, out info);
+
+    /// <summary>As above, with each position in <paramref name="moov"/> mapped to its file offset
+    /// (the moov may have had its cover cut out, see <see cref="Mp4Moov"/>). Pure.</summary>
+    internal static bool TryParseMoov(ReadOnlySpan<byte> moov, Func<long, long> fileOffsetOf, out ContainerGaplessInfo? info)
     {
         info = null;
         if (!TryBox(moov, 0, out var moovBody, out _, out var type) || type != "moov") return false;
@@ -621,7 +608,7 @@ internal sealed record ContainerGaplessInfo(
             if (sttsPlayed > 0 && sttsPlayed < played && played - sttsPlayed <= tick) played = sttsPlayed;
             tail = Math.Max(0, a.Decoded - lead - played);
             if (lead == 0 && tail == 0) return false;
-            patches.Add((fileOffset + a.EdtsOffset + 4, "free"u8.ToArray()));
+            patches.Add((fileOffsetOf(a.EdtsOffset + 4), "free"u8.ToArray()));
         }
         else if (smpb != null && TryParseSmpb(smpb.Value, out var priming, out var padding, out var valid))
         {
@@ -639,7 +626,7 @@ internal sealed record ContainerGaplessInfo(
         // (harness: a tagged file still lost 41 ms per seam with its edit list gone). One
         // letter of the tag's name changed makes FFmpeg pass over it.
         if (smpb != null)
-            patches.Add((fileOffset + smpb.NameOffset + 7, "b"u8.ToArray()));
+            patches.Add((fileOffsetOf(smpb.NameOffset + 7), "b"u8.ToArray()));
         info = new ContainerGaplessInfo("aac", (int)a.Timescale, a.Channels, lead, tail, patches)
         {
             DecodedRate = a.Asc is { } asc ? AacDecodedRate(asc) : 0,

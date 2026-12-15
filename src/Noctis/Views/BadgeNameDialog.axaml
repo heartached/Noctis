@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:Noctis.Localization"
+        xmlns:controls="using:Noctis.Controls"
         x:Class="Noctis.Views.BadgeNameDialog"
         Title="{loc:T Badge.Title}"
         CanResize="False"
@@ -10,76 +11,60 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
 
-    <!-- GitHub #74: "New badge…" prompt. Same overlay / card motion as CreatePlaylistDialog. -->
-    <Border x:Name="DialogOverlay"
-            Background="#50000000"
-            Opacity="0"
-            PointerPressed="OnOverlayPointerPressed"
-            PointerWheelChanged="OnOverlayWheel">
-        <Border.Transitions>
-            <Transitions>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.18">
-                    <DoubleTransition.Easing>
-                        <CubicEaseOut/>
-                    </DoubleTransition.Easing>
-                </DoubleTransition>
-            </Transitions>
-        </Border.Transitions>
+    <!-- GitHub #74: "New badge" prompt. Owner 12-12: the rounded pill pop-up every other one
+         uses (PillDialogHost: the blurred, dimmed app behind and the shared open/close
+         animation; every close path animates out once), the header's round check (Add, grey
+         until there is a name) and X, and the filled pill field of Edit Info in place of the
+         white-outlined box. -->
+    <controls:PillDialogHost>
 
-        <Border x:Name="DialogCard"
-                CornerRadius="24"
-                ClipToBounds="True"
-                Background="{DynamicResource AppMainBackground}"
-                Width="400"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                RenderTransformOrigin="50%,50%"
-                RenderTransform="scale(0.96)"
-                BoxShadow="0 8 32 0 #80000000, 0 0 0 1 #33FFFFFF">
-            <Border.Transitions>
-                <Transitions>
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18">
-                        <TransformOperationsTransition.Easing>
-                            <CubicEaseOut/>
-                        </TransformOperationsTransition.Easing>
-                    </TransformOperationsTransition>
-                </Transitions>
-            </Border.Transitions>
-            <DockPanel>
-                <Border DockPanel.Dock="Bottom" Padding="24,12,24,16">
-                    <Grid ColumnDefinitions="*,Auto,Auto">
-                        <Button Grid.Column="1"
-                                Content="{loc:T Badge.Cancel}"
-                                Click="OnCancelClick"
-                                Width="100" Padding="0,8" FontWeight="Bold"
-                                HorizontalContentAlignment="Center"
-                                CornerRadius="999" Margin="0,0,8,0" Cursor="Hand" />
-                        <Button Grid.Column="2"
-                                Content="{loc:T Badge.Add}"
-                                Click="OnAddClick"
-                                Width="100" Padding="0,8"
-                                Classes="accent-btn"
-                                Background="{DynamicResource AccentButtonBackground}"
-                                Foreground="{DynamicResource AccentForegroundBrush}"
-                                FontWeight="Bold"
-                                HorizontalContentAlignment="Center"
-                                CornerRadius="999" Cursor="Hand" />
-                    </Grid>
+    <Grid Width="440" RowDefinitions="Auto,Auto">
+
+        <Border Grid.Row="0"
+                Padding="28,22,28,16"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="56,16,*,12,Auto">
+                <!-- The Badge menu row's own line icon (same icon for the same action). -->
+                <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
+                    <controls:LineIcon x:Name="HeaderIcon"
+                                       Data="{StaticResource MenuLineBadge}"
+                                       Width="22" Height="22" Opacity="0.6"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
-                <StackPanel Margin="24,20,24,16" Spacing="14">
-                    <TextBlock Text="{loc:T Badge.Title}"
-                               FontSize="20" FontWeight="Bold"
-                               HorizontalAlignment="Center" />
-                    <TextBox x:Name="NameTextBox"
-                             Classes="crisp-input"
-                             AutomationProperties.Name="{loc:T Badge.NamePlaceholder}"
-                             Watermark="{loc:T Badge.NamePlaceholder}"
-                             MaxLength="24"
-                             CornerRadius="999"
-                             Padding="14,8"
-                             KeyDown="OnNameKeyDown" />
+                <TextBlock x:Name="TitleText" Grid.Column="2" Text="{loc:T Badge.Title}"
+                           FontSize="18" FontWeight="Bold" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+                <StackPanel x:Name="HeaderActions" Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="AddButton" Classes="pill-primary pill-round pill-round-save"
+                            IsEnabled="False"
+                            Click="OnAddClick"
+                            ToolTip.Tip="{loc:T Badge.Add}"
+                            AutomationProperties.Name="{loc:T Badge.Add}">
+                        <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="CloseButton" Classes="pill-secondary pill-round"
+                            Click="OnCancelClick"
+                            ToolTip.Tip="{loc:T Badge.Cancel}"
+                            AutomationProperties.Name="{loc:T Badge.Cancel}">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
                 </StackPanel>
-            </DockPanel>
+            </Grid>
         </Border>
-    </Border>
+
+        <!-- The name (Enter adds, Esc closes). -->
+        <TextBox x:Name="NameTextBox"
+                 Grid.Row="1"
+                 Margin="28,20,28,24"
+                 Classes="pill-field"
+                 AutomationProperties.Name="{loc:T Badge.NamePlaceholder}"
+                 Watermark="{loc:T Badge.NamePlaceholder}"
+                 MaxLength="24"
+                 TextChanged="OnNameChanged"
+                 KeyDown="OnNameKeyDown" />
+    </Grid>
+    </controls:PillDialogHost>
 </Window>

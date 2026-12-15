@@ -6,6 +6,7 @@
              xmlns:controls="using:Noctis.Controls"
              xmlns:conv="using:Noctis.Converters"
              xmlns:helpers="using:Noctis.Helpers"
+             xmlns:views="using:Noctis.Views"
              x:Class="Noctis.Views.AlbumDetailView"
              x:DataType="vm:AlbumDetailViewModel"
              Background="{DynamicResource AppMainBackground}"
@@ -109,30 +110,86 @@
              already stands apart from the page, a lighter or darker shade of it where it would
              melt in (with "Accent follows album art" the accent IS the cover colour, Discord
              09-24). Style setters, not local values, so the plain page keeps the accent. -->
-        <Style Selector="StackPanel.on-tint Button.album-header-action">
+        <Style Selector="WrapPanel.on-tint Button.album-header-action">
             <Setter Property="Background" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).TintButtonBackground}" />
             <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).TintButtonForeground}" />
             <Setter Property="BorderBrush" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).TintButtonBorder}" />
         </Style>
         <!-- A small soft shadow lifts the pills off the tint (Discord ask 09-24); same family
              as the slider thumbs' 0 1 3 / the lyrics thumb's 0 2 5. -->
-        <Style Selector="StackPanel.on-tint Button.album-header-action /template/ ContentPresenter#PART_ContentPresenter">
+        <Style Selector="WrapPanel.on-tint Button.album-header-action /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="BoxShadow" Value="0 2 6 0 #40000000" />
         </Style>
         <!-- The shadow is drawn by the template's presenter, inside the Button, and an Avalonia 12
              TemplatedControl clips to its bounds by default: the shadow was cut along the pill's
              box, a hard edge under it and blocky corners (Discord 11-16). -->
-        <Style Selector="StackPanel.on-tint Button.album-header-action">
+        <Style Selector="WrapPanel.on-tint Button.album-header-action">
             <Setter Property="ClipToBounds" Value="False" />
         </Style>
+        <!-- The header "…" chip's dots: the page's text colour (owner 12-09: white on a dark page,
+             black on a light one, as the artist page's round buttons), not the accent. -->
         <Style Selector="PathIcon.album-dots">
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
+            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
+            <Setter Property="Opacity" Value="0.85" />
         </Style>
-        <Style Selector="StackPanel.on-tint PathIcon.album-dots">
-            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).TintIconBrush}" />
+        <!-- The song rows' "…" like the header chip's (owner 12-09): the page's text colour,
+             white on a dark page, black on a light one or a light cover's tint (the accent pink
+             also measured 1.39:1 on a beige cover's page). The playing row keeps its own colour
+             on the accent fill. -->
+        <Style Selector="PathIcon.row-dots-icon">
+            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
+            <Setter Property="Opacity" Value="0.85" />
         </Style>
-        <Style Selector="StackPanel.on-tint controls|HeartIcon.album-heart">
-            <Setter Property="OnBrush" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).TintHeartBrush}" />
+        <Style Selector="Border.now-playing PathIcon.row-dots-icon">
+            <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
+        </Style>
+        <!-- The header "…": the artist page's round chip (ArtistDetailView Button.hero-chip).
+             On a cover tint the theme's chip fill is swapped for a soft wash of the page's own
+             text colour, so the circle reads on dark and light covers alike. -->
+        <Style Selector="Button.album-more-chip">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="19" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.album-more-chip:pointerover">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Button.album-more-chip:pointerover /template/ ContentPresenter, Button.album-more-chip:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+        </Style>
+        <Style Selector="StackPanel.on-tint Button.album-more-chip, WrapPanel.on-tint Button.album-more-chip">
+            <Setter Property="Background" Value="#1AFFFFFF" />
+        </Style>
+        <Style Selector="StackPanel.on-tint Button.album-more-chip:pointerover /template/ ContentPresenter, StackPanel.on-tint Button.album-more-chip:pressed /template/ ContentPresenter, WrapPanel.on-tint Button.album-more-chip:pointerover /template/ ContentPresenter, WrapPanel.on-tint Button.album-more-chip:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#28FFFFFF" />
+        </Style>
+        <Style Selector="StackPanel.on-tint.light-tint Button.album-more-chip, WrapPanel.on-tint.light-tint Button.album-more-chip">
+            <Setter Property="Background" Value="#14000000" />
+        </Style>
+        <Style Selector="StackPanel.on-tint.light-tint Button.album-more-chip:pointerover /template/ ContentPresenter, StackPanel.on-tint.light-tint Button.album-more-chip:pressed /template/ ContentPresenter, WrapPanel.on-tint.light-tint Button.album-more-chip:pointerover /template/ ContentPresenter, WrapPanel.on-tint.light-tint Button.album-more-chip:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#22000000" />
+        </Style>
+        <!-- Add to Queue / Add Songs chips: the glyph in the page's text colour, like the artist
+             page's round Shuffle (white on a dark page, near-black on a light cover's tint). -->
+        <Style Selector="Button.album-more-chip controls|LineIcon.album-chip-icon">
+            <!-- Owner 12-12: bold line icons in the round chips (2.25 read thin). -->
+            <Setter Property="StrokeThickness" Value="2.9" />
+            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
+            <Setter Property="Opacity" Value="0.85" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.album-more-chip PathIcon.album-chip-icon">
+            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
+            <Setter Property="Opacity" Value="0.85" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.album-header-action:pointerover">
             <Setter Property="RenderTransform" Value="scale(1.045)" />
@@ -140,23 +197,13 @@
         <Style Selector="Button.no-hover-scale:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
+        <!-- The header links' hover / press wash in the page's text polarity (a white wash was
+             invisible on the Light page and on a light cover's tint, 12-13). -->
         <Style Selector="Button.no-hover-scale:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#22FFFFFF" />
+            <Setter Property="Background" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageHoverBrush}" />
         </Style>
         <Style Selector="Button.no-hover-scale:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#33FFFFFF" />
-        </Style>
-        <!-- Header heart / dots: bare glyph buttons — no hover box, no scale; a
-             slight dim on press is the only feedback. -->
-        <Style Selector="Button.header-icon-btn:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.header-icon-btn:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.header-icon-btn:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="Background" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PagePressedBrush}" />
         </Style>
         <!-- Whole-page tint: related-section text takes the page colour (dark on light
              covers). Classed, not every TextBlock: the tiles' context menus and the "E"
@@ -166,6 +213,19 @@
         </Style>
         <Style Selector="StackPanel#RelatedSections.page-tint Path.page-text">
             <Setter Property="Stroke" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
+        </Style>
+        <!-- The artist page's tab bubble (ArtistDetailView Border.tab-bubble) around "See
+             discography"; on a whole-page tint a wash of the page's text colour instead. -->
+        <Style Selector="Border.tab-bubble">
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style Selector="StackPanel#RelatedSections.page-tint Border.tab-bubble">
+            <Setter Property="Background" Value="#1AFFFFFF" />
+        </Style>
+        <Style Selector="StackPanel#RelatedSections.page-tint Border.tab-bubble.light-tint">
+            <Setter Property="Background" Value="#14000000" />
         </Style>
         <Style Selector="Button.related-album-tile:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)" />
@@ -466,7 +526,8 @@
                     </Border>
                 </Grid>
                 <!-- Album artist: one link per credited artist ("Rihanna, Kanye West, Paul McCartney"
-                     used to be a single button that always opened the first name). -->
+                     used to be a single button that always opened the first name). Near the title's
+                     size, as Apple Music sets it (owner 12-09: 36 was a bit big, 30). -->
                 <ItemsControl ItemsSource="{Binding ArtistTokens}" HorizontalAlignment="Left"
                               Classes.on-tint="{Binding HasTint}">
                     <ItemsControl.ItemsPanel>
@@ -487,14 +548,14 @@
                                         CommandParameter="{Binding Name}">
                                     <TextBlock Classes="artist-credit-text"
                                                Text="{Binding Name}"
-                                               FontSize="20"
-                                               LineHeight="24"
+                                               FontSize="30"
+                                               LineHeight="38"
                                                VerticalAlignment="Center" />
                                 </Button>
                                 <TextBlock Classes="artist-credit-text"
                                            Text="{Binding Separator}"
-                                           FontSize="20"
-                                           LineHeight="24"
+                                           FontSize="30"
+                                           LineHeight="38"
                                            VerticalAlignment="Center"
                                            Opacity="0.6"
                                            IsVisible="{Binding !IsLast}" />
@@ -502,53 +563,45 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <StackPanel Orientation="Horizontal" Spacing="0" Margin="0,4,0,0"
-                            TextElement.Foreground="{Binding PageForegroundBrush}">
-                    <!-- Genres (GitHub #220): one link per genre, each opens that genre's page. -->
-                    <ItemsControl ItemsSource="{Binding GenreTokens}" Opacity="0.5" VerticalAlignment="Center"
-                                  IsVisible="{Binding HasGenreTokens}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ArtistTokenItem">
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Classes="no-hover-scale artist-credit-link"
-                                            Background="Transparent"
-                                            BorderThickness="0"
-                                            Padding="0"
-                                            MinHeight="0"
-                                            Cursor="Hand"
-                                            ToolTip.Tip="{loc:T Genres.ShowGenreTip}"
-                                            Command="{Binding $parent[ItemsControl].((vm:AlbumDetailViewModel)DataContext).OpenGenreCommand}"
-                                            CommandParameter="{Binding Name}">
-                                        <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center"
-                                                   Foreground="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
-                                    </Button>
-                                    <TextBlock Text="{Binding Separator}" FontSize="13" VerticalAlignment="Center"
-                                               IsVisible="{Binding !IsLast}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Text=" · " FontSize="13" Opacity="0.5" VerticalAlignment="Center"
-                               IsVisible="{Binding HasGenreTokens}" />
-                    <TextBlock FontSize="13" Opacity="0.5" VerticalAlignment="Center">
+                <!-- Discord 12-08: many genres pushed the date, the counts and the quality badge out of
+                     the page. The facts are docked first and always show whole; the genres take
+                     what is left. -->
+                <DockPanel HorizontalAlignment="Left" Margin="0,4,0,0"
+                           TextElement.Foreground="{Binding PageForegroundBrush}">
+                  <!-- Owner 12-09: genres · year · quality only (the full date, the track count
+                       and the length are in the footer). Each dot shows only between two
+                       shown parts, so a missing year or badge leaves no stray dot. -->
+                  <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <TextBlock Text=" · " FontSize="13" Opacity="0.5" VerticalAlignment="Center">
+                        <TextBlock.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="HasGenreTokens" />
+                                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                    <Binding Path="#HeaderYearText.Text" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                                    <Binding Path="Album.AudioQualityBadge" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                                </MultiBinding>
+                            </MultiBinding>
+                        </TextBlock.IsVisible>
+                    </TextBlock>
+                    <TextBlock x:Name="HeaderYearText" FontSize="13" Opacity="0.5" VerticalAlignment="Center"
+                               IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <TextBlock.Text>
                             <MultiBinding Converter="{StaticResource MetadataLine}">
-                                <Binding Path="Album.ReleaseDateFormatted" />
-                                <Binding Path="Album.TrackCountText" />
-                                <Binding Path="Album.HeaderDurationFormatted" />
+                                <Binding Path="Album.Year" />
                             </MultiBinding>
                         </TextBlock.Text>
                     </TextBlock>
                     <TextBlock Text=" · "
                                FontSize="13"
                                Opacity="0.5"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding Album.AudioQualityBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                               VerticalAlignment="Center">
+                        <TextBlock.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="#HeaderYearText.Text" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                                <Binding Path="Album.AudioQualityBadge" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                            </MultiBinding>
+                        </TextBlock.IsVisible>
+                    </TextBlock>
 
                     <!-- Audio quality badge: Lossless / Hi-Res Lossless / codec (hover for info, non-clickable) -->
                     <Border Classes="quality-pill"
@@ -564,12 +617,13 @@
                         </Border.Transitions>
                         <Border.Styles>
                             <Style Selector="Border.quality-pill:pointerover">
-                                <Setter Property="Background" Value="#22FFFFFF" />
+                                <Setter Property="Background" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageHoverBrush}" />
                             </Style>
                         </Border.Styles>
                         <ToolTip.Tip>
                             <StackPanel Width="220" Spacing="4">
-                                <TextBlock Text="{Binding Album.AudioQualityBadge}"
+                                <TextBlock Text="{Binding Album.AudioQualityHoverTitle}"
+                                           IsVisible="{Binding Album.AudioQualityHoverTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                            FontSize="13"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
@@ -608,7 +662,36 @@
                     <controls:HeartIcon Size="12" ShowWhenOff="False"
                                     Margin="0,2,0,0" VerticalAlignment="Center"
                                     IsFavorite="{Binding IsAlbumFavorited}"/>
-                </StackPanel>
+                  </StackPanel>
+                    <!-- Genres (GitHub #220): one link per genre, each opens that genre's page. They fill
+                         what the facts leave and scroll there when they do not fit (Discord 12-08). -->
+                    <!-- The 0.5 sits on each item, not on the marquee: an Opacity above the marquee's
+                         edge fade (an OpacityMask) is applied twice, the genres drew at a quarter. -->
+                    <controls:MarqueeTextBlock ItemsSource="{Binding GenreTokens}" VerticalAlignment="Center"
+                                               MaxDisplayWidth="10000"
+                                               IsVisible="{Binding HasGenreTokens}">
+                        <controls:MarqueeTextBlock.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ArtistTokenItem">
+                                <StackPanel Orientation="Horizontal" Opacity="0.5">
+                                    <Button Classes="no-hover-scale artist-credit-link"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Padding="0"
+                                            MinHeight="0"
+                                            Cursor="Hand"
+                                            ToolTip.Tip="{loc:T Genres.ShowGenreTip}"
+                                            Command="{Binding $parent[ItemsControl].((vm:AlbumDetailViewModel)DataContext).OpenGenreCommand}"
+                                            CommandParameter="{Binding Name}">
+                                        <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center"
+                                                   Foreground="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
+                                    </Button>
+                                    <TextBlock Text="{Binding Separator}" FontSize="13" VerticalAlignment="Center"
+                                               IsVisible="{Binding !IsLast}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </controls:MarqueeTextBlock.ItemTemplate>
+                    </controls:MarqueeTextBlock>
+                </DockPanel>
 
                 <Button Classes="no-hover-scale"
                         Background="Transparent"
@@ -619,7 +702,7 @@
                         HorizontalContentAlignment="Left"
                         Cursor="Hand"
                         MaxWidth="500"
-                        Margin="0,8,24,0"
+                        Margin="0,18,24,0"
                         Command="{Binding OpenAlbumDescriptionCommand}"
                         ToolTip.Tip="{loc:T AlbumDetail.OpenFullAlbumDescriptionTip}"
                         IsVisible="{Binding HasAlbumDescription}">
@@ -643,7 +726,7 @@
                         MinHeight="0"
                         HorizontalAlignment="Left"
                         Cursor="Hand"
-                        Margin="0,8,24,0"
+                        Margin="0,18,24,0"
                         Command="{Binding EditAlbumDescriptionCommand}"
                         IsVisible="{Binding ShowAddAlbumDescription}">
                     <TextBlock Text="{loc:T AlbumDetail.AddDescription}"
@@ -652,9 +735,31 @@
                                Opacity="0.45" />
                 </Button>
 
-                <!-- Play (pill) + Shuffle (pill) -->
-                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,28,0,0" VerticalAlignment="Center"
-                            Classes.on-tint="{Binding HasTint}">
+                <!-- Add to Queue (round icon chip), Play and Shuffle pills, Add Songs (round icon
+                     chip): owner 12-09, the artist page's round Shuffle beside Play, here the two
+                     pills sit between the two chips. A WrapPanel, as the artist links above: where
+                     the header is too narrow (the smallest window, a large Interface Size) the
+                     last buttons go to a second line instead of being cut at the page edge
+                     (GitHub #282). Owner 12-09: more room above them and above the description. -->
+                <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="12" Margin="0,38,0,0" VerticalAlignment="Center"
+                           Classes.on-tint="{Binding HasTint}"
+                           Classes.light-tint="{Binding IsLightTint}">
+                    <Button x:Name="AddToQueueChip"
+                            Command="{Binding AddAlbumToQueueCommand}"
+                            Classes="album-more-chip"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{loc:T AlbumDetail.AddQueue}"
+                            ToolTip.Tip="{loc:T AlbumDetail.AddWholeAlbumEndTip}">
+                        <Panel>
+                            <controls:LineIcon Classes="album-chip-icon" Width="18" Height="18"
+                                               Data="{StaticResource MenuLineAddToQueue}"
+                                               IsVisible="{Binding !AlbumAddedToQueue}" />
+                            <!-- "Added": a check in its place for a moment (AlbumAddedToQueue). -->
+                            <PathIcon Classes="album-chip-icon" Data="{StaticResource CheckmarkIcon}"
+                                      Width="15" Height="15"
+                                      IsVisible="{Binding AlbumAddedToQueue}" />
+                        </Panel>
+                    </Button>
                     <Button Command="{Binding PlayAllCommand}"
                             Classes="accent-btn album-header-action"
                             Padding="26,8"
@@ -663,11 +768,15 @@
                             FontWeight="Bold"
                             Cursor="Hand"
                             ToolTip.Tip="{loc:T AlbumDetail.PlayTip}">
-                        <StackPanel Orientation="Horizontal" Spacing="3">
-                            <PathIcon Data="{StaticResource PlayIcon}"
-                                     Width="13" Height="13"
-                                     Foreground="{Binding $parent[Button].Foreground}"
-                                     VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <!-- Owner 12-12: a bold play icon, the rounded triangle filled and
+                                 stroked (2.6 grid units); Shuffle keeps its own glyph (owner took
+                                 its bold back). -->
+                            <controls:LineIcon Classes="hero-play-icon" Data="{StaticResource MenuLinePlay}"
+                                               Width="15" Height="15" StrokeThickness="2.6"
+                                               Foreground="{Binding $parent[Button].Foreground}"
+                                               Fill="{Binding $parent[Button].Foreground}"
+                                               VerticalAlignment="Center" />
                             <TextBlock Text="{loc:T AlbumDetail.PlayTip}"
                                        FontSize="14"
                                        FontWeight="Bold"
@@ -699,79 +808,42 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
-                    <Button Command="{Binding AddAlbumToQueueCommand}"
-                            Classes="accent-btn album-header-action"
-                            Padding="22,8"
-                            CornerRadius="999"
-                            BorderThickness="1"
-                            FontWeight="Bold"
-                            Cursor="Hand"
-                            ToolTip.Tip="{loc:T AlbumDetail.AddWholeAlbumEndTip}">
-                        <Panel>
-                            <StackPanel Orientation="Horizontal" Spacing="6"
-                                        IsVisible="{Binding !AlbumAddedToQueue}">
-                                <controls:LineIcon Width="17" Height="17" VerticalAlignment="Center"
-                                                   Data="{StaticResource MenuLineAddToQueue}"
-                                                   Foreground="{Binding $parent[Button].Foreground}" />
-                                <TextBlock Text="{loc:T AlbumDetail.AddQueue}"
-                                           FontSize="14"
-                                           FontWeight="Bold"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                            <!-- Same width as the resting label so the pill doesn't jump. -->
-                            <StackPanel Orientation="Horizontal" Spacing="6"
-                                        HorizontalAlignment="Center"
-                                        IsVisible="{Binding AlbumAddedToQueue}">
-                                <PathIcon Data="{StaticResource CheckmarkIcon}"
-                                          Width="15" Height="15"
-                                          Foreground="{Binding $parent[Button].Foreground}"
-                                          VerticalAlignment="Center" />
-                                <TextBlock Text="{loc:T AlbumDetail.AddedQueue}"
-                                           FontSize="14"
-                                           FontWeight="Bold"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Panel>
+                    <!-- GitHub #282: songs from the library moved into this album (the Add Songs
+                         picker, similar names suggested; Move to Album's move). Where Move to Album
+                         could move songs in (AddSongsToAlbumFlow.CanAddTo). -->
+                    <Button x:Name="AddSongsButton"
+                            Command="{Binding AddSongsCommand}"
+                            IsVisible="{Binding CanAddSongs}"
+                            Classes="album-more-chip"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{loc:T AlbumDetail.AddSongs}"
+                            ToolTip.Tip="{loc:T AlbumDetail.AddSongsTip}">
+                        <controls:LineIcon Classes="album-chip-icon" Width="18" Height="18"
+                                           Data="{StaticResource MenuLinePlaylistAdd}" />
                     </Button>
-                </StackPanel>
+                </WrapPanel>
 
             </StackPanel>
 
-            <!-- Album-level favorite heart + 3-dots menu (bottom, aligned with track dots) -->
+            <!-- Album "…" menu (bottom, aligned with the track rows' dots): a round chip like the
+                 artist page's (owner 12-09; the heart beside it went, Favorite is in the menu).
+                 Right margin 10: the chip's dots stand over the rows' dots (measured live 12-09:
+                 the old bare glyph sat 13.5px right of them). -->
             <StackPanel Grid.Column="2"
                         Orientation="Horizontal"
-                        Spacing="4"
                         VerticalAlignment="Bottom"
-                        Classes.on-tint="{Binding HasTint}">
-            <Button Classes="header-icon-btn"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Padding="0"
-                    Width="32" Height="32"
-                    Cursor="Hand"
-                    Command="{Binding ToggleAlbumFavoritesCommand}"
-                    AutomationProperties.Name="{loc:T AlbumDetail.FavoriteEverySongAlbum}">
-                <ToolTip.Tip>
-                    <TextBlock Text="{loc:T AlbumDetail.FavoriteEverySongAlbum}" />
-                </ToolTip.Tip>
-                <controls:HeartIcon Classes="album-heart" Size="15"
-                                    OffBrush="{Binding PageForegroundBrush}" OffOpacity="0.7"
-                                    IsFavorite="{Binding IsAlbumFavorited}" />
-            </Button>
+                        Classes.on-tint="{Binding HasTint}"
+                        Classes.light-tint="{Binding IsLightTint}">
             <Button x:Name="AlbumOptionsButton"
-                    Classes="header-icon-btn"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Padding="0"
-                    Width="32" Height="32"
+                    Classes="album-more-chip"
                     VerticalAlignment="Bottom"
                     HorizontalAlignment="Center"
-                    Cursor="Hand"
-                    Margin="0,0,0,0"
+                    Margin="0,0,10,0"
+                    AutomationProperties.Name="{loc:T AlbumDetail.OptionsTip}"
                     ToolTip.Tip="{loc:T AlbumDetail.OptionsTip}">
                 <PathIcon Classes="album-dots"
                           Data="{StaticResource MoreDotsIcon}"
-                          Width="14" Height="14"
+                          Width="15" Height="15"
                           HorizontalAlignment="Center"
                           VerticalAlignment="Center" />
                 <Button.Flyout>
@@ -806,11 +878,55 @@
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePlaylistAdd}"/>
                             </MenuItem.Icon>
                         </MenuItem>
+                        <!-- Owner 12-09: the header heart went; its toggle lives here, worded as the
+                             album tiles' menus (AlbumContextMenuBuilder). -->
+                        <MenuItem x:Name="AlbumFavoriteItem"
+                                  Header="{loc:T LibraryAlbums.Favorites}"
+                                  Command="{Binding ToggleAlbumFavoritesCommand}"
+                                  IsVisible="{Binding !IsAlbumFavorited}">
+                            <MenuItem.Icon>
+                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineHeart}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="AlbumUnfavoriteItem"
+                                  Header="{loc:T LibraryAlbums.RemoveFromFavorites}"
+                                  Command="{Binding ToggleAlbumFavoritesCommand}"
+                                  IsVisible="{Binding IsAlbumFavorited}">
+                            <MenuItem.Icon>
+                                <controls:LineIcon Classes="mv2-icon mv2-fav" Data="{StaticResource MenuLineHeart}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <Separator />
+                        <!-- GitHub #282: the header pill's Add Songs. -->
+                        <MenuItem Header="{loc:T AlbumDetail.AddSongs}"
+                                  Command="{Binding AddSongsCommand}"
+                                  IsVisible="{Binding CanAddSongs}">
+                            <MenuItem.Icon>
+                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePlaylistAdd}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <!-- Discord 12-13: the same picker, linking: the songs stay on their own
+                             release and this album lists them too (LinkSongsToAlbumFlow). -->
+                        <MenuItem Header="{loc:T AlbumDetail.LinkSongs}"
+                                  Command="{Binding LinkSongsCommand}"
+                                  IsVisible="{Binding CanLinkSongs}">
+                            <MenuItem.Icon>
+                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePlaylistAdd}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem Header="{loc:T AlbumDetail.Metadata}"
                                   Command="{Binding OpenAlbumMetadataCommand}">
                             <MenuItem.Icon>
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEdit}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <!-- Discord 12-01: Undo Grouping here too, by the album tile menus' rule
+                             (UndoGroupingFlow), next to Metadata as there. -->
+                        <MenuItem Header="{loc:T GroupAlbums.Undo}"
+                                  Command="{Binding UndoGroupingCommand}"
+                                  IsVisible="{Binding CanUndoGrouping}">
+                            <MenuItem.Icon>
+                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineUngroup}"/>
                             </MenuItem.Icon>
                         </MenuItem>
                         <!-- GitHub #167: one click for a wrong loop; it is not fetched again. -->
@@ -902,15 +1018,23 @@
         <StackPanel DockPanel.Dock="Bottom"
                     Margin="10,24,16,28" Spacing="3"
                     TextElement.Foreground="{Binding PageForegroundBrush}">
-            <TextBlock Text="{Binding Album.ReleaseDateFormatted}"
-                       FontSize="13"
+            <TextBlock FontSize="13"
                        Opacity="0.45"
-                       IsVisible="{Binding Album.HasReleaseDate}" />
+                       IsVisible="{Binding Album.HasReleaseDate}">
+                <TextBlock.Text>
+                    <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="long">
+                        <Binding Path="Album" />
+                        <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
+                    </MultiBinding>
+                </TextBlock.Text>
+            </TextBlock>
             <TextBlock FontSize="13" Opacity="0.45">
                 <TextBlock.Text>
                     <MultiBinding Converter="{x:Static helpers:AlbumFacts.SongsAndLength}">
                         <Binding Path="Album.TrackCount" />
-                        <Binding Path="Album.TotalDurationFormatted" />
+                        <!-- The header's length ("47m 20s", "1h 12m"), owner 12-09: the footer
+                             read "47 min" under a header that gave the seconds. -->
+                        <Binding Path="Album.HeaderDurationFormatted" />
                         <!-- Not read by the converter: re-runs it when the language switches live. -->
                         <Binding Source="{x:Static loc:Loc.Instance}" Path="[AlbumDetail.FooterSongs]" />
                     </MultiBinding>
@@ -924,7 +1048,8 @@
         </StackPanel>
 
         <!-- Track list (scrolls with the header above; fills the block between header and footer) -->
-        <StackPanel Margin="10,0,16,0" VerticalAlignment="Top">
+        <StackPanel Margin="10,0,16,0" VerticalAlignment="Top"
+                    Classes.on-tint="{Binding HasTint}">
         <ItemsControl ItemsSource="{Binding DiscGroups}" x:Name="DiscGroupList">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:DiscGroup">
@@ -1000,12 +1125,21 @@
                                     </MultiBinding>
                                 </controls:EqVisualizer.IsVisible>
                             </controls:EqVisualizer>
-                            <TextBlock Text="{Binding TrackNumber}"
-                                       Opacity="0.5"
+                            <!-- The tag's number, or the row's place on an edition whose linked songs
+                                 were given other places than their numbers (12-13, DisplayNumberOf). -->
+                            <TextBlock Opacity="0.5"
                                        FontSize="14"
                                        HorizontalAlignment="Right"
                                        VerticalAlignment="Center"
-                                       IsVisible="{Binding !#RowEq.IsVisible}" />
+                                       IsVisible="{Binding !#RowEq.IsVisible}">
+                                <TextBlock.Text>
+                                    <MultiBinding Converter="{x:Static vm:AlbumDetailViewModel.RowNumberConverter}">
+                                        <Binding />
+                                        <Binding Path="$parent[UserControl].DataContext" />
+                                        <Binding Path="TrackNumber" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
                         </Panel>
 
                         <!-- Title + artist + explicit badge -->
@@ -1207,7 +1341,7 @@
                                     <Border Width="220" Height="220"
                                             CornerRadius="6"
                                             ClipToBounds="True"
-                                            Background="#1AFFFFFF">
+                                            Background="{DynamicResource ChipBackground}">
                                         <Panel>
                                             <TextBlock Text="{loc:T AlbumDetail.Text}"
                                                        FontSize="40"
@@ -1324,9 +1458,11 @@
                         </Border>
                     </StackPanel>
                 </Button>
-                <!-- Accent pill like the artist page's "See all" and the Play / Shuffle buttons. -->
-                <Button Grid.Column="1"
-                        Classes="accent-btn album-header-action see-discography"
+                <!-- Accent pill like the artist page's "See all", sitting in the tab strip's
+                     bubble (owner 12-09: the artist page tabs' look, background included). -->
+                <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center"
+                        Classes.light-tint="{Binding IsLightTint}">
+                <Button Classes="accent-btn album-header-action see-discography"
                         Background="{DynamicResource AccentButtonBackground}"
                         Foreground="{DynamicResource AccentForegroundBrush}"
                         CornerRadius="999"
@@ -1340,6 +1476,7 @@
                                FontSize="13"
                                FontWeight="Bold" />
                 </Button>
+                </Border>
             </Grid>
             <controls:CollapsibleContent IsOpen="{Binding IsMoreByExpanded}" Lift="10" Motion="Glide">
             <Grid Margin="0,10,0,0">
@@ -1372,7 +1509,7 @@
                                     <Border Width="220" Height="220"
                                             CornerRadius="6"
                                             ClipToBounds="True"
-                                            Background="#1AFFFFFF">
+                                            Background="{DynamicResource ChipBackground}">
                                         <Panel>
                                             <TextBlock Text="{loc:T AlbumDetail.Text}"
                                                        FontSize="40"
@@ -1468,6 +1605,11 @@
 
     </Grid>
     </ScrollViewer>
+
+    <!-- Floating selection bar (shared with the Songs and playlist pages): checkbox mode, or
+         two or more rows selected. Over the page, not in the scrolled content. -->
+    <views:TrackSelectionBar x:Name="SelectionBar"
+                             DataContext="{Binding Selection}" />
 
     <!-- Album description popup is now shown via AlbumDescriptionDialog window -->
     </Grid>

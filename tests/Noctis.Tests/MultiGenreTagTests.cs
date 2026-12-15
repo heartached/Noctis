@@ -61,7 +61,7 @@ public class MultiGenreTagTests : IDisposable
                 ((TagLib.Mpeg4.AppleTag)f.GetTag(TagLib.TagTypes.Apple, true)).SetText(GenBox, genres);
                 break;
         }
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 
@@ -498,13 +498,6 @@ public class MultiGenreTagTests : IDisposable
         var move = Assert.Single(FileOrganizePlanner.Plan(new[] { track }, "{Genre}/{Title}", root, _ => false));
 
         Assert.Equal(Path.Combine(root, "Rock", "Song.flac"), move.TargetPath);
-    }
-
-    [Fact]
-    public void AlbumChips_ShowEachGenre()
-    {
-        var album = new Album { Name = "A", Genre = "Rock; Pop", TrackCount = 2 };
-        Assert.Equal(new[] { "Rock", "Pop", "2 songs" }, Noctis.Views.DescriptionDialogs.AlbumChips(album));
     }
 
     [Fact]

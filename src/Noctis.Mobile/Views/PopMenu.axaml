@@ -65,6 +65,11 @@
             <Setter Property="MaxLines" Value="2" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
+        <!-- A label standing alone in its row keeps clear of the card's edge and, on two lines,
+             of the hairlines above and below it (the Go to rows' detail block's inset). -->
+        <Style Selector="Button.np-row Grid > TextBlock.np-label">
+            <Setter Property="Margin" Value="0,8,16,8" />
+        </Style>
         <Style Selector="Button.np-row TextBlock.np-detail">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Foreground" Value="{DynamicResource MenuGlassSecondaryText}" />
@@ -157,9 +162,8 @@
                                                     IsVisible="{Binding CanAddBeforeCurrent}">
                                                 <Grid ColumnDefinitions="56,*">
                                                     <PathIcon Data="{DynamicResource PhAddToQueue}" RenderTransform="scale(1,-1)" />
-                                                    <!-- Two lines rather than trimmed: the longer translations do not fit the card in one. -->
-                                                    <TextBlock Grid.Column="1" Classes="np-label" Text="{loc:T Mobile.AddBeforeCurrent}" VerticalAlignment="Center"
-                                                               TextWrapping="Wrap" MaxLines="2" Margin="0,8,12,8" />
+                                                    <!-- Two lines rather than trimmed (np-label): the longer translations do not fit the card in one. -->
+                                                    <TextBlock Grid.Column="1" Classes="np-label" Text="{loc:T Mobile.AddBeforeCurrent}" VerticalAlignment="Center" />
                                                     <Border Grid.Column="1" Classes="np-line" />
                                                 </Grid>
                                             </Button>
@@ -265,6 +269,24 @@
                                                     <Border Grid.Column="1" Classes="np-line" />
                                                 </Grid>
                                             </Button>
+                                            <!-- Play on Computer: the signed-in computer plays these (from the playing
+                                                 song's menu: the phone's queue moves over and the phone pauses). -->
+                                            <Button Name="MenuPlayOnComputer" Classes="row np-row" Command="{Binding PlayOnComputerCommand}" IsVisible="{Binding CanPlayOnComputer}">
+                                                <Grid ColumnDefinitions="56,*">
+                                                    <PathIcon Data="{DynamicResource PhComputer}" />
+                                                    <TextBlock Grid.Column="1" Classes="np-label" Text="{Binding PlayOnComputerLabel}" VerticalAlignment="Center" />
+                                                    <Border Grid.Column="1" Classes="np-line" />
+                                                </Grid>
+                                            </Button>
+                                            <!-- Search Lyrics (the desktop's name): this song looked up online now, whatever
+                                                 Find Lyrics Online says; the notice banner gives the result. -->
+                                            <Button Name="MenuSearchLyrics" Classes="row np-row" Command="{Binding SearchLyricsCommand}" IsVisible="{Binding CanSearchLyrics}">
+                                                <Grid ColumnDefinitions="56,*">
+                                                    <PathIcon Data="{DynamicResource PhLyrics}" />
+                                                    <TextBlock Grid.Column="1" Classes="np-label" Text="{loc:T Lyrics.SearchLyrics}" VerticalAlignment="Center" />
+                                                    <Border Grid.Column="1" Classes="np-line" />
+                                                </Grid>
+                                            </Button>
                                             <!-- The playing song's menu: the sleep timer's choices (the desktop's clock glyph, MenuLineTimer). -->
                                             <Button Name="MenuSleepTimer" Classes="row np-row" Command="{Binding ShowSleepTimerCommand}" IsVisible="{Binding CanSleepTimer}">
                                                 <Grid ColumnDefinitions="56,*">
@@ -325,6 +347,14 @@
                                                 <Grid ColumnDefinitions="56,*">
                                                     <PathIcon Data="{DynamicResource PhClose}" />
                                                     <TextBlock Grid.Column="1" Classes="np-label" Text="{loc:T Mobile.RemoveCover}" VerticalAlignment="Center" />
+                                                    <Border Grid.Column="1" Classes="np-line" />
+                                                </Grid>
+                                            </Button>
+                                            <!-- Export Playlist: an .m3u8 saved where the user picks (the desktop's Export Playlist). -->
+                                            <Button Name="MenuExportPlaylist" Classes="row np-row" Command="{Binding ExportPlaylistCommand}" IsVisible="{Binding CanExportPlaylist}">
+                                                <Grid ColumnDefinitions="56,*">
+                                                    <PathIcon Data="{DynamicResource PhPlaylist}" />
+                                                    <TextBlock Grid.Column="1" Classes="np-label" Text="{loc:T Mobile.Export.Playlist}" VerticalAlignment="Center" />
                                                     <Border Grid.Column="1" Classes="np-line" />
                                                 </Grid>
                                             </Button>
@@ -434,7 +464,29 @@
                                                     <DataTemplate DataType="vm:OptionsMenuItem">
                                                         <StackPanel>
                                                             <Border Classes="np-gap" IsVisible="{Binding StartsGroup}" />
-                                                            <Button Classes="row np-row np-option" Command="{Binding PickCommand}"
+                                                            <!-- The sleep timer's Custom row: the length starts it, − and + change it in place. -->
+                                                            <Grid Name="OptionStepper" ColumnDefinitions="48,*,Auto" MinHeight="44" IsVisible="{Binding HasStepper}">
+                                                                <PathIcon Data="{DynamicResource PhCheck}" IsVisible="{Binding IsChecked}" Width="18" Height="18"
+                                                                          Foreground="{DynamicResource MenuGlassText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                <Button Grid.Column="1" Name="StepperStart" Classes="row np-row np-option" Command="{Binding Stepper.StartCommand}"
+                                                                        AutomationProperties.Name="{Binding Stepper.AccessibleName}">
+                                                                    <TextBlock Classes="np-label" Text="{Binding Stepper.Label}" VerticalAlignment="Center" />
+                                                                </Button>
+                                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                                    <Button Name="StepperLess" Classes="row np-star" Width="44" Height="44" Padding="0"
+                                                                            Command="{Binding Stepper.LessCommand}" IsEnabled="{Binding Stepper.CanLess}"
+                                                                            AutomationProperties.Name="{loc:T Mobile.SleepTimer.Less}">
+                                                                        <PathIcon Data="{DynamicResource PhMinus}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                    </Button>
+                                                                    <Button Name="StepperMore" Classes="row np-star" Width="44" Height="44" Padding="0"
+                                                                            Command="{Binding Stepper.MoreCommand}" IsEnabled="{Binding Stepper.CanMore}"
+                                                                            AutomationProperties.Name="{loc:T Mobile.SleepTimer.More}">
+                                                                        <PathIcon Data="{DynamicResource PhPlus}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                    </Button>
+                                                                </StackPanel>
+                                                                <Border Grid.Column="1" Grid.ColumnSpan="2" Classes="np-line" IsVisible="{Binding HasLine}" />
+                                                            </Grid>
+                                                            <Button Classes="row np-row np-option" Command="{Binding PickCommand}" IsVisible="{Binding !HasStepper}"
                                                                     AutomationProperties.Name="{Binding AccessibleName}">
                                                                 <Grid ColumnDefinitions="48,*">
                                                                     <PathIcon Data="{DynamicResource PhCheck}" IsVisible="{Binding IsChecked}" />

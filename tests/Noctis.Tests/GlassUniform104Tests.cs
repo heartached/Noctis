@@ -224,7 +224,7 @@ public class GlassUniform104Tests
     {
         Assert.Equal("Glass Opacity", Noctis.Localization.Loc.English("Settings.PlayerBarOpacity"));
         Assert.Contains("queue", Noctis.Localization.Loc.English("Settings.HowSolidPlaybackBar"));
-        Assert.Equal("How solid the mini player's background looks.",
+        Assert.Equal("Sets how solid the mini player's background looks.",
             Noctis.Localization.Loc.English("Settings.HowMuchDesktopShows"));
     }
 }

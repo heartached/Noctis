@@ -50,7 +50,7 @@ public class ScanBusyFileTests : IDisposable
         using (var f = TagLib.File.Create(scratch))
         {
             f.Tag.Title = title; f.Tag.Performers = new[] { "Tester" }; f.Tag.Album = "Fixture Album";
-            f.Save();
+            TestTagFiles.Save(f);
         }
         var bytes = File.ReadAllBytes(scratch);
         File.Delete(scratch);

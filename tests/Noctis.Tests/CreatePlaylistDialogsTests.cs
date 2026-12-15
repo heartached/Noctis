@@ -158,6 +158,10 @@ public class CreatePlaylistDialogsTests
                 var cancel = all.OfType<Button>().Single(b => b.Command == vm.CancelCommand);
                 Assert.Contains("pill-secondary", cancel.Classes);
                 Assert.Equal(PillFill, AccentTestHarness.ColorOf(cancel.Background));
+                // Owner 12-12: round check and X in the header; hovered, they keep their sides.
+                Assert.Contains("pill-round", create.Classes);
+                Assert.Contains("pill-round", cancel.Classes);
+                RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win);
             }
             finally { win.Close(); PumpUntil(() => !win.IsVisible); }
         });
@@ -354,12 +358,30 @@ public class CreatePlaylistDialogsTests
                 Assert.True(limit.IsEnabled && sort.IsEnabled);
                 Assert.Equal(1.0, limit.Opacity, 3);
 
-                // Footer: the live count, Cancel quiet, Create solid accent.
-                Assert.Equal("Matches 3 tracks", all.OfType<TextBlock>().Single(t => t.Name == "MatchCount").Text);
+                // Owner 12-13: the round check (Create, solid accent) and X (Cancel, quiet) sit in
+                // the header, check first; no bar at the foot, the live count is on the Rules line.
+                var count = all.OfType<TextBlock>().Single(t => t.Name == "MatchCount");
+                Assert.Equal("Matches 3 tracks", count.Text);
                 var create = all.OfType<Button>().Single(b => b.Command == vm.CreateCommand);
                 PillDialogHostTests.AssertSolidAccent(create);
                 var cancel = all.OfType<Button>().Single(b => b.Command == vm.CancelCommand);
                 Assert.Contains("pill-secondary", cancel.Classes);
+                Assert.Contains("pill-round", create.Classes);
+                Assert.Contains("pill-round", cancel.Classes);
+                var header = all.OfType<StackPanel>().Single(p => p.Name == "HeaderActions");
+                Assert.Equal(new Control[] { create, cancel }, header.Children.ToArray());
+                double MidY(Control c) => c.TranslatePoint(new Point(0, c.Bounds.Height / 2), win)!.Value.Y;
+                Assert.True(MidY(create) < MidY(count) - 60, "the round buttons are not in the header");
+                Assert.Equal(MidY(allSeg), MidY(count), 2);
+                Assert.True(count.Bounds.Width >= count.DesiredSize.Width - 0.5, "the count is cut short");
+                var rulesList = all.OfType<ItemsControl>().Single(i => i.Name == "RulesList");
+                Assert.True(MidY(count) < rulesList.TranslatePoint(default, win)!.Value.Y, "the count is not above the rules");
+                RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win);
+                // No rule: the check greys out, as Edit Info's with nothing to save.
+                foreach (var r in vm.Rules.ToList()) vm.RemoveRuleCommand.Execute(r);
+                Assert.True(PumpUntil(() => !create.IsEnabled), "Create stays on with no rule");
+                Assert.True(PumpUntil(() => AccentTestHarness.ColorOf(create.Background) == PillFill, 1500),
+                    $"the disabled check is {AccentTestHarness.ColorOf(create.Background)}, not the fields' grey");
             }
             finally { win.Close(); PumpUntil(() => !win.IsVisible); }
         });

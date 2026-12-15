@@ -14,7 +14,7 @@
         WindowStartupLocation="CenterOwner">
 
     <Window.Styles>
-        <!-- Header "Identify all" pill: the editor's header "Find online" pill (pill-secondary
+        <!-- Header "Identify all" pill: the editor's header "Find Metadata" pill (pill-secondary
              with an accent search glyph). BorderThickness is set on the button itself, as
              there: pill-secondary, loaded by the host and so nearer the button, sets it to 0. -->
         <Style Selector="Button.mf-header-action">
@@ -22,7 +22,7 @@
         </Style>
 
         <!-- Result rows: filled pill-well cards; a ticked row gets the accent ring, like the
-             picked result card in Find online. The 1.5px ring is always there (transparent
+             picked result card in Find Metadata. The 1.5px ring is always there (transparent
              when unticked) so ticking only recolours it and nothing shifts. -->
         <Style Selector="Border.mf-row">
             <Setter Property="BorderThickness" Value="1.5" />
@@ -54,12 +54,12 @@
     <Grid Width="760" MaxHeight="680" RowDefinitions="Auto,*,Auto">
 
         <!-- Header: title with the sources behind ⓘ, the one-line purpose under it, and
-             Identify all where the editor has Find online. -->
+             Identify all where the editor has Find Metadata. -->
         <Border Grid.Row="0"
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*,Auto">
+            <Grid ColumnDefinitions="56,16,*,Auto,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <controls:LineIcon x:Name="HeaderIcon" Data="{DynamicResource LineFindMetadata}" Width="22" Height="22" Opacity="0.6"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -89,36 +89,44 @@
                         AutomationProperties.Name="{loc:T MetadataFinder.IdentifyAll}"
                         IsEnabled="{Binding !IsBusy}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <PathIcon Data="{StaticResource SearchIcon}" Width="12" Height="12"
-                                  Foreground="{DynamicResource AccentColorBrush}" />
+                        <controls:LineIcon Data="{StaticResource MenuLineSearch}" Width="14" Height="14"
+                                           StrokeThickness="3.2" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource AccentColorBrush}" />
                         <TextBlock Text="{loc:T MetadataFinder.IdentifyAll}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
+                <!-- Owner 12-12: the other pop-ups' round buttons; the check applies the ticked
+                     proposals (grey until one is ticked), the X cancels (stops a running identify
+                     first). No footer buttons. -->
+                <StackPanel x:Name="HeaderActions" Grid.Column="4" Orientation="Horizontal" Spacing="8"
+                            Margin="8,0,0,0" VerticalAlignment="Center">
+                    <Button x:Name="ApplyButton" Classes="pill-primary pill-round pill-round-save"
+                            Command="{Binding ApplySelectedCommand}" IsEnabled="{Binding HasSelection}"
+                            ToolTip.Tip="{loc:T MetadataFinder.Apply}"
+                            AutomationProperties.Name="{loc:T MetadataFinder.Apply}">
+                        <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="CloseButton" Classes="pill-secondary pill-round"
+                            Command="{Binding CancelCommand}"
+                            ToolTip.Tip="{loc:T Metadata.Cancel}"
+                            AutomationProperties.Name="{loc:T Metadata.Cancel}">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Footer: status on the left, Cancel / Apply on the right (the editor's Cancel / Save). -->
+        <!-- Footer: the status alone (progress, the outcome), only while there are rows; with
+             none, the same words sit where the list would be (owner 12-12: it said it twice). -->
         <Border Grid.Row="2"
-                Padding="28,14"
+                Padding="28,12"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto">
-                <TextBlock Grid.Column="0" Classes="mf-status" Text="{Binding StatusMessage}"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,0" />
-                <!-- Cancel stops a running identify; otherwise it closes. -->
-                <Button Grid.Column="1"
-                        Classes="pill-secondary"
-                        Content="{loc:T Metadata.Cancel}"
-                        Command="{Binding CancelCommand}"
-                        MinWidth="108"
-                        Margin="0,0,10,0" />
-                <Button Grid.Column="2"
-                        Classes="pill-primary"
-                        Content="{loc:T MetadataFinder.Apply}"
-                        Command="{Binding ApplySelectedCommand}"
-                        IsEnabled="{Binding HasSelection}"
-                        MinWidth="108" />
-            </Grid>
+                BorderThickness="0,1,0,0"
+                IsVisible="{Binding HasRows}">
+            <TextBlock x:Name="StatusText" Classes="mf-status" Text="{Binding StatusMessage}"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </Border>
 
         <!-- Nothing poorly tagged: say so where the list would be. -->
@@ -167,7 +175,7 @@
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Text="→" FontSize="13" Opacity="0.4"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        <!-- The proposal carries the accent, as changed values do in Find online. -->
+                                        <!-- The proposal carries the accent, as changed values do in Find Metadata. -->
                                         <StackPanel Grid.Column="2" Spacing="1">
                                             <TextBlock Classes="mf-label" Text="{loc:T MetadataFinder.Proposed}" />
                                             <TextBlock Text="{Binding ProposedTitle}" FontSize="13" FontWeight="SemiBold"

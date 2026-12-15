@@ -15,6 +15,10 @@ public static class TrackArtwork
     public static string? Fingerprint(byte[]? art) =>
         art is { Length: > 0 } ? Convert.ToHexString(SHA1.HashData(art)) : null;
 
+    /// <summary>As <see cref="Fingerprint"/>, for a picture held in part of a buffer.</summary>
+    public static string? FingerprintOf(ReadOnlySpan<byte> art) =>
+        art.Length > 0 ? Convert.ToHexString(SHA1.HashData(art)) : null;
+
     /// <summary>
     /// Picks the album's cover and the tracks that carry a different one. The album cover
     /// is the most common embedded cover among its tracks; on a tie the current album

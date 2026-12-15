@@ -13,7 +13,7 @@ namespace Noctis.ViewModels;
 /// <summary>
 /// ViewModel for the flat "Songs" view — shows all tracks in a sortable table.
 /// </summary>
-public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDisposable
+public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDisposable, ITrackSelectionActions
 {
     private readonly ILibraryService _library;
     private readonly PlayerViewModel _player;
@@ -25,6 +25,11 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>The library's songs this list was last filled from (the view keeps its
     /// Ctrl-selection to these across a refill, GitHub #225).</summary>
     internal IReadOnlyList<Track> AllTracks => _allTracks;
+
+    /// <summary>The library's songs this list shows (null: all of them). GitHub #281: a
+    /// Statistics format list (<see cref="FormatSongsViewModel"/>) is this page narrowed to
+    /// one format, or to the lossy songs.</summary>
+    protected Func<Track, bool>? Scope { get; init; }
     private string _currentFilter = string.Empty;
     private int _filterGeneration;
     /// <summary>The newest request's lyric-index wait. A newer request cancels the older one's,
@@ -386,11 +391,36 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
         _player.WithSource(PlaySource.Section(PlaySourceKind.Songs)).PlayShuffled(tracks);
     }
 
-    [RelayCommand]
-    private void PlayNext(Track track) => _player.AddNext(track);
+    // ── The selection bar (ITrackSelectionActions) ──
 
+    /// <summary>The floating selection bar's count and mode (TrackSelectionBar); the view writes it.</summary>
+    public TrackSelectionState Selection { get; } = new();
+
+    public Task AddSelectionToPlaylistAsync(IReadOnlyList<Track> tracks) => TrackSelectionActions.AddToPlaylistAsync(_sidebar, tracks);
+
+    public void PlaySelectionNext(IReadOnlyList<Track> tracks) => TrackSelectionActions.PlayNext(_player, tracks);
+
+    public Task AddSelectionToFavoritesAsync(IReadOnlyList<Track> tracks) => TrackSelectionActions.AddToFavoritesAsync(_library, tracks);
+
+    /// <summary>Play Next on a row of the selection queues the whole selection, in list order,
+    /// as the menu's other bulk entries do (12-05: a click selects a row now, so a row's menu
+    /// is opened on a selection far more often); any other row queues just that row.</summary>
     [RelayCommand]
-    private void AddToQueue(Track track) => _player.AddToQueue(track);
+    private void PlayNext(Track track)
+    {
+        var tracks = SelectionOr(track);
+        if (tracks.Count > 1) _player.AddNextRange(tracks);
+        else _player.AddNext(track);
+    }
+
+    /// <summary>Add to Queue: the selection the row is part of, else the row (as Play Next).</summary>
+    [RelayCommand]
+    private void AddToQueue(Track track)
+    {
+        var tracks = SelectionOr(track);
+        if (tracks.Count > 1) _player.AddRangeToQueue(tracks);
+        else _player.AddToQueue(track);
+    }
 
     [RelayCommand]
     private void StartRadio(Track track) => _player.StartRadioCommand.Execute(track);
@@ -691,6 +721,7 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
             var quality = QualityFilter;
             var tracks = _allTracks;
             var library = refreshFromLibrary ? _library : null;
+            var scope = Scope;
             var lyricsMode = LyricsSearchMode;
             var lyricsIndex = lyricsMode != LyricsSearchMode.Off && LyricsSearchIndex.QueryKey(filter).Length > 0
                 ? LyricsIndexOverride ?? LyricsSearchIndex.Shared
@@ -704,7 +735,7 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
             {
                 // Move ToList() off the UI thread when refreshing from library
                 if (library != null)
-                    tracks = library.Tracks.ToList();
+                    tracks = scope == null ? library.Tracks.ToList() : library.Tracks.Where(scope).ToList();
 
                 // Lyric search: the first one reads every song's lyrics once; later ones only
                 // the songs whose lyrics changed (LyricsSearchIndex).
@@ -882,6 +913,10 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
             "Rating" => sortAsc ? ordered.ThenBy(x => x.Track.Rating).ThenBy(x => x.Track.Title) : ordered.ThenByDescending(x => x.Track.Rating).ThenBy(x => x.Track.Title),
             "Bpm" => sortAsc ? ordered.ThenBy(x => x.Track.Bpm).ThenBy(x => x.Track.Title) : ordered.ThenByDescending(x => x.Track.Bpm).ThenBy(x => x.Track.Title),
             "Bitrate" => sortAsc ? ordered.ThenBy(x => x.Track.Bitrate).ThenBy(x => x.Track.Title) : ordered.ThenByDescending(x => x.Track.Bitrate).ThenBy(x => x.Track.Title),
+            // The Format cell's codec name (GitHub #281: the lossy list groups MP3, AAC, Opus …).
+            "Format" => sortAsc
+                ? ordered.ThenBy(x => x.Track.CodecShortName, StringComparer.Ordinal).ThenBy(x => x.Track.Title)
+                : ordered.ThenByDescending(x => x.Track.CodecShortName, StringComparer.Ordinal).ThenBy(x => x.Track.Title),
             "SampleRate" => sortAsc ? ordered.ThenBy(x => x.Track.SampleRate).ThenBy(x => x.Track.Title) : ordered.ThenByDescending(x => x.Track.SampleRate).ThenBy(x => x.Track.Title),
             // Track gain in dB (GitHub #151). Songs without one go last either way.
             "ReplayGain" => sortAsc

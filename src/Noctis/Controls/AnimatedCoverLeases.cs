@@ -76,6 +76,33 @@ internal static class AnimatedCoverPolicy
     /// every other frame instead of copying and re-rendering twice per display refresh.</summary>
     public const double MinFrameIntervalMs = 28;
 
+    /// <summary>
+    /// GitHub #283: the pace of an animated cover whose song is paused, <paramref name="msSincePause"/>
+    /// after the pause: full for <paramref name="holdMs"/>, then slowing down over
+    /// <paramref name="easeMs"/>; null once it should rest (the decoder paused on its frame).
+    /// The same hold and slow-down as the flowing lyrics backgrounds.
+    /// </summary>
+    public static float? PausedRate(double msSincePause, double holdMs, double easeMs)
+    {
+        if (msSincePause < holdMs) return 1f;
+        var t = easeMs <= 0 ? 1 : (msSincePause - holdMs) / easeMs;
+        if (t >= 1) return null;
+        // VLC plays down to 1/4 pace smoothly; below that it stutters, so the last step is the rest.
+        return (float)Math.Max(MinPausedRate, 1 - t);
+    }
+
+    public const float MinPausedRate = 0.25f;
+
+    /// <summary>A feed rests only when every consumer showing it is paused (a still-playing
+    /// surface elsewhere keeps the shared decoder going).</summary>
+    public static bool ShouldRest(IReadOnlyList<bool> consumersPaused)
+    {
+        if (consumersPaused.Count == 0) return false;
+        foreach (var paused in consumersPaused)
+            if (!paused) return false;
+        return true;
+    }
+
     public static bool AcceptFrame(long nowTimestamp, long lastAcceptedTimestamp, long timestampFrequency)
         => lastAcceptedTimestamp == 0
            || (nowTimestamp - lastAcceptedTimestamp) * 1000.0 / timestampFrequency >= MinFrameIntervalMs;

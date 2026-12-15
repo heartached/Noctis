@@ -38,7 +38,7 @@ public class ImportDuringScanTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             f.Tag.Title = title; f.Tag.Performers = new[] { "Tester" }; f.Tag.Album = "Fixture Album";
-            f.Save();
+            TestTagFiles.Save(f);
         }
         File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(1));
     }

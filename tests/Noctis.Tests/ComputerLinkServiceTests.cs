@@ -58,6 +58,7 @@ public class ComputerLinkServiceTests : IAsyncLifetime
         public readonly AppSettings Settings;
         public readonly TestComputer Protector;
         public readonly SignallingRecorder Recorder;
+        public readonly PlayHistoryService History;
 
         public Pc(string root, string name, bool syncOn)
         {
@@ -70,7 +71,41 @@ public class ComputerLinkServiceTests : IAsyncLifetime
             Recorder = new SignallingRecorder(Ledger);
             Library = new LibraryService(new MetadataService(), Persistence, new SqliteLibraryIndexService(Persistence),
                 new NoctisAccountLibraryTests.NoOpAudit(), syncRecorder: Recorder);
-            Adapter = new LibraryServerAdapter(Library, Persistence, new NoOpPlayHistory());
+            History = new PlayHistoryService(Path.Combine(root, "data", "play_history.json"));
+            Adapter = new LibraryServerAdapter(Library, Persistence, History);
+        }
+
+        /// <summary>A play in this computer's window: counted on the song and logged, as
+        /// PlayerViewModel.CountPlay does.</summary>
+        public async Task PlayAsync(string title, DateTime? at = null)
+        {
+            var t = Song(title);
+            t.PlayCount++;
+            t.LastPlayed = at ?? DateTime.UtcNow;
+            History.RecordPlay(t, at ?? DateTime.UtcNow);
+            await Library.SaveTrackUserStateAsync(new[] { t });
+            Ledger.RecordTrackStates(new[] { t });
+        }
+
+        /// <summary>Settings' play count import here, as ImportPlayCountsAsync applies it: the
+        /// service's whole-history total for the song, read up to now.</summary>
+        public async Task ImportAsync(string title, int total, PlayCountImportMode mode = PlayCountImportMode.KeepHigher)
+        {
+            var t = Song(title);
+            var match = PlayCountImportMatcher.Match(Library.Tracks.ToList(), new[] { new SourcePlayCount(t.Artist, t.Title, null, total) });
+            Assert.Equal(1, match.MatchedEntries);
+            var changed = PlayCountImportMatcher.Apply(match, mode, PlayCountImportMarks.For(Persistence.DataDirectory), DateTime.UtcNow);
+            await Library.SaveTrackUserStateAsync(changed);
+            Ledger.RecordTrackStates(changed);
+        }
+
+        /// <summary>Statistics › Play History's remove: the plays out of the log, off their songs' counts.</summary>
+        public async Task RemovePlaysAsync(params Guid[] ids)
+        {
+            var removed = History.RemovePlays(ids);
+            var changed = PlaySync.Uncount(Library.GetTrackById, removed, History.Events);
+            await Library.SaveTrackUserStateAsync(changed);
+            Ledger.RecordTrackStates(changed);
         }
 
         public async Task AddSongsAsync(params string[] titles)
@@ -115,8 +150,11 @@ public class ComputerLinkServiceTests : IAsyncLifetime
     private sealed class SignallingRecorder(LibrarySyncService ledger) : ITrackStateRecorder
     {
         public TaskCompletionSource? Next;
+        /// <summary>How late the background record runs (a busy computer).</summary>
+        public int DelayMs;
         public void RecordTrackStates(IEnumerable<Track> tracks)
         {
+            if (DelayMs > 0) System.Threading.Thread.Sleep(DelayMs);
             ledger.RecordTrackStates(tracks);
             System.Threading.Interlocked.Exchange(ref Next, null)?.TrySetResult();
         }
@@ -321,6 +359,517 @@ public class ComputerLinkServiceTests : IAsyncLifetime
 
         Assert.Equal(12, _a.Song("One").PlayCount);
         Assert.Equal(12, _b.Song("One").PlayCount);
+    }
+
+    // ── Play history (Discord 12-02: "plays do not sync between computers") ──
+
+    private static HashSet<Guid> Ids(PlayHistoryService h) => h.Events.Select(e => e.Id!.Value).ToHashSet();
+
+    [Fact]
+    public async Task Plays_ReachTheOtherComputer_BothWays_InItsSongIds()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One", "Two");
+        await _b.AddSongsAsync("One", "Two");
+        await _a.PlayAsync("One", DateTime.UtcNow.AddHours(-3));
+        await _a.PlayAsync("One", DateTime.UtcNow.AddHours(-2));
+        await _b.PlayAsync("Two", DateTime.UtcNow.AddHours(-1));
+        var link = await LinkedAsync();
+
+        var first = await link.SyncNowAsync(ct);
+
+        foreach (var pc in new[] { _a, _b })
+        {
+            Assert.Equal(3, pc.History.Events.Count);
+            Assert.Equal(2, pc.History.Events.Count(e => e.TrackId == pc.Song("One").Id));
+            Assert.Single(pc.History.Events, e => e.TrackId == pc.Song("Two").Id);
+            // Oldest first, as every reader of the log expects.
+            Assert.Equal(pc.History.Events.OrderBy(e => e.PlayedAtUtc).Select(e => e.Id), pc.History.Events.Select(e => e.Id));
+        }
+        Assert.Equal(Ids(_a.History), Ids(_b.History));
+        // Each play keeps the computer that logged it: here null (this computer), there its id.
+        Assert.All(_a.History.Events.Where(e => e.TrackId == _a.Song("One").Id), e => Assert.Null(e.Device));
+        Assert.Equal("desktop-b-test", _a.History.Events.Single(e => e.TrackId == _a.Song("Two").Id).Device);
+        Assert.All(_b.History.Events.Where(e => e.TrackId == _b.Song("One").Id), e => Assert.Equal("desktop-a-test", e.Device));
+        Assert.Null(_b.History.Events.Single(e => e.TrackId == _b.Song("Two").Id).Device);
+        Assert.Equal("PC B", _a.History.DeviceNames["desktop-b-test"]);
+        Assert.Equal("PC A", _b.History.DeviceNames["desktop-a-test"]);
+        Assert.Equal(2, first.Plays);
+        Assert.Equal(1, first.PlaysSent);
+    }
+
+    [Fact]
+    public async Task Plays_SyncedAgainAndAgain_AreNeverDoubled_NorAreTheSongsCounts()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        await link.SyncNowAsync(ct);
+        await Tick();
+        await _a.PlayAsync("One");
+        await _a.PlayAsync("One");
+        await link.SyncNowAsync(ct);
+        await Task.Delay(300); // the library saves' own background records settle
+        await link.SyncNowAsync(ct);
+        await Task.Delay(300);
+
+        var third = await link.SyncNowAsync(ct);
+
+        Assert.Equal((0, 0), (third.Plays, third.PlaysSent));
+        Assert.Equal(2, _a.History.Events.Count);
+        Assert.Equal(2, _b.History.Events.Count);
+        // The arriving plays do not count again: the count came with the song's state.
+        Assert.Equal(2, _a.Song("One").PlayCount);
+        Assert.Equal(2, _b.Song("One").PlayCount);
+    }
+
+    [Fact]
+    public async Task Plays_OnBothComputersBetweenSyncs_EndUpTheSame_InTimeOrder()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One", "Two");
+        await _b.AddSongsAsync("One", "Two");
+        var link = await LinkedAsync();
+        var now = DateTime.UtcNow;
+        await _b.PlayAsync("Two", now.AddDays(-2));
+        await _a.PlayAsync("One", now.AddDays(-3));
+        await link.SyncNowAsync(ct);
+        // An offline evening on each, the other one's plays in between.
+        await _a.PlayAsync("Two", now.AddHours(-5));
+        await _b.PlayAsync("One", now.AddHours(-6));
+        await _a.PlayAsync("One", now.AddHours(-4));
+        await _b.PlayAsync("Two", now.AddDays(-1));
+        await link.SyncNowAsync(ct);
+
+        Assert.Equal(6, _a.History.Events.Count);
+        Assert.Equal(Ids(_a.History), Ids(_b.History));
+        Assert.Equal(_a.History.Events.Select(e => (e.Id, e.PlayedAtUtc)), _b.History.Events.Select(e => (e.Id, e.PlayedAtUtc)));
+        Assert.Equal(_a.History.Events.OrderBy(e => e.PlayedAtUtc).Select(e => e.Id), _a.History.Events.Select(e => e.Id));
+    }
+
+    /// <summary>
+    /// 12-13: a song played on both computers between two syncs counts both plays. Each computer
+    /// counts its own play, and a play that arrives from the other computer counts once where it
+    /// lands (it was new to that log), so the merge ends with both plays in the log and in the
+    /// count (5 + 1 + 1 = 7), on both computers, however many syncs follow. Before, the song's
+    /// state was last-writer-wins and an arriving play was not counted: 7 logged, count 6 on one.
+    /// </summary>
+    [Fact]
+    public async Task ASongPlayedOnBothComputers_BetweenTwoSyncs_CountsBothPlays()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        for (var i = 5; i >= 1; i--) await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10 * i));
+        await link.SyncNowAsync(ct);
+        await Task.Delay(300);
+        await link.SyncNowAsync(ct);
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((5, 5), (pc.History.Events.Count, pc.Song("One").PlayCount));
+
+        await Tick();
+        await _a.PlayAsync("One");
+        await Tick();
+        await _b.PlayAsync("One");
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((7, 7), (pc.History.Events.Count, pc.Song("One").PlayCount));
+    }
+
+    /// <summary>
+    /// Plays on both computers between each of three syncs: after every sync both computers hold
+    /// the same log and a count equal to it.
+    /// </summary>
+    [Fact]
+    public async Task PlaysOnBothComputers_BetweenEachOfThreeSyncs_BothCountEveryPlay_AfterEachSync()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One", "Two");
+        await _b.AddSongsAsync("One", "Two");
+        var link = await LinkedAsync();
+        var expected = 0;
+        for (var round = 1; round <= 3; round++)
+        {
+            await Tick();
+            await _a.PlayAsync("One");
+            await Tick();
+            await _b.PlayAsync("One");
+            await _b.PlayAsync("Two");
+            if (round == 2) await _a.PlayAsync("One");
+            expected += round == 2 ? 3 : 2;
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+
+            foreach (var pc in new[] { _a, _b })
+            {
+                Assert.Equal(expected, pc.History.Events.Count(e => e.TrackId == pc.Song("One").Id));
+                Assert.Equal(expected, pc.Song("One").PlayCount);
+                Assert.Equal(round, pc.Song("Two").PlayCount);
+            }
+            Assert.Equal(Ids(_a.History), Ids(_b.History));
+        }
+        // A sync with nothing new changes nothing.
+        var again = await link.SyncNowAsync(ct);
+        Assert.Equal((0, 0), (again.Plays, again.PlaysSent));
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal(expected, pc.Song("One").PlayCount);
+    }
+
+    /// <summary>
+    /// A count imported on one computer (Last.fm / a play count import: no plays in the log) is a
+    /// base the other computer takes once (the higher count wins), and the plays logged on either
+    /// computer after it add to it on both: 40 imported + 1 + 2 = 43.
+    /// </summary>
+    [Fact]
+    public async Task AnImportedCount_PlusPlaysOnBothComputers_IsTheBaseOnceAndEveryPlay()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        await _a.EditAsync("One", t => t.PlayCount = 40); // what PlayCountImportMatcher.Apply does
+        await link.SyncNowAsync(ct);
+        await Task.Delay(300);
+        Assert.Equal(40, _b.Song("One").PlayCount);
+
+        await Tick();
+        await _a.PlayAsync("One");
+        await Tick();
+        await _b.PlayAsync("One");
+        await _b.PlayAsync("One");
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((3, 43), (pc.History.Events.Count, pc.Song("One").PlayCount));
+    }
+
+    /// <summary>
+    /// 12-13: a play count import on A while B's plays had not synced yet. The service's total
+    /// already holds B's plays (B scrobbled them), so when they arrived at A and counted there too
+    /// the song ended 3 plays over on both computers (the higher count wins). Now the result is the
+    /// same whenever the import ran: before the sync, after it, or on both computers; and plays
+    /// after the import count on both. 2 plays on A, 3 on B, 4 more elsewhere: the service says 9.
+    /// </summary>
+    [Theory]
+    [InlineData("before", PlayCountImportMode.KeepHigher)]
+    [InlineData("after", PlayCountImportMode.KeepHigher)]
+    [InlineData("both", PlayCountImportMode.KeepHigher)]
+    [InlineData("before", PlayCountImportMode.Replace)]
+    [InlineData("both", PlayCountImportMode.Replace)]
+    public async Task APlayCountImport_BeforeOrAfterTheOtherComputersPlaysSynced_CountsThemOnce(string when, PlayCountImportMode mode)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-50));
+        await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-40));
+        for (var i = 3; i >= 1; i--) await _b.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10 * i));
+
+        if (when == "after")
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+        await _a.ImportAsync("One", 9, mode);
+        if (when == "both") await _b.ImportAsync("One", 9, mode);
+        Assert.Equal(9, _a.Song("One").PlayCount);
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((5, 9), (pc.History.Events.Count, pc.Song("One").PlayCount));
+
+        // Plays after the import, on either computer, count on both.
+        await Tick();
+        await _a.PlayAsync("One");
+        await Tick();
+        await _b.PlayAsync("One");
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((7, 11), (pc.History.Events.Count, pc.Song("One").PlayCount));
+    }
+
+    /// <summary>An import whose total is below what Noctis counted (plays not scrobbled) leaves the
+    /// count and takes nothing in: B's plays arriving later count as before (2 + 3 = 5).</summary>
+    [Fact]
+    public async Task APlayCountImport_BelowNoctissOwnCount_LeavesTheOtherComputersPlaysCounting()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-50));
+        await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-40));
+        for (var i = 3; i >= 1; i--) await _b.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10 * i));
+        await _a.ImportAsync("One", 1);
+        Assert.Equal(2, _a.Song("One").PlayCount);
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((5, 5), (pc.History.Events.Count, pc.Song("One").PlayCount));
+    }
+
+    /// <summary>
+    /// A removal on one computer crossing new plays on both: the removed play is gone from both
+    /// logs and counts, each new play counts once on both (5 - 1 + 1 + 1 = 6).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARemovalCrossingPlaysOnBothComputers_EndsWithTheCountOfThePlaysLogged(bool removeOnA)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        for (var i = 5; i >= 1; i--) await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10 * i));
+        await link.SyncNowAsync(ct);
+        await Task.Delay(300);
+
+        var remover = removeOnA ? _a : _b;
+        await Tick();
+        var removedId = remover.History.Events[1].Id!.Value;
+        await remover.RemovePlaysAsync(removedId);
+        await Tick();
+        await _a.PlayAsync("One");
+        await Tick();
+        await _b.PlayAsync("One");
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300);
+        }
+
+        foreach (var pc in new[] { _a, _b })
+        {
+            Assert.Equal((6, 6), (pc.History.Events.Count, pc.Song("One").PlayCount));
+            Assert.DoesNotContain(pc.History.Events, e => e.Id == removedId);
+        }
+        Assert.Equal(Ids(_a.History), Ids(_b.History));
+    }
+
+    [Fact]
+    public async Task APlayRemovedOnOneComputer_GoesOnTheOther_AndNeverComesBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-30));
+        await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10));
+        await link.SyncNowAsync(ct);
+        Assert.Equal(2, _b.Song("One").PlayCount);
+        await Task.Delay(300);
+
+        // Removed on B (it got the plays from A): gone from A too, one off the count on both.
+        var latest = _b.History.Events[^1];
+        await Tick();
+        await _b.RemovePlaysAsync(latest.Id!.Value);
+        await link.SyncNowAsync(ct);
+        await Task.Delay(300);
+        await link.SyncNowAsync(ct);
+
+        foreach (var pc in new[] { _a, _b })
+        {
+            Assert.Single(pc.History.Events);
+            Assert.DoesNotContain(pc.History.Events, e => e.Id == latest.Id);
+            Assert.Equal(1, pc.Song("One").PlayCount);
+            Assert.Equal(pc.History.Events[0].PlayedAtUtc, pc.Song("One").LastPlayed!.Value, TimeSpan.FromSeconds(1));
+        }
+
+        // Removed on A (the computer B signs in to): gone from B.
+        var other = _a.History.Events[0].Id!.Value;
+        await _a.RemovePlaysAsync(other);
+        await link.SyncNowAsync(ct);
+        Assert.Empty(_a.History.Events);
+        Assert.Empty(_b.History.Events);
+        Assert.Equal(0, _b.Song("One").PlayCount);
+        Assert.Equal(0, _a.Song("One").PlayCount);
+        // The removals are remembered on both: a later sync sends nothing back.
+        var again = await link.SyncNowAsync(ct);
+        Assert.Equal((0, 0), (again.Plays, again.PlaysSent));
+        Assert.Equal(2, _b.History.RemovedPlays.Count);
+        Assert.Equal(2, _a.History.RemovedPlays.Count);
+    }
+
+    [Fact]
+    public async Task APhonesPlay_SentToOneComputer_ReachesTheOther_AsThePhones()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        // The phone signed in to A reports a play (scrobble with its device key).
+        await _a.Adapter.ScrobbleAsync(_a.Song("One").Id, DateTime.UtcNow.AddMinutes(-20), false, "phone-s23-0001", "Galaxy S23");
+        var link = await LinkedAsync();
+
+        await link.SyncNowAsync(ct);
+
+        Assert.Equal("phone-s23-0001", Assert.Single(_a.History.Events).Device);
+        var there = Assert.Single(_b.History.Events);
+        Assert.Equal("phone-s23-0001", there.Device);
+        Assert.Equal(_b.Song("One").Id, there.TrackId);
+        Assert.Equal("Galaxy S23", _b.History.DeviceNames["phone-s23-0001"]);
+    }
+
+    /// <summary>
+    /// Lead review 12-05: a removal on one computer and a new play on the other, between two syncs.
+    /// The song's count is "higher wins" in the state merge, so the removal's one-off must already
+    /// be in both computers' state when that merge runs, or the higher count (with the removed
+    /// play still in it) comes back on both: count 6 beside 5 logged plays.
+    /// </summary>
+    [Theory]
+    [InlineData(true, 0)]      // removed on A (the computer B signs in to), played on B
+    [InlineData(false, 0)]     // removed on B, played on A
+    [InlineData(true, 1500)]   // the same, with the library save's background ledger record late
+    [InlineData(false, 1500)]
+    public async Task ARemovalAndANewPlay_Crossing_EndWithTheSameCount_AsThePlaysLogged(bool removeOnA, int lateRecordMs)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        for (var i = 5; i >= 1; i--) await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10 * i));
+        await link.SyncNowAsync(ct);
+        await Task.Delay(300); // the library saves' own background records settle
+        await link.SyncNowAsync(ct);
+        foreach (var pc in new[] { _a, _b })
+            Assert.Equal((5, 5), (pc.History.Events.Count, pc.Song("One").PlayCount));
+
+        var (remover, player) = removeOnA ? (_a, _b) : (_b, _a);
+        _a.Recorder.DelayMs = _b.Recorder.DelayMs = lateRecordMs;
+        await Tick();
+        await remover.RemovePlaysAsync(remover.History.Events[2].Id!.Value);
+        await Tick();
+        await player.PlayAsync("One");
+        Assert.Equal(4, remover.Song("One").PlayCount);
+        Assert.Equal(6, player.Song("One").PlayCount);
+
+        for (var round = 0; round < 3; round++)
+        {
+            await link.SyncNowAsync(ct);
+            await Task.Delay(300 + 2 * lateRecordMs);
+        }
+
+        foreach (var pc in new[] { _a, _b })
+        {
+            Assert.Equal(5, pc.History.Events.Count);
+            Assert.Equal(5, pc.Song("One").PlayCount);
+        }
+        Assert.Equal(Ids(_a.History), Ids(_b.History));
+    }
+
+    /// <summary>
+    /// The same crossing with a phone as the other side: removed on the computer, played on the
+    /// phone before its next sync. A phone sends its plays as scrobbles (each counted once here)
+    /// and its songs' state with play count 0 (NoctisAccountService.PushTrackStatesAsync), so the
+    /// computer's count follows its log: 5 plays, count 5.
+    /// </summary>
+    [Fact]
+    public async Task ARemovalHere_AndAPhonePlay_Crossing_EndWithTheCountOfThePlaysLogged()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        _a.Settings.SyncEnabled = true;
+        for (var i = 5; i >= 1; i--) await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-10 * i));
+        var song = _a.Song("One");
+        await _a.RemovePlaysAsync(_a.History.Events[2].Id!.Value);
+        Assert.Equal(4, song.PlayCount);
+        await Tick();
+
+        // The phone's sync: its play (scrobble), then its state of the song, newer, count 0.
+        await _a.Adapter.ScrobbleAsync(song.Id, DateTime.UtcNow.AddMinutes(-1), false, "phone-s23-0001", "Galaxy S23");
+        var phoneState = new TrackSyncState(Favorite: true, Rating: 0, Disliked: false, PlayCount: 0, LastPlayed: null, FavoritedAt: DateTime.UtcNow);
+        await _a.Ledger.PushAsync("phone-s23-0001", "Galaxy S23",
+            new[] { new SyncItem(SyncKinds.Track, song.Id.ToString("N"), SyncJson.Serialize(phoneState), DateTime.UtcNow, "phone-s23-0001", 0) }, _a.Adapter, ct);
+
+        Assert.True(song.IsFavorite); // the phone's state was applied
+        Assert.Equal(5, _a.History.Events.Count);
+        Assert.Equal(5, song.PlayCount);
+    }
+
+    /// <summary>
+    /// A play started from a playlist carries PlaylistId / PlaylistName (Statistics › Top
+    /// Playlists): the name travels as it is, and the id becomes the other computer's playlist of
+    /// that name (playlists paired by name).
+    /// </summary>
+    [Fact]
+    public async Task APlaysPlaylist_TravelsInTheOtherComputersId()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var onA = new Playlist { Name = "Mix", TrackIds = { _a.Song("One").Id }, ModifiedAt = DateTime.UtcNow };
+        var onB = new Playlist { Name = "Mix", TrackIds = { _b.Song("One").Id }, ModifiedAt = DateTime.UtcNow };
+        await _a.SavePlaylistAsync(onA);
+        await _b.SavePlaylistAsync(onB);
+        var link = await LinkedAsync();
+        await link.SyncNowAsync(ct); // pairs the two "Mix" playlists by name
+        Assert.Equal(onB.Id.ToString("N"), link.Account!.PlaylistLinks[onA.Id.ToString("N")]);
+
+        // The play's own members since the branches were merged (they were hand-added JSON here).
+        static void FromPlaylist(PlayHistoryService h, Playlist p)
+        {
+            h.Events[^1].PlaylistId = p.Id;
+            h.Events[^1].PlaylistName = p.Name;
+        }
+        await _a.PlayAsync("One", DateTime.UtcNow.AddMinutes(-2));
+        FromPlaylist(_a.History, onA);
+        await _b.PlayAsync("One", DateTime.UtcNow.AddMinutes(-1));
+        FromPlaylist(_b.History, onB);
+
+        await link.SyncNowAsync(ct);
+
+        foreach (var (pc, mine) in new[] { (_a, onA), (_b, onB) })
+        {
+            Assert.Equal(2, pc.History.Events.Count);
+            Assert.All(pc.History.Events, e =>
+            {
+                Assert.Equal(mine.Id, e.PlaylistId);
+                Assert.Equal("Mix", e.PlaylistName);
+            });
+        }
+    }
+
+    [Fact]
+    public async Task APlayOfASongOnlyOneComputerHas_StillTravels_WithItsTitle()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One", "Only On A");
+        await _b.AddSongsAsync("One");
+        await _a.PlayAsync("Only On A");
+        var link = await LinkedAsync();
+
+        await link.SyncNowAsync(ct);
+
+        var play = Assert.Single(_b.History.Events);
+        Assert.Equal("Only On A", play.Title);
+        Assert.Equal(_a.Song("Only On A").Id, play.TrackId); // no song here to point at
+
+        // B gets the file later: the play moves to B's song on the next sync.
+        await _b.AddSongsAsync("Only On A");
+        await link.SyncNowAsync(ct);
+        Assert.Equal(_b.Song("Only On A").Id, Assert.Single(_b.History.Events).TrackId);
     }
 
     // ── Songs only one computer has ──────────────────────────────────────
@@ -845,6 +1394,96 @@ public class ComputerLinkServiceTests : IAsyncLifetime
         await vm.SignOutComputerLinkCommand.ExecuteAsync(null);
         Assert.False(vm.IsComputerLinked);
         Assert.True(vm.IsComputerLinkFormVisible);
+    }
+
+    /// <summary>Discord 12-02: on the computer that signed in to another one, the account card still
+    /// offered "Create your account" (no account of its own), as if it synced with nobody.</summary>
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public async Task AccountCard_SignedInToAnotherComputer_ShowsThatAccount_NotCreateYourAccount()
+    {
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var vm = new Noctis.ViewModels.SettingsViewModel(_b.Persistence, new FakeLibraryService(), new NoOpPlayHistory()) { ComputerLink = Link(_b) };
+        vm.RefreshComputerLinkState();
+        Assert.False(vm.HasPrimaryAccount);
+        Assert.True(vm.IsCreateAccountVisible);
+        Assert.False(vm.IsLinkedAccountVisible);
+
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.ComputerLinkAddress = _url;
+        vm.ComputerLinkUser = "alice";
+        vm.ComputerLinkPassword = "correct horse";
+        await vm.ConnectComputerLinkCommand.ExecuteAsync(null);
+        await vm.ConfirmComputerLinkCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsComputerLinked, vm.ComputerLinkError);
+        Assert.False(vm.HasPrimaryAccount);                 // still no account of its own here
+        Assert.False(vm.IsCreateAccountVisible);
+        Assert.True(vm.IsLinkedAccountVisible);
+        Assert.Contains(nameof(vm.IsCreateAccountVisible), changed);
+        Assert.Equal("Signed in as alice", vm.ComputerLinkAccountTitle);
+        Assert.Equal($"Your account is on {NameOf(vm.ComputerLink!)}, and this computer syncs with it. Change the account there.", vm.ComputerLinkAccountHelp);
+        Assert.StartsWith("Synced with ", vm.ComputerLinkStatus);
+
+        await vm.SignOutComputerLinkCommand.ExecuteAsync(null);
+        Assert.True(vm.IsCreateAccountVisible);
+        Assert.False(vm.IsLinkedAccountVisible);
+        Assert.Equal(string.Empty, vm.ComputerLinkAccountTitle);
+    }
+
+    /// <summary>Discord 12-02: "very weirdly worded". Each failure says what to check, in plain words.</summary>
+    [Fact]
+    public void SettingsCard_ErrorTexts_ArePlain()
+    {
+        static string Text(NoctisErrorKind kind) => Noctis.ViewModels.SettingsViewModel.ComputerLinkErrorText(new NoctisServerException(kind, "english client text"));
+
+        Assert.Equal("The other computer didn't answer. On that computer: is Noctis open? Is “Noctis on your phone” turned on? Are both computers on the same network?",
+            Text(NoctisErrorKind.Unreachable));
+        foreach (var kind in new[] { NoctisErrorKind.UnknownHost, NoctisErrorKind.NotNoctis, NoctisErrorKind.InvalidAddress })
+            Assert.Equal("That address doesn't lead to Noctis on the other computer. Enter the address shown there under Connect a phone › Enter manually.", Text(kind));
+        Assert.Equal("The other computer's security code changed. Sign out here, then sign in again and compare the new code.",
+            Text(NoctisErrorKind.CertificateChanged));
+        Assert.DoesNotContain("english client text", Text(NoctisErrorKind.CertificateChanged));
+    }
+
+    /// <summary>Owner 12-12: the card's red text leaves on its own after three seconds, and a
+    /// refresh of the card does not bring the same failure back.</summary>
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public async Task SettingsCard_TheRedText_LeavesOnItsOwn_AndIsNotSaidTwice()
+    {
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var link = await LinkedAsync();
+        var vm = new Noctis.ViewModels.SettingsViewModel(_b.Persistence, new FakeLibraryService(), new NoOpPlayHistory()) { ComputerLink = link };
+        Assert.Equal(TimeSpan.FromSeconds(3), vm.ComputerLinkErrorHold);
+        vm.ComputerLinkErrorHold = TimeSpan.FromMilliseconds(80);
+
+        _a.Settings.SyncEnabled = false;
+        await vm.SyncComputerLinkNowCommand.ExecuteAsync(null);
+        Assert.NotEqual(string.Empty, vm.ComputerLinkError);
+
+        for (var i = 0; i < 100 && vm.ComputerLinkError.Length > 0; i++)
+        {
+            await Task.Delay(30, TestContext.Current.CancellationToken);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+        Assert.Equal(string.Empty, vm.ComputerLinkError);
+
+        // The failure is still the last sync's outcome; the card does not say it again.
+        Assert.NotNull(link.LastError);
+        vm.RefreshComputerLinkState();
+        Assert.Equal(string.Empty, vm.ComputerLinkError);
+
+        // A new failure of another kind is said.
+        vm.ComputerLinkAddress = "not an address/at all";
+        await vm.SignOutComputerLinkCommand.ExecuteAsync(null);
+        await vm.ConnectComputerLinkCommand.ExecuteAsync(null);
+        Assert.NotEqual(string.Empty, vm.ComputerLinkError);
+
+        // Leaving Settings takes it away at once.
+        vm.OnSettingsLeft();
+        Assert.Equal(string.Empty, vm.ComputerLinkError);
     }
 
     [Avalonia.Headless.XUnit.AvaloniaFact]

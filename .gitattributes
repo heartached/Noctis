@@ -10,3 +10,7 @@ src/Noctis/.avalonia-build-tasks/  linguist-generated
 # Plugin packages are reproducible (samples/PluginPackage.targets) and plugin.json goes into
 # the zip as checked out, so keep its line endings the same on every OS.
 plugins/*/plugin.json  text eol=lf
+
+# Every text file is stored with LF and checked out with LF on every OS: tests that read the
+# source (multi-line anchors in .axaml and .cs) failed on the Windows CI leg's CRLF checkout.
+* text=auto eol=lf

@@ -56,10 +56,11 @@ public static class ReleaseNotesParser
     private static readonly Regex IssueTail = new(@"\s*\((?<refs>#\d+(\s*,\s*#\d+)*)\)\s*\.?\s*$", RegexOptions.Compiled);
     private static readonly Regex IssueNumber = new(@"#(?<n>\d+)", RegexOptions.Compiled);
 
+    // Same order as the GitHub release notes: Fixed, Added, Improved.
     private static readonly ReleaseNoteKind[] Order =
-        { ReleaseNoteKind.Added, ReleaseNoteKind.Improved, ReleaseNoteKind.Fixed, ReleaseNoteKind.Other };
+        { ReleaseNoteKind.Fixed, ReleaseNoteKind.Added, ReleaseNoteKind.Improved, ReleaseNoteKind.Other };
 
-    /// <summary>The groups that have changes, in the order Added, Improved, Fixed, Other.</summary>
+    /// <summary>The groups that have changes, in the order Fixed, Added, Improved, Other.</summary>
     public static IReadOnlyList<ReleaseNoteSection> Parse(string? body)
     {
         var groups = Order.ToDictionary(k => k, _ => new List<ReleaseNoteItem>());

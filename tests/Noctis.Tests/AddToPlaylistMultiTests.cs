@@ -189,7 +189,7 @@ public class AddToPlaylistMultiTests : IDisposable
             // The tick eases in (a transition, not a snap).
             Assert.NotNull(fill.Transitions);
             Assert.True(add.IsEffectivelyEnabled);
-            Assert.Equal("Add to 2 Playlists", add.Content);
+            Assert.Equal("Add to 2 Playlists", ToolTip.GetTip(add)); // owner 12-12: the round check, its words the tip
 
             add.Command!.Execute(null);
             Assert.Equal(new[] { vm.Playlists[0], vm.Playlists[2] }, picks.Single());

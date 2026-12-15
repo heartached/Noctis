@@ -136,11 +136,23 @@ public class LyricsRestingWordsTests
     [AvaloniaFact]
     public void ShortLyrics_KeepEveryWordLayer()
     {
-        var (lines, _) = TtmlParser.Parse(BookTtml(20));
+        var (lines, _) = TtmlParser.Parse(BookTtml(4));
         Assert.True(lines!.Sum(l => l.Words?.Count ?? 0) <= LyricsViewModel.WordLayerWindowMinWords);
         var vm = MakeViewModel();
         vm.LyricLines.ReplaceAll(lines);
         Assert.All(vm.LyricLines, l => Assert.True(l.IsWordLayerLive));
+    }
+
+    /// <summary>12-09: a song's worth of word-timed lines (82 lines, the owner's report) windows
+    /// too: Plain → Synced rebuilt every word cell in a 1.1-1.3 s freeze.</summary>
+    [AvaloniaFact]
+    public void SongLengthLyrics_KeepTheWordLayerOnlyNearTheSungLine()
+    {
+        var (lines, _) = TtmlParser.Parse(BookTtml(82));
+        Assert.True(lines!.Sum(l => l.Words?.Count ?? 0) > LyricsViewModel.WordLayerWindowMinWords);
+        var vm = MakeViewModel();
+        vm.LyricLines.ReplaceAll(lines);
+        Assert.Equal(LyricsViewModel.WordLayerWindowLines + 1, vm.LyricLines.Count(l => l.IsWordLayerLive));
     }
 
     /// <summary>Each line laid out at rest and with its word layer: same size, same line box,

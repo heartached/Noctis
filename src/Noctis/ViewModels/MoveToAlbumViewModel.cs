@@ -84,7 +84,7 @@ public partial class MoveToAlbumViewModel : ViewModelBase
         Tracks = tracks;
         var from = tracks.Select(t => t.AlbumId).ToHashSet();
         _all = albums
-            .Where(a => a.Tracks is { Count: > 0 } && Track.IsRealAlbumName(a.Name) && a.Id != Track.UnknownAlbumBucketId)
+            .Where(IsTarget)
             .Select(a => new MoveToAlbumRow(a, isCurrent: from.Count == 1 && from.Contains(a.Id)))
             .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(r => r.Artist, StringComparer.CurrentCultureIgnoreCase)
@@ -92,6 +92,11 @@ public partial class MoveToAlbumViewModel : ViewModelBase
         NewAlbumArtist = AlbumGrouping.SuggestGroupTarget(tracks).AlbumArtist;
         ApplyFilter();
     }
+
+    /// <summary>An album songs can be moved into: one with songs and a real name, not the
+    /// Unknown Album bucket. Also where the album page offers Add Songs (GitHub #282).</summary>
+    internal static bool IsTarget(Album? album) =>
+        album is { Tracks.Count: > 0 } && Track.IsRealAlbumName(album.Name) && album.Id != Track.UnknownAlbumBucketId;
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
@@ -158,10 +163,16 @@ public sealed partial class MoveToAlbumRow : ObservableObject
     {
         Album = album;
         IsCurrent = isCurrent;
+        (TargetAlbum, TargetAlbumArtist) = TargetOf(album);
+    }
+
+    /// <summary>The album name and album artist a move into <paramref name="album"/> writes: the
+    /// songs' own spelling, from which the album's id is computed.</summary>
+    internal static (string Album, string AlbumArtist) TargetOf(Album album)
+    {
         var first = album.Tracks.FirstOrDefault();
-        // The songs' own spelling: the album's id is computed from it.
-        TargetAlbum = first?.Album is { } a && Track.IsRealAlbumName(a) ? a : album.Name;
-        TargetAlbumArtist = string.IsNullOrWhiteSpace(first?.AlbumArtist) ? album.Artist : first!.AlbumArtist;
+        return (first?.Album is { } a && Track.IsRealAlbumName(a) ? a : album.Name,
+            string.IsNullOrWhiteSpace(first?.AlbumArtist) ? album.Artist : first!.AlbumArtist);
     }
 
     public Album Album { get; }
@@ -210,11 +221,89 @@ public static class MoveToAlbumFlow
         await showDialog(vm);
         if (target is null) return null;
 
+        return await MoveAsync(songs, target, library, showNotice, Loc.T("MoveToAlbum.Title"));
+    }
+
+    /// <summary>
+    /// The move itself, shared by Move to Album and the album page's Add Songs (GitHub #282):
+    /// <see cref="ILibraryService.MoveToAlbumAsync"/> (files' album tags, re-key, covers, rebuild,
+    /// save, LibraryUpdated; an album left without songs is gone with the rebuild), then the
+    /// notice listing the files that could not be written, titled <paramref name="title"/>.
+    /// </summary>
+    internal static async Task<AlbumGroupResult> MoveAsync(IReadOnlyList<Track> songs, MoveToAlbumTarget target,
+        ILibraryService library, Func<ConfirmationRequest, Task<ConfirmationResult>> showNotice, string title)
+    {
         var result = await library.MoveToAlbumAsync(songs, target.Album, target.AlbumArtist);
         if (result.UnwrittenFiles.Count > 0)
             await showNotice(new ConfirmationRequest(
-                Loc.T("MoveToAlbum.NotWritten", result.UnwrittenFiles.Count), Loc.T("MoveToAlbum.Title"),
+                Loc.T("MoveToAlbum.NotWritten", result.UnwrittenFiles.Count), title,
                 Details: result.UnwrittenFiles.Take(8).ToList(), InfoOnly: true));
         return result;
+    }
+}
+
+/// <summary>
+/// GitHub #282 "Add Songs" on the album page: the Add Songs picker in its album form
+/// (<see cref="AddSongsDialogViewModel"/>: suggested songs with similar names, search, ticks),
+/// then the picked songs move into the album by Move to Album's own path
+/// (<see cref="MoveToAlbumFlow.MoveAsync"/>): same tags written, same notice, and the albums
+/// they leave go away once empty.
+/// </summary>
+public static class AddSongsToAlbumFlow
+{
+    /// <summary>Where the album page offers Add Songs: where Move to Album could move songs in.</summary>
+    public static bool CanAddTo(Album? album) => MoveToAlbumViewModel.IsTarget(album);
+
+    /// <param name="showDialog">Shows the picker until it closes (tests pass their own).</param>
+    /// <param name="showNotice">Shows the not-written notice (tests pass their own).</param>
+    /// <returns>The move's result, or null when nothing was added (cancelled, nothing ticked).</returns>
+    public static async Task<AlbumGroupResult?> RunAsync(Album album, ILibraryService library,
+        Func<AddSongsDialogViewModel, Task> showDialog,
+        Func<ConfirmationRequest, Task<ConfirmationResult>> showNotice)
+    {
+        if (!CanAddTo(album)) return null;
+        // A copy: the suggestion pass reads it off the UI thread while the library may rebuild.
+        using var vm = new AddSongsDialogViewModel(library.Tracks.ToList(), album);
+        IReadOnlyList<Track>? chosen = null;
+        vm.SongsChosen += (_, t) => chosen = t;
+        await showDialog(vm);
+        vm.CancelWork();
+        if (chosen is not { Count: > 0 }) return null;
+
+        var (name, artist) = MoveToAlbumRow.TargetOf(album);
+        return await MoveToAlbumFlow.MoveAsync(chosen, new MoveToAlbumTarget(name, artist, IsNew: false), library,
+            showNotice, Loc.T("AlbumDetail.AddSongs"));
+    }
+}
+
+/// <summary>
+/// Discord (Halil, 12-13) "Link Songs" on the album page: the Add Songs picker in its link form,
+/// then each picked song is linked to the album (<see cref="ILibraryService.LinkAlbumSongsAsync"/>):
+/// it stays on its own release, as one file, and this album lists it too. No file changes. A
+/// link made here names no place (0/0): the song stands where its own disc and number put it.
+/// </summary>
+public static class LinkSongsToAlbumFlow
+{
+    /// <summary>Where the album page offers Link Songs: where it offers Add Songs.</summary>
+    public static bool CanLinkTo(Album? album) => AddSongsToAlbumFlow.CanAddTo(album);
+
+    /// <param name="showDialog">Shows the picker until it closes (tests pass their own).</param>
+    /// <returns>The linked songs, or null when nothing was linked (cancelled, nothing ticked).</returns>
+    public static async Task<IReadOnlyList<Track>?> RunAsync(Album album, ILibraryService library,
+        Func<AddSongsDialogViewModel, Task> showDialog)
+    {
+        if (!CanLinkTo(album)) return null;
+        // A copy: the suggestion pass reads it off the UI thread while the library may rebuild.
+        using var vm = new AddSongsDialogViewModel(library.Tracks.ToList(), album, link: true);
+        IReadOnlyList<Track>? chosen = null;
+        vm.SongsChosen += (_, t) => chosen = t;
+        await showDialog(vm);
+        vm.CancelWork();
+        if (chosen is not { Count: > 0 }) return null;
+
+        await library.LinkAlbumSongsAsync(chosen
+            .Select(t => new AlbumSongLink { AlbumId = album.Id, TrackId = t.Id })
+            .ToList());
+        return chosen;
     }
 }

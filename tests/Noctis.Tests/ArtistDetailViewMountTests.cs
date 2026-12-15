@@ -238,9 +238,9 @@ public class ArtistDetailViewMountTests
         Assert.Contains("Top Songs", texts);
         Assert.DoesNotContain("Popular", texts);
         Assert.Contains("Latest Release", texts);
-        // GENRE fact from the library tag even before any web lookup.
-        Assert.Contains("GENRE", texts);
-        Assert.Contains("Alternative", texts);
+        // The About card is a preview (owner 12-06): the GENRE fact is in the About pop-up
+        // only, the library's genre stays the kicker over the name.
+        Assert.DoesNotContain("GENRE", texts);
         // Tab strip (09-13 redesign, design 4): Overview selected, the rest plain.
         foreach (var tab in new[] { "Overview", "Albums", "Singles & EPs", "Songs", "Similar Artists" })
             Assert.Contains(tab, texts);
@@ -674,6 +674,45 @@ public class ArtistDetailViewMountTests
         Assert.False(layer.IsVisible);
     }
 
+    /// <summary>Owner 12-10: over a music video the volume pop-up (opaque with Liquid Glass off) was
+    /// a flat brown capsule, the cover's tint, in a grey bar. While a video covers the page the
+    /// island's backdrop is the scrimmed neutral page, not the cover's tint; without one, the tint.</summary>
+    [AvaloniaFact]
+    public void LyricsPage_IslandBackdrop_IsTheVideoPage_WhileAVideoCoversIt()
+    {
+        EnsureAppStyles();
+        var lib = new FakeLibraryService();
+        var persistence = new TestPersistenceService();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
+        var vm = new LyricsViewModel(player, new StubLrcLib(), new StubNetEase(), new StubMetadata(), persistence, lib);
+        var view = new LyricsView { DataContext = vm };
+        var win = new Window { Width = 1280, Height = 800, Content = view };
+        win.Show();
+        Dispatcher.UIThread.RunJobs();
+        var bar = view.FindControl<PlaybackBarView>("LyricsPlaybackBar")!;
+
+        // No video on the page: the island lies over the page's tint.
+        Assert.False(vm.VideoCoversPage);
+        Assert.Equal(vm.PageTintColor, vm.IslandBackdropColor);
+        Assert.Equal(vm.PageTintColor, bar.BackdropColor);
+
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.VideoCoversPage = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains(nameof(LyricsViewModel.IslandBackdropColor), changed);
+        // The scrim (#8C000000) over mid-grey: neutral and dark, whatever the cover's colour.
+        var page = LyricsViewModel.VideoPageColor;
+        Assert.True(page.R == page.G && page.G == page.B && page.R is > 40 and < 80, $"video page {page}");
+        Assert.Equal(page, vm.IslandBackdropColor);
+        Assert.Equal(page, bar.BackdropColor);
+
+        vm.VideoCoversPage = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(vm.PageTintColor, bar.BackdropColor);
+        win.Close();
+    }
+
     private sealed class StubLrcLib : ILrcLibService
     {
         public Task<LrcLibResult?> GetLyricsAsync(string artist, string trackName, double durationSeconds, CancellationToken ct = default)
@@ -723,10 +762,11 @@ public class ArtistDetailViewMountTests
         var row = view.FindControl<Grid>("OverviewTopRow")!;
         var about = row.Children.OfType<Border>().Single(b => b.Classes.Contains("about-card"));
         Assert.Equal(stacked, row.Classes.Contains("stacked"));
+        // 11-30: the top row is OverviewMain (Top Songs, Latest Release) | About.
         Assert.Equal(stacked ? 1 : 0, Grid.GetRow(about));
-        Assert.Equal(stacked ? 0 : 4, Grid.GetColumn(about));
+        Assert.Equal(stacked ? 0 : 1, Grid.GetColumn(about));
         // Top Songs keeps a usable width either way.
-        var popular = row.Children.OfType<StackPanel>().First(p => Grid.GetColumn(p) == 0);
+        var popular = view.FindControl<StackPanel>("TopSongsColumn")!;
         Assert.True(popular.Bounds.Width >= 300, $"Top Songs column is {popular.Bounds.Width}px");
         win.Close();
     }

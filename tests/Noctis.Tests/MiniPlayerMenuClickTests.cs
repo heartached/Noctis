@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -105,7 +106,10 @@ public class MiniPlayerMenuClickTests
 
     private static bool HasText(Button b, string text, bool exact = true) =>
         b.GetVisualDescendants().OfType<TextBlock>()
-            .Any(t => exact ? t.Text == text : t.Text?.StartsWith(text, StringComparison.Ordinal) == true);
+            .Any(t => exact ? t.Text == text : t.Text?.StartsWith(text, StringComparison.Ordinal) == true)
+        // The menu's top row (12-10) is glyph-only buttons named for screen readers.
+        || (AutomationProperties.GetName(b) is { } name
+            && (exact ? name == text : name.StartsWith(text, StringComparison.Ordinal)));
 
     /// <summary>Runs frames so a just-opened popup is laid out, composited (Button's
     /// release-time hit test reads the composition tree) and past its fade-in.</summary>
@@ -197,10 +201,9 @@ public class MiniPlayerMenuClickTests
         }
     }
 
-    /// <summary>Repeat lives in the transport row of every form (Bar, Card, LargeIcon,
-    /// Lyrics) and nowhere else — the "…" menu must not carry a duplicate entry.</summary>
+    /// <summary>Repeat lives in the "…" menu's top row only: no form carries one (owner 12-10).</summary>
     [AvaloniaFact]
-    public void RepeatIsInTheTransportRowOnly_NotInTheMenu()
+    public void Repeat_IsInTheMenusTopRow_Only()
     {
         EnsureAppResources();
         var vm = MakeViewModel();
@@ -210,26 +213,21 @@ public class MiniPlayerMenuClickTests
 
         try
         {
+            Assert.Equal(MiniPlayerForm.Bar, vm.Form);
             var more = VisibleButton(win, b => ToolTip.GetTip(b) as string == "More");
             more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Pump();
 
-            // Every form's transport row is in the tree (only one is visible, and only the
-            // visible form is bound), so this covers Bar, Card, LargeIcon, Lyrics and the
-            // Pill / Sleeve designs at once; the one on screen names the mode (GitHub #144).
-            var repeatButtons = win.GetVisualDescendants().OfType<Button>()
-                .Where(b => b.Classes.Contains("mini-repeat"))
-                .ToList();
-            Assert.Equal(6, repeatButtons.Count);
-            var shown = Assert.Single(repeatButtons, b => b.IsEffectivelyVisible);
-            Assert.NotNull(shown.Command);
-            Assert.Equal(vm.Player.RepeatModeTip, ToolTip.GetTip(shown) as string);
+            // Every form's row is in the tree (only the visible one is bound): none has repeat.
+            Assert.DoesNotContain(win.GetVisualDescendants().OfType<Button>(),
+                b => ReferenceEquals(b.Command, vm.Player.CycleRepeatCommand)
+                     && !b.Classes.Contains("mini-quick"));
 
+            // The menu's top row has it, naming the mode (GitHub #144).
             var card = win.FindControl<Border>("MenuCard")!;
-            var labels = card.GetVisualDescendants().OfType<TextBlock>()
-                .Select(t => t.Text ?? "").ToList();
-            Assert.DoesNotContain(labels, t => t.StartsWith("Repeat", StringComparison.Ordinal));
-            _output.WriteLine("menu items: " + string.Join(" | ", labels));
+            var inMenu = Assert.Single(card.GetVisualDescendants().OfType<Button>(),
+                b => ReferenceEquals(b.Command, vm.Player.CycleRepeatCommand));
+            Assert.Equal(vm.Player.RepeatModeTip, ToolTip.GetTip(inMenu) as string);
         }
         finally
         {
@@ -416,10 +414,6 @@ public class MiniPlayerMenuClickTests
 
             ClickMenuItem("Queue");
             Assert.Equal(MiniDrawer.Queue, vm.Drawer);
-
-            // Volume swaps the card's seek row for its volume row (no drawer).
-            ClickMenuItem("Volume");
-            Assert.True(vm.IsVolumeShown);
 
             // Last: it resizes the window into the lyrics form, which hides the item.
             ClickMenuItem("Lyrics");

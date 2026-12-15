@@ -20,10 +20,15 @@ public class ThemeKeyCoverageTests
     private static readonly Regex DynamicRef = new(@"\{DynamicResource\s+([A-Za-z0-9_.]+)\}", RegexOptions.Compiled);
     private static readonly Regex LocalKey = new(@"x:Key=""([A-Za-z0-9_.]+)""", RegexOptions.Compiled);
 
+    /// <summary>Every built-in theme: Gray and Light are the base dictionaries alone (no overlay).</summary>
     public static IEnumerable<object[]> Themes() => new[]
     {
         new object[] { "Ink", false }, new object[] { "Smoke", false },
+        new object[] { "Dark", false }, new object[] { "Midnight", false },
+        new object[] { "Gray", false }, new object[] { "Light", true },
     };
+
+    private static bool HasOverlay(string theme) => theme is not ("Gray" or "Light");
 
     private static string FindRepoRoot()
     {
@@ -71,19 +76,19 @@ public class ThemeKeyCoverageTests
         if (!app.Styles.OfType<StyleInclude>().Any(s => s.Source?.ToString().EndsWith("Styles.axaml") == true))
             app.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Styles.axaml") });
 
-        // The icon dictionaries App.axaml merges next to Icons.axaml (pages, pop-ups, menus).
-        foreach (var name in new[] { "IconsPages", "IconsLine", "IconsMenuExtra" })
+        // The dictionaries App.axaml merges next to Icons.axaml: icons (pages, pop-ups, menus) and
+        // the status text colours (errors, warnings, search matches).
+        foreach (var name in new[] { "IconsPages", "IconsLine", "IconsMenuExtra", "StatusBrushes" })
             if (!app.Resources.MergedDictionaries.OfType<ResourceInclude>().Any(r => r.Source?.ToString().EndsWith(name + ".axaml") == true))
                 app.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Noctis/")) { Source = new Uri($"avares://Noctis.UI/Assets/{name}.axaml") });
 
         var variant = light ? ThemeVariant.Light : ThemeVariant.Dark;
-        var overlay = new ResourceInclude(new Uri("avares://Noctis/"))
-        {
-            Source = new Uri($"avares://Noctis.UI/Assets/Themes/{theme}.axaml"),
-        };
+        var overlay = HasOverlay(theme)
+            ? new ResourceInclude(new Uri("avares://Noctis/")) { Source = new Uri($"avares://Noctis.UI/Assets/Themes/{theme}.axaml") }
+            : null;
         var previousVariant = app.RequestedThemeVariant;
         app.RequestedThemeVariant = variant;
-        app.Resources.MergedDictionaries.Add(overlay);
+        if (overlay != null) app.Resources.MergedDictionaries.Add(overlay);
         try
         {
             var unresolved = new List<string>();
@@ -99,7 +104,7 @@ public class ThemeKeyCoverageTests
         }
         finally
         {
-            app.Resources.MergedDictionaries.Remove(overlay);
+            if (overlay != null) app.Resources.MergedDictionaries.Remove(overlay);
             app.RequestedThemeVariant = previousVariant;
         }
     }

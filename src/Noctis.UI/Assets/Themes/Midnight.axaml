@@ -97,4 +97,14 @@
     <SolidColorBrush x:Key="SidebarSelectedBrush" Color="#2A3450" />
     <SolidColorBrush x:Key="SidebarSelectedHoverBrush" Color="#36406A" />
     <SolidColorBrush x:Key="SidebarHoverBrush" Color="#16FFFFFF" />
+    <!-- Destructive labels: the app red lifted to 4.5:1 on this theme's page, menus and cards (12-13). -->
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#EC6B76" />
+
+    <!-- Opaque surfaces the base dictionary tunes for Gray (#202020 island, #1C1C1C drawer,
+         #2E2E2E placeholder): neutral grey panels on this navy theme (12-01). The island fill
+         takes the island's own colour (as Ink and Smoke do), the drawer the sidebar's (as the
+         Dark theme's #1C1C1C drawer is its sidebar), the placeholder #2E2E2E's lightness in navy. -->
+    <Color x:Key="IslandBackgroundColor">#141A2A</Color>
+    <SolidColorBrush x:Key="QueueDrawerBackground" Color="#1A2238" />
+    <SolidColorBrush x:Key="ArtworkPlaceholderBackground" Color="#262E48" />
 </ResourceDictionary>

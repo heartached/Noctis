@@ -25,6 +25,7 @@ public sealed class LibraryServerAdapter : IServerLibrary
     private readonly PhoneHandoffInbox _handoff;
     private readonly Func<Track, DateTime, Task>? _forwardScrobble;
     private readonly Func<(bool LastFm, bool ListenBrainz)>? _scrobbleServices;
+    private readonly Func<IReadOnlyList<string>>? _scrobbleExcluded;
 
     public Task SavePlayQueueAsync(PhoneHandoff handoff)
     {
@@ -57,14 +58,16 @@ public sealed class LibraryServerAdapter : IServerLibrary
     /// and not awaited by the phone's request. Null (the headless host): phone plays are only counted.
     /// </param>
     /// <param name="scrobbleServices">Whether the host's Last.fm and ListenBrainz are on, for the phone.</param>
+    /// <param name="scrobbleExcluded">The host's "Don't scrobble" keys, for the phone (read through the marshal).</param>
     public LibraryServerAdapter(ILibraryService library, IPersistenceService persistence, IPlayHistoryService playHistory,
         Func<Task>? playlistsChanged = null, Func<Func<Task>, Task>? marshal = null, Func<string?>? avatarPath = null,
         Func<string?>? profileName = null, Func<CancellationToken, Task<string?>>? uploadRoot = null,
         PhoneHandoffInbox? handoff = null, Func<Track, DateTime, Task>? forwardScrobble = null,
-        Func<(bool LastFm, bool ListenBrainz)>? scrobbleServices = null)
+        Func<(bool LastFm, bool ListenBrainz)>? scrobbleServices = null, Func<IReadOnlyList<string>>? scrobbleExcluded = null)
     {
         _forwardScrobble = forwardScrobble;
         _scrobbleServices = scrobbleServices;
+        _scrobbleExcluded = scrobbleExcluded;
         _handoff = handoff ?? new PhoneHandoffInbox(persistence.DataDirectory);
         _library = library;
         _persistence = persistence;
@@ -166,7 +169,19 @@ public sealed class LibraryServerAdapter : IServerLibrary
 
     public (bool LastFm, bool ListenBrainz)? ScrobbleServices => _scrobbleServices?.Invoke();
 
+    /// <summary>Read on the library's thread (the desktop's list is the UI thread's).</summary>
+    public async Task<IReadOnlyList<string>?> ScrobbleExcludedKeysAsync()
+    {
+        if (_scrobbleExcluded is not { } read) return null;
+        IReadOnlyList<string>? keys = null;
+        await Run(() => { keys = read(); return Task.CompletedTask; }).ConfigureAwait(false);
+        return keys;
+    }
+
     public Task ScrobbleAsync(Guid trackId, DateTime playedUtc, bool forward)
+        => ScrobbleAsync(trackId, playedUtc, forward, null, null);
+
+    public Task ScrobbleAsync(Guid trackId, DateTime playedUtc, bool forward, string? device, string? deviceName)
         => Run(async () =>
         {
             // Same bookkeeping as PlayerViewModel when a track starts on the desktop.
@@ -176,7 +191,10 @@ public sealed class LibraryServerAdapter : IServerLibrary
             // An offline play reported late must not move "last played" backwards.
             if (track.LastPlayed is null || playedUtc > track.LastPlayed) track.LastPlayed = playedUtc;
             // At the phone's time, in its place: an offline play lands on the day it was played.
-            _playHistory.RecordPlay(track, playedUtc);
+            // Logged as the phone's, so Statistics can show it alone.
+            _playHistory.RecordPlay(track, playedUtc, device);
+            if (device is not null && deviceName is not null)
+                _playHistory.NameDevices(new Dictionary<string, string> { [device] = deviceName });
             if (forward && _forwardScrobble is { } send) _ = Forward(send, track, playedUtc);
             await _library.SaveTrackUserStateAsync(new[] { track });
         });
@@ -257,6 +275,33 @@ public sealed class LibraryServerAdapter : IServerLibrary
             });
             if (favoriteChanged) _library.NotifyFavoritesChanged(new[] { track });
         });
+
+    public IPlayHistoryService PlayHistory => _playHistory;
+
+    /// <summary>A linked computer's plays into the log (on the calling thread: the log takes its own
+    /// lock, and a merge of a large log is not the UI thread's work); a removed play comes off its
+    /// song's count and an arriving one counts on it (PlaySync, counts) on the library's thread like
+    /// every other write, and the songs changed are saved.</summary>
+    public async Task<Sync.PlayMergeResult> MergePlaysAsync(IReadOnlyList<PlayHistoryEvent> plays, IReadOnlyList<Sync.RemovedPlay> removed,
+        IReadOnlyDictionary<string, string> devices, string? ownDevice)
+    {
+        if (devices.Count > 0) _playHistory.NameDevices(devices);
+        var result = _playHistory.MergePlays(plays, removed, ownDevice);
+        if (result.Removed.Count > 0 || result.Counted is { Count: > 0 })
+            await Run(async () =>
+            {
+                var changed = Sync.PlaySync.Uncount(_library.GetTrackById, result.Removed, _playHistory.Events);
+                // A play from before a play count import here may be in the imported total already.
+                var marks = PlayCountImportMarks.For(_persistence.DataDirectory);
+                foreach (var track in Sync.PlaySync.Count(_library.GetTrackById, result.Counted ?? Array.Empty<PlayHistoryEvent>(), marks.TryAbsorb))
+                    if (!changed.Contains(track)) changed.Add(track);
+                result = result with { Recounted = changed };
+                if (changed.Count > 0) await _library.SaveTrackUserStateAsync(changed);
+            }).ConfigureAwait(false);
+        if (result.Changes > 0)
+            DebugLogger.Info(DebugLogger.Category.State, "Sync.Plays", $"added={result.Added}, updated={result.Updated}, removed={result.Removed.Count}");
+        return result;
+    }
 
     public string PlaylistCoverStagingDirectory => Sync.PlaylistCovers.StagingDirectory(_persistence.DataDirectory);
 

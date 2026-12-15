@@ -218,6 +218,30 @@ public class SharedDataFolderTests : IDisposable
 
     // ── Part 3: settings that belong to the computer ──
 
+    /// <summary>
+    /// Settings › Artwork › Artist Video Quality costs processor and memory (2160p ~1 GB and a
+    /// core): each computer keeps its own, and one that has none yet starts at Standard instead of
+    /// the 2160p the desktop saved last. The album loops' quality stays shared.
+    /// </summary>
+    [Fact]
+    public async Task ArtistVideoQuality_IsPerComputer_AndANewComputerDoesNotInheritIt()
+    {
+        await OpenAsync(A, s => { s.ArtistVideoQuality = ArtistVideoQualities.P2160; s.AnimatedArtworkQuality = AnimatedArtworkQualities.P2160; });
+        Assert.Equal("2160p", JsonNode.Parse(File.ReadAllText(SettingsPath))!["artistVideoQuality"]!.GetValue<string>());
+
+        var firstOnB = await On(B).LoadSettingsAsync();
+        Assert.Equal(ArtistVideoQualities.Standard, firstOnB.ArtistVideoQuality);
+        Assert.Equal(AnimatedArtworkQualities.P2160, firstOnB.AnimatedArtworkQuality); // shared
+
+        await OpenAsync(B, s => s.ArtistVideoQuality = ArtistVideoQualities.P1080);
+        Assert.Equal(ArtistVideoQualities.P2160, (await On(A).LoadSettingsAsync()).ArtistVideoQuality);
+        Assert.Equal(ArtistVideoQualities.P1080, (await On(B).LoadSettingsAsync()).ArtistVideoQuality);
+        // Many switches between the two: each keeps its own.
+        for (var i = 0; i < 3; i++) { await OpenAsync(A); await OpenAsync(B); }
+        Assert.Equal(ArtistVideoQualities.P2160, (await On(A).LoadSettingsAsync()).ArtistVideoQuality);
+        Assert.Equal(ArtistVideoQualities.P1080, (await On(B).LoadSettingsAsync()).ArtistVideoQuality);
+    }
+
     [Fact]
     public async Task WindowPlaceOutputDeviceAndInterfaceSize_ArePerComputer()
     {
@@ -256,6 +280,31 @@ public class SharedDataFolderTests : IDisposable
 
         Assert.Equal(175, PersistenceService.ReadIntSettingAtLaunch(_root, nameof(AppSettings.UiScalePercent), 100));
         Assert.Equal("this-pc", PersistenceService.ReadStringSettingAtLaunch(_root, nameof(AppSettings.AudioOutputDeviceId)));
+    }
+
+    [Fact]
+    public async Task LaunchReaders_ReadThisComputersWindowPlace()
+    {
+        // The window is placed before it is shown, so its place is read ahead of the settings load.
+        Assert.True(double.IsNaN(PersistenceService.ReadDoubleSettingAtLaunch(_root, nameof(AppSettings.WindowX), double.NaN)));
+
+        var svc = new PersistenceService(_root); // this machine's real identity, as Program.Main uses
+        var s = await svc.LoadSettingsAsync();
+        s.WindowX = -1900;
+        s.WindowY = 20;
+        s.WindowWidth = 1584.5;
+        s.WindowHeight = 961;
+        s.MainWindowState = "Maximized";
+        await svc.SaveSettingsAsync(s);
+        await OpenAsync(B, x => { x.WindowX = 300; x.WindowWidth = 1000; x.MainWindowState = "Normal"; });
+
+        Assert.Equal(-1900, PersistenceService.ReadDoubleSettingAtLaunch(_root, nameof(AppSettings.WindowX), double.NaN));
+        Assert.Equal(20, PersistenceService.ReadDoubleSettingAtLaunch(_root, nameof(AppSettings.WindowY), double.NaN));
+        Assert.Equal(1584.5, PersistenceService.ReadDoubleSettingAtLaunch(_root, nameof(AppSettings.WindowWidth), double.NaN));
+        Assert.Equal(961, PersistenceService.ReadDoubleSettingAtLaunch(_root, nameof(AppSettings.WindowHeight), double.NaN));
+        Assert.Equal("Maximized", PersistenceService.ReadStringSettingAtLaunch(_root, nameof(AppSettings.MainWindowState)));
+        // A setting that is not a number reads as the fallback.
+        Assert.Equal(7, PersistenceService.ReadDoubleSettingAtLaunch(_root, nameof(AppSettings.MainWindowState), 7));
     }
 
     [Fact]

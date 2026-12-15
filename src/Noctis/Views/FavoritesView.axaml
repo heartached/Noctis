@@ -99,7 +99,7 @@
                                                     Height="{Binding $parent[UserControl].((vm:FavoritesViewModel)DataContext).TileArtworkSize}"
                                                     CornerRadius="6"
                                                     ClipToBounds="True"
-                                                    Background="#1AFFFFFF">
+                                                    Background="{DynamicResource ChipBackground}">
                                                 <Panel>
                                                     <TextBlock Text="{loc:T Favorites.Text}"
                                                                FontSize="40"

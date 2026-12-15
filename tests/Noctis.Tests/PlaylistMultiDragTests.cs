@@ -125,10 +125,11 @@ public class PlaylistMultiDragTests
         win.Close();
     }
 
-    /// <summary>A plain click on a row still clears the selection (now on release, so a
-    /// press that turns into a drag can carry the selection).</summary>
+    /// <summary>A plain click on a row of the selection selects that row alone (12-05, Discord
+    /// Luwi: a click selects a song; it used to clear the selection), on release, so a press
+    /// that turns into a drag can carry the selection.</summary>
     [AvaloniaFact]
-    public async Task PlainClickOnASelectedRow_StillClearsTheSelection()
+    public async Task PlainClickOnASelectedRow_SelectsThatRowAlone()
     {
         var (win, list, vm) = await Mount("a", "b", "c");
         CtrlClick(win, Grip(win, Row(list, "a")));
@@ -141,8 +142,8 @@ public class PlaylistMultiDragTests
         win.MouseUp(p, MouseButton.Left, RawInputModifiers.None);
         Pump();
 
-        Assert.Empty(vm.CtrlSelectedTracks);
-        Assert.DoesNotContain(list.GetRealizedContainers(), c => c.Classes.Contains("ctrl-selected"));
+        Assert.Equal(new[] { "b" }, vm.CtrlSelectedTracks.Select(t => t.Title));
+        Assert.Equal(new[] { "b" }, list.GetRealizedContainers().Where(c => c.Classes.Contains("ctrl-selected")).Select(c => ((Track)c.DataContext!).Title));
         Assert.Equal("a,b,c", Order(vm));
         win.Close();
     }
@@ -171,9 +172,10 @@ public class PlaylistMultiDragTests
         win.Close();
     }
 
-    /// <summary>A plain click on a row OUTSIDE the selection clears it right away, as before.</summary>
+    /// <summary>A plain click on a row OUTSIDE the selection selects that row instead, right
+    /// away (12-05; it cleared the selection).</summary>
     [AvaloniaFact]
-    public async Task PlainClickOnAnUnselectedRow_ClearsTheSelection()
+    public async Task PlainClickOnAnUnselectedRow_SelectsItInstead()
     {
         var (win, list, vm) = await Mount("a", "b", "c");
         CtrlClick(win, Grip(win, Row(list, "a")));
@@ -185,7 +187,7 @@ public class PlaylistMultiDragTests
         win.MouseUp(p, MouseButton.Left, RawInputModifiers.None);
         Pump();
 
-        Assert.Empty(vm.CtrlSelectedTracks);
+        Assert.Equal(new[] { "c" }, vm.CtrlSelectedTracks.Select(t => t.Title));
         win.Close();
     }
 }

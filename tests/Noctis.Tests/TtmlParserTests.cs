@@ -71,9 +71,9 @@ public class TtmlParserTests
         Assert.True(line.HasBackgroundWords);
         var bg = line.BackgroundWords!;
         Assert.Equal(2, bg.Count);
-        Assert.Equal("(I ", bg[0].Text);
+        Assert.Equal("I ", bg[0].Text); // shown without brackets (12-10)
         Assert.Equal(TimeSpan.FromMilliseconds(12_000), bg[0].Start);
-        Assert.Equal("will)", bg[1].Text);
+        Assert.Equal("will", bg[1].Text);
         Assert.Equal(TimeSpan.FromMilliseconds(14_000), line.BackgroundEndTimestamp);
     }
 
@@ -231,7 +231,7 @@ public class TtmlParserTests
         Assert.Single(line.Words!);
         Assert.Equal("Lead", line.Words![0].Text.Trim());
         Assert.Single(line.BackgroundWords!);
-        Assert.Equal("(echo)", line.BackgroundWords![0].Text);
+        Assert.Equal("echo", line.BackgroundWords![0].Text); // shown without brackets (12-10)
         Assert.Equal(TimeSpan.FromMilliseconds(21_000), line.BackgroundWords![0].Start);
     }
 

@@ -125,6 +125,7 @@ public class PlaylistHeroCoverTests : IDisposable
             Assert.Contains(Noctis.Helpers.MenuV2.MenuClass, menu.Classes);
             var items = menu.Items.OfType<MenuItem>().ToList();
             Assert.Equal(new[] { Loc.T("Playlist.ViewCover"), Loc.T("Playlist.ChangeCover") }, items.Select(i => (string)i.Header!));
+            Assert.Equal("Change Cover", (string)items[1].Header!); // owner 12-07: no "…" after it
             Assert.Same(vm.ViewCoverCommand, items[0].Command);
             Assert.Same(vm.ChangeCoverCommand, items[1].Command);
             Assert.True(items[0].IsVisible);

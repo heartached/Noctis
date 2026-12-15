@@ -38,6 +38,9 @@ public partial class LyricsView : UserControl
 
     /// <summary>True while this view is counted in the VM's visible-surface tally.</summary>
     private bool _countedAsVisible;
+    /// <summary>The view model this page counted itself visible with, and the check it passed.</summary>
+    private LyricsViewModel? _countedVm;
+    private Func<bool>? _coveredCheck;
     /// <summary>The Background Color pop-up while it is up (one at a time).</summary>
     private LyricsBackgroundColorDialog? _colorDialog;
     private bool _isNarrowMode;
@@ -80,18 +83,25 @@ public partial class LyricsView : UserControl
         InitializeComponent();
 
         RightPanel.SizeChanged += (_, _) => UpdateFollowPillMargin();
+        // Wide mode's clear band under the Audio / Video switch follows the column's real height.
+        LeftPanel.SizeChanged += (_, _) => ApplyNarrowHeaderPadding();
+        LeftContentStack.SizeChanged += (_, _) => ApplyNarrowHeaderPadding();
+        LyricsContentHost.SizeChanged += (_, _) => UpdateLyricsEdgeMask();
+        // Each line's piece of the edge fade follows where the layout pass put the line.
+        LyricsScrollContent.LayoutUpdated += (_, _) => ApplyLineEdgeMasks();
 
-        // Detect manual scroll via mouse wheel to pause auto-follow
+        // Detect manual scroll (scrollbar, keys, touch) to pause auto-follow; the wheel is
+        // seen earlier, in OnLyricsOffsetWheel.
         if (LyricsScrollViewer != null)
         {
-            LyricsScrollViewer.PointerWheelChanged += OnLyricsPointerWheelChanged;
             LyricsScrollViewer.PropertyChanged += OnLyricsScrollViewerPropertyChanged;
             LyricsScrollViewer.PropertyChanged += OnScrollViewerPropertyChanged;
         }
 
-        // Ctrl/⌘+wheel over the lyrics shifts them instead of scrolling (GitHub #102).
-        // Tunnel on the view, an ancestor of the ScrollViewer, so the notch is claimed
-        // before SmoothScrollBehavior's handler there sees it.
+        // Ctrl/⌘+wheel over the lyrics shifts them instead of scrolling (GitHub #102); any
+        // other turn there hands the list to the reader. Tunnel on the view, an ancestor of
+        // the ScrollViewer, so the notch is seen before SmoothScrollBehavior's handler there
+        // claims it (a normal handler on the ScrollViewer never runs for a turn that scrolls).
         AddHandler(PointerWheelChangedEvent, OnLyricsOffsetWheel, RoutingStrategies.Tunnel);
 
         LyricsTimelineThumb.RenderTransform = _lyricsTimelineThumbTransform;
@@ -100,6 +110,8 @@ public partial class LyricsView : UserControl
         _backdropBleed = new BackdropBleed(MainLayoutGrid,
             LyricsBackdropFill, LyricsBlurBackdrop, LyricsMediaBackdrop, MusicVideoBackdropLayer,
             KawarpLayer, PluginLayerHost);
+        HookVideoLayers();
+        HookMusicVideoChrome();
         AttachedToVisualTree += (_, _) => HookPluginLayers();
         // Plugin API 1.8: a lyrics renderer chosen in Settings draws these lines (none: untouched).
         Controls.PluginLyricLines.Attach(LyricsItemsControl, Noctis.Plugins.LyricsSurface.Page, () => DataContext as LyricsViewModel);
@@ -143,11 +155,13 @@ public partial class LyricsView : UserControl
     // visual-tree geometry and is marked done before it runs), leaving the viewport on
     // a region where every line has opacity 0 until the next line change. Jump directly
     // instead of arming _recenterOnNextLayout: plain activation may not trigger a
-    // layout pass, so LayoutUpdated might never fire.
+    // layout pass, so LayoutUpdated might never fire. A glide or chase in flight is already
+    // heading to the sung line: cutting it short here snapped the list on every click back in.
     private void OnHostWindowActivated(object? sender, EventArgs e)
     {
         if (DataContext is not LyricsViewModel vm) return;
         if (!vm.IsSyncTabSelected || vm.IsAutoFollowPaused || vm.ScrollLineIndex < 0) return;
+        if (_scroll.IsAnimating) return;
 
         JumpToActiveLineWhenReady(vm.ScrollLineIndex);
     }
@@ -155,6 +169,7 @@ public partial class LyricsView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _pageAttached = true;
         // Reset scroll guard so re-entering the page always scrolls to the active line
         _scroll.LastScrolledIndex = -1;
 
@@ -162,9 +177,15 @@ public partial class LyricsView : UserControl
         // per-frame word clock only run while something can actually display them.
         if (DataContext is LyricsViewModel attachVm)
         {
-            attachVm.SetLyricsSurfaceVisible(true);
+            // Owner 11-30: under the Settings sheet's still copy nothing here can be seen; the
+            // view model asks this check (live, never latched) before running the sweep or the
+            // line updates, and SheetCover.Changed tells it to look again.
+            _coveredCheck ??= () => SheetCover.IsCovered(this);
+            attachVm.SetLyricsSurfaceVisible(true, _coveredCheck);
+            _countedVm = attachVm;
             _countedAsVisible = true;
         }
+        SheetCover.Changed += OnSheetCoverChanged;
 
         // Watch window min/maximize/restore so we can re-anchor the active line cleanly.
         if (e.Root is Window window)
@@ -172,6 +193,7 @@ public partial class LyricsView : UserControl
             _hostWindow = window;
             _hostWindow.PropertyChanged += OnHostWindowPropertyChanged;
             _hostWindow.Activated += OnHostWindowActivated;
+            _hostWindow.Deactivated += OnChromeWindowDeactivated;
         }
 
         if (DataContext is LyricsViewModel vm)
@@ -193,11 +215,14 @@ public partial class LyricsView : UserControl
             // The state may have moved while this view was cached off screen: open on it.
             ApplyNoLyricsCentered(animate: false);
             ApplyIslandHidden();
+            SyncMusicVideoPictured();
+            ApplyNarrowHeaderPadding();
             JumpToActiveLineWhenReady(vm.ScrollLineIndex);
 
             // Start the artwork flow if the artwork background mode is active.
             UpdateFlowAnimationState(vm);
             ApplyBackdropBleed(vm);
+            SyncMusicVideoChrome();
         }
         _backdropBleed.Attach();
     }
@@ -233,16 +258,24 @@ public partial class LyricsView : UserControl
         {
             _hostWindow.PropertyChanged -= OnHostWindowPropertyChanged;
             _hostWindow.Activated -= OnHostWindowActivated;
+            _hostWindow.Deactivated -= OnChromeWindowDeactivated;
             _hostWindow = null;
         }
 
+        SheetCover.Changed -= OnSheetCoverChanged;
         if (_countedAsVisible)
         {
             _countedAsVisible = false;
-            (DataContext as LyricsViewModel)?.SetLyricsSurfaceVisible(false);
+            if (_countedVm is { } counted && _coveredCheck is { } check) counted.SetLyricsSurfaceVisible(false, check);
+            else (DataContext as LyricsViewModel)?.SetLyricsSurfaceVisible(false);
+            _countedVm = null;
         }
 
-        // The artwork flow only makes sense while this page can be seen.
+        // The artwork flow only makes sense while this page can be seen. The video layers
+        // tear down with the page: none of them may wake the flow while it is away.
+        _pageAttached = false;
+        ResetVideoCover();
+        ResetMusicVideoChrome();
         _flow.Enabled = false;
         _backdropBleed.Detach();
 
@@ -287,7 +320,7 @@ public partial class LyricsView : UserControl
                 Grid.SetColumnSpan(LeftPanel, 2);
                 Grid.SetRow(LeftPanel, 0);
                 Grid.SetRowSpan(LeftPanel, 1);
-                LeftPanel.Padding = new Thickness(30, 20);
+                ApplyNarrowHeaderPadding();
 
                 Grid.SetColumn(RightPanel, 0);
                 Grid.SetColumnSpan(RightPanel, 2);
@@ -311,7 +344,8 @@ public partial class LyricsView : UserControl
                 Grid.SetColumnSpan(LeftPanel, 1);
                 Grid.SetRow(LeftPanel, 0);
                 Grid.SetRowSpan(LeftPanel, 2);
-                LeftPanel.Padding = new Thickness(48, 42);
+                LeftPanel.Padding = new Thickness(WidePanelPadding.Left, WidePanelPadding.Top);
+                ApplyNarrowHeaderPadding();
 
                 Grid.SetColumn(RightPanel, 1);
                 Grid.SetColumnSpan(RightPanel, 1);
@@ -360,6 +394,169 @@ public partial class LyricsView : UserControl
         FollowButton.Margin = new Thickness(0, 0, 0, bottom);
     }
 
+    /// <summary>Narrow mode's header row sits at the page's top, where the Audio / Video switch
+    /// and its round buttons are: while the song has a music video the row starts below them, or
+    /// they were drawn over the song's title (12-01 b; a page under 900 px is a small window, or
+    /// 200 % Interface Size on a 1080p screen). Wide mode centres the column well clear of it.</summary>
+    /// <remarks>Wide mode (12-13): the column is centred, but a short window (960 x 560) leaves
+    /// no room to centre it and it starts at the panel's 42 px top padding, under the switch's
+    /// bottom (48). While the song has a video the column then moves down just enough to clear
+    /// the switch, the padding it takes from the top given back at the bottom, so a column that
+    /// already clears it (any taller window) does not move.</remarks>
+    private void ApplyNarrowHeaderPadding()
+    {
+        if (!_isNarrowMode)
+        {
+            ApplyWideHeaderClearance();
+            return;
+        }
+        var top = MusicVideoChromeOnPage
+            ? MusicVideoPillBottom + MusicVideoPillGap
+            : 20;
+        LeftPanel.Padding = new Thickness(30, top, 30, 20);
+    }
+
+    /// <summary>Wide mode's panel padding (the XAML's).</summary>
+    private static readonly Thickness WidePanelPadding = new(48, 42);
+
+    private void ApplyWideHeaderClearance()
+    {
+        var top = WidePanelPadding.Top;
+        var bottom = WidePanelPadding.Bottom;
+        if (MusicVideoChromeOnPage && LeftPanel.Bounds.Height > 0)
+        {
+            // Where the centred column's top lands: pinned to the padding when it does not fit.
+            var free = LeftPanel.Bounds.Height - top - bottom - LeftContentStack.DesiredSize.Height;
+            var columnTop = top + Math.Max(0, free / 2);
+            var shift = MusicVideoPillBottom + MusicVideoPillGap - columnTop;
+            if (shift > 0)
+            {
+                top += shift;
+                bottom = Math.Max(0, bottom - shift);
+            }
+        }
+        var padding = new Thickness(WidePanelPadding.Left, top, WidePanelPadding.Right, bottom);
+        if (LeftPanel.Padding != padding) LeftPanel.Padding = padding;
+    }
+
+    /// <summary>Lowest the Audio / Video pill reaches on the page (its 14px top margin and
+    /// ~34px height) when it has not been laid out: the fallback for the clear band.</summary>
+    private const double MusicVideoPillBottom = 48;
+
+    /// <summary>Gap kept between the pill and the first lyric text that reads.</summary>
+    private const double MusicVideoPillGap = 8;
+
+    /// <summary>
+    /// The lyrics fade out at the page's edges (Discord 11-29, "Lyrics CutOff"). The mask used
+    /// to start at 63% opacity at the scroller's top edge, which hard-clips: a line leaving the
+    /// top was sliced through its letters with a straight cut. In wide mode the 1.1× zoom
+    /// also carries the scroller's bottom ~7% past the page, so lines met the window's own
+    /// edge at ~88% there. The mask now reaches 0 at the top edge and at the page's visible
+    /// bottom, and while the song has a music video it stays clear under the Audio / Video
+    /// pill (visible or auto-hidden), so no readable line runs into it. Only the mask
+    /// changes: the scroller, the active line's place and the line sizes stay as they were.
+    /// </summary>
+    /// <summary>How the edge fade is drawn. <see cref="PerLine"/> is the page; the others are
+    /// there to compare against (tests, NOCTIS_SCROLL_BENCH "mask:line|host|off").</summary>
+    internal enum EdgeFadeMode
+    {
+        /// <summary>Each line (and the footer) standing in a fade zone carries its own piece of
+        /// the fade; lines in the full-strength middle and lines out of view carry none.</summary>
+        PerLine,
+        /// <summary>One mask over the whole column (how it was drawn until 12-14).</summary>
+        Host,
+        Off,
+    }
+
+    private EdgeFadeMode _edgeFade = EdgeFadeMode.PerLine;
+
+    internal EdgeFadeMode EdgeFade
+    {
+        get => _edgeFade;
+        set
+        {
+            if (_edgeFade == value) return;
+            _edgeFade = value;
+            UpdateLyricsEdgeMask();
+        }
+    }
+
+    /// <summary>The fade over the lyrics column's height, top to bottom: what the page shows,
+    /// however it is drawn (<see cref="EdgeFadeMode"/>). Null before the first layout.</summary>
+    internal LinearGradientBrush? EdgeMask { get; private set; }
+
+    /// <summary>Each line's piece of the edge fade (<see cref="LineEdgeFade"/>), after a layout pass.</summary>
+    private void ApplyLineEdgeMasks()
+    {
+        if (LyricsContentHost is not { } host || LyricsScrollContent is not { } content || LyricsItemsControl is not { } items) return;
+        LineEdgeFade.Apply(host, content, items, _edgeFade == EdgeFadeMode.PerLine ? EdgeMask : null);
+    }
+
+    private void UpdateLyricsEdgeMask()
+    {
+        if (LyricsContentHost is not { } host) return;
+        if (_edgeFade == EdgeFadeMode.Off)
+        {
+            host.OpacityMask = null;
+            ApplyLineEdgeMasks();
+            return;
+        }
+        var height = host.Bounds.Height;
+        if (height <= 0) return;
+        // Page ↔ host through the wide-mode zoom (RightPanel's RenderTransform).
+        var hostTop = host.TranslatePoint(default, this);
+        var hostUnit = host.TranslatePoint(new Point(0, 100), this);
+        var pageBottom = this.TranslatePoint(new Point(0, Bounds.Height), host);
+        if (hostTop is null || hostUnit is null || pageBottom is null) return;
+        var scale = (hostUnit.Value.Y - hostTop.Value.Y) / 100;
+        if (scale <= 0) return;
+
+        var clearTop = 0.0;
+        if (MusicVideoChromeOnPage)
+        {
+            // In page coordinates whatever panel holds it (the switch may sit in a row of its
+            // own with buttons beside it); its auto-hide fades it without moving it.
+            var pill = MusicVideoSwitch is { Bounds.Height: > 0 } p
+                       && p.TranslatePoint(new Point(0, p.Bounds.Height), this) is { } pillBottom
+                ? pillBottom.Y
+                : MusicVideoPillBottom;
+            clearTop = Math.Max(0, (pill + MusicVideoPillGap - hostTop.Value.Y) / scale);
+        }
+        var visibleBottom = Math.Min(height, pageBottom.Value.Y);
+        var stops = EdgeMaskStops(height, clearTop, visibleBottom);
+        EdgeMask = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0.5, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0.5, 1, RelativeUnit.Relative),
+            GradientStops = stops,
+        };
+        host.OpacityMask = _edgeFade == EdgeFadeMode.Host ? EdgeMask : null;
+        ApplyLineEdgeMasks();
+    }
+
+    /// <summary>The mask's stops for a host <paramref name="height"/> tall: transparent down to
+    /// <paramref name="clearTop"/>, a smooth rise to full by 15% of the height (at least 8% below
+    /// the clear band), full through the middle, and a smooth fall over the last 15% to
+    /// transparent at <paramref name="visibleBottom"/> (all in host units).</summary>
+    internal static GradientStops EdgeMaskStops(double height, double clearTop, double visibleBottom)
+    {
+        const double band = 0.15;
+        // Smoothstep at quarter steps: the ramp leaves and reaches its ends without a crease.
+        double[] ramp = { 0, 0.15625, 0.5, 0.84375, 1 };
+        var top = Math.Clamp(clearTop / height, 0, 0.4);
+        var topFull = Math.Max(band, top + 0.08);
+        var end = Math.Clamp(visibleBottom / height, topFull + 0.2, 1);
+        var bottomFull = end - band;
+        var stops = new GradientStops();
+        void Add(double offset, double alpha) =>
+            stops.Add(new GradientStop(Color.FromArgb((byte)Math.Round(alpha * 255), 255, 255, 255), offset));
+        if (top > 0) Add(0, 0);
+        for (var i = 0; i < ramp.Length; i++) Add(top + (topFull - top) * i / (ramp.Length - 1), ramp[i]);
+        for (var i = ramp.Length - 1; i >= 0; i--) Add(end - (end - bottomFull) * i / (ramp.Length - 1), ramp[i]);
+        if (end < 1) Add(1, 0);
+        return stops;
+    }
+
     private void ApplyContentSizing(double width, double height)
     {
         if (width <= 0 || height <= 0) return;
@@ -402,6 +599,7 @@ public partial class LyricsView : UserControl
             RightPanel.RenderTransform = Avalonia.Media.Transformation.TransformOperations.Parse("scale(1.1, 1.1)");
         }
         UpdateFollowPillMargin();
+        UpdateLyricsEdgeMask();
 
         LeftContentStack.Width = stackWidth;
 
@@ -662,6 +860,8 @@ public partial class LyricsView : UserControl
         vm.Player.PropertyChanged += OnPlayerPropertyChanged;
         vm.Player.Seeked += OnPlayerSeeked;
         _subscribedVm = vm;
+        // The song may have arrived with a music video while the page was away.
+        UpdateLyricsEdgeMask();
     }
 
     private void UnsubscribeVm()
@@ -848,6 +1048,11 @@ public partial class LyricsView : UserControl
                 if (_isJumpingOnAttach)
                     return;
 
+                // The catch-up after the Settings sheet uncovers the page: it raises this once more
+                // when done, and the list glides there in one go.
+                if (vm.IsCatchingUpFromCover)
+                    return;
+
                 // Mid-swap index churn must not start an animated glide — the
                 // OnLyricsSwapped jump anchors the new track while hidden.
                 if (_lyricsSwapInProgress)
@@ -897,8 +1102,11 @@ public partial class LyricsView : UserControl
                     ? vm2.ScrollLineIndex
                     : MapSyncedToUnsyncedIndex(vm2);
 
+                // A jump once laid out: ActiveLyricLines was raised just before this, so the
+                // other list's lines are not measured yet and a glide now measured nothing and
+                // went to the top.
                 if (targetIndex >= 0)
-                    ScrollToActiveLine(targetIndex);
+                    JumpToActiveLineWhenReady(targetIndex);
                 else if (LyricsScrollViewer != null)
                     ApplyScrollOffset(LyricsScrollViewer, 0);
             }
@@ -909,6 +1117,15 @@ public partial class LyricsView : UserControl
             // the layout pass the margin change triggers — same guarded path as a
             // min/maximize/restore. If auto-follow is paused, only the padding moves.
             UpdateLyricsCenterPadding();
+            if (DataContext is LyricsViewModel { IsSyncTabSelected: true, IsAutoFollowPaused: false, ScrollLineIndex: >= 0 })
+                _recenterOnNextLayout = true;
+        }
+        else if (e.PropertyName is nameof(LyricsViewModel.ShowTranslations)
+                 or nameof(LyricsViewModel.ShowRomanization) or nameof(LyricsViewModel.ShowBackgroundVocals))
+        {
+            // These rows come and go on every line, so every line above the sung one changes
+            // height and the sung line leaves its anchor: re-anchor on the layout pass that
+            // follows, the same guarded path as focus mode.
             if (DataContext is LyricsViewModel { IsSyncTabSelected: true, IsAutoFollowPaused: false, ScrollLineIndex: >= 0 })
                 _recenterOnNextLayout = true;
         }
@@ -965,13 +1182,23 @@ public partial class LyricsView : UserControl
     // loaded/enabled falls back to Drift so the toggle never shows nothing. Like Drift and
     // Kawarp, a plugin layer belongs to the Artwork mode: over Solid or Gradient it would
     // hide the colour the user picked.
+    /// <summary>The Settings sheet's still copy went up or came down over the app.</summary>
+    private void OnSheetCoverChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is not LyricsViewModel vm) return;
+        vm.RefreshSurfaceCover();
+        UpdateFlowAnimationState(vm);
+    }
+
     private void UpdateFlowAnimationState(LyricsViewModel vm)
     {
-        // A music video behind the lyrics or full size covers the artwork stack the same way.
-        var flowing = vm.Player.LyricsFlowingLightEnabled
-                      && string.IsNullOrEmpty(vm.Player.LyricsBackgroundMediaPath)
-                      && !vm.Player.ShowsMusicVideoBackdrop
-                      && !vm.Player.ShowsMusicVideoFullSize;
+        // A video on screen (the background video, a music video in any placement) parks the
+        // flowing layer once its picture has faded in; until then the cover keeps moving
+        // (LyricsView.VideoLayers.cs).
+        // Always synced first: with the flowing background off, a short-circuit here left the
+        // video layers at opacity 0 (never faded in).
+        var videoCovers = SyncVideoCover(vm.Player);
+        var flowing = vm.Player.LyricsFlowingLightEnabled && !videoCovers;
         var style = FlowingStyles.Normalize(vm.Player.LyricsFlowingStyle);
         var kawarp = flowing && vm.IsColorModeArtwork && FlowingStyles.IsKawarp(style);
         var plugin = flowing && vm.IsColorModeArtwork && !kawarp ? SelectedPluginLayer(vm) : null;
@@ -997,11 +1224,14 @@ public partial class LyricsView : UserControl
 
     private void OnPlayerPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(PlayerViewModel.HasMusicVideo) or nameof(PlayerViewModel.CurrentTrack))
+            SyncMusicVideoPictured();
         if (e.PropertyName is nameof(PlayerViewModel.LyricsFlowingLightEnabled)
                 or nameof(PlayerViewModel.LyricsFlowingStyle)
                 or nameof(PlayerViewModel.LyricsDriftMovement)
-                or nameof(PlayerViewModel.LyricsBackgroundMediaPath)
+                or nameof(PlayerViewModel.ShowsLyricsBackgroundMedia)
                 or nameof(PlayerViewModel.ShowsMusicVideoBackdrop)
+                or nameof(PlayerViewModel.ShowsMusicVideoInCover)
                 or nameof(PlayerViewModel.ShowsMusicVideoFullSize) &&
             DataContext is LyricsViewModel vm)
             UpdateFlowAnimationState(vm);
@@ -1015,6 +1245,7 @@ public partial class LyricsView : UserControl
             ApplyQueueInset(animate: true);
         else if (e.PropertyName == nameof(PlayerViewModel.QueuePanelWidth))
             ApplyQueueInset(animate: false);
+
     }
 
     /// <summary>GitHub #184: the backdrop layers reach under the sidebar rail while the
@@ -1211,14 +1442,17 @@ public partial class LyricsView : UserControl
         _scroll.OnOffsetChanged(v);
     }
 
-    private void OnLyricsPointerWheelChanged(object? sender, PointerWheelEventArgs e) => _scroll.OnWheel();
-
     private void OnLyricsOffsetWheel(object? sender, PointerWheelEventArgs e)
     {
         // Over the lyrics only — not the artwork and controls column. Handled: no scroll,
-        // and the bubble handler above never pauses auto-follow.
+        // and following goes on.
         if (LyricsScrollDriver.TryNudgeOffset(DataContext as LyricsViewModel, LyricsScrollViewer, e))
+        {
             e.Handled = true;
+            return;
+        }
+        // A plain turn: stop the glide in flight (it would pull the list back) and pause following.
+        _scroll.OnWheel(LyricsScrollViewer, e);
     }
 
     private void PauseAutoFollow() => _scroll.PauseAutoFollow();

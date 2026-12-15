@@ -269,7 +269,7 @@ public class DiscordStatusDisplayTests : IDisposable
         Assert.Equal(2, (int)first["type"]!);                 // Listening
         Assert.Equal(1, (int)first["status_display_type"]!); // State = artist (default)
         Assert.Equal("Please Please Please", (string?)first["details"]);
-        Assert.Equal("Sabrina Carpenter", (string?)first["state"]);
+        Assert.Equal("\u23F8 Sabrina Carpenter \u00B7 0:30", (string?)first["state"]);
 
         foreach (var (choice, wire) in new[] { (DiscordStatusDisplay.Title, 2), (DiscordStatusDisplay.AppName, 0), (DiscordStatusDisplay.Artist, 1) })
         {
@@ -278,6 +278,126 @@ public class DiscordStatusDisplayTests : IDisposable
             Assert.Equal(wire, (int)sent["status_display_type"]!);
             Assert.Equal("Please Please Please", (string?)sent["details"]);
         }
+    }
+
+    // ── Discord ask 12-13 (Riri): the card's own title, "Listening to Noctis" ──
+
+    private static async Task<DiscordPresenceService> NamingServiceAsync(FakeDiscordPipe pipe)
+    {
+        DiscordPresenceService? service = null;
+        service = new DiscordPresenceService(() => new DiscordRpcClient("1470224696976085096", client: service!.WrapPipe(pipe)));
+        Assert.True(await service.ConnectAsync());
+        return service;
+    }
+
+    /// <summary>
+    /// Artist or Song as Card Title: the activity goes out with "name" set to the artist or the
+    /// song title, as Status on Discord picks (App name: no name, Discord shows "Noctis"). Off,
+    /// no name is sent. Each change goes out at once, here while paused, where nothing else in
+    /// the activity differs. The paused marker stays on the state line only.
+    /// </summary>
+    [Fact]
+    public async Task CardTitleOption_SendsTheArtistOrTheSongAsTheActivityName()
+    {
+        var pipe = new FakeDiscordPipe();
+        using var service = await NamingServiceAsync(pipe);
+        var song = new DiscordPresenceTrack("Janice STFU", "Drake", "ICEMAN");
+        var at = TimeSpan.FromSeconds(30);
+        var length = TimeSpan.FromMinutes(3);
+
+        await service.UpdateAsync(song, at, length, isPlaying: false);
+        var off = await NextActivityAsync(pipe);
+        Assert.Null(off["name"]);
+        Assert.Equal("Janice STFU", (string?)off["details"]);
+
+        await service.UpdateAsync(song with { SongInfoAsCardTitle = true }, at, length, isPlaying: false);
+        var artist = await NextActivityAsync(pipe);
+        Assert.Equal("Drake", (string?)artist["name"]);
+        Assert.Equal("\u23F8 Drake \u00B7 0:30", (string?)artist["state"]);
+        Assert.Equal("Janice STFU", (string?)artist["details"]);
+        Assert.Equal(1, (int)artist["status_display_type"]!);
+        Assert.Equal(2, (int)artist["type"]!);
+
+        await service.UpdateAsync(song with { SongInfoAsCardTitle = true, StatusDisplay = DiscordStatusDisplay.Title }, at, length, isPlaying: false);
+        Assert.Equal("Janice STFU", (string?)(await NextActivityAsync(pipe))["name"]);
+
+        await service.UpdateAsync(song with { SongInfoAsCardTitle = true, StatusDisplay = DiscordStatusDisplay.AppName }, at, length, isPlaying: false);
+        Assert.Null((await NextActivityAsync(pipe))["name"]);
+
+        await service.UpdateAsync(song with { SongInfoAsCardTitle = true }, at, length, isPlaying: false);
+        Assert.Equal("Drake", (string?)(await NextActivityAsync(pipe))["name"]);
+
+        // Switched off while paused: one activity, without the name.
+        await service.UpdateAsync(song, at, length, isPlaying: false);
+        Assert.Null((await NextActivityAsync(pipe))["name"]);
+
+        // The next song takes its own artist.
+        await service.UpdateAsync(new DiscordPresenceTrack("Espresso", "Sabrina Carpenter", null, SongInfoAsCardTitle: true), at, length, isPlaying: true);
+        var next = await NextActivityAsync(pipe);
+        Assert.Equal("Sabrina Carpenter", (string?)next["name"]);
+        Assert.NotNull(next["timestamps"]);
+    }
+
+    [Fact]
+    public void ActivityName_IsOnlyAddedToAnActivity_AndLeavesTheRestAsWritten()
+    {
+        const string set = """{"cmd":"SET_ACTIVITY","args":{"pid":7,"activity":{"type":2,"details":"2020-01-01T00:00:00Z","state":"A","timestamps":{"start":1765600000000,"end":1765600180000}}},"nonce":"5"}""";
+        var named = JObject.Parse(DiscordPresenceService.WithActivityName(set, "Drake"));
+        Assert.Equal("Drake", (string?)named["args"]!["activity"]!["name"]);
+        var expected = JObject.Parse(set);
+        ((JObject)expected["args"]!["activity"]!)["name"] = "Drake";
+        Assert.True(JToken.DeepEquals(expected, named), named.ToString());
+        Assert.Contains("\"details\":\"2020-01-01T00:00:00Z\"", DiscordPresenceService.WithActivityName(set, "Drake"));
+
+        // No name, a clear, another command, not JSON: the same text back.
+        Assert.Same(set, DiscordPresenceService.WithActivityName(set, null));
+        const string clear = """{"cmd":"SET_ACTIVITY","args":{"pid":7,"activity":null},"nonce":"6"}""";
+        Assert.Same(clear, DiscordPresenceService.WithActivityName(clear, "Drake"));
+        const string other = """{"cmd":"SUBSCRIBE","evt":"ACTIVITY_JOIN","args":{"note":"SET_ACTIVITY"},"nonce":"7"}""";
+        Assert.Same(other, DiscordPresenceService.WithActivityName(other, "Drake"));
+        Assert.Same("SET_ACTIVITY {", DiscordPresenceService.WithActivityName("SET_ACTIVITY {", "Drake"));
+    }
+
+    [Theory]
+    [InlineData(false, DiscordStatusDisplay.Artist, null)]
+    [InlineData(true, DiscordStatusDisplay.Artist, "Drake")]
+    [InlineData(true, DiscordStatusDisplay.Title, "Janice STFU")]
+    [InlineData(true, DiscordStatusDisplay.AppName, null)]
+    public void ActivityName_FollowsTheStatusLinesChoice(bool on, DiscordStatusDisplay choice, string? expected) =>
+        Assert.Equal(expected, DiscordPresenceService.ActivityName(
+            new DiscordPresenceTrack("Janice STFU", "Drake", null, StatusDisplay: choice, SongInfoAsCardTitle: on), "Janice STFU", "Drake"));
+
+    /// <summary>Off by default, saved, reloaded, reset; flipping it re-publishes the playing song.</summary>
+    [AvaloniaFact]
+    public async Task CardTitleOption_IsOffByDefault_Survives_AndRepublishesAtOnce()
+    {
+        Assert.False(new AppSettings().DiscordSongInfoAsCardTitle);
+        var vm = NewVm();
+        await vm.LoadAsync();
+        Assert.False(vm.DiscordSongInfoAsCardTitle);
+        var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
+        vm.SetPlayer(player);
+        var discord = new RecordingDiscord();
+        vm.SetDiscordPresence(discord);
+        player.ReplaceQueueAndPlay(new List<Track> { new() { Title = "Janice STFU", Artist = "Drake", FilePath = "a.flac" } }, 0);
+
+        vm.DiscordSongInfoAsCardTitle = true;
+        Assert.True(Assert.Single(discord.Updates).SongInfoAsCardTitle);
+        // Another option's re-publish carries it along.
+        vm.DiscordShowAlbum = false;
+        Assert.True(discord.Updates[^1].SongInfoAsCardTitle);
+        vm.DiscordSongInfoAsCardTitle = false;
+        Assert.False(discord.Updates[^1].SongInfoAsCardTitle);
+        vm.DiscordSongInfoAsCardTitle = true;
+        await vm.SaveAsync();
+
+        var reloaded = NewVm();
+        await reloaded.LoadAsync();
+        Assert.True(reloaded.DiscordSongInfoAsCardTitle);
+        Assert.True(reloaded.GetSettings().DiscordSongInfoAsCardTitle);
+        reloaded.ResetSettingsToDefaults(new AppSettings());
+        Assert.False(reloaded.DiscordSongInfoAsCardTitle);
+        GC.KeepAlive(player);
     }
 
     [Fact]
@@ -342,22 +462,18 @@ public class DiscordStatusDisplayTests : IDisposable
     }
 
     /// <summary>
-    /// A pause clears the presence (MainWindowViewModel: Paused/Stopped → ClearAsync). Changing
-    /// an option then must not bring the card back: it used to send a paused activity, which
-    /// showed the song on Discord while nothing played, until the next play/pause.
+    /// A stop clears the presence (MainWindowViewModel: Stopped → ClearAsync). Changing an
+    /// option then must not bring the card back.
     /// </summary>
-    [AvaloniaTheory]
-    [InlineData(PlaybackState.Paused)]
-    [InlineData(PlaybackState.Stopped)]
-    public async Task ChangingTheOptions_WhileNothingPlays_SendsNothing(PlaybackState state)
+    [AvaloniaFact]
+    public async Task ChangingTheOptions_WhileStopped_SendsNothing()
     {
         var (vm, player, pipe, service) = await PlayingThroughThePipeAsync();
         using var _ = service;
         await NextActivityAsync(pipe);
-        if (state == PlaybackState.Paused) player.PlayPauseCommand.Execute(null);
-        else player.StopPlaybackCommand.Execute(null);
-        Assert.Equal(state, player.State);
-        await service.ClearAsync(); // what the window does on pause / stop
+        player.StopPlaybackCommand.Execute(null);
+        Assert.Equal(PlaybackState.Stopped, player.State);
+        await service.ClearAsync(); // what the window does on stop
         for (var waited = 0; !pipe.Activities.Contains(null) && waited < 10_000; waited += 20) await Task.Delay(20);
         Assert.Contains(null, pipe.Activities);
         pipe.Activities.Clear();
@@ -365,6 +481,112 @@ public class DiscordStatusDisplayTests : IDisposable
         vm.SelectedDiscordStatusDisplayOption = vm.DiscordStatusDisplayOptions.Single(o => o.Value == "Title");
         vm.DiscordShowAlbum = false;
         await AssertNothingMoreAsync(pipe, includeClears: true);
+    }
+
+    /// <summary>
+    /// "Show paused songs" is off by default (GitHub #294): a pause clears the card, and an
+    /// option changed then must not bring it back (it once showed the song while nothing played).
+    /// </summary>
+    [AvaloniaFact]
+    public async Task ChangingTheOptions_WhilePaused_WithShowPausedOff_SendsNothing()
+    {
+        var (vm, player, pipe, service) = await PlayingThroughThePipeAsync();
+        using var _ = service;
+        await NextActivityAsync(pipe);
+        Assert.False(vm.DiscordShowWhenPaused);
+        player.PlayPauseCommand.Execute(null);
+        Assert.Equal(PlaybackState.Paused, player.State);
+        await service.ClearAsync(); // what the window does on pause with the option off
+        for (var waited = 0; !pipe.Activities.Contains(null) && waited < 10_000; waited += 20) await Task.Delay(20);
+        Assert.Contains(null, pipe.Activities);
+        pipe.Activities.Clear();
+
+        vm.SelectedDiscordStatusDisplayOption = vm.DiscordStatusDisplayOptions.Single(o => o.Value == "Title");
+        vm.DiscordShowAlbum = false;
+        await AssertNothingMoreAsync(pipe, includeClears: true);
+    }
+
+    [AvaloniaFact]
+    public async Task ShowPausedOn_PutsThePausedCardUp_AndOptionChangesKeepIt()
+    {
+        var (vm, player, pipe, service) = await PlayingThroughThePipeAsync();
+        using var _ = service;
+        await NextActivityAsync(pipe);
+        player.PlayPauseCommand.Execute(null);
+        Assert.Equal(PlaybackState.Paused, player.State);
+
+        // Flipped on while paused: the card goes up now, marked paused, with no running timer.
+        vm.DiscordShowWhenPaused = true;
+        var paused = await NextActivityAsync(pipe);
+        Assert.StartsWith("\u23F8 Sabrina Carpenter", (string?)paused["state"]);
+        Assert.Null(paused["timestamps"]);
+
+        vm.SelectedDiscordStatusDisplayOption = vm.DiscordStatusDisplayOptions.Single(o => o.Value == "Title");
+        var sent = await NextActivityAsync(pipe);
+        Assert.StartsWith("\u23F8 Sabrina Carpenter", (string?)sent["state"]);
+        Assert.Null(sent["timestamps"]);
+
+        // Flipped off while paused: the card comes down.
+        pipe.Activities.Clear();
+        vm.DiscordShowWhenPaused = false;
+        for (var waited = 0; !pipe.Activities.Contains(null) && waited < 10_000; waited += 20) await Task.Delay(20);
+        Assert.Contains(null, pipe.Activities);
+    }
+
+    [Theory]
+    [InlineData(PlaybackState.Playing, false, true)]
+    [InlineData(PlaybackState.Playing, true, true)]
+    [InlineData(PlaybackState.Paused, false, false)]
+    [InlineData(PlaybackState.Paused, true, true)]
+    [InlineData(PlaybackState.Stopped, false, false)]
+    [InlineData(PlaybackState.Stopped, true, false)]
+    public void ACardIsUp_OnlyWhilePlaying_OrPausedWithTheOptionOn(PlaybackState state, bool showWhenPaused, bool expected)
+    {
+        Assert.Equal(expected, DiscordPresenceOptions.ShowsCard(state, showWhenPaused));
+        Assert.False(new AppSettings().DiscordShowWhenPaused);
+    }
+
+    [Theory]
+    [InlineData(83, "\u23F8 Artist \u00B7 1:23")]
+    [InlineData(0, "\u23F8 Artist \u00B7 0:00")]
+    [InlineData(3723, "\u23F8 Artist \u00B7 1:02:03")]
+    public void PausedLine_CarriesTheMarkerAndThePosition(int seconds, string expected) =>
+        Assert.Equal(expected, DiscordPresenceService.BuildPausedState(" Artist ", TimeSpan.FromSeconds(seconds)));
+
+    /// <summary>
+    /// "Animated Artwork on Discord" (owner 12-13): switched on while a song with an animated
+    /// cover plays, the card is sent again with the moving cover's link, and with the still
+    /// cover's again when switched off. Off by default.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task AnimatedArtworkSwitch_ResendsTheCard_WithTheMovingCover_AndBackAgain()
+    {
+        var (vm, player, pipe, service) = await PlayingThroughThePipeAsync();
+        using var _ = service;
+        var first = await NextActivityAsync(pipe);
+        Assert.Equal("https://loon.example/a.jpg", (string?)first["assets"]!["large_image"]);
+        Assert.False(vm.DiscordAnimatedArtwork);
+
+        // The album's loop, with its GIF made already.
+        var folder = Path.Combine(_root, "discord_covers");
+        Directory.CreateDirectory(folder);
+        var loop = Path.Combine(_root, "loop.mp4");
+        File.WriteAllBytes(loop, new byte[] { 1, 2, 3 });
+        File.WriteAllBytes(Path.Combine(folder, DiscordMotionCovers.KeyFor(loop) + ".gif"), "GIF89a"u8.ToArray());
+        vm.SetDiscordArtwork(new DiscordArtworkPicker(() => vm.DiscordAnimatedArtwork, _ => loop,
+            _ => "https://loon.example/a.jpg", gif => "https://loon.example/motion/v/" + Path.GetFileName(gif),
+            new DiscordMotionCovers(folder, () => null)));
+
+        vm.DiscordAnimatedArtwork = true;
+        var moving = await NextActivityAsync(pipe);
+        Assert.StartsWith("https://loon.example/motion/v/", (string?)moving["assets"]!["large_image"]);
+        Assert.EndsWith(".gif", (string?)moving["assets"]!["large_image"]);
+        Assert.Equal("Espresso", (string?)moving["details"]);
+        Assert.NotNull(moving["timestamps"]);
+
+        vm.DiscordAnimatedArtwork = false;
+        var still = await NextActivityAsync(pipe);
+        Assert.Equal("https://loon.example/a.jpg", (string?)still["assets"]!["large_image"]);
     }
 
     private async Task<(SettingsViewModel Vm, PlayerViewModel Player, FakeDiscordPipe Pipe, DiscordPresenceService Service)> PlayingThroughThePipeAsync()
@@ -418,6 +640,6 @@ public class DiscordStatusDisplayTests : IDisposable
         Assert.True(((string?)sent["details"])!.Length >= 2, (string?)sent["details"]);
         Assert.True(((string?)sent["state"])!.Length >= 2, (string?)sent["state"]);
         Assert.StartsWith("A", (string?)sent["details"]);
-        Assert.StartsWith("B", (string?)sent["state"]);
+        Assert.StartsWith("\u23F8 B", (string?)sent["state"]);
     }
 }

@@ -1432,7 +1432,7 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
     {
         var albums = SelectionOr(album);
         if (albums.Count == 0) return;
-        var tracks = albums.SelectMany(a => a.Tracks ?? new()).ToList();
+        var tracks = Helpers.AlbumTile.PlaylistTracks(albums);
         if (tracks.Count == 0) return;
         await _sidebar.CreatePlaylistWithTracksAsync(tracks);
         ConsumeCtrlSelection();
@@ -1560,10 +1560,13 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
 
         var tracks = albums.SelectMany(a => a.Tracks).ToList();
         var (name, artist) = AlbumGrouping.SuggestGroupTarget(tracks);
+        var promptHint = Loc.T("GroupAlbums.Hint", albums.Count, tracks.Count);
+        // Discord 12-01: albums that number songs alike each become a disc (AlbumGrouping.PlanDiscs).
+        if (AlbumGrouping.WouldAssignDiscs(tracks)) promptHint += " " + Loc.T("GroupAlbums.HintDiscs");
         var answer = await PromptGroupTarget(Loc.T("GroupAlbums.Title"),
             Loc.T("GroupAlbums.AlbumName"), name,
             Loc.T("GroupAlbums.AlbumArtist"), artist,
-            Loc.T("GroupAlbums.Hint", albums.Count, tracks.Count),
+            promptHint,
             Loc.T("GroupAlbums.Confirm"));
         if (answer is not { } target || !Track.IsRealAlbumName(target.First) || string.IsNullOrWhiteSpace(target.Second))
             return;
@@ -1576,37 +1579,21 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
     }
 
     /// <summary>Undo Grouping: whether the album (or the Ctrl-selection it is in) holds songs a
-    /// Group into One Album / Move to Album changed that can be put back (<see cref="AlbumUndo"/>).</summary>
-    public bool CanUndoGrouping(Album album) =>
-        SelectionOr(album).Any(a => a?.Tracks is { Count: > 0 } tracks && tracks.Any(AlbumUndo.Applies));
+    /// Group into One Album / Move to Album changed that can be put back (the rule every album
+    /// menu uses, <see cref="UndoGroupingFlow.CanUndo(IEnumerable{Album})"/>).</summary>
+    public bool CanUndoGrouping(Album album) => UndoGroupingFlow.CanUndo(SelectionOr(album));
 
     /// <summary>
     /// Undo Grouping (Discord 11-27): the album's (or the Ctrl-selection's) songs a grouping
     /// changed go back to the albums and tags they had before, in the library and the files,
-    /// after a confirmation naming how many songs go back to which albums.
+    /// after a confirmation naming how many songs go back to which albums (<see cref="UndoGroupingFlow"/>).
     /// </summary>
     [RelayCommand]
     private async Task UndoGrouping(Album album)
     {
-        var tracks = AlbumUndo.UndoableSongs(SelectionOr(album).SelectMany(a => a?.Tracks ?? new()));
+        var albums = SelectionOr(album);
         ConsumeCtrlSelection();
-        if (tracks.Count == 0) return;
-
-        var albums = tracks
-            .Select(t => t.GroupUndo!.Before)
-            .Select(b => $"{b.Album} — {b.AlbumArtist}")
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        var answer = await ShowGroupNotice(new Views.ConfirmationRequest(
-            Loc.Plural("GroupAlbums.UndoConfirm", tracks.Count), Loc.T("GroupAlbums.Undo"),
-            Details: albums.Take(8).ToList(), ConfirmText: Loc.T("GroupAlbums.UndoButton")));
-        if (!answer.Confirmed) return;
-
-        var result = await _library.UndoAlbumGroupingAsync(tracks);
-        if (result.UnwrittenFiles.Count > 0)
-            await ShowGroupNotice(new Views.ConfirmationRequest(
-                Loc.T("GroupAlbums.UndoNotWritten", result.UnwrittenFiles.Count), Loc.T("GroupAlbums.Undo"),
-                Details: result.UnwrittenFiles.Take(8).ToList(), InfoOnly: true));
+        await UndoGroupingFlow.RunAsync(albums, _library, ShowGroupNotice);
     }
 
     private Action<string>? _viewArtistAction;

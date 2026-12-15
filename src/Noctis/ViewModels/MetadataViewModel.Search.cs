@@ -9,7 +9,7 @@ using Noctis.ViewModels.MetadataSearch;
 
 namespace Noctis.ViewModels;
 
-// ── Find online (owner 10-08: Search metadata revamp) ─────────────────────────
+// ── Find Metadata (owner 10-08: Search metadata revamp) ─────────────────────────
 // The editor side of MetadataSearchPanelViewModel: which edit property each search field
 // lands in (or why this editor can't store it), the query seed, and Apply / Undo. Apply
 // only writes the edit fields and stages the cover and per-track values; Save persists
@@ -23,11 +23,11 @@ public partial class MetadataViewModel
     /// written onto each Track on Save. Used to be applied silently on Save with no review.</summary>
     private Dictionary<Track, StagedTrackChange> _stagedTrackChanges = new();
 
-    /// <summary>The Find online panel (created on first use).</summary>
+    /// <summary>The Find Metadata panel (created on first use).</summary>
     public MetadataSearchPanelViewModel SearchPanel => _searchPanel ??= new MetadataSearchPanelViewModel(
         this, _metadataSearch, ThumbnailLoader());
 
-    /// <summary>Find online shows for single tracks and whole albums, but not arbitrary multi-select.</summary>
+    /// <summary>Find Metadata shows for single tracks and whole albums, but not arbitrary multi-select.</summary>
     public bool ShowSearchMetadata => !_multiSelect;
 
     internal bool IsAlbumScopeForSearch => _albumScoped && _albumTracks is { Count: > 0 };
@@ -85,7 +85,14 @@ public partial class MetadataViewModel
             TrackCount = int.TryParse(TrackCount, out var tc) && tc > 0 ? tc : null,
             DiscCount = int.TryParse(DiscCount, out var dc) && dc > 0 ? dc : null,
             Isrc = album ? string.Empty : Isrc.Trim(),
+            // The release's own barcode (owner 11-30: the file's UPC names "Difficult - Single",
+            // which no text search offered). A "Mixed" album value is not one code.
+            Barcode = _mixedFields.Contains(nameof(Barcode)) ? string.Empty : (Barcode ?? string.Empty).Trim(),
             Year = int.TryParse(Year, out var y) && y > 0 ? y : null,
+            // The file's advisory picks its edition when the explicit and the clean one tie
+            // (owner 12-05). The album box only says "explicit" or nothing.
+            Explicit = album ? (IsExplicit ? true : null)
+                : SelectedAdvisory switch { "Explicit" => true, "Clean" => false, _ => (bool?)null },
             AlbumScope = album,
             AlbumTracks = SearchAlbumTracks,
         };
@@ -108,24 +115,27 @@ public partial class MetadataViewModel
             case MetadataSearchField.Title or MetadataSearchField.TrackNumber or MetadataSearchField.DiscNumber when album:
                 return SearchFieldState.NotApplicable;
             case MetadataSearchField.ReleaseDate or MetadataSearchField.Label or MetadataSearchField.Copyright
-                or MetadataSearchField.Isrc or MetadataSearchField.Barcode or MetadataSearchField.Bpm when album:
+                or MetadataSearchField.Isrc or MetadataSearchField.Barcode or MetadataSearchField.CatalogNumber
+                or MetadataSearchField.Bpm when album:
                 return SearchFieldState.Blocked(Localization.Loc.T("MetadataSearch.BlockedAlbum"));
             // The extended tags (label, ISRC, barcode, release date) are written back only
             // when they were read: an unreadable file keeps them out of Save entirely.
             case MetadataSearchField.ReleaseDate or MetadataSearchField.Label or MetadataSearchField.Isrc
-                or MetadataSearchField.Barcode when _originalAdvancedFields == null:
+                or MetadataSearchField.Barcode or MetadataSearchField.CatalogNumber when _originalAdvancedFields == null:
                 return SearchFieldState.Blocked(Localization.Loc.T("MetadataSearch.BlockedUnreadable"));
             case MetadataSearchField.Explicit:
             {
                 // Album: the "Album is explicit" box. Track: the advisory picker, where Clean
-                // also means "not explicit".
+                // also means "not explicit" ("2", as MetadataSearchPanelViewModel.ExplicitValue).
                 var isExplicit = album ? IsExplicit : SelectedAdvisory == "Explicit";
-                var display = album || SelectedAdvisory != "Clean"
+                var isClean = !album && SelectedAdvisory == "Clean";
+                var explicitRaw = isExplicit ? "1" : isClean ? "2" : "0";
+                var display = !isClean
                     ? Localization.Loc.T(isExplicit ? "MetadataSearch.Explicit" : "MetadataSearch.NotExplicit")
                     : Localization.Loc.T("MetadataSearch.Clean");
                 if (!album && _originalAdvancedFields == null)
-                    return SearchFieldState.Blocked(Localization.Loc.T("MetadataSearch.BlockedUnreadable")) with { Raw = isExplicit ? "1" : "0", Display = display };
-                return new SearchFieldState(isExplicit ? "1" : "0", display, IsEmpty: !album && SelectedAdvisory == "None", null, true);
+                    return SearchFieldState.Blocked(Localization.Loc.T("MetadataSearch.BlockedUnreadable")) with { Raw = explicitRaw, Display = display };
+                return new SearchFieldState(explicitRaw, display, IsEmpty: !album && SelectedAdvisory == "None", null, true);
             }
         }
 
@@ -155,6 +165,7 @@ public partial class MetadataViewModel
         MetadataSearchField.Copyright => nameof(Copyright),
         MetadataSearchField.Isrc => nameof(Isrc),
         MetadataSearchField.Barcode => nameof(Barcode),
+        MetadataSearchField.CatalogNumber => nameof(CatalogNumber),
         MetadataSearchField.Explicit => IsAlbumScopeForSearch ? nameof(IsExplicit) : nameof(SelectedAdvisory),
         MetadataSearchField.Bpm => nameof(Bpm),
         _ => null,
@@ -200,7 +211,7 @@ public partial class MetadataViewModel
             var prop = SearchFieldProperty(field)!;
             var before = ReadTracked(prop);
             object after = field == MetadataSearchField.Explicit
-                ? (IsAlbumScopeForSearch ? value == "1" : value == "1" ? "Explicit" : "None")
+                ? (IsAlbumScopeForSearch ? value == "1" : value switch { "1" => "Explicit", "2" => "Clean", _ => "None" })
                 : value;
             GetType().GetProperty(prop)!.SetValue(this, after);
             undo.Fields.Add((prop, before, ReadTracked(prop)));
@@ -231,7 +242,7 @@ public partial class MetadataViewModel
         DiscardSearchUndo();
         _searchUndo = undo;
         OnPropertyChanged(nameof(CanUndoSearchApply));
-        // Owner 10-08: declutter Find online — "Applied 5 changes" beside Undo; the editor's
+        // Owner 10-08: declutter Find Metadata — "Applied 5 changes" beside Undo; the editor's
         // own footer already says there is something to save.
         SearchAppliedText = plan.Count == 1
             ? Localization.Loc.T("MetadataSearch.AppliedOne")

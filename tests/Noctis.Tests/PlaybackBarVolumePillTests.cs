@@ -19,8 +19,9 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// The playback bar's volume pop-up (10-08 redesign): a filled glass pill with no outline, a
-/// live % readout, the level glyph on the speaker button, click-to-mute, wheel / keyboard
+/// The playback bar's volume pop-up (10-08 redesign; 12-07: the reference web player's slider,
+/// a thumbless bar with no % readout): a filled glass pill with no outline,
+/// the level glyph on the speaker button, click-to-mute, wheel / keyboard
 /// stepping, and the reveal / hide that turns around mid-flight instead of dipping.
 /// </summary>
 public class PlaybackBarVolumePillTests
@@ -39,7 +40,9 @@ public class PlaybackBarVolumePillTests
         public Button Button => Bar.FindControl<Button>("VolumeButton")!;
         public GlassPanel Content => Bar.FindControl<GlassPanel>("VolumeFlyoutContent")!;
         public Grid Pill => Bar.FindControl<Grid>("VolumePill")!;
-        public TextBlock Readout => Bar.FindControl<TextBlock>("VolumeReadout")!;
+        public Slider Slider => Bar.FindControl<Slider>("VolumeSlider")!;
+        public Border Fill => Bar.FindControl<Border>("VolumeTrackFill")!;
+        public Border Track => Bar.FindControl<Border>("VolumeTrackBackground")!;
         public void Click() => Button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         /// <summary>Pointer over the speaker button, so the posted hover check never arms the
         /// 140 ms close under a slow test run.</summary>
@@ -65,26 +68,14 @@ public class PlaybackBarVolumePillTests
         return new Rig(window, bar, vm);
     }
 
-    /// <summary>Muted dims the level in the dimmed (disabled-slider) layout: the see-through
-    /// thumb must not sit over the fill or the rest track.</summary>
+    /// <summary>Muted dims the level and the rest track; the bar keeps its layout (there is no
+    /// thumb to see through any more).</summary>
     private static void AssertMutedLayout(Rig rig, bool muted)
     {
-        var fill = rig.Bar.FindControl<Border>("VolumeTrackFill")!;
-        var rest = rig.Bar.FindControl<Border>("VolumeTrackBackground")!;
-        var thumb = rig.Bar.FindControl<Panel>("VolumeThumb")!;
-        var thumbLeft = ((TranslateTransform)thumb.RenderTransform!).X;
-        if (muted)
-        {
-            Assert.Equal(0.45, fill.Opacity);
-            Assert.Equal(0.45, thumb.Opacity);
-            Assert.True(Canvas.GetLeft(fill) + fill.Width <= thumbLeft + 1.5, "fill runs under the dimmed thumb");
-            Assert.True(Canvas.GetLeft(rest) >= thumbLeft + thumb.Width - 1.5, "rest track runs under the dimmed thumb");
-        }
-        else
-        {
-            Assert.Equal(1, fill.Opacity);
-            Assert.Equal(1, thumb.Opacity);
-        }
+        Assert.Equal(muted ? 0.45 : 1, rig.Fill.Opacity);
+        Assert.Equal(muted ? 0.12 : 0.18, rig.Track.Opacity);
+        Assert.Equal(0, Canvas.GetLeft(rig.Fill));
+        Assert.Equal(rig.Slider.Bounds.Width * rig.Vm.Volume / 100.0, rig.Fill.Width, 3);
     }
 
     private static double BaseFade(GlassPanel p) => p.GetBaseValue(GlassPanel.FadeProperty).GetValueOrDefault();
@@ -99,7 +90,7 @@ public class PlaybackBarVolumePillTests
         Assert.DoesNotContain(rig.Content.GetLogicalDescendants().OfType<Border>(),
             b => b.BorderThickness != default && b.BorderBrush != null);
         Assert.Equal(new CornerRadius(999), rig.Content.CornerRadius);
-        Assert.NotEqual(0, rig.Content.BoxShadow.Count);
+        Assert.Equal(0, rig.Content.BoxShadow.Count); // part of the bar now (12-07): no drop shadow
         // Liquid Glass tint follows Settings → Glass Opacity like the island and its menus.
         rig.Vm.IslandBackgroundOpacity = 0.63;
         Dispatcher.UIThread.RunJobs();
@@ -107,18 +98,69 @@ public class PlaybackBarVolumePillTests
         rig.Window.Close();
     }
 
+    /// <summary>Owner 12-07: the reference web player's bar. The rest track spans the slider,
+    /// the fill runs from its left end to the level and stops square there (round at 100 %),
+    /// there is no thumb and no % readout, and every volume writer moves the fill.</summary>
     [AvaloniaFact]
-    public void Readout_FollowsEveryVolumeWriter()
+    public void Bar_FillFollowsEveryVolumeWriter_WithNoThumbOrReadout()
     {
         var rig = Build(volume: 42);
-        Assert.Equal("42%", rig.Readout.Text);
+        rig.Hover();
+        rig.Click();
+        Dispatcher.UIThread.RunJobs();
+        rig.Window.UpdateLayout();
+
+        var w = rig.Slider.Bounds.Width;
+        Assert.True(w >= 80, $"bar {w}px long");
+        Assert.Equal(6, rig.Track.Height);
+        Assert.Equal(6, rig.Fill.Height);
+        Assert.Equal(0, Canvas.GetLeft(rig.Track));
+        Assert.Equal(w, rig.Track.Width, 3);
+        Assert.Equal(w * 0.42, rig.Fill.Width, 3);
+        Assert.Equal(new CornerRadius(3, 0, 0, 3), rig.Fill.CornerRadius);
+        // Track and fill share the pill's centre line.
+        var mid = rig.Pill.Bounds.Height / 2;
+        Assert.Equal(mid, Canvas.GetTop(rig.Track) + rig.Track.Height / 2);
+        Assert.Equal(mid, Canvas.GetTop(rig.Fill) + rig.Fill.Height / 2);
+        Assert.Equal(rig.Pill.Bounds.Height, rig.Slider.Bounds.Height); // full-height hit strip
+
+        Assert.Null(rig.Bar.FindControl<Control>("VolumeThumb"));
+        Assert.Null(rig.Bar.FindControl<Control>("VolumeReadout"));
+        Assert.DoesNotContain(rig.Pill.GetLogicalDescendants().OfType<TextBlock>(), _ => true);
+
         // Outside writers (shortcuts, mini player, Local API, MPRIS) set the VM directly.
         rig.Vm.Volume = 7;
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal("7%", rig.Readout.Text);
+        Assert.Equal(w * 0.07, rig.Fill.Width, 3);
         rig.Vm.Volume = 100;
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal("100%", rig.Readout.Text);
+        Assert.Equal(w, rig.Fill.Width, 3);
+        Assert.Equal(new CornerRadius(3), rig.Fill.CornerRadius);
+        rig.Window.Close();
+    }
+
+    /// <summary>A press maps the pointer across the whole bar: its two ends are 0 and 100.</summary>
+    [AvaloniaFact]
+    public void PressOnTheBar_SetsTheLevelUnderThePointer()
+    {
+        var rig = Build(volume: 50);
+        // The open pose at once: the capsule's rounded clip is what reveals the slider.
+        rig.Bar.FindControl<Border>("VolumeCapsule")!.Transitions = null;
+        rig.Hover();
+        rig.Click();
+        Dispatcher.UIThread.RunJobs();
+        rig.Window.UpdateLayout();
+        var w = rig.Slider.Bounds.Width;
+        foreach (var (x, expected) in new[] { (w * 0.25, 25.0), (w * 0.8, 80.0), (0.5, 0.0), (w - 0.5, 100.0) })
+        {
+            // The pill is overlay-hosted: it shares the window's visual root.
+            var at = rig.Slider.TranslatePoint(new Point(x, rig.Slider.Bounds.Height / 2), rig.Window)!.Value;
+            rig.Window.MouseDown(at, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(expected, rig.Vm.Volume, 1.5);
+            rig.Window.MouseUp(at, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
         rig.Window.Close();
     }
 
@@ -166,7 +208,6 @@ public class PlaybackBarVolumePillTests
         Assert.False(rig.Vm.IsMuted);
         Assert.DoesNotContain("muted", rig.Pill.Classes);
         Assert.Equal(64, rig.Vm.Volume);
-        Assert.Equal("64%", rig.Readout.Text);
         AssertMutedLayout(rig, muted: false);
         rig.Window.Close();
     }

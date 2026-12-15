@@ -93,7 +93,7 @@ public class PlaybackBarTimeAndVolumeTests
     }
 
     [AvaloniaFact]
-    public void VolumeReadout_FitsEveryLevel_AndThePillNeverResizes()
+    public void VolumePill_NeverResizesAsTheLevelChanges()
     {
         EnsureAppStyles();
         var player = MakePlayer();
@@ -106,7 +106,6 @@ public class PlaybackBarTimeAndVolumeTests
             bar.FindControl<Popup>("VolumeFlyout")!.IsOpen = true;
             Settle(win);
 
-            var readout = bar.FindControl<TextBlock>("VolumeReadout")!;
             var pill = bar.FindControl<Grid>("VolumePill")!;
             var slider = bar.FindControl<Slider>("VolumeSlider")!;
             double? pillWidth = null, sliderX = null;
@@ -114,16 +113,6 @@ public class PlaybackBarTimeAndVolumeTests
             {
                 player.Volume = level;
                 Settle(win);
-                Assert.Equal($"{level}%", readout.Text);
-
-                var probe = new TextBlock
-                {
-                    Text = readout.Text, FontFamily = readout.FontFamily, FontSize = readout.FontSize,
-                    FontWeight = readout.FontWeight, FontFeatures = readout.FontFeatures,
-                };
-                probe.Measure(Size.Infinity);
-                Assert.True(probe.DesiredSize.Width <= readout.Bounds.Width,
-                    $"{readout.Text}: needs {probe.DesiredSize.Width}, has {readout.Bounds.Width}");
 
                 pillWidth ??= pill.Bounds.Width;
                 sliderX ??= slider.TranslatePoint(default, pill)!.Value.X;

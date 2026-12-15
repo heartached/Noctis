@@ -34,11 +34,16 @@ public static class AndroidStreamTrust
     private static string? _installed;
 
     /// <summary>Trust the desktop at <paramref name="host"/> whose leaf certificate has this SHA-256 ("AB:CD:…").</summary>
-    public static void Install(string fingerprint, string host)
+    /// <param name="webTrust">
+    /// <paramref name="host"/> is the account's public address (12-12): besides the pinned
+    /// leaf, a chain the platform trusts for that name passes, as it does for any other host
+    /// (the owner's reverse proxy shows its own certificate there). Never for a home address.
+    /// </param>
+    public static void Install(string fingerprint, string host, bool webTrust = false)
     {
         var pin = ParsePin(fingerprint);
         if (string.IsNullOrWhiteSpace(host)) throw new ArgumentException("No desktop host", nameof(host));
-        var key = Convert.ToHexString(pin) + "@" + host.ToLowerInvariant();
+        var key = Convert.ToHexString(pin) + "@" + host.ToLowerInvariant() + (webTrust ? "+web" : string.Empty);
         lock (Gate)
         {
             if (_installed == key) return;
@@ -50,7 +55,7 @@ public static class AndroidStreamTrust
             var context = SSLContext.GetInstance("TLS")!;
             context.Init(null, new ITrustManager[] { new PinnedTrustManager(pin, PlatformTrustManager()) }, null);
             HttpsURLConnection.DefaultSSLSocketFactory = context.SocketFactory;
-            HttpsURLConnection.DefaultHostnameVerifier = new PinnedHostnameVerifier(pin, host, _originalVerifier);
+            HttpsURLConnection.DefaultHostnameVerifier = new PinnedHostnameVerifier(pin, host, _originalVerifier, webTrust);
             _installed = key;
             DebugLog.Write("Account", "Stream trust installed for the pinned desktop");
         }
@@ -127,12 +132,14 @@ public static class AndroidStreamTrust
         private readonly byte[] _pin;
         private readonly string _host;
         private readonly IHostnameVerifier? _fallback;
+        private readonly bool _webTrust;
 
-        public PinnedHostnameVerifier(byte[] pin, string host, IHostnameVerifier? fallback)
+        public PinnedHostnameVerifier(byte[] pin, string host, IHostnameVerifier? fallback, bool webTrust = false)
         {
             _pin = pin;
             _host = host;
             _fallback = fallback;
+            _webTrust = webTrust;
         }
 
         public bool Verify(string? hostname, ISSLSession? session)
@@ -147,8 +154,11 @@ public static class AndroidStreamTrust
             {
                 // SSLPeerUnverifiedException and the like: not the pinned desktop.
             }
-            // The desktop's host: its pinned certificate and nothing else.
-            if (string.Equals(hostname, _host, StringComparison.OrdinalIgnoreCase)) return pinned;
+            // The desktop's host: its pinned certificate and nothing else. At the account's
+            // public address the default verifier may also pass it: the chain was checked by
+            // the platform's trust manager (PinnedTrustManager hands on what is not the pin).
+            if (string.Equals(hostname, _host, StringComparison.OrdinalIgnoreCase))
+                return pinned || (_webTrust && (_fallback?.Verify(hostname, session) ?? false));
             // Any other host never gets by on the desktop's certificate.
             if (pinned) return false;
             return _fallback?.Verify(hostname, session) ?? false;

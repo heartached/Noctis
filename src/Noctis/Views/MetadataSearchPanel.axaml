@@ -6,11 +6,11 @@
              x:Class="Noctis.Views.MetadataSearchPanel"
              x:DataType="ms:MetadataSearchPanelViewModel">
 
-    <!-- Find online (owner 10-08: Search metadata revamp). Covers the editor's body inside
+    <!-- Find Metadata (owner 10-08: Search metadata revamp). Covers the editor's body inside
          the pill card: query on top, ranked results on the left, a before → after comparison
          of the picked result on the right, Cancel / Apply at the bottom. Uses the pill classes
          from PillDialog.axaml so it reads as the same surface.
-         Owner 10-08: declutter Find online ("less clutter and less wording … make sure all of
+         Owner 10-08: declutter Find Metadata ("less clutter and less wording … make sure all of
          the buttons and options are organized"): one search row (sources behind one pill),
          two-line result cards, one tick column for the cover and every field, the rarely used
          options behind ⋯, explanations in tooltips. 8 px grid; 13 px body, 11.5 px secondary. -->
@@ -38,14 +38,14 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="ListBox.ms-results ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#12FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2HoverBrush}" />
         </Style>
         <Style Selector="ListBox.ms-results ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#1CFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
         </Style>
         <Style Selector="ListBox.ms-results ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#24FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
 
         <!-- Track table rows: no selection chrome, just a calm hover. -->
@@ -65,10 +65,10 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="ListBox.ms-tracks ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#0FFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2TileBrush}" />
         </Style>
         <Style Selector="ListBox.ms-tracks ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#0FFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2TileBrush}" />
         </Style>
         <Style Selector="Grid.ms-trow.same">
             <Setter Property="Opacity" Value="0.5" />
@@ -78,7 +78,7 @@
         <Style Selector="Border.ms-conf">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="7,1" />
-            <Setter Property="Background" Value="#1FFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
         </Style>
         <Style Selector="Border.ms-conf.strong">
             <Setter Property="Background" Value="{DynamicResource AccentColorBrush}" />
@@ -90,7 +90,7 @@
             <Setter Property="Background" Value="#33F2A33A" />
         </Style>
         <Style Selector="Border.ms-conf.weak TextBlock">
-            <Setter Property="Foreground" Value="#F2C27A" />
+            <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
         </Style>
 
         <!-- Comparison rows: changed values carry the accent, the rest sit back. -->
@@ -100,7 +100,7 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="Border.ms-row:pointerover">
-            <Setter Property="Background" Value="#0FFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2TileBrush}" />
         </Style>
         <Style Selector="Border.ms-row.same">
             <Setter Property="Opacity" Value="0.5" />
@@ -160,7 +160,7 @@
             <Setter Property="Padding" Value="6,0" />
             <Setter Property="MinWidth" Value="18" />
             <Setter Property="Height" Value="18" />
-            <Setter Property="Background" Value="#26FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
 
         <!-- Round icon button (⋯ options); the accent marks an option that is on. -->
@@ -179,7 +179,7 @@
             <Setter Property="CornerRadius" Value="16" />
         </Style>
         <Style Selector="Button.ms-icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#14FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2HoverBrush}" />
         </Style>
         <Style Selector="Button.ms-icon PathIcon">
             <Setter Property="Opacity" Value="0.75" />
@@ -223,16 +223,16 @@
             <Setter Property="Opacity" Value="1" />
         </Style>
         <Style Selector="Button.ms-seg.on /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#26FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
         <Style Selector="Button.ms-seg:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#1AFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
         </Style>
 
         <!-- Loading skeleton: a slow breath, keyed on [IsVisible=True] like the spinners so a
              hidden skeleton's INFINITE clock doesn't keep ticking. -->
         <Style Selector="Border.ms-skel">
-            <Setter Property="Background" Value="#17FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2BorderBrush}" />
         </Style>
         <Style Selector="StackPanel.ms-skeleton[IsVisible=True]">
             <Style.Animations>
@@ -267,7 +267,7 @@
             <Setter Property="Height" Value="48" />
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="ClipToBounds" Value="True" />
-            <Setter Property="Background" Value="#14FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2HoverBrush}" />
         </Style>
         <Style Selector="Border.ms-newart">
             <Setter Property="BorderThickness" Value="2" />
@@ -281,7 +281,7 @@
         <Style Selector="Ellipse.ms-dot">
             <Setter Property="Width" Value="6" />
             <Setter Property="Height" Value="6" />
-            <Setter Property="Fill" Value="#66FFFFFF" />
+            <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Ellipse.ms-dot.ok">
@@ -360,8 +360,11 @@
                                   VerticalAlignment="Center" />
                     </StackPanel>
                     <Button.Flyout>
+                        <!-- Opened / Closed: picks wait for the menu to close, then one search
+                             (owner 12-09: each tick re-ran it under the menu). -->
                         <Flyout Placement="BottomEdgeAlignedRight" ShowMode="Standard" FlyoutPresenterClasses="ms-pop"
-                                helpers:DropDownFlyoutMotion.Enable="True">
+                                helpers:DropDownFlyoutMotion.Enable="True"
+                                Opened="OnSourcesMenuOpened" Closed="OnSourcesMenuClosed">
                             <Border Classes="ms-pop-card" MinWidth="220">
                                 <ItemsControl ItemsSource="{Binding Providers}">
                                     <ItemsControl.ItemsPanel>
@@ -403,9 +406,12 @@
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,0,0,0"
                         IsVisible="{Binding ShowProviderProblem}">
                 <Ellipse Classes="ms-dot problem" />
-                <TextBlock Text="{Binding ProviderProblemText}" FontSize="11.5" Foreground="#F2C27A"
+                <TextBlock Text="{Binding ProviderProblemText}" FontSize="11.5" Foreground="{DynamicResource WarningTextBrush}"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </StackPanel>
+            <!-- Results show as each source answers; a slower one says it is still at it. -->
+            <TextBlock Text="{Binding StillSearchingText}" FontSize="11.5" Opacity="0.55" Margin="16,0,0,0"
+                       TextTrimming="CharacterEllipsis" IsVisible="{Binding IsStillSearching}" />
         </StackPanel>
 
         <!-- ── Results | before → after ── -->
@@ -421,9 +427,10 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="ms:CandidateItem">
-                            <Grid ColumnDefinitions="48,12,*,8,Auto" RowDefinitions="Auto,Auto"
+                            <Grid ColumnDefinitions="48,12,*,8,Auto" RowDefinitions="Auto,Auto,Auto"
                                   Background="Transparent" ToolTip.Tip="{Binding Tip}">
-                                <Border Grid.Column="0" Grid.RowSpan="2" Width="48" Height="48" CornerRadius="10"
+                                <Border Grid.Column="0" Grid.RowSpan="3" Width="48" Height="48" CornerRadius="10"
+                                        VerticalAlignment="Center"
                                         ClipToBounds="True" Classes="pill-well">
                                     <Panel>
                                         <PathIcon Data="{StaticResource AlbumsIcon}" Width="18" Height="18" Opacity="0.3"
@@ -432,11 +439,28 @@
                                                IsVisible="{Binding HasThumbnail}" />
                                     </Panel>
                                 </Border>
-                                <TextBlock Grid.Column="2" Grid.Row="0" Text="{Binding Title}" FontSize="13"
-                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                           VerticalAlignment="Bottom" Margin="0,0,0,2" />
-                                <TextBlock Grid.Column="2" Grid.Row="1" Text="{Binding Subtitle}" FontSize="11.5"
+                                <!-- Owner 11-30: title, artist, then album (and its edition) on a line
+                                     of its own; artist · album on one line cut the album to "Good ...". -->
+                                <!-- Owner 12-05: the header's explicit "E" (the list rows' compact
+                                     one) right after the title. Left-aligned with a star column, the
+                                     grid is as wide as title + badge: the badge hugs a short title,
+                                     and a long one trims before it; the score and year keep their
+                                     column. -->
+                                <Grid x:Name="TitleCell" Grid.Column="2" Grid.Row="0" ColumnDefinitions="*,Auto"
+                                      HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,1">
+                                    <TextBlock Grid.Column="0" Classes="one-line-explicit-title" Text="{Binding Title}"
+                                               FontSize="13" FontWeight="SemiBold" />
+                                    <Border Grid.Column="1" Classes="explicit-badge compact" Margin="6,0,0,0"
+                                            IsVisible="{Binding IsExplicit}"
+                                            ToolTip.Tip="{loc:T Metadata.ExplicitTip}">
+                                        <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9" />
+                                    </Border>
+                                </Grid>
+                                <TextBlock Grid.Column="2" Grid.Row="1" Text="{Binding ArtistText}" FontSize="11.5"
                                            Opacity="0.6" TextTrimming="CharacterEllipsis" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="2" Grid.ColumnSpan="3" Grid.Row="2" Text="{Binding DetailText}" FontSize="11.5"
+                                           Opacity="0.45" TextTrimming="CharacterEllipsis" VerticalAlignment="Top"
+                                           IsVisible="{Binding HasDetail}" />
                                 <Border Grid.Column="4" Grid.Row="0" Classes="ms-conf"
                                         Classes.strong="{Binding IsStrong}" Classes.weak="{Binding IsWeak}"
                                         HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,2">
@@ -665,7 +689,7 @@
                                                   IsVisible="{Binding CanToggle}" />
                                         <TextBlock Grid.Column="1" FontSize="13" TextTrimming="CharacterEllipsis" Opacity="0.75"
                                                    VerticalAlignment="Center">
-                                            <Run Text="{Binding LocalNumber}" Foreground="#80FFFFFF" /><Run Text="  " /><Run Text="{Binding LocalTitle}" />
+                                            <Run Text="{Binding LocalNumber}" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" /><Run Text="  " /><Run Text="{Binding LocalTitle}" />
                                         </TextBlock>
                                         <TextBlock Grid.Column="2" Text="→" FontSize="13" Opacity="0.35"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"

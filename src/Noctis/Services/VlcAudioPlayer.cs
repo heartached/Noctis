@@ -183,6 +183,15 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // block pending. A jump between consecutive blocks means VLC dropped audio
     // upstream and the hole is butt-spliced into the ring.
     private readonly long[] _engineExpectedPts = new long[2];
+    // Exact seek landing on fixed-block FLAC (see EngineSeekTrimFrames): per slot, the input's
+    // block size (0 = not such a file) and the position its next head block must start at
+    // (-1 = nothing to trim).
+    private readonly int[] _engineSeekBlockFrames = new int[2];
+    private readonly long[] _engineHeadCutBaseMs = { -1, -1 };
+    // The same in Exclusive Mode (see ExclusiveSeekTrim), and whether LibVLC converts the playing
+    // track's rate for the exclusive sink (set per track by PrepareExclusiveOutputFor).
+    private readonly ExclusiveSeekTrim _exclusiveSeekTrim = new();
+    private volatile bool _exclusiveRateConverted;
     // Per slot: the upmix matrix spreading a stereo input on a multichannel engine (decoder
     // thread only), rebuilt when the segment or Settings → Upmix changes.
     private readonly (GaplessTrackSegment? Seg, UpmixMode Mode, UpmixSampleProvider.Spreader? Spreader)[] _engineSpread =
@@ -284,8 +293,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // written to a file alongside our Playback markers, so the exact failure
     // at a stutter moment can be read directly instead of guessed at. Pure
     // instrumentation — it does not alter the playback path.
-    private StreamWriter? _vlcDiagWriter;
-    private readonly object _vlcDiagLock = new();
+    // The file is written by one background thread (VlcDiagLineWriter): callers include
+    // LibVLC's decoder/input threads (every VLC log line, SegHead/PtsGap from the amem
+    // callback) and every Playback DebugLogger entry, and an AutoFlush write there blocked
+    // for up to 2.7 s on a busy disk (lead, 11-29). Lines are stamped when they are logged.
+    private VlcDiagLineWriter? _vlcDiagWriter;
     private long _vlcDiagStartTicks;
 
     // ── Dev-mode VLC log bridge (Settings → Developer Mode session log) ──
@@ -323,6 +335,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // Files that wedged mpg123: opened on FFmpeg's MP3 decoder from then on (this session and
     // the next ones), which resyncs over damaged data instead of failing every frame after it.
     private readonly Mp3DecoderFallbackList _avcodecMp3Paths = new(DecoderFallbackListPathAtLaunch);
+    // Files the forced avformat demuxer could not open on its own guess and the second open
+    // could (see OpenWithoutForcedDemux), with the rung that opened them (SecondOpenAsMp3 or
+    // SecondOpenOwnDemuxers): every later open of them this session goes straight there.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _demuxLiftedPaths = new(StringComparer.OrdinalIgnoreCase);
+    private int _demuxDiagnosticsLeft = MaxDemuxDiagnostics;
     // The wedge's audible edges (Discord 11-03, a "crunch" at the damaged spot): the last
     // frame mpg123 decoded before failing comes from the damaged bytes, and the ring ran dry
     // on it mid-waveform. That frame is cut (one MP3 frame is 26 ms) and the audio before it
@@ -355,6 +372,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // and its error storm is not a wedge to recover from (harness 11-06: it was taken for one,
     // with no position, and the file restarted from 0:00).
     private string? _damageAheadReopenPath;
+    // Junk inside the audio of MP3s too large to walk before the first sound
+    // (JunkInsideAudioScanMaxBytes), found while they play: by path, with the file's size and
+    // write time. Later opens serve the file without it; an input already open on the whole
+    // file ends just before it and reopens past it (see EngineBeginSegment and ScanMp3Damage).
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Bytes, long Ticks, Mp3Head Head)> _mp3Junk =
+        new(StringComparer.FromComparison(Helpers.PathComparison.Comparison));
     // After a storm, act only once the audible position stands still while the errors keep
     // coming: the line names no player (the standby one may be preparing a file), and the
     // engine ring still plays out what was decoded before the damage. Harness: ~4 s of
@@ -409,6 +432,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // Keep lyrics/UI alive briefly, then raise TrackEnded once the grace window passes.
     private long _endReachedDeadlineTicksUtc;
     private long _endReachedSessionId;
+    // Engine, per slot: VLC reported this slot's current input ended (EndReached, in either
+    // role), so the drained check can tell an expected end from one VLC never announced.
+    private readonly bool[] _engineEndAnnounced = new bool[2];
+    // The session a VLC error was already reported for (OnError or the end check).
+    private long _inputErrorReportedSession = -1;
 
     // VLC's _player.Length can return 0 after EndReached (media considered "finished").
     // Store the last known good value so end-of-track position updates always reach
@@ -489,6 +517,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     // Pending seek — applied inside PlayInternal after _player.Play() to avoid race
     private long _pendingSeekMs = -1;
+    private long _playRequestGeneration; // see Play(): a superseded queued Play() is skipped
+    private long _lastSeekRestartTick = long.MinValue / 2; // see Seek(): a burst after a restart restarts too
+    private const int SeekBurstRestartMs = 400;
 
     // Skip cancellation — cancelled when a new Play() is requested so any
     // in-progress fade or parse aborts immediately for instant track switching.
@@ -878,10 +909,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             DebugLog.Write("Playback", $"Warn: Audio.SilentMode | {silentMode}");
         }
 
-        _player.EndReached += OnEndReached;
-        _player.EncounteredError += OnError;
-        _standbyPlayer.EndReached += OnEndReached;
-        _standbyPlayer.EncounteredError += OnError;
+        AttachPlayerEvents(_player);
+        AttachPlayerEvents(_standbyPlayer);
 
         _positionTimer = new System.Timers.Timer(100);
         _positionTimer.Elapsed += OnPositionTimerElapsed;
@@ -1862,6 +1891,17 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     public bool ExclusiveModeActive => _exclusiveOut is { IsExclusive: true };
 
+    /// <inheritdoc />
+    public bool ExclusiveRateConverted => _exclusiveOut is { IsExclusive: true, RateConverted: true };
+
+    /// <summary>The Settings › Audio status line for an exclusive sink: the format the device
+    /// gets, and, when the device does not take the source's rate, that LibVLC converts it.</summary>
+    internal static string ExclusiveNotice(WasapiGainOutput sink) =>
+        sink.RateConverted
+            ? $"Exclusive output active: {sink.SampleRate / 1000.0:0.#} kHz / {sink.FormatLabel}, converted from " +
+              $"{sink.RequestedSampleRate / 1000.0:0.#} kHz (the device does not take {sink.RequestedSampleRate / 1000.0:0.#} kHz exclusively)"
+            : $"Exclusive output active: {sink.SampleRate / 1000.0:0.#} kHz / {sink.FormatLabel}";
+
     /// <summary>
     /// Settings → Audio → Headphone surround as saved when Noctis started. Program.Main
     /// sets it before the player is built (see <see cref="StereoModeArg"/>).</summary>
@@ -1891,14 +1931,16 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// <inheritdoc />
     public bool MultichannelOutputActive { get; }
 
-    /// <summary>The first audio track's channel count of a parsed Media (0 = unknown);
-    /// DSD media, which is never parsed, from its own header.</summary>
-    private static int SourceChannelsOf(Media media)
+    /// <summary>The first audio track's channel count of a parsed Media (0 = unknown); media read
+    /// through callbacks, which is never parsed, from what its input read (DSD, trimmed
+    /// AAC/Opus/Vorbis, a file served through a .NET stream).</summary>
+    internal static int SourceChannelsOf(Media media)
     {
         try
         {
             if (DsdPcmInput.TryGetFormat(media, out _, out var dsdChannels)) return dsdChannels;
             if (ContainerTrimInput.TryGetChannels(media, out var trimChannels)) return trimChannels;
+            if (LongPathInput.TryGetFormat(media, out _, out var streamChannels)) return streamChannels;
             foreach (var t in media.Tracks)
                 if (t.TrackType == TrackType.Audio) return (int)t.Data.Audio.Channels;
         }
@@ -1907,13 +1949,15 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     }
 
     /// <summary>The rate LibVLC decodes a media at (0 = unknown): the first audio track's of a
-    /// parsed Media; DSD and trimmed AAC/Opus/Vorbis media, which are never parsed, from their headers.</summary>
-    private static int SourceRateOf(Media media)
+    /// parsed Media; DSD, trimmed AAC/Opus/Vorbis and stream media, which are never parsed, from
+    /// what their inputs read.</summary>
+    internal static int SourceRateOf(Media media)
     {
         try
         {
             if (DsdPcmInput.TryGetFormat(media, out var dsdRate, out _)) return dsdRate;
             if (ContainerTrimInput.TryGetRate(media, out var trimRate)) return trimRate;
+            if (LongPathInput.TryGetFormat(media, out var streamRate, out _)) return streamRate;
             foreach (var t in media.Tracks)
                 if (t.TrackType == TrackType.Audio) return (int)t.Data.Audio.Rate;
         }
@@ -1950,7 +1994,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // to the default, DeviceId null).
                 if (sink.DeviceId == null) suffix = "";
                 return sink.IsExclusive
-                    ? $"WASAPI Exclusive{suffix}, {sink.SampleRate / 1000.0:0.#} kHz / {(sink.BitsPerSample == 32 ? "32-bit float" : $"{sink.BitsPerSample}-bit")}"
+                    ? $"WASAPI Exclusive{suffix}, {sink.SampleRate / 1000.0:0.#} kHz / {sink.FormatLabel}" +
+                      (sink.RateConverted ? $" (converted from {sink.RequestedSampleRate / 1000.0:0.#} kHz)" : "")
                     : $"WASAPI Shared{suffix}, {sink.SampleRate / 1000.0:0.#} kHz (exclusive unavailable)";
             }
             if (_exclusiveModeEnabled)
@@ -1963,6 +2008,44 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 return "CoreAudio (shared)";
             return "System output (shared)";
         }
+    }
+
+    /// <summary>
+    /// The device the sound comes out of, by the system's name for it (Discord 12-10: "is it the
+    /// speakers or the USB DAC?"). Windows: the device chosen in Settings while it is plugged
+    /// in, else the Windows default. Linux and macOS: the device VLC's own output reports,
+    /// which it only knows once something has played.
+    /// </summary>
+    public string? OutputDeviceName
+    {
+        get
+        {
+            if (_disposed) return null;
+            if (OperatingSystem.IsWindows())
+                return AudioOutputDeviceCatalog.NameOf(_outputDeviceId) ?? AudioOutputDeviceCatalog.NameOfDefault();
+            try
+            {
+                var player = _player;
+                return PickVlcOutputDeviceName(player.OutputDevice,
+                    player.AudioOutputDeviceEnum.Select(d => (d.DeviceIdentifier, d.Description)));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[VlcAudioPlayer] output device name failed: {ex.Message}");
+                return null;
+            }
+        }
+    }
+
+    /// <summary>The description VLC lists for the device id it is playing on; null while VLC
+    /// has no device yet (nothing played) or lists none under that id.</summary>
+    internal static string? PickVlcOutputDeviceName(string? currentId, IEnumerable<(string? Id, string? Description)> devices)
+    {
+        if (string.IsNullOrWhiteSpace(currentId)) return null;
+        foreach (var (id, description) in devices)
+            if (string.Equals(id, currentId, StringComparison.Ordinal))
+                return string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        return null;
     }
 
     public double ReplayGainAppliedDb =>
@@ -2208,10 +2291,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         oldMedia?.Dispose();
         _isPaused = false;
 
-        _player.EndReached -= OnEndReached;
-        _player.EncounteredError -= OnError;
-        _standbyPlayer.EndReached -= OnEndReached;
-        _standbyPlayer.EncounteredError -= OnError;
+        DetachPlayerEvents(_player);
+        DetachPlayerEvents(_standbyPlayer);
         // Deferred disposal: UI property getters (State/Duration/Position) and any
         // straggler VLC thread read _player without a lock, so freeing the handle
         // here could still be a use-after-free. Swap the field first; reclaim the
@@ -2225,10 +2306,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // device pin applies to both modes, classic mmdevice included.
         ApplyOutputDeviceTo(_player);
         ApplyOutputDeviceTo(_standbyPlayer);
-        _player.EndReached += OnEndReached;
-        _player.EncounteredError += OnError;
-        _standbyPlayer.EndReached += OnEndReached;
-        _standbyPlayer.EncounteredError += OnError;
+        AttachPlayerEvents(_player);
+        AttachPlayerEvents(_standbyPlayer);
 
         if (exclusive)
         {
@@ -2292,6 +2371,31 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     }
 
     /// <summary>
+    /// The source format an exclusive stream opens at for <paramref name="media"/>: its first audio
+    /// track's rate and channels from the pre-parse; media read through callbacks is never
+    /// pre-parsed, so DSD tells its own PCM format and a file served through a .NET stream the
+    /// format read from it; 44.1 kHz stereo when nothing says. Internal for tests.
+    /// </summary>
+    internal static (int Rate, int Channels) ExclusiveSourceFormat(Media media)
+    {
+        int rate = 44100, channels = 2;
+        foreach (var t in media.Tracks)
+        {
+            if (t.TrackType != TrackType.Audio) continue;
+            if (t.Data.Audio.Rate > 0) rate = (int)t.Data.Audio.Rate;
+            if (t.Data.Audio.Channels > 0) channels = (int)t.Data.Audio.Channels;
+            break;
+        }
+        // DSD media is never parsed (callback input); its PCM format is ours to tell.
+        if (DsdPcmInput.TryGetFormat(media, out var dsdRate, out var dsdChannels))
+            (rate, channels) = (dsdRate, dsdChannels);
+        // A long path read through a stream, or an MP3 served from its first frame: read here.
+        else if (LongPathInput.TryGetFormat(media, out var streamRate, out var streamChannels))
+            (rate, channels) = (streamRate, streamChannels > 0 ? streamChannels : channels);
+        return (rate, channels);
+    }
+
+    /// <summary>
     /// Exclusive mode, per track before Play: open (or reuse) the sink at the
     /// track's source rate and pin LibVLC's output format to it. On an exclusive
     /// open failure falls back to a shared-mode sink so playback continues,
@@ -2305,6 +2409,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// bit-perfect; >16-bit content is truncated upstream by VLC 3.x — a hard
     /// LibVLC limitation). The track's rate comes from the already-parsed Media.
     /// </summary>
+    /// <summary>The resampler an Exclusive Mode player uses: the pass-through one when the sink
+    /// runs at the decoder's rate, speex when LibVLC has to convert. Pure; internal for tests.</summary>
+    internal static string ExclusiveResampler(int decoderRate, int sinkRate) =>
+        decoderRate == sinkRate ? PassThroughResampler : QualityResampler;
+
     // Exclusive multichannel layouts ("device|rate|channels") a device refused this session.
     private readonly HashSet<string> _exclusiveLayoutRejected = new(StringComparer.Ordinal);
 
@@ -2312,17 +2421,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     {
         try
         {
-            int rate = 44100, channels = 2;
-            foreach (var t in media.Tracks)
-            {
-                if (t.TrackType != TrackType.Audio) continue;
-                if (t.Data.Audio.Rate > 0) rate = (int)t.Data.Audio.Rate;
-                if (t.Data.Audio.Channels > 0) channels = (int)t.Data.Audio.Channels;
-                break;
-            }
-            // DSD media is never parsed (callback input); its PCM format is ours to tell.
-            if (DsdPcmInput.TryGetFormat(media, out var dsdRate, out var dsdChannels))
-                (rate, channels) = (dsdRate, dsdChannels);
+            var (rate, channels) = ExclusiveSourceFormat(media);
+            var decoderRate = rate;
             // amem delivers the wrong amount of audio from 262144 Hz up (see AmemRate), so a
             // 352.8/384 kHz source opens the device at 176.4/192 kHz and VLC resamples 2:1.
             // The sink renders at most stereo (LibVLC downmixes to what we pin below), or with
@@ -2349,9 +2449,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // Reuse the open device stream when the format matches; otherwise
                 // close it (rate change, a device re-pin from Settings, or a shared
                 // fallback that can retry exclusive now that the device may be free).
+                // A sink already running at a rate the device took in place of another one
+                // (RateConverted) is reused for a source at that rate, and the reverse.
                 if (_exclusiveOut != null &&
                     (!_exclusiveOut.IsExclusive ||
-                     _exclusiveOut.SampleRate != rate ||
+                     (_exclusiveOut.SampleRate != rate && _exclusiveOut.RequestedSampleRate != rate) ||
                      _exclusiveOut.Channels != channels ||
                      !string.Equals(_exclusiveOut.DeviceId, target, StringComparison.Ordinal)))
                 {
@@ -2374,7 +2476,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     }
                     if (sink != null)
                     {
-                        notice = $"Exclusive output active: {sink.SampleRate / 1000.0:0.#} kHz / {(sink.BitsPerSample == 32 ? "32-bit float" : $"{sink.BitsPerSample}-bit")}";
+                        notice = ExclusiveNotice(sink);
                     }
                     else
                     {
@@ -2413,6 +2515,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     // forever. Fall back to shared output instead of going silent.
                     sink.Faulted += OnExclusiveSinkFaulted;
                 }
+                else if (_exclusiveOut.IsExclusive && _exclusiveOut.RequestedSampleRate != rate)
+                {
+                    // Reused for a source at another rate: say what this track gets.
+                    _exclusiveOut.RequestedSampleRate = rate;
+                    notice = ExclusiveNotice(_exclusiveOut);
+                }
 
                 sinkRate = _exclusiveOut.SampleRate;
                 sinkChannels = _exclusiveOut.Channels;
@@ -2438,6 +2546,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             {
                 _player.SetAudioFormat("S16N", (uint)sinkRate, (uint)sinkChannels);
                 _callbackChannels = sinkChannels;
+                // At the source's own rate nothing is converted: the pass-through resampler, as on
+                // the engine. The instance's speex sat in the chain even then, 128 frames of delay
+                // that put a seek's first block off the codec's block boundary (12-13 harness).
+                _exclusiveRateConverted = sinkRate != decoderRate;
+                VlcObjectVars.TrySetString(_player.NativeReference, "audio-resampler", ExclusiveResampler(decoderRate, sinkRate));
             }
             catch (Exception ex)
             {
@@ -2721,22 +2834,16 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// Internal for tests (InternalsVisibleTo Noctis.Tests).</summary>
     internal static (double? track, double? album) ReadReplayGainTags(string filePath)
     {
-        try
-        {
-            // PictureLazy: this runs on every track start and only wants two text
-            // frames. The default read style materialises every embedded picture
-            // (a 16 MB cover PNG became a 16 MB dead array per track change).
-            using var file = TagLib.File.Create(filePath, TagLib.ReadStyle.Average | TagLib.ReadStyle.PictureLazy);
-            // The shared reader (Noctis.Core): the library's ReplayGain column reads the same values.
-            var rg = ReplayGainTags.Read(file);
+        // This runs on every track start and only wants two text values. The shared light reader
+        // (the library's ReplayGain column reads the same values): a FLAC's comment block alone,
+        // an MP4's freeform atoms from the moov without the cover, TagLib with lazy pictures for
+        // the rest. TagLib on an MP4 materialised the cover even with lazy pictures: 182 MB of
+        // large objects in a 5-minute skip session (11-29 trace).
+        if (ReplayGainTags.ReadFile(filePath) is { } rg)
             return (rg.TrackGainDb, rg.AlbumGainDb);
-        }
-        catch (Exception ex)
-        {
-            DebugLogger.Warn(DebugLogger.Category.Playback, "ReplayGain.TagReadFailed",
-                $"{ex.GetType().Name}, file={Path.GetFileName(filePath)}");
-            return (null, null);
-        }
+        DebugLogger.Warn(DebugLogger.Category.Playback, "ReplayGain.TagReadFailed",
+            $"unreadable now, file={Path.GetFileName(filePath)}");
+        return (null, null);
     }
 
     public void SetCrossfade(bool enabled, int durationSeconds, AutoMixFadeCurve fadeCurve = AutoMixFadeCurve.SmoothEase, bool fadeOut = true, bool overlap = false)
@@ -2994,6 +3101,14 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// </summary>
     public bool PreparesRemoteStreams => _gaplessEngine && !_exclusiveModeEnabled;
 
+    /// <summary>
+    /// The WASAPI callback sinks (Exclusive Mode, NOCTIS_WASAPI) are single-stream: PrepareNext
+    /// stages nothing there. Their 1 s queue bridges the early cold open instead: the old
+    /// track's tail is already queued when the next file opens behind it (exclusive harness
+    /// 11-29 on a real endpoint: nothing lost, the queue empty 12-16 ms at each seam).
+    /// </summary>
+    public bool CanStageNext => _wasapiOut == null && !_exclusiveModeEnabled;
+
     /// <inheritdoc />
     public bool IsNextStaged(string filePath)
     {
@@ -3059,7 +3174,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             {
                 media = (isRemote ? null : DsdPcmInput.TryCreateMedia(_libVlc, normalizedPath))
                         ?? (isRemote ? null : TryCreateTrimMedia(normalizedPath))
-                        ?? new Media(_libVlc, normalizedPath, isRemote ? FromType.FromLocation : FromType.FromPath);
+                        ?? (isRemote ? new Media(_libVlc, normalizedPath, FromType.FromLocation) : CreateLocalMedia(normalizedPath));
                 if (!isRemote)
                     ApplyReadAhead(media);
                 mp3TailTrimFrames = ApplyMp3Demux(media, normalizedPath, startPositionMs);
@@ -3100,10 +3215,42 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     media.Dispose();
                     return;
                 }
+                // The same second rung as PlayInternal's (see ShouldReopenWithoutForcedDemux), so a
+                // file the forced demuxer refuses prepares the way it plays. Music video clips keep
+                // their own rule below (a clip without audio is left to the Play path's fallback).
+                if (!isRemote && parseTask.IsCompleted && !IsVideoContainerPath(normalizedPath) &&
+                    ShouldReopenWithoutForcedDemux(_avformatDemux, IsDemuxLifted(normalizedPath), IsCallbackMedia(media),
+                        parseTask.Result, parsed && HasAudioTrack(media)))
+                {
+                    var reopened = OpenWithoutForcedDemux(normalizedPath, cancel, out var reopenStatus, out var reopenCancelled, out var reopenRung);
+                    if (reopenCancelled)
+                    {
+                        DebugLogger.Info(DebugLogger.Category.Playback, "AutoMix.DualPrepareCancelled", "parse superseded by skip");
+                        media.Dispose();
+                        return;
+                    }
+                    DebugLogger.Info(DebugLogger.Category.Playback, "AutoMix.DualPrepareReopened",
+                        $"path={LogName(normalizedPath)}, parse={parseTask.Result}, secondOpen={(reopened != null ? "Done" : reopenStatus)}, as={SecondOpenName(reopenRung)}");
+                    if (reopened != null)
+                    {
+                        media.Dispose();
+                        media = reopened;
+                        if (_normalizationEnabled)
+                        {
+                            media.AddOption(":audio-replay-gain-mode=track");
+                            media.AddOption(":audio-replay-gain-preamp=0.0");
+                            media.AddOption(":audio-replay-gain-default=-7.0");
+                        }
+                        onAvcodec = ApplyMp3DecoderFallback(media, normalizedPath);
+                        mp3TailTrimFrames = SecondOpenMp3Trim(normalizedPath, reopenRung);
+                        parsed = true;
+                    }
+                }
                 if (!parsed)
                 {
                     media.Dispose();
-                    DebugLogger.Warn(DebugLogger.Category.Playback, "AutoMix.DualPrepareFailed", $"path={LogName(normalizedPath)}");
+                    DebugLogger.Warn(DebugLogger.Category.Playback, "AutoMix.DualPrepareFailed",
+                        $"path={LogName(normalizedPath)}, parse={(parseTask.IsCompleted ? parseTask.Result : MediaParsedStatus.Timeout)}");
                     return;
                 }
                 // Music video audio: a clip with no audio stream is not staged, so the
@@ -3428,6 +3575,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // cannot consume a restart-paused request meant for this call.
         var startPaused = _restartPausedRequest;
         _restartPausedRequest = false;
+        // The start position too: two Play()s queued back to back (a burst of seeks that
+        // each restart the input) used to share the one field, so the first worker opened at
+        // the second one's position and the second at 0 (harness 11-29: three seeks 50 ms
+        // apart near the end of a track, playback went back to 0:00).
+        var startMs = Interlocked.Exchange(ref _pendingSeekMs, -1);
+        var generation = Interlocked.Increment(ref _playRequestGeneration);
 
         // All heavy work on ThreadPool, serialized by the lock.
         ThreadPool.QueueUserWorkItem(_ =>
@@ -3448,6 +3601,15 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     Thread.Sleep(holdMs);
                     if (_disposed) return;
                 }
+                // A newer Play() is queued behind this one: opening this input would only be
+                // heard for as long as that one takes to open (harness 11-29: a burst of three
+                // seeks after the end played the middle target for ~0.6 s before the last).
+                if (generation != Interlocked.Read(ref _playRequestGeneration))
+                {
+                    DebugLogger.Info(DebugLogger.Category.Playback, "VLC.Play.Superseded", $"path={LogName(filePath)}");
+                    return;
+                }
+                Interlocked.Exchange(ref _pendingSeekMs, startMs);
                 PlayInternal(filePath, startPaused, fallbackPath);
             }
             finally
@@ -3612,7 +3774,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // paused stream — silence with a moving timeline.
                 _gaplessSink?.Resume();
                 Interlocked.Exchange(ref _pendingSeekMs, -1);
-                _positionTimer.Start();
+                StartPositionTimer();
                 DebugLogger.Info(DebugLogger.Category.Playback, "GaplessEngine.Spliced",
                     $"path={LogName(filePath)}, crossfadeMs={engineFadeMs}");
                 // Outgoing input already hit EOF (decode-ahead) — the deferred
@@ -3677,7 +3839,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 : (isRemote ? null : DsdPcmInput.TryCreateMedia(_libVlc, filePath))
                   // AAC / Opus / Vorbis encoder trims: served without them, the engine trims (see ContainerGaplessInfo).
                   ?? (isRemote || fallbackPath != null ? null : TryCreateTrimMedia(filePath))
-                  ?? new Media(_libVlc, filePath, isRemote ? FromType.FromLocation : FromType.FromPath);
+                  ?? (isRemote ? new Media(_libVlc, filePath, FromType.FromLocation) : CreateLocalMedia(filePath));
             if (!isCd && !isRemote)
                 ApplyReadAhead(media);
             // Off the engine the playback-speed button is LibVLC's rate; only media
@@ -3685,6 +3847,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // pass-through at 1×, and it is VLC's own default filter).
             if (!_gaplessEngine)
                 media.AddOption(":audio-time-stretch");
+            // The MP3 demuxer the play will use is chosen before the pre-parse (as PrepareNext
+            // does), so the parse checks that one: a LAME MP3 from its start plays on VLC's own
+            // demuxer, and avformat's guess (see ShouldReopenWithoutForcedDemux) must not fail
+            // it there. A seek landing during the parse opens it at that position all the same.
+            var mp3TailTrimFrames = isPathless ? NoMp3Trim : ApplyMp3Demux(media, filePath, Interlocked.Read(ref _pendingSeekMs));
 
             // Parse the file header synchronously. This reads container
             // metadata (codec, sample rate, duration, channel layout).
@@ -3693,6 +3860,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // edit landing mid-parse must not abort the track being opened.
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(openCancel);
             cts.CancelAfter(8000);
+            var parseStarted = Stopwatch.GetTimestamp();
             var parseTask = IsCallbackMedia(media)
                 ? Task.FromResult(MediaParsedStatus.Done) // see DsdPcmInput.IsDsdMedia
                 : media.Parse(isRemote ? MediaParseOptions.ParseNetwork : MediaParseOptions.ParseLocal, timeout: 8000);
@@ -3736,12 +3904,14 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 targetVolume = GetTargetVlcVolume();
 
                 media = DsdPcmInput.TryCreateMedia(_libVlc, filePath) ?? TryCreateTrimMedia(filePath)
-                    ?? new Media(_libVlc, filePath, FromType.FromPath);
+                    ?? CreateLocalMedia(filePath);
                 ApplyReadAhead(media);
                 if (!_gaplessEngine)
                     media.AddOption(":audio-time-stretch");
+                mp3TailTrimFrames = ApplyMp3Demux(media, filePath, Interlocked.Read(ref _pendingSeekMs));
                 using var fallbackCts = CancellationTokenSource.CreateLinkedTokenSource(cancel);
                 fallbackCts.CancelAfter(8000);
+                parseStarted = Stopwatch.GetTimestamp();
                 parseTask = IsCallbackMedia(media)
                     ? Task.FromResult(MediaParsedStatus.Done)
                     : media.Parse(MediaParseOptions.ParseLocal, timeout: 8000);
@@ -3756,14 +3926,51 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 }
                 parseResult = parseTask.Result;
             }
+            // A local file the forced avformat demuxer could not open, or opened as something
+            // with no audio in it: open it once more on VLC's own demuxers before giving up on it.
+            if (!isPathless && fallbackPath == null &&
+                ShouldReopenWithoutForcedDemux(_avformatDemux, IsDemuxLifted(filePath), IsCallbackMedia(media),
+                    parseResult, parseResult == MediaParsedStatus.Done && HasAudioTrack(media)))
+            {
+                var firstMs = (long)Stopwatch.GetElapsedTime(parseStarted).TotalMilliseconds;
+                var reopenStarted = Stopwatch.GetTimestamp();
+                var reopened = OpenWithoutForcedDemux(filePath, openCancel, out var reopenStatus, out var reopenCancelled, out var reopenRung);
+                if (reopenCancelled)
+                {
+                    DebugLogger.Info(DebugLogger.Category.Playback, "VLC.Play.Aborted",
+                        $"session={sessionId}, reason=parseCancelled, path={LogName(filePath)}");
+                    media.Dispose();
+                    return;
+                }
+                var reopenMs = (long)Stopwatch.GetElapsedTime(reopenStarted).TotalMilliseconds;
+                LogParseNotDone(filePath, parseResult, firstMs, reopened != null
+                    ? $"plays on {SecondOpenName(reopenRung)} (parsed in {reopenMs} ms)"
+                    : $"second open: parse={(reopenStatus == MediaParsedStatus.Done ? "Done, no audio stream" : reopenStatus)}");
+                LogForcedDemuxDiagnosticsLater(filePath);
+                if (reopened != null)
+                {
+                    media.Dispose();
+                    media = reopened;
+                    parseResult = MediaParsedStatus.Done;
+                    mp3TailTrimFrames = SecondOpenMp3Trim(filePath, reopenRung);
+                }
+                else if (parseResult == MediaParsedStatus.Failed)
+                {
+                    media.Dispose();
+                    PlaybackError?.Invoke(this, ParseFailedError(filePath));
+                    return;
+                }
+            }
             if (parseResult != MediaParsedStatus.Done)
             {
                 // Parsing failed or timed out — file may be corrupted. Stream URLs
                 // can embed auth tokens, so never echo them into the error surface.
                 media.Dispose();
+                if (!isPathless)
+                    LogParseNotDone(filePath, parseResult, (long)Stopwatch.GetElapsedTime(parseStarted).TotalMilliseconds);
                 PlaybackError?.Invoke(this, isRemote
                     ? "Could not open the remote stream. Check the server connection."
-                    : $"Could not parse: {filePath}");
+                    : ParseFailedError(filePath));
                 return;
             }
 
@@ -3777,6 +3984,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     FadePlayerVolumeBlocking(_player.Volume, 0, fadeOutMs, cancel);
 
                 _player.Stop();
+                // The old input's EndReached runs on its input thread, which Stop() joins, so
+                // nothing it armed can land after this. One landing while this track was being
+                // parsed read the NEW session id and would end this track 1.2 s in.
+                ResetEndReachedPending();
             }
 
             // 3. Dispose old media AFTER stop so VLC isn't reading from it
@@ -3818,7 +4029,6 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             var pendingMs = Interlocked.Exchange(ref _pendingSeekMs, -1);
             if (pendingMs > 0)
                 _currentMedia.AddOption(FormattableString.Invariant($":start-time={pendingMs / 1000.0:0.###}"));
-            var mp3TailTrimFrames = isPathless ? NoMp3Trim : ApplyMp3Demux(_currentMedia, filePath, pendingMs);
             var onAvcodec = ApplyMp3DecoderFallback(_currentMedia, filePath);
             if (!isPathless) CountMp3Length(filePath);
 
@@ -3840,6 +4050,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     PlayInternal(filePath, startPaused, fallbackPath);
                     return;
                 }
+                // A head block at an open position is cut like one after a seek (ExclusiveSeekTrim).
+                _exclusiveSeekTrim.Open(FlacSeekTrimEnabled ? FlacFixedBlockFrames(filePath) : 0, _exclusiveRateConverted, pendingMs);
             }
 
             // 5. Start playback
@@ -3929,7 +4141,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // 6. Start position timer and fire initial duration update after brief delay
             // (paused restarts leave it stopped, exactly like Pause() does)
             if (!startPaused)
-                _positionTimer.Start();
+                StartPositionTimer();
 
             // The new output session opens at 100% — push the user level onto it
             // as soon as it appears so there's no full-volume blip on track start.
@@ -4126,7 +4338,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
             _transitionInFlight = false;
             _isPaused = false;
-            _positionTimer.Start();
+            StartPositionTimer();
 
             // Restore the user level on the session after the crossfade (the fade
             // drove the session volume up to full as the incoming track came in).
@@ -4296,7 +4508,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     _player.UnsetEqualizer();
             }
 
-            _positionTimer.Start();
+            StartPositionTimer();
             DebugLogger.Info(DebugLogger.Category.Playback, "Crossfade.SeqSwap", $"session={sessionId}, warmupMs={warmupMs}");
 
             // 4. Fade the incoming in via the OS session (from the audible floor for the
@@ -4446,7 +4658,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     _player.UnsetEqualizer();
             }
 
-            _positionTimer.Start();
+            StartPositionTimer();
             DebugLogger.Info(DebugLogger.Category.Playback, "Crossfade.OverlapSwap", $"session={sessionId}");
 
             // 4. Rise the incoming back to the full user level.
@@ -4833,6 +5045,15 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
             buf = System.Buffers.ArrayPool<byte>.Shared.Rent(bytes);
             System.Runtime.InteropServices.Marshal.Copy(samples, buf, 0, bytes);
+            // The first block after a seek on fixed-block FLAC/ALAC starts at the block boundary
+            // before the target: the frames ahead of it are cut (see ExclusiveSeekTrim).
+            var cut = _exclusiveSeekTrim.CutFrames(sink.SampleRate, count);
+            if (cut > 0)
+            {
+                var drop = cut * channels * 2;
+                bytes -= drop;
+                Buffer.BlockCopy(buf, drop, buf, 0, bytes);
+            }
             // Multichannel: amem hands over VLC's channel order, WASAPI expects Windows' one.
             if (channels > 2)
                 MultichannelLayout.ToWaveOrder(MemoryMarshal.Cast<byte, short>(buf.AsSpan(0, bytes)), channels);
@@ -4850,7 +5071,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     private void AudioPause(IntPtr data, long pts) => ActiveCallbackSink?.Pause();
     private void AudioResume(IntPtr data, long pts) => ActiveCallbackSink?.Resume();
-    private void AudioFlush(IntPtr data, long pts) => ActiveCallbackSink?.Flush();
+    private void AudioFlush(IntPtr data, long pts)
+    {
+        _exclusiveSeekTrim.Flushed();
+        ActiveCallbackSink?.Flush();
+    }
     private void AudioDrain(IntPtr data) => ActiveCallbackSink?.Drain();
 
     // ── Splice-engine callbacks (per-player closures; libvlc threads — never throw) ──
@@ -4906,6 +5131,25 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 }
                 _engineExpectedPts[slot] = pts + (long)count * 1_000_000 / seg.SampleRate;
 
+                // The first block after a seek (or an open at a position) starts at the block
+                // boundary before the target: drop the frames ahead of it, so the audio starts
+                // at the target the segment's position already names.
+                if (expectedPts == 0)
+                {
+                    var cutBaseMs = Interlocked.Exchange(ref _engineHeadCutBaseMs[slot], -1);
+                    var cut = cutBaseMs > 0
+                        ? EngineSeekTrimFrames(cutBaseMs, seg.SampleRate, (int)count, _engineSeekBlockFrames[slot], seg.UpstreamResampler)
+                        : 0;
+                    if (cut > 0)
+                    {
+                        var drop = cut * sink.Channels;
+                        Array.Copy(buf, drop, buf, 0, sampleCount - drop);
+                        sampleCount -= drop;
+                        DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "GaplessEngine.SeekTrim",
+                            $"slot={slot}, targetMs={cutBaseMs}, cutFrames={cut}, blockFrames={count}");
+                    }
+                }
+
                 if (_engineInTap is { } inTap)
                 {
                     try
@@ -4929,6 +5173,13 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // stereo input, which VLC delivers on FL/FR only, spread by Settings → Upmix.
                 if (sink.Channels > 2)
                     EngineToSpeakerLayout(slot, seg, buf.AsSpan(0, sampleCount), sink);
+
+                // Junk ahead in a file opened whole (see ScanMp3Damage): on either decoder the
+                // input ends right before it and the file reopens past it without it, so the
+                // demuxer never chews it.
+                if (seg.JunkAhead is { } junk && !LongPathInput.HasCuts(_currentMedia) &&
+                    EngineCutBeforeDamage(slot, seg, junk, buf, sampleCount, sink.Channels, seg.SampleRate, isJunk: true))
+                    return;
 
                 // Damaged data ahead (see ScanMp3Damage): on mpg123 the input ends right before
                 // it; FFmpeg's decoder plays through it and what it decodes from it is dropped.
@@ -4981,7 +5232,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// took the block.
     /// </summary>
     private bool EngineCutBeforeDamage(int slot, GaplessTrackSegment seg, Mp3FrameScan.Damage[] damage,
-        short[] buf, int sampleCount, int channels, int sampleRate)
+        short[] buf, int sampleCount, int channels, int sampleRate, bool isJunk = false)
     {
         if (_isPaused || slot != EngineSlotOf(_player) || seg.EndOfStream || seg.Abandoned) return false;
         var writeEndMs = seg.WriteEndMs;
@@ -4993,14 +5244,16 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         seg.EndWithFade(sampleRate * DecoderDamageFadeMs / 1000);
         Volatile.Write(ref _damageAheadReopenPath, path);
         var sessionId = CurrentSessionId;
-        DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "Decoder.DamageAhead",
+        DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, isJunk ? "Decoder.JunkAhead" : "Decoder.DamageAhead",
             $"cutMs={run.CutMs}, resumeMs={run.ResumeMs}, writeEndMs={writeEndMs}, bufferedMs={seg.BufferedSamples / channels * 1000L / sampleRate}");
         ThreadPool.QueueUserWorkItem(_ =>
         {
             if (_disposed || sessionId != CurrentSessionId) return;
-            DebugLog.Write("Audio", $"Damaged MP3 data ahead at {TimeSpan.FromMilliseconds(run.CutMs):h\\:mm\\:ss}; " +
-                                    $"continuing past it on the FFmpeg decoder — {LogName(path)}");
-            ReopenPastDamage(path, run.ResumeMs, seg);
+            DebugLog.Write("Audio", isJunk
+                ? $"Junk in the MP3 ahead at {TimeSpan.FromMilliseconds(run.CutMs):h\\:mm\\:ss}; continuing past it without it — {LogName(path)}"
+                : $"Damaged MP3 data ahead at {TimeSpan.FromMilliseconds(run.CutMs):h\\:mm\\:ss}; " +
+                  $"continuing past it on the FFmpeg decoder — {LogName(path)}");
+            ReopenPastDamage(path, run.ResumeMs, seg, toFfmpegDecoder: !isJunk);
         });
         return true;
     }
@@ -5090,11 +5343,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// Reopens the playing file at <paramref name="atMs"/> on FFmpeg's MP3 decoder (the
     /// Seek.Restart mechanism). With <paramref name="keep"/> (the damaged input's segment) its
     /// ring plays out and the reopened input is queued behind it, so the switch is not a cold
-    /// open. The file goes on the fallback list: it opens on FFmpeg's decoder from then on.
+    /// open. The file goes on the fallback list: it opens on FFmpeg's decoder from then on
+    /// (not past junk, which the reopen leaves out of what it serves).
     /// </summary>
-    private void ReopenPastDamage(string path, long atMs, GaplessTrackSegment? keep)
+    private void ReopenPastDamage(string path, long atMs, GaplessTrackSegment? keep, bool toFfmpegDecoder = true)
     {
-        _avcodecMp3Paths.Add(path);
+        if (toFfmpegDecoder) _avcodecMp3Paths.Add(path);
         Volatile.Write(ref _decoderRecoveryOpenPath, path);
         if (keep != null)
         {
@@ -5211,8 +5465,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // would eat the un-played tail mid-splice. A drained segment is
             // final — ignore the flush.
             if (seg != null && !seg.EndOfStream)
-                seg.Flush(Interlocked.Read(ref _enginePendingBaseMs[slot]),
-                    seg.UpstreamResampler ? seg.SampleRate * EngineSeekResamplerTailMs / 1000 : 0);
+            {
+                var baseMs = Interlocked.Read(ref _enginePendingBaseMs[slot]);
+                seg.Flush(baseMs, seg.UpstreamResampler ? seg.SampleRate * EngineSeekResamplerTailMs / 1000 : 0);
+                Interlocked.Exchange(ref _engineHeadCutBaseMs[slot], baseMs > 0 ? baseMs : -1);
+            }
         }
         catch { /* libvlc thread */ }
     }
@@ -5237,7 +5494,15 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     private void EngineDrain(int slot)
     {
-        try { Volatile.Read(ref _engineSegments[slot])?.MarkEndOfStream(); }
+        try
+        {
+            var seg = Volatile.Read(ref _engineSegments[slot]);
+            seg?.MarkEndOfStream();
+            // One line per input end: which signal marked the end of stream (this one, or the
+            // EndReached / end-watchdog fallbacks) is otherwise invisible in a field log.
+            DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "GaplessEngine.Drain",
+                $"slot={slot}, bufferedMs={(seg == null ? -1 : (long)seg.BufferedSamples * 1000 / Math.Max(1, seg.SampleRate * seg.Channels))}");
+        }
         catch { /* libvlc thread */ }
     }
 
@@ -5355,7 +5620,27 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         _ = Task.Run(() =>
         {
             var started = Environment.TickCount64;
-            var runs = Mp3FrameScan.FindDamage(path).ToArray();
+            // Junk inside the audio of a file too large to walk at open: found here, while it plays.
+            var junk = bytes > JunkInsideAudioScanMaxBytes ? Mp3HeadOf(path, long.MaxValue) : default;
+            if (junk.CutTimes is { Count: > 0 } junkTimes)
+            {
+                _mp3Junk[path] = (bytes, ticks, junk);
+                var times = junkTimes.ToArray();
+                DebugLogger.Info(DebugLogger.Category.Playback, "Mp3.JunkFound",
+                    $"path={LogName(path)}, runs={times.Length}, scanMs={Environment.TickCount64 - started}, at={string.Join(";", times.Take(8).Select(r => $"{r.CutMs}-{r.ResumeMs}"))}");
+                for (var slot = 0; slot < _engineRgInput.Length; slot++)
+                    if (Volatile.Read(ref _engineRgInput[slot]) is { } playing &&
+                        string.Equals(playing.Item2, path, Helpers.PathComparison.Comparison))
+                        playing.Item1.JunkAhead = times;
+                // A seek in the file still open whole reopens it, without the junk.
+                if (_currentMedia is { } open && !LongPathInput.HasCuts(open) &&
+                    string.Equals(_currentMediaPath, path, Helpers.PathComparison.Comparison))
+                    _seekReopensMedia.AddOrUpdate(open, junk);
+            }
+            var runs = Mp3FrameScan.FindDamage(path)
+                // Junk is left out of what is served, not switched past on FFmpeg's decoder.
+                .Where(d => junk.CutTimes is not { } cut || !cut.Any(j => d.CutMs <= j.ResumeMs && j.CutMs <= d.ResumeMs))
+                .ToArray();
             _mp3Damage[path] = (bytes, ticks, runs);
             if (runs.Length == 0) return;
             // Every later play (this session and the next ones) opens it on FFmpeg's decoder,
@@ -5373,6 +5658,151 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     private Mp3FrameScan.Damage[]? KnownMp3Damage(string path) =>
         _mp3Damage.TryGetValue(path, out var known) && known.Runs.Length > 0 ? known.Runs : null;
+
+    /// <summary>The junk found while the file played (see ScanMp3Damage), while its size and write time stay.</summary>
+    private Mp3Head? KnownMp3Junk(string path)
+    {
+        if (!_mp3Junk.TryGetValue(path, out var known)) return null;
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Length == known.Bytes && info.LastWriteTimeUtc.Ticks == known.Ticks ? known.Head : null;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// Frames to cut from the head block after a seek to <paramref name="targetMs"/> on a
+    /// fixed-block-size FLAC input. LibVLC's avformat FLAC demuxer resumes at the block holding
+    /// the target, but then dropped that whole block as "buffer too late" (the clock is restarted
+    /// after the seek's buffering): audio resumed at the NEXT block, 42-166 ms past the target
+    /// while the timeline said the target (harness 11-29). With the delay option set on these
+    /// inputs (EngineFlacSeekDesyncMs) the block is kept, so the head block starts at
+    /// floor(target / B) * B, and target mod B frames are not the track's yet. Only for a full
+    /// head block at the source rate; 0 otherwise. Pure; internal for tests.
+    /// </summary>
+    internal static int EngineSeekTrimFrames(long targetMs, int sampleRate, int headBlockFrames, int blockFrames, bool rateConverted)
+    {
+        if (targetMs <= 0 || blockFrames <= 0 || rateConverted || headBlockFrames != blockFrames)
+            return 0;
+        var targetFrames = targetMs * sampleRate / 1000;
+        return (int)(targetFrames % blockFrames);
+    }
+
+    /// <summary>
+    /// Shifts the dates LibVLC gives a fixed-block FLAC input's audio, by this much: the first
+    /// block after a seek arrived 86-171 ms "late" against the restarted clock and was dropped
+    /// (amem renders nothing by date, so the shift itself is inaudible). See EngineSeekTrimFrames.
+    /// </summary>
+    internal const int EngineFlacSeekDesyncMs = 500;
+
+    /// <summary>The media option that delays an input's dates by <see cref="EngineFlacSeekDesyncMs"/>,
+    /// for an input with a fixed block size (<paramref name="blockFrames"/> &gt; 0), else null.
+    /// Pure; internal for tests.</summary>
+    internal static string? FlacSeekDesyncOption(int blockFrames) =>
+        blockFrames > 0 ? FormattableString.Invariant($":audio-desync={EngineFlacSeekDesyncMs}") : null;
+
+    // The delay option and the head trim go together: one without the other lands a block off.
+    // The engine cuts in EnginePlay, Exclusive Mode in AudioPlay (ExclusiveSeekTrim).
+    private bool FlacSeekTrimEnabled =>
+        (_gaplessEngine || _outputModeExclusiveBuilt) && Environment.GetEnvironmentVariable("NOCTIS_FLAC_SEEK_TRIM") != "0";
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Bytes, long Ticks, int Block)> _flacBlockFrames =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The fixed block size of a local FLAC file (STREAMINFO min == max) or of the
+    /// ALAC track of an MP4 (its frame length), else 0.</summary>
+    private int FlacFixedBlockFrames(string path)
+    {
+        try
+        {
+            if (IsPathlessMedia(path)) return 0;
+            var ext = Path.GetExtension(path);
+            var isFlac = ext.Equals(".flac", StringComparison.OrdinalIgnoreCase);
+            var isMp4 = ext.Equals(".m4a", StringComparison.OrdinalIgnoreCase) || ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase) ||
+                        ext.Equals(".alac", StringComparison.OrdinalIgnoreCase);
+            if (!isFlac && !isMp4) return 0;
+            var info = new FileInfo(path);
+            if (!info.Exists) return 0;
+            if (_flacBlockFrames.TryGetValue(path, out var known) && known.Bytes == info.Length && known.Ticks == info.LastWriteTimeUtc.Ticks)
+                return known.Block;
+            int block;
+            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096))
+                block = isFlac ? FlacFixedBlockFrames(fs) : Mp4AlacFrameLength(fs);
+            _flacBlockFrames[path] = (info.Length, info.LastWriteTimeUtc.Ticks, block);
+            return block;
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>Reads STREAMINFO (after an ID3v2 tag, if any). Pure; internal for tests.</summary>
+    internal static int FlacFixedBlockFrames(Stream s)
+    {
+        var head = new byte[10];
+        if (s.Read(head, 0, 10) < 10) return 0;
+        long start = 0;
+        if (head[0] == (byte)'I' && head[1] == (byte)'D' && head[2] == (byte)'3')
+            start = 10 + ((head[6] & 0x7F) << 21 | (head[7] & 0x7F) << 14 | (head[8] & 0x7F) << 7 | (head[9] & 0x7F));
+        s.Seek(start, SeekOrigin.Begin);
+        var b = new byte[12];
+        if (s.Read(b, 0, 12) < 12) return 0;
+        if (b[0] != (byte)'f' || b[1] != (byte)'L' || b[2] != (byte)'a' || b[3] != (byte)'C') return 0;
+        if ((b[4] & 0x7F) != 0) return 0; // STREAMINFO comes first
+        var min = b[8] << 8 | b[9];
+        var max = b[10] << 8 | b[11];
+        return min == max && min >= 16 ? min : 0;
+    }
+
+    /// <summary>
+    /// The frame length of the ALAC track of an MP4 (the 36-byte 'alac' box inside the 'alac'
+    /// sample entry: version/flags, then frameLength), else 0. Pure; internal for tests.
+    /// </summary>
+    internal static int Mp4AlacFrameLength(Stream s)
+    {
+        const int maxMoov = 64 << 20;
+        // The moov without its cover (GitHub #270: the whole moov was read, cover included, at
+        // every ALAC track start: 29.8 MB of large objects over 20 song changes). The 'alac'
+        // sample entry lives in the track, never in a cover, so the same box is found. A moov
+        // Mp4Moov cannot walk falls back to the whole-box read below.
+        var compact = Mp4Moov.Read(s, maxMoov);
+        if (compact != null) return AlacFrameLengthIn(compact.Box);
+        long pos = 0;
+        var len = s.Length;
+        var hdr = new byte[16];
+        while (pos + 8 <= len)
+        {
+            s.Position = pos;
+            if (s.ReadAtLeast(hdr, 16, throwOnEndOfStream: false) < 8) return 0;
+            long size = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(hdr);
+            var headerLen = 8;
+            if (size == 1) { size = (long)System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(hdr.AsSpan(8)); headerLen = 16; }
+            else if (size == 0) size = len - pos;
+            if (size < headerLen || pos + size > len) return 0;
+            if (hdr.AsSpan(4, 4).SequenceEqual("moov"u8))
+            {
+                if (size > maxMoov) return 0;
+                var moov = new byte[size];
+                s.Position = pos;
+                if (s.ReadAtLeast(moov, moov.Length, throwOnEndOfStream: false) < moov.Length) return 0;
+                return AlacFrameLengthIn(moov);
+            }
+            pos += size;
+        }
+        return 0;
+    }
+
+    /// <summary>The frameLength of the first 36-byte 'alac' box in <paramref name="moov"/>, else 0.</summary>
+    private static int AlacFrameLengthIn(ReadOnlySpan<byte> moov)
+    {
+        for (var i = 0; i + 16 <= moov.Length; i++)
+            if (moov[i + 4] == (byte)'a' && moov[i + 5] == (byte)'l' && moov[i + 6] == (byte)'a' && moov[i + 7] == (byte)'c' &&
+                System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(moov[i..]) == 36)
+            {
+                var frames = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(moov[(i + 12)..]);
+                return frames is >= 16 and <= 65536 ? (int)frames : 0;
+            }
+        return 0;
+    }
 
     internal static long EngineReportedLengthMs(long vlcLengthMs, bool inputEnded, long deliveredMs)
     {
@@ -5404,7 +5834,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         Interlocked.Exchange(ref _enginePendingBaseMs[slot], Math.Max(0, basePositionMs));
         _engineExpectedPts[slot] = 0; // fresh input: next block is a head block
         _enginePauseDate[slot] = 0;
+        Volatile.Write(ref _engineEndAnnounced[slot], false);
+        _engineSeekBlockFrames[slot] = FlacSeekTrimEnabled ? FlacFixedBlockFrames(path) : 0;
+        Interlocked.Exchange(ref _engineHeadCutBaseMs[slot], basePositionMs > 0 ? basePositionMs : -1);
         var rate = _engineNativeRate && sourceRate > 0 ? AmemRate.Fit(Math.Max(sourceRate, 8000)) : sink.SampleRate;
+        RetireFinishedSegments(); // first, so the segment below can take a ring they free
         var seg = new GaplessTrackSegment(
             rate, sink.Channels, slot, capacitySeconds: 20, Math.Max(0, basePositionMs));
         seg.Gain = EngineSegmentGain(slot, path);
@@ -5416,6 +5850,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // On the per-track path VLC converts nothing (EngineSetupFormat says otherwise).
         seg.UpstreamResampler = !_engineNativeRate;
         seg.DamageAhead = KnownMp3Damage(path);
+        seg.JunkAhead = KnownMp3Junk(path)?.CutTimes?.ToArray();
         seg.DecodesThroughDamage = decodesThroughDamage;
         seg.StereoSource = sink.Channels > 2 && sourceChannels is 1 or 2;
         if (ReferenceEquals(player, _player)) Volatile.Write(ref _damageAheadReopenPath, null);
@@ -5427,8 +5862,30 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             seg.DropLeadingSilence(rate * DecoderRecoveryFadeInMs / 1000);
         }
         Volatile.Write(ref _engineRgInput[slot], Tuple.Create(seg, path));
-        Volatile.Write(ref _engineSegments[slot], seg);
+        var replaced = Interlocked.Exchange(ref _engineSegments[slot], seg);
         sink.Provider.Enqueue(seg);
+        // The slot's previous input: its ring goes to the next segment once it can never sound
+        // again (ended or abandoned, nothing left to play). One still playing out (a gapless
+        // tail, a crossfade, the warm reopen's ring) keeps it and is looked at again next time.
+        if (replaced != null && !replaced.RetireIfFinished())
+        {
+            lock (_engineRetirePending)
+            {
+                if (_engineRetirePending.Count >= MaxRetirePending) _engineRetirePending.RemoveAt(0);
+                _engineRetirePending.Add(replaced);
+            }
+        }
+    }
+
+    /// <summary>Replaced segments that were still playing out when replaced (see EngineBeginSegment).</summary>
+    private readonly List<GaplessTrackSegment> _engineRetirePending = new();
+    private const int MaxRetirePending = 4;
+
+    /// <summary>Hands the rings of replaced segments that have since played out to the pool.</summary>
+    private void RetireFinishedSegments()
+    {
+        lock (_engineRetirePending)
+            _engineRetirePending.RemoveAll(s => s.RetireIfFinished());
     }
 
     /// <summary>
@@ -5447,11 +5904,14 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// </summary>
     private Func<int, int> ApplyMp3Demux(Media media, string path, long startMs)
     {
+        var secondOpen = SecondOpenOf(path);
         if (!_avformatDemux || IsPathlessMedia(path) ||
             !string.Equals(Path.GetExtension(path), ".mp3", StringComparison.OrdinalIgnoreCase) ||
+            secondOpen == SecondOpenOwnDemuxers ||
             !Mp3GaplessInfo.TryRead(path, out var info))
             return NoMp3Trim;
-        if (UseNativeMp3Demux(_avformatDemux, hasGaplessInfo: true, startMs))
+        // A file opened as MP3 by the second open stays on avformat (its own guess failed there).
+        if (secondOpen != SecondOpenAsMp3 && UseNativeMp3Demux(_avformatDemux, hasGaplessInfo: true, startMs, info.FrameOffset))
         {
             media.AddOption(":demux=es");
             // An in-place seek would lose the end trim (and land seconds off on VBR):
@@ -5462,11 +5922,466 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             return NoMp3Trim;
         }
         DebugLogger.Info(DebugLogger.Category.Playback, "Mp3.GaplessOpen",
-            $"path={LogName(path)}, demux=avformat, startMs={startMs}, tailTrimFrames={info.TailTrimFrames(info.SampleRate)}@{info.SampleRate}");
+            $"path={LogName(path)}, demux=avformat, startMs={startMs}, frameOffset={info.FrameOffset}, tailTrimFrames={info.TailTrimFrames(info.SampleRate)}@{info.SampleRate}");
         return _gaplessSink != null ? info.TailTrimFrames : NoMp3Trim;
     }
 
     private static readonly Func<int, int> NoMp3Trim = _ => 0;
+
+    /// <summary>The start of the error for a local file that another program holds open without
+    /// sharing it (Windows ERROR_SHARING_VIOLATION): LibVLC cannot open it, and the player names
+    /// the cause instead of "can't be played" (see PlayerViewModel.DescribeUnplayableRun).</summary>
+    internal const string FileInUseError = "File in use by another program: ";
+
+    /// <summary>The error for a local file whose open failed: <see cref="FileInUseError"/> when
+    /// another program holds it without sharing, else "Could not parse".</summary>
+    private static string ParseFailedError(string path) =>
+        (IsHeldWithoutSharing(path) ? FileInUseError : "Could not parse: ") + path;
+
+    /// <summary>Whether another program holds <paramref name="path"/> open without read sharing
+    /// (0x80070020): an open with every share mode allowed still fails.</summary>
+    internal static bool IsHeldWithoutSharing(string path)
+    {
+        try
+        {
+            using var _ = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 1);
+            return false;
+        }
+        catch (IOException ex) when (ex.HResult == unchecked((int)0x80070020))
+        {
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// One session-log line for a local file whose pre-parse did not finish: the parse status
+    /// and time, and what the head of the file looks like. A report of a skipped song carried
+    /// only "Could not parse" (Discord, 12-05): not whether it failed or timed out, nor
+    /// whether its ID3 tag claims more bytes than the file has (the one shape that measured
+    /// "Could not parse" on VLC 3.0.24, which then plays it on no demuxer either).
+    /// </summary>
+    private static void LogParseNotDone(string filePath, MediaParsedStatus status, long parseMs, string? reopen = null)
+    {
+        string head;
+        try { head = DescribeFileHead(filePath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            // The HRESULT tells a file another program holds open without sharing it
+            // (0x80070020, which VLC cannot open either) from a missing or locked one.
+            head = FormattableString.Invariant($"unreadable ({ex.GetType().Name} 0x{ex.HResult:X8})");
+        }
+        var parse =status == MediaParsedStatus.Done ? "Done, no audio stream" : status.ToString();
+        DebugLog.Write("Playback", $"could not open {LogName(filePath)}: parse={parse} after {parseMs} ms, " +
+                                   (reopen != null ? $"{reopen}, " : "") + head);
+    }
+
+    /// <summary>The media option that lifts the forced <c>--demux=avformat</c> for one media: VLC
+    /// reads "demux" from the item's own options before the instance's (input.c InputSourceNew),
+    /// and "any" lets every demuxer try by priority, VLC's MP3 one (es) first.</summary>
+    internal const string LiftForcedDemuxOption = ":demux=any";
+
+    private static string DemuxLiftKey(string path)
+    {
+        try { return Path.GetFullPath(path); }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return path;
+        }
+    }
+
+    private bool IsDemuxLifted(string path) => _demuxLiftedPaths.ContainsKey(DemuxLiftKey(path));
+
+    /// <summary>The media option that names the format to the forced avformat demuxer instead of
+    /// letting FFmpeg guess it: "mp3" for the second open of a file named .mp3.</summary>
+    internal const string ForceMp3FormatOption = ":avformat-format=mp3";
+
+    // The rung of the second open that opened a file (see OpenWithoutForcedDemux).
+    private const byte NoSecondOpen = 0xFF, SecondOpenOwnDemuxers = 0, SecondOpenAsMp3 = 1;
+
+    private byte SecondOpenOf(string path) =>
+        _demuxLiftedPaths.TryGetValue(DemuxLiftKey(path), out var rung) ? rung : NoSecondOpen;
+
+    private static string SecondOpenName(byte rung) => rung == SecondOpenAsMp3 ? "avformat told it is MP3" : "VLC's own demuxers";
+
+    /// <summary>The engine's MP3 tail trim for a file the second open opened: on avformat told
+    /// it is MP3 the engine cuts the LAME padding (as ApplyMp3Demux does on avformat); VLC's own
+    /// MP3 demuxer trims a LAME file itself.</summary>
+    private Func<int, int> SecondOpenMp3Trim(string path, byte rung) =>
+        rung == SecondOpenAsMp3 && _gaplessSink != null && Mp3GaplessInfo.TryRead(path, out var info)
+            ? info.TailTrimFrames
+            : NoMp3Trim;
+
+    /// <summary>A local file's media: on VLC's own demuxers when the forced one failed on it
+    /// this session (see <see cref="ShouldReopenWithoutForcedDemux"/>). A path LibVLC cannot open
+    /// (too long, no 8.3 short form) is read through a .NET stream (<see cref="LongPathInput"/>).
+    /// A raw AC-3, E-AC-3 or DTS stream named .mp3 gets its format named to avformat, and an MP3
+    /// whose ID3 tag claims more bytes than the file has, or with junk before its audio, is served
+    /// from its first audio frames (<see cref="Mp3HeadOf"/>).</summary>
+    private Media CreateLocalMedia(string path)
+    {
+        var native = NativeFilePath.For(path);
+        var head = Mp3HeadOf(path);
+        if (head.Cuts == null && head.SurroundFormat == null && KnownMp3Junk(path) is { } known)
+            head = known;
+        Media media;
+        if (head.ServeFrom > 0 || head.Cuts != null)
+        {
+            // An ID3 tag that claims more bytes than the file has, or junk before the audio:
+            // served from the first run of frames; junk inside the audio is left out.
+            media = LongPathInput.CreateMediaFrom(_libVlc, path, head.ServeFrom, head.Rate, head.Channels, head.Cuts);
+            if (head.ServeFrom > 0)
+                DebugLogger.Info(DebugLogger.Category.Playback, "Open.FromFirstFrames", $"path={LogName(path)}, audioAt={head.ServeFrom}");
+            if (head.Cuts != null)
+                DebugLogger.Info(DebugLogger.Category.Playback, "Open.JunkLeftOut",
+                    $"path={LogName(path)}, runs={head.Cuts.Count}, at={string.Join(";", head.Cuts.Take(8).Select(c => $"{c.Start}+{c.Length}"))}");
+        }
+        else
+        {
+            media = NativeFilePath.NeedsStream(path, native)
+                ? LongPathInput.CreateMedia(_libVlc, path)
+                : new Media(_libVlc, native, FromType.FromPath);
+        }
+        if (_avformatDemux && head.SurroundFormat is { } surround)
+        {
+            media.AddOption(":avformat-format=" + surround);
+            DebugLogger.Info(DebugLogger.Category.Playback, "Open.RawSurround", $"path={LogName(path)}, format={surround}");
+        }
+        else if (_avformatDemux && SecondOpenOf(path) is var secondOpen && secondOpen != NoSecondOpen)
+        {
+            media.AddOption(secondOpen == SecondOpenAsMp3 ? ForceMp3FormatOption : LiftForcedDemuxOption);
+        }
+        return media;
+    }
+
+    /// <summary>
+    /// Whether a local file's pre-parse calls for a second open with the forced avformat demuxer
+    /// lifted. Under it VLC lets FFmpeg guess the format from only the first 2261 bytes after
+    /// the ID3 tag (avformat demux.c: vlc_stream_Peek 2048 + 213), and the guess can go wrong
+    /// for a playable MP3 (harness 12-06, Mp3ProbeFormatHarnessTests): real LAME MP3s whose
+    /// first frames score as high for H.263 as for MP3 tie and get no format at all
+    /// ("couldn't guess format", parse Failed in ~15 ms: 22 of 6720 real-music openings); an
+    /// ID3 tag whose size was written wrong is probed from inside the tag ("tiertexseq", which
+    /// then fails to open); an AC-3 file named .mp3 is guessed as nothing; and a guess can win
+    /// with no audio stream at all (VVC, JPEG, PNG: parse Done, nothing to play). The second open
+    /// (<see cref="OpenWithoutForcedDemux"/>) opens every one of them. Not for a timeout (that is the disk, not the guess),
+    /// nor for callback media (never pre-parsed). Pure; internal for tests.
+    /// </summary>
+    internal static bool ShouldReopenWithoutForcedDemux(bool avformatForced, bool alreadyLifted, bool callbackMedia,
+        MediaParsedStatus status, bool hasAudioTrack) =>
+        avformatForced && !alreadyLifted && !callbackMedia &&
+        (status == MediaParsedStatus.Failed || (status == MediaParsedStatus.Done && !hasAudioTrack));
+
+    /// <summary>
+    /// The second rung of a local file's open (see <see cref="ShouldReopenWithoutForcedDemux"/>):
+    /// the same file, without the first media's demux or start options, pre-parsed again. A file
+    /// named .mp3 is first opened on avformat told it is MP3 (<see cref="ForceMp3FormatOption"/>),
+    /// then with the forced demuxer lifted; any other file only the latter. On VLC's own MP3
+    /// demuxer a VBR file without a Xing table seeks by an estimate (12-13, a 4-minute VBR file:
+    /// seeks landed up to 1.1 s off, its length read 1:18), where avformat lands within a frame.
+    /// Returns the media that parses with an audio stream (and remembers the file and the rung in
+    /// <paramref name="rung"/>, so later opens and seeks go straight there), else null.
+    /// <paramref name="cancelled"/>: a newer Play/Stop superseded the open meanwhile.
+    /// </summary>
+    private Media? OpenWithoutForcedDemux(string path, CancellationToken cancel, out MediaParsedStatus status, out bool cancelled, out byte rung)
+    {
+        cancelled = false;
+        status = MediaParsedStatus.Skipped;
+        var rungs = string.Equals(Path.GetExtension(path), ".mp3", StringComparison.OrdinalIgnoreCase)
+            ? new[] { SecondOpenAsMp3, SecondOpenOwnDemuxers }
+            : new[] { SecondOpenOwnDemuxers };
+        foreach (var r in rungs)
+        {
+            rung = r;
+            var media = new Media(_libVlc, NativeFilePath.For(path), FromType.FromPath);
+            media.AddOption(r == SecondOpenAsMp3 ? ForceMp3FormatOption : LiftForcedDemuxOption);
+            ApplyReadAhead(media);
+            if (!_gaplessEngine)
+                media.AddOption(":audio-time-stretch");
+            try
+            {
+                var task = media.Parse(MediaParseOptions.ParseLocal, timeout: 8000);
+                task.Wait(cancel);
+                status = task.Result;
+            }
+            catch (OperationCanceledException)
+            {
+                media.Dispose();
+                status = MediaParsedStatus.Skipped;
+                cancelled = true;
+                return null;
+            }
+            if (status == MediaParsedStatus.Done && HasAudioTrack(media))
+            {
+                _demuxLiftedPaths[DemuxLiftKey(path)] = r;
+                return media;
+            }
+            media.Dispose();
+        }
+        rung = NoSecondOpen;
+        return null;
+    }
+
+    private const int MaxDemuxDiagnostics = 5;
+
+    /// <summary>
+    /// VLC's own account of why the forced demuxer refused a file, written to the session log
+    /// after the "could not open" line. The pre-parse that failed logged nothing at any level:
+    /// VLC creates a pre-parse input quiet (input.c: OBJECT_FLAGS_QUIET), and FFmpeg's guess
+    /// is a debug line besides. So the file is opened once more, off the playback path, on a
+    /// separate verbose LibVLC with the app's demux flag and the dummy audio output (no device,
+    /// never audible), and its avformat lines are kept. At most <see cref="MaxDemuxDiagnostics"/>
+    /// per session.
+    /// </summary>
+    private void LogForcedDemuxDiagnosticsLater(string path)
+    {
+        if (Interlocked.Decrement(ref _demuxDiagnosticsLeft) < 0) return;
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            string said;
+            try
+            {
+                var lines = ProbeForcedDemux(path);
+                said = lines.Count > 0 ? string.Join("; ", lines) : "nothing";
+            }
+            catch (Exception ex)
+            {
+                said = $"(probe failed: {ex.GetType().Name})";
+            }
+            DebugLog.Write("Playback", $"avformat on {LogName(path)}: {said}");
+        });
+    }
+
+    /// <summary>Opens <paramref name="path"/> on a throwaway verbose LibVLC with avformat forced
+    /// and the dummy audio output, and returns what the demuxers said (at most 6 lines, the path
+    /// shortened to its file name). Not <c>--no-audio</c>: with it the input logged nothing at
+    /// all (12-06). Internal for tests.</summary>
+    internal static List<string> ProbeForcedDemux(string path)
+    {
+        var lines = new List<string>();
+        using var lib = new LibVLC("--no-video", "--no-osd", "--no-spu", "--aout=dummy",
+            "--demux=avformat", "--verbose=2");
+        long lastLineTicks = Environment.TickCount64;
+        lib.Log += (_, e) =>
+        {
+            Volatile.Write(ref lastLineTicks, Environment.TickCount64);
+            if (!IsForcedDemuxLine(e.Module, e.Level, e.Message)) return;
+            var msg = ShortenPaths(e.Message!, path);
+            lock (lines) if (lines.Count < 6) lines.Add(msg);
+        };
+        using var media = new Media(lib, NativeFilePath.For(path), FromType.FromPath);
+        using var mp = new MediaPlayer(lib);
+        var done = new ManualResetEventSlim();
+        mp.EncounteredError += (_, _) => done.Set();
+        mp.Playing += (_, _) => done.Set();
+        mp.EndReached += (_, _) => done.Set();
+        mp.Play(media);
+        done.Wait(3000);
+        // LibVLCSharp raises Log on its own thread: the lines can land after EndReached
+        // (12-06: none had arrived yet). Wait for them to go quiet, 2 s at most.
+        var settle = Stopwatch.StartNew();
+        while (Environment.TickCount64 - Volatile.Read(ref lastLineTicks) < 300 && settle.ElapsedMilliseconds < 2000)
+            Thread.Sleep(20);
+        mp.Stop();
+        lock (lines) return [.. lines];
+    }
+
+    /// <summary>A VLC line with the file's path and any file:// MRL in it cut to the file name
+    /// (session logs are shared in bug reports). Pure; internal for tests.</summary>
+    internal static string ShortenPaths(string message, string path)
+    {
+        var name = LogName(path);
+        message = message.Replace(path, name, StringComparison.OrdinalIgnoreCase);
+        return System.Text.RegularExpressions.Regex.Replace(message, @"file://[^'""\s]*", name);
+    }
+
+    /// <summary>The VLC lines that say how the forced avformat demuxer took a file: FFmpeg's
+    /// guess ("detected format: …" / "couldn't guess format", debug lines of the avcodec
+    /// plugin, which carries avformat) and any error. Pure; internal for tests.</summary>
+    internal static bool IsForcedDemuxLine(string? module, LogLevel level, string? message) =>
+        message != null &&
+        (level == LogLevel.Error ||
+         (module is "avcodec" or "avformat" &&
+          (message.StartsWith("detected format", StringComparison.Ordinal) ||
+           message.StartsWith("couldn't guess format", StringComparison.Ordinal) ||
+           level == LogLevel.Warning)));
+
+    /// <summary>
+    /// The FFmpeg demuxer for a raw AC-3, E-AC-3 or DTS stream, told by the first bytes after the
+    /// ID3 tag (<paramref name="head"/>), else null. Such a file named .mp3 opened on nothing that
+    /// plays it (12-13): FFmpeg's guess under the forced avformat demuxer takes AC-3 and E-AC-3
+    /// for nothing and DTS for MP3, and VLC's own demuxers go by the name (AC-3 to the MP3
+    /// decoder, E-AC-3 ended after one frame). An MP3 frame or tag never starts with these
+    /// sync words. Pure; internal for tests.
+    /// </summary>
+    internal static string? RawSurroundFormat(ReadOnlySpan<byte> head)
+    {
+        if (head.Length < 6) return null;
+        if (head[0] == 0x0B && head[1] == 0x77)
+        {
+            // bsid: up to 10 is AC-3, 11-16 E-AC-3 (ATSC A/52 annex E).
+            var bsid = head[5] >> 3;
+            return bsid <= 10 ? "ac3" : bsid <= 16 ? "eac3" : null;
+        }
+        // DTS core sync: 16-bit big- and little-endian, 14-bit big- and little-endian.
+        return System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(head) is
+            0x7FFE8001 or 0xFE7F0180 or 0x1FFFE800 or 0xFF1F00E8 ? "dts" : null;
+    }
+
+    /// <summary>What the head of a local file named .mp3 says about opening it: a raw surround
+    /// stream's format (<see cref="RawSurroundFormat(ReadOnlySpan{byte})"/>), or where to serve
+    /// it from (0: as it is; -1: an ID3 tag that claims more bytes than the file has and no audio
+    /// frames after it) with the rate and channels of the frames there, and the runs of junk
+    /// inside the audio to leave out (<see cref="JunkInsideAudioScanMaxBytes"/>).</summary>
+    internal readonly record struct Mp3Head(string? SurroundFormat, long ServeFrom, int Rate, int Channels,
+        IReadOnlyList<Mp3FrameScan.ByteRun>? Cuts = null, IReadOnlyList<Mp3FrameScan.Damage>? CutTimes = null);
+
+    // A run this long of frames of one format is audio, not a tag picture's bytes.
+    private const int AudioStartChainFrames = 4;
+
+    /// <summary>
+    /// More than this between the ID3 tag and the first run of frames is junk the player skips
+    /// (12-13 fuzz): FFmpeg's MP3 demuxer, which the player forces, chews junk that opens with a
+    /// frame header at about 250 KB a second before the first sound (1 MB: 4.0 s of silence, 2 MB:
+    /// 8.6 s; 256 KB: 0.17 s). Padding a tag editor leaves is far smaller (the 64 KB the gapless
+    /// reader looks through).
+    /// </summary>
+    internal const int JunkBeforeAudioBytes = 64 * 1024;
+
+    // How far past the tag the first run of frames is looked for: a file named .mp3 that holds
+    // no Layer III frames at all (MP2, a misnamed AAC) is not read whole at every open.
+    private const int JunkSearchBytes = 8 << 20;
+
+    /// <summary>
+    /// A local MP3 up to this size is walked frame by frame when it is opened, and runs of more
+    /// than <see cref="JunkBeforeAudioBytes"/> of junk inside its audio are left out of what the
+    /// demuxer is served (12-14, Mp3MidFileJunkTests, a 12 s CBR song with 1 MB of junk 5 s in):
+    /// without a Xing frame mpg123 stopped at the junk, the reopen on FFmpeg's decoder seeked into
+    /// it and FFmpeg's MP3 demuxer chewed it: 3.2 s of silence (about 9 s when the junk holds a frame
+    /// header every 4 KB); with one, the song played but LibVLC counted the junk as 65 s of
+    /// audio, and the position read 1:17 at the end. A song is read whole when it starts anyway
+    /// (PlaybackFileWarmer), so the walk moves that read ahead of the demuxer's. A larger file
+    /// is not read whole before the first sound: it is walked while it plays (ScanMp3Damage),
+    /// and the input ends just before the junk and reopens past it without it.
+    /// </summary>
+    internal const long JunkInsideAudioScanMaxBytes = 24L << 20;
+
+    /// <summary>The <see cref="Mp3Head"/> of a local file named .mp3; default for any other file
+    /// or when it cannot be read. Junk inside the audio is looked for in a file of up to
+    /// <paramref name="scanMaxBytes"/>. Internal for tests.</summary>
+    internal static Mp3Head Mp3HeadOf(string path, long scanMaxBytes = JunkInsideAudioScanMaxBytes)
+    {
+        if (!string.Equals(Path.GetExtension(path), ".mp3", StringComparison.OrdinalIgnoreCase)) return default;
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
+                bufferSize: 1, FileOptions.SequentialScan);
+            var head = new byte[10];
+            if (stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length) return default;
+            long tag = 0;
+            if (head[0] == (byte)'I' && head[1] == (byte)'D' && head[2] == (byte)'3')
+            {
+                tag = Mp3GaplessInfo.Id3v2TotalSize(head);
+                if (tag >= stream.Length)
+                {
+                    // Skipped by every demuxer, the tag swallows the whole file ("Could not parse").
+                    // The real tag ends somewhere before the first run of audio frames.
+                    var start = Mp3FrameScan.FindFrameChain(stream, head.Length, AudioStartChainFrames, out var rate, out var channels);
+                    return new Mp3Head(null, start, rate, channels);
+                }
+                if (tag + head.Length > stream.Length) return default;
+                stream.Position = tag;
+                if (stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length) return default;
+            }
+            if (RawSurroundFormat(head) is { } surround) return new Mp3Head(surround, 0, 0, 0);
+            // Junk before the audio: served from the first run of frames when it is far in.
+            var audio = Mp3FrameScan.FindFrameChain(stream, tag, AudioStartChainFrames, out var audioRate, out var audioChannels,
+                blockBytes: JunkBeforeAudioBytes, searchBytes: JunkSearchBytes);
+            if (audio < 0) return default;
+            var serveFrom = audio - tag > JunkBeforeAudioBytes ? audio : 0;
+            // Junk inside the audio: left out.
+            var times = new List<Mp3FrameScan.Damage>();
+            var cuts = stream.Length <= scanMaxBytes
+                ? Mp3FrameScan.FindJunkRuns(stream, audio, JunkBeforeAudioBytes + 1, times)
+                : [];
+            return serveFrom > 0 || cuts.Count > 0
+                ? new Mp3Head(null, serveFrom, audioRate, audioChannels, cuts.Count > 0 ? cuts : null, cuts.Count > 0 ? times : null)
+                : default;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return default;
+        }
+    }
+
+    private const int FileHeadSyncSearchBytes = 64 * 1024;
+
+    /// <summary>Reads the head of a local file for <see cref="DescribeFileHead(ReadOnlySpan{byte}, long, string)"/>.</summary>
+    private static string DescribeFileHead(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
+            bufferSize: 1, FileOptions.SequentialScan);
+        var header = new byte[10];
+        var got = stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
+        long tag = got == header.Length && header[0] == (byte)'I' && header[1] == (byte)'D' && header[2] == (byte)'3'
+            ? Mp3GaplessInfo.Id3v2TotalSize(header) : 0;
+        var afterTag = Array.Empty<byte>();
+        if (tag < stream.Length)
+        {
+            stream.Position = tag;
+            afterTag = new byte[(int)Math.Min(FileHeadSyncSearchBytes, stream.Length - tag)];
+            afterTag = afterTag[..stream.ReadAtLeast(afterTag, afterTag.Length, throwOnEndOfStream: false)];
+        }
+        return DescribeFileHead(afterTag, stream.Length, tag, Path.GetExtension(path));
+    }
+
+    /// <summary>
+    /// "size=… B, ext=…, id3v2=… B, head=FFFB9064, mpegSync=+N": the file's size and
+    /// extension, the leading ID3v2 tag's declared size (and whether it runs past the end of
+    /// the file), the first bytes after it, and the offset of the first MPEG audio frame header
+    /// after it (VLC's own check, es.c MpgaCheckSync) or none in the bytes looked at.
+    /// <paramref name="afterTag"/> = the bytes after the tag. Pure; internal for tests.
+    /// </summary>
+    internal static string DescribeFileHead(ReadOnlySpan<byte> afterTag, long fileLength, long id3v2Size, string? extension)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"size={fileLength} B, ext={(string.IsNullOrEmpty(extension) ? "none" : extension.ToLowerInvariant())}");
+        if (id3v2Size > 0)
+        {
+            sb.Append(System.Globalization.CultureInfo.InvariantCulture, $", id3v2={id3v2Size} B");
+            if (id3v2Size >= fileLength)
+                sb.Append(" (past the end of the file)");
+        }
+        else
+        {
+            sb.Append(", id3v2=none");
+        }
+        if (afterTag.Length > 0)
+        {
+            sb.Append(", head=").Append(Convert.ToHexString(afterTag[..Math.Min(4, afterTag.Length)]));
+            var sync = -1;
+            for (var i = 0; i + 4 <= afterTag.Length; i++)
+            {
+                if (IsMpegAudioHeader(afterTag[i..])) { sync = i; break; }
+            }
+            sb.Append(sync >= 0
+                ? FormattableString.Invariant($", mpegSync=+{sync}")
+                : FormattableString.Invariant($", mpegSync=none in {afterTag.Length} B"));
+        }
+        return sb.ToString();
+    }
+
+    // VLC 3.0.24 modules/demux/mpeg/es.c MpgaCheckSync: sync, version, layer, bitrate,
+    // sample rate and emphasis valid.
+    private static bool IsMpegAudioHeader(ReadOnlySpan<byte> p)
+    {
+        var h = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(p);
+        return ((h >> 21) & 0x7FF) == 0x7FF && ((h >> 19) & 0x3) != 1 && ((h >> 17) & 0x3) != 0 &&
+               ((h >> 12) & 0xF) != 0xF && ((h >> 10) & 0x3) != 0x3 && (h & 0x3) != 0x2;
+    }
 
     /// <summary>
     /// An AAC (MP4), Opus or Vorbis file with encoder trims, served to LibVLC without them so the
@@ -5479,9 +6394,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             ? ContainerTrimInput.TryCreateMedia(_libVlc, path)
             : null;
 
-    /// <summary>Media read through callbacks (DSD, trimmed AAC/Opus/Vorbis): LibVLC 3 never pre-parses those.</summary>
+    /// <summary>Media read through callbacks (DSD, trimmed AAC/Opus/Vorbis, a path too long for
+    /// LibVLC): LibVLC 3 never pre-parses those.</summary>
     private static bool IsCallbackMedia(Media media) =>
-        DsdPcmInput.IsDsdMedia(media) || ContainerTrimInput.IsTrimMedia(media);
+        DsdPcmInput.IsDsdMedia(media) || ContainerTrimInput.IsTrimMedia(media) || LongPathInput.IsLongPathMedia(media);
 
     /// <summary>The engine's head and tail trims at a given rate: a trimmed AAC/Opus/Vorbis
     /// media's priming and padding plus an MP3's padding (<paramref name="mp3Tail"/>).</summary>
@@ -6075,7 +6991,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     var inputEnded = _player.State == VLCState.Ended;
                     if (inputEnded)
                         ArmEndGrace(CurrentSessionId);
-                    _positionTimer.Start();
+                    StartPositionTimer();
                     if (fade) FadeInAfterResume();
                     DebugLogger.Info(DebugLogger.Category.Playback, "Playback.Resume",
                         $"engine={_gaplessEngine}, fade={fade}, inputEnded={inputEnded}");
@@ -6116,6 +7032,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
             try
             {
+                // Disposed while this waited (a Stop right before Dispose): Dispose let go of the
+                // lock after disposing the players, and a Stop on one crashed the process
+                // (0xC0000005 in libvlc_media_player_stop, LongPathPlaybackTests 12-13).
+                if (_disposed) return;
                 if (_gaplessEngine)
                     EngineClearAll(); // unblock all writers before the Stops below
                 ReleasePreparedNext();
@@ -6149,7 +7069,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             }
             finally
             {
-                _playbackLock.Release();
+                try { _playbackLock.Release(); }
+                catch (ObjectDisposedException) { } // Dispose has finished meanwhile
             }
         });
     }
@@ -6311,6 +7232,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 var clamped = (long)Math.Clamp(position.TotalMilliseconds, 0, maxMs);
                 if (clamped > 0) restartMs = clamped;
             }
+            else if (position.TotalMilliseconds > 0)
+            {
+                // No length known (a restart of the same burst reset it): the target as asked,
+                // not 0:00.
+                restartMs = (long)position.TotalMilliseconds;
+            }
             lock (_seekGate) { _latestSeekMs = -1; }
             _positionTimer.Stop();
             Interlocked.Exchange(ref _pendingSeekMs, restartMs);
@@ -6318,11 +7245,37 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             _restartPausedRequest = _isPaused;
             DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Restart",
                 $"reason=ended, vlcState={state}, targetMs={restartMs}, opensPaused={_isPaused}");
+            Interlocked.Exchange(ref _lastSeekRestartTick, Environment.TickCount64);
             Play(_currentMediaPath, _currentFallbackPath);
             return;
         }
 
         var len = CurrentLengthMs();
+        // A seek right behind a restart (a scrub burst): the input that restart opened is
+        // still buffering, and an in-place seek into it stalled the audio for 0.7-1.1 s
+        // (harness 11-29, WAV). Restart at this target instead; the queued open is superseded.
+        var restartedRecently = Environment.TickCount64 - Interlocked.Read(ref _lastSeekRestartTick) < SeekBurstRestartMs;
+        // No length while the input (re)opens — typically the restart a previous seek of the
+        // same burst just issued — or that restart only just happened: restart at this target
+        // too. Dropping it left the burst at an earlier target; an in-place seek into the still
+        // buffering input stalled the audio for 0.7-1.1 s (harness 11-29, WAV). Clamped by the
+        // last length known.
+        if (!string.IsNullOrEmpty(_currentMediaPath) &&
+            (restartedRecently || (len <= 0 && state is VLCState.Opening or VLCState.NothingSpecial or VLCState.Buffering)))
+        {
+            var knownLen = Interlocked.Read(ref _lastKnownLengthMs);
+            var t = (long)Math.Max(0, position.TotalMilliseconds);
+            if (knownLen > 0) t = Math.Min(t, knownLen - Math.Min(EndSeekGuardMs, knownLen / 20));
+            lock (_seekGate) { _latestSeekMs = -1; }
+            _positionTimer.Stop();
+            Interlocked.Exchange(ref _pendingSeekMs, t > 0 ? t : -1);
+            _restartPausedRequest = _isPaused;
+            DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Restart",
+                $"reason={(restartedRecently ? "burst" : "opening")}, vlcState={state}, targetMs={t}, opensPaused={_isPaused}");
+            Interlocked.Exchange(ref _lastSeekRestartTick, Environment.TickCount64);
+            Play(_currentMediaPath, _currentFallbackPath);
+            return;
+        }
         if (len <= 0)
         {
             DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Dropped",
@@ -6368,6 +7321,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             _restartPausedRequest = _isPaused;
             DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Restart",
                 $"reason=startRegion, vlcState={state}, targetMs={clampedMs}, opensPaused={_isPaused}");
+            Interlocked.Exchange(ref _lastSeekRestartTick, Environment.TickCount64);
             Play(_currentMediaPath, _currentFallbackPath);
             return;
         }
@@ -6388,6 +7342,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             _restartPausedRequest = _isPaused;
             DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Restart",
                 $"reason=gaplessMp3, vlcState={state}, targetMs={clampedMs}, opensPaused={_isPaused}");
+            Interlocked.Exchange(ref _lastSeekRestartTick, Environment.TickCount64);
             Play(_currentMediaPath, _currentFallbackPath);
             return;
         }
@@ -6407,6 +7362,30 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     // ── VLC event handlers (fired on VLC's internal thread) ─────
 
+    // LibVLCSharp raises MediaPlayer events with its internal event manager as the sender,
+    // never the MediaPlayer (MediaPlayerEventManager.OnEndReached: Invoke(this, EventArgs.Empty);
+    // LibVLCSharp 3.9.3 and 3.10.2). Every handler that compared the sender with _player read
+    // every event as coming from an inactive player: EndReached was ignored and VLC errors
+    // never surfaced, since 05-04. Each player's handlers therefore close over the player.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<MediaPlayer, Tuple<EventHandler<EventArgs>, EventHandler<EventArgs>>> _playerEvents = new();
+
+    private void AttachPlayerEvents(MediaPlayer player)
+    {
+        EventHandler<EventArgs> ended = (_, e) => OnEndReached(player, e);
+        EventHandler<EventArgs> error = (_, e) => OnError(player, e);
+        _playerEvents.AddOrUpdate(player, Tuple.Create(ended, error));
+        player.EndReached += ended;
+        player.EncounteredError += error;
+    }
+
+    private void DetachPlayerEvents(MediaPlayer player)
+    {
+        if (!_playerEvents.TryGetValue(player, out var handlers)) return;
+        player.EndReached -= handlers.Item1;
+        player.EncounteredError -= handlers.Item2;
+        _playerEvents.Remove(player);
+    }
+
     // VLC invokes these on its own native event thread. An exception unwinding out of a
     // managed handler back into native code terminates the process — it cannot be caught
     // upstream. Both handlers are therefore wrapped whole. (The concrete case: Dispose()
@@ -6425,30 +7404,51 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     private void OnEndReachedCore(object? sender)
     {
         if (_disposed) return;
+        // Logged off this thread: it is LibVLC's input thread, inside its event callback, and
+        // with the diagnostic log on every entry is a synchronous file write (WriteVlcDiag).
 
-        // Engine EOS fallback: VLC 3's amem drain callback "may" fire at end of
-        // stream — EndReached is the guaranteed signal. Without EndOfStream the
-        // sender's segment never finishes, and the sink would pad silence
-        // forever instead of splicing to the queued next track. Idempotent, and
-        // applies to BOTH roles (the staged player's early input-EOF included),
-        // so it runs before the sender/_player filtering below.
-        if (_gaplessEngine && sender is MediaPlayer endedPlayer)
+        // Engine: the input's end of stream for its segment. The amem drain callback marks it
+        // first (harness 11-29: GaplessEngine.Drain at "EOF reached", ~100 ms before this
+        // event); this repeats it, idempotent, for both roles (the staged player's early
+        // input end included). Only for a player that is still an engine slot: EngineSlotOf
+        // reads any other player as slot 1 and would end the live segment there.
+        if (_gaplessEngine && sender is MediaPlayer endedPlayer &&
+            (ReferenceEquals(endedPlayer, _enginePlayers[0]) || ReferenceEquals(endedPlayer, _enginePlayers[1])))
         {
-            try { Volatile.Read(ref _engineSegments[EngineSlotOf(endedPlayer)])?.MarkEndOfStream(); }
+            try
+            {
+                var slot = EngineSlotOf(endedPlayer);
+                Volatile.Read(ref _engineSegments[slot])?.MarkEndOfStream();
+                Volatile.Write(ref _engineEndAnnounced[slot], true);
+            }
             catch { /* transitional */ }
         }
         if (!ReferenceEquals(sender, _player))
         {
             // Engine diagnosis: name the sender so a wedged end can be traced.
             if (_gaplessEngine && sender is MediaPlayer sp)
-                DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached.IgnoredInactive",
+                DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached.IgnoredInactive",
                     $"senderSlot={EngineSlotOf(sp)}, playerSlot={EngineSlotOf(_player)}");
             else
-                DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached.IgnoredInactive");
+                DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached.IgnoredInactive");
             return;
         }
 
         var sessionId = CurrentSessionId;
+        if (_gaplessEngine)
+        {
+            // Engine: the input ends ~1 s (the ring depth) before the audible end, and the
+            // segment being heard can still be the previous track's tail on the other slot.
+            // The end of THIS track is when its own segment has played out — the position
+            // tick's drained check (see OnPositionTimerElapsed) arms the end grace from that,
+            // which was the only end path in production for months (this event never got
+            // here, see AttachPlayerEvents). A grace timed from here, from whatever segment
+            // the sink was rendering, fired TrackEnded before a short spliced-in track was
+            // heard. No pause / timer side effects either: a paused tail stays paused.
+            DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached", $"session={sessionId}, engine=True");
+            return;
+        }
+
         if (_transitionInFlight)
         {
             // A crossfade/AutoMix transition is committing: this EndReached is the
@@ -6458,7 +7458,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // grace deadline here would fire TrackEnded for the new session ~1.2 s
             // later and double-advance the queue (a track gets skipped). The
             // transition owns the advance; every cancel/fault path clears the flag.
-            DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached.IgnoredTransition", $"session={sessionId}");
+            DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached.IgnoredTransition", $"session={sessionId}");
             return;
         }
 
@@ -6468,68 +7468,79 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // A track genuinely shorter than the stale window ends this fast for
             // real — swallowing its EndReached stalled the queue forever. Only treat
             // the event as stale when the current media is known to be longer.
+            // No libvlc call in here (the position timer's last length only): this runs on
+            // the input thread inside VLC's event callback, and a _player.Length waits for
+            // the input lock that a concurrent Stop() holds while it waits for this callback.
             var knownLenMs = Interlocked.Read(ref _lastKnownLengthMs);
-            if (knownLenMs <= 0)
-            {
-                try { knownLenMs = CurrentLengthMs(); } catch { /* transitional state */ }
-            }
             if (knownLenMs <= 0 || knownLenMs >= 500)
             {
-                DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached.IgnoredStale", $"session={sessionId}");
+                DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached.IgnoredStale", $"session={sessionId}");
                 return;
             }
         }
 
-        DebugLogger.Info(DebugLogger.Category.Playback, "VLC.EndReached", $"session={sessionId}");
+        DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached", $"session={sessionId}");
         _isPaused = false;
 
         // Fire a final position update at the track's full duration so lyrics
         // and UI reflect the complete position before the track transitions.
         // VLC fires EndReached before the audio buffer fully drains, which
         // can cause lyrics/UI to cut early if TrackEnded is fired immediately.
-        //
-        // CRITICAL: _player.Length can return 0 after EndReached because VLC
-        // considers the media finished. Fall back to the last known good length
-        // captured during normal playback.
+        // The last known good length (captured by the position timer): _player.Length
+        // can return 0 after EndReached, and must not be called here (see above).
         try
         {
-            var len = CurrentLengthMs();
-            if (len <= 0)
-                len = Interlocked.Read(ref _lastKnownLengthMs);
-            // Engine: the audible tail is still rendering — report the honest
-            // audible position instead of snapping to the end ~2s early. The
-            // VM's natural-end fallback arms off these reports; a full-duration
-            // report here would advance early and re-cut the tail.
-            if (EngineActiveTailSegment() is { } endSeg)
-                PositionChanged?.Invoke(this, TimeSpan.FromMilliseconds(endSeg.PositionMs));
-            else if (len > 0)
+            var len = Interlocked.Read(ref _lastKnownLengthMs);
+            if (len > 0)
                 PositionChanged?.Invoke(this, TimeSpan.FromMilliseconds(len));
         }
-        catch { /* Player may be in transitional state */ }
+        catch { /* a subscriber threw */ }
 
-        // Engine: input EOF leads the AUDIBLE end by the ring depth, and EOS was
-        // marked above so BufferedSamples only drains from here. Extend the grace
-        // to the audible end (+ margin for sink latency / timer jitter) so
-        // TrackEnded stops firing ~0.8s early — that early advance cut the tail
-        // and started the next track over it, which with gapless OFF sounded
-        // like gapless was still on (same root as the repeat-one / queue-end
-        // tail cut). One-shot upper bound, self-capped by the ring capacity.
         ArmEndGrace(sessionId);
-        _positionTimer.Start();
+        // A track change that swapped _player while this handler ran (a handoff commits on
+        // another thread, and its post-swap reset may already have passed) must not inherit
+        // this end: the grace would fire TrackEnded for the incoming track (a skipped song).
+        var armedDeadline = Interlocked.Read(ref _endReachedDeadlineTicksUtc);
+        if (!ReferenceEquals(sender, _player) || sessionId != CurrentSessionId)
+        {
+            Interlocked.CompareExchange(ref _endReachedDeadlineTicksUtc, 0, armedDeadline);
+            DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info, "VLC.EndReached.IgnoredSwapped", $"session={sessionId}");
+            return;
+        }
+        StartPositionTimer();
     }
 
-    // Arms the end grace for the current input: EndReachedGraceMs, or on the engine
-    // until the audible tail has played out (see the note in OnEndReachedCore).
+    // macOS (no splice engine there, so every track ends on the classic path): an input that
+    // read its file and ended without handing a single audio block to the output (random bytes
+    // named .flac, an .mp3 of zeros) ended like a song after the grace, so the queue moved on
+    // with no "can't play" notice. The engine tells this from its empty segment (VLC.NoAudio
+    // above); here the media's own counters say it (harness, dummy output: random .mp3 read
+    // 262 KB, 47 blocks "decoded", 0 played; a 3 s song 141 played). Null for a song that
+    // played, and when the counters say nothing (nothing read), so a song is never failed for it.
+    private string? ClassicInputPlayedNoAudio()
+    {
+        if (!OperatingSystem.IsMacOS() || _gaplessEngine || _currentMedia is not { } media)
+            return null;
+        try
+        {
+            var stats = media.Statistics;
+            return stats.ReadBytes > 0 && stats.PlayedAudioBuffers == 0
+                ? $"read {stats.ReadBytes} B, decoded blocks {stats.DecodedAudio}, played blocks 0"
+                : null;
+        }
+        catch
+        {
+            return null; // media released under us: let the end stand
+        }
+    }
+
+    // Arms the end grace for the current input (classic path; on the engine the position
+    // tick's drained check arms it, see OnPositionTimerElapsed).
     private void ArmEndGrace(long sessionId)
     {
-        var graceMs = (long)EndReachedGraceMs;
-        if (EngineActiveTailSegment() is { } tailSeg)
-        {
-            var bufferedMs = (long)tailSeg.BufferedSamples * 1000
-                             / (tailSeg.SampleRate * tailSeg.Channels);
-            graceMs = Math.Max(graceMs, bufferedMs + 250);
-        }
-        var deadline = DateTime.UtcNow.AddMilliseconds(graceMs).Ticks;
+        if (_gaplessEngine)
+            return;
+        var deadline = DateTime.UtcNow.AddMilliseconds(EndReachedGraceMs).Ticks;
         Interlocked.Exchange(ref _endReachedSessionId, sessionId);
         Interlocked.Exchange(ref _endReachedDeadlineTicksUtc, deadline);
     }
@@ -6541,11 +7552,22 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             if (_disposed) return;
             if (!ReferenceEquals(sender, _player))
             {
+                // Engine: a staged input that failed decodes nothing more. Its segment ends
+                // where it stopped, so the sink plays what it has and moves on instead of
+                // padding silence for it; once it is spliced in, the drained check reports
+                // the error (see OnPositionTimerElapsed).
+                if (_gaplessEngine && sender is MediaPlayer failed &&
+                    (ReferenceEquals(failed, _enginePlayers[0]) || ReferenceEquals(failed, _enginePlayers[1])))
+                {
+                    try { Volatile.Read(ref _engineSegments[EngineSlotOf(failed)])?.MarkEndOfStream(); }
+                    catch { /* transitional */ }
+                }
                 DebugLogger.Warn(DebugLogger.Category.Playback, "VLC.Error.IgnoredInactive");
                 return;
             }
 
             DebugLogger.Error(DebugLogger.Category.Playback, "VLC.Error", "VLC encountered a playback error");
+            Interlocked.Exchange(ref _inputErrorReportedSession, CurrentSessionId);
             ResetEndReachedPending();
             _positionTimer.Stop();
             _isPaused = false;
@@ -6566,6 +7588,17 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     private int _positionTickActive;
     private long _lastPositionTickUtcTicks;
 
+    // Every (re)start after the timer was stopped on purpose: a track change, a seek or a
+    // pause stops it, and the first tick after it measured that whole stop as a stall. The
+    // field log's "PositionTimer.Stall | gapMs=260..700" right after nearly every track start
+    // was PlayInternal's own open (timer stopped from its start to after _player.Play), with
+    // VLC logging all through it — not a freeze, but it buried the real ones.
+    private void StartPositionTimer()
+    {
+        Interlocked.Exchange(ref _lastPositionTickUtcTicks, 0);
+        _positionTimer.Start();
+    }
+
     private void OnPositionTimerElapsed(object? sender, System.Timers.ElapsedEventArgs e)
     {
         if (_disposed) return;
@@ -6580,9 +7613,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // "buffer too late" with the 1000ms cushion exhausted): a tick-to-tick
         // gap far past the 100ms cadence means THIS process/system stalled too.
         // Next occurrence: gap line + VLC lines = system-wide freeze; VLC lines
-        // alone = native input (disk) stall. A pause clears the baseline (see Pause);
-        // gaps right after a seek are expected — ignore those when reading the log.
-        // One line per event.
+        // alone = native input (disk) stall. A pause and every restart after an
+        // intentional stop (track change, seek) clear the baseline (see
+        // StartPositionTimer). One line per event.
         var tickNowTicks = DateTime.UtcNow.Ticks;
         // A tick landing while paused (one already queued when Pause stopped the timer)
         // must not re-seed the baseline the pause just cleared.
@@ -6643,7 +7676,21 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 {
                     _positionTimer.Stop();
                     if (pendingEndSessionId == CurrentSessionId)
-                        TrackEnded?.Invoke(this, EventArgs.Empty);
+                    {
+                        if (ClassicInputPlayedNoAudio() is { } stats)
+                        {
+                            if (Interlocked.Exchange(ref _inputErrorReportedSession, sessionId) != sessionId)
+                            {
+                                DebugLogger.Warn(DebugLogger.Category.Playback, "VLC.NoAudio",
+                                    $"input ended without playing audio ({stats}), path={LogName(_currentMediaPath ?? string.Empty)}");
+                                PlaybackError?.Invoke(this, $"No audio in: {_currentMediaPath}");
+                            }
+                        }
+                        else
+                        {
+                            TrackEnded?.Invoke(this, EventArgs.Empty);
+                        }
+                    }
                 }
 
                 return;
@@ -6654,27 +7701,68 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // is still audible. The timer lifecycle (Start on Play, Stop on
             // Pause/Stop) already controls when updates should fire.
             //
-            // Engine end-watchdog: an EndReached can be missed or mis-attributed
-            // (observed in the field: IgnoredInactive with no staging active →
-            // playback wedged at end-of-track with no end bookkeeping pending).
-            // If VLC says the current input Ended and the audible tail has
-            // drained, arm the end grace ourselves so the track can never wedge.
-            if (_gaplessEngine && !_isPaused && _currentMedia != null &&
+            // End of track the events did not arm. Engine: once VLC says the current
+            // input Ended and that input's OWN segment has played out, arm the end
+            // grace — the engine's end path (EndReached only marks the input end, see
+            // OnEndReachedCore); the log says when VLC never announced the end. Classic
+            // path: an Ended input with nothing armed (its EndReached was taken for a
+            // stale one: a file shorter or broken enough to end inside the 500 ms window
+            // wedged there) gets the regular grace. An input that failed (Error) plays
+            // out what it decoded, then reports the error once (a staged input's
+            // failure was never reported when it happened).
+            if (!_isPaused && _currentMedia != null &&
                 Interlocked.Read(ref _endReachedDeadlineTicksUtc) == 0)
             {
                 try
                 {
-                    if (_player.State == VLCState.Ended)
+                    var inputState = _player.State;
+                    if (inputState is VLCState.Ended or VLCState.Error)
                     {
-                        var drained = EngineEndedInputDrained(
+                        var drained = !_gaplessEngine || EngineEndedInputDrained(
                             Volatile.Read(ref _engineSegments[EngineSlotOf(_player)]));
+                        if (drained && inputState == VLCState.Error)
+                        {
+                            if (Interlocked.Exchange(ref _inputErrorReportedSession, sessionId) != sessionId)
+                            {
+                                DebugLogger.Error(DebugLogger.Category.Playback, "VLC.Error", "input failed (reported by the end check)");
+                                _positionTimer.Stop();
+                                PlaybackError?.Invoke(this, "VLC encountered a playback error.");
+                            }
+                            return;
+                        }
+                        // Engine: an input that ended without ever writing a block had nothing to
+                        // play. It used to end like a song after a stretch of silence and the
+                        // queue moved on with no "can't play" notice; it fails like an unreadable file.
+                        if (drained && _gaplessEngine &&
+                            Volatile.Read(ref _engineSegments[EngineSlotOf(_player)]) is { EndedWithoutAudio: true })
+                        {
+                            if (Interlocked.Exchange(ref _inputErrorReportedSession, sessionId) != sessionId)
+                            {
+                                DebugLogger.Warn(DebugLogger.Category.Playback, "VLC.NoAudio",
+                                    $"input ended without a single audio block, path={LogName(_currentMediaPath ?? string.Empty)}");
+                                _positionTimer.Stop();
+                                PlaybackError?.Invoke(this, $"No audio in: {_currentMediaPath}");
+                            }
+                            return;
+                        }
                         if (drained)
                         {
-                            DebugLogger.Warn(DebugLogger.Category.Playback, "GaplessEngine.EndWatchdog",
-                                "input Ended with no end bookkeeping pending — arming end grace");
+                            var announced = _gaplessEngine && Volatile.Read(ref _engineEndAnnounced[EngineSlotOf(_player)]);
+                            DebugLogger.Log(DebugLogger.Category.Playback,
+                                announced ? DebugLogger.Level.Info : DebugLogger.Level.Warn,
+                                "GaplessEngine.EndWatchdog",
+                                announced
+                                    ? "input ended and played out — arming end grace"
+                                    : $"input Ended with no end armed (engine={_gaplessEngine}) — arming end grace");
                             Interlocked.Exchange(ref _endReachedSessionId, sessionId);
                             Interlocked.Exchange(ref _endReachedDeadlineTicksUtc,
-                                DateTime.UtcNow.AddMilliseconds(250).Ticks);
+                                DateTime.UtcNow.AddMilliseconds(_gaplessEngine ? 250 : EndReachedGraceMs).Ticks);
+                            // Engine: the segment that played out is no longer the sink's, so the
+                            // read below would fall back to _player.Time, which stands where the
+                            // input's last block was dated (12-14: 10.7 s of a 12.0 s song): the
+                            // position stepped back 1.2 s at the end of every song. The grace
+                            // reports the full length from the next tick.
+                            if (_gaplessEngine) return;
                         }
                     }
                 }
@@ -6787,7 +7875,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     if (targetMs < 0)
                     {
                         if (sawUnappliedSeek && !_disposed && !_isPaused && _currentMedia != null)
-                            _positionTimer.Start();
+                            StartPositionTimer();
                         break;
                     }
 
@@ -6819,6 +7907,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Apply", $"targetMs={targetMs}, state={_player.State}, isPlaying={_player.IsPlaying}");
                     // A seek before the playing file's background read began: start it now.
                     _fileWarmer.StartNow();
+                    // Exclusive Mode: the flush this seek makes arms the head-block cut.
+                    if (_exclusiveOut != null)
+                        _exclusiveSeekTrim.Seeking(targetMs);
 
                     // An in-place Time write flushes the audio buffer and playback
                     // resumes mid-waveform — VLC drops a "buffer too late" on every
@@ -6905,7 +7996,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     // It was stopped in Seek() to prevent concurrent _player.Time
                     // reads from the timer thread racing the write above.
                     if (!_isPaused)
-                        _positionTimer.Start();
+                        StartPositionTimer();
                     else
                         // When paused, VLC accepts seek but may not emit position updates.
                         PositionChanged?.Invoke(this, TimeSpan.FromMilliseconds(targetMs));
@@ -7035,10 +8126,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // unsubscribe threw ObjectDisposedException on VLC's native event thread and
         // killed the process. (The handlers are also wrapped now, but ordering these
         // correctly means the window doesn't exist in the first place.)
-        _player.EndReached -= OnEndReached;
-        _player.EncounteredError -= OnError;
-        _standbyPlayer.EndReached -= OnEndReached;
-        _standbyPlayer.EncounteredError -= OnError;
+        DetachPlayerEvents(_player);
+        DetachPlayerEvents(_standbyPlayer);
 
         _positionTimer.Stop();
         _positionTimer.Dispose();
@@ -7090,11 +8179,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         {
             try { _libVlc.Log -= OnVlcLog; } catch { }
             try { DebugLogger.EntryAdded -= OnDebugEntryForDiag; } catch { }
-            lock (_vlcDiagLock)
-            {
-                try { _vlcDiagWriter.Flush(); _vlcDiagWriter.Dispose(); } catch { }
-                _vlcDiagWriter = null;
-            }
+            var w = _vlcDiagWriter;
+            _vlcDiagWriter = null;
+            try { w.Dispose(); } catch { } // drains what is queued (bounded wait)
         }
 
         _sessionVolume?.Dispose();
@@ -7138,8 +8225,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 dir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var path = Path.Combine(dir, "noctis_vlc_diag.log");
 
-            _vlcDiagWriter = new StreamWriter(path, append: false) { AutoFlush = true };
+            var file = new StreamWriter(path, append: false);
             _vlcDiagStartTicks = Stopwatch.GetTimestamp();
+            _vlcDiagWriter = new VlcDiagLineWriter(file, "noctis-vlc-diag");
 
             WriteVlcDiag("=== Noctis VLC diagnostic log ===");
             WriteVlcDiag($"started {DateTime.Now:O}");
@@ -7275,18 +8363,27 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             toWrite = _devBridgeCollapser.Accept(msg, Environment.TickCount64, force: context != null);
         }
 
-        if (toWrite != null)
-            foreach (var line in toWrite)
-                DebugLog.Write("VLC", line);
-
-        // Cooldown-limited, so a spiral dumps the ring once rather than per error.
-        if (context != null)
+        // DebugLog.Write appends to the session log under its lock: not on this VLC thread.
+        if (toWrite == null && context == null) return;
+        ThreadPool.QueueUserWorkItem(_ =>
         {
-            DebugLog.Write("VLC", $"── last {context.Length} engine lines before the error ──");
-            foreach (var line in context)
-                DebugLog.Write("VLC", "  " + line);
-            DebugLog.Write("VLC", "── end context ──");
-        }
+            try
+            {
+                if (toWrite != null)
+                    foreach (var line in toWrite)
+                        DebugLog.Write("VLC", line);
+
+                // Cooldown-limited, so a spiral dumps the ring once rather than per error.
+                if (context != null)
+                {
+                    DebugLog.Write("VLC", $"── last {context.Length} engine lines before the error ──");
+                    foreach (var line in context)
+                        DebugLog.Write("VLC", "  " + line);
+                    DebugLog.Write("VLC", "── end context ──");
+                }
+            }
+            catch { /* diagnostic only */ }
+        });
     }
 
     /// <summary>Ring contents oldest-first. Caller holds <c>_devBridgeLock</c>.</summary>
@@ -7305,15 +8402,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     {
         var w = _vlcDiagWriter;
         if (w == null) return;
-        // LibVLC quotes the full MRL in many of its lines; stream URLs embed auth
-        // tokens, so scrub query strings before anything lands in the diag file.
-        line = LogRedaction.Scrub(line);
+        // Only the stamp is taken here; scrubbing (LibVLC quotes full MRLs, stream URLs
+        // embed auth tokens) and formatting run on the writer thread.
         var ms = (Stopwatch.GetTimestamp() - _vlcDiagStartTicks) * 1000L / Stopwatch.Frequency;
-        lock (_vlcDiagLock)
-        {
-            try { w.WriteLine($"{ms,8} ms  {line}"); }
-            catch { /* writer closing */ }
-        }
+        w.Enqueue(ms, line);
     }
 
     [DllImport("libc", EntryPoint = "setenv")]
@@ -7467,10 +8559,20 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// only with avformat forced (otherwise it is already the native one), only for a file
     /// with a LAME tag (the native demuxer is what trims it; files without one keep the
     /// avformat seek fix), and only from the start (its VBR seeks are bitrate estimates).
+    /// Only when its probe reaches the first frame, too: it looks for it in the
+    /// <see cref="NativeMp3DemuxSyncWindow"/> bytes after the tags and refuses the file past
+    /// that (VLC 3.0.24 es.c MpgaProbe), where avformat plays it. Padding or junk a tag editor
+    /// left after the ID3 tag (harness 12-05: 16 KB of zeros) made every such file fail with
+    /// "VLC encountered a playback error" and get skipped, and its gapless prepare fail.
     /// Pure; internal for tests.
     /// </summary>
-    internal static bool UseNativeMp3Demux(bool avformatForced, bool hasGaplessInfo, long startMs)
-        => avformatForced && hasGaplessInfo && startMs <= 0;
+    internal static bool UseNativeMp3Demux(bool avformatForced, bool hasGaplessInfo, long startMs, int frameOffset = 0)
+        => avformatForced && hasGaplessInfo && startMs <= 0 && frameOffset <= NativeMp3DemuxSyncWindow;
+
+    /// <summary>How far after the tags LibVLC's MP3 demuxer finds a first frame: it scans
+    /// 8096 bytes for a 4-byte header (es.c MpgaProbe); a little under, for margin. VLC skips
+    /// at least the ID3v2 tag Mp3GaplessInfo skips, so its offset is never larger than ours.</summary>
+    internal const int NativeMp3DemuxSyncWindow = 8000;
 
     /// <summary>
     /// Whether a deferred cleanup's player was re-staged by PrepareNext after the cleanup
@@ -7541,6 +8643,14 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         var option = ReadAheadOption(_baseCachingMs, adaptiveMs);
         if (option != null)
             media.AddOption(option);
+        // Exact seeks on fixed-block FLAC (engine only): see EngineSeekTrimFrames.
+        if (FlacSeekTrimEnabled)
+        {
+            string? path = null;
+            try { path = new Uri(media.Mrl).LocalPath; } catch { /* not a file URI */ }
+            if (path != null && FlacSeekDesyncOption(FlacFixedBlockFrames(path)) is { } desync)
+                media.AddOption(desync);
+        }
     }
 
     // LibVLC 3's imem access (media read through callbacks) reports a fixed 300 ms input
@@ -7582,5 +8692,107 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         }
         return "libvlc native libraries were not found in the application directory. " +
                "Reinstall Noctis or check that the libvlc/ folder ships alongside the executable.";
+    }
+}
+
+/// <summary>
+/// A log file written by one background thread. <see cref="Enqueue"/> never blocks and never
+/// touches the disk: the caller can be a LibVLC decoder thread or the render path. Lines keep
+/// their order and the stamp taken at enqueue; each batch is flushed. The queue is bounded:
+/// a stalled or dead disk drops the overflow and writes one "[APP] Diag.LinesDropped" marker
+/// instead of growing memory. <see cref="Dispose"/> drains what is queued, bounded in time.
+/// Format of every line: "{ms,8} ms  {line}" (scrubbed by <see cref="LogRedaction"/>).
+/// </summary>
+internal sealed class VlcDiagLineWriter : IDisposable
+{
+    internal const int DefaultCapacity = 20_000;
+    private readonly TextWriter _sink;
+    private readonly int _capacity;
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(long Ms, string Line)> _queue = new();
+    private readonly AutoResetEvent _wake = new(false);
+    private readonly Thread _thread;
+    private int _count;
+    private long _dropped;
+    private long _droppedAtMs;
+    private volatile bool _stopping;
+
+    public VlcDiagLineWriter(TextWriter sink, string threadName, int capacity = DefaultCapacity)
+    {
+        _sink = sink;
+        _capacity = Math.Max(1, capacity);
+        _thread = new Thread(Run) { IsBackground = true, Name = threadName, Priority = ThreadPriority.BelowNormal };
+        _thread.Start();
+    }
+
+    /// <summary>Lines dropped because the queue was full (tests).</summary>
+    internal long Dropped => Interlocked.Read(ref _dropped);
+
+    public void Enqueue(long ms, string line)
+    {
+        if (_stopping) return;
+        if (Interlocked.Increment(ref _count) > _capacity)
+        {
+            Interlocked.Decrement(ref _count);
+            Interlocked.Exchange(ref _droppedAtMs, ms);
+            Interlocked.Increment(ref _dropped);
+            return;
+        }
+        _queue.Enqueue((ms, line));
+        _wake.Set();
+    }
+
+    private void Run()
+    {
+        long droppedWritten = 0;
+        while (true)
+        {
+            _wake.WaitOne(250);
+            var any = false;
+            try
+            {
+                while (_queue.TryDequeue(out var item))
+                {
+                    Interlocked.Decrement(ref _count);
+                    var dropped = Interlocked.Read(ref _dropped);
+                    if (dropped != droppedWritten)
+                    {
+                        WriteLine(Interlocked.Read(ref _droppedAtMs), $"[APP] Diag.LinesDropped | lines={dropped - droppedWritten}, reason=queueFull");
+                        droppedWritten = dropped;
+                    }
+                    WriteLine(item.Ms, item.Line);
+                    any = true;
+                }
+                var tail = Interlocked.Read(ref _dropped);
+                if (tail != droppedWritten)
+                {
+                    WriteLine(Interlocked.Read(ref _droppedAtMs), $"[APP] Diag.LinesDropped | lines={tail - droppedWritten}, reason=queueFull");
+                    droppedWritten = tail;
+                    any = true;
+                }
+                if (any) _sink.Flush();
+            }
+            catch { /* disk gone: keep draining so memory stays bounded */ }
+            if (_stopping && _queue.IsEmpty) break;
+        }
+    }
+
+    private void WriteLine(long ms, string line) =>
+        _sink.WriteLine($"{ms,8} ms  {LogRedaction.Scrub(line)}");
+
+    /// <summary>Stops taking lines and writes out what is queued (waits at most <paramref name="drainMs"/>).</summary>
+    public void Dispose() => Dispose(2000);
+
+    public void Dispose(int drainMs)
+    {
+        if (_stopping) return;
+        _stopping = true;
+        _wake.Set();
+        if (_thread.Join(drainMs))
+        {
+            try { _sink.Flush(); _sink.Dispose(); } catch { }
+        }
+        // _wake is left to the finalizer: a late Enqueue racing the stop may still Set it.
+        // Not drained in time (the disk is stalled): the background thread finishes on its
+        // own; the process exit closes the file.
     }
 }

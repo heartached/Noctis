@@ -38,6 +38,11 @@ public partial class ReplayGainScannerViewModel : ViewModelBase
 
     [ObservableProperty] private string _statusMessage = string.Empty;
 
+    /// <summary>What stops or went wrong (no ffmpeg, nothing ticked, a failed scan): the only
+    /// line left at the bottom (owner 12-12: "Scanning" / "Finished" / "Cancelled" are the run
+    /// button's own animation).</summary>
+    [ObservableProperty] private string _problemMessage = string.Empty;
+
     /// <summary>
     /// True once a scan ran to completion. The primary button then reads "Done" and
     /// closes the dialog instead of silently rescanning the whole selection; Cancel
@@ -90,7 +95,7 @@ public partial class ReplayGainScannerViewModel : ViewModelBase
         AddRows(tracks);
 
         if (!_isAvailable)
-            StatusMessage = L("ReplayGainScanner.NoFfmpeg");
+            StatusMessage = ProblemMessage = L("ReplayGainScanner.NoFfmpeg");
 
         // Flag tracks that already carry ReplayGain tags so the user can tell a
         // re-scan from a first scan. Reading tags is file IO, so do it off the UI thread.
@@ -219,7 +224,7 @@ public partial class ReplayGainScannerViewModel : ViewModelBase
     {
         if (_isAvailable && !IsScanning && !HasFinished && string.IsNullOrEmpty(StatusMessage)
             && Jobs.Count > 0 && Jobs.All(j => j.HadTags && !j.IsIncluded))
-            StatusMessage = L("ReplayGainScanner.AllTagged");
+            StatusMessage = ProblemMessage = L("ReplayGainScanner.AllTagged");
     }
 
     public bool CanStart => HasFinished || (!IsScanning && _isAvailable && Jobs.Any(j => j.IsIncluded));
@@ -239,7 +244,7 @@ public partial class ReplayGainScannerViewModel : ViewModelBase
         var selected = Jobs.Where(j => j.IsIncluded).Select(j => j.Track).ToList();
         if (selected.Count == 0)
         {
-            StatusMessage = L("ReplayGainScanner.TickOne");
+            StatusMessage = ProblemMessage = L("ReplayGainScanner.TickOne");
             return;
         }
         foreach (var row in Jobs)
@@ -250,6 +255,7 @@ public partial class ReplayGainScannerViewModel : ViewModelBase
         // Stop the pre-scan tag reads so they can't hold a handle while we write.
         try { _initCts.Cancel(); } catch (ObjectDisposedException) { }
         var albumMode = AlbumMode;
+        ProblemMessage = string.Empty;
         IsScanning = true;
         StatusMessage = L("ReplayGainScanner.Scanning");
         var cts = _cts = new CancellationTokenSource();
@@ -299,7 +305,7 @@ public partial class ReplayGainScannerViewModel : ViewModelBase
             progress.Drain();
             DebugLog.Write("ReplayGain", ex);
             foreach (var row in Jobs) row.MarkCancelledIfUnfinished();
-            StatusMessage = L("ReplayGainScanner.FailedWith", ex.Message);
+            StatusMessage = ProblemMessage = L("ReplayGainScanner.FailedWith", ex.Message);
         }
         finally
         {
@@ -374,13 +380,16 @@ public partial class ReplayGainScannerViewModel : ViewModelBase
             nameof(IsFailedState), nameof(IsTagged), nameof(ShowChip), nameof(ShowGain))]
         private RgState _state;
 
+        /// <summary>The explicit "E" badge after the title, as every track row has it.</summary>
+        public bool IsExplicit => Track?.IsExplicit == true;
+
         public bool IsWorking => State is RgState.Working or RgState.Measured;
         public bool IsSucceeded => State == RgState.Done;
         public bool IsSkipped => State == RgState.Skipped;
         public bool IsFailedState => State == RgState.Failed;
         public bool IsTagged => State == RgState.Tagged;
         /// <summary>A tagged row shows its gain in place of a "Done" chip.</summary>
-        public bool ShowChip => !ShowGain;
+        public bool ShowChip => !ShowGain && State != RgState.Pending;
         public bool ShowGain => State == RgState.Done;
 
         public string ChipText => State switch

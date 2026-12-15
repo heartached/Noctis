@@ -7,10 +7,12 @@
              xmlns:controls="using:Noctis.Controls"
              controls:LyricsWordEffect.Surface="SidePanel"
              xmlns:helpers="using:Noctis.Helpers"
+             xmlns:views="using:Noctis.Views"
              mc:Ignorable="d"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              x:Class="Noctis.Views.LyricsPanelView"
+             x:Name="PanelViewRoot"
              x:DataType="vm:LyricsViewModel"
              Background="Transparent">
 
@@ -37,11 +39,11 @@
 
         <!-- Shared karaoke word cell (glow / dimmed base / gradient sweep), used by the
              main word layer and the background-vocal (adlib) layer below it. Panel copy
-             of the lyrics page template (smaller glow headroom). -->
-        <DataTemplate x:Key="WordCellTemplate" x:DataType="m:WordTiming">
-            <Panel Classes="word-cell"
-                   Classes.current="{Binding IsCurrent}"
-                   Classes.emphasis="{Binding IsEmphasis}">
+             of the lyrics page template (smaller glow headroom): the words follow their
+             WordTiming and take their ink from the word layer, with no binding that can fail
+             while a cell is built or dropped (see the page's template, 12-14). -->
+        <DataTemplate x:Key="WordCellBuild" x:DataType="m:WordTiming">
+            <Panel Classes="word-cell">
                 <!-- DownOnly viewbox: shrinks a merged melisma word that outgrows
                      the line MaxWidth so it can't overflow and clip at the panel
                      edge (WrapPanel cells can't break mid-word); see the lyrics
@@ -52,55 +54,30 @@
                      headroom without growing the word cell (see the
                      lyrics page template for the full rationale). -->
                 <Canvas ClipToBounds="False">
-                    <controls:KaraokeWordText Text="{Binding Text}"
-                                              Classes="word-glow"
-                                              IsVisible="{Binding IsEmphasis}"
+                    <controls:KaraokeWordText Classes="word-glow"
+                                              IsHeldNoteGlow="True"
+                                              ComposeLetters="False"
                                               Canvas.Left="-40"
                                               Canvas.Top="-40"
                                               Padding="40"
                                               FontWeight="Bold"
-                                              Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                               BaseOpacity="0"
                                               Effect="{Binding $self.FontSize, Converter={StaticResource EmphasisGlowBlur}}"
-                                              Progress="{Binding Progress}"
-                                              LeadIn="{Binding SweepLeadIn}"
-                                              TrailOut="{Binding SweepTrailOut}"
-                                              IsEmphasis="{Binding IsEmphasis}"
-                                              EmphasisMs="{Binding EmphasisMs}"
-                                              HeldDurationMs="{Binding HeldDurationMs}"
-                                              IsLastInLine="{Binding IsLastInLine}"
-                                              Lift="{Binding Lift}"
-                                              RightToLeft="{Binding IsRightToLeft}">
-                        <!-- Bell envelope over the hold, peak scaled by hold length —
-                             mirrors the lyrics page template. -->
-                        <controls:KaraokeWordText.Opacity>
-                            <MultiBinding Converter="{StaticResource EmphasisGlow}">
-                                <Binding Path="EmphasisMs"/>
-                                <Binding Path="HeldDurationMs"/>
-                                <Binding Path="IsLastInLine"/>
-                                <Binding Path="EmphasisCharCount"/>
-                            </MultiBinding>
-                        </controls:KaraokeWordText.Opacity>
-                    </controls:KaraokeWordText>
+                                              Word="{Binding}"/>
                 </Canvas>
-                <controls:KaraokeWordText Text="{Binding Text}"
-                                          Classes="word-sweep"
+                <controls:KaraokeWordText Classes="word-sweep"
+                                          ComposeLetters="False"
                                           Padding="{Binding Converter={StaticResource WordOverflowPad}}"
                                           FontWeight="Bold"
-                                          Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
-                                          Progress="{Binding Progress}"
-                                          LeadIn="{Binding SweepLeadIn}"
-                                          TrailOut="{Binding SweepTrailOut}"
-                                          IsEmphasis="{Binding IsEmphasis}"
-                                          EmphasisMs="{Binding EmphasisMs}"
-                                          HeldDurationMs="{Binding HeldDurationMs}"
-                                          IsLastInLine="{Binding IsLastInLine}"
-                                          Lift="{Binding Lift}"
-                                              RightToLeft="{Binding IsRightToLeft}"/>
+                                          Word="{Binding}"/>
                 </Panel>
                 </Viewbox>
             </Panel>
         </DataTemplate>
+        <!-- The word layers take their cells from here: a cell a layer lets go is kept and handed
+             to the next line that builds (long word-timed lyrics build and drop a line's cells
+             at every line change, 12-14; see RecycledCellTemplate). -->
+        <helpers:RecycledCellTemplate x:Key="WordCellTemplate" Template="{StaticResource WordCellBuild}"/>
     </UserControl.Resources>
 
     <UserControl.Styles>
@@ -241,6 +218,10 @@
              solid/gradient modes; artwork mode layers the pre-blurred cover (with
              the same beat-driven flow) under the same dark scrim so lyrics stay
              readable. -->
+        <!-- Discord 12-08: Settings › Plain Lyrics Panel Background hides this whole stack
+             (SetPlainBackground) for the theme's drawer colour below; nothing behind the
+             lyrics moves then, and the flow animator is off. -->
+        <Panel x:Name="PanelRichBackground">
         <Border Background="{Binding FullBackgroundBrush}" CornerRadius="16"/>
         <Border CornerRadius="16"
                 ClipToBounds="True"
@@ -298,6 +279,13 @@
                 <Rectangle Fill="#99000000"/>
             </Grid>
         </Border>
+        </Panel>
+        <!-- The queue drawer's surface (same place, same theme pair QueueDrawerBackground /
+             QueueDrawerForeground, opaque in every theme), so a Light or custom theme reads. -->
+        <Border x:Name="PanelPlainBackground"
+                Background="{DynamicResource QueueDrawerBackground}"
+                CornerRadius="16"
+                IsVisible="False"/>
 
         <!-- Empty state -->
         <StackPanel HorizontalAlignment="Center"
@@ -306,34 +294,29 @@
                     IsVisible="{Binding ShowSearchButton}">
             <TextBlock Text="{loc:T LyricsPanel.NoLyricsTrack}"
                        FontSize="14"
-                       Foreground="{Binding LyricsPrimaryFg}"
+                       Foreground="{Binding #PanelViewRoot.LinePrimaryFg}"
                        Opacity="0.55"
                        HorizontalAlignment="Center"/>
         </StackPanel>
         <!-- GitHub #162: marked as having no lyrics. -->
         <TextBlock Text="{loc:T Lyrics.MarkedNoLyrics}"
                    FontSize="14"
-                   Foreground="{Binding LyricsPrimaryFg}"
+                   Foreground="{Binding #PanelViewRoot.LinePrimaryFg}"
                    Opacity="0.55"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Center"
                    IsVisible="{Binding IsMarkedNoLyrics}"/>
 
         <!-- Lyrics flow. ClipToBounds=False so the active line's swell isn't
-             hard-clipped; the OpacityMask fades the top/bottom edges. -->
-        <Border x:Name="PanelLyricsHost" ClipToBounds="False" Margin="0,10,0,10">
-            <!-- Edges only soften (like the lyrics page) — distant lines stay
-                 visible and the per-line BlurRadius below does the de-focus. -->
-            <Border.OpacityMask>
-                <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
-                    <GradientStop Color="#A0FFFFFF" Offset="0.0"/>
-                    <GradientStop Color="#E0FFFFFF" Offset="0.06"/>
-                    <GradientStop Color="#FFFFFFFF" Offset="0.15"/>
-                    <GradientStop Color="#FFFFFFFF" Offset="0.80"/>
-                    <GradientStop Color="#E0FFFFFF" Offset="0.93"/>
-                    <GradientStop Color="#A0FFFFFF" Offset="1.0"/>
-                </LinearGradientBrush>
-            </Border.OpacityMask>
+             hard-clipped. The top/bottom edges fade (EdgeMask in code-behind): edges only
+             soften, like the lyrics page; distant lines stay visible and the per-line
+             BlurRadius below does the de-focus. The fade reaches nothing at the
+             scroller's clip: it used to stop at 63% there, so a line leaving the top
+             showed sliced letters (Discord 11-29). It is carried by the lines standing in
+             it (LineEdgeFade), not by this container, where it made every sung word
+             repaint the whole panel; text is smoothed in greys, as it was under that mask. -->
+        <Border x:Name="PanelLyricsHost" ClipToBounds="False" Margin="0,10,0,10"
+                TextOptions.TextRenderingMode="Antialias">
 
             <ScrollViewer x:Name="PanelScrollViewer"
                           VerticalScrollBarVisibility="Hidden"
@@ -343,7 +326,7 @@
                      lyrics page). The ItemsControl must stay the FIRST child with
                      nothing above it: the panel's anchor math uses item-panel
                      coordinates directly as extent-space offsets. -->
-                <StackPanel ClipToBounds="False">
+                <StackPanel x:Name="PanelScrollContent" ClipToBounds="False">
                 <!-- FontSize here is inherited by the line and karaoke TextBlocks.
                      MaxWidth bounds the wrap width explicitly (as the lyrics page
                      does) — the ScrollViewer's padding is not subtracted from the
@@ -393,11 +376,13 @@
                                 <StackPanel HorizontalAlignment="Left"
                                             MaxWidth="{Binding $parent[ItemsControl].MaxWidth}">
                                 <Panel HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}">
-                                    <!-- Plain text layer (lines without word timings) -->
-                                    <controls:LyricTextBlock Text="{Binding Text}"
+                                    <!-- Plain text layer (lines without word timings). Without the
+                                         lyrics page's soft-wrap breaks: it wraps at the panel's own
+                                         width (LyricSoftWrapJoinConverter, lead 12-08). -->
+                                    <controls:LyricTextBlock Text="{Binding Text, Converter={x:Static conv:LyricSoftWrapJoinConverter.Instance}}"
                                                Classes="panel-lyric-line"
                                                FontWeight="Bold"
-                                               Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
+                                               Foreground="{Binding $parent[views:LyricsPanelView].LinePrimaryFg}"
                                                HorizontalAlignment="Left"
                                                FlowDirection="{Binding IsRightToLeft, Converter={StaticResource LyricLineFlow}}"
                                                MaxWidth="{Binding $parent[ItemsControl].MaxWidth}"
@@ -417,6 +402,7 @@
                                          same resting stand-in away from the sung line in long lyrics. -->
                                     <ItemsControl ItemsSource="{Binding LiveWords}"
                                                   Classes="word-layer"
+                                                  Foreground="{Binding $parent[views:LyricsPanelView].LinePrimaryFg}"
                                                   Classes.active="{Binding IsSweepFocused}"
                                                   IsVisible="{Binding ShowLiveWords}"
                                                   Opacity="{Binding LineOpacity, Converter={StaticResource OpacityFloor}, ConverterParameter=0.3}"
@@ -439,7 +425,7 @@
                                                                       RightToLeft="{Binding IsRightToLeft}"
                                                                   IsVisible="{Binding ShowRestingWords}"
                                                                   Opacity="{Binding LineOpacity, Converter={StaticResource OpacityFloor}, ConverterParameter=0.3}"
-                                                                  Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
+                                                                  Foreground="{Binding $parent[views:LyricsPanelView].LinePrimaryFg}"
                                                                   ItemsAlignment="{Binding Voice, Converter={StaticResource VoiceItemsAlign}}"
                                                                   HorizontalAlignment="Left"
                                                                   MaxWidth="{Binding $parent[ItemsControl].MaxWidth}">
@@ -462,11 +448,11 @@
                                                 Margin="6,5,0,5"
                                                 Opacity="{Binding LineOpacity, Converter={StaticResource OpacityFloor}, ConverterParameter=0.3}"
                                                 IsVisible="{Binding IsIntroPlaceholder}">
-                                        <Ellipse Width="6" Height="6" Fill="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsControlFill}"
+                                        <Ellipse Width="6" Height="6" Fill="{Binding $parent[views:LyricsPanelView].LineControlFill}"
                                                  Opacity="{Binding InterludeProgress, Converter={StaticResource InterludeDot}, ConverterParameter=0}"/>
-                                        <Ellipse Width="6" Height="6" Fill="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsControlFill}"
+                                        <Ellipse Width="6" Height="6" Fill="{Binding $parent[views:LyricsPanelView].LineControlFill}"
                                                  Opacity="{Binding InterludeProgress, Converter={StaticResource InterludeDot}, ConverterParameter=1}"/>
-                                        <Ellipse Width="6" Height="6" Fill="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsControlFill}"
+                                        <Ellipse Width="6" Height="6" Fill="{Binding $parent[views:LyricsPanelView].LineControlFill}"
                                                  Opacity="{Binding InterludeProgress, Converter={StaticResource InterludeDot}, ConverterParameter=2}"/>
                                     </StackPanel>
                                 </Panel>
@@ -475,6 +461,7 @@
                                      main words, mirroring the lyrics page. -->
                                 <ItemsControl ItemsSource="{Binding BackgroundWords}"
                                               Classes="word-layer bg-vocals"
+                                              Foreground="{Binding $parent[views:LyricsPanelView].LinePrimaryFg}"
                                               Classes.active="{Binding IsSweepFocused}"
                                               Opacity="{Binding LineOpacity, Converter={StaticResource OpacityFloor}, ConverterParameter=0.3}"
                                               HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}"
@@ -505,6 +492,7 @@
                                      mirroring the lyrics page. -->
                                 <ItemsControl ItemsSource="{Binding TransliterationWords}"
                                               Classes="word-layer romanization"
+                                              Foreground="{Binding $parent[views:LyricsPanelView].LinePrimaryFg}"
                                               Classes.active="{Binding IsSweepFocused}"
                                               Opacity="{Binding LineOpacity, Converter={StaticResource OpacityFloor}, ConverterParameter=0.3}"
                                               HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}"
@@ -533,7 +521,7 @@
                                 <controls:LyricTextBlock Text="{Binding Transliteration}"
                                            Classes="romanization-text"
                                            FontWeight="Bold"
-                                           Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
+                                           Foreground="{Binding $parent[views:LyricsPanelView].LinePrimaryFg}"
                                            Opacity="{Binding LineOpacity, Converter={StaticResource OpacityFloor}, ConverterParameter=0.3}"
                                            HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}"
                                            TextAlignment="{Binding Side, Converter={StaticResource VoiceTextAlign}}"
@@ -557,7 +545,7 @@
                                 <controls:LyricTextBlock Text="{Binding Translation}"
                                            Classes="translation-text"
                                            FontWeight="Bold"
-                                           Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
+                                           Foreground="{Binding $parent[views:LyricsPanelView].LinePrimaryFg}"
                                            Opacity="{Binding LineOpacity, Converter={StaticResource OpacityFloor}, ConverterParameter=0.3}"
                                            HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}"
                                            TextAlignment="{Binding Side, Converter={StaticResource VoiceTextAlign}}"
@@ -590,12 +578,13 @@
                      the active-line anchor never see it. -->
                 <!-- 1px optical inset — panel-scale copy of the page footer's
                      bearing compensation (see LyricsView WrittenByFooter). -->
-                <TextBlock FontSize="12"
+                <TextBlock x:Name="PanelWrittenBy"
+                           FontSize="12"
                            TextWrapping="Wrap"
                            HorizontalAlignment="Left"
                            MaxWidth="292"
                            Margin="1,24,0,10"
-                           IsVisible="{Binding WrittenByText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="{loc:T LyricsPanel.WrittenBy}" FontWeight="SemiBold" Foreground="{Binding LyricsSecondaryFg}"/><Run Text="{Binding WrittenByText}" Foreground="{Binding LyricsSubtleFg}"/></TextBlock>
+                           IsVisible="{Binding WrittenByText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="{loc:T LyricsPanel.WrittenBy}" FontWeight="SemiBold" Foreground="{Binding #PanelViewRoot.LineSecondaryFg}"/><Run Text="{Binding WrittenByText}" Foreground="{Binding #PanelViewRoot.LineSubtleFg}"/></TextBlock>
                 </StackPanel>
             </ScrollViewer>
         </Border>
@@ -615,7 +604,8 @@
                 CornerRadius="14"
                 Cursor="Hand"
                 ToolTip.Tip="{loc:T LyricsPanel.CloseLyricsPanelTip}">
-            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9"
+            <Path x:Name="PanelCloseGlyph"
+                  Data="M 0,0 L 9,9 M 9,0 L 0,9"
                   Stroke="White"
                   StrokeThickness="1.6"
                   StrokeLineCap="Round"

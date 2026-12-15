@@ -49,7 +49,13 @@ public partial class BulkDiscogsGenresViewModel : ViewModelBase
     [ObservableProperty] private bool _isApplying;
     [ObservableProperty] private double _progress;
     // The album ticks only take a click once Find proposed a genre: say so up front (owner 11-26).
-    [ObservableProperty] private string _statusMessage = L("DiscogsGenres.ReadyHint");
+    // Owner 12-12: nothing before Find (the "Press Find…" hint is gone; the header says it).
+    [ObservableProperty] private string _statusMessage = string.Empty;
+
+    /// <summary>The one line left under the list (owner 12-12): only what went wrong for the
+    /// whole run (Discogs busy, a save that failed). Progress and summaries such as "1 failed"
+    /// are not shown; each row says its own outcome.</summary>
+    [ObservableProperty] private string _problemMessage = string.Empty;
 
     public event EventHandler? Closed;
 
@@ -144,6 +150,7 @@ public partial class BulkDiscogsGenresViewModel : ViewModelBase
     private async Task Start()
     {
         if (!CanStart) return;
+        ProblemMessage = string.Empty;
         IsRunning = true;
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
@@ -185,6 +192,7 @@ public partial class BulkDiscogsGenresViewModel : ViewModelBase
                 StatusMessage = L("BulkLyrics.LookingUpProgress", done, todo.Count);
             }
             StatusMessage = busy ? L("DiscogsGenres.Busy") : Summary();
+            if (busy) ProblemMessage = StatusMessage;
         }
         catch (OperationCanceledException)
         {
@@ -221,6 +229,7 @@ public partial class BulkDiscogsGenresViewModel : ViewModelBase
     {
         if (!CanApply || _metadata is null) return;
         IsApplying = true;
+        ProblemMessage = string.Empty;
         StatusMessage = L("DiscogsGenres.Saving");
         var options = Options;
         var rows = Rows.Where(r => r.IsIncluded && r.HasChange && r.Match is not null).ToList();
@@ -234,10 +243,11 @@ public partial class BulkDiscogsGenresViewModel : ViewModelBase
             StatusMessage = failed.Count == 0
                 ? L("DiscogsGenres.Saved", rows.Count)
                 : L("DiscogsGenres.SavedSomeFailed", rows.Count(r => r.State == RowState.Saved), failed.Count);
+            if (failed.Count > 0) ProblemMessage = StatusMessage;
         }
         catch (Exception ex)
         {
-            StatusMessage = L("BulkLyrics.Failed", ex.Message);
+            StatusMessage = ProblemMessage = L("BulkLyrics.Failed", ex.Message);
         }
         finally
         {

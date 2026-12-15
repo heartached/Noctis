@@ -45,7 +45,7 @@ public class EmbeddedArtworkBackfillTests : IDisposable
             new TagLib.Picture(new TagLib.ByteVector(EmbeddedBytes))
                 { Type = TagLib.PictureType.FrontCover, MimeType = "image/jpeg" }
         };
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 
@@ -180,7 +180,7 @@ public class EmbeddedArtworkBackfillTests : IDisposable
         {
             f.Tag.Album = album;
             f.Tag.Performers = new[] { "Backfill Artist" };
-            f.Save();
+            TestTagFiles.Save(f);
         }
         var track = MakeTrack(path, album);
         var (library, persistence) = MakeLibrary(track);
@@ -196,6 +196,64 @@ public class EmbeddedArtworkBackfillTests : IDisposable
 
             Assert.Contains(expected, DebugLog.Snapshot());
             Assert.False(File.Exists(persistence.GetArtworkPath(track.AlbumId)));
+        }
+    }
+
+    /// <summary>Counts the cover reads (each one opens an audio file).</summary>
+    private sealed class CountingArtMetadata : MetadataService, IMetadataService
+    {
+        public int Reads;
+
+        byte[]? IMetadataService.ExtractAlbumArt(string filePath)
+        {
+            Interlocked.Increment(ref Reads);
+            return ExtractAlbumArt(filePath);
+        }
+
+        // The artwork pass reads into pooled buffers; route that through the read above too.
+        PictureBytes? IMetadataService.ExtractAlbumArt(string filePath, System.Buffers.ArrayPool<byte> pool)
+            => PictureBytes.Of(((IMetadataService)this).ExtractAlbumArt(filePath));
+    }
+
+    [Fact]
+    public async Task BackfillMissingArtwork_AnAlbumFoundWithoutArt_IsNotOpenedAgain_UntilItsFolderChanges()
+    {
+        // GitHub #283: the heal runs at every start-up and after every scan, and opened the file of
+        // every album without art again each time (5,000 files at each launch of a 50,000-song test
+        // library), for nothing while neither the file nor its folder had changed.
+        const string album = "Never Any Art";
+        var path = Path.Combine(_musicDir, "bare.wav");
+        using (var fs = File.Create(path))
+            SilentWavFile.Write(fs, seconds: 1, sampleRate: 8000, channels: 1);
+        using (var f = TagLib.File.Create(path))
+        {
+            f.Tag.Album = album;
+            f.Tag.Performers = new[] { "Backfill Artist" };
+            TestTagFiles.Save(f);
+        }
+        var track = MakeTrack(path, album);
+        var persistence = new ArtworkTestPersistence { LibraryTracks = new List<Track> { track } };
+        var metadata = new CountingArtMetadata();
+        using (persistence)
+        {
+            var library = new LibraryService(metadata, persistence, new SqliteLibraryIndexService(persistence), new FakeAuditTrail());
+            await library.LoadAsync();
+            await library.BackgroundInit;
+            Assert.Equal(1, metadata.Reads);
+
+            // The next launch over the same data folder, and a heal after a scan.
+            var next = new LibraryService(metadata, persistence, new SqliteLibraryIndexService(persistence), new FakeAuditTrail());
+            await next.LoadAsync();
+            await next.BackgroundInit;
+            await next.BackfillMissingArtworkAsync();
+            Assert.Equal(1, metadata.Reads);
+
+            // A cover image dropped into the folder (which changes the folder's write time): read, and cached.
+            File.WriteAllBytes(Path.Combine(_musicDir, "cover.png"), CoverBytes);
+            Directory.SetLastWriteTimeUtc(_musicDir, DateTime.UtcNow.AddMinutes(1));
+            await next.BackfillMissingArtworkAsync();
+            Assert.Equal(2, metadata.Reads);
+            Assert.Equal(CoverBytes, File.ReadAllBytes(persistence.GetArtworkPath(track.AlbumId)));
         }
     }
 
@@ -218,6 +276,10 @@ public class EmbeddedArtworkBackfillTests : IDisposable
             }
             return EmbeddedBytes;
         }
+
+        // The artwork pass reads into pooled buffers; route that through the read above too.
+        PictureBytes? IMetadataService.ExtractAlbumArt(string filePath, System.Buffers.ArrayPool<byte> pool)
+            => PictureBytes.Of(((IMetadataService)this).ExtractAlbumArt(filePath));
     }
 
     [Fact]

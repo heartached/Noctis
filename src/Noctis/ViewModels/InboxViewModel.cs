@@ -50,7 +50,7 @@ public partial class InboxViewModel : ViewModelBase, ISearchable
         _library.LibraryUpdated += (_, _) =>
         {
             _isDirty = true;
-            if (_isActive) Dispatcher.UIThread.Post(Refresh);
+            if (_isActive) Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("InboxRefresh", Refresh));
         };
     }
 

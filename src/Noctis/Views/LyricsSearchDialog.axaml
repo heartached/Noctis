@@ -68,10 +68,13 @@
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
         </Style>
 
-        <!-- Footer status, as the editor's change summary. -->
-        <Style Selector="TextBlock.ls-status">
+        <!-- Add Lyrics / No Lyrics in the header: quiet pills as tall as the round buttons. -->
+        <Style Selector="Button.ls-head-pill">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="14,0" />
             <Setter Property="FontSize" Value="12.5" />
-            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
     </Window.Styles>
 
@@ -83,14 +86,17 @@
          caps it to a short window (the main window's MinHeight is 500). -->
     <controls:PillDialogHost>
 
-    <Grid x:Name="CardContent" Width="760" Height="560" RowDefinitions="Auto,Auto,*,Auto">
+    <Grid x:Name="CardContent" Width="760" Height="560" RowDefinitions="Auto,Auto,*">
 
-        <!-- Header: title with how Auto picks behind the info icon, the one-line purpose under it. -->
+        <!-- Header: title with how Auto picks behind the info icon, the one-line purpose under it;
+             owner 12-12: the other pop-ups' buttons on the right, Add Lyrics and No Lyrics as
+             labelled pills, then the check (Use Lyrics, grey until a source with lyrics is picked)
+             and the X (Cancel, which also stops a running search). No footer. -->
         <Border Grid.Row="0"
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*">
+            <Grid ColumnDefinitions="56,16,*,12,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <controls:LineIcon x:Name="HeaderIcon" Data="{StaticResource MenuLineLyrics}" Width="22" Height="22" Opacity="0.6"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -107,6 +113,37 @@
                     </StackPanel>
                     <TextBlock Text="{loc:T LyricsSearch.Subtitle}"
                                FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel x:Name="HeaderActions" Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <!-- GitHub #212: nothing here fits — type or paste the lyrics instead. -->
+                    <Button x:Name="AddOwnLyricsButton"
+                            Classes="pill-secondary ls-head-pill"
+                            Content="{loc:T Lyrics.AddLyrics}"
+                            Command="{Binding AddLyricsCommand}"
+                            IsVisible="{Binding CanAddOwnLyrics}" />
+                    <!-- GitHub #162: mark the song as having no lyrics (an instrumental), so no
+                         automatic lookup fetches any; reads "Has Lyrics" to take the mark off. -->
+                    <Button x:Name="NoLyricsButton"
+                            Classes="pill-secondary ls-head-pill"
+                            Content="{Binding NoLyricsLabel}"
+                            Command="{Binding ToggleNoLyricsCommand}"
+                            IsVisible="{Binding CanMarkNoLyrics}" />
+                    <Button x:Name="SaveButton"
+                            Classes="pill-primary pill-round pill-round-save"
+                            Command="{Binding ApplyCommand}"
+                            ToolTip.Tip="{loc:T LyricsSearch.Use}"
+                            AutomationProperties.Name="{loc:T LyricsSearch.Use}">
+                        <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="CloseButton"
+                            Classes="pill-secondary pill-round"
+                            Command="{Binding CloseCommand}"
+                            ToolTip.Tip="{loc:T Metadata.Cancel}"
+                            AutomationProperties.Name="{loc:T Metadata.Cancel}">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
@@ -136,8 +173,17 @@
                     IsDefault="True"
                     Command="{Binding SearchCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <PathIcon Data="{StaticResource SearchIcon}" Width="12" Height="12"
-                              Foreground="{DynamicResource AccentColorBrush}" />
+                    <!-- While it searches, a small turning ring in place of the magnifier (owner
+                         12-12: the footer's "Searching…" bar is gone). -->
+                    <Panel Width="12" Height="12">
+                        <controls:LineIcon Data="{StaticResource MenuLineSearch}" Width="14" Height="14" Margin="-1"
+                                           StrokeThickness="3.2"
+                                           Foreground="{DynamicResource AccentColorBrush}"
+                                           IsVisible="{Binding !IsSearching}" />
+                        <controls:LoadingSpinner x:Name="SearchSpinner" Width="12" Height="12" Thickness="1.6"
+                                                 Foreground="{DynamicResource AccentColorBrush}"
+                                                 IsVisible="{Binding IsSearching}" IsActive="{Binding IsSearching}" />
+                    </Panel>
                     <TextBlock Text="{loc:T LyricsSearch.Search}" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
@@ -145,7 +191,7 @@
 
         <!-- One row per source on the left (rows that found nothing are dimmed);
              the selected answer's match and lyrics on the right. -->
-        <Grid Grid.Row="2" ColumnDefinitions="200,16,*" Margin="28,0,28,18">
+        <Grid Grid.Row="2" ColumnDefinitions="200,16,*" Margin="28,0,28,24">
             <ListBox Grid.Column="0" Classes="ls-results"
                      ItemsSource="{Binding Results}"
                      SelectedItem="{Binding SelectedResult}">
@@ -195,61 +241,13 @@
                             <SelectableTextBlock Text="{Binding PreviewText}" FontSize="13" TextWrapping="Wrap" LineHeight="20" />
                         </ScrollViewer>
                     </DockPanel>
-                    <TextBlock Text="{loc:T LyricsSearch.SelectToPreview}" FontSize="13" Opacity="0.5"
+                    <TextBlock x:Name="PreviewPlaceholderText" Text="{Binding PreviewPlaceholder}" FontSize="13" Opacity="0.5"
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                TextWrapping="Wrap" TextAlignment="Center" Margin="16,0"
                                IsVisible="{Binding !HasPreview}" />
                 </Panel>
             </Border>
         </Grid>
-
-        <!-- Footer: status on the left, Cancel / Use Lyrics on the right (the editor's Cancel / Save). -->
-        <Border Grid.Row="3"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
-                            Margin="0,0,16,0">
-                    <!-- MinWidth 0: Fluent's horizontal ProgressBar has MinWidth 200, which beat
-                         Width and pushed the status 200 px right. -->
-                    <ProgressBar IsIndeterminate="True" Width="48" MinWidth="0" Height="4" CornerRadius="2"
-                                 IsVisible="{Binding IsSearching}" VerticalAlignment="Center" />
-                    <TextBlock Classes="ls-status" Text="{Binding StatusText}"
-                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-                <!-- GitHub #212: nothing here fits — type or paste the lyrics instead. -->
-                <Button Grid.Column="1"
-                        x:Name="AddOwnLyricsButton"
-                        Classes="pill-secondary"
-                        Content="{loc:T Lyrics.AddLyrics}"
-                        Command="{Binding AddLyricsCommand}"
-                        IsVisible="{Binding CanAddOwnLyrics}"
-                        MinWidth="108"
-                        Margin="0,0,10,0" />
-                <!-- GitHub #162: mark the song as having no lyrics (an instrumental), so no
-                     automatic lookup fetches any; reads "Has Lyrics" to take the mark off. -->
-                <Button Grid.Column="2"
-                        Classes="pill-secondary"
-                        Content="{Binding NoLyricsLabel}"
-                        Command="{Binding ToggleNoLyricsCommand}"
-                        IsVisible="{Binding CanMarkNoLyrics}"
-                        MinWidth="108"
-                        Margin="0,0,10,0" />
-                <!-- Cancel also stops a running search (the view model's Close). -->
-                <Button Grid.Column="3"
-                        Classes="pill-secondary"
-                        Content="{loc:T Metadata.Cancel}"
-                        Command="{Binding CloseCommand}"
-                        MinWidth="108"
-                        Margin="0,0,10,0" />
-                <Button Grid.Column="4"
-                        Classes="pill-primary"
-                        Content="{loc:T LyricsSearch.Use}"
-                        Command="{Binding ApplyCommand}"
-                        MinWidth="108" />
-            </Grid>
-        </Border>
     </Grid>
     </controls:PillDialogHost>
 </Window>

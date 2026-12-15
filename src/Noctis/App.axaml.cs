@@ -138,6 +138,7 @@ public partial class App : Application
         {
             window.Opened -= LogRenderer;
             Helpers.FrameIntervalLog.StartIfAsked(window);
+            Helpers.ScrollBench.StartIfAsked(window);
             try
             {
                 // Which clock drives RequestAnimationFrame / transitions on this machine. Logged
@@ -164,10 +165,23 @@ public partial class App : Application
         global::Noctis.Services.LibraryService.ArtworkFileReplaced += global::Noctis.Services.ArtworkCache.Invalidate;
         // A cover written back at a path a control found empty (Clear Artwork Cache, then the heal).
         global::Noctis.Services.PersistenceService.ArtworkSaved += global::Noctis.Services.ArtworkCache.FileWritten;
+        // Covers go into the cache as JPEG where that loses nothing to see (CoverCacheJpeg).
+        global::Noctis.Services.PersistenceService.CoverCacheEncoder = Noctis.Helpers.CoverCacheJpeg.Encode;
+        // A scan or a cover rebuild stores each cover as it came and has it re-encoded right after,
+        // in the background, instead of waiting for the encoder (12-14).
+        global::Noctis.Services.PersistenceService.CoverCacheDeferral = global::Noctis.Services.CoverCacheConverter.Enqueue;
         // Downscaled cover decodes kept on disk: a 3000px cover is decoded at full size once.
         ArtworkThumbnailCache.Enable(System.IO.Path.Combine(Noctis.Helpers.AppPaths.DataRoot, "cache", "artwork_thumbs"));
         // A few cover decodes at a time, so a grid glide leaves cores to the UI and render threads.
         CachedImage.MaxConcurrentDecodes = CachedImage.DesktopDecodeLimit(Environment.ProcessorCount);
+        // Test aid (no-op unless NOCTIS_NO_ACTIVATE=1): every window and dialog opens without
+        // taking the keyboard focus, so a scripted check on a second monitor never pulls the
+        // focus away from what the person at the computer is doing (a game, 12-06).
+        if (NoActivate)
+            Styles.Add(new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.Is<Window>(x))
+            {
+                Setters = { new Avalonia.Styling.Setter(Window.ShowActivatedProperty, false) },
+            });
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             Noctis.Services.StartupTrace.Mark("avalonia-initialized");
@@ -180,6 +194,8 @@ public partial class App : Application
             {
                 Noctis.Services.StartupTrace.Mark("starting-window-shown");
                 var starting = new StartingWindow();
+                if (NoActivate) starting.ShowActivated = false;
+                starting.OpenOnSavedMonitor(Noctis.Helpers.AppPaths.DataRoot);
                 desktop.MainWindow = starting;
                 Noctis.Helpers.AudioWarmupGate.RunWhenWarm(AudioWarmup!,
                     action => Avalonia.Threading.Dispatcher.UIThread.Post(action),
@@ -206,6 +222,8 @@ public partial class App : Application
 
         base.OnFrameworkInitializationCompleted();
     }
+
+    private static bool NoActivate => Environment.GetEnvironmentVariable("NOCTIS_NO_ACTIVATE") == "1";
 
     /// <summary>The audio player warm-up Program.Main starts before Avalonia; null in tests.</summary>
     public static Task? AudioWarmup { get; set; }
@@ -236,6 +254,7 @@ public partial class App : Application
             // (the settings load applies the stored one; until then the XAML classic shows).
             Noctis.Services.AppIconService.Attach();
             var mainWindow = new MainWindow(mainVm);
+            if (NoActivate) mainWindow.ShowActivated = false;
             Noctis.Services.StartupTrace.Mark("main-window-constructed");
 
             // Decide "start minimized to tray" before the window is realized. Avalonia
@@ -244,6 +263,10 @@ public partial class App : Application
             // load, the whole library JSON, the index rebuild, playlists and the queue
             // restore. On a large library that was seconds of a fully painted window on
             // screen at every login, which is exactly what the setting exists to prevent.
+            // Where the window was last closed, before it is shown: it used to open on the
+            // main monitor at the default size and jump once the settings load landed.
+            mainWindow.RestoreWindowPlacementAtLaunch(Noctis.Helpers.AppPaths.DataRoot);
+
             if (StartMinimizedAtLogin)
             {
                 mainWindow.WindowState = Avalonia.Controls.WindowState.Minimized;
@@ -252,6 +275,10 @@ public partial class App : Application
 
             desktop.MainWindow = mainWindow;
             AttachRenderDiagnostics(mainWindow);
+            // GitHub #286: what Skia's GPU cache no longer uses is given back while the app runs.
+            GpuCacheTrim.Install(mainWindow);
+            // Diagnostic (no-op unless NOCTIS_DRIVE names a folder): scripted navigation for memory runs.
+            MemoryProbeDriver.StartIfAsked(mainWindow, mainVm, Services!.GetRequiredService<ILibraryService>());
 
             // Background BPM/key analysis: kick a backfill pass after each library
             // update (initial scan, incremental rescans, imports), plus one now to
@@ -530,7 +557,12 @@ public partial class App : Application
             if (theme != null)
             {
                 var resources = Noctis.Services.Plugins.PackThemeBuilder.Build(theme);
-                var variant = theme.IsLight ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
+                // The variant is the page's, as for a custom theme (the derivation's sentinel): a
+                // pack that flags Dark on a white page got Fluent's white text on it.
+                var packLight = resources.TryGetValue("__BaseVariant", out var pv) && pv is string packVariant
+                    ? packVariant == "Light"
+                    : theme.IsLight;
+                var variant = packLight ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
                 var rd = new Avalonia.Controls.ResourceDictionary();
                 foreach (var (key, value) in resources)
                 {
@@ -711,6 +743,9 @@ public partial class App : Application
             // Out first: the window tint reads the theme's own surfaces.
             layer[AccentPart] = null;
             var rd = Helpers.AccentPalette.Build(color, isLight);
+            // A custom / pack theme's page is not the page the palette assumes.
+            if (_activeCustomOverlay != null)
+                Noctis.Services.ThemeDerivation.FitAccentToPage(rd, _activeCustomOverlay, isLight);
             if (TintWindowWithAccent)
                 Noctis.Services.AccentWindowTint.AddTo(rd, ThemeHost, variant, color, isLight);
 

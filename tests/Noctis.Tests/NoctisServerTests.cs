@@ -42,7 +42,7 @@ public class NoctisServerTests : IAsyncLifetime
         var art = Path.Combine(_dir, "cover.jpg");
         File.WriteAllBytes(art, new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3 });
 
-        var t1 = new Track { Id = Guid.NewGuid(), Title = "Alpha", Artist = "The Xylophones", AlbumArtist = "The Xylophones", Album = "First", AlbumId = AlbumA, FilePath = audio, Duration = TimeSpan.FromSeconds(200), TrackNumber = 1, Year = 2001, Genre = "Rock", FileSize = 5000, Bitrate = 320, ReplayGainTrackDb = -7.5, ReplayGainTrackPeak = 0.98, ReplayGainAlbumDb = -6.25 };
+        var t1 = new Track { Id = Guid.NewGuid(), Title = "Alpha", Artist = "The Xylophones", AlbumArtist = "The Xylophones", Album = "First", AlbumId = AlbumA, FilePath = audio, Duration = TimeSpan.FromSeconds(200), TrackNumber = 1, Year = 2001, Genre = "Rock", FileSize = 5000, Bitrate = 320, ReplayGainTrackDb = -7.5, ReplayGainTrackPeak = 0.98, ReplayGainAlbumDb = -6.25, IsExplicit = true };
         var t2 = new Track { Id = Guid.NewGuid(), Title = "Beta", Artist = "The Xylophones", AlbumArtist = "The Xylophones", Album = "First", AlbumId = AlbumA, FilePath = audio, Duration = TimeSpan.FromSeconds(100), TrackNumber = 2, Year = 2001, Genre = "Rock", FileSize = 5000 };
         var t3 = new Track { Id = Guid.NewGuid(), Title = "Gamma", Artist = "Yolanda", AlbumArtist = "Yolanda", Album = "Second", AlbumId = AlbumB, FilePath = audio, Duration = TimeSpan.FromSeconds(50), TrackNumber = 1, Year = 2010, Genre = "Jazz; Rock", FileSize = 5000, IsFavorite = true };
         _lib = new FakeServerLibrary(
@@ -162,6 +162,16 @@ public class NoctisServerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Songs_SayWhenTheyAreExplicit()
+    {
+        // An album that holds the explicit and the clean copy of each song lists both: only this
+        // (OpenSubsonic's explicitStatus) lets the phone mark the explicit one.
+        var songs = (await Get("search3", "query=&songCount=500")).GetProperty("searchResult3").GetProperty("song").EnumerateArray().ToList();
+        Assert.Equal("explicit", songs.Single(s => s.GetProperty("title").GetString() == "Alpha").GetProperty("explicitStatus").GetString());
+        Assert.False(songs.Single(s => s.GetProperty("title").GetString() == "Beta").TryGetProperty("explicitStatus", out _));
+    }
+
+    [Fact]
     public async Task Search_Lists_Genres_Starred()
     {
         var search = await Get("search3", "query=gam");
@@ -205,8 +215,9 @@ public class NoctisServerTests : IAsyncLifetime
 
         var album = (await Get("getAlbum", $"id=al-{AlbumB:N}")).GetProperty("album");
         var songs = album.GetProperty("song").EnumerateArray().ToList();
-        // Gamma is Second's own track 1: on a tie the edition's own file comes first.
-        Assert.Equal(new[] { "Gamma", "Alpha", "Beta" }, songs.Select(s => s.GetProperty("title").GetString()).ToArray());
+        // Gamma is Second's own track 1 with no count of a longer list: the same place as Alpha's,
+        // so it is a bonus set and follows the linked songs (12-13; it came first before).
+        Assert.Equal(new[] { "Alpha", "Beta", "Gamma" }, songs.Select(s => s.GetProperty("title").GetString()).ToArray());
         Assert.Equal(first, songs[1].GetProperty("albumId").GetString());
         Assert.Equal(3, album.GetProperty("songCount").GetInt32());
         Assert.Equal(350, album.GetProperty("duration").GetInt32());
@@ -219,6 +230,47 @@ public class NoctisServerTests : IAsyncLifetime
             .EnumerateArray().ToDictionary(a => a.GetProperty("name").GetString()!);
         Assert.Equal(new[] { first }, albums["Second"].GetProperty("noctisLinks").EnumerateArray().Select(l => l.GetString()).ToArray());
         Assert.False(albums["First"].TryGetProperty("noctisLinks", out _));
+    }
+
+    /// <summary>Discord (Halil, 12-13): an album that lists single songs of another release
+    /// (AlbumSongLink) lists them as the desktop album page does: Alpha at the place its link names
+    /// (3, after the own Gamma 1, though its own tag is 1), Beta at its own number 2. Each song keeps
+    /// its own album and tags (getSong and search3 say the same of it). search3 names the songs and
+    /// places (noctisSongLinks, additive) for the phone to link the same way; the album's count,
+    /// length and heart cover them.</summary>
+    [Fact]
+    public async Task SongLinkedAlbum_ListsTheSongsAtTheirPlaces_AndSearch3NamesThem()
+    {
+        foreach (var a in _lib.Albums) a.Tracks = _lib.Tracks.Where(t => t.AlbumId == a.Id).ToList();
+        var alpha = _lib.Tracks.Single(t => t.Title == "Alpha");
+        var beta = _lib.Tracks.Single(t => t.Title == "Beta");
+        Noctis.Services.AlbumLinks.Attach(_lib.Albums.ToDictionary(a => a.Id), null, new[]
+        {
+            new AlbumSongLink { AlbumId = AlbumB, TrackId = alpha.Id, TrackNumber = 3 },
+            new AlbumSongLink { AlbumId = AlbumB, TrackId = beta.Id },
+        }, _lib.Tracks.ToDictionary(t => t.Id));
+        var desktop = _lib.Albums.Single(a => a.Id == AlbumB).EditionTracks.Select(t => t.Title).ToArray();
+
+        var album = (await Get("getAlbum", $"id=al-{AlbumB:N}")).GetProperty("album");
+        var songs = album.GetProperty("song").EnumerateArray().ToList();
+        Assert.Equal(new[] { "Gamma", "Beta", "Alpha" }, songs.Select(s => s.GetProperty("title").GetString()).ToArray());
+        Assert.Equal(desktop, songs.Select(s => s.GetProperty("title").GetString()).ToArray());
+        Assert.Equal($"al-{AlbumA:N}", songs[2].GetProperty("albumId").GetString());
+        Assert.Equal(1, songs[2].GetProperty("track").GetInt32());
+        Assert.Equal(3, album.GetProperty("songCount").GetInt32());
+        Assert.Equal(350, album.GetProperty("duration").GetInt32());
+        Assert.False(album.TryGetProperty("noctisLinks", out _));   // no whole album is linked
+
+        var directory = (await Get("getMusicDirectory", $"id=al-{AlbumB:N}")).GetProperty("directory");
+        Assert.Equal(desktop, directory.GetProperty("child").EnumerateArray().Select(s => s.GetProperty("title").GetString()).ToArray());
+
+        var albums = (await Get("search3", "query=&albumCount=500")).GetProperty("searchResult3").GetProperty("album")
+            .EnumerateArray().ToDictionary(a => a.GetProperty("name").GetString()!);
+        var links = albums["Second"].GetProperty("noctisSongLinks").EnumerateArray().ToList();
+        Assert.Equal(new[] { $"tr-{beta.Id:N}", $"tr-{alpha.Id:N}" }, links.Select(l => l.GetProperty("id").GetString()).ToArray());
+        Assert.Equal((1, 3), (links[1].GetProperty("discNumber").GetInt32(), links[1].GetProperty("track").GetInt32()));
+        Assert.False(links[0].TryGetProperty("track", out _));
+        Assert.False(albums["First"].TryGetProperty("noctisSongLinks", out _));
     }
 
     /// <summary>GitHub #136: Gamma is tagged "Jazz; Rock". It counts under Jazz and Rock, not
@@ -378,8 +430,8 @@ public class NoctisServerTests : IAsyncLifetime
         Assert.NotNull(store.Verify("bob", "password123"));
         Assert.NotNull(store.Verify("BOB", "password123")); // names are case-insensitive
         Assert.Null(store.Verify("bob", "password124"));
-        Assert.Throws<ArgumentException>(() => store.Create("carol", "short"));
-        Assert.Throws<InvalidOperationException>(() => store.Create("Bob", "another one"));
+        Assert.Equal(ServerUserProblem.PasswordTooShort, Assert.Throws<ServerUserException>(() => store.Create("carol", "short")).Problem);
+        Assert.Equal(ServerUserProblem.NameTaken, Assert.Throws<ServerUserException>(() => store.Create("Bob", "another one")).Problem);
 
         var key = store.RegenerateApiKey("bob");
         Assert.StartsWith("nk_", key);
@@ -488,7 +540,7 @@ public class NoctisServerTests : IAsyncLifetime
     {
         // Schannel refuses ephemeral private keys for a server credential: Kestrel still starts,
         // but every TLS handshake fails. Other platforms' TLS stacks accept either key storage.
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS()) return; // macOS: verified to pass there (12-14)
         var dir = Path.Combine(_dir, "tls");
         using var created = ServerCertificate.LoadOrCreate(dir);  // Create() path
         using var reloaded = ServerCertificate.LoadOrCreate(dir); // stored PFX path
@@ -518,6 +570,101 @@ public class NoctisServerTests : IAsyncLifetime
 
         _lib.IsScanning = true;
         Assert.True((await Get("getScanStatus")).GetProperty("scanStatus").GetProperty("scanning").GetBoolean());
+    }
+
+    /// <summary>
+    /// Every method the server answers (read from its source, so a method added later is in the
+    /// sweep too) refuses a caller with no credential, a wrong key, a wrong password and the
+    /// md5 token scheme, as a GET and as a form POST; and no answer to them carries library data.
+    /// Only ping and getOpenSubsonicExtensions are open; the QR sign-in has its own credential.
+    /// </summary>
+    [Fact]
+    public async Task EveryMethod_RefusesCallersWithoutAValidCredential()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Noctis.sln"))) root = root.Parent;
+        Assert.NotNull(root);
+        var methods = Directory.GetFiles(Path.Combine(root!.FullName, "src", "Noctis.Core.Server", "Services", "Server"), "NoctisServer*.cs")
+            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), "case \"([a-z0-9]+)\":").Select(m => m.Groups[1].Value))
+            .Where(m => m is not ("ping" or "getopensubsonicextensions"))
+            // Remote-control action names (toggle, play, …) and album-list types are not methods.
+            .Where(m => !m.All(char.IsLower) || m.StartsWith("get") || m.StartsWith("noctis") || m.StartsWith("search")
+                        || m is "stream" or "download" or "star" or "unstar" or "scrobble" or "createplaylist" or "updateplaylist"
+                            or "deleteplaylist" or "saveplayqueue" or "pushnoctissyncchanges")
+            .Where(m => m != NoctisServer.PairSignInMethod.ToLowerInvariant())
+            .Distinct().ToList();
+        Assert.Contains("stream", methods);
+        Assert.Contains("pushnoctissyncchanges", methods);
+        Assert.Contains("noctisremotecontrol", methods);
+        Assert.True(methods.Count >= 50, $"only {methods.Count} methods found: {string.Join(", ", methods)}");
+
+        var hex = Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes("wrong password"));
+        var credentials = new (string Query, int Code)[]
+        {
+            ("", 10),
+            ("apiKey=nk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", 40),
+            ("u=alice&p=wrong%20password", 40),
+            ($"u=alice&p=enc:{hex}", 40),
+            ("u=alice&t=26719a1196d2a940705a59634eb18eab&s=c19b2d", 41),
+        };
+        var ct = TestContext.Current.CancellationToken;
+        foreach (var method in methods)
+        {
+            foreach (var (query, code) in credentials)
+            {
+                var url = $"rest/{method}.view?f=json&id=tr-{Guid.Empty:N}{(query.Length > 0 ? "&" + query : "")}";
+                foreach (var post in new[] { false, true })
+                {
+                    using var response = post
+                        ? await _http.PostAsync(url, new FormUrlEncodedContent(new Dictionary<string, string> { ["name"] = "x" }), ct)
+                        : await _http.GetAsync(url, ct);
+                    var body = await response.Content.ReadAsStringAsync(ct);
+                    var envelope = JsonDocument.Parse(body).RootElement.GetProperty("subsonic-response");
+                    Assert.True(envelope.GetProperty("status").GetString() == "failed", $"{method} ({query}, {(post ? "POST" : "GET")}) answered: {body}");
+                    // After eight bad passwords the brake answers first (40 with a 429), token or not.
+                    var got = envelope.GetProperty("error").GetProperty("code").GetInt32();
+                    // noctisSignIn turns any key away before looking at it (42: sign in with the password).
+                    Assert.True(got == code || (code == 41 && got == 40) || (method == "noctissignin" && code == 40 && got == 42), $"{method} ({query}): error {got}, expected {code}");
+                    Assert.DoesNotContain("Xylophones", body);
+                }
+            }
+        }
+        // None of those bad passwords may stop alice herself (the brake is per address + name, and
+        // the right key is never braked).
+        Assert.Equal("ok", (await Get("getUser")).GetProperty("status").GetString());
+    }
+
+    /// <summary>
+    /// The client address is the TCP peer's, never a request header: X-Forwarded-For, Forwarded
+    /// and X-Real-IP neither make a caller look like another address (here a public one, which
+    /// the home-network rule would refuse) nor give each bad password a fresh login brake.
+    /// </summary>
+    [Fact]
+    public async Task ClientAddress_IsTheConnection_NotAForwardedHeader()
+    {
+        await using var server = new NoctisServer(_lib, _users, "test") { PrivateClientsOnly = true };
+        await server.StartAsync(0, certificate: null, bindAddress: IPAddress.Loopback);
+        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{server.Port}/") };
+        var ct = TestContext.Current.CancellationToken;
+
+        HttpRequestMessage Spoofed(string url, string address)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.TryAddWithoutValidation("X-Forwarded-For", address);
+            request.Headers.TryAddWithoutValidation("Forwarded", $"for={address}");
+            request.Headers.TryAddWithoutValidation("X-Real-IP", address);
+            return request;
+        }
+
+        // A public address in the headers: still answered (the peer is loopback).
+        using (var r = await http.SendAsync(Spoofed($"rest/ping.view?f=json&apiKey={_apiKey}", "8.8.8.8"), ct))
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+
+        // Eight bad passwords, each "from" another address: the brake still holds the ninth.
+        for (var i = 1; i <= LoginThrottle.MaxFailures; i++)
+            using (await http.SendAsync(Spoofed("rest/getLicense.view?f=json&u=alice&p=nope", $"203.0.113.{i}"), ct)) { }
+        using (var r = await http.SendAsync(Spoofed("rest/getLicense.view?f=json&u=alice&p=nope", "203.0.113.99"), ct))
+            Assert.Equal((HttpStatusCode)429, r.StatusCode);
     }
 
     private static bool Contains(byte[] haystack, byte[] needle)

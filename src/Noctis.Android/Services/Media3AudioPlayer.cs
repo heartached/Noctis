@@ -5,6 +5,7 @@ using Android.Runtime;
 using AndroidX.Media3.Common;
 using AndroidX.Media3.DataSource;
 using AndroidX.Media3.ExoPlayer;
+using AndroidX.Media3.ExoPlayer.Analytics;
 using AndroidX.Media3.ExoPlayer.Audio;
 using AndroidX.Media3.ExoPlayer.Source;
 using AndroidX.Media3.ExoPlayer.Upstream;
@@ -48,6 +49,11 @@ public sealed class Media3AudioPlayer : IAudioPlayer
     // signed out. Read on ExoPlayer's loader threads by StreamAuthResolver.
     private volatile StreamAuth? _streamAuth;
     private readonly Listener _listener;
+    // Audio stutter diagnostics (#mobile-beta 12-01): underruns, and the main thread's lateness
+    // read off the position tick, with the collections around them (PlaybackHealth).
+    private readonly AudioHealthListener _health;
+    private readonly PlaybackHealth _playbackHealth = new();
+    private string? _lastOutputLine;
     private readonly SessionForwardingPlayer _sessionPlayer;
     private readonly MeterTap _meterTap = new(RowEqLevels.Shared);
     // ReplayGain, scaled in the audio sink (ReplayGainAudioProcessor): each queued item's level is
@@ -160,6 +166,8 @@ public sealed class Media3AudioPlayer : IAudioPlayer
             .Build();
         _listener = new Listener(this);
         _player.AddListener(_listener);
+        _health = new AudioHealthListener(this);
+        _player.AddAnalyticsListener(_health);
         _ = HasDecoder("audio/alac"); // logged at startup; the account service asks the same (cached) answer
         PlaybackEngine.Player = _player;
 
@@ -582,6 +590,7 @@ public sealed class Media3AudioPlayer : IAudioPlayer
     private void StartPositionPump()
     {
         var generation = ++_positionPumpGeneration;
+        _playbackHealth.Restart();
         _positionHandler.PostDelayed(() => PositionTick(generation), PositionPollMs);
     }
 
@@ -590,6 +599,9 @@ public sealed class Media3AudioPlayer : IAudioPlayer
     private void PositionTick(int generation)
     {
         if (_disposed || generation != _positionPumpGeneration) return;
+        if (State == PlaybackState.Playing
+            && _playbackHealth.Tick(System.Diagnostics.Stopwatch.GetElapsedTime(0).TotalMilliseconds, PositionPollMs, InBackground) is { } late)
+            DebugLog.Write("Audio", late);
         PollPosition();
         // An outside pause (focus loss, unplug, lock screen) leaves the chain running so that
         // this tick tells the ViewModel; once it has, a paused player has nothing more to say.
@@ -931,6 +943,7 @@ public sealed class Media3AudioPlayer : IAudioPlayer
         StopPositionPump();
         _library.LibraryUpdated -= OnLibraryUpdated;
         _player.RemoveListener(_listener);
+        _player.RemoveAnalyticsListener(_health);
         // NoctisPlaybackService may still hold a MediaSession wrapping _sessionPlayer (which
         // wraps _player): stop it before releasing the player so its OnDestroy releases the
         // session while the player it wraps is still alive, instead of the session touching a
@@ -949,7 +962,64 @@ public sealed class Media3AudioPlayer : IAudioPlayer
         if (ReferenceEquals(PlaybackEngine.SessionPlayer, _sessionPlayer)) PlaybackEngine.SessionPlayer = null;
         // Deterministic JNI global-ref release rather than waiting on finalization.
         _listener.Dispose();
+        _health.Dispose();
         _sessionPlayer.Dispose();
+    }
+
+    // ── Audio stutter diagnostics (main thread: analytics callbacks come on the player's looper) ──
+
+    private void OnAudioUnderrun(long bufferMs, long sinceFeedMs) =>
+        DebugLog.Write("Audio", _playbackHealth.Underrun(System.Diagnostics.Stopwatch.GetElapsedTime(0).TotalMilliseconds,
+            bufferMs, sinceFeedMs, ProcessState()));
+
+    /// <summary>"Audio output: 44100 Hz, PCM encoding 2, buffer 500 ms (88200 bytes)": once per
+    /// new AudioTrack whose shape differs from the last one's.</summary>
+    private void OnAudioTrackInitialized(AudioSinkAudioTrackConfig config)
+    {
+        var frameBytes = config.Encoding switch { C.EncodingPcm16bit => 2, C.EncodingPcmFloat or C.EncodingPcm32bit => 4, C.EncodingPcm24bit => 3, _ => 0 }
+                         * Math.Max(1, System.Numerics.BitOperations.PopCount((uint)config.ChannelConfig));
+        var ms = frameBytes > 0 && config.SampleRate > 0 ? 1000L * config.BufferSize / frameBytes / config.SampleRate : -1;
+        var line = $"Audio output: {config.SampleRate} Hz, encoding {config.Encoding}, buffer {(ms >= 0 ? $"{ms} ms" : "?")} ({config.BufferSize} bytes)" +
+                   $"{(config.Offload ? ", offload" : "")}{(config.Tunneling ? ", tunneling" : "")}";
+        if (line == _lastOutputLine) return;
+        _lastOutputLine = line;
+        DebugLog.Write("Audio", line);
+    }
+
+    /// <summary>How Android ranks the process (100 with the app on screen, 125 for the foreground
+    /// service that keeps it playing in the background); -1 when it cannot say.</summary>
+    private static int Importance()
+    {
+        try
+        {
+            using var info = new global::Android.App.ActivityManager.RunningAppProcessInfo();
+            global::Android.App.ActivityManager.GetMyMemoryState(info);
+            return (int)info.Importance;
+        }
+        catch (Exception)
+        {
+            return -1;
+        }
+    }
+
+    /// <summary>The app is not on screen: the lines say so, as a stutter "with the app closed" is
+    /// one of the reports. Asked only when a line is written.</summary>
+    private static bool InBackground() => Importance() is not (100 or -1);
+
+    private static string ProcessState()
+    {
+        var importance = Importance();
+        if (importance < 0) return "process state unknown";
+        var name = importance switch
+        {
+            100 => "foreground",
+            125 => "foreground service",
+            <= 200 => "visible",
+            <= 230 => "perceptible",
+            <= 300 => "service",
+            _ => "cached",
+        };
+        return $"process {name} ({importance})";
     }
 
     /// <summary>The queue's next/previous may have changed without anything new playing (Repeat
@@ -1012,6 +1082,65 @@ public sealed class Media3AudioPlayer : IAudioPlayer
         }
 
         public AUri? ResolveReportedUri(AUri? uri) => uri;
+    }
+
+    /// <summary>Media3's analytics: only the audio output's underruns, its errors and each new
+    /// AudioTrack. Every argument is a new Java peer, disposed at once (see Listener.OnEvents).</summary>
+    private sealed class AudioHealthListener : Java.Lang.Object, IAnalyticsListener
+    {
+        private readonly Media3AudioPlayer _owner;
+        public AudioHealthListener(Media3AudioPlayer owner) => _owner = owner;
+
+        public void OnAudioUnderrun(AnalyticsListenerEventTime? eventTime, int bufferSize, long bufferSizeMs, long elapsedSinceLastFeedMs)
+        {
+            eventTime?.Dispose();
+            _owner.OnAudioUnderrun(bufferSizeMs, elapsedSinceLastFeedMs);
+        }
+
+        public void OnAudioSinkError(AnalyticsListenerEventTime? eventTime, Java.Lang.Exception? audioSinkError)
+        {
+            eventTime?.Dispose();
+            DebugLog.Write("Audio", $"Audio output error: {audioSinkError?.GetType().Name}: {LogRedactor.Redact(audioSinkError?.Message ?? "")}");
+            audioSinkError?.Dispose();
+        }
+
+        public void OnAudioTrackInitialized(AnalyticsListenerEventTime? eventTime, AudioSinkAudioTrackConfig? audioTrackConfig)
+        {
+            eventTime?.Dispose();
+            if (audioTrackConfig is null) return;
+            _owner.OnAudioTrackInitialized(audioTrackConfig);
+            audioTrackConfig.Dispose();
+        }
+
+        public void OnEvents(IPlayer? player, AnalyticsListenerEvents? events) => events?.Dispose();
+
+        // The generated Java side of this class forwards every one of AnalyticsListener's 81
+        // methods into managed code, not only those above (obj/.../Media3AudioPlayer_AudioHealthListener.java),
+        // and one not written here wraps its arguments in new Java peers that die undisposed: the
+        // Java GC bridge inside the next collection (see Listener.OnEvents). These repeat while a
+        // song plays: the loading flag flips each time the 50 s buffer refills (Media3 1.11.1
+        // DefaultLoadControl, min = max = 50 000 ms; a file is read 1 MB at a time,
+        // ProgressiveMediaSource.DEFAULT_LOADING_CHECK_INTERVAL_BYTES), each read a load start and
+        // end, and a stream a bandwidth estimate. Disposed at once like the others.
+        public void OnIsLoadingChanged(AnalyticsListenerEventTime? eventTime, bool isLoading) => eventTime?.Dispose();
+
+        public void OnLoadingChanged(AnalyticsListenerEventTime? eventTime, bool isLoading) => eventTime?.Dispose();
+
+        public void OnLoadStarted(AnalyticsListenerEventTime? eventTime, LoadEventInfo? loadEventInfo, MediaLoadData? mediaLoadData, int retryCount) =>
+            DisposeAll(eventTime, loadEventInfo, mediaLoadData);
+
+        public void OnLoadCompleted(AnalyticsListenerEventTime? eventTime, LoadEventInfo? loadEventInfo, MediaLoadData? mediaLoadData) =>
+            DisposeAll(eventTime, loadEventInfo, mediaLoadData);
+
+        public void OnBandwidthEstimate(AnalyticsListenerEventTime? eventTime, int totalLoadTimeMs, long totalBytesLoaded, long bitrateEstimate) =>
+            eventTime?.Dispose();
+
+        private static void DisposeAll(Java.Lang.Object? a, Java.Lang.Object? b, Java.Lang.Object? c)
+        {
+            a?.Dispose();
+            b?.Dispose();
+            c?.Dispose();
+        }
     }
 
     /// <summary>Java-side listener; every IPlayerListener method has a default body, so only these are overridden.</summary>

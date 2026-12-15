@@ -27,7 +27,9 @@ public class MetadataSyncedLyricsSearchTests
             => GetError != null ? Task.FromException<LrcLibResult?>(GetError) : Task.FromResult(GetResult);
 
         public Task<List<LrcLibResult>> SearchLyricsAsync(string artist, string trackName, CancellationToken ct = default)
-            => Task.FromResult(SearchResults);
+            => Task.FromResult(SearchBy?.Invoke(artist) ?? SearchResults);
+
+        public Func<string, List<LrcLibResult>>? SearchBy;
     }
 
     private sealed class StubMetadata : IMetadataService
@@ -140,5 +142,26 @@ public class MetadataSyncedLyricsSearchTests
 
         Assert.Equal("Search failed — LRCLIB didn't answer (busy or offline). Try again in a moment.", vm.SyncedLyricsSearchStatus);
         Assert.False(vm.HasCustomSyncedLyrics);
+    }
+
+    [Fact]
+    public async Task SymbolSpelledArtist_FindsTheEntryStoredUnderItsLetterSpelling()
+    {
+        // LRCLIB lists "Suicideboys" entries only when asked for that spelling.
+        var lrcLib = new StubLrcLib
+        {
+            GetResult = null,
+            SearchBy = a => a == "suicideboys"
+                ? new List<LrcLibResult> { Synced("[00:01.00]stored under letters", artist: "Suicideboys") }
+                : new List<LrcLibResult>(),
+        };
+        using var p = new TestPersistenceService();
+        var vm = Vm(lrcLib, p);
+        vm.Artist = "$uicideboy$";
+
+        await vm.SearchSyncedLyricsCommand.ExecuteAsync(null);
+
+        Assert.Equal("[00:01.00]stored under letters", vm.SyncedLyrics);
+        Assert.Equal("Lyrics found", vm.SyncedLyricsSearchStatus);
     }
 }

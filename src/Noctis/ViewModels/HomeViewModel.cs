@@ -236,10 +236,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     {
         var album = ContinueAlbum;
         if (album?.Tracks == null || album.Tracks.Count == 0) return;
-        var ordered = album.Tracks
-            .OrderBy(t => t.DiscNumber <= 0 ? 1 : t.DiscNumber)
-            .ThenBy(t => t.TrackNumber)
-            .ToList();
+        // The album page's list: songs linked in from other releases too (AlbumLinks).
+        var ordered = Helpers.AlbumTile.EditionOrder(album);
         _player.WithSource(PlaySource.ForAlbum(album)).PlayAll(ordered);
     }
 
@@ -428,7 +426,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         _refreshDebounce.Tick += (_, _) =>
         {
             _refreshDebounce.Stop();
-            Refresh();
+            // The rebuild's first UI-thread slice; its heavy parts run on the pool.
+            UiStallWatchdog.Time("HomeRefresh", Refresh);
         };
         // Rebuild only while Home is the current view: hidden views just mark dirty
         // and catch up once on activation, like the other library view models.
@@ -1108,11 +1107,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         if (featured == null)
             return new RecentRail(null, new List<Track>());
 
-        var tracks = (featured.Tracks ?? new List<Track>())
-            .OrderBy(t => t.DiscNumber <= 0 ? 1 : t.DiscNumber)
-            .ThenBy(t => t.TrackNumber)
-            .Take(maxTracks)
-            .ToList();
+        // The album page's order, songs linked in from other releases included (AlbumLinks).
+        var tracks = Helpers.AlbumTile.EditionOrder(featured).Take(maxTracks).ToList();
         return new RecentRail(featured, tracks);
     }
 
@@ -1231,7 +1227,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     {
         var album = RecentRailAlbum;
         if (album?.Tracks == null || album.Tracks.Count == 0) return;
-        var tracks = album.Tracks.ToList();
+        var tracks = Helpers.AlbumTile.EditionOrder(album);
         var index = tracks.IndexOf(track);
         if (index < 0) index = 0;
         _player.WithSource(PlaySource.ForAlbum(album)).ReplaceQueueAndPlay(tracks, index);
@@ -1297,7 +1293,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     private async Task AddAlbumToNewPlaylist(Album album)
     {
         var albums = SelectionOr(album);
-        var tracks = albums.SelectMany(a => a.Tracks ?? new()).ToList();
+        var tracks = Helpers.AlbumTile.PlaylistTracks(albums);
         if (tracks.Count == 0) return;
         await _sidebar.CreatePlaylistWithTracksAsync(tracks);
         CtrlSelectedAlbums.Clear();
@@ -1309,7 +1305,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         if (parameters == null || parameters.Length != 2) return;
         if (parameters[0] is not Album album || parameters[1] is not Playlist playlist) return;
         var albums = SelectionOr(album);
-        var tracks = albums.SelectMany(a => a.Tracks ?? new()).ToList();
+        var tracks = Helpers.AlbumTile.PlaylistTracks(albums);
         if (tracks.Count == 0) return;
         await _sidebar.AddTracksToPlaylist(playlist.Id, tracks);
         CtrlSelectedAlbums.Clear();

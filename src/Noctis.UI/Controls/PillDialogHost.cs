@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Animation;
@@ -334,6 +335,51 @@ public class PillDialogHost : ContentControl
         PlayOpen();
     }
 
+    /// <summary>
+    /// A smaller card shown over a pop-up's own card (the album description's "Discard
+    /// changes?", owner 12-11) opens and closes with the pop-up's own motion. Call once while
+    /// it is hidden: sets the hidden pose with no transitions attached (instant), then attaches
+    /// them, so <see cref="AnimateInnerCard"/> only moves values (the 2-step pattern
+    /// RenderTransform needs).
+    /// </summary>
+    public static void PrepareInnerCard(Control dim, Control card)
+    {
+        dim.Transitions = null;
+        card.Transitions = null;
+        dim.Opacity = 0;
+        card.Opacity = 0;
+        card.RenderTransformOrigin = RelativePoint.Center;
+        card.RenderTransform = CardHidden;
+        dim.Transitions = new Transitions { new DoubleTransition { Property = OpacityProperty } };
+        card.Transitions = new Transitions
+        {
+            new DoubleTransition { Property = OpacityProperty },
+            new TransformOperationsTransition { Property = RenderTransformProperty },
+        };
+    }
+
+    /// <summary>
+    /// Shows or hides a card prepared by <see cref="PrepareInnerCard"/>: the dim fades and the
+    /// card rises and grows in on the open timing and ease, and reverses over
+    /// <see cref="CloseDuration"/>. The caller makes the dim visible before showing and hides
+    /// it once the close has run.
+    /// </summary>
+    public static void AnimateInnerCard(Control dim, Control card, bool show)
+    {
+        var fade = show ? OpenFadeDuration : CloseDuration;
+        var move = show ? OpenMoveDuration : CloseDuration;
+        var ease = show ? OpenEase : CloseEase;
+        foreach (var transitions in new[] { dim.Transitions, card.Transitions })
+            foreach (var t in transitions ?? new Transitions())
+            {
+                if (t is DoubleTransition d) { d.Duration = fade; d.Easing = ease; }
+                else if (t is TransformOperationsTransition m) { m.Duration = move; m.Easing = ease; }
+            }
+        dim.Opacity = show ? 1 : 0;
+        card.Opacity = show ? 1 : 0;
+        card.RenderTransform = show ? CardShown : CardHidden;
+    }
+
     private void PlayOpen()
     {
         if (_closed || _closeAnimating || _card is null) return;
@@ -504,9 +550,17 @@ public class PillDialogHost : ContentControl
     /// </summary>
     private async Task CaptureBackdropAsync(Window window)
     {
-        if (!BlurBackdrop || window.Owner is not TopLevel owner) return;
+        if (!BlurBackdrop || !BackdropSnapshot.IsBlurEnabled || window.Owner is not TopLevel owner) return;
         var generation = ++_backdropGeneration;
-        var bitmap = await BackdropSnapshot.CaptureBlurredAsync(owner, owner, "PillDialog.Backdrop");
+        // The menu that opened this dialog is still up (its item runs before it closes, and
+        // the close fades): in the main window it sits in the owner's own popup layer, which
+        // the snapshot holds, so it stayed in the blur for the dialog's whole life (12-01 b).
+        if (HasClosingMenu(owner))
+        {
+            await WhileClosingMenuAsync(owner);
+            if (generation != _backdropGeneration || _closed) return;
+        }
+        var bitmap = await (CaptureOwnerForTests ?? CaptureOwner)(owner);
         if (bitmap is null) return;
         // Closed or closing meanwhile (the host may have left the window: PointToScreen below
         // would throw), or a newer capture (a refresh) already started: this one is stale.
@@ -530,6 +584,48 @@ public class PillDialogHost : ContentControl
 
         ShowBackdrop(bitmap);
     }
+
+    /// <summary>Longest the snapshot waits for the owner's menus to finish closing.</summary>
+    internal static readonly TimeSpan MenuCloseWaitLimit = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>A menu (a light-dismiss pop-up, or a submenu) is in <paramref name="owner"/>'s
+    /// own popup layer: open, or playing its close. Pop-ups that stay open on purpose (the
+    /// island's volume pill) are part of the page and are not waited for.</summary>
+    internal static bool HasClosingMenu(TopLevel owner)
+    {
+        // Window ▸ Panel ▸ VisualLayerManager ▸ popup layer ▸ OverlayPopupHost: a few levels down,
+        // so a shallow walk finds the hosts without visiting the page.
+        var level = new List<Visual> { owner };
+        for (var depth = 0; depth < 5 && level.Count > 0; depth++)
+        {
+            var next = new List<Visual>();
+            foreach (var visual in level)
+            foreach (var child in visual.GetVisualChildren())
+            {
+                if (child is OverlayPopupHost { Content: StyledElement { Parent: Popup popup } }
+                    && (popup.IsLightDismissEnabled || popup.TemplatedParent is MenuItem))
+                    return true;
+                next.Add(child);
+            }
+            level = next;
+        }
+        return false;
+    }
+
+    private static async Task WhileClosingMenuAsync(TopLevel owner)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (HasClosingMenu(owner) && clock.Elapsed < MenuCloseWaitLimit)
+            await Task.Delay(16);
+        // One frame more: the layer the menu left is drawn without it before the snapshot.
+        await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Render);
+    }
+
+    private static Task<WriteableBitmap?> CaptureOwner(TopLevel owner) =>
+        BackdropSnapshot.CaptureBlurredAsync(owner, owner, "PillDialog.Backdrop");
+
+    /// <summary>Tests: stands in for the owner snapshot (the headless renderer cannot take one).</summary>
+    internal static Func<TopLevel, Task<WriteableBitmap?>>? CaptureOwnerForTests { get; set; }
 
     /// <summary>Shows <paramref name="bitmap"/> as the blurred owner (the host owns it from
     /// here) and re-decides the glass card. Internal for tests: the headless test renderer

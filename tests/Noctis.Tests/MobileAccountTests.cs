@@ -72,8 +72,28 @@ public class MobileAccountTests
         {
             Probes.Add(serverUrl);
             if (ProbeGate != null) await ProbeGate.Task.WaitAsync(ct);
+            if (ProbeErrors.TryGetValue(serverUrl, out var perUrl)) throw perUrl;
             if (ProbeError != null) throw ProbeError;
             return Fingerprint;
+        }
+
+        /// <summary>The probe's error for one address only (the other port may answer).</summary>
+        public Dictionary<string, Exception> ProbeErrors { get; } = new();
+
+        /// <summary>Addresses whose certificate the platform trusts (a public name behind a proxy).</summary>
+        public HashSet<string> WebTrusted { get; } = new();
+        public List<(string Url, string User, string Password, string Fingerprint)> PublicSignIns { get; } = new();
+
+        public async Task<NoctisProbe> ProbeAsync(string serverUrl, CancellationToken ct = default)
+            => new(await ProbeFingerprintAsync(serverUrl, ct), WebTrusted.Contains(serverUrl));
+
+        public Task SignInAtPublicAddressAsync(string serverUrl, string userName, string password, string seenFingerprint, CancellationToken ct = default)
+        {
+            PublicSignIns.Add((serverUrl, userName, password, seenFingerprint));
+            if (SignInError != null) return Task.FromException(SignInError);
+            Account = SignedInAs(userName) with { ServerUrl = serverUrl, Fingerprint = seenFingerprint, PublicUrl = serverUrl };
+            StateChanged?.Invoke(this, EventArgs.Empty);
+            return Task.CompletedTask;
         }
 
         public Task SignInAsync(string serverUrl, string userName, string password, string confirmedFingerprint, CancellationToken ct = default)
@@ -190,6 +210,17 @@ public class MobileAccountTests
             return Task.CompletedTask;
         }
 
+        /// <summary>CancelDownloadsAsync calls (the download notification's Cancel).</summary>
+        public int CancelCalls { get; private set; }
+
+        public Task CancelDownloadsAsync()
+        {
+            CancelCalls++;
+            // As the service does: a final report with nothing running, called off.
+            DownloadProgress?.Invoke(this, new NoctisDownloadProgress(0, 0, 0, DownloadedBytes, CalledOff: true));
+            return Task.CompletedTask;
+        }
+
         public Task DownloadAllAsync(CancellationToken ct = default)
         {
             DownloadAllCalls++;
@@ -268,15 +299,21 @@ public class MobileAccountTests
         private ComputerPlayback Answer(bool withQueue) =>
             withQueue ? Playback with { UpNext = Playback.UpNext ?? Array.Empty<ComputerTrack>() } : Playback with { UpNext = null, UpNextTotal = 0 };
 
+        /// <summary>When set, asks / presses answer through it (a test holds one in flight).</summary>
+        public Func<bool, Task<ComputerPlayback>>? PlaybackHook { get; set; }
+        public Func<ComputerCommand, Task<ComputerPlayback>>? CommandHook { get; set; }
+
         public Task<ComputerPlayback> GetComputerPlaybackAsync(bool withQueue, CancellationToken ct = default)
         {
             PlaybackAsks.Add(withQueue);
+            if (PlaybackHook is { } hook) return hook(withQueue);
             return PlaybackError != null ? Task.FromException<ComputerPlayback>(PlaybackError) : Task.FromResult(Answer(withQueue));
         }
 
         public Task<ComputerPlayback> ControlComputerAsync(ComputerCommand command, bool withQueue, CancellationToken ct = default)
         {
             Commands.Add(command);
+            if (CommandHook is { } hook) return hook(command);
             return CommandError != null ? Task.FromException<ComputerPlayback>(CommandError) : Task.FromResult(Answer(withQueue));
         }
 
@@ -329,9 +366,32 @@ public class MobileAccountTests
     [InlineData("192.168.1.20:70000", null)]
     [InlineData("", null)]
     [InlineData("   ", null)]
+    // Discord 12-10 (Halil): a domain behind an https reverse proxy got ":4747" added and never connected.
+    [InlineData("https://example.com", "https://example.com:443")]
+    [InlineData("https://music.example.com/", "https://music.example.com:443")]
+    [InlineData("music.example.com", "https://music.example.com:443")]
+    [InlineData("https://example.com:4747", "https://example.com:4747")]   // a typed port is kept
+    [InlineData("https://example.com:8443", "https://example.com:8443")]
+    [InlineData("studio-pc", "https://studio-pc:4747")]                    // home-network names: the computer itself
+    [InlineData("https://studio-pc.lan", "https://studio-pc.lan:4747")]
+    [InlineData("https://192.168.1.20", "https://192.168.1.20:4747")]
+    [InlineData("https://203.0.113.7", "https://203.0.113.7:4747")]        // any IP is the computer (a port forward)
     public void NormalizeServerAddress_AcceptsAHostOrAnHttpsRootOnly(string typed, string? expected)
     {
         Assert.Equal(expected, AccountPageViewModel.NormalizeServerAddress(typed));
+    }
+
+    [Theory]
+    [InlineData("https://example.com", "https://example.com:443|https://example.com:4747")]
+    [InlineData("studio-pc.local", "https://studio-pc.local:4747|https://studio-pc.local:443")]
+    [InlineData("192.168.1.20", "https://192.168.1.20:4747")]
+    [InlineData("[fe80::1]", "https://[fe80::1]:4747")]
+    [InlineData("https://example.com:443", "https://example.com:443")]
+    [InlineData("example.com:4747", "https://example.com:4747")]
+    [InlineData("http://example.com", "")]
+    public void WithNoPortTyped_BothUsualPortsAreTried_BestGuessFirst(string typed, string expected)
+    {
+        Assert.Equal(expected, string.Join('|', AccountPageViewModel.ServerAddressCandidates(typed)));
     }
 
     [Fact]
@@ -449,6 +509,146 @@ public class MobileAccountTests
         Assert.False(page.IsBusy);
         Assert.False(page.IsConfirmingFingerprint);                       // a retry re-checks the fingerprint
         Assert.Equal(0, account.Syncs);
+    }
+
+    /// <summary>Discord 12-10 (Halil): "https://example.com" behind a reverse proxy is asked on
+    /// 443 and signs in there.</summary>
+    [Fact]
+    public async Task SignIn_ADomainWithoutAPort_GoesToTheProxyPort()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount();
+        var page = OpenAccount(ShellWith(rig, account));
+        page.ServerAddress = "https://music.example.com";
+        page.UserName = "owner";
+        page.Password = "pw";
+        await page.SignInCommand.ExecuteAsync(null);
+
+        Assert.Equal(new[] { "https://music.example.com:443" }, account.Probes);
+        Assert.True(page.IsConfirmingFingerprint);
+
+        await page.TrustAndSignInCommand.ExecuteAsync(null);
+        Assert.Equal("https://music.example.com:443", Assert.Single(account.SignIns).Url);
+    }
+
+    /// <summary>12-12: a public address whose certificate the phone already trusts for that name
+    /// (the owner's reverse proxy) has no security code on the computer to compare with: the
+    /// sign-in goes straight through, and the address is kept as the account's public one.</summary>
+    [Fact]
+    public async Task SignIn_AtAPublicAddressTheWebVouchesFor_SkipsTheCodeToCompare()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount();
+        account.WebTrusted.Add("https://music.example.com:443");
+        var page = OpenAccount(ShellWith(rig, account));
+        page.ServerAddress = "https://music.example.com";
+        page.UserName = " owner ";
+        page.Password = "hunter2";
+        await page.SignInCommand.ExecuteAsync(null);
+
+        Assert.False(page.IsConfirmingFingerprint);
+        Assert.Empty(account.SignIns);
+        Assert.Equal(("https://music.example.com:443", "owner", "hunter2", Fingerprint), Assert.Single(account.PublicSignIns));
+        Assert.True(page.IsSignedIn);
+        Assert.Equal(string.Empty, page.Password);
+        Assert.Equal(1, account.Syncs);
+        Assert.False(page.HasError);
+        Assert.False(page.IsBusy);
+
+        // A wrong password there is said under the password, and nothing is kept.
+        using var rig2 = MobileFixtures.MakeRig();
+        var wrong = new FakeAccount { SignInError = new NoctisServerException(NoctisErrorKind.BadCredentials, "no") };
+        wrong.WebTrusted.Add("https://music.example.com:443");
+        var page2 = OpenAccount(ShellWith(rig2, wrong));
+        page2.ServerAddress = "music.example.com";
+        page2.UserName = "owner";
+        page2.Password = "nope";
+        await page2.SignInCommand.ExecuteAsync(null);
+        Assert.False(page2.IsSignedIn);
+        Assert.True(page2.HasError);
+        Assert.Equal(AccountField.Credentials, page2.ErrorField);
+        Assert.Equal(0, wrong.Syncs);
+    }
+
+    /// <summary>The computer's own address, or a name the platform does not vouch for: the
+    /// security code is compared as before.</summary>
+    [Fact]
+    public async Task SignIn_AtAnAddressTheWebDoesNotVouchFor_StillComparesTheCode()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount();
+        var page = OpenAccount(ShellWith(rig, account));
+        page.ServerAddress = "https://music.example.com";
+        page.UserName = "owner";
+        page.Password = "pw";
+        await page.SignInCommand.ExecuteAsync(null);
+
+        Assert.True(page.IsConfirmingFingerprint);
+        Assert.Empty(account.PublicSignIns);
+        Assert.False(page.IsSignedIn);
+    }
+
+    /// <summary>A domain forwarded straight to the computer (no proxy): nothing on 443, so the
+    /// server's own port is tried and the address that answered is the one signed in to.</summary>
+    [Theory]
+    [InlineData(NoctisErrorKind.Unreachable)]
+    [InlineData(NoctisErrorKind.NotNoctis)]
+    public async Task SignIn_ADomainWithoutAPort_FallsBackToTheServersPort(NoctisErrorKind onProxyPort)
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount();
+        account.ProbeErrors["https://home.example.com:443"] = new NoctisServerException(onProxyPort, "no");
+        var page = OpenAccount(ShellWith(rig, account));
+        page.ServerAddress = "home.example.com";
+        page.UserName = "owner";
+        page.Password = "pw";
+        await page.SignInCommand.ExecuteAsync(null);
+
+        Assert.Equal(new[] { "https://home.example.com:443", "https://home.example.com:4747" }, account.Probes);
+        Assert.False(page.HasError);
+        Assert.True(page.IsConfirmingFingerprint);
+        Assert.Equal("https://home.example.com:4747", page.ServerAddress);
+
+        await page.TrustAndSignInCommand.ExecuteAsync(null);
+        Assert.Equal("https://home.example.com:4747", Assert.Single(account.SignIns).Url);
+    }
+
+    [Fact]
+    public async Task SignIn_NeitherPortAnswers_SaysSoOnce_AboutTheBestGuess()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount();
+        account.ProbeErrors["https://home.example.com:443"] = new NoctisServerException(NoctisErrorKind.Unreachable, "no");
+        account.ProbeErrors["https://home.example.com:4747"] = new NoctisServerException(NoctisErrorKind.NotNoctis, "no");
+        var page = OpenAccount(ShellWith(rig, account));
+        page.ServerAddress = "home.example.com";
+        page.UserName = "owner";
+        page.Password = "pw";
+        await page.SignInCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, account.Probes.Count);
+        Assert.Equal(AccountPageViewModel.Describe(NoctisErrorKind.Unreachable, signedIn: false), page.ErrorText);
+        Assert.False(page.IsConfirmingFingerprint);
+        Assert.False(page.IsBusy);
+    }
+
+    /// <summary>A typed port, an IP address, or an error that is not about the port: one try.</summary>
+    [Theory]
+    [InlineData("https://home.example.com:443", NoctisErrorKind.Unreachable)]
+    [InlineData("192.168.1.20", NoctisErrorKind.Unreachable)]
+    [InlineData("home.example.com", NoctisErrorKind.UnknownHost)]
+    public async Task SignIn_NoSecondPort_WhenThePortWasTyped_OrIsNotTheProblem(string typed, NoctisErrorKind kind)
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount { ProbeError = new NoctisServerException(kind, "no") };
+        var page = OpenAccount(ShellWith(rig, account));
+        page.ServerAddress = typed;
+        page.UserName = "owner";
+        page.Password = "pw";
+        await page.SignInCommand.ExecuteAsync(null);
+
+        Assert.Single(account.Probes);
+        Assert.True(page.HasError);
     }
 
     [Fact]

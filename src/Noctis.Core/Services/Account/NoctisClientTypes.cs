@@ -7,8 +7,25 @@ namespace Noctis.Mobile.Services.Account;
 // with another computer (ComputerLinkService). Kept in the namespace the phone code has always
 // used, so neither side needs new usings.
 
-/// <summary>Whether the computer's Last.fm and ListenBrainz are signed in and on.</summary>
-public sealed record ComputerScrobbling(bool LastFm, bool ListenBrainz);
+/// <summary>Whether the computer's Last.fm and ListenBrainz are signed in and on, and its "Don't
+/// scrobble" songs, albums and artists (ScrobbleExclusionKeys; null from a computer that does not
+/// send them), which the phone leaves out when it sends its plays itself.</summary>
+public sealed record ComputerScrobbling(bool LastFm, bool ListenBrainz, string[]? Excluded = null)
+{
+    /// <summary>Keys sent at most (a list far past any real one is cut there).</summary>
+    public const int MaxExcluded = 20_000;
+
+    /// <summary>A key longer than this is not a real one ("artist:" and a long name fit).</summary>
+    public const int MaxExcludedKeyLength = 600;
+
+    /// <summary>The same services and the same keys (a record compares an array by reference).</summary>
+    public bool Equals(ComputerScrobbling? other) =>
+        other is not null && LastFm == other.LastFm && ListenBrainz == other.ListenBrainz
+        && (Excluded ?? Array.Empty<string>()).SequenceEqual(other.Excluded ?? Array.Empty<string>())
+        && (Excluded is null) == (other.Excluded is null);
+
+    public override int GetHashCode() => HashCode.Combine(LastFm, ListenBrainz, Excluded?.Length ?? -1);
+}
 
 /// <summary>
 /// A play's scrobble verdict, sent with it to the computer (noctisScrobble=). The phone records a
@@ -81,8 +98,22 @@ public sealed class NoctisServerException(NoctisErrorKind kind, string message, 
 }
 
 /// <summary>
-/// Builds the HTTP handler the account service talks through. The service passes a
-/// certificate check (true = accept); the platform wires it into its TLS stack. Windows and
-/// tests use a SocketsHttpHandler; Android an HttpClientHandler (AndroidMessageHandler).
+/// The account service's certificate check (true = accept). <paramref name="platformTrusted"/>
+/// is the platform's own verdict on the chain and the host name, as a browser would give it:
+/// ignored for the computer's pinned certificate (self-signed, so it always "fails"), and the
+/// only thing that counts at a public address (12-12, <see cref="NoctisServerClient"/>).
 /// </summary>
-public delegate HttpMessageHandler NoctisHandlerFactory(Func<X509Certificate2, bool> acceptCertificate);
+public delegate bool NoctisCertificateCheck(X509Certificate2 certificate, bool platformTrusted);
+
+/// <summary>
+/// Builds the HTTP handler the account service talks through. The service passes a
+/// certificate check; the platform wires it into its TLS stack and tells it what its own
+/// verdict was. Windows and tests use a SocketsHttpHandler; Android an HttpClientHandler
+/// (AndroidMessageHandler).
+/// </summary>
+public delegate HttpMessageHandler NoctisHandlerFactory(NoctisCertificateCheck acceptCertificate);
+
+/// <summary>First contact with an address: the certificate it showed ("AB:CD:…", empty for
+/// plain-http loopback) and whether the platform trusts it for that name (a certificate from a
+/// public authority, as a reverse proxy has; never the computer's own).</summary>
+public sealed record NoctisProbe(string Fingerprint, bool WebTrusted);

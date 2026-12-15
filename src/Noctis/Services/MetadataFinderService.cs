@@ -25,7 +25,8 @@ public sealed class MetadataFinderService : IMetadataFinderService
     {
         _settings = settings;
         _deezer = deezer;
-        _musicBrainz = new MetadataSearch.ProviderHttp(http, MetadataSearch.RequestPacer.MusicBrainz);
+        _musicBrainz = new MetadataSearch.ProviderHttp(http, MetadataSearch.RequestPacer.MusicBrainz,
+            retries: MetadataSearch.ProviderHttp.MusicBrainzRetries);
     }
 
     public async Task<IReadOnlyList<TagSuggestion>> IdentifyAsync(Track track, CancellationToken ct = default)

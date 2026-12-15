@@ -5,6 +5,7 @@
         xmlns:m="using:Noctis.Models"
         xmlns:conv="using:Noctis.Converters"
         xmlns:ctrl="using:Noctis.Controls"
+        xmlns:helpers="using:Noctis.Helpers"
         x:Class="Noctis.Views.AddToPlaylistDialog"
         x:DataType="vm:AddToPlaylistDialogViewModel"
         Title="{loc:T AddToPlaylist.AddPlaylist}"
@@ -17,6 +18,7 @@
 
     <Window.Resources>
         <conv:HexColorToBrushConverter x:Key="HexColorConverter" />
+        <conv:StringEqualsConverter x:Key="StringEquals" />
     </Window.Resources>
 
     <Window.Styles>
@@ -32,6 +34,41 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Opacity" Value="0.5" />
             <Setter Property="Margin" Value="16,0,0,0" />
+        </Style>
+
+        <!-- GitHub #285: the Sort button beside "Your Playlists", the Playlists page's round
+             corner Sort button (MainWindow's Button.corner-icon) at the list's scale: chip fill,
+             the icon takes the accent while an order other than Default is on. -->
+        <Style Selector="Button.atp-sort">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.atp-sort > PathIcon">
+            <Setter Property="Width" Value="13" />
+            <Setter Property="Height" Value="13" />
+            <Setter Property="Opacity" Value="0.85" />
+        </Style>
+        <Style Selector="Button.atp-sort:pointerover > PathIcon">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.atp-sort:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+        </Style>
+        <Style Selector="Button.atp-sort:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+        </Style>
+        <Style Selector="Button.atp-sort.active > PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}" />
+            <Setter Property="Opacity" Value="1" />
         </Style>
 
         <!-- A playlist row: a rounded filled tile in the fields' tone, no outline, no hover zoom
@@ -114,7 +151,7 @@
          eases the pane area's height between the two (AddToPlaylistDialog.SwapPanes). -->
     <ctrl:PillDialogHost>
 
-    <Grid Width="480" RowDefinitions="Auto,Auto,Auto">
+    <Grid Width="480" RowDefinitions="Auto,Auto">
 
         <!-- Header: the playlist glyph (the one the "+ New" menu and the track menu's Add to
              Playlist show), the title of the side on screen, and how many songs are going in. -->
@@ -122,7 +159,7 @@
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*">
+            <Grid ColumnDefinitions="56,16,*,12,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <!-- Owner 10-09 "match the icons for the same action": the track menu's
                          Add to Playlist line icon, and New Playlist's own on the create side
@@ -148,6 +185,47 @@
                                Text="{Binding TrackCountText}"
                                FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
+                <!-- Owner 12-12: the other pop-ups' round buttons, per side (they cross-fade with the
+                     title, ApplyMode). The list: the check adds to every ticked playlist (grey until
+                     one is ticked) and the X closes (alone, in the accent, with no playlists yet).
+                     The form: the check creates (grey until there is a name) and the arrow goes
+                     back to the list; Esc still closes from either side. The arrow is centred
+                     by its bounds, like every other glyph (owner 12-12: no optical nudge). -->
+                <Panel Grid.Column="4" VerticalAlignment="Center">
+                    <StackPanel x:Name="ListActions" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                        <Button x:Name="AddButton" Classes="pill-primary pill-round pill-round-save"
+                                Command="{Binding AddCheckedCommand}" IsVisible="{Binding HasPlaylists}"
+                                ToolTip.Tip="{Binding AddButtonText}"
+                                AutomationProperties.Name="{Binding AddButtonText}">
+                            <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                                  Stroke="{Binding $parent[Button].Foreground}" />
+                        </Button>
+                        <Button x:Name="CloseButton" Classes="pill-round"
+                                Classes.pill-secondary="{Binding HasPlaylists}" Classes.pill-primary="{Binding !HasPlaylists}" Command="{Binding CancelCommand}"
+                                ToolTip.Tip="{loc:T AddToPlaylist.Cancel}"
+                                AutomationProperties.Name="{loc:T AddToPlaylist.Cancel}">
+                            <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                                  Stroke="{Binding $parent[Button].Foreground}" />
+                        </Button>
+                    </StackPanel>
+                    <StackPanel x:Name="CreateActions" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right"
+                                IsVisible="False">
+                        <Button x:Name="CreateButton" Classes="pill-primary pill-round pill-round-save"
+                                Command="{Binding ConfirmCreateCommand}"
+                                ToolTip.Tip="{loc:T AddToPlaylist.Create}"
+                                AutomationProperties.Name="{loc:T AddToPlaylist.Create}">
+                            <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                                  Stroke="{Binding $parent[Button].Foreground}" />
+                        </Button>
+                        <Button x:Name="BackButton" Classes="pill-secondary pill-round"
+                                Command="{Binding CancelCreateCommand}"
+                                ToolTip.Tip="{loc:T AddToPlaylist.Back}"
+                                AutomationProperties.Name="{loc:T AddToPlaylist.Back}">
+                            <Path Classes="pill-glyph" Data="M10.25,3.5 L5.75,8 L10.25,12.5"
+                                  Stroke="{Binding $parent[Button].Foreground}" />
+                        </Button>
+                    </StackPanel>
+                </Panel>
             </Grid>
         </Border>
 
@@ -170,7 +248,40 @@
                 </Button>
 
                 <StackPanel Spacing="8" IsVisible="{Binding HasPlaylists}">
-                    <TextBlock Classes="atp-label" Text="{loc:T AddToPlaylist.Playlists}" />
+                    <!-- "Your Playlists" and the Sort menu (GitHub #285): the Playlists page's
+                         choices and ticks; a pick re-orders the list in place and becomes the
+                         order of the Playlists page and the sidebar too. -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="atp-label" Text="{loc:T AddToPlaylist.Playlists}" VerticalAlignment="Center" />
+                        <Button x:Name="SortButton" Grid.Column="1" Classes="atp-sort"
+                                Classes.active="{Binding IsSortActive}"
+                                AutomationProperties.Name="{loc:T Main.SortPlaylistsTip}">
+                            <ToolTip.Tip>
+                                <TextBlock><Run Text="{loc:T Main.Sort}"/><Run Text=" "/><Run Text="{Binding SortLabel}"/></TextBlock>
+                            </ToolTip.Tip>
+                            <PathIcon Data="{StaticResource SortIcon}" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight"
+                                            helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                    <MenuItem Header="{loc:T Main.Default}" Command="{Binding SetSortCommand}" CommandParameter="default">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding SortMode, Converter={StaticResource StringEquals}, ConverterParameter=default}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.Name}" Command="{Binding SetSortCommand}" CommandParameter="name">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding SortMode, Converter={StaticResource StringEquals}, ConverterParameter=name}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.RecentlyCreated}" Command="{Binding SetSortCommand}" CommandParameter="created">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding SortMode, Converter={StaticResource StringEquals}, ConverterParameter=created}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.RecentlyModified}" Command="{Binding SetSortCommand}" CommandParameter="modified">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding SortMode, Converter={StaticResource StringEquals}, ConverterParameter=modified}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.TrackCount}" Command="{Binding SetSortCommand}" CommandParameter="tracks">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding SortMode, Converter={StaticResource StringEquals}, ConverterParameter=tracks}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
                     <ScrollViewer x:Name="PlaylistScroller" MaxHeight="300" VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="PlaylistList" ItemsSource="{Binding Rows}">
                             <ItemsControl.ItemsPanel>
@@ -303,40 +414,6 @@
                 </StackPanel>
             </StackPanel>
         </Panel>
-
-        <!-- Footer: Cancel for the list; Back / Create for the form (Create stays disabled
-             until the name has something in it). -->
-        <Border Grid.Row="2"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Panel HorizontalAlignment="Right">
-                <StackPanel x:Name="ListFooter" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                    <Button Classes="pill-secondary"
-                            Content="{loc:T AddToPlaylist.Cancel}"
-                            Command="{Binding CancelCommand}"
-                            MinWidth="108" />
-                    <!-- Adds to every ticked playlist; greyed until one is ticked. -->
-                    <Button x:Name="AddButton"
-                            Classes="pill-primary"
-                            Content="{Binding AddButtonText}"
-                            Command="{Binding AddCheckedCommand}"
-                            IsVisible="{Binding HasPlaylists}"
-                            MinWidth="108" />
-                </StackPanel>
-                <StackPanel x:Name="CreateFooter" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right"
-                            IsVisible="False">
-                    <Button Classes="pill-secondary"
-                            Content="{loc:T AddToPlaylist.Back}"
-                            Command="{Binding CancelCreateCommand}"
-                            MinWidth="108" />
-                    <Button Classes="pill-primary"
-                            Content="{loc:T AddToPlaylist.Create}"
-                            Command="{Binding ConfirmCreateCommand}"
-                            MinWidth="108" />
-                </StackPanel>
-            </Panel>
-        </Border>
     </Grid>
     </ctrl:PillDialogHost>
 </Window>

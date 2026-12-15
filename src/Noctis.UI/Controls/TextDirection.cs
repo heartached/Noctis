@@ -53,4 +53,12 @@ public static class TextDirection
     /// <summary>In a right-to-left script's blocks (Hebrew, Arabic, Syriac, Thaana, N'Ko and their
     /// presentation forms); callers ask it of letters only.</summary>
     public static bool IsRightToLeftLetter(char c) => Noctis.Helpers.RightToLeftScript.IsLetter(c);
+
+    /// <summary>
+    /// <paramref name="text"/> for a left-to-right paragraph with each right-to-left stretch that
+    /// holds a joiner (ZWNJ, ZWJ) set inside a right-to-left isolate; the same string when there is
+    /// none. One implementation for the desktop, the phone (BidiText) and the share cards' stretch
+    /// rule: <see cref="Noctis.Helpers.RightToLeftScript.IsolateJoined"/>.
+    /// </summary>
+    public static string? IsolateJoinedRightToLeft(string? text) => Noctis.Helpers.RightToLeftScript.IsolateJoined(text);
 }

@@ -80,7 +80,7 @@ public class ArtistScrollAfterSave223Tests : IDisposable
         f.Tag.AlbumArtists = new[] { Band };
         f.Tag.Year = (uint)(2000 + n);
         f.Tag.Track = 1;
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

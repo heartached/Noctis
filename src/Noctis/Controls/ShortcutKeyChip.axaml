@@ -58,7 +58,7 @@
             <Setter Property="BorderBrush" Value="#FF6B6B"/>
         </Style>
         <Style Selector="Border.chip.conflict TextBlock">
-            <Setter Property="Foreground" Value="#FF6B6B"/>
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}"/>
         </Style>
         <Style Selector="Border.chip.unbound Border.key-cap">
             <Setter Property="Opacity" Value="0.45"/>
@@ -68,7 +68,7 @@
     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <TextBlock Text="{Binding ConflictMessage}"
                    IsVisible="{Binding HasConflict}"
-                   Foreground="#FF6B6B"
+                   Foreground="{DynamicResource ErrorTextBrush}"
                    FontSize="11"
                    FontWeight="SemiBold"
                    VerticalAlignment="Center"/>

@@ -205,10 +205,11 @@ public class LyricShareWatermarkAndSpotTests
 
     private static Track Bare() => new() { Id = Guid.NewGuid(), Title = "", Artist = "" };
 
-    /// <summary>The option reaches the preview at once, Save Card / Copy's export render, and
-    /// the spec the clip is drawn from; it is remembered, and the next dialog opens with it.</summary>
+    /// <summary>Owner 12-13: the watermark option is gone and the card carries no wordmark,
+    /// whatever an older settings file remembered. The view model's switch still reaches the
+    /// preview, the export render and the clip's spec (nothing in the app turns it on).</summary>
     [AvaloniaFact]
-    public async Task WatermarkOption_ReachesEveryOutput_AndIsRemembered()
+    public async Task Watermark_IsOffByDefault_AndTheSwitchReachesEveryOutput()
     {
         var previous = App.Services;
         using var settings = new MemorySettings();
@@ -217,38 +218,32 @@ public class LyricShareWatermarkAndSpotTests
         var vm = new LyricShareViewModel(Bare(), new[] { "." }, 0) { SolidColorHex = "#000000", TextColorIndex = 1 };
         try
         {
-            Assert.True(vm.ShowWordmark);
+            Assert.True(settings.Settings.ShareLyricsShowWordmark);   // an older file's "on"
+            Assert.False(vm.ShowWordmark);
+            Assert.False(vm.CardSpec.ShowWordmark);
+            Assert.False(new LyricShareOpenState().ShowWordmark);
             Assert.True(PumpUntil(() => vm.Preview != null && vm.IsPreviewCurrent, 10000), "preview never rendered");
-            int on;
+            int off;
             using (var png = SKBitmap.Decode(await vm.RenderExportPngAsync()))
-                on = Bright(png);
-            Assert.True(on > 4 * 1500, $"the export has no wordmark with the option on ({on} px)");
+                off = Bright(png);
+            Assert.True(off < 4 * 400, $"the export has a wordmark ({off} px)");
 
             var before = vm.Preview;
-            vm.ShowWordmark = false;
-            Assert.False(vm.CardSpec.ShowWordmark);
+            vm.ShowWordmark = true;
+            Assert.True(vm.CardSpec.ShowWordmark);
             Assert.True(PumpUntil(() => vm.IsPreviewCurrent && !ReferenceEquals(vm.Preview, before), 5000),
                 "the preview was not redrawn");
             using (var png = SKBitmap.Decode(await vm.RenderExportPngAsync()))
             {
-                int off = Bright(png);
-                Assert.True(off < 4 * 400, $"the export still has the wordmark with the option off ({off} of {on} px)");
+                int on = Bright(png);
+                Assert.True(on > 4 * 1500, $"the switch does not reach the export ({on} px, {off} without)");
             }
-            Assert.True(PumpUntil(() => !settings.Settings.ShareLyricsShowWordmark), "the choice was not saved");
-
-            vm.ShowWordmark = true;
-            Assert.True(PumpUntil(() => settings.Settings.ShareLyricsShowWordmark), "turning it back on was not saved");
         }
         finally
         {
             vm.Detach();
             App.Services = previous;
         }
-
-        var again = new LyricShareViewModel(Bare(), new[] { "." }, null, null, null, null, 0, null,
-            new LyricShareOpenState { ShowWordmark = false });
-        try { Assert.False(again.CardSpec.ShowWordmark); }
-        finally { again.Detach(); }
     }
 
     /// <summary>Both remembered options survive a restart: written by one PersistenceService,
@@ -512,9 +507,8 @@ public class LyricShareWatermarkAndSpotTests
     // ── The dialog ──
 
     /// <summary>
-    /// The box: above the card preview, level with the lines' header (the list and the well start
-    /// together), not squeezed, hidden for the Lyrics Page (no wordmark there), and bound to the
-    /// option. The card keeps its designed size, so at every Interface Size (60%-200%) and in the
+    /// Owner 12-13: no watermark box; the list and the preview well still start together and the
+    /// well keeps its size. The card keeps its designed size, so at every Interface Size (60%-200%) and in the
     /// smallest main window (780×500) and a large one the inner layout is the same.
     /// Also the list opens on the picks: the first scroll request came before the dialog listened.
     /// </summary>
@@ -525,7 +519,7 @@ public class LyricShareWatermarkAndSpotTests
     [InlineData(1.5, 1920, 1030)]
     [InlineData(2.0, 1920, 1030)]
     [InlineData(2.0, 780, 500)]
-    public void WatermarkBox_SitsAboveThePreview_AndTheListOpensOnThePicks(double scale, int width, int height)
+    public void NoWatermarkBox_WellLevelWithTheList_AndTheListOpensOnThePicks(double scale, int width, int height)
     {
         EnsureAppStyles();
         Noctis.Helpers.UiScale.Install();
@@ -539,37 +533,23 @@ public class LyricShareWatermarkAndSpotTests
         {
             var host = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(win).OfType<Noctis.Controls.PillDialogHost>().Single();
             Assert.True(PumpUntil(() => host.Card is { Opacity: > 0.999 }), "open animation never settled");
-            var box = win.FindControl<CheckBox>("WatermarkBox")!;
+            Assert.Null(win.FindControl<CheckBox>("WatermarkBox"));
             var well = win.FindControl<Border>("PreviewWell")!;
             var list = win.FindControl<ItemsControl>("LineItems")!;
             var scroller = (ScrollViewer)list.Parent!;
-            Assert.True(PumpUntil(() => box.Bounds.Width > 0 && well.Bounds.Height > 0));
+            Assert.True(PumpUntil(() => well.Bounds.Height > 0));
 
-            Assert.True(box.IsEffectivelyVisible);
-            Assert.True(box.IsChecked);
-            Assert.True(box.DesiredSize.Width <= box.Bounds.Width + 0.5, "the box is squeezed");
             var card = host.Card!;
             Point At(Visual v) => v.TranslatePoint(default, card)!.Value;
-            // Inside the preview's column, above the well, which starts level with the list.
-            Assert.True(At(box).X >= At(well).X - 0.5 && At(box).X + box.Bounds.Width <= At(well).X + well.Bounds.Width + 0.5,
-                "the box runs out of the preview's column");
-            Assert.True(At(box).Y + box.Bounds.Height <= At(well).Y + 0.5, "the box overlaps the card preview");
             Assert.Equal(At(scroller).Y, At(well).Y, 1);
             Assert.True(well.Bounds.Height >= 300, $"the preview well shrank to {well.Bounds.Height:0} px");
-
-            box.IsChecked = false;
             Assert.False(vm.ShowWordmark);
-            box.IsChecked = true;
-            Assert.True(vm.ShowWordmark);
 
             // The list opened on line 30, not at its top.
             Assert.True(PumpUntil(() => scroller.Offset.Y > 0, 2000), "the list opened at its top, the picks out of view");
             var row = list.ContainerFromIndex(30)!;
             var rowTop = row.TranslatePoint(default, scroller)!.Value.Y;
             Assert.InRange(rowTop, -0.5, scroller.Viewport.Height - row.Bounds.Height + 0.5);
-
-            vm.LayoutIndex = 2;
-            Assert.True(PumpUntil(() => !box.IsEffectivelyVisible), "the box stays for the Lyrics Page, which has no wordmark");
         }
         finally
         {

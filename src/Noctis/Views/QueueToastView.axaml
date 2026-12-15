@@ -6,8 +6,11 @@
              IsHitTestVisible="False"
              Focusable="False"
              HorizontalAlignment="Center"
-             VerticalAlignment="Bottom">
-    <!-- "Added to Queue" / "Playing Next" confirmation above the playback island. Never
+             VerticalAlignment="Bottom"
+             ClipToBounds="False">
+    <!-- No clip: the control is exactly as big as the pill, and a UserControl's default clip
+         cut the pill's shadow at that rectangle (see TrackSelectionBar).
+         "Added to Queue" / "Playing Next" confirmation above the playback island. Never
          hit-tested or focusable, so it can't take a click or the keyboard from the page.
          The motion is code-behind (QueueToastView.axaml.cs): the pill rises and fades in,
          the accent badge pops, the tick strokes in; a repeat add pulses the badge. -->

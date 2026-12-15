@@ -6,6 +6,7 @@
              xmlns:controls="using:Noctis.Controls"
              xmlns:conv="using:Noctis.Converters"
              xmlns:helpers="using:Noctis.Helpers"
+             xmlns:views="using:Noctis.Views"
              x:Class="Noctis.Views.PlaylistView"
              x:DataType="vm:PlaylistViewModel"
              Focusable="True"
@@ -18,292 +19,11 @@
         <conv:BadgeBrushConverter x:Key="BadgeBrush" />
     </UserControl.Resources>
 
-    <UserControl.Styles>
-        <!-- Section header link: no hover zoom (overrides the global Button scale) -->
-        <Style Selector="Button.featured-header:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.featured-header:pressed">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <!-- ...and no hover / press box behind it (10-05): the arrow's own grey box is the affordance. -->
-        <Style Selector="Button.featured-header:pointerover /template/ ContentPresenter, Button.featured-header:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.featured-artist-tile:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.featured-artist-tile:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#18FFFFFF" />
-        </Style>
-        <Style Selector="Button.featured-artist-tile:pressed">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.featured-artist-tile:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#24FFFFFF" />
-        </Style>
-        <Style Selector="Button.neutral-desc-btn:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.neutral-desc-btn:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#22FFFFFF" />
-        </Style>
-        <Style Selector="Button.neutral-desc-btn:pressed">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.neutral-desc-btn:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#33FFFFFF" />
-        </Style>
-        <!-- Glass pill buttons (Shuffle / options) — visible against the theme bg -->
-        <Style Selector="Button.glass-pill">
-            <Setter Property="Background" Value="{DynamicResource GlassPillBackground}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource GlassPillBorder}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="999" />
-        </Style>
-        <Style Selector="Button.glass-pill:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource GlassPillHoverBackground}" />
-        </Style>
-        <Style Selector="Button.glass-pill:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource GlassPillPressedBackground}" />
-        </Style>
-        <Style Selector="Button.glass-pill:pressed">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-
-        <!-- Favorite heart: no square hover highlight and no scale/pop; only a subtle opacity cue on hover -->
-        <Style Selector="Button.heart-btn">
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="RenderTransform" Value="scale(1)" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Button.heart-btn /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.heart-btn:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.heart-btn:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <!-- Override the global Button hover/press scale so hearts never zoom or pop -->
-        <Style Selector="Button.heart-btn:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.heart-btn:pressed">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <!-- The row heart is a HeartIcon now; hover brightens its not-favorited glyph. -->
-        <Style Selector="Button.heart-btn:pointerover controls|HeartIcon.faint-heart">
-            <Setter Property="OffOpacity" Value="0.7" />
-        </Style>
-
-        <!-- Album run headers live inside each run-start item, so the row
-             background (stripe/hover/ctrl-select) moves off the ListBoxItem onto
-             the inner row-body Border — otherwise the header line would get
-             striped and highlighted along with the row. Scoped to this view. -->
-        <Style Selector="ListBox.track-list ListBoxItem">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.track-list ListBoxItem:nth-child(2n)">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.track-list ListBoxItem:pointerover">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.track-list ListBoxItem:nth-child(2n):pointerover">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.track-list ListBoxItem:selected">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.track-list ListBoxItem:nth-child(2n):selected">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.track-list ListBoxItem.ctrl-selected">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.track-list ListBoxItem.ctrl-selected:nth-child(2n)">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.track-list ListBoxItem.ctrl-selected:pointerover">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.track-list ListBoxItem.ctrl-selected:nth-child(2n):pointerover">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.track-list ListBoxItem.ctrl-selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.track-list ListBoxItem.ctrl-selected:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-
-        <!-- Row body: carries the stripe ("even" stamped by code-behind), hover
-             and ctrl-select backgrounds the ListBoxItem used to paint -->
-        <Style Selector="Border.row-body">
-            <Setter Property="Padding" Value="0,6,8,6" />
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.04" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Border.row-body.even">
-            <Setter Property="Background" Value="{DynamicResource TrackListStripeBrush}" />
-        </Style>
-        <Style Selector="Border.row-body:pointerover">
-            <Setter Property="Background" Value="{DynamicResource TrackListHoverBrush}" />
-        </Style>
-        <!-- Ctrl-selected rows: the row container's select-ring overlay (Styles.axaml, GitHub #209). -->
-        <!-- Now-playing: the accent-coloured box (see Styles.axaml) must be re-applied
-             at view scope because the stripe/hover/ctrl-select styles above live here
-             too and would otherwise outrank the app-level fill. Declared after them
-             so the box wins on even, hovered and ctrl-selected rows alike. -->
-        <!-- Snap onto/off the fill; see AlbumDetailView (white flicker on dark accents).
-             Transitions must stay the first setter. -->
-        <Style Selector="Border.row-body.now-playing">
-            <Setter Property="Transitions">
-                <Transitions />
-            </Setter>
-            <Setter Property="Background" Value="{DynamicResource NowPlayingRowBrush}" />
-        </Style>
-
-        <!-- # column: the row number fades into a grip hint on hover, but only
-             when reorder is actually possible (manual playlist + manual sort + no filter) -->
-        <Style Selector="TextBlock.row-index, controls|LineIcon.row-grip">
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <!-- Resting opacities live here, not on the elements: a local value outranks the
-             :pointerover styles below, which left the swap dead (the grip never showed). -->
-        <Style Selector="TextBlock.row-index">
-            <Setter Property="Opacity" Value="0.4" />
-        </Style>
-        <Style Selector="controls|LineIcon.row-grip">
-            <Setter Property="Opacity" Value="0" />
-        </Style>
-        <Style Selector="Border.row-body.reorderable:pointerover TextBlock.row-index">
-            <Setter Property="Opacity" Value="0" />
-        </Style>
-        <Style Selector="Border.row-body.reorderable:pointerover controls|LineIcon.row-grip">
-            <Setter Property="Opacity" Value="0.55" />
-        </Style>
-
-        <!-- Artwork play overlay: hidden until the row is hovered; no global button zoom -->
-        <Style Selector="Button.art-play-overlay">
-            <Setter Property="Opacity" Value="0" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Border.row-body:pointerover Button.art-play-overlay">
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-        <Style Selector="Button.art-play-overlay:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.art-play-overlay:pressed">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-
-        <!-- Album cell repeating the row above (stamped .repeat-dim by code-behind):
-             dimmed at rest so only album changes catch the eye, but restored under the
-             pointer — it is a link to the album page, and a permanently faded control
-             reads as disabled at the moment you go to click it. -->
-        <Style Selector="Button.album-btn">
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Button.album-btn.repeat-dim">
-            <Setter Property="Opacity" Value="0.4" />
-        </Style>
-        <Style Selector="Border.row-body:pointerover Button.album-btn.repeat-dim">
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-
-        <!-- Floating selection action bar: fades/slides in when rows are Ctrl-selected -->
-        <Style Selector="Border#SelectionBar">
-            <Setter Property="Opacity" Value="0" />
-            <Setter Property="IsHitTestVisible" Value="False" />
-            <Setter Property="RenderTransform" Value="translateY(14px)" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Border#SelectionBar.visible">
-            <Setter Property="Opacity" Value="1" />
-            <Setter Property="IsHitTestVisible" Value="True" />
-            <Setter Property="RenderTransform" Value="translateY(0px)" />
-        </Style>
-        <Style Selector="Border#SelectionBar Button">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Padding" Value="10,5" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Border#SelectionBar Button:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#22FFFFFF" />
-        </Style>
-        <Style Selector="Border#SelectionBar Button:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Border#SelectionBar Button:pressed">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-
-        <!-- Suggested-song add button: subtle outline that lights up on hover -->
-        <Style Selector="Button.suggest-add">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="#3DFFFFFF" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="999" />
-        </Style>
-        <Style Selector="Button.suggest-add:pointerover">
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <Style Selector="Button.suggest-add:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.suggest-add:pressed">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-
-        <!-- 11-23 hero cover: under the pointer it dims and shows the picture glyph (the
-             track rows' art-play-overlay recipe, an eased opacity), a click opens its menu. -->
-        <Style Selector="Border.hero-cover-dim">
-            <Setter Property="Opacity" Value="0" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Border#HeroCover:pointerover Border.hero-cover-dim">
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-    </UserControl.Styles>
+    <!-- 12-14: the page's styles live on the part of the page they style (the hero band,
+         the track list, the rail), not here. A class style is attached to every control of
+         its type below where it is declared, matched or not, so declared here each of a
+         2,000-song list's rows carried the hero's and the rail's Button styles too, and
+         every hero and rail control the rows'. PlaylistOpenStyleTests counts them. -->
 
     <Panel>
 
@@ -317,12 +37,70 @@
         <Grid RowDefinitions="Auto,*">
 
             <!-- ───────── Hero ───────── -->
-            <Grid Grid.Row="0" Height="236" ClipToBounds="True">
+            <!-- 12-07: the cover is Apple Music's 270 px; SizeHero (code-behind) shrinks the cover
+                 and this band together on a short page. -->
+            <Grid Grid.Row="0" x:Name="HeroBand" Height="332" ClipToBounds="True">
+                <Grid.Styles>
+                    <!-- Section header link: no hover zoom (overrides the global Button scale) -->
+                    <Style Selector="Button.featured-header:pointerover">
+                        <Setter Property="RenderTransform" Value="scale(1)" />
+                    </Style>
+                    <Style Selector="Button.featured-header:pressed">
+                        <Setter Property="RenderTransform" Value="scale(1)" />
+                    </Style>
+                    <!-- ...and no hover / press box behind it (10-05): the arrow's own grey box is the affordance. -->
+                    <Style Selector="Button.featured-header:pointerover /template/ ContentPresenter, Button.featured-header:pressed /template/ ContentPresenter">
+                        <Setter Property="Background" Value="Transparent" />
+                    </Style>
+                    <Style Selector="Button.neutral-desc-btn:pointerover">
+                        <Setter Property="RenderTransform" Value="scale(1)" />
+                    </Style>
+                    <Style Selector="Button.neutral-desc-btn:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+                    </Style>
+                    <Style Selector="Button.neutral-desc-btn:pressed">
+                        <Setter Property="RenderTransform" Value="scale(1)" />
+                    </Style>
+                    <Style Selector="Button.neutral-desc-btn:pressed /template/ ContentPresenter">
+                        <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}" />
+                    </Style>
+                    <!-- Glass pill buttons (Shuffle / options) — visible against the theme bg -->
+                    <Style Selector="Button.glass-pill">
+                        <Setter Property="Background" Value="{DynamicResource GlassPillBackground}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource GlassPillBorder}" />
+                        <Setter Property="BorderThickness" Value="1" />
+                        <Setter Property="CornerRadius" Value="999" />
+                    </Style>
+                    <Style Selector="Button.glass-pill:pointerover /template/ ContentPresenter">
+                        <Setter Property="Background" Value="{DynamicResource GlassPillHoverBackground}" />
+                    </Style>
+                    <Style Selector="Button.glass-pill:pressed /template/ ContentPresenter">
+                        <Setter Property="Background" Value="{DynamicResource GlassPillPressedBackground}" />
+                    </Style>
+                    <Style Selector="Button.glass-pill:pressed">
+                        <Setter Property="RenderTransform" Value="scale(1)" />
+                    </Style>
+
+                    <!-- 11-23 hero cover: under the pointer it dims and shows the picture glyph (the
+                         track rows' art-play-overlay recipe, an eased opacity), a click opens its menu. -->
+                    <Style Selector="Border.hero-cover-dim">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="Transitions">
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                            </Transitions>
+                        </Setter>
+                    </Style>
+                    <Style Selector="Border#HeroCover:pointerover Border.hero-cover-dim">
+                        <Setter Property="Opacity" Value="1" />
+                    </Style>
+                </Grid.Styles>
                 <!-- Ground: the playlist's own colour, so an art-less playlist is never flat black -->
                 <Border Background="{Binding PlaylistColor, Converter={StaticResource HexColorConverter}}" Opacity="0.45" />
                 <!-- The art as an abstract colour glow (the Artist page's hero recipe: heavy
                      blur, zoomed far past the frame, faint) — a readable blur of a 2x2 collage
-                     cropped to a 236px band was a muddy photo smear (user, 09-14). -->
+                     cropped to a 236px band was a muddy photo smear (user, 09-14). Decoded at
+                     128 px: under a 130 px blur a 512 px decode (4 MB for a collage) looks the same. -->
                 <Panel Opacity="0.55" RenderTransformOrigin="0.5,0.5">
                     <Panel.RenderTransform>
                         <ScaleTransform ScaleX="1.7" ScaleY="1.7" />
@@ -338,26 +116,26 @@
                                   HorizontalAlignment="Center"
                                   VerticalAlignment="Center"
                                   IsVisible="{Binding ShowFallbackIcon}" />
-                        <controls:CachedImage SourcePath="{Binding Art1}"
+                        <controls:CachedImage DecodeWidth="128" SourcePath="{Binding Art1}"
                                               Stretch="UniformToFill"
                                               IsVisible="{Binding HasSingleArt}" />
                         <Grid RowDefinitions="*,*"
                               ColumnDefinitions="*,*"
                               IsVisible="{Binding HasCollageArt}">
-                            <controls:CachedImage Grid.Row="0" Grid.Column="0"
+                            <controls:CachedImage DecodeWidth="128" Grid.Row="0" Grid.Column="0"
                                                   SourcePath="{Binding Art1}"
                                                   Stretch="UniformToFill" />
-                            <controls:CachedImage Grid.Row="0" Grid.Column="1"
+                            <controls:CachedImage DecodeWidth="128" Grid.Row="0" Grid.Column="1"
                                                   SourcePath="{Binding Art2}"
                                                   Stretch="UniformToFill" />
-                            <controls:CachedImage Grid.Row="1" Grid.Column="0"
+                            <controls:CachedImage DecodeWidth="128" Grid.Row="1" Grid.Column="0"
                                                   SourcePath="{Binding Art3}"
                                                   Stretch="UniformToFill" />
-                            <controls:CachedImage Grid.Row="1" Grid.Column="1"
+                            <controls:CachedImage DecodeWidth="128" Grid.Row="1" Grid.Column="1"
                                                   SourcePath="{Binding Art4}"
                                                   Stretch="UniformToFill" />
                         </Grid>
-                        <controls:CachedImage SourcePath="{Binding PlaylistCoverArtPath}"
+                        <controls:CachedImage DecodeWidth="128" SourcePath="{Binding PlaylistCoverArtPath}"
                                               Stretch="UniformToFill"
                                               IsVisible="{Binding HasCustomArt}" />
                     </Panel>
@@ -380,7 +158,7 @@
                 <!-- 11-23: a click (or right-click) opens View Cover / Change Cover… (OnHeroCoverTapped). -->
                 <Border x:Name="HeroCover"
                         Grid.Column="0"
-                        Width="156" Height="156"
+                        Width="270" Height="270"
                         CornerRadius="10"
                         ClipToBounds="True"
                         VerticalAlignment="Bottom"
@@ -409,8 +187,9 @@
                     </Border.ContextMenu>
                     <Panel>
                         <Border Background="{Binding PlaylistColor, Converter={StaticResource HexColorConverter}}" />
-                        <PathIcon Data="{StaticResource PlaylistsIcon}"
-                                  Width="56" Height="56"
+                        <PathIcon x:Name="HeroCoverGlyph"
+                                  Data="{StaticResource PlaylistsIcon}"
+                                  Width="97" Height="97"
                                   Foreground="{DynamicResource TertiaryTextBrush}"
                                   HorizontalAlignment="Center"
                                   VerticalAlignment="Center"
@@ -564,15 +343,17 @@
                                 Foreground="{DynamicResource AccentForegroundBrush}"
                                 BorderThickness="0"
                                 CornerRadius="999"
-                                Padding="24,8"
+                                Padding="26,8"
                                 FontWeight="Bold"
                                 Cursor="Hand"
                                 ToolTip.Tip="{loc:T Playlist.PlayTip}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <PathIcon Data="{StaticResource PlayIcon}"
-                                          Width="13" Height="13"
-                                          Foreground="{DynamicResource AccentForegroundBrush}"
-                                          VerticalAlignment="Center" />
+                                <!-- Owner 12-12: the album page's bold icons (see AlbumDetailView). -->
+                                <controls:LineIcon Classes="hero-play-icon" Data="{StaticResource MenuLinePlay}"
+                                                   Width="15" Height="15" StrokeThickness="2.6"
+                                                   Foreground="{DynamicResource AccentForegroundBrush}"
+                                                   Fill="{DynamicResource AccentForegroundBrush}"
+                                                   VerticalAlignment="Center" />
                                 <TextBlock Text="{loc:T Playlist.PlayTip}" VerticalAlignment="Center" FontSize="14" FontWeight="Bold" />
                             </StackPanel>
                         </Button>
@@ -583,7 +364,7 @@
                                 Foreground="{DynamicResource AccentForegroundBrush}"
                                 BorderThickness="0"
                                 CornerRadius="999"
-                                Padding="20,8"
+                                Padding="22,8"
                                 FontWeight="Bold"
                                 Cursor="Hand"
                                 ToolTip.Tip="{loc:T Playlist.ShuffleTip}">
@@ -603,8 +384,10 @@
                         </Button>
                         <!-- No star here (owner 10-09): starring lives in the Edit Playlist pop-up
                              ("Star — keep at the top of the sidebar") and the playlist tile menu. -->
-                        <Button Classes="glass-pill"
-                                Width="42" Height="34"
+                        <!-- Owner 12-12: a round chip, as the album page's "…". -->
+                        <Button x:Name="PlaylistOptionsButton"
+                                Classes="glass-pill"
+                                Width="34" Height="34"
                                 Padding="0"
                                 VerticalAlignment="Center"
                                 HorizontalContentAlignment="Center"
@@ -612,7 +395,7 @@
                                 Cursor="Hand"
                                 ToolTip.Tip="{loc:T Playlist.OptionsTip}">
                             <PathIcon Data="{StaticResource MoreDotsIcon}"
-                                      Width="13" Height="13" />
+                                      Width="15" Height="15" />
                             <!-- A MenuFlyout (not a ContextMenu opened from Click): the v2 menu look is global,
                                  and a flyout closes on a second click of its button, where the ContextMenu
                                  closed on the press and then reopened on the click. -->
@@ -696,8 +479,11 @@
                                 <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="SortLabel" /></MultiBinding></TextBlock.Text>
                             </TextBlock>
                                 <!-- Vector chevron: the Segoe Fluent glyph it replaces only exists on Windows. -->
-                                <PathIcon Data="{StaticResource ChevronDownThinIcon}"
-                                          Width="8" Height="8" Opacity="0.6" VerticalAlignment="Center" />
+                                <!-- Owner 12-12: a bold stroked chevron (the thin glyph read faint). -->
+                                <controls:LineIcon Data="{StaticResource MenuLineChevronDown}"
+                                                   Width="12" Height="12" StrokeThickness="3" Opacity="0.7"
+                                                   Foreground="{Binding $parent[Button].Foreground}"
+                                                   VerticalAlignment="Center" />
                             </StackPanel>
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft"
@@ -731,9 +517,10 @@
                 <!-- Column headers. Insets (1px left, 9px right) mirror the track-list
                      row content box (1px ListBoxItem border + 8px right padding) so each
                      header sits exactly over its column's data. -->
-                <Grid Grid.Row="0"
+                <Grid Grid.Row="0" x:Name="ColumnHeaderRow"
                       ColumnDefinitions="34,48,2*,1.4*,Auto,Auto,64,40"
-                      Margin="1,0,9,6">
+                      Margin="1,0,9,6"
+                      IsVisible="{Binding ShowColumnHeaders}">
                     <TextBlock Grid.Column="0" Text="#"
                                FontSize="12" FontWeight="SemiBold" Opacity="0.5"
                                HorizontalAlignment="Center" />
@@ -774,6 +561,172 @@
                             </ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
                         <ListBox.Styles>
+                            <!-- Favorite heart: no square hover highlight and no scale/pop; only a subtle opacity cue on hover -->
+                            <Style Selector="Button.heart-btn">
+                                <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+                                <Setter Property="RenderTransform" Value="scale(1)" />
+                                <Setter Property="Transitions">
+                                    <Transitions>
+                                        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                                    </Transitions>
+                                </Setter>
+                            </Style>
+                            <Style Selector="Button.heart-btn /template/ ContentPresenter">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="Button.heart-btn:pointerover /template/ ContentPresenter">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="Button.heart-btn:pressed /template/ ContentPresenter">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <!-- Override the global Button hover/press scale so hearts never zoom or pop -->
+                            <Style Selector="Button.heart-btn:pointerover">
+                                <Setter Property="RenderTransform" Value="scale(1)" />
+                            </Style>
+                            <Style Selector="Button.heart-btn:pressed">
+                                <Setter Property="RenderTransform" Value="scale(1)" />
+                            </Style>
+                            <!-- The row heart is a HeartIcon now; hover brightens its not-favorited glyph. -->
+                            <Style Selector="Button.heart-btn:pointerover controls|HeartIcon.faint-heart">
+                                <Setter Property="OffOpacity" Value="0.7" />
+                            </Style>
+
+                            <!-- Album run headers live inside each run-start item, so the row
+                                 background (stripe/hover/ctrl-select) moves off the ListBoxItem onto
+                                 the inner row-body Border — otherwise the header line would get
+                                 striped and highlighted along with the row. Scoped to this view. -->
+                            <Style Selector="ListBox.track-list ListBoxItem">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="ListBox.track-list ListBoxItem:nth-child(2n)">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="ListBox.track-list ListBoxItem:pointerover">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="ListBox.track-list ListBoxItem:nth-child(2n):pointerover">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="ListBox.track-list ListBoxItem:selected">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="ListBox.track-list ListBoxItem:nth-child(2n):selected">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="ListBox.track-list ListBoxItem.ctrl-selected">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="ListBox.track-list ListBoxItem.ctrl-selected:nth-child(2n)">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="ListBox.track-list ListBoxItem.ctrl-selected:pointerover">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="ListBox.track-list ListBoxItem.ctrl-selected:nth-child(2n):pointerover">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="ListBox.track-list ListBoxItem.ctrl-selected /template/ ContentPresenter">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="ListBox.track-list ListBoxItem.ctrl-selected:pointerover /template/ ContentPresenter">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+
+                            <!-- Row body: carries the stripe ("even" stamped by code-behind), hover
+                                 and ctrl-select backgrounds the ListBoxItem used to paint -->
+                            <Style Selector="Border.row-body">
+                                <Setter Property="Padding" Value="0,6,8,6" />
+                                <Setter Property="CornerRadius" Value="4" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="Transitions">
+                                    <Transitions>
+                                        <BrushTransition Property="Background" Duration="0:0:0.04" />
+                                    </Transitions>
+                                </Setter>
+                            </Style>
+                            <Style Selector="Border.row-body.even">
+                                <Setter Property="Background" Value="{DynamicResource TrackListStripeBrush}" />
+                            </Style>
+                            <Style Selector="Border.row-body:pointerover">
+                                <Setter Property="Background" Value="{DynamicResource TrackListHoverBrush}" />
+                            </Style>
+                            <!-- Ctrl-selected rows: the row container's select-ring overlay (Styles.axaml, GitHub #209). -->
+                            <!-- Now-playing: the accent-coloured box (see Styles.axaml) must be re-applied
+                                 at view scope because the stripe/hover/ctrl-select styles above live here
+                                 too and would otherwise outrank the app-level fill. Declared after them
+                                 so the box wins on even, hovered and ctrl-selected rows alike. -->
+                            <!-- Snap onto/off the fill; see AlbumDetailView (white flicker on dark accents).
+                                 Transitions must stay the first setter. -->
+                            <Style Selector="Border.row-body.now-playing">
+                                <Setter Property="Transitions">
+                                    <Transitions />
+                                </Setter>
+                                <Setter Property="Background" Value="{DynamicResource NowPlayingRowBrush}" />
+                            </Style>
+
+                            <!-- # column: the row number fades into a grip hint on hover, but only
+                                 when reorder is actually possible (manual playlist + manual sort + no filter) -->
+                            <Style Selector="TextBlock.row-index, controls|LineIcon.row-grip">
+                                <Setter Property="Transitions">
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+                                    </Transitions>
+                                </Setter>
+                            </Style>
+                            <!-- Resting opacities live here, not on the elements: a local value outranks the
+                                 :pointerover styles below, which left the swap dead (the grip never showed). -->
+                            <Style Selector="TextBlock.row-index">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Style>
+                            <Style Selector="controls|LineIcon.row-grip">
+                                <Setter Property="Opacity" Value="0" />
+                            </Style>
+                            <Style Selector="Border.row-body.reorderable:pointerover TextBlock.row-index">
+                                <Setter Property="Opacity" Value="0" />
+                            </Style>
+                            <Style Selector="Border.row-body.reorderable:pointerover controls|LineIcon.row-grip">
+                                <Setter Property="Opacity" Value="0.55" />
+                            </Style>
+
+                            <!-- Artwork play overlay: hidden until the row is hovered; no global button zoom -->
+                            <Style Selector="Button.art-play-overlay">
+                                <Setter Property="Opacity" Value="0" />
+                                <Setter Property="Transitions">
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+                                    </Transitions>
+                                </Setter>
+                            </Style>
+                            <Style Selector="Border.row-body:pointerover Button.art-play-overlay">
+                                <Setter Property="Opacity" Value="1" />
+                            </Style>
+                            <Style Selector="Button.art-play-overlay:pointerover">
+                                <Setter Property="RenderTransform" Value="scale(1)" />
+                            </Style>
+                            <Style Selector="Button.art-play-overlay:pressed">
+                                <Setter Property="RenderTransform" Value="scale(1)" />
+                            </Style>
+
+                            <!-- Album cell repeating the row above (stamped .repeat-dim by code-behind):
+                                 dimmed at rest so only album changes catch the eye, but restored under the
+                                 pointer — it is a link to the album page, and a permanently faded control
+                                 reads as disabled at the moment you go to click it. -->
+                            <Style Selector="Button.album-btn">
+                                <Setter Property="Transitions">
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+                                    </Transitions>
+                                </Setter>
+                            </Style>
+                            <Style Selector="Button.album-btn.repeat-dim">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Style>
+                            <Style Selector="Border.row-body:pointerover Button.album-btn.repeat-dim">
+                                <Setter Property="Opacity" Value="1" />
+                            </Style>
+
                             <Style Selector="ListBoxItem">
                                 <Setter Property="Focusable" Value="False" />
                             </Style>
@@ -802,22 +755,25 @@
                                                VerticalAlignment="Center" />
                                 </StackPanel>
 
+                                <!-- now-playing: stamped per row (PlaylistView.StampPlaying), not bound to
+                                     the song's IsNowPlaying: a song listed twice lit both copies. -->
                                 <Border Classes="row-body"
-                                        Classes.now-playing="{Binding IsNowPlaying}"
                                         Classes.reorderable="{Binding $parent[UserControl].((vm:PlaylistViewModel)DataContext).CanReorder}">
                                 <Grid ColumnDefinitions="34,48,2*,1.4*,Auto,Auto,64,40"
                                       Margin="0,1" Background="Transparent">
 
-                                    <!-- Row number; becomes a grip hint on hover when reorder is possible -->
+                                    <!-- Row number; becomes a grip hint on hover when reorder is possible.
+                                         Owner 12-12: the album page's track number size (14, at 0.5),
+                                         and the grip as big. -->
                                     <Panel Grid.Column="0" VerticalAlignment="Center">
                                         <TextBlock Classes="row-index"
-                                                   FontSize="11.5"
+                                                   FontSize="14"
                                                    HorizontalAlignment="Center" />
                                         <!-- Vector six-dot grip: the Segoe Fluent glyph it replaces only exists on Windows. -->
                                         <controls:LineIcon Classes="row-grip"
                                                            Data="{DynamicResource LineGrip}"
                                                            StrokeThickness="3.6"
-                                                           Width="12" Height="12"
+                                                           Width="14" Height="14"
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center" />
                                     </Panel>
@@ -828,7 +784,7 @@
                                             CornerRadius="5"
                                             ClipToBounds="True"
                                             VerticalAlignment="Center"
-                                            Background="#18FFFFFF">
+                                            Background="{DynamicResource ChipBackground}">
                                         <Panel>
                                             <PathIcon Data="{StaticResource SongsIcon}"
                                                       Width="14" Height="14"
@@ -852,8 +808,7 @@
                                                     VerticalContentAlignment="Center"
                                                     Cursor="Hand"
                                                     ToolTip.Tip="{loc:T Playlist.PlayFromHereTip}"
-                                                    Command="{Binding $parent[UserControl].((vm:PlaylistViewModel)DataContext).PlayFromCommand}"
-                                                    CommandParameter="{Binding}">
+                                                    Click="OnRowPlayButtonClick">
                                                 <PathIcon Data="{StaticResource PlayIcon}"
                                                           Width="14" Height="14"
                                                           Foreground="White" />
@@ -891,27 +846,27 @@
                                                                          MaxLines="1"
                                                                          VerticalAlignment="Center"
                                                                          TextTrimming="CharacterEllipsis" />
-                                            <Border Grid.Column="1"
-                                                    Classes="explicit-badge compact"
-                                                    Margin="6,0,0,0"
-                                                    IsVisible="{Binding IsExplicit}"
-                                                    ToolTip.Tip="{loc:T Playlist.ExplicitTip}">
-                                                <TextBlock Text="E"
-                                                           Classes="explicit-badge-text compact"
-                                                           FontSize="8"
-                                                           Opacity="0.9" />
-                                            </Border>
-                                            <Border Grid.Column="2"
-                                                    CornerRadius="999"
-                                                    Padding="6,1.5"
-                                                    Margin="6,0,0,0"
-                                                    VerticalAlignment="Center"
-                                                    BorderThickness="1.5"
-                                                    UseLayoutRounding="True"
-                                                    BorderBrush="{DynamicResource AccentTextExactBrush}"
-                                                    ToolTip.Tip="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistNewBadgeTip, FallbackValue={x:Null}}">
+                                            <!-- 12-14: the badges are built the first time one shows (LazyCell): mostly hidden,
+                                                 they were 6 of a row's controls and 9 of its bindings, built and styled for every row. -->
+                                            <controls:LazyCell Grid.Column="1"
+                                                               Margin="6,0,0,0"
+                                                               IsVisible="{Binding IsExplicit}">
+                                                <controls:LazyCell.CellTemplate>
+                                                    <DataTemplate x:DataType="m:Track">
+                                                        <Border Classes="explicit-badge compact"
+                                                                ToolTip.Tip="{loc:T Playlist.ExplicitTip}">
+                                                            <TextBlock Text="E"
+                                                                       Classes="explicit-badge-text compact"
+                                                                       FontSize="8"
+                                                                       Opacity="0.9" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </controls:LazyCell.CellTemplate>
+                                            </controls:LazyCell>
+                                            <controls:LazyCell Grid.Column="2"
+                                                               Margin="6,0,0,0">
                                                 <!-- GitHub #74: the badge can be switched off in Settings. -->
-                                                <Border.IsVisible>
+                                                <controls:LazyCell.IsVisible>
                                                     <!-- New to THIS playlist (a suggestion just added counts), else new to the library. -->
                                                     <MultiBinding Converter="{StaticResource PlaylistAdded}" ConverterParameter="new">
                                                         <Binding Path="Id" />
@@ -920,30 +875,47 @@
                                                         <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistShowNewBadge" FallbackValue="True" />
                                                         <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistNewBadgeDays" FallbackValue="7" />
                                                     </MultiBinding>
-                                                </Border.IsVisible>
-                                                <TextBlock Text="{loc:T Playlist.NEW}"
-                                                           FontSize="8"
-                                                           FontWeight="Bold"
-                                                           Foreground="{DynamicResource AccentTextExactBrush}" />
-                                            </Border>
+                                                </controls:LazyCell.IsVisible>
+                                                <controls:LazyCell.CellTemplate>
+                                                    <DataTemplate x:DataType="m:Track">
+                                                        <Border CornerRadius="999"
+                                                                Padding="6,1.5"
+                                                                VerticalAlignment="Center"
+                                                                BorderThickness="1.5"
+                                                                UseLayoutRounding="True"
+                                                                BorderBrush="{DynamicResource AccentTextExactBrush}"
+                                                                ToolTip.Tip="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistNewBadgeTip, FallbackValue={x:Null}}">
+                                                            <TextBlock Text="{loc:T Playlist.NEW}"
+                                                                       FontSize="8"
+                                                                       FontWeight="Bold"
+                                                                       Foreground="{DynamicResource AccentTextExactBrush}" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </controls:LazyCell.CellTemplate>
+                                            </controls:LazyCell>
                                             <!-- GitHub #74: the user's own badge, coloured by name (BadgePalette). -->
-                                            <Border Grid.Column="3"
-                                                    Classes="user-badge"
-                                                    CornerRadius="999"
-                                                    Padding="6,1.5"
-                                                    Margin="6,0,0,0"
-                                                    VerticalAlignment="Center"
-                                                    BorderThickness="1"
-                                                    BorderBrush="{Binding Badge, Converter={StaticResource BadgeBrush}}"
-                                                    IsVisible="{Binding HasBadge}"
-                                                    ToolTip.Tip="{Binding Badge}">
-                                                <TextBlock Text="{Binding Badge}"
-                                                           FontSize="8"
-                                                           FontWeight="Bold"
-                                                           MaxWidth="90"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           Foreground="{Binding Badge, Converter={StaticResource BadgeBrush}}" />
-                                            </Border>
+                                            <controls:LazyCell Grid.Column="3"
+                                                               Margin="6,0,0,0"
+                                                               IsVisible="{Binding HasBadge}">
+                                                <controls:LazyCell.CellTemplate>
+                                                    <DataTemplate x:DataType="m:Track">
+                                                        <Border Classes="user-badge"
+                                                                CornerRadius="999"
+                                                                Padding="6,1.5"
+                                                                VerticalAlignment="Center"
+                                                                BorderThickness="1"
+                                                                BorderBrush="{Binding Badge, Converter={StaticResource BadgeBrush}}"
+                                                                ToolTip.Tip="{Binding Badge}">
+                                                            <TextBlock Text="{Binding Badge}"
+                                                                       FontSize="8"
+                                                                       FontWeight="Bold"
+                                                                       MaxWidth="90"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Foreground="{Binding Badge, Converter={StaticResource BadgeBrush}}" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </controls:LazyCell.CellTemplate>
+                                            </controls:LazyCell>
                                         </Grid>
                                         <Button Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
                                                 Cursor="Hand" HorizontalAlignment="Left"
@@ -988,6 +960,8 @@
                                                 <Binding Path="Id" />
                                                 <Binding Path="DateAdded" />
                                                 <Binding Path="$parent[UserControl].((vm:PlaylistViewModel)DataContext).TrackAddedAt" />
+                                                <!-- Not read: re-runs the date in the new language on a switch. -->
+                                                <Binding Source="{x:Static loc:Loc.Instance}" Path="[Playlist.Added]" />
                                             </MultiBinding>
                                         </TextBlock.Text>
                                     </TextBlock>
@@ -1051,14 +1025,17 @@
 
                     <!-- Floating drag card: lifts and springs after the pointer while
                          reordering (transforms driven per frame by LiquidReorder). -->
+                    <!-- DataContext null until a drag hands it the song (StartPlaylistDrag): inherited, its
+                         Track bindings read the page's view model and logged four cast errors per page open. -->
                     <Border x:Name="PlaylistDragPreview"
                             x:DataType="m:Track"
+                            DataContext="{x:Null}"
                             IsHitTestVisible="False"
                             IsVisible="False"
                             Margin="6,0,6,0"
                             Padding="6,4"
                             CornerRadius="10"
-                            Background="#E62A2A2A"
+                            Background="{DynamicResource MenuFlyoutPresenterBackground}"
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Top"
                             BoxShadow="0 10 28 0 #80000000"
@@ -1076,7 +1053,7 @@
                                     ClipToBounds="True"
                                     VerticalAlignment="Center"
                                     Margin="0,0,10,0"
-                                    Background="#18FFFFFF">
+                                    Background="{DynamicResource ChipBackground}">
                                 <controls:CachedImage SourcePath="{Binding AlbumArtworkPath}"
                                                       Stretch="UniformToFill" />
                             </Border>
@@ -1084,7 +1061,7 @@
                                 <TextBlock Text="{Binding TitleDisplay}"
                                            FontSize="13"
                                            FontWeight="SemiBold"
-                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                           Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
                                            TextTrimming="CharacterEllipsis"
                                            MaxLines="1" />
                                 <TextBlock Text="{Binding ArtistDisplay}"
@@ -1111,7 +1088,7 @@
                                 </Border>
                                 <TextBlock Text="{Binding DurationFormatted}"
                                            FontSize="12"
-                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                           Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
                                            Opacity="0.6"
                                            VerticalAlignment="Center" />
                             </StackPanel>
@@ -1181,52 +1158,62 @@
                                    TextAlignment="Center" />
                     </StackPanel>
 
-                    <!-- Floating multi-select action bar -->
-                    <Border x:Name="SelectionBar"
-                            Classes.visible="{Binding HasSelection}"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Bottom"
-                            Margin="0,0,0,26"
-                            CornerRadius="999"
-                            Padding="16,6,8,6"
-                            Background="{DynamicResource IslandBackground}"
-                            BorderBrush="{DynamicResource IslandBorder}"
-                            BorderThickness="1"
-                            BoxShadow="0 8 30 0 #99000000">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="{Binding SelectedCount, StringFormat='{}{0} selected'}"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0" />
-                            <Button Click="OnSelectionAddToPlaylistClick"
-                                    ToolTip.Tip="{loc:T Playlist.AddSelectedTracksPlaylistTip}">
-                                <TextBlock Text="{loc:T Playlist.AddPlaylist}" FontSize="12" FontWeight="SemiBold" />
-                            </Button>
-                            <Button Click="OnSelectionFavoriteClick"
-                                    ToolTip.Tip="{loc:T Playlist.ToggleFavoriteSelectedTracksTip}">
-                                <TextBlock Text="{loc:T Playlist.Favorite}" FontSize="12" FontWeight="SemiBold" />
-                            </Button>
-                            <Button Click="OnSelectionRemoveClick"
-                                    IsVisible="{Binding IsManualPlaylist}"
-                                    ToolTip.Tip="{loc:T Playlist.RemoveSelectedTracksFromTip}">
-                                <TextBlock Text="{loc:T Playlist.Remove}" FontSize="12" FontWeight="SemiBold" />
-                            </Button>
-                            <Button Click="OnSelectionClearClick"
-                                    Padding="8,5"
-                                    ToolTip.Tip="{loc:T Playlist.ClearSelectionTip}">
-                                <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="12" Height="12" Opacity="0.6" />
-                            </Button>
-                        </StackPanel>
-                    </Border>
+                    <!-- Floating selection bar (shared with the Songs and album pages): checkbox
+                         mode, or two or more rows selected. -->
+                    <views:TrackSelectionBar x:Name="SelectionBar"
+                                             DataContext="{Binding Selection}" />
                 </Grid>
                 </Grid>
 
                 <!-- ───────── Right rail: Featured Artists + Suggested ───────── -->
                 <!-- Hideable (options menu, Settings): the Auto column folds and the list takes the width. -->
-                <Border Grid.Column="1"
-                        x:Name="PlaylistSideRail"
-                        IsVisible="{Binding ShowSideRail}"
+                <!-- Folds away on a narrow page (PlaylistView.NarrowPageWidth, e.g. Interface Size 200 %). -->
+                <Panel Grid.Column="1" x:Name="RailHost">
+                    <Panel.Styles>
+                        <!-- Section header link: no hover zoom (overrides the global Button scale) -->
+                        <Style Selector="Button.featured-header:pointerover">
+                            <Setter Property="RenderTransform" Value="scale(1)" />
+                        </Style>
+                        <Style Selector="Button.featured-header:pressed">
+                            <Setter Property="RenderTransform" Value="scale(1)" />
+                        </Style>
+                        <!-- ...and no hover / press box behind it (10-05): the arrow's own grey box is the affordance. -->
+                        <Style Selector="Button.featured-header:pointerover /template/ ContentPresenter, Button.featured-header:pressed /template/ ContentPresenter">
+                            <Setter Property="Background" Value="Transparent" />
+                        </Style>
+                        <Style Selector="Button.featured-artist-tile:pointerover">
+                            <Setter Property="RenderTransform" Value="scale(1)" />
+                        </Style>
+                        <Style Selector="Button.featured-artist-tile:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+                        </Style>
+                        <Style Selector="Button.featured-artist-tile:pressed">
+                            <Setter Property="RenderTransform" Value="scale(1)" />
+                        </Style>
+                        <Style Selector="Button.featured-artist-tile:pressed /template/ ContentPresenter">
+                            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
+                        </Style>
+
+                        <!-- Suggested-song add button: subtle outline that lights up on hover -->
+                        <Style Selector="Button.suggest-add">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+                            <Setter Property="BorderThickness" Value="1" />
+                            <Setter Property="CornerRadius" Value="999" />
+                        </Style>
+                        <Style Selector="Button.suggest-add:pointerover">
+                            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
+                            <Setter Property="RenderTransform" Value="scale(1)" />
+                        </Style>
+                        <Style Selector="Button.suggest-add:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="Transparent" />
+                        </Style>
+                        <Style Selector="Button.suggest-add:pressed">
+                            <Setter Property="RenderTransform" Value="scale(1)" />
+                        </Style>
+                    </Panel.Styles>
+                <Border x:Name="PlaylistSideRail"
+                        IsVisible="{Binding ShowSideRailColumn}"
                         Width="292"
                         Margin="0,12,0,0"
                         Padding="20,0,20,0"
@@ -1374,7 +1361,7 @@
                                                 CornerRadius="5"
                                                 ClipToBounds="True"
                                                 VerticalAlignment="Center"
-                                                Background="#18FFFFFF">
+                                                Background="{DynamicResource ChipBackground}">
                                             <Panel>
                                                 <PathIcon Data="{StaticResource SongsIcon}"
                                                           Width="14" Height="14"
@@ -1445,6 +1432,7 @@
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
+                </Panel>
             </Grid>
         </Grid>
     </Panel>

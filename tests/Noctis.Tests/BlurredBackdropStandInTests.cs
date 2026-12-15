@@ -177,8 +177,10 @@ public class BlurredBackdropStandInTests : IDisposable
             }
             var during = s.Scrim.RetakeCount;
             Assert.InRange(during, 4, 34);
-            // It stops: one trailing retake at most, then nothing.
-            PumpUntil(() => false, (int)BlurredBackdrop.TrailingRetakeDelay.TotalMilliseconds + 300);
+            // It stops: one trailing retake at most, then nothing. The line's last steps can leave
+            // only a sliver of it beside the sheet, a small change, whose retake comes up to
+            // AmbientRetakeInterval after the last one (measured: x 176..198 of a 160 px line).
+            PumpUntil(() => false, (int)(BlurredBackdrop.TrailingRetakeDelay + BlurredBackdrop.AmbientRetakeInterval).TotalMilliseconds + 300);
             var settled = s.Scrim.RetakeCount;
             Assert.InRange(settled - during, 0, 4); // the one in flight, the trailing one (headless: and a scroll bar fading)
             PumpUntil(() => false, 500);
@@ -207,6 +209,297 @@ public class BlurredBackdropStandInTests : IDisposable
             }
             PumpUntil(() => false, 300);
             Assert.Equal(before, s.Scrim.RetakeCount);
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
+    /// <summary>
+    /// Owner 11-29 ("scrolling inside of the settings feels like 30fps"): with a song playing, the
+    /// island's progress just below the card is a change behind every frame, and each retake (two
+    /// renders of the whole app) cost a missed frame in the middle of the scroll, ~21 times a
+    /// second. While the sheet scrolls the retakes wait; once it settles the blur catches up.
+    /// </summary>
+    [AvaloniaFact]
+    public void SomethingMovingBehind_WhileTheSheetScrolls_RetakesWaitForTheScrollToSettle()
+    {
+        var s = Build();
+        try
+        {
+            s.Scrim.HoldRetakesWhileScrolling(s.Sheet);
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            PumpUntil(() => false, (int)BlurredBackdrop.TrailingRetakeDelay.TotalMilliseconds + 300);
+            var before = s.Scrim.RetakeCount;
+
+            // Scrolling, with the lyric line moving behind: nothing is retaken (well under the cap).
+            var sw = Stopwatch.StartNew();
+            var offset = 0.0;
+            while (sw.ElapsedMilliseconds < 700)
+            {
+                s.Lyric.X = (s.Lyric.X + 3) % 300;
+                offset = (offset + 6) % 1500;
+                s.Scroll.Offset = new Vector(0, offset);
+                PumpUntil(() => false, 8);
+            }
+            Assert.InRange(s.Scrim.RetakeCount - before, 0, 1); // one already in flight at most
+
+            // The scroll stops, the lyric keeps moving: retakes resume.
+            var stopped = s.Scrim.RetakeCount;
+            sw.Restart();
+            while (sw.ElapsedMilliseconds < 600)
+            {
+                s.Lyric.X = (s.Lyric.X + 3) % 300;
+                PumpUntil(() => false, 8);
+            }
+            Assert.True(s.Scrim.RetakeCount - stopped >= 3, $"retakes did not resume: {s.Scrim.RetakeCount - stopped}");
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
+    /// <summary>A scroll that goes on and on still lets a retake through about once a second
+    /// (<see cref="BlurredBackdrop.ScrollRetakeMaxHold"/>), so the blur never falls far behind.</summary>
+    [AvaloniaFact]
+    public void ALongScroll_StillRetakes_AboutOnceASecond()
+    {
+        var s = Build();
+        try
+        {
+            s.Scrim.HoldRetakesWhileScrolling(s.Sheet);
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            PumpUntil(() => false, (int)BlurredBackdrop.TrailingRetakeDelay.TotalMilliseconds + 300);
+            var before = s.Scrim.RetakeCount;
+            var sw = Stopwatch.StartNew();
+            var offset = 0.0;
+            while (sw.ElapsedMilliseconds < 2600)
+            {
+                s.Lyric.X = (s.Lyric.X + 3) % 300;
+                offset = (offset + 6) % 1500;
+                s.Scroll.Offset = new Vector(0, offset);
+                PumpUntil(() => false, 8);
+            }
+            // 2.6 s of scrolling: the caps at ~1 s and ~2 s (plus one in flight at the start).
+            Assert.InRange(s.Scrim.RetakeCount - before, 2, 4);
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
+    /// <summary>
+    /// Owner 11-29 (Settings open with a song playing: 20-44 % of a core and hundreds of MB, as long
+    /// as the sheet stays open): the island's seek bar below the card repainted a ~34x9 px sliver
+    /// about ten times a second and each one was a full retake. A change that small behind the
+    /// sheet is retaken about once a second; a big one still at once.
+    /// </summary>
+    [AvaloniaFact]
+    public void ASmallChangeBehind_IsRetaken_AboutOnceASecond()
+    {
+        if (!HeadlessTestApp.RealRendering)
+            Assert.Skip("the change probe reads the frame's dirty rect: needs real Skia rendering (NOCTIS_TEST_SKIA=1)");
+        var s = Build();
+        try
+        {
+            var tick = new TranslateTransform();
+            s.Layer.Children.Add(new Border
+            {
+                Width = 6, Height = 4, Background = Brushes.White, RenderTransform = tick,
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(300, 520, 0, 0), // below the sheet (150..450)
+            });
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            PumpUntil(() => false, (int)BlurredBackdrop.TrailingRetakeDelay.TotalMilliseconds + 300);
+            var before = s.Scrim.RetakeCount;
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < 2500)
+            {
+                tick.X = (tick.X + 1) % 20;
+                PumpUntil(() => false, 30);
+            }
+            // ~80 small changes in 2.5 s: one retake a second (plus one in flight at the start).
+            Assert.InRange(s.Scrim.RetakeCount - before, 1, 4);
+
+            // A big change meanwhile (the lyric line, wide of the sheet) is retaken at once.
+            PumpUntil(() => false, 200);
+            var beforeBig = s.Scrim.RetakeCount;
+            s.Lyric.X += 40;
+            Assert.True(PumpUntil(() => s.Scrim.RetakeCount > beforeBig, 300), "a big change waited for the small-change interval");
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
+    /// <summary>The rule itself: what counts as small, and the union of the sheet's own repaint with
+    /// a small change seen before it (one dirty rect a frame).</summary>
+    [AvaloniaFact]
+    public void ChangeProbe_SmallAndBigChanges()
+    {
+        var probe = new ChangeProbe(_ => { }) { SmallArea = 1000 };
+        var hole = new SkiaSharp.SKRect(100, 100, 500, 400);
+        var t = Stopwatch.GetTimestamp();
+        // A seek-bar sliver just below the sheet: small, and it is remembered.
+        Assert.True(probe.IsSmall(new SkiaSharp.SKRect(200, 398, 240, 407), hole, t));
+        // A hover on the sheet repainted in the same frame: the bounds span the gap, still small.
+        Assert.True(probe.IsSmall(new SkiaSharp.SKRect(150, 200, 480, 407), hole, t));
+        // The page behind changing beside the sheet: big.
+        Assert.False(probe.IsSmall(new SkiaSharp.SKRect(0, 150, 300, 200), hole, t));
+        // A wide strip crossing the sheet (a visualizer behind it): big.
+        Assert.False(probe.IsSmall(new SkiaSharp.SKRect(20, 300, 580, 313), hole, t));
+        // Without a hole (a see-through sheet) only the area counts.
+        Assert.True(probe.IsSmall(new SkiaSharp.SKRect(10, 10, 30, 30), SkiaSharp.SKRect.Empty, t));
+        Assert.False(probe.IsSmall(new SkiaSharp.SKRect(10, 10, 60, 60), SkiaSharp.SKRect.Empty, t));
+        // Once the small change has not been seen for a while, the sheet + gap union is big again.
+        var later = t + (long)((ChangeProbe.AmbientZoneLife.TotalSeconds + 1) * Stopwatch.Frequency);
+        Assert.False(probe.IsSmall(new SkiaSharp.SKRect(150, 200, 480, 460), hole, later));
+        // No size known yet: every change is big.
+        Assert.False(new ChangeProbe(_ => { }).IsSmall(new SkiaSharp.SKRect(0, 0, 1, 1), SkiaSharp.SKRect.Empty, t));
+    }
+
+    // ── SheetCover (owner 11-30: what lies under the still copy may stop its frame-driven work) ──
+
+    /// <summary>The app under the stand-in is covered exactly while the copy hides it; every way
+    /// the copy comes down uncovers it, and each change is announced.</summary>
+    [AvaloniaFact]
+    public void TheStillCopy_CoversTheApp_AndEveryWayDownUncoversIt()
+    {
+        var changes = 0;
+        void Count(object? sender, EventArgs e) => changes++;
+        SheetCover.Changed += Count;
+        try
+        {
+            // Opened, then the close fade starts (Escape, a click outside, the X: all end the
+            // sheet the same way, by fading the scrim out).
+            var s = Build();
+            try
+            {
+                Assert.False(SheetCover.IsCovered(s.Layer));
+                Open(s.Scrim);
+                Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+                Assert.True(SheetCover.IsCovered(s.Layer));
+                Assert.False(SheetCover.IsCovered(s.Sheet)); // the sheet itself is not under it
+                var seen = changes;
+                s.Scrim.Opacity = 0.9;
+                Assert.False(SheetCover.IsCovered(s.Layer));
+                Assert.True(changes > seen);
+            }
+            finally { Close(s.Scrim); s.Win.Close(); }
+
+            // Background Blur switched off from the sheet: the plain dim shows the app.
+            s = Build();
+            try
+            {
+                Open(s.Scrim);
+                Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+                BackdropSnapshot.BlurRadius = 0;
+                PumpUntil(() => false, 50);
+                Assert.False(SheetCover.IsCovered(s.Layer));
+            }
+            finally { Close(s.Scrim); s.Win.Close(); BackdropSnapshot.BlurRadius = BackdropSnapshot.DefaultBlurRadius; }
+
+            // The window closed (the scrim leaves the tree) while covered.
+            s = Build();
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            Assert.True(SheetCover.IsCovered(s.Layer));
+            s.Win.Close();
+            Assert.False(SheetCover.IsCovered(s.Layer));
+        }
+        finally { SheetCover.Changed -= Count; }
+    }
+
+    /// <summary>Liquid Glass switched from the open sheet keeps the app covered (the opaque
+    /// snapshot hides it as the stand-in did), and closing the sheet uncovers it.</summary>
+    [AvaloniaFact]
+    public void LiquidGlassToggledUnderTheSheet_StaysCovered_UntilItCloses()
+    {
+        var s = Build();
+        try
+        {
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            AppGlass.Set(true, Colors.Black, Colors.Black);
+            Assert.True(PumpUntil(() => s.Scrim.IsOpaqueCover, 3000));
+            Assert.True(SheetCover.IsCovered(s.Layer));
+            AppGlass.Clear();
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 3000));
+            Assert.True(SheetCover.IsCovered(s.Layer));
+            Close(s.Scrim);
+            Assert.False(SheetCover.IsCovered(s.Layer));
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
+    /// <summary>Coverage is read from the ancestors when asked: a visual taken out from under the
+    /// hidden host (a page navigated away, PageDeck keeping it) is not covered, and comes back
+    /// covered only while it is under it again.</summary>
+    [AvaloniaFact]
+    public void AVisualMovedOutFromUnderTheCopy_IsNotCovered()
+    {
+        var s = Build();
+        try
+        {
+            var page = new Border { Width = 50, Height = 50 };
+            s.Layer.Children.Add(page);
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            Assert.True(SheetCover.IsCovered(page));
+            s.Layer.Children.Remove(page);
+            Assert.False(SheetCover.IsCovered(page));
+            s.Layer.Children.Add(page);
+            Assert.True(SheetCover.IsCovered(page));
+            Close(s.Scrim);
+            Assert.False(SheetCover.IsCovered(page));
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
+    /// <summary>An animated layer under the copy asks for no frames and holds its pose; once the
+    /// copy comes down it runs again from that pose.</summary>
+    [AvaloniaFact]
+    public void AFlowingBackgroundUnderTheCopy_ParksAndResumes()
+    {
+        var s = Build();
+        try
+        {
+            var host = new Panel { Width = 200, Height = 120 };
+            var backdrop = new Panel();
+            var l1 = new Border();
+            var l2 = new Border();
+            var glow = new Border();
+            backdrop.Children.Add(l1);
+            backdrop.Children.Add(l2);
+            host.Children.Add(backdrop);
+            host.Children.Add(glow);
+            s.Layer.Children.Add(host);
+            PumpUntil(() => false, 30);
+            using var flow = new FlowingArtworkAnimator(host, backdrop, l1, l2, glow, () => default) { Enabled = true };
+            Assert.True(PumpUntil(() => flow.IsRunning, 1000), "the animator never started");
+
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            Assert.True(PumpUntil(() => !flow.IsRunning, 500), "the animator kept running under the copy");
+            var pose = (l1.RenderTransform as TransformGroup)?.Value;
+            PumpUntil(() => false, 200);
+            Assert.Equal(pose, (l1.RenderTransform as TransformGroup)?.Value);
+
+            Close(s.Scrim);
+            Assert.True(PumpUntil(() => flow.IsRunning, 1000), "the animator did not resume");
+        }
+        finally { Close(s.Scrim); s.Win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void AVisualizerUnderTheCopy_ParksAndResumes()
+    {
+        var s = Build();
+        try
+        {
+            var bars = new SpectrumVisualizer { Width = 200, Height = 60, IsActive = true };
+            s.Layer.Children.Add(bars);
+            Assert.True(PumpUntil(() => bars.IsRunning, 1000), "the visualizer never started");
+            Open(s.Scrim);
+            Assert.True(PumpUntil(() => s.Scrim.IsStandingIn, 1000));
+            Assert.True(PumpUntil(() => !bars.IsRunning, 500), "the visualizer kept running under the copy");
+            Close(s.Scrim);
+            Assert.True(PumpUntil(() => bars.IsRunning, 1000), "the visualizer did not resume");
         }
         finally { Close(s.Scrim); s.Win.Close(); }
     }

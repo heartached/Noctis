@@ -15,6 +15,22 @@ public partial class AddSongsDialog : Window
         InitializeComponent();
     }
 
+    /// <summary>The album form (GitHub #282) wears Move to Album's glyph: adding moves the songs.</summary>
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (DataContext is Noctis.ViewModels.AddSongsDialogViewModel { IsAlbumMode: true }
+            && this.TryFindResource("MenuLineMoveToAlbum", out var glyph) && glyph is Avalonia.Media.Geometry g)
+            HeaderIcon.Data = g;
+    }
+
+    /// <summary>Stops the album form's suggestion and search passes with the dialog.</summary>
+    protected override void OnClosed(EventArgs e)
+    {
+        (DataContext as Noctis.ViewModels.AddSongsDialogViewModel)?.CancelWork();
+        base.OnClosed(e);
+    }
+
     /// <summary>
     /// Closes the dialog. PillDialogHost turns the close into the animated one (it plays once
     /// however many closes arrive). The caller reads the pick from the view model's SongsChosen

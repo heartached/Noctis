@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using Noctis.Models;
 using Noctis.Services;
 using Noctis.ViewModels;
@@ -69,7 +71,7 @@ public class WhatsNewViewModelTests : IDisposable
         Assert.True(vm.IsLoaded);
         Assert.False(vm.IsUnavailable);
         Assert.Equal(new[] { "v1.7.2" }, source.Calls);
-        Assert.Equal(new[] { ReleaseNoteKind.Added, ReleaseNoteKind.Improved, ReleaseNoteKind.Fixed }, vm.Sections.Select(s => s.Kind));
+        Assert.Equal(new[] { ReleaseNoteKind.Fixed, ReleaseNoteKind.Added, ReleaseNoteKind.Improved }, vm.Sections.Select(s => s.Kind));
         Assert.True(vm.HasSubtitle);
         Assert.Contains("2026", vm.Subtitle);
         Assert.Equal("Noctis 1.7.2", vm.TitleVersion);
@@ -227,6 +229,12 @@ public class WhatsNewViewModelTests : IDisposable
         public Task FlushAsync() => Task.CompletedTask;
     }
 
+    /// <summary>A settings load as the app runs it, on the UI thread (the dot tests are
+    /// [AvaloniaFact] for this). A fresh profile's load switches the language from the "en" other
+    /// tests leave to the OS's ("en-US"), and Loc's CultureChanged reaches every settings view
+    /// model an earlier test built (they subscribe for the life of the process), whose rows may
+    /// still be bound to controls of that test: raised from a thread-pool thread, the relabel
+    /// threw "a different thread owns it" (full run, 12-13).</summary>
     internal static async Task<SettingsViewModel> LoadSettings(string root, string running)
     {
         var vm = new SettingsViewModel(new PersistenceService(root), new FakeLibraryService(), new NoOpPlayHistory())
@@ -244,16 +252,18 @@ public class WhatsNewViewModelTests : IDisposable
         var sw = Stopwatch.StartNew();
         while (sw.ElapsedMilliseconds < ms)
         {
+            Dispatcher.UIThread.RunJobs();
             if (condition()) return true;
             Thread.Sleep(10);
         }
+        Dispatcher.UIThread.RunJobs();
         return condition();
     }
 
     private bool FileSaysSeen(string version) =>
         File.Exists(SettingsFile) && File.ReadAllText(SettingsFile).Contains($"\"whatsNewSeenVersion\": \"{version}\"");
 
-    [Fact]
+    [AvaloniaFact]
     public async Task Dot_FreshProfile_NeverShows()
     {
         var vm = await LoadSettings(_root, "1.7.3");
@@ -261,7 +271,7 @@ public class WhatsNewViewModelTests : IDisposable
         Assert.True(WaitFor(() => FileSaysSeen("1.7.3")), File.Exists(SettingsFile) ? File.ReadAllText(SettingsFile) : "no settings.json");
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task Dot_AfterAnUpdate_ShowsUntilOpened_ThenStaysOff()
     {
         // Settings last saved by 1.7.2 (no seen version yet: the field is new), now running 1.7.3.
@@ -284,7 +294,7 @@ public class WhatsNewViewModelTests : IDisposable
         Assert.False(again.ShowWhatsNew);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task Dot_SeenAnOlderVersion_ShowsAgainOnTheNextUpdate()
     {
         File.WriteAllText(SettingsFile, "{ \"writtenByVersion\": \"1.7.3\", \"whatsNewSeenVersion\": \"1.7.3\" }");

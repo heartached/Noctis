@@ -79,9 +79,9 @@ public class Mp3LengthBackfillTests : IDisposable
         _persistence.Settings.MetadataSchemaVersion = 12;
 
         await MakeLibrary().LoadAsync();
-        await WaitUntil(() => _persistence.Settings.MetadataSchemaVersion == 14);
+        await WaitUntil(() => _persistence.Settings.MetadataSchemaVersion == 15);
 
-        Assert.Equal(14, _persistence.Settings.MetadataSchemaVersion); // then the version pass (v14)
+        Assert.Equal(15, _persistence.Settings.MetadataSchemaVersion); // then the version (v14) and hybrid WavPack (v15) passes
         Assert.InRange(track.Duration.TotalSeconds, 20.0, 20.05);
         Assert.InRange(track.Bitrate, 127, 129);
     }

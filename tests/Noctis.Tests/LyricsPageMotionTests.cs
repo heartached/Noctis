@@ -119,14 +119,14 @@ public class LyricsPageMotionTests
         motion.Advance(13.45);
         var lags = motion.LineLags(13.45);
         Assert.Equal(lines.Count, lags.Count);
-        for (int i = 0; i <= second; i++) Assert.Equal(0.0, lags[i], 9);
-        // Each line below trails the one above it, by at most the clamp's ceiling.
+        // The stagger counts from the line that is leaving (Apple, 12-07): the lines above
+        // ride with the list, the line arriving trails it by one step, each line below by one
+        // more, on its own course (spreading is not limited).
+        for (int i = 0; i < second; i++) Assert.Equal(0.0, lags[i], 9);
+        Assert.True(lags[second] > 0);
         for (int i = second + 1; i < lags.Count; i++)
-        {
             Assert.True(lags[i] >= lags[i - 1] - 1e-9, $"line {i} ahead of line {i - 1}");
-            Assert.True(lags[i] - lags[i - 1] <= 2 * 16 * G.Scale + 1e-9);
-        }
-        Assert.True(lags[second + 1] > 0);
+        Assert.True(lags[second + 1] > lags[second]);
         // The same array every frame: no per-frame allocation.
         Assert.Same(lags, motion.LineLags(13.5));
     }

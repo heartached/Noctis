@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.DependencyInjection;
 using Noctis.Localization;
 using Noctis.Models;
 using Noctis.Services;
@@ -60,13 +61,51 @@ public partial class SettingsViewModel
         new AnimatedArtworkQualityOption(AnimatedArtworkQualities.P2160, Loc.T("Settings.AnimArtQuality2160")),
     };
 
-    /// <summary>A language switch: the quality picker and the "312 MB of 1 GB used" line are
+    /// <summary>A language switch: the quality pickers and the "312 MB of 1 GB used" line are
     /// built with Loc.T, so they kept the old language until the next restart / cache change.</summary>
     private void RelabelAnimatedArtworkStrings()
     {
         AnimatedArtworkQualityOptions = BuildAnimatedArtworkQualityOptions();
         OnPropertyChanged(nameof(SelectedAnimatedArtworkQualityOption));
+        ArtistVideoQualityOptions = BuildArtistVideoQualityOptions();
+        OnPropertyChanged(nameof(SelectedArtistVideoQualityOption));
         UpdateAnimatedArtworkCacheUsageText();
+    }
+
+    /// <summary>Settings › Artwork › Artist Video Quality: the stream artist videos are saved and
+    /// shown at, one of <see cref="ArtistVideoQualities.All"/>. A cached video of another quality
+    /// is replaced in the background the next time its page opens (the old one plays meanwhile).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SelectedArtistVideoQualityOption))]
+    private string _artistVideoQuality = ArtistVideoQualities.Default;
+
+    public IReadOnlyList<AnimatedArtworkQualityOption> ArtistVideoQualityOptions
+    {
+        get => _artistVideoQualityOptions;
+        private set => SetProperty(ref _artistVideoQualityOptions, value);
+    }
+    private IReadOnlyList<AnimatedArtworkQualityOption> _artistVideoQualityOptions = BuildArtistVideoQualityOptions();
+
+    private static IReadOnlyList<AnimatedArtworkQualityOption> BuildArtistVideoQualityOptions() => new[]
+    {
+        new AnimatedArtworkQualityOption(ArtistVideoQualities.Standard, Loc.T("Settings.ArtistVideoQualityStandard")),
+        new AnimatedArtworkQualityOption(ArtistVideoQualities.P1080, ArtistVideoQualities.P1080),
+        new AnimatedArtworkQualityOption(ArtistVideoQualities.P2160, Loc.T("Settings.AnimArtQuality2160")),
+    };
+
+    public AnimatedArtworkQualityOption? SelectedArtistVideoQualityOption
+    {
+        get => ArtistVideoQualityOptions.FirstOrDefault(o => o.Value == ArtistVideoQualities.Normalize(ArtistVideoQuality));
+        set
+        {
+            // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
+            if (value is null) return;
+            ArtistVideoQuality = value.Value;
+        }
+    }
+
+    partial void OnArtistVideoQualityChanged(string value)
+    {
+        if (_settingsLoaded) _ = SaveAsync();
     }
 
     public AnimatedArtworkQualityOption? SelectedAnimatedArtworkQualityOption
@@ -175,7 +214,58 @@ public partial class SettingsViewModel
         ArtistVideos = _settings.ArtistVideos;
         AnimatedArtworkCacheMb = AppSettings.SnapAnimatedArtworkCacheMb(_settings.AnimatedArtworkCacheMb);
         AnimatedArtworkQuality = AnimatedArtworkQualities.Normalize(_settings.AnimatedArtworkQuality);
-        _ = RefreshAnimatedArtworkCacheUsageAsync();
+        ArtistVideoQuality = ArtistVideoQualities.Normalize(_settings.ArtistVideoQuality);
+        // Start-up: downloads a crash or a killed app left half-done go first, then the copies of
+        // one loop kept for several songs of an album (GitHub #287), off the UI thread.
+        var files = AnimatedArtworkCacheFiles;
+        var covers = new AnimatedCoverService(_persistence);
+        // Loops on screen now: their albums wait for the next start (the cover feed's file may be
+        // moved under it). A cover resolved but not yet shown is caught after the merge instead.
+        var showing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+            foreach (var source in Controls.AnimatedCoverFeed.Sources())
+                try { showing.Add(Path.GetFullPath(source)); } catch (ArgumentException) { }
+        // A cover.mp4 beside an album's music shows before its saved loop: the merge keeps that
+        // album's songs' loops their own (AnimatedCoverService.ReclaimDuplicates).
+        var albums = _library.Albums;
+        _ = RefreshAnimatedArtworkCacheUsageAsync(() =>
+        {
+            files.DeleteStaleParts();
+            if (covers.ReclaimDuplicates(showing.Contains, id => HasLoopBesideMusic(albums, id)).Files > 0)
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    var main = App.Services?.GetService<MainWindowViewModel>();
+                    ResolveCoversAgainAfterMerge(main?.Player, main?.CurrentView as AlbumDetailViewModel);
+                });
+        });
+    }
+
+    /// <summary>Whether album <paramref name="albumId"/> has <c>cover.mp4</c> / <c>cover.webm</c>
+    /// beside one of its songs.</summary>
+    internal static bool HasLoopBesideMusic(IReadOnlyList<Models.Album> albums, Guid albumId)
+    {
+        try
+        {
+            var album = albums.FirstOrDefault(a => a.Id == albumId);
+            if (album == null) return false;
+            foreach (var folder in album.Tracks.Select(t => Path.GetDirectoryName(t.FilePath)).Where(f => !string.IsNullOrEmpty(f)).Distinct(StringComparer.OrdinalIgnoreCase))
+                if (AnimatedCoverLocator.SidecarNames.Any(n => File.Exists(Path.Combine(folder!, n)))) return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { }
+        return false;
+    }
+
+    /// <summary>
+    /// After the start-up merge moved or deleted a loop: the player's cover, resolved a moment
+    /// before (the restored song), would open a file that is gone and stay still until the next
+    /// song. Resolved again (to the album's loop), through the same refresh an edit uses. So is
+    /// the album page on screen (12-13: its header kept a song's loop the merge had moved).
+    /// </summary>
+    internal static void ResolveCoversAgainAfterMerge(PlayerViewModel? player, AlbumDetailViewModel? albumPage = null)
+    {
+        albumPage?.ResolveAnimatedCoverIfGone();
+        if (player?.CurrentAnimatedCoverPath is not { Length: > 0 } path || File.Exists(path)) return;
+        player.RefreshAnimatedCover();
     }
 
     private void SaveAnimatedArtworkCacheSettings()
@@ -184,5 +274,6 @@ public partial class SettingsViewModel
         _settings.ArtistVideos = ArtistVideos;
         _settings.AnimatedArtworkCacheMb = AppSettings.SnapAnimatedArtworkCacheMb(AnimatedArtworkCacheMb);
         _settings.AnimatedArtworkQuality = AnimatedArtworkQualities.Normalize(AnimatedArtworkQuality);
+        _settings.ArtistVideoQuality = ArtistVideoQualities.Normalize(ArtistVideoQuality);
     }
 }

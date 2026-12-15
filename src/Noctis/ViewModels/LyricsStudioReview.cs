@@ -77,6 +77,8 @@ public sealed partial class ReviewLine : ObservableObject
         Companions = line.Companions;
         Background = line.Background;
         Voice = line.Voice;
+        BlankBefore = line.BlankBefore;
+        BlankAfter = line.BlankAfter;
         // An interpolated line's words are the aligner's even spread, not heard times.
         HasWordTimings = line.Words.Count > 0 && !line.Interpolated;
         var start = line.Start;
@@ -117,6 +119,11 @@ public sealed partial class ReviewLine : ObservableObject
 
     /// <summary>The source line's duet voice ("v2:"/"v3:"), written back with it.</summary>
     public Noctis.Models.LyricVoice Voice { get; }
+
+    /// <summary>The source's empty timed lines around the line (<see cref="AlignedLine.BlankBefore"/>,
+    /// <see cref="AlignedLine.BlankAfter"/>): not shown or timed here, written back on save.</summary>
+    public TimeSpan? BlankBefore { get; }
+    public TimeSpan? BlankAfter { get; }
 
     public bool IsLow => Interpolated || Confidence < 0.5;
 
@@ -465,7 +472,7 @@ public sealed partial class ReviewLine : ObservableObject
             ? Words.Select(w => new AlignedWord(w.Text, w.Start, w.End) { JoinsNext = w.JoinsNext }).ToList()
             : Array.Empty<AlignedWord>();
         // A line the user timed by hand is no longer a guess: keep its words on the next rebuild.
-        return new AlignedLine(text, Start, end, words, Confidence, Interpolated && !HasWordTimings) { Companions = Companions, Background = Background, Voice = Voice };
+        return new AlignedLine(text, Start, end, words, Confidence, Interpolated && !HasWordTimings) { Companions = Companions, Background = Background, Voice = Voice, BlankBefore = BlankBefore, BlankAfter = BlankAfter };
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

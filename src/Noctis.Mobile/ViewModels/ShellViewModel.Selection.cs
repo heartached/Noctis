@@ -81,6 +81,36 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>
+    /// A playlist's ⋯ › Export Playlist (desktop parity, LibraryPlaylistsViewModel.ExportPlaylist):
+    /// an .m3u8 of its songs in order, written by the desktop's writer (PlaylistM3uWriter), each
+    /// song's line its path on the phone ("/storage/emulated/0/Music/…", what other players and
+    /// file managers read); a computer's song keeps its own address, and every song has its
+    /// "#EXTINF:length,Artist - Title", which Noctis's Import Playlist matches by on any device.
+    /// Saved where the user picks (the system's save picker). Returns whether it was saved.
+    /// </summary>
+    public async Task<bool> ExportPlaylistAsync(Playlist playlist)
+    {
+        if (PlaylistFiles is not { } picker) return false;
+        var current = CurrentPlaylist(playlist);
+        var tracks = ResolvePlaylist(current).ToList();
+        var content = new System.Text.UTF8Encoding(false).GetBytes(
+            PlaylistM3uWriter.Write(tracks, t => PlaylistM3uWriter.AndroidStoragePath(t.FilePath)));
+        var name = string.Concat(current.Name.Trim().Select(c => Path.GetInvalidFileNameChars().Contains(c) || c is '/' or '\\' or ':' ? '_' : c));
+        try
+        {
+            if (!await picker.SavePlaylistFileAsync((name.Length > 0 ? name : "Playlist") + ".m3u8", content)) return false;
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Export", $"Saving a playlist file failed: {ex.Message}");
+            Player.Notice = Loc.T("Mobile.Export.Failed");
+            return false;
+        }
+        Player.Notice = Loc.T("Mobile.Export.Saved", current.Name);
+        return true;
+    }
+
+    /// <summary>
     /// Each .m3u/.m3u8 becomes a playlist named after its file (made unique), holding the
     /// phone's songs it matched in its order; a file that matched nothing makes no playlist.
     /// Then the glass prompt says how it went and lists the lines that matched nothing.

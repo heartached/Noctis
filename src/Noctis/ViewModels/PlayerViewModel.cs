@@ -55,6 +55,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     [NotifyPropertyChangedFor(nameof(PlayPauseTooltip))]
     [NotifyPropertyChangedFor(nameof(IsPlaying))]
     [NotifyPropertyChangedFor(nameof(LyricsBackgroundHoldsWhilePaused))]
+    [NotifyPropertyChangedFor(nameof(MusicVideoHeld))]
     private PlaybackState _state = PlaybackState.Stopped;
     [ObservableProperty] private TimeSpan _position;
     [ObservableProperty] private TimeSpan _duration;
@@ -72,7 +73,9 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     partial void OnAlbumArtChanged(Bitmap? oldValue, Bitmap? newValue)
     {
         ArtworkCache.Acquire(newValue);
-        ArtworkCache.Release(oldValue);
+        // The song before's cover is not coming back to the player: out of the cache once no
+        // other surface shows it, not resident until the byte budget evicts it (GitHub #270).
+        ArtworkCache.ReleaseAndForget(oldValue);
     }
     [ObservableProperty] private string? _currentAnimatedCoverPath;
 
@@ -92,7 +95,9 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     {
         OnPropertyChanged(nameof(HasMusicVideo));
         OnPropertyChanged(nameof(MusicVideoSyncPosition));
+        OnPropertyChanged(nameof(ShowsWrongMusicVideo));
         RaiseMusicVideoPlacement();
+        RefreshMusicVideoOffset();
     }
 
     // ── Where the clip shows (Discord, Cosmo 11-02: "music videos in the back that pause with
@@ -115,9 +120,10 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// <summary>The clip fills the page behind the lyrics.</summary>
     public bool ShowsMusicVideoBackdrop => HasMusicVideo && PlacesMusicVideoBehindLyrics && !IsWatchingMusicVideo;
 
-    /// <summary>Behind the lyrics: the setting, or a video streamed from YouTube (always behind
-    /// the lyrics, as asked on Discord 11-25: the cover stays the song's own artwork).</summary>
-    private bool PlacesMusicVideoBehindLyrics => MusicVideoAsBackground || IsStreamingMusicVideo;
+    /// <summary>Behind the lyrics: the setting, a video streamed from YouTube (always behind
+    /// the lyrics, as asked on Discord 11-25: the cover stays the song's own artwork), or the
+    /// song's own lyrics background video playing in step (it was chosen as a background).</summary>
+    private bool PlacesMusicVideoBehindLyrics => MusicVideoAsBackground || IsStreamingMusicVideo || IsOwnLyricsVideoPlaying;
 
     /// <summary>The clip plays full size over the page (Video side of the switch).</summary>
     public bool ShowsMusicVideoFullSize => HasMusicVideo && IsWatchingMusicVideo;
@@ -137,10 +143,18 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         OnPropertyChanged(nameof(ShowsMusicVideoBackdrop));
         OnPropertyChanged(nameof(ShowsMusicVideoFullSize));
         OnPropertyChanged(nameof(ShowsLyricsBackgroundMedia));
+        OnPropertyChanged(nameof(IsOwnLyricsVideoPlaying));
     }
 
     [RelayCommand]
     private void ShowMusicVideoAudio() => IsWatchingMusicVideo = false;
+
+    /// <summary>The lyrics page's island ⋯ ▸ Lyrics background settings (Discord 11-29): the app
+    /// opens Settings at its Lyrics background section.</summary>
+    public event EventHandler? LyricsBackgroundSettingsRequested;
+
+    [RelayCommand]
+    private void OpenLyricsBackgroundSettings() => LyricsBackgroundSettingsRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
     private void ShowMusicVideoFullSize() => IsWatchingMusicVideo = true;
@@ -173,25 +187,52 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             : null;
         _resolvedMusicVideoPath = found;
         CurrentTrackHasMusicVideoFile = found != null;
-        CurrentMusicVideoPath = MusicVideosEnabled ? found : null;
+        // The clip next to the song wins; else the song's own lyrics background video when it
+        // plays in step (Discord 11-29); else a stream may be looked up below.
+        CurrentMusicVideoPath = (MusicVideosEnabled ? found : null) ?? _ownLyricsVideoInStep;
+        RaiseMusicVideoPlacement();
         ResolveMusicVideoStream();
     }
 
+    /// <summary>A clip from disk plays (or is being decided) for this song: no stream is looked up.</summary>
+    private bool HasLocalMusicVideo =>
+        _resolvedMusicVideoPath != null || _ownLyricsVideoInStep != null || _ownLyricsVideoProbe != null;
+
     /// <summary>What the music video follows: the song's position minus the engine's output
     /// latency (the gapless engine reports what it has fed, ~100 ms ahead of the speaker),
-    /// so the picture shows what is being heard.</summary>
+    /// so the picture shows what is being heard, plus the video's own offset (⋯ › Video
+    /// offset: a positive one skips an intro that long). Never before the video's start; past
+    /// its end the layer holds the last frame (VideoBackdrop.PlanSync).</summary>
     public TimeSpan MusicVideoSyncPosition
     {
         get
         {
-            var position = Position - OutputLatency;
+            var position = Position - OutputLatency + TimeSpan.FromMilliseconds(MusicVideoOffsetMs);
             return position > TimeSpan.Zero ? position : TimeSpan.Zero;
         }
     }
 
+    /// <summary>The music video stands still: the song is paused, or a negative video offset
+    /// has the song still before the video's first frame (that frame shows meanwhile).</summary>
+    public bool MusicVideoHeld => !IsPlaying || _musicVideoBeforeStart;
+    private bool _musicVideoBeforeStart;
+
+    private void UpdateMusicVideoBeforeStart()
+    {
+        var before = MusicVideoOffsetMs < 0
+                     && Position - OutputLatency + TimeSpan.FromMilliseconds(MusicVideoOffsetMs) < TimeSpan.Zero;
+        if (before == _musicVideoBeforeStart) return;
+        _musicVideoBeforeStart = before;
+        OnPropertyChanged(nameof(MusicVideoHeld));
+    }
+
     partial void OnPositionChanged(TimeSpan value)
     {
-        if (HasMusicVideo) OnPropertyChanged(nameof(MusicVideoSyncPosition));
+        if (HasMusicVideo)
+        {
+            OnPropertyChanged(nameof(MusicVideoSyncPosition));
+            UpdateMusicVideoBeforeStart();
+        }
         if (IsStreamingMusicVideo) CheckMusicVideoStreamExpiry();
     }
 
@@ -425,6 +466,10 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     [ObservableProperty] private string _signalPathColor = "#9CA3AF";
     /// <summary>The audio chain, stage by stage, for the expanded badge flyout.</summary>
     [ObservableProperty] private IReadOnlyList<SignalPathStage> _signalPathStages = Array.Empty<SignalPathStage>();
+    /// <summary>The device the sound comes out of, by the system's name for it ("Speakers
+    /// (Realtek Audio)", a USB DAC); empty while it is not known. Shown under "Volume" on the
+    /// island's volume button and in the lyrics page's quality tip (Discord 12-10).</summary>
+    [ObservableProperty] private string _outputDeviceName = "";
     [ObservableProperty] private AutoMixStrength _autoMixStrength = AutoMixStrength.Balanced;
     [ObservableProperty] private bool _autoMixRemoveSilence = true;
     [ObservableProperty] private bool _autoMixAvoidAlbums = true;
@@ -483,6 +528,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// <summary>The island shows its volume slider inline beside the Volume button instead of
     /// the pop-up (Settings › Player Island, Discord 11-23); the button then mutes on click.</summary>
     [ObservableProperty] private bool _islandInlineVolume;
+    /// <summary>The island's control groups spread across its width (Settings › Player Island).</summary>
+    [ObservableProperty] private bool _islandSpreadControls;
 
     /// <summary>A click on the island's time swaps its lower line between time left and total
     /// length. Goes through Settings when attached, which saves it and pushes it back here.</summary>
@@ -610,14 +657,23 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     private bool _lyricsBackgroundPausesWithPlayback;
     /// <summary>What the lyrics page's VideoBackdrop binds as IsPaused.</summary>
     public bool LyricsBackgroundHoldsWhilePaused => LyricsBackgroundPausesWithPlayback && !IsPlaying;
+    /// <summary>Settings: a local video that follows the song is read into memory (VideoBackdrop.Preload).</summary>
+    [ObservableProperty] private bool _lyricsBackgroundPreloadsVideo;
 
-    /// <summary>Settings hands over the default clip and the per-song/per-album overrides;
-    /// <see cref="LyricsBackgroundMediaPath"/> is re-resolved for the current track.</summary>
-    public void SetLyricsBackgroundSources(string defaultPath, IReadOnlyDictionary<string, string> overrides)
+    /// <summary>Settings hands over the default clip, the per-song/per-album overrides and the
+    /// per-song in step / loop choices; <see cref="LyricsBackgroundMediaPath"/> is re-resolved
+    /// for the current track.</summary>
+    public void SetLyricsBackgroundSources(string defaultPath, IReadOnlyDictionary<string, string> overrides,
+        IReadOnlyDictionary<string, string>? syncModes = null)
     {
         _lyricsBackgroundDefaultPath = defaultPath ?? string.Empty;
         _lyricsBackgroundOverrides = overrides ?? new Dictionary<string, string>();
+        _lyricsBackgroundSyncModes = syncModes ?? new Dictionary<string, string>();
+        var before = _ownLyricsVideoInStep;
+        var probing = _ownLyricsVideoProbe;
         ResolveLyricsBackground();
+        if (!string.Equals(before, _ownLyricsVideoInStep, StringComparison.Ordinal) || probing != _ownLyricsVideoProbe)
+            ResolveMusicVideo();
     }
 
     /// <summary>The song's own clip, else its album's, else the default; a recorded clip whose
@@ -643,7 +699,98 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         }
     }
 
-    private void ResolveLyricsBackground() => LyricsBackgroundMediaPath = ResolveLyricsBackgroundFor(CurrentTrack);
+    // ── The song's own lyrics background video in step with the song (Discord 11-29, Halil:
+    // "local videos are not synced with the music, they just play on an endless loop ... and do
+    // not get the top controls"). A video chosen for one song that is about as long as the song
+    // (Helpers.LyricsVideoSync) plays as that song's music video: behind the lyrics, following
+    // position, pause, seek and speed, with the Audio / Video switch. A short clip keeps looping;
+    // the user can switch either way per song. Album and default videos always loop.
+
+    private IReadOnlyDictionary<string, string> _lyricsBackgroundSyncModes = new Dictionary<string, string>();
+    /// <summary>The song's own clip while it plays in step, else null.</summary>
+    private string? _ownLyricsVideoInStep;
+    /// <summary>The length read deciding whether the song's own clip plays in step (null when none runs).</summary>
+    private Task? _ownLyricsVideoProbe;
+    private int _ownLyricsVideoGeneration;
+
+    /// <summary>The length read for the current song's own clip (tests await it).</summary>
+    internal Task OwnLyricsVideoProbe => _ownLyricsVideoProbe ?? Task.CompletedTask;
+
+    /// <summary>The music video on screen is the song's own lyrics background video, in step.</summary>
+    public bool IsOwnLyricsVideoPlaying =>
+        _ownLyricsVideoInStep != null && string.Equals(CurrentMusicVideoPath, _ownLyricsVideoInStep, StringComparison.Ordinal);
+
+    /// <summary>The song's own clip (not its album's or the default), when its file is there.</summary>
+    private string? OwnLyricsVideoFor(Track track) =>
+        _lyricsBackgroundOverrides.TryGetValue(Helpers.LyricsBackgroundOverrides.KeyForTrack(track), out var p)
+        && !string.IsNullOrEmpty(p) && File.Exists(p) ? p : null;
+
+    /// <summary>Whether <paramref name="track"/>'s own clip plays in step: the user's choice for the
+    /// song, else by length (<paramref name="clipLength"/>, null while unknown).</summary>
+    internal bool? OwnLyricsVideoPlaysInStep(Track track, TimeSpan? clipLength)
+    {
+        _lyricsBackgroundSyncModes.TryGetValue(Helpers.LyricsBackgroundOverrides.KeyForTrack(track), out var stored);
+        if (Helpers.LyricsVideoSync.ParseMode(stored) is { } chosen) return chosen;
+        return clipLength is { } length ? Helpers.LyricsVideoSync.PlaysInStepByLength(length, track.Duration) : null;
+    }
+
+    private void ResolveLyricsBackground()
+    {
+        var track = CurrentTrack;
+        var path = ResolveLyricsBackgroundFor(track);
+        var generation = ++_ownLyricsVideoGeneration;
+        _ownLyricsVideoProbe = null;
+        string? inStep = null;
+        var own = track != null && !track.IsRemoteStream ? OwnLyricsVideoFor(track) : null;
+        if (track != null && own != null && string.Equals(own, path, StringComparison.Ordinal))
+        {
+            TimeSpan? known = Helpers.LyricsVideoSync.TryGetKnownLength(own, out var length) ? length : null;
+            switch (OwnLyricsVideoPlaysInStep(track, known))
+            {
+                case true:
+                    inStep = own;
+                    break;
+                case null:
+                    // First time this copy plays: its length is read off the UI thread, and
+                    // nothing starts meanwhile, so the clip opens once in the right layer instead
+                    // of looping first and restarting in step (12-01). A read slower than
+                    // OwnLyricsVideoHoldLimit lets it loop meanwhile, as before.
+                    path = string.Empty;
+                    _ownLyricsVideoProbe = ProbeOwnLyricsVideoAsync(track, own, generation);
+                    break;
+            }
+        }
+        _ownLyricsVideoInStep = inStep;
+        // In step it plays as the music video; the background video layer stays empty.
+        LyricsBackgroundMediaPath = inStep != null ? string.Empty : path;
+        OnPropertyChanged(nameof(IsOwnLyricsVideoPlaying));
+    }
+
+    /// <summary>The longest the page holds the song's own clip back while its length is read.</summary>
+    internal static TimeSpan OwnLyricsVideoHoldLimit { get; set; } = TimeSpan.FromMilliseconds(500);
+
+    private async Task ProbeOwnLyricsVideoAsync(Track track, string clip, int generation)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var read = Task.Run(() => Helpers.LyricsVideoSync.ReadLength(clip));
+        if (await Task.WhenAny(read, Task.Delay(OwnLyricsVideoHoldLimit)) != read
+            && generation == _ownLyricsVideoGeneration && ReferenceEquals(CurrentTrack, track))
+        {
+            // A slow or sleeping disk: loop meanwhile rather than show nothing.
+            LyricsBackgroundMediaPath = clip;
+        }
+        var length = await read;
+        var readMs = clock.ElapsedMilliseconds;
+        if (generation != _ownLyricsVideoGeneration || !ReferenceEquals(CurrentTrack, track)) return;
+        _ownLyricsVideoProbe = null;
+        var inStep = OwnLyricsVideoPlaysInStep(track, length) == true;
+        DebugLogger.Info(DebugLogger.Category.Playback, "LyricsVideo.Mode",
+            $"{Path.GetFileName(clip)} length={length:m\\:ss} song={track.Duration:m\\:ss} read={readMs}ms →{(inStep ? "in step" : "loop")}");
+        _ownLyricsVideoInStep = inStep ? clip : null;
+        LyricsBackgroundMediaPath = inStep ? string.Empty : clip;
+        ResolveMusicVideo();
+        OnPropertyChanged(nameof(IsOwnLyricsVideoPlaying));
+    }
     /// <summary>Opt-in fullscreen lyrics focus — dims all but the active line and its
     /// closest neighbors while the lyrics page is fullscreen. Driven by Settings.</summary>
     [ObservableProperty] private bool _lyricsFullScreenFocusEnabled;
@@ -783,6 +930,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
 
     /// <summary>Fires when a new track starts playing.</summary>
     public event EventHandler<Track>? TrackStarted;
+
+    /// <summary>Fires when Previous restarted the playing (or paused) song from its start: a new
+    /// listen of the same song, as a Repeat One restart is (that one raises <see cref="TrackStarted"/>).
+    /// <see cref="Seeked"/> fires too.</summary>
+    public event EventHandler<Track>? TrackRestarted;
 
     /// <summary>Fires when a play is counted (play count, Last Played, play log): at the
     /// start, or once enough of the song was heard (GitHub #101).</summary>
@@ -1023,6 +1175,22 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             PositionText = "0:00";
             RemainingTimeText = FormatTime(Duration);
             Seeked?.Invoke(this, TimeSpan.Zero);
+            // A new listen of the same song, as a Repeat One restart is: the one that ended here
+            // was counted or not by now, this one counts on its own (two full listens were one
+            // play and one scrobble). Not while stopped: nothing is playing to listen to.
+            if (CurrentTrack is { } restarted && State != PlaybackState.Stopped)
+            {
+                _listenedTime = TimeSpan.Zero;
+                _countedListenTrackId = null;
+                _playCountPending = (_settings?.PlayCountThresholdPercent ?? 0) > 0 && restarted.Duration > TimeSpan.Zero;
+                if (!_playCountPending)
+                {
+                    CountPlay(restarted);
+                    ScheduleLibrarySave();
+                }
+                CurrentListenScrobbled = false;
+                TrackRestarted?.Invoke(this, restarted);
+            }
         }
         else if (PlayedInThisQueue > 0)
         {
@@ -1066,6 +1234,51 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// <summary>How many leading <see cref="History"/> entries this queue played (Cover Flow's
     /// Repeat All ring wraps from the last up-next track to the oldest of these).</summary>
     public int PlayedInThisQueueCount => PlayedInThisQueue;
+
+    /// <summary>The song a queue started with and which copy of it in the list it was (a playlist
+    /// can list a song twice): what <see cref="CurrentCopyInSource"/> says for a shuffled start.</summary>
+    private Track? _startedTrack;
+    private int _startedCopy;
+
+    /// <summary>The copy a public start asked for, for the shuffled start it may become
+    /// (<see cref="PlayShuffled"/> takes the song, not its place). Used only for that song.</summary>
+    private (Track Track, int Copy)? _pendingStartCopy;
+
+    /// <summary>
+    /// Which copy of the playing song, in the list the queue was started from, is the one playing
+    /// (0: its first; a playlist can list a song twice), or -1 when that cannot be told: Shuffle
+    /// on past the first song, a queue edited so its place no longer lines up with the list. An
+    /// in-order queue plays the list in its order, so the playing place is the songs started past
+    /// plus the ones this queue played (each Repeat All pass starts the list again), or, counted
+    /// from the end, the list less the songs still up next (History keeps only the last 50); a
+    /// place is taken only when the list has the playing song there. The playlist page marks only
+    /// that row as playing.
+    /// </summary>
+    public int CurrentCopyInSource
+    {
+        get
+        {
+            if (CurrentTrack is not { } current) return -1;
+            var list = _repeatCycleTracks;
+            if (!IsShuffleEnabled && list.Count > 0)
+            {
+                var place = (_precedingInQueue.Count + PlayedInThisQueue) % list.Count;
+                if (ReferenceEquals(list[place], current)) return CopyAt(list, place);
+                place = list.Count - 1 - UpNext.Count;
+                if (place >= 0 && ReferenceEquals(list[place], current)) return CopyAt(list, place);
+            }
+            return PlayedInThisQueue == 0 && ReferenceEquals(_startedTrack, current) ? _startedCopy : -1;
+        }
+    }
+
+    /// <summary>How many copies of the song at <paramref name="index"/> come before it in <paramref name="list"/>.</summary>
+    private static int CopyAt(IList<Track> list, int index)
+    {
+        var copy = 0;
+        for (var i = 0; i < index; i++)
+            if (ReferenceEquals(list[i], list[index])) copy++;
+        return copy;
+    }
 
     /// <summary>Island speed menu; parameter is a percent ("75" … "200").</summary>
     [RelayCommand]
@@ -1137,6 +1350,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         if (State != PlaybackState.Stopped || CurrentTrack == null) return false;
         _resumePositionMs = target > TimeSpan.Zero ? (long)target.TotalMilliseconds : -1;
         _resumeTrackId = CurrentTrack.Id;
+        _resumeIsForPlay = true;
         DebugLogger.Info(DebugLogger.Category.Playback, "Seek.Deferred",
             $"reason=stopped, targetMs={target.TotalMilliseconds:F0}, track={CurrentTrack.Id}");
         return true;
@@ -1955,6 +2169,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         if (KeepsShuffle(tracks))
         {
             if (startIndex < 0 || startIndex >= tracks.Count) startIndex = 0;
+            _pendingStartCopy = (tracks[startIndex], CopyAt(tracks, startIndex));
             PlayShuffled(tracks, first: tracks[startIndex], avoidRecentlyPlayed: true);
             return;
         }
@@ -1988,7 +2203,10 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     public void PlayFromRow(IList<Track> tracks, int index)
     {
         if (IsShuffleEnabled && index >= 0 && index < tracks.Count)
+        {
+            _pendingStartCopy = (tracks[index], CopyAt(tracks, index));
             PlayShuffled(tracks, first: tracks[index], avoidRecentlyPlayed: true);
+        }
         else
             ReplaceQueueAndPlay(tracks, index);
     }
@@ -2004,6 +2222,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     {
         _resumePositionMs = start > TimeSpan.Zero ? (long)start.TotalMilliseconds : -1;
         _resumeTrackId = track.Id;
+        _resumeIsForPlay = false;
         ReplaceQueueAndPlay(new[] { track }, 0);
     }
 
@@ -2041,6 +2260,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         ReplaceReferences(_precedingInQueue, current, version);
         _resumePositionMs = start > TimeSpan.Zero ? (long)start.TotalMilliseconds : -1;
         _resumeTrackId = version.Id;
+        _resumeIsForPlay = false;
         // Choosing another recording of the song is not skipping it (no skip in its history).
         _switchingVersion = true;
         try { PlayTrack(version); }
@@ -2096,8 +2316,17 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     private void ReplaceQueueAndPlay(IList<Track> tracks, int startIndex, IList<Track>? unshuffled)
     {
         DebugLogger.Info(DebugLogger.Category.Queue, "ReplaceQueueAndPlay", $"tracks={tracks.Count}, startIdx={startIndex}");
+        var pendingCopy = _pendingStartCopy;
+        _pendingStartCopy = null;
         if (tracks.Count == 0) { DropPendingPlaySource(); return; }
         if (startIndex < 0 || startIndex >= tracks.Count) startIndex = 0;
+        _startedTrack = tracks[startIndex];
+        _startedCopy = pendingCopy is { } asked && ReferenceEquals(asked.Track, _startedTrack) ? asked.Copy : CopyAt(tracks, startIndex);
+        if (_resumeIsForPlay)
+        {
+            _resumePositionMs = -1;
+            _resumeIsForPlay = false;
+        }
         // Any non-radio queue replacement (album/playlist/shuffle/etc.) ends radio so
         // it stops refilling. StartRadio re-enables IsRadioActive after calling this.
         IsRadioActive = false;
@@ -2633,6 +2862,31 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     // on the restored (stopped) track resumes where the user left off.
     private long _resumePositionMs = -1;
     private Guid _resumeTrackId;
+    // The target above is the stopped song's, for Play (a restored session, a seek while
+    // stopped, a stop after errors): a new queue drops it, even one that starts on that same
+    // song (12-09: Play on its album started it mid-song). PlayFrom / a version switch set
+    // their own start for the queue they begin, and keep it.
+    private bool _resumeIsForPlay;
+
+    /// <summary>
+    /// The current song's listen was already scrobbled: set by the shell when the app closes
+    /// past the scrobble point, saved in queue.json, and kept only when Play resumes that song
+    /// where it was left (the same listen going on). Any other start, and a restart, clears it:
+    /// a quit past half a long song and its last minutes the next day were two scrobbles.
+    /// </summary>
+    public bool CurrentListenScrobbled { get; set; }
+
+    /// <summary>
+    /// The song whose current listen was already counted as a play (CountPlay), saved in
+    /// queue.json as <see cref="QueueState.CurrentPlayCounted"/>. Like the scrobble mark it is
+    /// kept only when Play resumes the restored song where it was left: quit after the play
+    /// counted and resumed the next day, the same listen was counted twice. Any other start of
+    /// a song, and a restart, is a new listen. Held as the song's id so a current-song change
+    /// that skips PlayTrackCore can't hand the mark to another song.
+    /// </summary>
+    private Guid? _countedListenTrackId;
+
+    private bool CurrentListenCounted => _countedListenTrackId is { } id && CurrentTrack?.Id == id;
 
     // Serializes background queue snapshots so rapid track changes can't race
     // the temp-file rename in PersistenceService (latest snapshot wins).
@@ -2660,9 +2914,20 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             OriginalOrderIds = _originalQueue.Select(t => t.Id).ToList(),
             ExternalTrackPaths = BuildExternalTrackPaths(),
             CurrentClearedFromQueue = _currentClearedFromQueue && CurrentTrack != null,
-            PlaySource = PlaySource
+            PlaySource = PlaySource,
+            CurrentScrobbled = CurrentListenScrobbled && CurrentTrack != null,
+            CurrentPlayCounted = CurrentListenCounted
         };
-        await _persistence.SaveQueueStateAsync(state);
+        // After the background snapshots already queued (SaveQueueStateInBackground): written
+        // straight away, the shutdown's save could land first and the song start's snapshot after
+        // it, so the next start resumed the song at 0:00 (seen in ScrobbleSettingsTests under load).
+        Task save;
+        lock (_queueSaveLock)
+        {
+            save = _queueSaveChain.ContinueWith(_ => _persistence.SaveQueueStateAsync(state), TaskScheduler.Default).Unwrap();
+            _queueSaveChain = save.ContinueWith(_ => { }, TaskScheduler.Default);
+        }
+        await save;
     }
 
     /// <summary>
@@ -2722,7 +2987,9 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
                 OriginalOrderIds = _originalQueue.Select(t => t.Id).ToList(),
                 ExternalTrackPaths = BuildExternalTrackPaths(),
                 CurrentClearedFromQueue = _currentClearedFromQueue && CurrentTrack != null,
-                PlaySource = PlaySource
+                PlaySource = PlaySource,
+                CurrentScrobbled = CurrentListenScrobbled && CurrentTrack != null,
+                CurrentPlayCounted = CurrentListenCounted
             };
         }
         catch
@@ -2870,6 +3137,9 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
                 // left off (consumed one-shot inside PlayTrack's seek chain).
                 _resumePositionMs = (long)(positionSeconds * 1000);
                 _resumeTrackId = track.Id;
+                _resumeIsForPlay = true;
+                CurrentListenScrobbled = state.CurrentScrobbled && !usedUpNextFallback;
+                _countedListenTrackId = state.CurrentPlayCounted && !usedUpNextFallback ? track.Id : null;
 
                 // Still off the queue after Clear Queue (GitHub #188): set after CurrentTrack,
                 // whose change resets it. Not for the Up Next song that stood in for a lost one.
@@ -3123,6 +3393,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             return;
         }
 
+        RefreshOutputDeviceName();
+
         var rgDb = _audioPlayer.ReplayGainAppliedDb;
         var rgMode = _settings?.ReplayGainMode ?? "Off";
         var rgOn = !string.Equals(rgMode, "Off", StringComparison.OrdinalIgnoreCase);
@@ -3187,7 +3459,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         };
 
         var dspActive = (rgOn && Math.Abs(rgDb) > 0.01) || eqOn || soundCheckOn || crossfadeOn;
-        if (exclusive && !dspActive && volumeUnity)
+        if (exclusive && !_audioPlayer.ExclusiveRateConverted && !dspActive && volumeUnity)
         {
             SignalPathQuality = "Bit-perfect";
             SignalPathColor = "#B197FC"; // violet — untouched samples reach the DAC
@@ -3207,6 +3479,28 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             SignalPathQuality = dspActive ? "Lossy · Enhanced" : "Lossy";
             SignalPathColor = "#9CA3AF"; // gray
         }
+    }
+
+    private int _outputDeviceNameStamp;
+
+    /// <summary>
+    /// Reads the output device's name again (a song started, the device was changed in Settings,
+    /// or the pointer came to rest on the volume button: Windows' default device can change at
+    /// any time). The system query runs off the UI thread; the newest answer wins.
+    /// </summary>
+    public void RefreshOutputDeviceName()
+    {
+        var stamp = ++_outputDeviceNameStamp;
+        _ = Task.Run(() =>
+        {
+            string? name = null;
+            try { name = _audioPlayer.OutputDeviceName; }
+            catch (Exception ex) { Debug.WriteLine($"[Player] output device name failed: {ex.Message}"); }
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (stamp == _outputDeviceNameStamp) OutputDeviceName = name ?? "";
+            });
+        });
     }
 
     partial void OnPositionFractionChanged(double value)
@@ -3433,6 +3727,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
 
     private void CountPlay(Track track)
     {
+        _countedListenTrackId = track.Id;
         track.PlayCount++;
         track.LastPlayed = DateTime.UtcNow;
         // The queue can hold a pre-reload copy (a rescan of a changed file builds a new Track,
@@ -3446,7 +3741,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             track = libraryTrack;
         }
         MarkPlayStateDirty(track);
-        _playHistory?.RecordPlay(track);
+        // Statistics › Top Playlists: a song of the playlist the queue was started from.
+        if (PlaylistSourceOf(track) is { } playlist)
+            _playHistory?.RecordPlay(track, playlist.Id, playlist.Name);
+        else
+            _playHistory?.RecordPlay(track);
         PlayCounted?.Invoke(this, track);
     }
 
@@ -3483,6 +3782,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     private void PlayTrackCore(Track track)
     {
         var playTrackStart = Stopwatch.GetTimestamp();
+        var listenScrobbled = CurrentListenScrobbled;
+        var listenCounted = CurrentListenCounted;
         _seekDebounceTimer?.Dispose();
         _seekDebounceTimer = null;
         CancelNaturalEndFallback();
@@ -3518,14 +3819,6 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         _lastCommittedSeekTarget = TimeSpan.Zero;
 
         State = PlaybackState.Playing;
-
-        // Update play count and last played time — now, or once enough of the song has
-        // been heard (GitHub #101, AccumulateListenedTime). A song with no known length
-        // can't be measured against, so it counts now as before.
-        _listenedTime = TimeSpan.Zero;
-        _playCountPending = (_settings?.PlayCountThresholdPercent ?? 0) > 0 && track.Duration > TimeSpan.Zero;
-        if (!_playCountPending)
-            CountPlay(track);
         MarkRecentlyPlayed(track);
 
         // Apply per-track volume adjustment
@@ -3592,6 +3885,21 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
 
         _musicVideoAudioPath = string.Equals(playPath, track.FilePath, StringComparison.Ordinal) ? null : playPath;
         MusicVideoAudioLengthDiffers = false;
+
+        // Only the restored song resumed where it was left goes on with its listen.
+        CurrentListenScrobbled = listenScrobbled && seekSource == "restore";
+
+        // Update play count and last played time — now, or once enough of the song has
+        // been heard (GitHub #101, AccumulateListenedTime). A song with no known length
+        // can't be measured against, so it counts now as before. A listen already counted
+        // before the last quit, resumed where it was left, is not counted again.
+        var resumesCountedListen = listenCounted && seekSource == "restore";
+        _countedListenTrackId = resumesCountedListen ? track.Id : null;
+        _listenedTime = TimeSpan.Zero;
+        _playCountPending = !resumesCountedListen
+            && (_settings?.PlayCountThresholdPercent ?? 0) > 0 && track.Duration > TimeSpan.Zero;
+        if (!_playCountPending && !resumesCountedListen)
+            CountPlay(track);
 
         _sessionBeforeLastPlay = _audioPlayer.CurrentSessionId;
         if (_musicVideoAudioPath == null)
@@ -4141,6 +4449,13 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         // handle previous-frame retention during background decode, so there's no
         // flash. Set null when the file is missing so the placeholder renders.
         var hasArtFile = !string.IsNullOrEmpty(artPath) && File.Exists(artPath);
+        // This cover's own decode is started before the path goes out: the play bar's small cover,
+        // asked for the moment it does, is then made from it instead of decoding the file again
+        // (ArtworkCache.LoadAndCacheInBackground).
+        // The decode below, the accent colour and the window's accent all read this cover now: once.
+        if (hasArtFile) Noctis.Helpers.SkiaArtworkDecoder.ShareReadsOf(artPath);
+        var cached = hasArtFile ? ArtworkCache.TryGet(artPath, PlayerArtDecodeWidth) : null;
+        var decode = hasArtFile && cached == null ? ArtworkCache.LoadAndCacheInBackground(artPath, PlayerArtDecodeWidth) : null;
         CurrentArtPath = hasArtFile ? artPath : null;
 
         // No artwork available for this track — clear immediately so we don't
@@ -4177,12 +4492,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         });
 
         // Fast path: a cache hit returns synchronously — no I/O or decode on the UI thread.
-        var cached = ArtworkCache.TryGet(artPath, PlayerArtDecodeWidth);
         if (cached != null)
         {
             AlbumArt = cached;
         }
-        else
+        else if (decode != null)
         {
             // Cache miss: decode on a background thread so click-to-play doesn't stall.
             // Keep the previous AlbumArt visible until the new bitmap is ready —
@@ -4191,23 +4505,27 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             // filling the cache's byte budget could evict it, and with no holder it was disposed,
             // so a busy UI thread then gave the player a disposed cover (PlayerArtworkLeaseTests).
             // AlbumArt takes its own hold; the decode's is let go either way.
-            _ = Task.Run(() =>
+            _ = decode.ContinueWith(t =>
             {
-                var bitmap = ArtworkCache.LoadAndCache(artPath, PlayerArtDecodeWidth, exact: false, acquire: true);
+                var bitmap = t.Result;
                 if (bitmap == null) return;
                 Dispatcher.UIThread.Post(() =>
                 {
+                    var current = false;
                     try
                     {
-                        if (generation == Volatile.Read(ref _albumArtGeneration))
+                        current = generation == Volatile.Read(ref _albumArtGeneration);
+                        if (current)
                             AlbumArt = bitmap;
                     }
                     finally
                     {
-                        ArtworkCache.Release(bitmap);
+                        // A cover skipped past before it landed is not kept either.
+                        if (current) ArtworkCache.Release(bitmap);
+                        else ArtworkCache.ReleaseAndForget(bitmap);
                     }
                 });
-            });
+            }, TaskScheduler.Default);
         }
 
         CurrentAnimatedCoverPath = _animatedCovers.Resolve(track);
@@ -4753,7 +5071,16 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         if (!CanHandOffEarly(nextTrack.FilePath))
             return false;
 
-        if ((inStartGuard || !ownTick) && !_audioPlayer.IsNextStaged(_autoMixPreparedSnapshot?.PlayPath ?? nextTrack.FilePath))
+        // Where the player can stage, only a staged successor makes the early advance a
+        // handoff: unstaged (a prepare that failed or is still parsing) it opened the next file
+        // cold half a second before this one ended and cut that tail (engine harness 11-29:
+        // the last 443-459 ms of each such track never heard). The natural end (TrackEnded, or
+        // the natural-end fallback) advances instead; a prepare that lands late still hands off
+        // on a later tick. An output that cannot stage at all (Exclusive Mode) keeps the early
+        // advance outside the start guard: its queue bridges the cold open, and waiting for the
+        // natural end there cost 0.7-1.3 s of silence per track (exclusive harness 11-29).
+        var staged = _audioPlayer.IsNextStaged(_autoMixPreparedSnapshot?.PlayPath ?? nextTrack.FilePath);
+        if (!staged && (_audioPlayer.CanStageNext || inStartGuard || !ownTick))
             return false;
 
         var validation = AutoMixPreparedTransitionValidator.Validate(
@@ -4883,7 +5210,13 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         DebugLog.Write("Audio", $"Playback error: {message} — track: {CurrentTrack?.Title ?? "(none)"}");
         Dispatcher.UIThread.Post(() =>
         {
-            if (++_consecutivePlaybackErrors >= MaxConsecutivePlaybackErrors)
+            // Said in the notice pill (it was the log only: a song that cannot be played was a
+            // silent jump to the next one, Discord 12-05). One line per run, counted up.
+            var count = ++_consecutivePlaybackErrors;
+            MissingTracksNotice?.Invoke(this, DescribeUnplayableRun(count, CurrentTrack?.Title,
+                stopped: count >= MaxConsecutivePlaybackErrors || UpNext.Count == 0,
+                inUse: message.StartsWith(VlcAudioPlayer.FileInUseError, StringComparison.Ordinal)));
+            if (count >= MaxConsecutivePlaybackErrors)
             {
                 DebugLogger.Error(DebugLogger.Category.Playback, "PlaybackError.CascadeStop",
                     $"{_consecutivePlaybackErrors} consecutive playback errors — stopping instead of skipping");
@@ -4959,6 +5292,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         RemainingTimeText = FormatTime(Duration > resumeAt ? Duration - resumeAt : TimeSpan.Zero);
         _resumePositionMs = resumeAt > TimeSpan.Zero ? (long)resumeAt.TotalMilliseconds : -1;
         _resumeTrackId = CurrentTrack.Id;
+        _resumeIsForPlay = true;
         if (CurrentTrack.RememberPlaybackPosition)
         {
             CurrentTrack.SavedPositionMs = (long)resumeAt.TotalMilliseconds;
@@ -4999,6 +5333,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     {
         Dispatcher.UIThread.Post(() =>
         {
+            using var timing = UiStallWatchdog.Measure("LibraryReconcile");
             // A scan's progressive fill publishes the tracks found SO FAR every 1.5 s;
             // judging "deleted" against that partial index purged the queue and stopped
             // playback the moment a folder was removed or a rescan started (GitHub #72:

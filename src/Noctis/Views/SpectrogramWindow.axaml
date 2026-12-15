@@ -18,7 +18,7 @@
         <Style Selector="Border.sg-chip">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="10,3" />
-            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Margin" Value="6,0,0,0" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
         </Style>
         <Style Selector="Border.sg-chip TextBlock">
@@ -49,49 +49,6 @@
             <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
-
-        <Style Selector="TextBlock.sg-caption">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Opacity" Value="0.45" />
-        </Style>
-
-        <!-- The "is this really lossless?" verdict: a small tinted pill with a dot (neutral
-             grey for Can't tell / Checking, green for Looks genuine / Matches, amber for
-             Probably ...), then the numbers behind it in the quiet caption tone. -->
-        <Style Selector="Border.sg-verdict">
-            <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Padding" Value="9,3,10,3" />
-            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
-        </Style>
-        <Style Selector="Border.sg-verdict Ellipse">
-            <Setter Property="Width" Value="7" />
-            <Setter Property="Height" Value="7" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Fill" Value="#8C8C8C" />
-        </Style>
-        <Style Selector="Border.sg-verdict TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Border.sg-verdict.good">
-            <Setter Property="Background" Value="#2B3FB67A" />
-        </Style>
-        <Style Selector="Border.sg-verdict.good Ellipse">
-            <Setter Property="Fill" Value="#3FB67A" />
-        </Style>
-        <Style Selector="Border.sg-verdict.warn">
-            <Setter Property="Background" Value="#2EF2A33A" />
-        </Style>
-        <Style Selector="Border.sg-verdict.warn Ellipse">
-            <Setter Property="Fill" Value="#F2A33A" />
-        </Style>
-        <Style Selector="TextBlock.sg-verdict-detail">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Opacity" Value="0.6" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        </Style>
     </Window.Styles>
 
     <!-- Owner 10-08: the rounded pill pop-up every tool uses. PillDialogHost draws the
@@ -102,14 +59,16 @@
 
     <!-- MaxWidth/MaxHeight follow the window (code-behind) so the card, and the plot in it,
          scale down on a small window instead of running off it. -->
-    <Grid x:Name="CardRoot" MaxWidth="1212" RowDefinitions="Auto,*,Auto">
+    <Grid x:Name="CardRoot" MaxWidth="1212" RowDefinitions="Auto,*">
 
-        <!-- Header: icon, title, artist · album, and the stream facts as chips. -->
+        <!-- Header: icon, title, artist · album; the stream facts as chips and the X on the right
+             (owner 12-09: the footer's FFT caption and Close moved up, the caption dropped, so
+             the card ends with the plot; owner 12-12: the verdict text gone, chips beside the X). -->
         <Border Grid.Row="0"
                 Padding="28,22,28,12"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*">
+            <Grid ColumnDefinitions="56,16,*,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well"
                         VerticalAlignment="Top">
                     <!-- The Tools menu's Spectrogram line icon (owner 10-09: same icon for the
@@ -140,7 +99,13 @@
                     </Grid>
                     <TextBlock x:Name="SubtitleText" Text="{Binding Subtitle}" FontSize="13" Opacity="0.7"
                                TextTrimming="CharacterEllipsis" />
-                    <ItemsControl x:Name="ChipList" ItemsSource="{Binding TechChips}" Margin="0,8,0,0">
+                </StackPanel>
+
+                <!-- Owner 12-12: the stream facts as chips beside the X; the verdict pill and its
+                     "content up to ..." line are gone (the plot's dashed cutoff line stays). -->
+                <StackPanel x:Name="HeaderActions" Grid.Column="3" Orientation="Horizontal" Spacing="12" Margin="16,0,0,0"
+                            VerticalAlignment="Center">
+                    <ItemsControl x:Name="ChipList" ItemsSource="{Binding TechChips}" VerticalAlignment="Center">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <WrapPanel />
@@ -154,6 +119,33 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <!-- Discord 12-10: the device the sound comes out of, after the stream facts
+                         (the -6 puts it one chip gap after them; the panel's own gap is 12). -->
+                    <Border x:Name="OutputDeviceChip" Classes="sg-chip" Margin="-6,0,0,0"
+                            VerticalAlignment="Center" MaxWidth="240"
+                            IsVisible="{Binding OutputDeviceName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            ToolTip.Tip="{loc:T Settings.OutputDevice}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Viewbox Width="12" Height="12" VerticalAlignment="Center" Opacity="0.8">
+                                <Canvas Width="24" Height="24">
+                                    <Path Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                          Data="{StaticResource SpeakerHighIcon}" />
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock Text="{Binding OutputDeviceName}" TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <!-- Owner 12-12: the other pop-ups' X; alone, so the accent fill. -->
+                    <Button x:Name="CloseButton"
+                            Classes="pill-primary pill-round"
+                            Command="{Binding CloseCommand}"
+                            ToolTip.Tip="{loc:T Spectrogram.Close}"
+                            AutomationProperties.Name="{loc:T Spectrogram.Close}"
+                            VerticalAlignment="Center">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
@@ -163,7 +155,7 @@
              size before and after the analysis lands. -->
         <Border x:Name="PlotFrame"
                 Grid.Row="1"
-                Margin="28,18,28,18"
+                Margin="28,18,28,28"
                 CornerRadius="20"
                 ClipToBounds="True"
                 Background="#000000"
@@ -223,52 +215,6 @@
             </Panel>
         </Border>
 
-        <!-- Footer: how the plot is made (quiet), and Close in the shared pill style. -->
-        <Border Grid.Row="2"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-                <!-- Verdict: shown once the plot is up ("Checking..." while it runs). -->
-                <StackPanel x:Name="VerdictRow"
-                            Grid.Column="0"
-                            Orientation="Horizontal"
-                            Spacing="8"
-                            Margin="0,0,16,0"
-                            VerticalAlignment="Center"
-                            Background="Transparent"
-                            IsVisible="{Binding HasVerdict}"
-                            ToolTip.Tip="{Binding VerdictTip}">
-                    <Border x:Name="VerdictPill"
-                            Classes="sg-verdict"
-                            Classes.good="{Binding IsVerdictGood}"
-                            Classes.warn="{Binding IsVerdictWarn}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Ellipse />
-                            <TextBlock x:Name="VerdictText" Text="{Binding VerdictText}" />
-                        </StackPanel>
-                    </Border>
-                    <TextBlock x:Name="VerdictDetail"
-                               Classes="sg-verdict-detail"
-                               Text="{Binding VerdictDetail}"
-                               IsVisible="{Binding VerdictDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                </StackPanel>
-                <TextBlock x:Name="CaptionText"
-                           Grid.Column="1"
-                           Classes="sg-caption"
-                           Text="{Binding AnalysisCaption}"
-                           VerticalAlignment="Center"
-                           HorizontalAlignment="Right"
-                           TextTrimming="CharacterEllipsis"
-                           Margin="0,0,16,0" />
-                <Button x:Name="CloseButton"
-                        Grid.Column="2"
-                        Classes="pill-secondary"
-                        Content="{loc:T Spectrogram.Close}"
-                        Command="{Binding CloseCommand}"
-                        MinWidth="108" />
-            </Grid>
-        </Border>
     </Grid>
     </controls:PillDialogHost>
 </Window>

@@ -509,4 +509,33 @@ public class UiScaleTests : IDisposable
             main.Close();
         }
     }
+
+    /// <summary>12-10, mini player menu tooltips read "Shuffl", "Repeat:": PopupScaleFit turned
+    /// layout rounding off for itself, and the setting is inherited, so the whole popup lost it — a
+    /// tooltip's text measured 41.74 wide, its window came out 59 (not 60) and the text was given 41,
+    /// wrapping the last letters out of sight (logged live). The content must keep rounding (whole
+    /// desired sizes), and arranged in a host a fraction short it still gets its whole desired width.</summary>
+    [AvaloniaFact]
+    public void PopupScaleFit_KeepsLayoutRoundingForItsContent_SoTextIsNeverGivenLessThanItNeeds()
+    {
+        var text = new TextBlock { Text = "Shuffle", FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        var fit = new PopupScaleFit { Child = text };
+        Assert.False(fit.UseLayoutRounding);
+        Assert.True(text.UseLayoutRounding);
+
+        var host = new Window { Content = fit, SizeToContent = SizeToContent.WidthAndHeight };
+        host.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var desired = text.DesiredSize.Width;
+            Assert.Equal(Math.Ceiling(desired), desired, 3); // rounded up to whole units
+            // The host a fraction short of the content (what the popup window did).
+            fit.Measure(Size.Infinity);
+            fit.Arrange(new Rect(0, 0, desired - 0.74, text.DesiredSize.Height));
+            Assert.True(text.Bounds.Width >= desired - 0.001, $"text got {text.Bounds.Width}, needs {desired}");
+            Assert.Equal(1, text.TextLayout.TextLines.Count);
+        }
+        finally { host.Close(); }
+    }
 }

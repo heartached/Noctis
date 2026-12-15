@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using Noctis.ViewModels;
 
 namespace Noctis.Views;
@@ -22,10 +23,12 @@ public partial class MusicVideoPickerDialog : Window
         vm.Closed += (_, _) => Close();
         Closed += (_, _) => vm.Stop();
         // The search runs as the dialog opens: the list is the "Wrong video?" answer.
-        Opened += (_, _) =>
+        Opened += (_, _) => _ = vm.SearchCommand.ExecuteAsync(null);
+        // The link box is on the Link page (owner 12-09): it takes the keys once that page shows.
+        vm.PropertyChanged += (_, e) =>
         {
-            _ = vm.SearchCommand.ExecuteAsync(null);
-            LinkBox.Focus();
+            if (e.PropertyName == nameof(MusicVideoPickerViewModel.IsLinkPage) && vm.IsLinkPage)
+                Dispatcher.UIThread.Post(() => LinkBox.Focus(), DispatcherPriority.Loaded);
         };
     }
 

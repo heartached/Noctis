@@ -297,7 +297,7 @@ public class TtmlIssue132Tests
         Assert.Equal(LyricVoice.Default, reparsed[0].Voice);
         Assert.Equal("dos", reparsed[1].Text);
         Assert.Equal(LyricVoice.Voice2, reparsed[1].Voice);
-        Assert.Equal("(two)", Assert.Single(reparsed[1].BackgroundWords!).Text.Trim());
+        Assert.Equal("two", Assert.Single(reparsed[1].BackgroundWords!).Text.Trim()); // shown without brackets (12-10)
     }
 
     [Fact]
@@ -316,7 +316,7 @@ public class TtmlIssue132Tests
         Assert.Equal(Syllables(source.Words![0]), Syllables(reparsed.Words![0]));
         Assert.Equal(Syllables(source.BackgroundWords![0]), Syllables(reparsed.BackgroundWords![0]));
         Assert.Equal(new[] { "talking", "now" }, reparsed.Words!.Select(w => w.Text.Trim()));
-        Assert.Equal("(ooh)", reparsed.BackgroundWords![0].Text.Trim());
+        Assert.Equal("ooh", reparsed.BackgroundWords![0].Text.Trim()); // shown without brackets (12-10)
 
         static (TimeSpan, TimeSpan?, int)[] Syllables(WordTiming w) =>
             w.Syllables?.Select(s => (s.Start, s.End, s.Length)).ToArray() ?? Array.Empty<(TimeSpan, TimeSpan?, int)>();
@@ -344,7 +344,7 @@ public class TtmlIssue132Tests
 
         Assert.Equal(new[] { "first line", "next" }, reparsed.Select(l => l.Text));
         Assert.Equal("first translated", reparsed[0].Translation);
-        Assert.Equal("(adlib)", Assert.Single(reparsed[0].BackgroundWords!).Text.Trim());
+        Assert.Equal("adlib", Assert.Single(reparsed[0].BackgroundWords!).Text.Trim()); // shown without brackets (12-10)
     }
 
     [Fact]

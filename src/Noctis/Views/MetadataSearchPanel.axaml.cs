@@ -3,7 +3,7 @@ using Avalonia.Input;
 
 namespace Noctis.Views;
 
-/// <summary>The metadata editor's Find online panel (see MetadataSearchPanelViewModel).
+/// <summary>The metadata editor's Find Metadata panel (see MetadataSearchPanelViewModel).
 /// MetadataWindow shows/hides and animates it; this only handles focus and keys.</summary>
 public partial class MetadataSearchPanel : UserControl
 {
@@ -20,6 +20,12 @@ public partial class MetadataSearchPanel : UserControl
         box.Focus();
         box.CaretIndex = box.Text?.Length ?? 0;
     }
+
+    private void OnSourcesMenuOpened(object? sender, EventArgs e)
+        => (DataContext as ViewModels.MetadataSearch.MetadataSearchPanelViewModel)?.SourcesMenuOpened();
+
+    private void OnSourcesMenuClosed(object? sender, EventArgs e)
+        => (DataContext as ViewModels.MetadataSearch.MetadataSearchPanelViewModel)?.SourcesMenuClosed();
 
     /// <summary>Down from a query box moves into the results, so the whole panel is
     /// keyboard-drivable: type, Enter, arrows to compare, Tab to Apply.</summary>

@@ -191,8 +191,8 @@ public class AccountFeaturesEnabledTests : IDisposable
     {
         var store = new ServerUserStore(Path.Combine(_root, "users.db"));
         Assert.Equal("Use a password of at least 8 characters.",
-            Assert.Throws<ArgumentException>(() => store.Create("me@example.com", "short")).Message);
+            Assert.Throws<ServerUserException>(() => store.Create("me@example.com", "short")).Message);
         Assert.Equal("Enter an email address.",
-            Assert.Throws<ArgumentException>(() => store.Create("  ", "long enough")).Message);
+            Assert.Throws<ServerUserException>(() => store.Create("  ", "long enough")).Message);
     }
 }

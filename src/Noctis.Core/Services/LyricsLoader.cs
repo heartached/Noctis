@@ -31,11 +31,13 @@ public static class LyricsLoader
 
     /// <param name="lookups">Optional: what earlier loads learned about the file (no sidecar beside
     /// it, its tags' lyrics), so this one skips that I/O, and where this one adds to it.</param>
-    public static LoadedLyrics Load(Track track, ITrackFileAccess files, bool joinSplitWords, LyricsLookupCache? lookups = null)
+    /// <param name="preferredLanguage">UI language tag: a TTML with several translations shows that one.</param>
+    public static LoadedLyrics Load(Track track, ITrackFileAccess files, bool joinSplitWords, LyricsLookupCache? lookups = null,
+        string? preferredLanguage = null)
     {
         var known = lookups?.Get(track);
         var findings = new Findings { NoSidecar = known is { NoSidecar: true }, Embedded = known?.Embedded };
-        var result = Load(track, files, joinSplitWords, findings);
+        var result = Load(track, files, joinSplitWords, findings, preferredLanguage);
         lookups?.Set(track, findings.NoSidecar, findings.Embedded);
         return result;
     }
@@ -51,7 +53,7 @@ public static class LyricsLoader
         public EmbeddedLyricsText? Embedded;
     }
 
-    private static LoadedLyrics Load(Track track, ITrackFileAccess files, bool joinSplitWords, Findings findings)
+    private static LoadedLyrics Load(Track track, ITrackFileAccess files, bool joinSplitWords, Findings findings, string? preferredLanguage)
     {
         var remaining = findings.NoSidecar ? Array.Empty<string>() : SidecarOrder;
         string? unparsedTtml = null;
@@ -66,7 +68,7 @@ public static class LyricsLoader
             var text = LyricsTextDecoder.Decode(hit.Bytes);
             if (hit.Extension != ".ttml" && LyricsSearchSelector.IsInstrumentalPlaceholder(text)) return LoadedLyrics.Instrumental;
             var parsed = hit.Extension == ".ttml"
-                ? FromTtml(text, joinSplitWords, LyricsSource.SidecarTtml)
+                ? FromTtml(text, joinSplitWords, preferredLanguage, LyricsSource.SidecarTtml)
                 : FromLrc(text, hit.Extension == ".elrc" ? LyricsSource.SidecarElrc : LyricsSource.SidecarLrc);
             if (parsed != null) return parsed;
             if (hit.Extension == ".ttml") unparsedTtml ??= text;
@@ -87,7 +89,7 @@ public static class LyricsLoader
 
         // A whole TTML document as the lyrics text (pasted into a tagger's lyrics field, GitHub
         // #132) is timed lyrics, read as the .ttml sidecar is — not markup to print.
-        if (TtmlParser.LooksLikeTtml(plain) && FromTtml(plain, joinSplitWords, LyricsSource.EmbeddedSynced) is { } ttmlField)
+        if (TtmlParser.LooksLikeTtml(plain) && FromTtml(plain, joinSplitWords, preferredLanguage, LyricsSource.EmbeddedSynced) is { } ttmlField)
             return ttmlField;
 
         // The file's own tags, read now: SYLT and SYNCEDLYRICS, and the UNSYNCEDLYRICS-style
@@ -108,7 +110,7 @@ public static class LyricsLoader
         {
             if (LrcParser.ContainsTimestamp(embedded.Text) && FromLrc(embedded.Text, LyricsSource.EmbeddedSynced) is { IsSynced: true } timed)
                 return timed;
-            if (TtmlParser.LooksLikeTtml(embedded.Text) && FromTtml(embedded.Text, joinSplitWords, LyricsSource.EmbeddedSynced) is { } ttmlTag)
+            if (TtmlParser.LooksLikeTtml(embedded.Text) && FromTtml(embedded.Text, joinSplitWords, preferredLanguage, LyricsSource.EmbeddedSynced) is { } ttmlTag)
                 return ttmlTag;
             plain = embedded.Text;
         }
@@ -159,9 +161,9 @@ public static class LyricsLoader
         return text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
     }
 
-    private static LoadedLyrics? FromTtml(string text, bool joinSplitWords, LyricsSource source)
+    private static LoadedLyrics? FromTtml(string text, bool joinSplitWords, string? preferredLanguage, LyricsSource source)
     {
-        var (lines, _) = TtmlParser.Parse(text, joinSplitWords, maxLines: LrcParser.ListMaxLines);
+        var (lines, _) = TtmlParser.Parse(text, joinSplitWords, preferredLanguage, LrcParser.ListMaxLines);
         return lines is { Count: > 0 } ? Synced(lines, source) : null;
     }
 
@@ -179,6 +181,8 @@ public static class LyricsLoader
     private static LoadedLyrics Synced(List<LyricLine> lines, LyricsSource source)
     {
         LrcParser.InsertIntroPlaceholderIfNeeded(lines);
+        // The desktop's break dots too (GitHub #284): the phone page draws any placeholder.
+        LrcParser.InsertInterludePlaceholders(lines);
         return new LoadedLyrics(lines, true, source);
     }
 

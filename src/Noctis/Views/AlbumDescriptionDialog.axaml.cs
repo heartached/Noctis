@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
@@ -8,18 +7,18 @@ using Avalonia.Threading;
 using Noctis.Controls;
 using Noctis.Helpers;
 using Noctis.Localization;
-using Noctis.Models;
 using Noctis.ViewModels;
 
 namespace Noctis.Views;
 
 /// <summary>
 /// The album's description pop-up (owner 10-08 redesign): the rounded pill pop-up with the
-/// blurred app behind, a compact header (cover, title, artist, fact chips) and one filled
+/// blurred app behind, a compact header (cover, title, artist at the title's size) and one filled
 /// editor. Opened from "more" it shows the text ready to read, from "Edit Description" / "Add
-/// a description" with the caret in it. Save closes it (the view model's
-/// AlbumDescriptionSaved); Cancel, Esc and Alt+F4 close it and drop the edit; a click outside
-/// the card closes it only while the text is unchanged.
+/// a description" with the caret in it. Save (the check, top right) closes it (the view model's
+/// AlbumDescriptionSaved); the X and Esc close it, asking "Discard changes?" first when the text
+/// changed; Alt+F4 closes it and drops the edit; a click outside the card closes it only while
+/// the text is unchanged.
 /// </summary>
 public partial class AlbumDescriptionDialog : Window
 {
@@ -33,10 +32,12 @@ public partial class AlbumDescriptionDialog : Window
         // new line; PillDialogHost's own tunnel handler sits above this one and stops keys
         // while the close plays, so a late Ctrl+Enter can't save twice.
         CardRoot.AddHandler(KeyDownEvent, OnCardKeyDown, RoutingStrategies.Tunnel);
-        DescriptionEditor.TextChanged += (_, _) => UpdateFooter();
         DescriptionDialogs.CloseOnOutsidePress(this, CardRoot, DescriptionEditor,
             () => _vm?.SaveAlbumDescriptionEditCommand.IsRunning == true,
             () => _vm?.HasAlbumDescriptionChanges == true);
+        DiscardQuestion.FocusOnKeep = DescriptionEditor;
+        // Closing without the save drops the edit (OnClosed).
+        DiscardQuestion.Discarded += (_, _) => Close();
     }
 
     public AlbumDescriptionDialog(AlbumDetailViewModel vm) : this()
@@ -47,28 +48,9 @@ public partial class AlbumDescriptionDialog : Window
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (_vm != null)
-        {
-            _vm.AlbumDescriptionSaved -= OnSaved;
-            _vm.PropertyChanged -= OnViewModelPropertyChanged;
-        }
+        if (_vm != null) _vm.AlbumDescriptionSaved -= OnSaved;
         _vm = DataContext as AlbumDetailViewModel;
-        if (_vm != null)
-        {
-            _vm.AlbumDescriptionSaved += OnSaved;
-            _vm.PropertyChanged += OnViewModelPropertyChanged;
-        }
-        FactChips.ItemsSource = _vm is null ? null : DescriptionDialogs.AlbumChips(_vm.Album);
-        UpdateFooter();
-    }
-
-    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (_vm is null) return;
-        if (e.PropertyName == nameof(AlbumDetailViewModel.Album))
-            FactChips.ItemsSource = DescriptionDialogs.AlbumChips(_vm.Album);
-        else if (e.PropertyName == nameof(AlbumDetailViewModel.AlbumDescriptionDialogText))
-            UpdateFooter();
+        if (_vm != null) _vm.AlbumDescriptionSaved += OnSaved;
     }
 
     protected override void OnOpened(EventArgs e)
@@ -86,7 +68,6 @@ public partial class AlbumDescriptionDialog : Window
         if (_vm != null)
         {
             _vm.AlbumDescriptionSaved -= OnSaved;
-            _vm.PropertyChanged -= OnViewModelPropertyChanged;
             // Closed without saving: drop the edit, so the page never holds a half-typed text.
             if (!_saved && !_vm.SaveAlbumDescriptionEditCommand.IsRunning)
                 _vm.CancelAlbumDescriptionEditCommand.Execute(null);
@@ -100,21 +81,27 @@ public partial class AlbumDescriptionDialog : Window
         Close();
     }
 
-    private void UpdateFooter()
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => RequestClose();
+
+    /// <summary>
+    /// The X and Esc (owner 12-11): unchanged text closes at once; an edit asks "Discard
+    /// changes?" first, so typing is never thrown away by one press. Nothing while a save runs.
+    /// </summary>
+    private void RequestClose()
     {
-        var text = DescriptionEditor.Text ?? string.Empty;
-        CountText.Text = DescriptionDialogs.FormatCount(text,
-            removesOnSave: _vm?.HasAlbumDescriptionDialogText == true);
-        ClearButton.IsVisible = text.Length > 0;
+        if (_vm?.SaveAlbumDescriptionEditCommand.IsRunning == true) return;
+        if (_vm?.HasAlbumDescriptionChanges == true)
+        {
+            ShowDiscardQuestion();
+            return;
+        }
+        Close();
     }
 
-    private void OnClearClick(object? sender, RoutedEventArgs e)
-    {
-        DescriptionEditor.Clear();
-        DescriptionEditor.Focus();
-    }
+    /// <summary>The "Discard changes?" question is up (or opening).</summary>
+    internal bool IsDiscardQuestionOpen => DiscardQuestion.IsOpen;
 
-    private void OnCancelClick(object? sender, RoutedEventArgs e) => Close();
+    private void ShowDiscardQuestion() => DiscardQuestion.Show();
 
     private void OnCardKeyDown(object? sender, KeyEventArgs e)
     {
@@ -126,11 +113,12 @@ public partial class AlbumDescriptionDialog : Window
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        // Esc closes like Cancel (the host animates it out); not while a save is in flight.
+        // Esc is the X; on the "Discard changes?" question it means Keep Editing.
         if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
         {
             e.Handled = true;
-            if (_vm?.SaveAlbumDescriptionEditCommand.IsRunning != true) Close();
+            if (IsDiscardQuestionOpen) DiscardQuestion.KeepEditing();
+            else RequestClose();
             return;
         }
         base.OnKeyDown(e);
@@ -149,26 +137,10 @@ public partial class AlbumDescriptionDialog : Window
     }
 }
 
-/// <summary>What the album and playlist description pop-ups share: the fact chips, the live
-/// count, the save gesture and the cover-ready signal.</summary>
+/// <summary>What the description pop-ups share: the playlist's fact chips and live count (the
+/// album pop-up has neither since owner 12-09), the save gesture and the cover-ready signal.</summary>
 internal static class DescriptionDialogs
 {
-    /// <summary>Album facts as chips: year · genre · N songs · quality · label, each only when known.</summary>
-    internal static IReadOnlyList<string> AlbumChips(Album? album)
-    {
-        var chips = new List<string>();
-        if (album is null) return chips;
-        if (album.Year > 0) chips.Add(album.Year.ToString(CultureInfo.InvariantCulture));
-        // One chip per genre of a multi-genre album ("Rock; Pop", GitHub #123 follow-up).
-        foreach (var genre in Track.SplitGenres(album.Genre))
-            if (!string.Equals(genre, "Unknown", StringComparison.OrdinalIgnoreCase))
-                chips.Add(genre);
-        chips.Add(SongsText(album.TrackCount));
-        if (!string.IsNullOrEmpty(album.AudioQualityBadge)) chips.Add(album.AudioQualityBadge);
-        if (album.HasLabelName) chips.Add(album.LabelName);
-        return chips;
-    }
-
     /// <summary>Playlist facts as chips: N songs · duration · size, each only when known.</summary>
     internal static IReadOnlyList<string> PlaylistChips(PlaylistViewModel? playlist)
     {

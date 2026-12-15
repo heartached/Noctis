@@ -5,9 +5,11 @@ using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -32,6 +34,10 @@ public partial class ArtistDetailView : UserControl
         // LayoutUpdated covers width changes and text swaps; the check is a few property
         // reads on the already-computed text layout, and the VM write is change-gated.
         BioText.LayoutUpdated += OnBioLayoutUpdated;
+        // The Overview's top row follows the rows' and header's laid-out sizes.
+        TopSongsColumn.SizeChanged += (_, _) => UpdateLatestRelease();
+        TopSongsHeader.SizeChanged += (_, _) => UpdateLatestRelease();
+        LatestReleaseInfo.SizeChanged += (_, _) => UpdateLatestRelease();
         // Closing Edit Info / Find Lyrics gave focus back to the clicked tab and the page
         // scrolled up to it (GitHub #223); only keyboard focus moves the page now.
         KeyboardFocusScroll.Apply(PageScrollViewer);
@@ -51,9 +57,269 @@ public partial class ArtistDetailView : UserControl
         var fade = new PageColourBrushCache(HeroFadeBrush);
         var afterFade = new PageColourBrushCache(HeroAfterFadeBrush);
         HeroPageFade.Bind(Border.BackgroundProperty,
-            this.GetResourceObservable("AppMainBackground", o => fade.For(o as IBrush)));
+            this.GetResourceObservable("AppMainBackground", o => { OnPageColour(o as IBrush); return fade.For(o as IBrush); }));
+        // The logo replaces the name only once it is on screen (a missing or broken file never is).
+        HeroLogo.PropertyChanged += (_, e) => { if (e.Property == Image.SourceProperty) UpdateHeroName(); };
         HeroAfterFade.Bind(Border.BackgroundProperty,
             this.GetResourceObservable("AppMainBackground", o => afterFade.For(o as IBrush)));
+        var sideScrim = new PageColourBrushCache(HeroSideScrimBrush);
+        HeroSideScrim.Bind(Avalonia.Controls.Shapes.Shape.FillProperty,
+            this.GetResourceObservable("AppMainBackground", o => sideScrim.For(o as IBrush)));
+        // The Video | Picture pill: the tab strip's chip surface on the page colour made opaque.
+        var switchUnder = new PageColourBrushCache(HeroSwitchUnderBrush);
+        HeroVideoSwitch.Bind(Border.BackgroundProperty,
+            this.GetResourceObservable("AppMainBackground", o => switchUnder.For(o as IBrush)));
+        // The wide header image keeps its 2:1 shape across the band's width (UpdateHeroWide).
+        Hero.SizeChanged += (_, _) => { UpdateHeroWide(); UpdateHeroPortrait(); };
+        // The round picture lies over the video's layers and shows as if it lay under them.
+        HeroStills.PropertyChanged += (_, e) => { if (e.Property == OpacityProperty) UpdateHeroPortraitOpacity(); };
+        HeroVideoStill.PropertyChanged += (_, e) => { if (e.Property == OpacityProperty) UpdateHeroPortraitOpacity(); };
+        HeroVideo.PropertyChanged += (_, e) => { if (e.Property == OpacityProperty || e.Property == IsVisibleProperty) UpdateHeroPortraitOpacity(); };
+        // The round picture stays clear of the name, whatever its width and its number of lines
+        // (a few reads per layout pass, and nothing is set unless the place changed).
+        HeroText.LayoutUpdated += (_, _) => UpdateHeroPortrait();
+    }
+
+    // ── The Video | Picture pill ──
+
+    /// <summary>What the pill's chip surface lies on: the page colour without its transparency
+    /// (a see-through page, Liquid Glass or Smoke, would let the video through the pill). With
+    /// the chip surface over it the pill has the colour of the tab strip under the hero.</summary>
+    internal static IBrush? HeroSwitchUnderBrush(IBrush? page)
+        => page is ISolidColorBrush solid
+            ? new SolidColorBrush(Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B))
+            : page;
+
+    // ── The band's height ──
+
+    /// <summary>
+    /// The band's height (owner 12-12: "move the contents more down so users are able to
+    /// experience the background video and artist profile picture better ... like Apple
+    /// Music"). It was 400 whatever the window: a third of a tall window, with the name, the
+    /// buttons and the page's fade over most of the video. Now <see cref="HeroViewportShare"/>
+    /// of the page's height (Apple Music's header takes about three quarters of its window,
+    /// name and buttons included; here the tabs and the first rows stay in view under it),
+    /// never under the old 400 nor over <see cref="HeroMaxHeight"/>. The share was 0.62 at
+    /// first; the owner asked for the contents "just a little bit up" the same day.
+    /// </summary>
+    internal const double HeroMinHeight = 400, HeroMaxHeight = 900, HeroViewportShare = 0.57;
+
+    internal static double HeroHeightFor(double viewportHeight)
+        => viewportHeight > 0 && double.IsFinite(viewportHeight)
+            ? Math.Round(Math.Clamp(viewportHeight * HeroViewportShare, HeroMinHeight, HeroMaxHeight))
+            : HeroMinHeight;
+
+    private void UpdateHeroHeight(double viewportHeight)
+    {
+        var height = HeroHeightFor(viewportHeight);
+        if (Hero.Height != height) Hero.Height = height;
+    }
+
+    // ── The round picture (an artist without a wide header image) ──
+
+    /// <summary>The round picture's side in a band of the least height.</summary>
+    internal const double HeroPortraitSize = 190;
+    /// <summary>The round picture grows with the band (the same share of it as 190 of 400), up to this.</summary>
+    internal const double HeroPortraitMaxSize = 300;
+
+    /// <summary>The round picture's side in a band <paramref name="band"/> high.</summary>
+    internal static double HeroPortraitSizeFor(double band)
+        => Math.Round(Math.Clamp(band * (HeroPortraitSize / HeroMinHeight), HeroPortraitSize, HeroPortraitMaxSize));
+    /// <summary>The name block's left margin, the room kept between it and the picture, and the
+    /// room kept to the band's right edge (the scroll bar's column and the pill's margin).</summary>
+    internal const double HeroTextLeft = 32, HeroPortraitGap = 32, HeroPortraitRightMargin = 36;
+    /// <summary>A line of the name block this close above or below the picture counts as beside it.</summary>
+    internal const double HeroPortraitClear = 12;
+
+    /// <summary>
+    /// Where the round picture goes in a band <paramref name="width"/> by <paramref name="height"/>
+    /// whose name block is <paramref name="textWidth"/> wide, from its left margin, at the
+    /// picture's height (the genre line, the name or logo, the fans line; the buttons are under
+    /// the picture). In the centre and the middle (owner 12-07); where the name runs under the
+    /// centre, in the middle still and as far right of the name as it has to go. The name's
+    /// column ends far enough before the band does (HeroTextColumnRightFor) that there is always
+    /// room right of it; a band too
+    /// narrow for that (narrower than the window can be) keeps the centre.
+    /// </summary>
+    internal static (double Left, double Top) HeroPortraitPlace(double width, double height, double textWidth)
+    {
+        var size = HeroPortraitSizeFor(height);
+        var centred = (width - size) / 2;
+        var least = HeroTextLeft + Math.Max(0, textWidth) + HeroPortraitGap;
+        var most = width - HeroPortraitRightMargin - size;
+        var left = most >= least ? Math.Max(centred, least) : centred;
+        return (Math.Round(Math.Max(0, left)), Math.Round(Math.Max(0, (height - size) / 2)));
+    }
+
+    /// <summary>
+    /// The round picture is drawn over the scrim, the page fade and so over the video and the
+    /// still of a parked video's last frame; it is as strong as it would be under them: with the
+    /// stills (gone while the video plays), and through the video and that still only as far as
+    /// they are see-through (a cross-fade). Without that a video held for 30 s (Settings open,
+    /// the window in the background) showed its frozen frame with the picture on top of it, and
+    /// so did the moment before the restarted clip's first frame (owner 12-07).
+    /// </summary>
+    private void UpdateHeroPortraitOpacity()
+    {
+        var video = HeroVideo.IsVisible ? Math.Clamp(HeroVideo.Opacity, 0, 1) : 0;
+        HeroPortrait.Opacity = HeroStills.Opacity * (1 - video) * (1 - Math.Clamp(HeroVideoStill.Opacity, 0, 1));
+    }
+
+    /// <summary>The widest line of the name block that is level with the picture in the middle
+    /// of the band: its own width (the lines are laid out at the block's), never the column's.</summary>
+    private double HeroTextWidthBesidePortrait(double band)
+    {
+        var size = HeroPortraitSizeFor(band);
+        var top = (band - size) / 2 - HeroPortraitClear;
+        var bottom = top + size + 2 * HeroPortraitClear;
+        double widest = 0;
+        foreach (var line in HeroText.Children)
+        {
+            if (!line.IsVisible || line.Bounds.Height <= 0 || line.TranslatePoint(default, Hero) is not { } at) continue;
+            if (at.Y < bottom && at.Y + line.Bounds.Height > top)
+                widest = Math.Max(widest, Math.Min(line.DesiredSize.Width, HeroText.Bounds.Width));
+        }
+        return widest;
+    }
+
+    /// <summary>The name block's column ends this far before the band's right edge (the XAML's).</summary>
+    internal const double HeroTextColumnRight = 300;
+
+    /// <summary>The column's right margin: 300, or room for the round picture beside it once the
+    /// picture has grown past what 300 leaves (190 + 32 + 36 fit, a 244 or 300 px one did not:
+    /// with a long name in a narrow window the picture fell back to the centre, under the name,
+    /// 12-13). The name then wraps or trims before the picture.</summary>
+    internal static double HeroTextColumnRightFor(double band, bool portrait)
+        => portrait ? Math.Max(HeroTextColumnRight, HeroPortraitSizeFor(band) + HeroPortraitGap + HeroPortraitRightMargin) : HeroTextColumnRight;
+
+    internal void UpdateHeroPortrait()
+    {
+        var width = Hero.Bounds.Width;
+        var band = Hero.Bounds.Height > 0 ? Hero.Bounds.Height : Hero.Height;
+        if (width <= 0 || band <= 0) return;
+        var right = HeroTextColumnRightFor(band, HeroPortrait.IsVisible);
+        if (HeroTextColumn.Margin.Right != right)
+            HeroTextColumn.Margin = new Thickness(HeroTextColumn.Margin.Left, HeroTextColumn.Margin.Top, right, HeroTextColumn.Margin.Bottom);
+        if (!HeroPortrait.IsVisible) return;
+        var size = HeroPortraitSizeFor(band);
+        if (HeroPortrait.Width != size)
+        {
+            HeroPortrait.Width = HeroPortrait.Height = size;
+            HeroPortrait.Clip = new EllipseGeometry(new Rect(0, 0, size, size));
+        }
+        var (left, top) = HeroPortraitPlace(width, band, HeroTextWidthBesidePortrait(band));
+        var margin = new Thickness(left, top, 0, 0);
+        if (HeroPortrait.Margin == margin && HeroPortrait.HorizontalAlignment == Avalonia.Layout.HorizontalAlignment.Left) return;
+        HeroPortrait.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+        HeroPortrait.Margin = margin;
+    }
+
+    // ── Apple Music header: the wide image, the side scrim ──
+
+    /// <summary>Where the wide image's crop sits, from its top: a quarter of what does not fit
+    /// (Apple's wide images put the face in the upper half; the middle cut through The Weeknd's
+    /// chin at 2560 px, the top showed only hair at 3400).</summary>
+    internal const double HeroWideCropFromTop = 0.25;
+
+    /// <summary>The wide image at the band's width and its own shape (never shorter than the
+    /// band), moved up by <see cref="HeroWideCropFromTop"/> of the part that does not fit.</summary>
+    internal void UpdateHeroWide()
+    {
+        var width = Hero.Bounds.Width;
+        var band = Hero.Bounds.Height > 0 ? Hero.Bounds.Height : Hero.Height;
+        if (width <= 0 || band <= 0) return;
+        var aspect = _trackedVm?.HeroWideAspect is > 0 and var a ? a : 2;
+        var height = Math.Max(band, width / aspect);
+        HeroWide.Height = height;
+        HeroWide.Margin = new Thickness(0, -(height - band) * HeroWideCropFromTop, 0, 0);
+    }
+
+    /// <summary>The left-side scrim behind the name: today's black fade on a dark page; on a light
+    /// page (Light, a light custom theme) the page colour, stronger, so the theme's dark text
+    /// reads over a dark picture and the logo's contrast rule (against the page colour) holds.</summary>
+    internal static IBrush? HeroSideScrimBrush(IBrush? page)
+    {
+        Color At(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
+        var light = page is ISolidColorBrush solid && !Noctis.Services.ThemeDerivation.IsDarkSurface(solid.Color);
+        var c = light ? ((ISolidColorBrush)page!).Color : Colors.Black;
+        return new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops = light
+                ? new GradientStops { new(At(c, 0xE0), 0), new(At(c, 0x90), 0.4), new(At(c, 0x00), 0.8) }
+                : new GradientStops { new(At(c, 0xA6), 0), new(At(c, 0x40), 0.45), new(At(c, 0x00), 0.8) },
+        };
+    }
+
+    // ── The artist's logo in place of the name ──
+
+    /// <summary>The page colour the hero fades into, under the name (null for a non-solid brush).</summary>
+    private Color? _heroSurface;
+
+    /// <summary>The theme's page colour, at load and on every theme change: the view model decides
+    /// with it whether the logo's colour reads there (ArtistDetailViewModel.HasArtistLogo).</summary>
+    private void OnPageColour(IBrush? page)
+    {
+        _heroSurface = (page as ISolidColorBrush)?.Color;
+        if (_trackedVm != null) _trackedVm.HeroSurfaceColor = _heroSurface;
+    }
+
+    /// <summary>The name hides only while the logo stands in for it and is decoded.</summary>
+    internal void UpdateHeroName()
+    {
+        var logoShown = _trackedVm?.HasArtistLogo == true && HeroLogo.Source != null;
+        HeroName.IsVisible = !logoShown;
+        // A lettering can fill its image to the edge (Jack Harlow's heavy capitals touched the genre
+        // line above): more room over it than under.
+        HeroLogo.Margin = HeroLogoTinted.Margin = logoShown ? new Thickness(0, 8, 0, 4) : default;
+        UpdateHeroLogoTint(logoShown ? _trackedVm?.ArtistLogoTint : null);
+    }
+
+    /// <summary>The logo drawn in one colour, and what it was drawn from.</summary>
+    private Avalonia.Media.Imaging.RenderTargetBitmap? _heroLogoTinted;
+    private (IImage Source, Color Tint)? _heroLogoTintedFor;
+
+    /// <summary>
+    /// The logo in <paramref name="tint"/> instead of its own colour (ArtistDetailViewModel.
+    /// ArtistLogoTint: the lettering does not read on this theme's page), or as it is for null.
+    /// The tinted copy is drawn once, the tint through the logo's own transparency, and shown
+    /// over the logo, which keeps its place (its size is the copy's) but is not painted. Not a
+    /// live mask: that would be composed again with every frame of the video behind.
+    /// </summary>
+    internal void UpdateHeroLogoTint(Color? tint)
+    {
+        if (tint is not { } ink || HeroLogo.Source is not Avalonia.Media.Imaging.Bitmap source
+            || source.PixelSize.Width <= 0 || source.PixelSize.Height <= 0)
+        {
+            ClearHeroLogoTint();
+            return;
+        }
+        if (_heroLogoTintedFor is { } made && ReferenceEquals(made.Source, source) && made.Tint == ink) return;
+        var copy = new Avalonia.Media.Imaging.RenderTargetBitmap(source.PixelSize, source.Dpi);
+        var area = new Rect(source.Size);
+        using (var context = copy.CreateDrawingContext())
+        using (context.PushOpacityMask(new ImageBrush(source) { Stretch = Stretch.Fill }, area))
+            context.FillRectangle(new SolidColorBrush(ink), area);
+        var old = _heroLogoTinted;
+        _heroLogoTinted = copy;
+        _heroLogoTintedFor = (source, ink);
+        HeroLogoTinted.Source = copy;
+        HeroLogoTinted.IsVisible = true;
+        HeroLogo.Opacity = 0;
+        old?.Dispose();
+    }
+
+    /// <summary>Also when the page is left: the view model is let go then (TrackViewModel), which
+    /// comes through UpdateHeroName with no logo.</summary>
+    private void ClearHeroLogoTint()
+    {
+        HeroLogoTinted.IsVisible = false;
+        HeroLogoTinted.Source = null;
+        HeroLogo.Opacity = 1;
+        _heroLogoTinted?.Dispose();
+        _heroLogoTinted = null;
+        _heroLogoTintedFor = null;
     }
 
     // ── Artist video in the hero ──
@@ -65,6 +331,14 @@ public partial class ArtistDetailView : UserControl
     /// fades out over the playing video, and back in without it (both ~250 ms transitions).</summary>
     internal void ApplyHeroVideoFrame(bool hasFrame)
     {
+        if (hasFrame && HeroVideoStill.Source != null)
+        {
+            // Back from a park: the clip starts anew under the still of its last frame, which
+            // fades out over it (the video itself is opaque at once, so nothing shows through).
+            SetInstantly(HeroVideo, 1);
+            HeroVideoStill.Opacity = 0;
+            DispatcherTimer.RunOnce(ReleaseHeroStillIfHidden, TimeSpan.FromMilliseconds(400));
+        }
         HeroVideo.Opacity = hasFrame ? 1 : 0;
         HeroStills.Opacity = hasFrame ? 0 : 1;
         // The portrait held back for this video stays so while it plays, and returns once it goes.
@@ -89,13 +363,96 @@ public partial class ArtistDetailView : UserControl
         var heroHeight = Math.Max(1, Hero.Bounds.Height);
         var heroOnScreen = PageScrollViewer.Offset.Y < heroHeight * (1 - HeroVisibleToPlay);
         var covered = _trackedVm?.IsCovered == true;
-        HeroVideo.IsPaused = !(_heroWindowActive && heroOnScreen && !covered);
+        var held = !(_heroWindowActive && heroOnScreen && !covered);
+        HeroVideo.IsPaused = held;
+        // Yielding to another video backdrop (the lyrics page's over this one) holds it as well:
+        // VideoBackdrop does that hold itself, and the page parks it all the same. Asked of the
+        // list, not of the hero, which has no player (and so no rank) while it is parked.
+        held |= VideoBackdrop.IsOutranked(HeroVideo.Priority);
+        // Held long enough, the page lets the player (and its decoder's memory) go.
+        if (held != _heroHeldReported)
+        {
+            _heroHeldReported = held;
+            _trackedVm?.OnArtistVideoHeld(held);
+        }
+    }
+
+    private bool _heroHeldReported;
+
+    private void OnBackdropsChanged() => Dispatcher.UIThread.Post(UpdateHeroVideoPause);
+
+    /// <summary>
+    /// Just before a held video's player goes (ArtistDetailViewModel.IsArtistVideoParked): its
+    /// last frame, as the hero shows it, becomes a still over the hero, so nothing on screen
+    /// changes; playing again fades it out over the restarted clip (<see cref="ApplyHeroVideoFrame"/>).
+    /// </summary>
+    internal void TakeHeroStill()
+    {
+        if (!HeroVideo.HasFrame || HeroVideo.Bounds.Width < 1 || HeroVideo.Bounds.Height < 1) return;
+        var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        var size = new PixelSize((int)Math.Ceiling(HeroVideo.Bounds.Width * scale), (int)Math.Ceiling(HeroVideo.Bounds.Height * scale));
+        var still = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
+        still.Render(HeroVideo);
+        ClearHeroStill();
+        HeroVideoStill.Source = still;
+        SetInstantly(HeroVideoStill, HeroVideo.Opacity);
+    }
+
+    private void ReleaseHeroStillIfHidden()
+    {
+        if (HeroVideoStill.Opacity == 0) ClearHeroStill();
+    }
+
+    private void ClearHeroStill()
+    {
+        var old = HeroVideoStill.Source as IDisposable;
+        HeroVideoStill.Source = null;
+        SetInstantly(HeroVideoStill, 0);
+        old?.Dispose();
+    }
+
+    /// <summary>Sets an opacity without its transition.</summary>
+    private static void SetInstantly(Visual visual, double opacity)
+    {
+        var transitions = visual.Transitions;
+        visual.Transitions = null;
+        visual.Opacity = opacity;
+        visual.Transitions = transitions;
     }
 
     private void OnTrackedVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ArtistDetailViewModel.IsCovered)) UpdateHeroVideoPause();
+        else if (e.PropertyName == nameof(ArtistDetailViewModel.HeroWideAspect)) UpdateHeroWide();
+        else if (e.PropertyName is nameof(ArtistDetailViewModel.HasArtistLogo) or nameof(ArtistDetailViewModel.ArtistLogoTint)) UpdateHeroName();
+        else if (e.PropertyName == nameof(ArtistDetailViewModel.HasLatestRelease)) UpdateLatestRelease();
+        // Set before the video's path, which is when the hero reads them.
+        else if (e.PropertyName is nameof(ArtistDetailViewModel.ArtistVideoDecodeSide) or nameof(ArtistDetailViewModel.ArtistVideoDecoderThreads))
+            ApplyHeroDecodeSide();
+        // Left the page (or the video was removed): no still of it stays behind.
+        else if (e.PropertyName == nameof(ArtistDetailViewModel.ArtistVideoPath) && _trackedVm?.HasArtistVideo != true)
+            ClearHeroStill();
     }
+
+    /// <summary>
+    /// The hero's decode cap: the quality's (Settings › Artwork › Artist Video Quality), never
+    /// wider than the screen the window is on. The hero spans the window at most, so pixels past
+    /// the screen's width are decoded only to be thrown away: a 2160p clip decoded at 2560 px
+    /// took ~1.3-1.4 cores against ~1.6-1.9 at 3840 (ArtistVideoPerfProbeTests.DecodeCost_PerQuality).
+    /// </summary>
+    private void ApplyHeroDecodeSide()
+    {
+        var side = _trackedVm?.ArtistVideoDecodeSide ?? VideoBackdrop.MaxLongSide;
+        // Only asked while attached: a detached visual has no screen (and the query throws).
+        var screen = this.IsAttachedToVisualTree()
+            ? TopLevel.GetTopLevel(this)?.Screens?.ScreenFromVisual(this)?.Bounds.Width ?? 0
+            : 0;
+        HeroVideo.MaxDecodeSide = ClampDecodeSide(side, screen);
+        HeroVideo.DecoderThreads = _trackedVm?.ArtistVideoDecoderThreads ?? 0;
+    }
+
+    internal static int ClampDecodeSide(int side, int screenWidth)
+        => Math.Max(VideoBackdrop.MaxLongSide, screenWidth > 0 ? Math.Min(side, screenWidth) : side);
 
     /// <summary>
     /// The hero's fade into the page: the page colour as a vertical gradient, transparent at the
@@ -173,6 +530,7 @@ public partial class ArtistDetailView : UserControl
     private void HookHeroWindow()
     {
         UnhookHeroWindow();
+        VideoBackdrop.RegistrationChanged += OnBackdropsChanged;
         _heroWindow = TopLevel.GetTopLevel(this) as WindowBase;
         if (_heroWindow != null)
         {
@@ -185,6 +543,7 @@ public partial class ArtistDetailView : UserControl
 
     private void UnhookHeroWindow()
     {
+        VideoBackdrop.RegistrationChanged -= OnBackdropsChanged;
         if (_heroWindow == null) return;
         _heroWindow.Activated -= OnHeroWindowActivated;
         _heroWindow.Deactivated -= OnHeroWindowDeactivated;
@@ -216,7 +575,13 @@ public partial class ArtistDetailView : UserControl
         TrackViewModel(DataContext as ArtistDetailViewModel);
         TryRestoreScroll();
         HookHeroWindow();
+        // The Total length tile is written in the UI language: re-read it if that changed while
+        // the page was away, and on a switch while it is up.
+        (DataContext as ArtistDetailViewModel)?.RefreshLocalizedTexts();
+        Localization.Loc.Instance.CultureChanged += OnCultureChanged;
     }
+
+    private void OnCultureChanged(object? sender, EventArgs e) => (DataContext as ArtistDetailViewModel)?.RefreshLocalizedTexts();
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -225,6 +590,7 @@ public partial class ArtistDetailView : UserControl
             _trackedVm.SavedScrollOffset = PageScrollViewer.Offset.Y;
         TrackViewModel(null);
         UnhookHeroWindow();
+        Localization.Loc.Instance.CultureChanged -= OnCultureChanged;
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -249,14 +615,22 @@ public partial class ArtistDetailView : UserControl
         {
             _trackedVm.TabChanged -= OnTabChanged;
             _trackedVm.PropertyChanged -= OnTrackedVmPropertyChanged;
+            _trackedVm.BeforeArtistVideoPark = null;
         }
         _trackedVm = vm;
         if (_trackedVm != null)
         {
             _trackedVm.TabChanged += OnTabChanged;
             _trackedVm.PropertyChanged += OnTrackedVmPropertyChanged;
+            _trackedVm.BeforeArtistVideoPark = TakeHeroStill;
+            _trackedVm.HeroSurfaceColor = _heroSurface;
         }
+        _heroHeldReported = false;
+        if (vm != null) ApplyHeroDecodeSide();
         UpdateHeroVideoPause();
+        UpdateHeroName();
+        UpdateHeroWide();
+        UpdateHeroPortrait();
     }
 
     /// <summary>A tab switch lands at the top of the tab strip: the hero stays above,
@@ -287,7 +661,19 @@ public partial class ArtistDetailView : UserControl
             var max = Math.Max(0, sv.Extent.Height - sv.Viewport.Height);
             // Wait for the page to be tall enough, but never forever: after a handful
             // of passes take whatever is scrollable (a shrunken library after a rescan).
-            if (max < target && attempts < 12) return;
+            if (max < target && attempts < 12)
+            {
+                // The Songs tab's list is virtualized: below the fold (under the tall hero
+                // and Top Favorites) it realizes no row and counts each one at a small
+                // estimate, so the page stays far shorter than the saved offset and never
+                // grows on its own. Step down one screen: the list's first rows come into
+                // view, it measures them and the extent grows to the real one on the next
+                // pass. (Jumping straight to the end realizes only the tail, which keeps
+                // the short estimate for every row above it.)
+                if (max > sv.Offset.Y)
+                    sv.Offset = new Vector(0, Math.Min(max, sv.Offset.Y + sv.Viewport.Height));
+                return;
+            }
             sv.Offset = new Vector(0, Math.Min(target, max));
             CancelPendingScrollRestore();
         };
@@ -310,8 +696,81 @@ public partial class ArtistDetailView : UserControl
             vm.BioOverflows = overflows;
     }
 
-    /// <summary>Page width under which the Overview's About card stacks below (see above).</summary>
-    internal const double OverviewStackBelow = 64 + 380 + 24 + 24 + 340 + 340;
+    // ── Overview top row (owner 11-30): Top Songs | Latest Release | About ──
+
+    /// <summary>A Top Songs row as SongPill draws it: 48 high, 3 above and below.</summary>
+    internal const double SongRowHeight = 48, SongRowMargin = 3;
+    /// <summary>The cover beside a full Top Songs list: the five rows from the first's top to the
+    /// last's bottom (264). The live size comes from the rows themselves (UpdateLatestRelease).</summary>
+    internal const double FullListCover = ArtistDetailViewModel.MaxPopular * (SongRowHeight + 2 * SongRowMargin) - 2 * SongRowMargin;
+    /// <summary>The release's text beside the cover (a fixed width: a long name wraps, it never widens
+    /// the column), the gap to it, and the gaps between the columns.</summary>
+    internal const double LatestTextWidth = 160, LatestTextGap = 18, ColumnGap = 24;
+    internal const double AboutCardWidth = 340, TopSongsMinWidth = 340;
+    /// <summary>Latest Release's column with its gap: 24 + 264 + 18 + 160 = 466.</summary>
+    internal const double LatestColumnWidth = ColumnGap + FullListCover + LatestTextGap + LatestTextWidth;
+    /// <summary>Page width under which the About card stacks under the other two.</summary>
+    internal const double OverviewStackBelow = 64 + TopSongsMinWidth + LatestColumnWidth + ColumnGap + AboutCardWidth;
+    /// <summary>Page width under which Latest Release goes under Top Songs too.</summary>
+    internal const double OverviewNarrowBelow = 64 + TopSongsMinWidth + LatestColumnWidth;
+    /// <summary>The stat tiles' own bottom margin (library-stat), under their visible bottom edge.</summary>
+    private const double StatTileBottomMargin = 8;
+
+    /// <summary>
+    /// Places the Latest Release block against Top Songs. A full list (five rows): the cover is
+    /// the rows' height, its top on the first row's top and its bottom on the last row's bottom,
+    /// and the stat tiles run under both. A shorter list: the tiles stay under its rows and the
+    /// cover runs from the first row's top to the tiles' bottom, so neither side leaves a hole;
+    /// never smaller than the text beside it. Narrow (the release under Top Songs): the
+    /// full-list size. The About card's top is the first row's top too. Sizes are read from the
+    /// laid-out rows, so they follow the row template whatever it becomes.
+    /// </summary>
+    internal void UpdateLatestRelease()
+    {
+        if (DataContext is not ArtistDetailViewModel vm) return;
+        var narrow = OverviewTopRow.Classes.Contains("narrow");
+        var count = vm.PopularSongs.Count;
+        double rowHeight = SongRowHeight, rowMargin = SongRowMargin;
+        // The row is the SongPill button inside its item container (the container's bounds hold
+        // the button's margin as well).
+        if (count > 0 && PopularList.ContainerFromIndex(0) is ContentPresenter { Child: Control first } && first.Bounds.Height > 0)
+        {
+            rowHeight = first.Bounds.Height;
+            rowMargin = first.Margin.Top;
+        }
+        var fullList = ArtistDetailViewModel.MaxPopular * (rowHeight + 2 * rowMargin) - 2 * rowMargin;
+        var full = count >= ArtistDetailViewModel.MaxPopular;
+        var spanning = full && vm.HasLatestRelease && !narrow;
+        StatTilesSpanning.IsVisible = spanning;
+        StatTilesUnderSongs.IsVisible = !spanning;
+
+        double size;
+        if (full || narrow || count == 0)
+            size = fullList;
+        else
+        {
+            // First row's top to the tiles' visible bottom (TopSongsColumn is top-aligned, so its
+            // height is its content's, never the shared row's).
+            var column = TopSongsColumn.Bounds.Height;
+            if (column <= 0) return; // not laid out yet: SizeChanged calls again
+            size = column - rowMargin - (StatTilesUnderSongs.IsVisible ? StatTileBottomMargin : 0);
+            // Never shorter than the facts and Play beside it.
+            var text = LatestReleaseInfo.DesiredSize.Height + LatestPlay.DesiredSize.Height;
+            size = Math.Max(size, text);
+        }
+        size = Math.Round(size);
+        if (Math.Abs(LatestCover.Width - size) >= 0.5)
+        {
+            LatestCover.Width = size;
+            LatestCover.Height = size;
+        }
+
+        var stacked = OverviewTopRow.Classes.Contains("stacked");
+        var aboutMargin = stacked
+            ? new Thickness(0, 24, 0, 0)
+            : new Thickness(ColumnGap, TopSongsHeader.Bounds.Height + TopSongsHeader.Margin.Bottom + rowMargin, 0, 0);
+        if (AboutCard.Margin != aboutMargin) AboutCard.Margin = aboutMargin;
+    }
 
     /// <summary>The vertical scrollbar's gutter (Styles.axaml ScrollBar:vertical, measured
     /// 18px), always held back so the page width doesn't depend on whether the bar shows.</summary>
@@ -320,6 +779,7 @@ public partial class ArtistDetailView : UserControl
     private void OnPageScrollViewerSizeChanged(object? sender, SizeChangedEventArgs e)
     {
         if (e.WidthChanged) UpdateWidthLayout(e.NewSize.Width);
+        if (e.HeightChanged) UpdateHeroHeight(e.NewSize.Height);
     }
 
     private void UpdateWidthLayout(double viewerWidth)
@@ -329,9 +789,11 @@ public partial class ArtistDetailView : UserControl
         // the content instead fed the bar back into the tile size: the bar appearing
         // shrank the tiles enough to hide it again, and they bounced (Discord, veil 10-07).
         var width = viewerWidth - ScrollBarGutter;
-        // Popular needs ~340px beside Latest Release (380) and About (340) + gaps (48) +
-        // margins (64); below that About drops under them (OverviewTopRow.stacked).
+        // Top Songs keeps at least TopSongsMinWidth beside Latest Release and About: below that
+        // About drops under them (stacked), and on a narrower page Latest Release too (narrow).
         OverviewTopRow.Classes.Set("stacked", width < OverviewStackBelow);
+        OverviewTopRow.Classes.Set("narrow", width < OverviewNarrowBelow);
+        UpdateLatestRelease();
         if (DataContext is not ArtistDetailViewModel vm) return;
 
         // Tiles at the size Home and the Albums grid use (AlbumGridMetrics: five across in
@@ -577,6 +1039,58 @@ public partial class ArtistDetailView : UserControl
         {
             System.Diagnostics.Debug.WriteLine($"[ArtistDetailView] Artist info reset failed: {ex.Message}");
         }
+    }
+
+    // ── Not in Library tiles (GitHub #277): one shared menu, Add to / Remove from Wishlist and
+    // Copy Name, bound to the tile on open ──
+
+    private ContextMenu? _missingMenu;
+    private MenuItem? _missingAddWish, _missingRemoveWish, _missingCopy;
+    private string? _missingMenuCulture;
+
+    private void OnMissingTileContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (sender is Button tile && OpenMissingMenu(tile, PlacementMode.Pointer))
+            e.Handled = true;
+    }
+
+    private void OnMissingTileMoreClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control dots && dots.FindAncestorOfType<Button>() is { } tile && tile.Classes.Contains("missing-tile"))
+            OpenMissingMenu(tile, PlacementMode.Pointer);
+        e.Handled = true;
+    }
+
+    internal bool OpenMissingMenu(Button tile, PlacementMode placement)
+    {
+        if (tile.DataContext is not MissingReleaseRow row) return false;
+        if (DataContext is not ArtistDetailViewModel vm) return false;
+
+        if (_missingMenu == null || _missingMenuCulture != Loc.Instance.Culture.Name)
+        {
+            _missingMenuCulture = Loc.Instance.Culture.Name;
+            _missingMenu = new ContextMenu();
+            _missingMenu.Classes.Add(MenuV2.MenuClass);
+            _missingAddWish = MenuV2.Row(this, Loc.T("ArtistDetail.AddToWishlist"), "MenuLinePlaylistAdd");
+            _missingRemoveWish = MenuV2.Row(this, Loc.T("ArtistDetail.RemoveFromWishlist"), "MenuLineClose");
+            _missingCopy = MenuV2.Row(this, Loc.T("ArtistDetail.CopyName"), "MenuLineText");
+            _missingMenu.Items.Add(_missingAddWish);
+            _missingMenu.Items.Add(_missingRemoveWish);
+            _missingMenu.Items.Add(_missingCopy);
+        }
+
+        foreach (var item in new[] { _missingAddWish!, _missingRemoveWish! })
+        {
+            item.Command = vm.ToggleWishlistCommand;
+            item.CommandParameter = row;
+        }
+        _missingAddWish!.IsVisible = vm.CanWishlist && !row.IsWishlisted;
+        _missingRemoveWish!.IsVisible = vm.CanWishlist && row.IsWishlisted;
+        _missingCopy!.Command = vm.CopyReleaseNameCommand;
+        _missingCopy.CommandParameter = row;
+
+        OpenMenu(_missingMenu, tile, placement);
+        return true;
     }
 
     /// <summary>Tile hover dots: the same menu a right-click on the tile opens, bound

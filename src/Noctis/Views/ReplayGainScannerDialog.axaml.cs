@@ -22,6 +22,9 @@ public partial class ReplayGainScannerDialog : Window
         vm.Closed += (_, _) => Close();
     }
 
+    /// <summary>The header's X (owner 12-12): closes; a running job stops in OnClosing.</summary>
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         // Escape is Cancel: it stops a running scan first, and closes when idle.

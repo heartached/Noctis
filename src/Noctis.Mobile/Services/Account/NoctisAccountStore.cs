@@ -36,6 +36,13 @@ internal sealed class NoctisSyncState
     public Dictionary<string, SyncedTrackState> Baseline { get; set; } = new();
     /// <summary>Last agreed version of each desktop playlist (Guid "N" → state).</summary>
     public Dictionary<string, PlaylistSyncState> Playlists { get; set; } = new();
+    /// <summary>Of <see cref="Playlists"/>, the ones the phone made (sent to the computer) or had
+    /// a copy of its own merged into (Guid "N"): sign-out leaves them on the phone.</summary>
+    public HashSet<string> PhoneMade { get; set; } = new();
+    /// <summary>A sync has run under the same-name rule (NoctisAccountService.MergeSameName). False in
+    /// a file from before it: that sync may merge a phone playlist into any of the computer's, which
+    /// is how a pair made on both sides before this rule (Discord 12-03, two "Chill") becomes one.</summary>
+    public bool PlaylistsMerged { get; set; }
     /// <summary>Desktop songs the phone already has as its own files (desktop id "N" → the phone
     /// track's id "N"): one song in the library, the file plays, state syncs under the desktop id.</summary>
     public Dictionary<string, string> Links { get; set; } = new();
@@ -48,7 +55,21 @@ internal sealed class NoctisSyncState
     /// <summary>The computer's version of each album cover the phone has (album id "N" → its
     /// noctisCover): a cover whose version changed there is downloaded again.</summary>
     public Dictionary<string, string> Covers { get; set; } = new();
+    /// <summary>Plays of desktop songs kept on the phone (desktop id "N" → how many and the latest):
+    /// Share with Computer off, or sent and not counted there. The computer's count never holds
+    /// them, so a desktop song's count on the phone adds them (NoctisAccountService.PhoneCount).</summary>
+    public Dictionary<string, KeptPlays> Kept { get; set; } = new();
+    /// <summary>Plays of desktop songs the phone counts and knows no time of (desktop id "N" → how
+    /// many): a file's own from before its link, and what a phone from before this rule counted
+    /// past the computer (read once, see <see cref="CountsKnown"/>).</summary>
+    public Dictionary<string, int> Extra { get; set; } = new();
+    /// <summary>A settled catalog was read under this rule. False in a file from before it: the
+    /// next catalog read takes what the phone counts past the computer as <see cref="Extra"/>.</summary>
+    public bool CountsKnown { get; set; }
 }
+
+/// <summary>A desktop song's plays kept on the phone: how many, and when the latest was.</summary>
+internal sealed record KeptPlays(int Count, DateTime Latest);
 
 /// <summary>Phone changes waiting for the next sync. Written on every change.</summary>
 internal sealed class NoctisPendingState

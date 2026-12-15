@@ -207,6 +207,12 @@ public partial class LrcEditorViewModel : ViewModelBase
     /// </summary>
     public static (List<(TimeSpan? Time, string Text, TimeSpan? WordAnchor)> Rows, Dictionary<int, List<string>> Background) SplitBackgroundLines(string text)
     {
+        // The file's [offset:] goes into every stamp, as on the lyrics page (LrcParser) and in the
+        // Lyrics Studio: its line was dropped with the header tags and the stamps kept bare, so the
+        // rows sat off the page by the offset and a save (rows written back, no tag) moved the song.
+        var shift = LrcParser.OffsetShiftMilliseconds(text.Split('\n'));
+        if (shift != 0) text = LyricsTextHelper.ShiftAllTimestamps(text, TimeSpan.FromMilliseconds(shift));
+
         var background = new Dictionary<int, List<string>>();
         var kept = new List<string>();
         // Rows ParseLrc makes of the kept lines so far: blank lines count once text follows them
@@ -445,8 +451,10 @@ public partial class LrcEditorViewModel : ViewModelBase
     private async Task Save()
     {
         // A line's "[bg: …]" vocals go out right under it, wherever the time sort puts it.
+        // An empty row with a time is the file's break marker ("[03:54.74]" alone, GitHub #284):
+        // it stays; an empty untimed row is only spacing.
         var content = Lines
-            .Where(l => !string.IsNullOrWhiteSpace(l.Text))
+            .Where(l => !string.IsNullOrWhiteSpace(l.Text) || l.Timestamp.HasValue)
             .Select(l => (l.Timestamp, l.SavedBackgroundLines is { Count: > 0 } bg
                 ? l.SavedText + Environment.NewLine + string.Join(Environment.NewLine, bg)
                 : l.SavedText))
@@ -476,9 +484,9 @@ public partial class LrcEditorViewModel : ViewModelBase
                 // Inside the file only: no new .lrc, but one already there is kept current —
                 // the lyrics page reads it before the tags.
                 if (!string.IsNullOrWhiteSpace(_track.FilePath)
-                    && (target.WritesSidecars() || File.Exists(Path.ChangeExtension(_track.FilePath, ".lrc"))))
+                    && (target.WritesSidecars() || LyricsSidecarLocator.CandidatePaths(_track.FilePath, ".lrc").Any(File.Exists)))
                 {
-                    var lrcPath = Path.ChangeExtension(_track.FilePath, ".lrc");
+                    var lrcPath = LyricsSidecarLocator.ForWrite(_track.FilePath, ".lrc");
 
                     // Keep one generation of whatever was there. This overwrites the user's
                     // own hand-timed (possibly word-level) sidecar with a line-level file
@@ -494,6 +502,7 @@ public partial class LrcEditorViewModel : ViewModelBase
                     // Write via a temp file so a failure part-way through can't leave a
                     // truncated sidecar where a complete one used to be.
                     var tempPath = lrcPath + ".tmp";
+                    LyricsSidecarLocator.EnsureDirectory(lrcPath);
                     File.WriteAllText(tempPath, lrc, new UTF8Encoding(false));
                     File.Move(tempPath, lrcPath, overwrite: true);
                 }

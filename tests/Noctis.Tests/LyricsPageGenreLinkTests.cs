@@ -72,6 +72,10 @@ public class LyricsPageGenreLinkTests
         vm.OpenGenreCommand.Execute(vm.GenreTokens[1].Name);
         Assert.Equal(new[] { "Pop" }, opened);
 
+        // Owner 12-09: the track count is not a fact any more, only the year.
+        player.CurrentTrack = new Track { Id = Guid.NewGuid(), Title = "No year", Genre = "Rock", TrackCount = 6, FilePath = "z.flac" };
+        Assert.False(vm.HasHeaderFacts);
+
         player.CurrentTrack = new Track { Id = Guid.NewGuid(), Title = "Untagged", FilePath = "y.flac" };
         Assert.False(vm.HasGenreTokens);
         Assert.False(vm.HasHeaderFacts);

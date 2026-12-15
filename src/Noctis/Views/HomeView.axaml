@@ -453,7 +453,12 @@
         <Style Selector=":is(Control).home-album-row">
             <Setter Property="Margin" Value="0,14,0,0"/>
         </Style>
-        <Style Selector=".wide-album-gap :is(Control).home-album-row">
+        <!-- The two types that carry home-album-row, not :is(Control): a descendant selector gives
+             every control its type part matches a watch on its ancestors' classes, and the private
+             container inside each Viewbox kept its watch after its row was removed, which kept the
+             whole row alive (gcroot, 11-30). Home rebuilds its chart rows on every song change:
+             ~840 controls, ~6 MB pinned per song. -->
+        <Style Selector=".wide-album-gap ItemsControl.home-album-row, .wide-album-gap controls|MasonryAlbumPanel.home-album-row">
             <Setter Property="Margin" Value="-5,9,-5,0"/>
         </Style>
         <Style Selector="Button.home-album-tile">

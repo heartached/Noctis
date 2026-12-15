@@ -24,7 +24,7 @@ public sealed partial class SidebarPageOption : ObservableObject
     [ObservableProperty] private string _label;
     [ObservableProperty] private bool _isShown = true;
 
-    /// <summary>False while the page's feature is off (Inbox, Visualizer, Server, Audio CD):
+    /// <summary>False while the page's feature is off (Inbox, Wishlist, Visualizer, Server, Audio CD):
     /// the row is left out of the list and the moves step over it.</summary>
     [ObservableProperty] private bool _isAvailable = true;
 
@@ -47,7 +47,7 @@ public partial class SettingsViewModel
     /// <summary>Which pages exist right now, mirrored from the sidebar. Starts like the rail:
     /// core pages and the Visualizer.</summary>
     private readonly Dictionary<string, bool> _sidebarPageAvailability =
-        SidebarViewModel.DefaultPageOrder.ToDictionary(k => k, k => k is not ("inbox" or "server" or "cd"));
+        SidebarViewModel.DefaultPageOrder.ToDictionary(k => k, k => k is not ("inbox" or "wishlist" or "server" or "cd"));
 
     /// <summary>Start page picker: Home plus every shown, available page but Settings (a sheet).</summary>
     public ObservableCollection<SidebarPageOption> StartPageOptions { get; } = new();

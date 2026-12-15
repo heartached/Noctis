@@ -142,6 +142,52 @@ public class AnimatedArtworkStorefrontTests
         }
     }
 
+    /// <summary>12-14: a store album found by name whose cover is another picture than the album's own
+    /// (another edition) gives no loop: the album page keeps the cover the Albums grid shows.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheAutomaticLookup_LeavesOutALoopOfAnotherCover(bool sameCover)
+    {
+        var itunes = Service("us");
+        var downloads = 0;
+        var asked = new List<(string? Cover, string? Poster)>();
+        var bulk = new AnimatedArtworkBulkService(
+            (q, ct) => itunes.FindAnimatedArtworkCandidatesAsync(q, 5, ct),
+            (c, ct) => itunes.GetAnimatedArtworkAlbumAsync(c.ViewUrl, c, ct),
+            (v, path, _) => { downloads++; File.WriteAllText(path, "mp4"); return Task.FromResult(true); },
+            new FakeAnimatedCoverService(), ledgerPath: null)
+        {
+            ShowsOwnCover = (_, cover, poster, _) => { asked.Add((cover, poster)); return Task.FromResult(sameCover); },
+        };
+        var album = new[] { new Track { Title = "t", Album = "Teenage Astronauts", AlbumArtist = "Thomas Dybdahl",
+            Artist = "Thomas Dybdahl", AlbumId = Guid.NewGuid(), SourceType = SourceType.Local } };
+        var dest = Path.Combine(Path.GetTempPath(), $"noctis-1214-{Guid.NewGuid():N}.mp4");
+        try
+        {
+            var outcome = await bulk.FindAndDownloadAsync(album, new PoliteGate(TimeSpan.Zero), dest, preferMax: false, CancellationToken.None);
+
+            Assert.NotEmpty(asked);
+            Assert.All(asked, a => Assert.False(string.IsNullOrWhiteSpace(a.Cover) && string.IsNullOrWhiteSpace(a.Poster)));
+            if (sameCover)
+            {
+                Assert.Equal(AnimatedArtworkLookup.Saved, outcome);
+                Assert.Equal(1, downloads);
+            }
+            else
+            {
+                // Remembered as a miss, so the album is not asked about at every visit.
+                Assert.Equal(AnimatedArtworkLookup.NoMatch, outcome);
+                Assert.Equal(0, downloads);
+                Assert.False(File.Exists(dest));
+            }
+        }
+        finally
+        {
+            File.Delete(dest);
+        }
+    }
+
     [Fact]
     public void MissesRecordedByTheOlderLookupAreAskedAgain()
     {

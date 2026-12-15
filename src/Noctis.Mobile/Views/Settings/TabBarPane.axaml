@@ -32,10 +32,6 @@
         <Style Selector="ItemsControl#TabBarList ContentPresenter:nth-child(1) Border.row-separator">
             <Setter Property="IsVisible" Value="False" />
         </Style>
-        <!-- A switch that cannot move now (Library; the limits) reads as such. -->
-        <Style Selector="ToggleButton.switch-row:disabled">
-            <Setter Property="Opacity" Value="0.45" />
-        </Style>
         <!-- The handle: a 44-wide touch target at the row's end (the Library rows'). -->
         <Style Selector="Border.row-handle">
             <Setter Property="Width" Value="44" />

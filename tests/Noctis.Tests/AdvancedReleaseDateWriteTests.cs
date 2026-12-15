@@ -169,7 +169,7 @@ public class AdvancedReleaseDateWriteTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             ((TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true)).SetField("RELEASETIME", "2001-01-01");
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         Assert.True(Save(path, "2016-07-23"));

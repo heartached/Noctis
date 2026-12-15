@@ -548,7 +548,7 @@ public class LyricsAutoDownloadTests : IDisposable
         rig.Vm.SetLyricsSurfaceVisible(true);
         rig.Vm.EnsureLyricsForCurrentTrack();
         await SettleAsync(rig.Vm);
-        using (var f = TagLib.File.Create(rig.Track.FilePath)) { f.Tag.Lyrics = "the user's own"; f.Save(); }
+        using (var f = TagLib.File.Create(rig.Track.FilePath)) { f.Tag.Lyrics = "the user's own"; TestTagFiles.Save(f); }
 
         rig.Vm.ApplySearchedLyrics(rig.Track, Result(synced: Lrc), "LRCLIB");
         await DrainAsync();

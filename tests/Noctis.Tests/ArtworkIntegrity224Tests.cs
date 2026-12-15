@@ -100,9 +100,11 @@ public class ArtworkIntegrity224Tests : IDisposable
     [Fact]
     public void TheAppsOwnTagTempCopiesAreNotLibraryFiles()
     {
-        Assert.True(MetadataService.IsOwnTempFile(@"C:\Music\A\.noctis-0123456789abcdef0123456789abcdef.mp3"));
-        Assert.False(MetadataService.IsOwnTempFile(@"C:\Music\A\01 Song.mp3"));
-        Assert.False(MetadataService.IsOwnTempFile(@"C:\Music\.noctis\01 Song.mp3"));
+        // This OS's own path shape (a backslash is not a separator on macOS or Linux).
+        var music = OperatingSystem.IsWindows() ? @"C:\Music" : "/Music";
+        Assert.True(MetadataService.IsOwnTempFile(Path.Combine(music, "A", ".noctis-0123456789abcdef0123456789abcdef.mp3")));
+        Assert.False(MetadataService.IsOwnTempFile(Path.Combine(music, "A", "01 Song.mp3")));
+        Assert.False(MetadataService.IsOwnTempFile(Path.Combine(music, ".noctis", "01 Song.mp3")));
     }
 
     // ── Lyrics-only rewrites leave the album's cover alone ──
@@ -119,7 +121,7 @@ public class ArtworkIntegrity224Tests : IDisposable
         {
             new TagLib.Picture(new TagLib.ByteVector(embeddedArt)) { Type = TagLib.PictureType.FrontCover, MimeType = "image/jpeg" },
         };
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

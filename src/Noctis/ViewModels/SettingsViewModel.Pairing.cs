@@ -97,7 +97,9 @@ public partial class SettingsViewModel
                 return;
             }
             var secret = server.IssuePairingCode(account.Name, out var expiresUtc);
-            var payload = PairingPayload.Build(hosts, server.Port, NoctisServerFingerprint, secret);
+            // With the computer's public address when it has one: a phone that is not at home
+            // signs in through it (and needs the phone app of 12-12 or later to read the code).
+            var payload = PairingPayload.Build(hosts, server.Port, NoctisServerFingerprint, secret, NoctisServerPublicUrl);
             SetPairingQr(QrCodeBitmap.TryRender(payload));
             _pairingQrExpiresUtc = expiresUtc;
             UpdatePairingCountdown(renew: false);
@@ -142,8 +144,15 @@ public partial class SettingsViewModel
         if (IsPairingVisible) RefreshPairingQr();
     }
 
-    /// <summary>The main window left Settings: the pairing panel folds, which kills its code.</summary>
-    public void OnSettingsLeft() => IsPairingVisible = false;
+    /// <summary>The main window left Settings: the pairing panel folds, which kills its code,
+    /// and the Account &amp; Devices tab's red texts go at once (owner 12-12: coming back to
+    /// Settings, an old "That address doesn't lead to Noctis" was still there).</summary>
+    public void OnSettingsLeft()
+    {
+        IsPairingVisible = false;
+        ComputerLinkError = string.Empty;
+        GuestError = string.Empty;
+    }
 
     private void SetPairingQr(Avalonia.Media.Imaging.Bitmap? qr)
     {

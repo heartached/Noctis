@@ -20,9 +20,17 @@ PLAYBACK
 • Gapless playback, shuffle, repeat and a play queue.
 • Picks up where you left off after the app is closed.
 
+WITH NOCTIS ON YOUR COMPUTER (OPTIONAL)
+• Sign in to the Noctis desktop app you run on your own computer to stream your library from it and download songs for offline listening.
+• Favourites, ratings, playlists and plays stay in step between the phone and the computer.
+
+EXTRAS FROM THE WEB
+• Album descriptions, artist photos and biographies, animated covers, and lyrics for songs that have none of their own.
+• Scrobble to Last.fm or ListenBrainz, only if you connect them.
+
 PRIVATE BY DESIGN
-• Works fully offline. No account, no ads, no analytics, no tracking.
-• Nothing about you or your music is sent to the developer or anyone else.
+• Plays your music fully offline. No account needed, no ads, no analytics, no tracking.
+• Nothing is ever sent to the developer. The lookups above send only an album's or artist's name (for lyrics, the song's details) to the service that answers them; the privacy policy lists each one.
 
 OPEN SOURCE
 Noctis is free and open source (MIT license) and also available for Windows, macOS and Linux. Source code, bug reports and feature requests: https://github.com/heartached/Noctis

@@ -23,6 +23,7 @@ public class ArtistVideoShrinkAndArbiterTests : IDisposable
     private readonly PersistenceService _persistence;
     private DateTime _clock = new(2026, 11, 26, 12, 0, 0, DateTimeKind.Utc);
     private int _lookups, _downloads;
+    private readonly List<string> _qualities = new();
     private ArtistVideoLookup _answer = Found(1920, 1080);
     private int _bytes = 300;
     private const long AppleId = 879496517;
@@ -46,7 +47,7 @@ public class ArtistVideoShrinkAndArbiterTests : IDisposable
 
     private ArtistVideoAutoFetcher Fetcher()
         => new(
-            (_, _, _, _, _) => { _lookups++; return Task.FromResult(_answer); },
+            (_, _, _, _, _, q) => { _lookups++; _qualities.Add(q); return Task.FromResult(_answer); },
             async (_, part, ct) => { _downloads++; await File.WriteAllBytesAsync(part, new byte[_bytes], ct); return true; },
             new AnimatedArtworkCache(_persistence, Path.Combine(_dir, ArtistVideoAutoFetcher.BlockListFile), () => _clock),
             Path.Combine(_dir, ArtistVideoAutoFetcher.MissLedgerFile),
@@ -74,17 +75,17 @@ public class ArtistVideoShrinkAndArbiterTests : IDisposable
         var (fetcher, path) = await OldBigVideoAsync();
         DebugLogger.Clear();
 
-        Assert.True(await fetcher.ShrinkAsync(Chase, "Chase Atlantic", 1920, 1080, long.MaxValue, CancellationToken.None));
+        Assert.True(await fetcher.ReplaceForQualityAsync(Chase, "Chase Atlantic", 1920, 1080, ArtistVideoQualities.Standard, long.MaxValue, CancellationToken.None));
         Assert.Equal(100, new FileInfo(path).Length);
         Assert.False(File.Exists(ArtistVideoAutoFetcher.NextPathFor(path)));
         Assert.Empty(Directory.GetFiles(fetcher.Cache.Folder, "*.part"));
-        var log = Assert.Single(DebugLogger.GetEntries(), e => e.Action == "ArtistVideo.Shrink");
-        Assert.Equal($"artist_{AppleId}: 1920x1080 -> 1024x576", log.Metadata);
+        var log = Assert.Single(DebugLogger.GetEntries(), e => e.Action == "ArtistVideo.Replace");
+        Assert.Equal($"artist_{AppleId}: 1920x1080 -> 1024x576 (standard)", log.Metadata);
         Assert.Equal(_clock, File.GetLastWriteTimeUtc(path)); // counts as just used
 
         // Never again: not this session, not the next (remembered on disk).
-        Assert.False(await fetcher.ShrinkAsync(Chase, "Chase Atlantic", 1920, 1080, long.MaxValue, CancellationToken.None));
-        Assert.False(await Fetcher().ShrinkAsync(Chase, "Chase Atlantic", 1920, 1080, long.MaxValue, CancellationToken.None));
+        Assert.False(await fetcher.ReplaceForQualityAsync(Chase, "Chase Atlantic", 1920, 1080, ArtistVideoQualities.Standard, long.MaxValue, CancellationToken.None));
+        Assert.False(await Fetcher().ReplaceForQualityAsync(Chase, "Chase Atlantic", 1920, 1080, ArtistVideoQualities.Standard, long.MaxValue, CancellationToken.None));
         Assert.Equal((1, 1), (_lookups, _downloads));
     }
 
@@ -94,9 +95,19 @@ public class ArtistVideoShrinkAndArbiterTests : IDisposable
         var (fetcher, path) = await OldBigVideoAsync();
         using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)) // LibVLC holding it
         {
-            Assert.True(await fetcher.ShrinkAsync(Chase, "Chase Atlantic", 1920, 1080, long.MaxValue, CancellationToken.None));
-            Assert.Equal(300, new FileInfo(path).Length);
-            Assert.True(File.Exists(ArtistVideoAutoFetcher.NextPathFor(path)));
+            Assert.True(await fetcher.ReplaceForQualityAsync(Chase, "Chase Atlantic", 1920, 1080, ArtistVideoQualities.Standard, long.MaxValue, CancellationToken.None));
+            if (OperatingSystem.IsWindows())
+            {
+                Assert.Equal(300, new FileInfo(path).Length);
+                Assert.True(File.Exists(ArtistVideoAutoFetcher.NextPathFor(path)));
+            }
+            else
+            {
+                // macOS / Linux: an open file does not stop a rename over its name (the reader
+                // keeps the old bytes), so the smaller one takes the name at once.
+                Assert.Equal(100, new FileInfo(path).Length);
+                Assert.False(File.Exists(ArtistVideoAutoFetcher.NextPathFor(path)));
+            }
         }
         // The next visit's start: the smaller one is swapped in before the hero opens it.
         Assert.Equal(path, fetcher.CachedPath(Chase));
@@ -109,10 +120,10 @@ public class ArtistVideoShrinkAndArbiterTests : IDisposable
     {
         var (fetcher, path) = await OldBigVideoAsync();
         _answer = new ArtistVideoLookup(ArtistVideoOutcome.Failed, AppleId);
-        Assert.False(await fetcher.ShrinkAsync(Chase, "Chase Atlantic", 1920, 1080, long.MaxValue, CancellationToken.None));
+        Assert.False(await fetcher.ReplaceForQualityAsync(Chase, "Chase Atlantic", 1920, 1080, ArtistVideoQualities.Standard, long.MaxValue, CancellationToken.None));
         Assert.Equal(300, new FileInfo(path).Length);
         _answer = Found(1024, 576);
-        Assert.True(await fetcher.ShrinkAsync(Chase, "Chase Atlantic", 1920, 1080, long.MaxValue, CancellationToken.None));
+        Assert.True(await fetcher.ReplaceForQualityAsync(Chase, "Chase Atlantic", 1920, 1080, ArtistVideoQualities.Standard, long.MaxValue, CancellationToken.None));
         Assert.Equal((2, 1), (_lookups, _downloads));
     }
 
@@ -121,8 +132,8 @@ public class ArtistVideoShrinkAndArbiterTests : IDisposable
     {
         var (fetcher, path) = await OldBigVideoAsync();
         _answer = Found(1920, 1080); // the smallest stream that fills the hero is still 1080p
-        Assert.False(await fetcher.ShrinkAsync(Chase, "Chase Atlantic", 1920, 1080, long.MaxValue, CancellationToken.None));
-        Assert.False(await fetcher.ShrinkAsync(Chase, "Chase Atlantic", 1920, 1080, long.MaxValue, CancellationToken.None));
+        Assert.False(await fetcher.ReplaceForQualityAsync(Chase, "Chase Atlantic", 1920, 1080, ArtistVideoQualities.Standard, long.MaxValue, CancellationToken.None));
+        Assert.False(await fetcher.ReplaceForQualityAsync(Chase, "Chase Atlantic", 1920, 1080, ArtistVideoQualities.Standard, long.MaxValue, CancellationToken.None));
         Assert.Equal((1, 0), (_lookups, _downloads));
         Assert.Equal(300, new FileInfo(path).Length);
     }
@@ -131,9 +142,9 @@ public class ArtistVideoShrinkAndArbiterTests : IDisposable
     public async Task HeroSizedOrRemovedVideos_AreLeftAlone()
     {
         var (fetcher, _) = await OldBigVideoAsync();
-        Assert.False(await fetcher.ShrinkAsync(Chase, "Chase Atlantic", 1024, 576, long.MaxValue, CancellationToken.None));
+        Assert.False(await fetcher.ReplaceForQualityAsync(Chase, "Chase Atlantic", 1024, 576, ArtistVideoQualities.Standard, long.MaxValue, CancellationToken.None));
         fetcher.Cache.Block(Chase);
-        Assert.False(await fetcher.ShrinkAsync(Chase, "Chase Atlantic", 1920, 1080, long.MaxValue, CancellationToken.None));
+        Assert.False(await fetcher.ReplaceForQualityAsync(Chase, "Chase Atlantic", 1920, 1080, ArtistVideoQualities.Standard, long.MaxValue, CancellationToken.None));
         Assert.Equal(0, _lookups);
     }
 

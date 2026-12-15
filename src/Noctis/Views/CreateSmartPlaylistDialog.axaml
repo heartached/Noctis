@@ -148,56 +148,53 @@
     <!-- Owner 10-08: the rounded pill pop-up of the Metadata editor, with the blurred app
          behind, and a cleaner layout: name first (description one click away), the rules as
          plain pill rows under one "Match All / Any" choice, the limit as one sentence, the
-         live count in the footer. PillDialogHost draws the blurred, dimmed owner, the card
+         live count on the Rules line. PillDialogHost draws the blurred, dimmed owner, the card
          with its shadow, and plays the open/close animation (every close path — Cancel,
          Create, Esc, Alt+F4 — animates out once). The result reaches the caller through
          the view model's SmartPlaylistCreated event, never through Close(result).
          MaxHeight, not Height: the card grows with the rules and then scrolls. -->
     <controls:PillDialogHost>
 
-    <Grid Width="640" MaxHeight="680" RowDefinitions="Auto,*,Auto">
+    <Grid Width="640" MaxHeight="680" RowDefinitions="Auto,*">
 
         <!-- Header: title and the one-line purpose (the Playlists page "New" menu's words). -->
         <Border Grid.Row="0"
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*">
+            <Grid ColumnDefinitions="56,16,*,12,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <controls:LineIcon x:Name="HeaderIcon" Data="{StaticResource MenuLineSmartPlaylist}" Width="22" Height="22" Opacity="0.6"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="{loc:T CreateSmartPlaylist.CreateSmartPlaylist}" FontSize="18" FontWeight="Bold" />
+                    <TextBlock Text="{loc:T CreateSmartPlaylist.CreateSmartPlaylist}" FontSize="18" FontWeight="Bold"
+                               TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{loc:T CreateSmartPlaylist.Subtitle}"
                                FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <!-- Owner 12-13: the other pop-ups' round buttons in the header, no button bar at
+                     the foot. The check creates (grey while there is no rule), the X cancels. -->
+                <StackPanel x:Name="HeaderActions" Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="CreateButton" Classes="pill-primary pill-round pill-round-save"
+                            Command="{Binding CreateCommand}"
+                            IsEnabled="{Binding HasRules}"
+                            ToolTip.Tip="{loc:T CreateSmartPlaylist.Create}"
+                            AutomationProperties.Name="{loc:T CreateSmartPlaylist.Create}">
+                        <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="CloseButton" Classes="pill-secondary pill-round"
+                            Command="{Binding CancelCommand}"
+                            ToolTip.Tip="{loc:T CreateSmartPlaylist.Cancel}"
+                            AutomationProperties.Name="{loc:T CreateSmartPlaylist.Cancel}">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Footer: live count on the left, Cancel / Create on the right. -->
-        <Border Grid.Row="2"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto">
-                <TextBlock x:Name="MatchCount"
-                           Grid.Column="0" Classes="sp-status" Text="{Binding MatchCountText}"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,0" />
-                <Button Grid.Column="1"
-                        Classes="pill-secondary"
-                        Content="{loc:T CreateSmartPlaylist.Cancel}"
-                        Command="{Binding CancelCommand}"
-                        MinWidth="108"
-                        Margin="0,0,10,0" />
-                <Button Grid.Column="2"
-                        Classes="pill-primary"
-                        Content="{loc:T CreateSmartPlaylist.Create}"
-                        Command="{Binding CreateCommand}"
-                        IsEnabled="{Binding HasRules}"
-                        MinWidth="108" />
-            </Grid>
-        </Border>
 
         <!-- The 28px side margin is also the overlay scrollbar's lane. -->
         <ScrollViewer Grid.Row="1"
@@ -242,10 +239,14 @@
 
                 <!-- 2. Rules, under one Match All / Any choice. -->
                 <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto" Margin="16,0,0,8">
+                    <!-- The live count sits on the Rules line (owner 12-13: not at the foot). -->
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="16,0,0,8">
                         <TextBlock Grid.Column="0" Classes="sp-label" Text="{loc:T CreateSmartPlaylist.Rules}"
                                    VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                        <TextBlock x:Name="MatchCount"
+                                   Grid.Column="1" Classes="sp-status" FontSize="12" Text="{Binding MatchCountText}"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="12,0,12,0" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
                             <TextBlock Classes="sp-label" Text="{loc:T CreateSmartPlaylist.Match}"
                                        VerticalAlignment="Center" />
                             <Border Classes="pill-well" CornerRadius="999" Padding="3">

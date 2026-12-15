@@ -99,6 +99,16 @@ public class PillDialogHostTests
         return (vm, win, host);
     }
 
+    /// <summary>Loads the editor and makes one edit, so the header's check (Save) is on.</summary>
+    private static void LoadAndEdit(MetadataViewModel vm)
+    {
+        var load = vm.InitializeAsync();
+        Assert.True(PumpUntil(() => load.IsCompleted, 3000), "the editor never finished loading");
+        vm.Comment = "edited";
+        PumpUntil(() => false, 20);
+        Assert.True(vm.HasChanges);
+    }
+
     private static bool CardSettledOpen(PillDialogHost host) =>
         host.Card is { } card && card.Opacity > 0.999 && host.BackdropLayer!.Opacity > 0.999;
 
@@ -131,8 +141,15 @@ public class PillDialogHostTests
             {
                 Assert.True(PumpUntil(() => CardSettledOpen(host)), "open animation never settled");
                 var save = win.GetVisualDescendants().OfType<Button>().Single(b => b.Command == vm.SaveCommand);
+                // Owner 12-11: the check is a grey disc until there is something to save.
+                Assert.False(save.IsEffectivelyEnabled);
+                Assert.True(PumpUntil(() => AccentTestHarness.ColorOf(save.Background) == Color.Parse("#1CFFFFFF")));
+                Assert.Equal(1, save.Opacity);
+                LoadAndEdit(vm);
+                Assert.True(save.IsEffectivelyEnabled);
+                Assert.True(PumpUntil(() => AccentTestHarness.ColorOf(save.Background) == Color.Parse("#E74856")),
+                    $"the check never turned accent: {save.Background}");
                 AssertSolidAccent(save);
-                Assert.Equal(Color.Parse("#E74856"), AccentTestHarness.ColorOf(save.Background));
 
                 // Hover: the darker accent shade, still solid; back to the accent on leave.
                 // (Pseudo-class set directly, as ArtistDetailViewMountTests does: headless pointer
@@ -146,11 +163,13 @@ public class PillDialogHostTests
                 pseudo.Set(":pointerover", false);
                 Assert.True(PumpUntil(() => save.Background is ISolidColorBrush s && s.Color == Color.Parse("#E74856")));
 
-                // Disabled stays clearly disabled.
-                save.IsEnabled = false;
-                PumpUntil(() => false, 50);
-                Assert.Equal(0.5, save.Opacity, 3);
-                save.IsEnabled = true;
+                // Undoing the edit greys it again; editing lights it again.
+                vm.Comment = string.Empty;
+                Assert.True(PumpUntil(() => !save.IsEffectivelyEnabled
+                                            && AccentTestHarness.ColorOf(save.Background) == Color.Parse("#1CFFFFFF")));
+                vm.Comment = "edited";
+                Assert.True(PumpUntil(() => save.IsEffectivelyEnabled
+                                            && AccentTestHarness.ColorOf(save.Background) == Color.Parse("#E74856")));
 
                 // Runtime accent change, the way App.SetAccent does it (drop the old overlay,
                 // merge the new one): the fill follows.
@@ -208,12 +227,29 @@ public class PillDialogHostTests
                 var combo = all.OfType<ComboBox>().First(c => c.Classes.Contains("pill-field") && c.IsEffectivelyVisible);
                 Assert.Equal(Color.Parse("#1CFFFFFF"), AccentTestHarness.ColorOf(combo.Background));
 
-                // Footer: Save is the solid accent pill (owner 10-08: no gradient); Cancel the
-                // quiet pill. (By command: the Find online pill and panel buttons share the classes.)
+                // Owner 12-11: no footer. Header, top right: the check (Save, a round
+                // pill-primary) and the X (a round quiet pill), both 34 px; no Cancel button.
+                Assert.DoesNotContain(all.OfType<Button>(), b => b.Command == vm.CancelCommand);
                 var save = all.OfType<Button>().Single(b => b.Classes.Contains("pill-primary") && b.Command == vm.SaveCommand);
+                var close = all.OfType<Button>().Single(b => b.Name == "CloseButton");
+                Assert.Contains("pill-secondary", close.Classes);
+                Assert.Equal(new Size(34, 34), save.Bounds.Size);
+                Assert.Equal(new Size(34, 34), close.Bounds.Size);
+                Assert.Equal(Color.Parse("#1CFFFFFF"), AccentTestHarness.ColorOf(close.Background));
+                var tabsAt = tabs.TranslatePoint(default, win)!.Value;
+                Assert.True(close.TranslatePoint(default, win)!.Value.Y + 34 < tabsAt.Y, "the check and X sit in the header");
+                foreach (var (button, glyphName) in new[] { (save, "SaveGlyph"), (close, "CloseGlyph") })
+                {
+                    var glyph = all.OfType<Avalonia.Controls.Shapes.Path>().Single(p => p.Name == glyphName);
+                    Assert.NotNull(glyph.Stroke);
+                    Assert.True(glyph.StrokeThickness >= 2.2);
+                    var middle = glyph.TranslatePoint(glyph.Data!.Bounds.Center, button)!.Value;
+                    Assert.Equal(17, middle.X, 2);
+                    Assert.Equal(17, middle.Y, 2);
+                }
+                LoadAndEdit(vm);
+                Assert.True(PumpUntil(() => AccentTestHarness.ColorOf(save.Background) == Color.Parse("#E74856")));
                 AssertSolidAccent(save);
-                var cancel = all.OfType<Button>().Single(b => b.Classes.Contains("pill-secondary") && b.Command == vm.CancelCommand);
-                Assert.Equal(Color.Parse("#1CFFFFFF"), AccentTestHarness.ColorOf(cancel.Background));
             }
             finally { win.Close(); PumpUntil(() => !win.IsVisible); }
         });
@@ -258,7 +294,7 @@ public class PillDialogHostTests
     }
 
     [AvaloniaFact]
-    public void CancelButton_AnimatesThenCloses()
+    public void CloseX_Unchanged_AnimatesThenCloses()
     {
         EnsureAppStyles();
         var (vm, win, host) = Open();
@@ -266,8 +302,8 @@ public class PillDialogHostTests
         win.Closed += (_, _) => closed++;
         Assert.True(PumpUntil(() => CardSettledOpen(host)));
 
-        var cancel = win.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("pill-secondary") && b.Command == vm.CancelCommand);
-        // A real click (press + release over it), so the button runs its Command.
+        var cancel = win.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CloseButton");
+        // A real click (press + release over it), so the button runs its handler.
         var centre = cancel.TranslatePoint(new Point(cancel.Bounds.Width / 2, cancel.Bounds.Height / 2), win)!.Value;
         var sw = Stopwatch.StartNew();
         win.MouseDown(centre, MouseButton.Left);
@@ -278,6 +314,50 @@ public class PillDialogHostTests
 
         Assert.True(PumpUntil(() => closed > 0, 2000));
         Assert.True(sw.ElapsedMilliseconds >= 150, $"closed after {sw.ElapsedMilliseconds} ms — the animation was skipped");
+        PumpUntil(() => false, 250);
+        Assert.Equal(1, closed);
+    }
+
+    /// <summary>Owner 12-11: X or Esc with an edit asks "Discard changes?" first; it opens and
+    /// closes with the pop-up's motion; Keep Editing keeps the edit; Discard closes once and
+    /// writes nothing.</summary>
+    [AvaloniaFact]
+    public void CloseXOrEsc_AfterAnEdit_AsksFirst_KeepEditingKeeps_DiscardDrops()
+    {
+        EnsureAppStyles();
+        var (vm, win, host) = Open();
+        var closed = 0;
+        win.Closed += (_, _) => closed++;
+        Assert.True(PumpUntil(() => CardSettledOpen(host)));
+        LoadAndEdit(vm);
+        var layer = win.FindControl<DiscardQuestion>("DiscardQuestion")!;
+        var card = layer.CardLayer;
+        void Click(string name) => (win.FindControl<Button>(name) ?? layer.FindControl<Button>(name))!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+
+        Click("CloseButton");
+        Assert.True(win.IsDiscardQuestionOpen);
+        Assert.False(host.IsClosing);
+        // A fade, not a jump: an in-between opacity on the way (12-11: a question shown and
+        // moved in one step jumped straight to 1), then it settles.
+        Assert.True(PumpUntil(() => card.Opacity is > 0.01 and < 0.99, 1000), $"no fade: card at {card.Opacity}");
+        Assert.True(PumpUntil(() => card.Opacity == 1 && layer.DimLayer.Opacity == 1, 1500), "the question never finished opening");
+
+        // Esc on the question = Keep Editing: it fades out and the edit stays.
+        win.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.False(win.IsDiscardQuestionOpen);
+        Assert.True(PumpUntil(() => !layer.IsVisible, 1500));
+        Assert.Equal("edited", vm.Comment);
+        Assert.False(host.IsClosing);
+
+        // Esc asks too; Keep Editing button; then Discard closes once.
+        win.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.True(win.IsDiscardQuestionOpen);
+        Click("KeepEditingButton");
+        Assert.False(win.IsDiscardQuestionOpen);
+        Click("CloseButton");
+        Click("DiscardButton");
+        Assert.True(host.IsClosing);
+        Assert.True(PumpUntil(() => closed > 0, 2000));
         PumpUntil(() => false, 250);
         Assert.Equal(1, closed);
     }

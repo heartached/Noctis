@@ -92,3 +92,6 @@ dotnet
 *.keystore
 *.p12
 __pycache__/
+
+# Test runs with --blame-hang leave crash dumps here.
+TestResults/

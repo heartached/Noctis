@@ -193,5 +193,35 @@ public class ThemeDerivationTests
         Assert.Equal(polarity, Assert.IsType<Color>(dict["IslandTrackBoxColor"]));
     }
 
+    // Fluent's text tiers are derived (CustomThemeContrastTests holds every ratio): each one is
+    // pushed toward the text colour only as far as its floor needs, and a brighter tier never
+    // comes out dimmer than the one under it (a light sidebar on a dark page pushed Medium past
+    // MediumHigh).
+    [AvaloniaTheory]
+    [MemberData(nameof(ReadabilityPalettes))]
+    [InlineData("Dark", "#121212", "#F0F0F0", "#E74856")]
+    [InlineData("Light", "#F5F5F5", "#121212", "#E74856")]
+    [InlineData("Light", "#808080", "#8C8C8C", "#E74856")]
+    public void Derive_TextTiers_StayOrdered(string mode, string mainBg, string sidebarBg, string accent)
+    {
+        var dict = ThemeDerivation.Derive(new Noctis.Models.CustomThemeDefinition
+        {
+            BaseMode = mode,
+            MainBackgroundHex = mainBg,
+            SidebarBackgroundHex = sidebarBg,
+            AccentHex = accent,
+        });
+        var main = Color.Parse(mainBg);
+        double On(string key) => ThemeDerivation.ContrastRatio(((SolidColorBrush)dict[key]).Color, main);
+
+        var high = On("SystemControlForegroundBaseHighBrush");
+        var mediumHigh = On("SystemControlForegroundBaseMediumHighBrush");
+        var medium = On("SystemControlForegroundBaseMediumBrush");
+        var mediumLow = On("SystemControlForegroundBaseMediumLowBrush");
+        Assert.True(high >= mediumHigh && mediumHigh >= medium && medium >= mediumLow,
+            $"{mainBg}/{sidebarBg}: high {high:0.00}, mediumHigh {mediumHigh:0.00}, medium {medium:0.00}, mediumLow {mediumLow:0.00}");
+        Assert.True(medium >= 4.5 && mediumLow >= 3.0, $"{mainBg}: medium {medium:0.00}, mediumLow {mediumLow:0.00}");
+    }
+
     private static Color WithAlpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
 }

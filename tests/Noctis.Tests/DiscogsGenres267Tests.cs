@@ -347,7 +347,7 @@ public class DiscogsGenres267Tests : IDisposable
             f.Tag.Performers = new[] { "Björk" };
             f.Tag.Title = "Human Behaviour";
             f.Tag.Genres = genres;
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }

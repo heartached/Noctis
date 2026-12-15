@@ -135,11 +135,19 @@ public class ReplayGainScannerDialogTests
                 Assert.DoesNotContain(all.OfType<CheckBox>(), c => Equals(c.Content, Loc.T("ReplayGainScanner.ComputeAlbumGainGroup")));
                 Assert.Contains(all.OfType<CheckBox>(), c => Equals(c.Content, Loc.T("ReplayGainScanner.AlbumGain")));
 
-                var scan = all.OfType<Button>().Single(b => b.Command == vm.StartCommand);
+                // Owner 12-12: the header's run button (the check, solid accent; a ring round a stop
+                // square only during a scan) and X (quiet); no buttons at the bottom.
+                var runButton = win.FindControl<RunButton>("RunButton")!;
+                var scan = runButton.Button;
                 PillDialogHostTests.AssertSolidAccent(scan);
                 Assert.True(scan.IsEffectivelyEnabled);
-                var cancel = all.OfType<Button>().Single(b => b.Command == vm.CancelCommand);
+                Assert.Contains("pill-round", scan.Classes);
+                var cancel = win.FindControl<Button>("CloseButton")!;
                 Assert.Contains("pill-secondary", cancel.Classes);
+                Assert.Contains("pill-round", cancel.Classes);
+                Assert.Contains("away", runButton.FindControl<Avalonia.Controls.Shapes.Path>("StopGlyph")!.Classes);
+                Assert.Same(win.FindControl<StackPanel>("HeaderActions")!, runButton.Parent);
+                RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win); // owner 12-12: hovered, the circles keep their sides
                 Assert.Equal(Color.Parse("#1CFFFFFF"), AccentTestHarness.ColorOf(cancel.Background));
                 var add = win.FindControl<Button>("AddFilesButton")!;
                 Assert.Contains("pill-secondary", add.Classes);
@@ -151,7 +159,8 @@ public class ReplayGainScannerDialogTests
                 var row = list.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("pill-well"));
                 var tick = row.GetVisualDescendants().OfType<CheckBox>().Single();
                 Assert.True(tick.IsEffectivelyEnabled);
-                Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Loc.T("ReplayGainScanner.StatePending"));
+                // Owner 12-12: no "Pending" chip while waiting.
+                Assert.DoesNotContain(row.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == Loc.T("ReplayGainScanner.StatePending"));
 
                 // Unticking the only row turns Scan off (it used to stay on and do nothing).
                 vm.Jobs[0].IsIncluded = false;
@@ -265,7 +274,7 @@ public class ReplayGainScannerDialogTests
         {
             using var f = TagLib.File.Create(path);
             ((TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true)).SetField("REPLAYGAIN_TRACK_GAIN", gain);
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }

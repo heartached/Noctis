@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 
 namespace Noctis.Controls;
@@ -66,11 +67,27 @@ public sealed class LyricsWordEffect
     /// <summary>Raised on the UI thread after <see cref="Current"/> changed.</summary>
     public static event EventHandler? Changed;
 
+    /// <summary>
+    /// The words on screen, told after <see cref="Changed"/>'s listeners. Kept in a set rather
+    /// than each word listening on <see cref="Changed"/>: a static event copies its whole list of
+    /// listeners on every += and -=, and words come and go with every row handed a new line, so
+    /// each row cost more the more words were shown anywhere (the phone's lyrics page, 60 words:
+    /// 285 KB a scrolled-in word-timed row; with 300 more words elsewhere 302 KB, 1,000 more
+    /// 362 KB, 12-14). Adding to and taking from the set allocates nothing once it has grown.
+    /// </summary>
+    private static readonly HashSet<KaraokeWordText> Shown = new();
+
+    internal static void Show(KaraokeWordText word) => Shown.Add(word);
+
+    internal static void Hide(KaraokeWordText word) => Shown.Remove(word);
+
     /// <summary>Call on the UI thread.</summary>
     public static void Set(IWordEffect? effect)
     {
         if (ReferenceEquals(_current, effect)) return;
         _current = effect;
         Changed?.Invoke(null, EventArgs.Empty);
+        // A copy: a word told may change which words are shown.
+        foreach (var word in Shown.ToArray()) word.OnEffectChanged();
     }
 }

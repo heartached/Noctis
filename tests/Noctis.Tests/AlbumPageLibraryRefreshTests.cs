@@ -126,4 +126,87 @@ public class AlbumPageLibraryRefreshTests
         Assert.Same(reread, vm.Tracks.Single());
         Assert.Same(reread, vm.DiscGroups.Single().Tracks.Single());
     }
+    // 11-29: album pages kept in Back history (up to 30) stay subscribed, and each one
+    // rebuilt itself on every library change while hidden (measured 0-4 ms per page per
+    // change, plus a File.Exists on the cover, on the UI thread). A hidden page now waits
+    // and catches up once when it is shown again, as artist pages already did.
+    [AvaloniaFact]
+    public void HiddenPage_CatchesUpWhenShownAgain()
+    {
+        var t1 = NewTrack("One", 1);
+        var album = NewAlbum(Guid.NewGuid(), new List<Track> { t1 });
+        var (vm, lib) = OpenPage(album);
+
+        vm.IsActive = false; // navigated away; the page stays in history
+        var reread = NewTrack("One (Remastered)", 1);
+        reread.Id = t1.Id;
+        Publish(lib, NewAlbum(album.Id, new List<Track> { reread }));
+        Assert.Same(t1, vm.Tracks.Single()); // not rebuilt while hidden
+
+        vm.IsActive = true; // Back
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(reread, vm.Tracks.Single());
+    }
+
+    /// <summary>A rename (album or artist edited: a new id, the same songs) is the same page.</summary>
+    [AvaloniaFact]
+    public void Renamed_TheNewAlbumWithOnlyItsSongs_IsFollowed()
+    {
+        var t1 = NewTrack("One", 1);
+        var t2 = NewTrack("Two", 2);
+        var (vm, lib) = OpenPage(NewAlbum(Guid.NewGuid(), new List<Track> { t1, t2 }));
+        var backRequests = 0;
+        vm.BackRequested += (_, _) => backRequests++;
+        var renamed = NewAlbum(Guid.NewGuid(), new List<Track> { t1, t2 });
+        renamed.Name = "A (Remastered)";
+        Publish(lib, renamed);
+        Assert.Same(renamed, vm.Album);
+        Assert.Equal(0, backRequests);
+    }
+
+    /// <summary>12-13: Move to Album (or the target's Add Songs) emptied this album into another
+    /// one: the page leaves as for a deleted album, shown or when Back brings it up again. It
+    /// came back showing the other album.</summary>
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EmptiedIntoAnotherAlbum_LeavesInsteadOfShowingIt(bool shown)
+    {
+        var t1 = NewTrack("One", 1);
+        var (vm, lib) = OpenPage(NewAlbum(Guid.NewGuid(), new List<Track> { t1 }));
+        var original = vm.Album;
+        var backRequests = 0;
+        vm.BackRequested += (_, _) => backRequests++;
+        if (!shown) vm.IsActive = false;
+        var target = NewAlbum(Guid.NewGuid(), new List<Track> { NewTrack("Other", 1), t1 });
+        target.Name = "Target";
+        Publish(lib, target);
+        if (!shown)
+        {
+            Assert.Equal(0, backRequests);
+            vm.IsActive = true; // Back brings the page up again
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert.Equal(1, backRequests);
+        Assert.Same(original, vm.Album);
+    }
+
+    [AvaloniaFact]
+    public void HiddenPage_WhoseAlbumWasRemoved_LeavesOnlyWhenShown()
+    {
+        var album = NewAlbum(Guid.NewGuid(), new List<Track> { NewTrack("One", 1) });
+        var (vm, lib) = OpenPage(album);
+        var backRequests = 0;
+        vm.BackRequested += (_, _) => backRequests++;
+
+        vm.IsActive = false;
+        ((List<Album>)lib.Albums).Clear();
+        lib.RaiseLibraryUpdated();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(0, backRequests); // a hidden page must not navigate the shown one back
+
+        vm.IsActive = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, backRequests);
+    }
 }

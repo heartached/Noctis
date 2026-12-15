@@ -54,6 +54,38 @@ public class ScrobbleRulesTests
         => Assert.Equal(expected, ScrobblePlayClock.ShouldScrobble(
             TimeSpan.FromSeconds(durationSeconds), TimeSpan.FromSeconds(playedSeconds)));
 
+    /// <summary>GitHub #291, "Scrobble after": only ever stricter than Last.fm's rule.</summary>
+    [Theory]
+    [InlineData(180, 90, 50, true)]     // Last.fm's rule itself
+    [InlineData(600, 240, 50, true)]
+    [InlineData(180, 90, 0, true)]      // under 50 is Last.fm's rule, never looser
+    [InlineData(180, 60, 25, false)]
+    [InlineData(180, 134, 75, false)]   // 75 %: 135 s of 180
+    [InlineData(180, 135, 75, true)]
+    [InlineData(600, 449, 75, false)]   // a long song: 4 minutes no longer stand in
+    [InlineData(600, 450, 75, true)]
+    [InlineData(200, 179, 90, false)]
+    [InlineData(200, 180, 90, true)]
+    [InlineData(30, 30, 90, false)]     // 30 s or shorter never scrobbles
+    [InlineData(0, 500, 75, false)]     // unknown length
+    [InlineData(100, 100, 250, true)]   // a value past 100 asks for the whole song, not more
+    public void ShouldScrobble_ScrobbleAfter_IsLastFmsRuleAndTheShare(int durationSeconds, int playedSeconds, int minPercent, bool expected)
+        => Assert.Equal(expected, ScrobblePlayClock.ShouldScrobble(
+            TimeSpan.FromSeconds(durationSeconds), TimeSpan.FromSeconds(playedSeconds), minPercent));
+
+    [Fact]
+    public void ScrobbleAfter_Setting_IsLastFmsRuleByDefault_AndSnapsToAChoice()
+    {
+        var settings = new AppSettings();
+        Assert.Equal(ScrobblePlayClock.LastFmPercent, settings.ScrobbleThresholdPercent);
+        Assert.True(settings.ScrobbleNowPlaying);
+        Assert.Equal(new[] { 50, 75, 90 }, AppSettings.ScrobbleThresholdChoices);
+        Assert.Equal(50, AppSettings.SnapScrobbleThreshold(0));
+        Assert.Equal(50, AppSettings.SnapScrobbleThreshold(-7));
+        Assert.Equal(75, AppSettings.SnapScrobbleThreshold(70));
+        Assert.Equal(90, AppSettings.SnapScrobbleThreshold(100));
+    }
+
     private static Track MakeTrack(string artist = "Friend", string albumArtist = "Friend", string album = "Unreleased")
         => new()
         {

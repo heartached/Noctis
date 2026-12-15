@@ -16,12 +16,12 @@
     <RootNamespace>Noctis</RootNamespace>
     <Product>Noctis</Product>
     <Company>Noctis</Company>
-    <Version>1.7.4</Version>
+    <Version>1.8.0</Version>
     <!-- Pre-release marker: numeric Version stays 1.1.16 (update checks + the
          displayed number are unchanged); the "-prerelease" SemVer suffix on the
          informational version is what lights the "Pre-release" badge in Settings.
          Remove this line (or drop the suffix) when cutting a stable release. -->
-    <InformationalVersion>1.7.4</InformationalVersion>
+    <InformationalVersion>1.8.0</InformationalVersion>
     <ApplicationManifest Condition="$([MSBuild]::IsOSPlatform('Windows'))">app.manifest</ApplicationManifest>
 
     <!-- Avalonia requires this for XAML compilation -->
@@ -43,6 +43,21 @@
          change that has to be evaluated against a real linux-x64/osx build. -->
     <NoWarn>CS0067;MVVMTK0039;CA1416</NoWarn>
   </PropertyGroup>
+
+  <!-- GC: cap the gen0 allocation budget at 4 MB. The runtime sizes it from the L3 cache
+       (16 MB on the owner's Ryzen 9 5900X), and every gen0/gen1 collection pauses all threads,
+       the audio render thread included, for ~10 ms plus ~1.2 ms per MB it promotes on this
+       app's heap. Release build, same 5-minute scripted session of skips and page scrolling
+       (11-29), ephemeral pauses p50 / p95 / max and render stalls over 25 ms:
+         16 MB (default): 15 GCs/min, 15.5 / 31 / 43 ms, 26 stalls, total pause 1.2 s
+          6 MB:           38 GCs/min,  8.0 / 17 / 23 ms,  8 stalls, total pause 1.6 s
+          4 MB:           58 GCs/min,  5.6 / 12 / 17 ms,  4 stalls, total pause 1.8 s
+       Committed GC memory did not grow (432 / 402 / 365 MB peak). Verified honoured from
+       runtimeconfig.json on .NET 10 (GC.GetConfigurationVariables, gen0 size before each GC);
+       the Gen0Size key is not. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="4194304" />
+  </ItemGroup>
 
   <!-- Expose internal services (e.g. the Core Audio COM interop) to the test project. -->
   <ItemGroup>
@@ -123,6 +138,20 @@
       <_OtherVulkanRuntime Include="@(None)" Condition="$([System.String]::Copy('%(None.Identity)').ToLowerInvariant().Contains('whisper.net.runtime.vulkan')) and !$([System.String]::Copy('%(None.Identity)').Replace('\','/').Contains('/$(_VulkanRid)/'))" />
       <None Remove="@(_OtherVulkanRuntime)" />
     </ItemGroup>
+  </Target>
+
+  <!-- 12-13: libvlc's plugins cache (plugins.dat, Services/VlcPluginCache.cs) built into the Windows
+       publish, so an installed copy does not rebuild it on its first start (it loads every plugin DLL:
+       about 13 s on a slow disk). The published app builds it itself and exits; it touches only its
+       plugins folder. Best effort: a failure or a timeout is a warning, and the app builds the cache
+       on its first start as before. Only where the host can run the target (win-x64 on x64, win-arm64
+       on Arm64). Off with -p:NoctisSkipVlcPluginCache=true. -->
+  <Target Name="BuildVlcPluginCache" AfterTargets="Publish"
+          Condition="'$(NoctisSkipVlcPluginCache)' != 'true' and $([MSBuild]::IsOSPlatform('Windows'))
+                     and (('$(RuntimeIdentifier)' == 'win-x64' and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64')
+                       or ('$(RuntimeIdentifier)' == 'win-arm64' and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'))">
+    <Exec Command="&quot;$(PublishDir)$(AssemblyName).exe&quot; --build-vlc-plugin-cache" Timeout="180000"
+          ContinueOnError="true" Condition="Exists('$(PublishDir)$(AssemblyName).exe')" />
   </Target>
 
   <!-- MVVM -->

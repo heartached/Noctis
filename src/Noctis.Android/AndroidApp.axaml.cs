@@ -179,9 +179,9 @@ public partial class AndroidApp : Avalonia.Application, IThemeHost
             // The desktop's album descriptions: Last.fm, asked by artist and album name only
             // when an album page opens (Settings → About says so).
             AlbumDescriptions = LastFmAlbumDescriptionSource.Create(persistence.DataDirectory, new HttpClient()),
-            // The same for the artist page's biography: Last.fm, asked by the artist's name only
-            // when an artist page opens.
-            ArtistBiographies = LastFmArtistBiographySource.Create(persistence.DataDirectory, new HttpClient()),
+            // The artist page's biography: the desktop's, MusicBrainz and Wikipedia, asked by the
+            // artist's name only when an artist page opens (Last.fm refuses artist.getinfo, error 33).
+            ArtistBiographies = ArtistInfoBiographySource.Create(persistence, new HttpClient()),
             // Home's From Your Last.fm and Discover on Last.fm (GitHub #177): the charts of the
             // account connected in Settings → Scrobbling, read by its name only, cached for 12 h.
             LastFmTaste = new LastFmTasteService(new HttpClient(), Path.Combine(persistence.DataDirectory, "cache", "lastfm_taste.json")),
@@ -194,11 +194,12 @@ public partial class AndroidApp : Avalonia.Application, IThemeHost
             ArtistLogos = ArtistLogoKeys.FromAssembly(typeof(AndroidApp).Assembly) is { IsEmpty: false } logoKeys
                 ? ArtistLogoSource.Create(persistence.DataDirectory, new HttpClient(), library, logoKeys)
                 : null,
-            // Now Playing's animated covers (Settings › Appearance › Animated Covers): the video
-            // chosen for the album on the phone, else cover.mp4 beside the phone's own songs, else
-            // the computer's loop, saved under the app's cache folder (300 MB, least recently shown
-            // first; Android's Clear cache empties it).
-            AnimatedCoverSource = CreateAnimatedCoverSource(context, account),
+            // Now Playing's and the album page's animated covers (Settings › Appearance › Animated
+            // Covers): the video chosen for the album on the phone, else cover.mp4 beside the phone's
+            // own songs, else the computer's loop, or Apple Music's for the phone's own albums (the
+            // desktop's lookup, asked by album and artist name only when a cover shows), saved under
+            // the app's cache folder (300 MB, least recently shown first; Clear cache empties it).
+            AnimatedCoverSource = CreateAnimatedCoverSource(context, account, library),
         };
         _shell = shell;
         // A fast word is one search, not one per letter (SearchPageViewModel.TypingDebounce).
@@ -233,6 +234,7 @@ public partial class AndroidApp : Avalonia.Application, IThemeHost
                 DebugLog.Write("Audio", "Play from outside the app dropped: the queue was not restored in time");
                 return;
             }
+            DebugLog.Write("Audio", "Play from outside the app: starting the restored song");
             shell.Player.Play();
         });
         // Whether those buttons are drawn enabled. Read synchronously from the same Java
@@ -280,7 +282,7 @@ public partial class AndroidApp : Avalonia.Application, IThemeHost
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static AnimatedCoverSource? CreateAnimatedCoverSource(Context context, INoctisAccountService? account)
+    private static AnimatedCoverSource? CreateAnimatedCoverSource(Context context, INoctisAccountService? account, ILibraryService library)
     {
         try
         {
@@ -288,11 +290,17 @@ public partial class AndroidApp : Avalonia.Application, IThemeHost
             Noctis.Mobile.Views.AnimatedCoverView.SurfaceFactory = () => new AndroidAnimatedCoverSurface(context);
             var folders = new SafTrackFileAccess(context);
             var cache = new AnimatedCoverCache(Path.Combine(context.CacheDir!.AbsolutePath, "animated_covers"));
+            // Apple's public search and album pages, as the desktop's HttpClient asks them.
+            var appleHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            appleHttp.DefaultRequestHeaders.UserAgent.ParseAdd("Noctis/1.0");
+            appleHttp.DefaultRequestHeaders.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
+            var apple = AppleMusicLoops.For(appleHttp, Path.Combine(cache.Folder, "apple_music_misses.json"),
+                id => library.GetAlbumById(id)?.Tracks);
             // Album ⋯ › Choose Animated Cover: copies kept out of backups (a loop is tens of MB and
             // Android's backup gives up on an app past 25 MB), not in the cache Clear cache empties.
             var chosen = new ChosenAnimatedCovers(Path.Combine(context.NoBackupFilesDir!.AbsolutePath, "animated_covers"));
             return AnimatedCoverSource.ForAccount(cache, () => AndroidNetwork.IsUnmetered(context), account,
-                t => folders.FindSibling(t.FilePath, AnimatedCoverLocator.SidecarNames), chosen);
+                t => folders.FindSibling(t.FilePath, AnimatedCoverLocator.SidecarNames), chosen, apple);
         }
         catch (Exception ex)
         {
@@ -357,7 +365,8 @@ public partial class AndroidApp : Avalonia.Application, IThemeHost
                 var linked = account.IsSignedIn ? account.Account : null;
                 if (linked != null)
                 {
-                    AndroidStreamTrust.Install(linked.Fingerprint, new Uri(linked.ServerUrl).Host);
+                    AndroidStreamTrust.Install(linked.Fingerprint, new Uri(linked.ServerUrl).Host,
+                        webTrust: linked.IsPublic(linked.ServerUrl));
                     _player?.SetStreamAuth(linked.ServerUrl, linked.DeviceKey);
                 }
                 else
@@ -487,6 +496,13 @@ public partial class AndroidApp : Avalonia.Application, IThemeHost
         // Back from the system settings: the audio permission may have been allowed or taken away.
         _shell.Library.RecheckDeviceMusic();
     }
+
+    /// <summary>The download notification's Cancel (DownloadCancelReceiver, main thread): every download
+    /// stops and is no longer asked for.</summary>
+    public void CancelDownloads() => Dispatcher.UIThread.Post(() =>
+    {
+        if (_shell?.Downloads is { } downloads) _ = downloads.CancelAsync();
+    });
 
     /// <summary>Activity Back: give the shell first refusal so a full-screen overlay closes
     /// instead of the activity finishing. See <see cref="ShellViewModel.TryHandleSystemBack"/>.</summary>

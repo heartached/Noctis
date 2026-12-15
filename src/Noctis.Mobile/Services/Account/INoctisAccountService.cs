@@ -16,6 +16,17 @@ public sealed record NoctisAccount
     /// <summary>The computer's other addresses from its QR code (it lists up to four), tried in
     /// turn when <see cref="ServerUrl"/> stops answering; empty for a password sign-in.</summary>
     public IReadOnlyList<string> OtherServerUrls { get; init; } = Array.Empty<string>();
+    /// <summary>
+    /// The computer's public address ("https://music.example.com"; 12-12), from its QR code or
+    /// typed at sign-in; null for a computer that has none. It is <see cref="ServerUrl"/> or one
+    /// of <see cref="OtherServerUrls"/>, and the one address trusted by its web certificate (a
+    /// reverse proxy's, renewed every few weeks) as well as by the pin: <see cref="IsPublic"/>.
+    /// </summary>
+    public string? PublicUrl { get; init; }
+
+    /// <summary>Whether <paramref name="url"/> is this account's public address.</summary>
+    public bool IsPublic(string? url) =>
+        !string.IsNullOrEmpty(PublicUrl) && string.Equals(url, PublicUrl, StringComparison.OrdinalIgnoreCase);
     public required string UserName { get; init; }
     /// <summary>The per-device API key ("nk_…") from noctisSignIn.</summary>
     public required string DeviceKey { get; init; }
@@ -102,14 +113,31 @@ public interface INoctisAccountService
     /// </summary>
     Task<string> ProbeFingerprintAsync(string serverUrl, CancellationToken ct = default);
 
+    /// <summary><see cref="ProbeFingerprintAsync"/>, and whether the platform trusts the certificate
+    /// for the address's name (a reverse proxy at a public domain; never the computer's own).</summary>
+    async Task<NoctisProbe> ProbeAsync(string serverUrl, CancellationToken ct = default)
+        => new(await ProbeFingerprintAsync(serverUrl, ct).ConfigureAwait(false), false);
+
     /// <summary>Signs in with the fingerprint the user confirmed; stores the device key.</summary>
     Task SignInAsync(string serverUrl, string userName, string password, string confirmedFingerprint,
         CancellationToken ct = default);
 
     /// <summary>
+    /// Signs in at a public address whose certificate the platform trusts (<see cref="NoctisProbe.WebTrusted"/>):
+    /// nothing to compare by eye, and the address is kept as the account's public one, so a
+    /// renewed certificate does not sign the phone out. <paramref name="seenFingerprint"/> is
+    /// the certificate the probe saw.
+    /// </summary>
+    Task SignInAtPublicAddressAsync(string serverUrl, string userName, string password, string seenFingerprint,
+        CancellationToken ct = default)
+        => SignInAsync(serverUrl, userName, password, seenFingerprint, ct);
+
+    /// <summary>
     /// Signs in with the desktop's QR code: tries its addresses in order, each through a client
     /// pinned to the code's fingerprint, so the one-time secret is only ever sent over a TLS
     /// connection to that certificate. Stores the device key and pin as a password sign-in does.
+    /// A code that names the computer's public address is tried there last (the phone is not at
+    /// home), over a connection the platform trusts for that name or that shows the pin.
     /// </summary>
     Task SignInWithPairingAsync(Noctis.Services.Server.PairingPayload pairing, CancellationToken ct = default);
 
@@ -127,6 +155,9 @@ public interface INoctisAccountService
     /// <summary>Queue a play that has just started, held until <see cref="DecidePlay"/> says whether
     /// it passed the scrobble rule (the computer sends on only those, in Through Computer mode).</summary>
     void RecordStartedPlay(Track track, DateTime playedUtc) => RecordPlay(track, playedUtc);
+
+    /// <summary>A desktop song's play kept on the phone (Share with Computer off): never sent.</summary>
+    void RecordKeptPlay(Track track, DateTime playedUtc) { }
 
     /// <summary>The scrobble verdict for the latest play of <paramref name="track"/> still held by
     /// <see cref="RecordStartedPlay"/>; it is sent with that verdict on the next sync.</summary>
@@ -166,11 +197,12 @@ public interface INoctisAccountService
     Task<AnimatedCoverDownload> FetchAnimatedCoverAsync(Guid albumId, string destination, string? etag, CancellationToken ct) =>
         Task.FromResult(new AnimatedCoverDownload(AnimatedCoverFetch.None, null));
 
-    /// <summary>One of the computer's playlists (synced, not made on the phone).</summary>
+    /// <summary>A playlist kept in step with the computer: one of the computer's, or one the phone made
+    /// and a sync has sent there. One made on the phone since the last sync is not, yet.</summary>
     bool IsSyncedPlaylist(Guid playlistId) => false;
 
-    /// <summary>The phone deleted a playlist: one of the computer's is deleted there too on the
-    /// next sync (instead of being restored as a stale save's loss); a phone-only one is ignored.</summary>
+    /// <summary>The phone deleted a playlist: one kept in step with the computer is deleted there too
+    /// on the next sync (instead of being restored as a stale save's loss); one not sent yet is ignored.</summary>
     void RecordPlaylistDeleted(Guid playlistId) { }
 
     /// <summary>The phone removed a playlist's custom cover: one of the computer's loses it there too
@@ -199,6 +231,11 @@ public interface INoctisAccountService
     /// <summary>The system stopped the background job the downloads ran under (IDownloadKeeper.Paused):
     /// the running downloads stop, their partial files go, nothing is removed or counted as failed.</summary>
     Task PauseDownloadsAsync() => Task.CompletedTask;
+
+    /// <summary>The download notification's Cancel: the running downloads stop (the song in flight
+    /// too, its .part deleted), songs downloaded already stay, and nothing is left asked for (no
+    /// resume at the next start, no wait for Wi-Fi or the computer). Ends with a called-off report.</summary>
+    Task CancelDownloadsAsync() => Task.CompletedTask;
 
     /// <summary>Goes on with paused downloads: as <see cref="DownloadAsync"/>, except that a song
     /// removed (Remove Download) while they were paused stays removed.</summary>

@@ -156,6 +156,11 @@
                               IsVisible="{Binding !HasArtwork}" />
                     <controls:CachedImage Name="AlbumArt" SourcePath="{Binding Album.ArtworkPath}" DecodeWidth="1024"
                                           ClearOnSourceChange="False" Stretch="UniformToFill" />
+                    <!-- Settings › Appearance › Animated Covers: the album's loop, a native video over
+                         the still cover while the page is on top, scrolled to the top and uncovered.
+                         It sits over everything drawn here, so the code-behind keeps it below the
+                         floating buttons and above the title, its edges fading into the still cover. -->
+                    <views:AnimatedCoverView Name="MotionCover" CornerShare="0" FadeTop="28" FadeBottom="96" />
                     <Border Name="HeroFade" VerticalAlignment="Bottom" IsHitTestVisible="False" />
                 </Panel>
 
@@ -308,7 +313,7 @@
                                     </Grid>
                                     <!-- The song's stars or heart (Settings › Library › Show in Song Rows), right-aligned before ⋯. -->
                                     <views:RowMark Grid.Column="3" Name="RowMark" DataContext="{Binding Track}" Margin="0,0,4,0" />
-                                    <Button Grid.Column="4" Name="RowMore" Classes="icon" Width="40" Height="40"
+                                    <Button Grid.Column="4" Name="RowMore" Classes="icon" Margin="-2"
                                             Command="{Binding $parent[views:AlbumPage].((vm:AlbumPageViewModel)DataContext).OpenSongMenuCommand}"
                                             CommandParameter="{Binding Track}"
                                             IsVisible="{Binding !$parent[views:AlbumPage].((vm:AlbumPageViewModel)DataContext).Selection.IsActive}">

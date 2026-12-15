@@ -179,30 +179,45 @@
                                IsVisible="{Binding CoverageText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
 
-                <ComboBox x:Name="YearBox"
+                <!-- What kind of period (Week … All time), then which one (Discord 12-05): the
+                     arrows step to the previous / next period with plays, the list holds them all. -->
+                <ComboBox x:Name="KindBox"
                           Grid.Column="3"
                           Classes="pill-field"
-                          HorizontalAlignment="Left"
                           VerticalAlignment="Center"
-                          MinWidth="104"
-                          ItemsSource="{Binding AvailableYears}"
-                          SelectedItem="{Binding SelectedYear}"
-                          ToolTip.Tip="{loc:T Wrap.BrowseSavedWrapYearsTip}"
-                          AutomationProperties.Name="{loc:T Wrap.BrowseSavedWrapYearsTip}" />
+                          MinWidth="120"
+                          ItemsSource="{Binding Kinds}"
+                          SelectedItem="{Binding SelectedKind}"
+                          ToolTip.Tip="{loc:T Wrap.PeriodKindTip}"
+                          AutomationProperties.Name="{loc:T Wrap.PeriodKindTip}" />
 
-                <!-- Full year | This month (the live year only: saved years are whole years). -->
-                <Border Grid.Column="5" Classes="pill-well" CornerRadius="999" Padding="5"
-                        VerticalAlignment="Center"
-                        IsVisible="{Binding IsCurrentYear}">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <RadioButton x:Name="FullYearSegment" Classes="wr-seg" GroupName="WrapPeriod"
-                                     Content="{loc:T Wrap.FullYear}"
-                                     IsChecked="{Binding IsYearMode}" />
-                        <RadioButton x:Name="MonthSegment" Classes="wr-seg" GroupName="WrapPeriod"
-                                     Content="{loc:T Wrap.Month}"
-                                     IsChecked="{Binding IsMonthMode}" />
-                    </StackPanel>
-                </Border>
+                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
+                            IsVisible="{Binding HasPeriodChoice}">
+                    <Button x:Name="PreviousPeriodButton"
+                            Classes="pill-secondary"
+                            Width="40" Height="40" MinHeight="40" Padding="0"
+                            Command="{Binding PreviousPeriodCommand}"
+                            ToolTip.Tip="{loc:T Wrap.PreviousPeriod}"
+                            AutomationProperties.Name="{loc:T Wrap.PreviousPeriod}">
+                        <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="12" Height="12" />
+                    </Button>
+                    <ComboBox x:Name="PeriodBox"
+                              Classes="pill-field"
+                              MinWidth="176"
+                              MaxDropDownHeight="360"
+                              ItemsSource="{Binding Periods}"
+                              SelectedItem="{Binding SelectedPeriodOption}"
+                              ToolTip.Tip="{loc:T Wrap.PeriodTip}"
+                              AutomationProperties.Name="{loc:T Wrap.PeriodTip}" />
+                    <Button x:Name="NextPeriodButton"
+                            Classes="pill-secondary"
+                            Width="40" Height="40" MinHeight="40" Padding="0"
+                            Command="{Binding NextPeriodCommand}"
+                            ToolTip.Tip="{loc:T Wrap.NextPeriod}"
+                            AutomationProperties.Name="{loc:T Wrap.NextPeriod}">
+                        <PathIcon Data="{StaticResource ChevronRightIcon}" Width="12" Height="12" />
+                    </Button>
+                </StackPanel>
 
                 <!-- Solid accent like the Settings sheet's X (owner 10-09: "match that"). -->
                 <Button x:Name="CloseButton"
@@ -524,7 +539,7 @@
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNull}}" />
                             <!-- Two stacked cards: the outgoing one stays underneath while the new
-                                 one fades in (WrapDialog.ShowPreview), so a period, year or 1:1 /
+                                 one fades in (WrapDialog.ShowPreview), so a period or 1:1 /
                                  9:16 switch never shows an empty well. Sources are set in code. -->
                             <Image x:Name="PreviewImageOld"
                                    Stretch="Uniform"

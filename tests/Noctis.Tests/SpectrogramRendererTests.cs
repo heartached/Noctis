@@ -91,7 +91,50 @@ public class SpectrogramRendererTests
         }
     }
 
-    private static void WriteSineWav(string path, int rate, int seconds, double hz)
+    /// <summary>12-09: the time axis came from the tag's length, the columns from the decoded
+    /// audio. A file whose stored length is wrong (VBR MP3 without a header, a cut file) put
+    /// every moment at the wrong time: a 4 s file tagged 8 s drew its 4 s over an 8 s axis.
+    /// The axis is the decoded length.</summary>
+    [Theory]
+    [InlineData(8.0)]
+    [InlineData(2.0)]
+    [InlineData(0.0)]
+    public async Task TimeAxis_IsTheDecodedLength_NotTheTagLength(double tagSeconds)
+    {
+        var ffmpeg = new AudioConverterService(() => string.Empty, new MetadataService()).GetFfmpegPath();
+        if (ffmpeg == null) return;
+
+        var dir = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            const int rate = 8000;
+            var path = Path.Combine(dir, "tone.wav");
+            // 2 s of tone, then 2 s of silence: 4 s in all.
+            WriteSineWav(path, rate, seconds: 4, 1000, soundSeconds: 2);
+
+            var data = await SpectrogramRenderer.ComputeAsync(
+                ffmpeg, path, rate, TimeSpan.FromSeconds(tagSeconds), columns: 64, progress: null, CancellationToken.None);
+
+            Assert.InRange(data.Duration.TotalSeconds, 3.9, 4.1);
+            // The tone ends at the axis's middle: loud at 25 %, silent at 75 %.
+            float Peak(double at)
+            {
+                var col = data.Db.AsSpan((int)(data.Columns * at) * data.Bins, data.Bins);
+                var best = float.MinValue;
+                foreach (var v in col) if (v > best) best = v;
+                return best;
+            }
+            Assert.True(Peak(0.25) > -10, $"25 %: {Peak(0.25)} dB");
+            Assert.True(Peak(0.75) < -100, $"75 %: {Peak(0.75)} dB");
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
+
+    private static void WriteSineWav(string path, int rate, int seconds, double hz, double soundSeconds = double.MaxValue)
     {
         int samples = rate * seconds;
         using var fs = File.Create(path);
@@ -102,6 +145,6 @@ public class SpectrogramRendererTests
         w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
         w.Write("data"u8); w.Write(dataBytes);
         for (int i = 0; i < samples; i++)
-            w.Write((short)Math.Round(Math.Sin(2 * Math.PI * hz * i / rate) * short.MaxValue));
+            w.Write(i < soundSeconds * rate ? (short)Math.Round(Math.Sin(2 * Math.PI * hz * i / rate) * short.MaxValue) : (short)0);
     }
 }

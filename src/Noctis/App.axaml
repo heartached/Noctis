@@ -40,6 +40,7 @@
                 <ResourceInclude Source="avares://Noctis.UI/Assets/IconsPages.axaml" />
                 <ResourceInclude Source="avares://Noctis.UI/Assets/IconsLine.axaml" />
                 <ResourceInclude Source="avares://Noctis.UI/Assets/IconsMenuExtra.axaml" />
+                <ResourceInclude Source="avares://Noctis.UI/Assets/StatusBrushes.axaml" />
             </ResourceDictionary.MergedDictionaries>
             <FontFamily x:Key="InterSemiBold">avares://Noctis.UI/Assets/Fonts/Inter-SemiBold.ttf#Inter SemiBold</FontFamily>
             <!-- Do NOT declare fallbacks for accent-overlay keys here. A ResourceDictionary
@@ -64,6 +65,13 @@
              is exact enough and a scroll repaints every one per frame (CachedImage.FastDownscale). -->
         <Style Selector="Button.album-tile ctrl|CachedImage, Button.artist-tile ctrl|CachedImage">
             <Setter Property="FastDownscale" Value="True" />
+        </Style>
+
+        <!-- A Persian or Arabic text reads from the right inside the left-to-right layout and keeps
+             to its edge (AutoTextDirection): "…" and "." close the sentence on the left, and a
+             Persian word with a ZWNJ keeps its halves in order. AccessText: menu item headers. -->
+        <Style Selector="TextBlock, AccessText">
+            <Setter Property="ctrl:AutoTextDirection.IsEnabled" Value="True" />
         </Style>
     </Application.Styles>
 
@@ -92,6 +100,9 @@
         <DataTemplate DataType="{x:Type vm:FavoritesViewModel}">
             <views:FavoritesView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:WishlistViewModel}">
+            <views:WishlistView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:QueueViewModel}">
             <views:QueueView />
         </DataTemplate>
@@ -106,6 +117,11 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:StatisticsViewModel}">
             <views:StatisticsView />
+        </DataTemplate>
+        <!-- GitHub #281: a Statistics format list is the Songs list, a view of its own per page
+             (the Songs page's cached view keeps its own rows and scroll). -->
+        <DataTemplate DataType="{x:Type vm:FormatSongsViewModel}">
+            <views:LibrarySongsView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:CoverFlowViewModel}">
             <views:CoverFlowView />

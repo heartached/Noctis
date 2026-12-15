@@ -118,7 +118,9 @@ public class LyricsSearchShortCircuitTests
         var vm = await MountAndSearch(lrcLib, artist: "Test Artist");
 
         Assert.Equal(1, lrcLib.GetCalls);
-        Assert.Equal(0, lrcLib.SearchCalls);
+        // /search is asked alongside /get (a line-synced /get hit can lose to a word-synced
+        // /search entry); after an instrumental /get its answer is never used.
+        Assert.True(lrcLib.SearchCalls <= 1);
         Assert.Equal("This track is instrumental.", vm.SearchFailedMessage);
         Assert.Empty(vm.LyricLines);
     }

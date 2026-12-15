@@ -25,7 +25,7 @@
         </Style>
         <Style Selector="TextBlock.stf-error">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="#FF8A80" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style Selector="TextBlock.stf-option">

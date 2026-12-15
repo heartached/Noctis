@@ -118,7 +118,7 @@ public class MetadataWindowLyricsScrollTests
             Assert.NotNull(dBar);
             var d = RectIn(dBar!, win);
 
-            var plain = SelectTab(win, "Metadata.PlainLyrics");
+            var plain = SelectTab(win, "Metadata.GroupLyrics");
             var pBar = PageBar(plain);
             Assert.NotNull(pBar);
             var p = RectIn(pBar!, win);
@@ -129,8 +129,14 @@ public class MetadataWindowLyricsScrollTests
                 "Plain Lyrics' scrollbar is still the lyrics box's own (inside the rounded box)");
             Assert.True(Math.Abs(p.Right - d.Right) < 0.5, $"right edge {p.Right} vs Details {d.Right}");
             Assert.True(Math.Abs(p.Width - d.Width) < 0.5, $"width {p.Width} vs Details {d.Width}");
-            Assert.True(Math.Abs(p.Top - d.Top) < 0.5, $"top {p.Top} vs Details {d.Top}");
-            Assert.True(Math.Abs(p.Bottom - d.Bottom) < 0.5, $"bottom {p.Bottom} vs Details {d.Bottom}");
+            // Owner 12-09: the switch and the actions stay put at the top; the bar runs from under
+            // them to the same bottom as Details'.
+            var share = ((Control)plain.Content!).GetVisualDescendants().OfType<Button>()
+                .Single(b => Equals(Avalonia.Automation.AutomationProperties.GetName(b), Loc.T("Metadata.ShareLyrics")));
+            Assert.True(p.Top >= RectIn(share, win).Bottom, $"top {p.Top} should be under the actions ({RectIn(share, win).Bottom})");
+            // ... and ends over the Enable switch, which sits under the box (the Artwork page's frame).
+            var enable = EnableToggle(plain);
+            Assert.True(p.Bottom <= RectIn(enable, win).Top, $"bottom {p.Bottom} should be above Enable ({RectIn(enable, win).Top})");
             // The bar sits outside the rounded box, to its right.
             Assert.True(p.Left >= RectIn(box, win).Right, $"bar {p} overlaps the lyrics box {RectIn(box, win)}");
         }
@@ -143,20 +149,30 @@ public class MetadataWindowLyricsScrollTests
         var (_, win) = Open("Just one line");
         try
         {
-            var plain = SelectTab(win, "Metadata.PlainLyrics");
+            var plain = SelectTab(win, "Metadata.GroupLyrics");
             Assert.Null(PageBar(plain));
             var box = LyricsBox(win);
             var page = (Control)plain.Content!;
-            // Box runs down to the action buttons, which sit at the page's bottom (as before).
+            // Owner 12-09: the actions sit at the top (no scrolling down to reach them) and the
+            // box runs from under them to the page's bottom.
             var share = page.GetVisualDescendants().OfType<Button>()
-                .Single(b => Equals(b.Content, Loc.T("Metadata.ShareLyrics")));
+                .Single(b => Equals(Avalonia.Automation.AutomationProperties.GetName(b), Loc.T("Metadata.ShareLyrics")));
             var shareRect = RectIn(share, page);
-            _o.WriteLine($"page {page.Bounds.Size}  box {RectIn(box, page)}  share {shareRect}");
-            Assert.True(page.Bounds.Height - shareRect.Bottom < 20, $"Share sits {page.Bounds.Height - shareRect.Bottom}px above the page bottom");
-            Assert.True(RectIn(box, page).Height > 300);
+            var boxRect = RectIn(box, page);
+            _o.WriteLine($"page {page.Bounds.Size}  box {boxRect}  share {shareRect}");
+            Assert.True(shareRect.Bottom <= boxRect.Top, $"Share {shareRect} should sit above the box {boxRect}");
+            // The box runs down to the Enable row at the page's foot.
+            var enableRect = RectIn(EnableToggle(plain), page);
+            Assert.True(enableRect.Top - boxRect.Bottom is >= 0 and < 30, $"the box ends {enableRect.Top - boxRect.Bottom}px above Enable");
+            Assert.True(page.Bounds.Height - enableRect.Bottom < 30, $"Enable sits {page.Bounds.Height - enableRect.Bottom}px above the page bottom");
+            Assert.True(boxRect.Height > 300);
         }
         finally { win.Close(); Pump(() => !win.IsVisible); }
     }
+
+    private static Control EnableToggle(TabItem tab) =>
+        ((Control)tab.Content!).GetVisualDescendants().OfType<Control>()
+            .First(c => c.GetType().Name == "LottieToggle" && Equals(Avalonia.Automation.AutomationProperties.GetName(c), Loc.T("Metadata.Enable")));
 
     /// <summary>Caret's rect in the page's viewport coordinates.</summary>
     private static Rect CaretIn(TextBox box, Visual to)
@@ -184,7 +200,7 @@ public class MetadataWindowLyricsScrollTests
         var (vm, win) = Open();
         try
         {
-            SelectTab(win, "Metadata.PlainLyrics");
+            SelectTab(win, "Metadata.GroupLyrics");
             var box = LyricsBox(win);
             var sv = PageViewer(win, box);
             var scp = sv.GetVisualDescendants().OfType<ScrollContentPresenter>().First(p => p.TemplatedParent == sv);
@@ -331,7 +347,7 @@ public class MetadataWindowLyricsScrollTests
             {
                 SelectTab(win, "Metadata.Details");
                 Save(win, "details");
-                var plain = SelectTab(win, "Metadata.PlainLyrics");
+                var plain = SelectTab(win, "Metadata.GroupLyrics");
                 Save(win, "plain-top");
                 var box = LyricsBox(win);
                 var sv = box.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault(s => s.TemplatedParent != box)
@@ -356,7 +372,7 @@ public class MetadataWindowLyricsScrollTests
             var (_, win2) = Open("Just one line\nand another");
             try
             {
-                SelectTab(win2, "Metadata.PlainLyrics");
+                SelectTab(win2, "Metadata.GroupLyrics");
                 Save(win2, "plain-short");
             }
             finally { win2.Close(); Pump(() => !win2.IsVisible); }

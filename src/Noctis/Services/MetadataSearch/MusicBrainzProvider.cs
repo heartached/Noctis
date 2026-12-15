@@ -22,7 +22,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
     private readonly ProviderHttp _http;
 
     public MusicBrainzProvider(HttpClient http, LruCache<string, string>? cache = null, RequestPacer? pacer = null)
-        => _http = new ProviderHttp(http, pacer ?? RequestPacer.MusicBrainz, cache);
+        => _http = new ProviderHttp(http, pacer ?? RequestPacer.MusicBrainz, cache, retries: ProviderHttp.MusicBrainzRetries);
 
     public string Name => ProviderNames.MusicBrainz;
     // Up to four paced requests (≈ 4.4 s) plus network; the slowest provider by design.
@@ -46,6 +46,20 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                 found.Add(c);
                 if (releaseId.Length > 0) releaseIds[c.ProviderId] = releaseId;
             }
+        }
+
+        // The file's barcode names its release: its track with this title or number is exact,
+        // and the release lookup already carries everything but the songwriters.
+        if (q.Barcode.Length > 0 && await TryBarcodeTrackAsync(q, ct).ConfigureAwait(false) is { } onRelease)
+        {
+            try
+            {
+                var rec = await _http.GetStringAsync($"{Ws}/recording/{onRelease.ProviderId}?fmt=json&inc=artist-credits+isrcs+genres+work-rels+work-level-rels+artist-rels", ct).ConfigureAwait(false);
+                if (rec is not null) onRelease = ApplyRecordingDetails(onRelease, rec);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception) { /* details are a bonus */ }
+            return new[] { onRelease };
         }
 
         if (q.Isrc.Length > 0)
@@ -93,6 +107,58 @@ public sealed class MusicBrainzProvider : IMetadataProvider
         return c;
     }
 
+    /// <summary>The query's track on the release with its barcode (searched as UPC-A and as
+    /// EAN-13), or null when MusicBrainz has no such release or it fails.</summary>
+    private async Task<MetadataCandidate?> TryBarcodeTrackAsync(MetadataQuery q, CancellationToken ct)
+    {
+        var codes = DeezerProvider.BarcodeVariants(q.Barcode).ToList();
+        if (codes.Count == 0) return null;
+        try
+        {
+            var query = string.Join(" OR ", codes.Select(c => "barcode:" + c));
+            var hits = ParseReleaseSearch(await _http.GetStringAsync($"{Ws}/release?query={Uri.EscapeDataString(query)}&fmt=json&limit=5", ct).ConfigureAwait(false));
+            var release = hits.FirstOrDefault(h => MatchText.SameBarcode(h.Barcode, q.Barcode));
+            if (release is null) return null;
+            var json = await _http.GetStringAsync($"{Ws}/release/{release.ProviderId}?fmt=json&inc=labels+recordings+artist-credits+isrcs+release-groups+genres", ct).ConfigureAwait(false);
+            return json is null ? null : ParseReleaseTrack(json, q);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception) { return null; }
+    }
+
+    /// <summary>The query's recording on a <c>/release/{id}?inc=recordings…</c> lookup (by title,
+    /// else by disc and position, else the only track), with the release's fields.</summary>
+    internal static MetadataCandidate? ParseReleaseTrack(string releaseJson, MetadataQuery q)
+    {
+        using var doc = JsonDocument.Parse(releaseJson);
+        var all = Json.Arr(doc.RootElement, "media")
+            .SelectMany(m => Json.Arr(m, "tracks").Select(t => (Disc: Json.Int(m, "position") ?? 1, Track: t)))
+            .ToList();
+        var pick = all.FirstOrDefault(x => Relevance.TitleMatches(q.Title, Json.Str(x.Track, "title")));
+        if (pick.Track.ValueKind != JsonValueKind.Object && q.TrackNumber is > 0)
+            pick = all.FirstOrDefault(x => x.Disc == (q.DiscNumber ?? 1) && ParseTrackNumber(x.Track) == q.TrackNumber);
+        if (pick.Track.ValueKind != JsonValueKind.Object && all.Count == 1) pick = all[0];
+        if (pick.Track.ValueKind != JsonValueKind.Object) return null;
+
+        var recording = Json.Obj(pick.Track, "recording");
+        var id = Json.Str(recording, "id");
+        if (id.Length == 0) return null;
+        var credit = Credit(pick.Track);
+        var isrcs = Json.Arr(recording, "isrcs").Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString() ?? "").ToList();
+        var c = new MetadataCandidate
+        {
+            Provider = ProviderNames.MusicBrainz,
+            ProviderId = id,
+            WebUrl = Json.Url("https://musicbrainz.org/recording/" + id),
+            Title = Json.Str(pick.Track, "title"),
+            Artist = credit.Length > 0 ? credit : Credit(recording),
+            Isrc = isrcs.FirstOrDefault(i => MatchText.SameIsrc(i, q.Isrc)) ?? isrcs.FirstOrDefault() ?? string.Empty,
+            Isrcs = isrcs,
+            Duration = Json.Millis(Json.Long(pick.Track, "length")) ?? Json.Millis(Json.Long(recording, "length")),
+        };
+        return ApplyRelease(c, releaseJson);
+    }
+
     internal static string BuildRecordingQuery(string title, string artist, string album)
     {
         var clauses = new List<string>();
@@ -114,6 +180,23 @@ public sealed class MusicBrainzProvider : IMetadataProvider
     {
         if (q.Album.Length == 0) return Array.Empty<MetadataCandidate>();
         var artist = Track.GetPrimaryArtist(q.AlbumArtist.Length > 0 ? q.AlbumArtist : q.Artist);
+        // The album's barcode names the release: look it up alone, no text search.
+        if (q.Barcode.Length > 0 && DeezerProvider.BarcodeVariants(q.Barcode).ToList() is { Count: > 0 } codes)
+        {
+            try
+            {
+                var query = string.Join(" OR ", codes.Select(c => "barcode:" + c));
+                var byCode = ParseReleaseSearch(await _http.GetStringAsync($"{Ws}/release?query={Uri.EscapeDataString(query)}&fmt=json&limit=5", ct).ConfigureAwait(false))
+                    .FirstOrDefault(h => MatchText.SameBarcode(h.Barcode, q.Barcode));
+                if (byCode is not null)
+                {
+                    var json = await _http.GetStringAsync($"{Ws}/release/{byCode.ProviderId}?fmt=json&inc=labels+recordings+artist-credits+isrcs+release-groups+genres", ct).ConfigureAwait(false);
+                    return new[] { json is null ? byCode : ParseRelease(json) ?? byCode };
+                }
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception) { /* the text search below */ }
+        }
         var hits = ParseReleaseSearch(await _http.GetStringAsync(ReleaseSearchUrl(q.Album.Trim(), artist), ct).ConfigureAwait(false));
         var normalized = AlbumTitleNormalizer.Normalize(q.Album);
         if (hits.Count == 0 && !string.Equals(normalized, q.Album.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -180,6 +263,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                 Title = title,
                 Artist = Credit(rec),
                 Isrc = isrc,
+                Isrcs = isrcs,
                 Duration = Json.Millis(Json.Long(rec, "length")),
                 ReleaseDate = date,
                 Year = year,
@@ -194,6 +278,11 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                 var track = Json.Arr(medium, "track").Concat(Json.Arr(medium, "tracks")).FirstOrDefault();
                 var (rDate, rYear) = MatchText.ParseDate(Json.Str(release, "date"));
                 var albumArtist = Credit(release);
+                // Only the best recording gets a release lookup (and its cover); the others
+                // came with no cover at all (owner 12-05: the "music video" row of "everything
+                // i wanted" showed the empty tile, though CAA has art for its release). Offer
+                // the release group's front, as release search hits do (CAA 404s if none).
+                var groupId = Json.Str(Json.Obj(release, "release-group"), "id");
                 c = c with
                 {
                     Album = Json.Str(release, "title"),
@@ -206,6 +295,9 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                     DiscNumber = Json.Int(medium, "position") is > 0 and var dn ? dn : null,
                     TrackCount = Json.Int(medium, "track-count") is > 0 and var tc ? tc : null,
                     Edition = Json.Str(release, "disambiguation"),
+                    ExplicitEdition = EditionOf(Json.Str(release, "disambiguation")),
+                    ArtworkUrl = groupId.Length > 0 ? Json.Url($"{Caa}/release-group/{groupId}/front-1200") : null,
+                    ArtworkThumbUrl = groupId.Length > 0 ? Json.Url($"{Caa}/release-group/{groupId}/front-250") : null,
                 };
             }
             list.Add((c, releaseId));
@@ -276,6 +368,22 @@ public sealed class MusicBrainzProvider : IMetadataProvider
         return best;
     }
 
+    /// <summary>A Cover Art Archive release-group front: the stand-in cover offered where the
+    /// release itself was not looked up (any edition's front; a 404 when the group has none).</summary>
+    internal static bool IsReleaseGroupCover(Uri? url)
+        => url is not null && url.Host == "coverartarchive.org" && url.AbsolutePath.StartsWith("/release-group/", StringComparison.Ordinal);
+
+    /// <summary>The edition a MusicBrainz release's disambiguation names: "explicit" →
+    /// explicit, "clean" / "edited" → clean, anything else unknown.</summary>
+    internal static bool? EditionOf(string? disambiguation)
+    {
+        var words = (disambiguation ?? string.Empty).ToLowerInvariant()
+            .Split(new[] { ' ', ',', ';', '(', ')', '/', '-' }, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Contains("explicit")) return true;
+        if (words.Contains("clean") || words.Contains("edited") || words.Contains("censored")) return false;
+        return null;
+    }
+
     private static int? ParseTrackNumber(JsonElement track)
     {
         // "number" is the printed label ("A1" on vinyl); "position" is the ordinal on the medium.
@@ -309,6 +417,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
             Genre = c.Genre.Length > 0 ? c.Genre : full.Genre,
             Label = full.Label,
             Barcode = full.Barcode,
+            CatalogNumber = full.CatalogNumber,
             TrackNumber = trackNo,
             DiscNumber = discNo,
             TrackCount = trackCount,
@@ -316,6 +425,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
             ArtworkUrl = full.ArtworkUrl,
             ArtworkThumbUrl = full.ArtworkThumbUrl,
             Edition = full.Edition,
+            ExplicitEdition = full.ExplicitEdition,
         };
     }
 
@@ -350,10 +460,11 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                     people[at] = (key, name);
             }
         }
-        var isrc = c.Isrc.Length > 0 ? c.Isrc
-            : Json.Arr(rec, "isrcs").Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : "").FirstOrDefault(s => s.Length > 0) ?? "";
+        var all = Json.Arr(rec, "isrcs").Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : "").Where(s => s.Length > 0).ToList();
+        var isrc = c.Isrc.Length > 0 ? c.Isrc : all.FirstOrDefault() ?? "";
         return c with
         {
+            Isrcs = c.Isrcs.Concat(all).Distinct().ToList(),
             Composer = people.Count > 0 ? string.Join(ArtistCredit.JoinText, people.Select(p => p.Name)) : c.Composer,
             Isrc = isrc,
             Genre = c.Genre.Length > 0 ? c.Genre : TopGenre(rec),
@@ -405,10 +516,12 @@ public sealed class MusicBrainzProvider : IMetadataProvider
                 Year = year,
                 Barcode = Json.Str(r, "barcode"),
                 Label = FirstLabel(r),
+                CatalogNumber = FirstCatalogNumber(r),
                 TrackCount = Json.Int(r, "track-count") is > 0 and var tc ? tc : null,
                 // Number of media = discs. (The search's "disc-count" is the number of disc IDs.)
                 DiscCount = media.Count > 0 ? media.Count : null,
                 Edition = Json.Str(r, "disambiguation"),
+                ExplicitEdition = EditionOf(Json.Str(r, "disambiguation")),
                 ArtworkUrl = groupId.Length > 0 ? Json.Url($"{Caa}/release-group/{groupId}/front-1200") : null,
                 ArtworkThumbUrl = groupId.Length > 0 ? Json.Url($"{Caa}/release-group/{groupId}/front-250") : null,
             }, Json.Str(r, "status")));
@@ -479,6 +592,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
             Year = year,
             Genre = genre.Length > 0 ? genre : TopGenre(r),
             Label = FirstLabel(r),
+            CatalogNumber = FirstCatalogNumber(r),
             Barcode = Json.Str(r, "barcode"),
             TrackCount = tracks.Count > 0 ? tracks.Count : null,
             DiscCount = media.Count > 0 ? media.Count : null,
@@ -491,6 +605,7 @@ public sealed class MusicBrainzProvider : IMetadataProvider
             ArtworkThumbUrl = hasFront ? Json.Url($"{Caa}/release/{id}/front-250")
                 : groupArt ? Json.Url($"{Caa}/release-group/{groupId}/front-250") : null,
             Edition = Json.Str(r, "disambiguation"),
+            ExplicitEdition = EditionOf(Json.Str(r, "disambiguation")),
             Tracks = tracks,
         };
     }
@@ -519,6 +634,13 @@ public sealed class MusicBrainzProvider : IMetadataProvider
         if (pick.ValueKind != JsonValueKind.Object) pick = labels.FirstOrDefault();
         return pick.ValueKind == JsonValueKind.Object ? Json.Str(pick, "name") : string.Empty;
     }
+
+    /// <summary>The release's catalog number (label-info "catalog-number"; owner 12-05, the
+    /// Advanced Details box no source filled). MusicBrainz is the only source with one, mostly
+    /// on physical editions; "[none]" is its word for a release that has none.</summary>
+    private static string FirstCatalogNumber(JsonElement release)
+        => Json.Arr(release, "label-info").Select(li => Json.Str(li, "catalog-number").Trim())
+            .FirstOrDefault(n => n.Length > 0 && !n.Equals("[none]", StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
 
     // MusicBrainz genres are lower-case folksonomy tags with vote counts; take the most-voted.
     private static string TopGenre(JsonElement el)

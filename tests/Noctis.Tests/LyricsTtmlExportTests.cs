@@ -114,8 +114,8 @@ public class LyricsTtmlExportTests : IDisposable
             Assert.Equal(Row(fromElrc[i].BackgroundWords), Row(fromTtml[i].BackgroundWords));
         }
         // And the rows are what the rules say: the fully parenthesised line joined the one before.
-        Assert.Equal(new[] { "(Yeah)@21000" }, Row(fromTtml[0].BackgroundWords));
-        Assert.Equal(new[] { "(Uh-huh,@23100", "uh-huh)@23400" }, Row(fromTtml[1].BackgroundWords));
+        Assert.Equal(new[] { "Yeah@21000" }, Row(fromTtml[0].BackgroundWords)); // shown without brackets (12-10)
+        Assert.Equal(new[] { "Uh-huh,@23100", "uh-huh@23400" }, Row(fromTtml[1].BackgroundWords));
         Assert.Equal(new[] { "Late@24000", "night@24900" }, Row(fromTtml[2].Words));
         Assert.Empty(Row(fromTtml[3].BackgroundWords)); // unmatched "(" leaves the line alone
     }

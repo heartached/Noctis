@@ -30,6 +30,12 @@ public sealed class KawarpBackground : Control
     public static readonly StyledProperty<bool> IsActiveProperty =
         AvaloniaProperty.Register<KawarpBackground, bool>(nameof(IsActive));
 
+    /// <summary>Whether the song plays. Off (paused, stopped), the warp holds its pace for a
+    /// moment, slows to a stop and the frame loop parks on that frame (GitHub #283: the fans ran
+    /// with the lyrics page open and nothing playing); on, it picks up from there. Default on.</summary>
+    public static readonly StyledProperty<bool> IsPlayingProperty =
+        AvaloniaProperty.Register<KawarpBackground, bool>(nameof(IsPlaying), true);
+
     public static readonly StyledProperty<bool> BeatReactiveProperty =
         AvaloniaProperty.Register<KawarpBackground, bool>(nameof(BeatReactive), true);
 
@@ -53,6 +59,7 @@ public sealed class KawarpBackground : Control
 
     public string? ArtworkPath { get => GetValue(ArtworkPathProperty); set => SetValue(ArtworkPathProperty, value); }
     public bool IsActive { get => GetValue(IsActiveProperty); set => SetValue(IsActiveProperty, value); }
+    public bool IsPlaying { get => GetValue(IsPlayingProperty); set => SetValue(IsPlayingProperty, value); }
     public bool BeatReactive { get => GetValue(BeatReactiveProperty); set => SetValue(BeatReactiveProperty, value); }
     public double WarpIntensity { get => GetValue(WarpIntensityProperty); set => SetValue(WarpIntensityProperty, value); }
     public int BlurPasses { get => GetValue(BlurPassesProperty); set => SetValue(BlurPassesProperty, value); }
@@ -67,6 +74,14 @@ public sealed class KawarpBackground : Control
     private int _artGeneration;
     private double _beat;
     private bool _running;
+    /// <summary>The shader's clock, s: advanced each frame by the frame's time times <see cref="_play"/>.</summary>
+    private double _motionS;
+    private double _lastFrameS = double.NaN;
+    /// <summary>Share of the pace in effect: 1 while playing, down to 0 after a pause.</summary>
+    private double _play = 1;
+    private double _lastPlayingS = double.NaN;
+    /// <summary>Parked on its last frame because nothing plays.</summary>
+    private bool _restingPaused;
     private bool _attached;
     private readonly Helpers.HostWindowWatch _hostWindow;
 
@@ -87,6 +102,7 @@ public sealed class KawarpBackground : Control
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        Unpark();
         _attached = false;
         _running = false;
         _art?.Release();
@@ -99,7 +115,8 @@ public sealed class KawarpBackground : Control
     {
         base.OnPropertyChanged(change);
         if (change.Property == ArtworkPathProperty || change.Property == BlurPassesProperty ||
-            change.Property == IsActiveProperty || change.Property == IsVisibleProperty)
+            change.Property == IsActiveProperty || change.Property == IsVisibleProperty ||
+            change.Property == IsPlayingProperty)
             SyncState();
     }
 
@@ -110,15 +127,47 @@ public sealed class KawarpBackground : Control
         var active = IsActive && IsVisible;
         if (!active)
         {
+            Unpark();
             _running = false;
             return;
         }
         LoadArtwork(ArtworkPath, Math.Clamp(BlurPasses, 1, 16));
-        if (!_running && !_hostWindow.IsMinimized && TopLevel.GetTopLevel(this) is { } top)
+        if (_restingPaused && IsPlaying) _restingPaused = false;
+        if (!_running && !_parked && !_restingPaused && !_hostWindow.IsMinimized && TopLevel.GetTopLevel(this) is { } top)
         {
             _running = true;
+            _lastFrameS = double.NaN; // the time it was parked never happened for the motion
             top.RequestAnimationFrame(OnFrame);
         }
+    }
+
+    // Owner 11-30: under the Settings sheet's still copy (SheetCover) the warp holds the frame it
+    // is on: no frames are asked for, a render (the copy's retake) draws that same moment, and the
+    // motion resumes from it once the copy comes down (the covered time taken out of the clock).
+    private bool _parked;
+
+    /// <summary>The shader's clock: the frames' time while running, so it stands still while parked.</summary>
+    private double MotionSeconds => _motionS;
+
+    private void Park()
+    {
+        if (_parked) return;
+        _parked = true;
+        Helpers.SheetCover.Changed += OnSheetCoverChanged;
+    }
+
+    private void Unpark()
+    {
+        if (!_parked) return;
+        _parked = false;
+        Helpers.SheetCover.Changed -= OnSheetCoverChanged;
+    }
+
+    private void OnSheetCoverChanged(object? sender, EventArgs e)
+    {
+        if (Helpers.SheetCover.IsCovered(this)) return;
+        Unpark();
+        SyncState();
     }
 
     private void LoadArtwork(string? path, int passes)
@@ -167,17 +216,42 @@ public sealed class KawarpBackground : Control
             _running = false;
             return;
         }
+        if (Helpers.SheetCover.IsCovered(this))
+        {
+            _running = false;
+            Park();
+            return;
+        }
+        var nowS = _clock.Elapsed.TotalSeconds;
+        // A stalled frame must not teleport the warp (the old wall clock did the same up to here).
+        var dtS = double.IsNaN(_lastFrameS) ? 0 : Math.Clamp(nowS - _lastFrameS, 0, 0.25);
+        _lastFrameS = nowS;
+        var playing = IsPlaying;
+        if (playing || double.IsNaN(_lastPlayingS)) _lastPlayingS = nowS;
+        if (playing)
+            _play = Helpers.FlowingArtworkAnimator.ResumeEaseMs <= 0 ? 1 : Math.Min(1, _play + dtS * 1000 / Helpers.FlowingArtworkAnimator.ResumeEaseMs);
+        else if ((nowS - _lastPlayingS) * 1000 >= Helpers.FlowingArtworkAnimator.PauseHoldMs)
+            _play = Helpers.FlowingArtworkAnimator.PauseEaseMs <= 0 ? 0 : Math.Max(0, _play - dtS * 1000 / Helpers.FlowingArtworkAnimator.PauseEaseMs);
+        _motionS += dtS * _play;
+
         var target = BeatReactive && BeatMeter.Shared.TryRead(BeatMeter.Shared.NowMs, out var pulse) ? pulse : 0;
         _beat += (target - _beat) * (target > _beat ? 0.5 : 0.08);
         InvalidateVisual();
+        if (!playing && _play <= 0 && _beat < 0.002)
+        {
+            // Still and nothing playing: this frame is what every further one would draw.
+            _running = false;
+            _restingPaused = true;
+            return;
+        }
         if (TopLevel.GetTopLevel(this) is { } top) top.RequestAnimationFrame(OnFrame);
         else _running = false;
     }
 
     public override void Render(DrawingContext context)
     {
-        if (_art is null || !_running || Bounds.Width <= 0 || Bounds.Height <= 0) return;
-        var time = _clock.Elapsed.TotalSeconds * AnimationSpeed;
+        if (_art is null || !(_running || _parked || _restingPaused) || Bounds.Width <= 0 || Bounds.Height <= 0) return;
+        var time = MotionSeconds * AnimationSpeed;
         context.Custom(new KawarpDrawOp(new Rect(Bounds.Size), _art, (float)time,
             (float)WarpIntensity, (float)Saturation, (float)Dim, (float)_beat));
     }
@@ -350,7 +424,9 @@ internal sealed class KawarpDrawOp : ICustomDrawOperation
         var canvas = api.SkCanvas;
 
         using var artShader = image.ToShader(SKShaderTileMode.Mirror, SKShaderTileMode.Mirror);
-        var uniforms = new SKRuntimeEffectUniforms(effect)
+        // Disposed here, every frame: the uniforms own a native SKData that was otherwise freed only
+        // by its finalizer (12-14, native memory growing on the lyrics page; ToShader copies it).
+        using var uniforms = new SKRuntimeEffectUniforms(effect)
         {
             ["iResolution"] = new[] { (float)Bounds.Width, (float)Bounds.Height },
             ["iArtSize"] = new[] { (float)image.Width, (float)image.Height },
@@ -360,7 +436,7 @@ internal sealed class KawarpDrawOp : ICustomDrawOperation
             ["iDim"] = _dim,
             ["iBeat"] = _beat,
         };
-        var children = new SKRuntimeEffectChildren(effect) { ["art"] = artShader };
+        using var children = new SKRuntimeEffectChildren(effect) { ["art"] = artShader };
         using var shader = effect.ToShader(uniforms, children);
         using var paint = new SKPaint { Shader = shader };
         canvas.DrawRect(new SKRect((float)Bounds.X, (float)Bounds.Y, (float)Bounds.Right, (float)Bounds.Bottom), paint);

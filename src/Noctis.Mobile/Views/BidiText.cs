@@ -55,6 +55,11 @@ public static class BidiText
         {
             if (t.GetValue(IsAutoProperty)) Update(t);
         });
+        // A direction set elsewhere (a lyric line's binding, an ancestor's) can make it left to right.
+        Visual.FlowDirectionProperty.Changed.AddClassHandler<TextBlock>((t, _) =>
+        {
+            if (t.GetValue(IsAutoProperty)) KeepJoinedWordsInOrder(t);
+        });
     }
 
     private static void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
@@ -85,6 +90,25 @@ public static class BidiText
     }
 
     internal static void Update(TextBlock t)
+    {
+        UpdateDirection(t);
+        KeepJoinedWordsInOrder(t);
+    }
+
+    /// <summary>A left-to-right line's Persian or Arabic words with a joiner (ZWNJ: "Love
+    /// می‌خواهم"), isolated so they keep their order: Avalonia placed the word's two halves left to
+    /// right, swapped. The desktop's rule (AutoTextDirection), one implementation
+    /// (<see cref="TextDirection.IsolateJoinedRightToLeft"/>). SetCurrentValue: a binding on Text
+    /// stays and its next value is isolated again.</summary>
+    private static void KeepJoinedWordsInOrder(TextBlock t)
+    {
+        if (t.FlowDirection != FlowDirection.LeftToRight || t.Inlines is { Count: > 0 }) return;
+        var text = t.Text;
+        var isolated = TextDirection.IsolateJoinedRightToLeft(text);
+        if (!ReferenceEquals(isolated, text)) t.SetCurrentValue(TextBlock.TextProperty, isolated);
+    }
+
+    private static void UpdateDirection(TextBlock t)
     {
         var layout = t.GetVisualParent()?.FlowDirection ?? FlowDirection.LeftToRight;
         var own = TextDirection.FirstStrong(t.Text);

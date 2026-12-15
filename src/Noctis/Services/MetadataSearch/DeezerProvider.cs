@@ -44,10 +44,18 @@ public sealed class DeezerProvider : IMetadataProvider
         var found = new List<MetadataCandidate>();
         var enriched = new HashSet<string>();
 
+        // The file's barcode names its release; the track on it is the one with this title or
+        // number (owner 11-30: the release the file carries ranks first).
+        if (q.Barcode.Length > 0 && await TryBarcodeTrackAsync(q, ct).ConfigureAwait(false) is { } onRelease)
+        {
+            found.Add(onRelease);
+            enriched.Add(onRelease.ProviderId);
+        }
+
         if (q.Isrc.Length > 0)
         {
             var json = await GetAsync($"{Api}/track/isrc:{Uri.EscapeDataString(MatchText.NormalizeCode(q.Isrc))}", ct).ConfigureAwait(false);
-            if (json is not null && ParseTrackWithAlbumId(json) is { } exact)
+            if (json is not null && ParseTrackWithAlbumId(json) is { } exact && !enriched.Contains(exact.Candidate.ProviderId))
             {
                 var full = await TryApplyAlbumAsync(exact.Candidate, exact.AlbumId, ct).ConfigureAwait(false);
                 found.Add(full);
@@ -77,6 +85,67 @@ public sealed class DeezerProvider : IMetadataProvider
             found[i] = await TryEnrichTrackAsync(found[i], ct).ConfigureAwait(false);
         }
         return found;
+    }
+
+    /// <summary>
+    /// Deezer's album by barcode (<c>/album/upc:{code}</c>), tried as UPC-A (12 digits) and as
+    /// EAN-13: Deezer stores one of the two, while files carry either, or a zero-padded GTIN-14
+    /// ("00602448633637"). Null when Deezer doesn't have it (its "no data" error) or fails.
+    /// </summary>
+    private async Task<string?> TryAlbumByBarcodeAsync(string barcode, CancellationToken ct)
+    {
+        foreach (var code in BarcodeVariants(barcode))
+        {
+            try
+            {
+                var json = await GetAsync($"{Api}/album/upc:{code}", ct).ConfigureAwait(false);
+                if (json is not null) return json;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception) { return null; }
+        }
+        return null;
+    }
+
+    private static long? AlbumId(string albumJson)
+    {
+        using var doc = JsonDocument.Parse(albumJson);
+        return Json.Long(doc.RootElement, "id");
+    }
+
+    /// <summary>"00602448633637" → "602448633637", "0602448633637".</summary>
+    internal static IEnumerable<string> BarcodeVariants(string barcode)
+    {
+        var digits = new string(MatchText.NormalizeCode(barcode).Where(char.IsAsciiDigit).ToArray()).TrimStart('0');
+        if (digits.Length is < 8 or > 13) yield break;
+        if (digits.Length <= 12) yield return digits.PadLeft(12, '0');
+        yield return digits.PadLeft(13, '0');
+    }
+
+    private async Task<MetadataCandidate?> TryBarcodeTrackAsync(MetadataQuery q, CancellationToken ct)
+    {
+        var albumJson = await TryAlbumByBarcodeAsync(q.Barcode, ct).ConfigureAwait(false);
+        if (albumJson is null || PickAlbumTrack(albumJson, q) is not { } trackId) return null;
+        try
+        {
+            var json = await GetAsync($"{Api}/track/{trackId}", ct).ConfigureAwait(false);
+            var track = json is null ? null : ParseTrackWithAlbumId(json);
+            return track is null ? null : ApplyAlbum(track.Value.Candidate, albumJson);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception) { return null; }
+    }
+
+    /// <summary>The id of the query's track in an <c>/album</c> payload: by title, else by
+    /// position (the embedded list is in running order), else the only track.</summary>
+    internal static long? PickAlbumTrack(string albumJson, MetadataQuery q)
+    {
+        using var doc = JsonDocument.Parse(albumJson);
+        var tracks = Json.Arr(Json.Obj(doc.RootElement, "tracks"), "data").ToList();
+        var byTitle = tracks.FirstOrDefault(t => Relevance.TitleMatches(q.Title, Json.Str(t, "title")));
+        if (byTitle.ValueKind == JsonValueKind.Object) return Json.Long(byTitle, "id");
+        if (q.TrackNumber is > 0 and var n && q.DiscNumber is null or 1 && n <= tracks.Count) return Json.Long(tracks[n - 1], "id");
+        return tracks.Count == 1 ? Json.Long(tracks[0], "id") : null;
     }
 
     private async Task<MetadataCandidate> TryEnrichTrackAsync(MetadataCandidate light, CancellationToken ct)
@@ -110,7 +179,19 @@ public sealed class DeezerProvider : IMetadataProvider
     {
         var artist = q.AlbumArtist.Length > 0 ? q.AlbumArtist : q.Artist;
         var term = BuildTerm(artist, q.Album);
-        if (term.Length == 0) return Array.Empty<MetadataCandidate>();
+        MetadataCandidate? exact = null;
+        if (q.Barcode.Length > 0 && await TryAlbumByBarcodeAsync(q.Barcode, ct).ConfigureAwait(false) is { } byCode
+            && AlbumId(byCode) is { } codeId)
+        {
+            try
+            {
+                var tracksJson = await GetAsync($"{Api}/album/{codeId}/tracks?limit=300", ct).ConfigureAwait(false);
+                exact = ParseAlbum(byCode, tracksJson);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception) { exact = ParseAlbum(byCode, null); }
+        }
+        if (term.Length == 0) return exact is null ? Array.Empty<MetadataCandidate>() : new[] { exact };
 
         var hits = ParseSearchAlbums(await GetAsync($"{Api}/search/album?q={Uri.EscapeDataString(term)}&limit=10", ct).ConfigureAwait(false));
         var normalized = AlbumTitleNormalizer.Normalize(q.Album);
@@ -126,7 +207,12 @@ public sealed class DeezerProvider : IMetadataProvider
             .Take(AlbumEnrichTop)
             .Select(c => c.ProviderId)
             .ToList();
-        var result = new List<MetadataCandidate>(hits.Count);
+        var result = new List<MetadataCandidate>(hits.Count + 1);
+        if (exact is not null)
+        {
+            result.Add(exact);
+            hits = hits.Where(h => h.ProviderId != exact.ProviderId).ToList();
+        }
         foreach (var hit in hits)
         {
             if (!top.Contains(hit.ProviderId)) { result.Add(hit); continue; }
@@ -216,6 +302,7 @@ public sealed class DeezerProvider : IMetadataProvider
             DiscNumber = Json.Int(t, "disk_number") is > 0 and var dn ? dn : null,
             Isrc = Json.Str(t, "isrc"),
             Explicit = Json.Bool(t, "explicit_lyrics"),
+            ExplicitEdition = EditionOf(t),
             Bpm = bpm is > 0 ? (int)Math.Round(bpm.Value) : null,
             Duration = Json.Seconds(Json.Int(t, "duration")),
         };
@@ -241,6 +328,8 @@ public sealed class DeezerProvider : IMetadataProvider
             TrackCount = Json.Int(a, "nb_tracks") is > 0 and var n ? n : null,
             ReleaseDate = date,
             Year = year,
+            // The album's own code is the edition; the track's stands in when it says nothing.
+            ExplicitEdition = EditionOf(a) ?? track.ExplicitEdition,
         };
         return result.ArtworkUrl is null ? WithCover(result, a) : result;
     }
@@ -267,6 +356,7 @@ public sealed class DeezerProvider : IMetadataProvider
                 AlbumArtist = artist,
                 TrackCount = Json.Int(a, "nb_tracks") is > 0 and var n ? n : null,
                 Explicit = Json.Bool(a, "explicit_lyrics"),
+                ExplicitEdition = EditionOf(a),
             }, a));
         }
         return list;
@@ -312,6 +402,7 @@ public sealed class DeezerProvider : IMetadataProvider
             Label = Json.Str(a, "label"),
             Barcode = Json.Str(a, "upc"),
             Explicit = Json.Bool(a, "explicit_lyrics"),
+            ExplicitEdition = EditionOf(a),
             TrackCount = Json.Int(a, "nb_tracks") is > 0 and var nb ? nb : tracks.Count > 0 ? tracks.Count : null,
             DiscCount = tracks.Count > 0 ? discs : null,
             Duration = Json.Seconds(Json.Int(a, "duration")),
@@ -329,6 +420,24 @@ public sealed class DeezerProvider : IMetadataProvider
         Isrc = Json.Str(t, "isrc"),
         Explicit = Json.Bool(t, "explicit_lyrics"),
     };
+
+    /// <summary>
+    /// Which edition a Deezer track or album object belongs to. Deezer's explicit content
+    /// codes: 0 not explicit, 1 explicit, 2 unknown, 3 edited (the clean version), 4 partly
+    /// explicit, 6 no advice. Probed 11-30 on three songs Apple sells in both editions: the
+    /// explicit and clean "Good Riddance (Deluxe)" albums carry explicit_content_lyrics 4 / 3,
+    /// their clean-lyric "Difficult" tracks lyrics 0 with explicit_content_cover 1 / 3; the
+    /// "DAMN." tracks HUMBLE. 1 / 3; the "Come Home The Kids Miss You" albums 4 / 3 with
+    /// tracks 0 and cover 2 (unknown). So: lyrics 1 or 4 explicit, 3 clean, else the cover
+    /// code 1 or 3, else unknown.
+    /// </summary>
+    internal static bool? EditionOf(JsonElement el)
+    {
+        var lyrics = Json.Int(el, "explicit_content_lyrics");
+        if (lyrics is 1 or 4) return true;
+        if (lyrics == 3) return false;
+        return Json.Int(el, "explicit_content_cover") switch { 1 => true, 3 => false, _ => null };
+    }
 
     private static string FirstGenre(JsonElement album)
         => Json.Arr(Json.Obj(album, "genres"), "data").Select(g => Json.Str(g, "name")).FirstOrDefault(s => s.Length > 0) ?? string.Empty;

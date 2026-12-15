@@ -10,7 +10,8 @@ namespace Noctis.Android.Services;
 /// <summary>
 /// The downloads-from-the-computer notification: its own low-importance channel (no sound, no
 /// pop-up), an ongoing card with a determinate bar while songs download, then a short "Downloaded
-/// 12 songs" that dismisses itself. A tap brings the (single-task) activity back.
+/// 12 songs" that dismisses itself. A tap brings the (single-task) activity back; the progress
+/// card's Cancel stops every download (<see cref="DownloadCancelReceiver"/>).
 ///
 /// While downloads run, AndroidDownloadKeeper keeps the process alive under this same card (a
 /// user-initiated job's or a dataSync service's notification, same id): posts go through the job
@@ -122,8 +123,21 @@ internal sealed class AndroidDownloadNotifier : IDownloadNotifier
                 .SetOngoing(true)
                 .SetOnlyAlertOnce(true)
                 .SetProgress(0, 0, true)!;
-            return Decorate(builder, progress: true).Build()!;
+            return Decorate(WithCancel(builder), progress: true).Build()!;
         }
+    }
+
+    /// <summary>The progress card's Cancel button: every download stops and is no longer asked for,
+    /// songs downloaded stay (<see cref="DownloadCancelReceiver"/>, DownloadActivity.CancelAsync).
+    /// A broadcast to this app's own unexported receiver, so no other app can send it.</summary>
+    private Notification.Builder WithCancel(Notification.Builder builder)
+    {
+        var intent = new Intent(_context, typeof(DownloadCancelReceiver)).SetAction(DownloadCancelReceiver.CancelAction);
+        var cancel = PendingIntent.GetBroadcast(_context, NotificationId, intent,
+            PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
+        var icon = global::Android.Graphics.Drawables.Icon.CreateWithResource("android", global::Android.Resource.Drawable.IcMenuCloseClearCancel);
+        builder.AddAction(new Notification.Action.Builder(icon, Loc.T("Mobile.Cancel"), cancel).Build());
+        return builder;
     }
 
     /// <summary>A bare card for a service started with no notifier around (it stops at once).</summary>
@@ -159,6 +173,7 @@ internal sealed class AndroidDownloadNotifier : IDownloadNotifier
             .SetOnlyAlertOnce(true)
             .SetProgress(Math.Max(1, p.Total), Math.Clamp(p.Done, 0, Math.Max(1, p.Total)), false)!
             .SetTimeoutAfter(StaleAfterMs)!;
+        WithCancel(builder);
         _finished = null;
         _cleared = false;
         _lastProgress = Post(builder, progress: true);

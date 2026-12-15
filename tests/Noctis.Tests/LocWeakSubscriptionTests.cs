@@ -95,6 +95,37 @@ public class LocWeakSubscriptionTests
         }
     }
 
+    /// <summary>
+    /// A sweep waits on the dispatcher it was posted to, and a dispatcher that is replaced drops
+    /// its queue (the headless session replaces it before every test). The "one sweep queued"
+    /// latch stayed set by the lost sweep, so no sweep ran again for the rest of the session:
+    /// 207,847 slots and no sweep in 10,000 discarded bindings late in a full run (12-13).
+    /// </summary>
+    [AvaloniaFact]
+    public void ASweepLostWithItsDispatcher_DoesNotStopTheNextOnes()
+    {
+        var queueSweep = typeof(Loc).GetMethod("QueueSweep", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var reset = typeof(Dispatcher).GetMethod("ResetBeforeUnitTests", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var sweeps = 0;
+        PropertyChangedEventHandler count = (_, e) => { if (e.PropertyName == Loc.SweepPropertyName) sweeps++; };
+        Loc.Instance.PropertyChanged += count;
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            queueSweep.Invoke(Loc.Instance, null);   // queued, and dropped with its dispatcher
+            reset.Invoke(null, null);
+            Assert.True(Dispatcher.UIThread.CheckAccess());
+
+            queueSweep.Invoke(Loc.Instance, null);   // the next one is queued on the new dispatcher
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(1, sweeps);
+        }
+        finally
+        {
+            Loc.Instance.PropertyChanged -= count;
+        }
+    }
+
     [AvaloniaFact]
     public void Sweep_DoesNotMakeLiveBindingsReRead()
     {

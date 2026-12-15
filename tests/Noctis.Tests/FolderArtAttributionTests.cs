@@ -45,7 +45,7 @@ public class FolderArtAttributionTests : IDisposable
         {
             using var f = TagLib.File.Create(path);
             f.Tag.Album = album;
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }
@@ -102,7 +102,7 @@ public class FolderArtAttributionTests : IDisposable
             new TagLib.Picture(new TagLib.ByteVector(EmbeddedBytes))
                 { Type = TagLib.PictureType.FrontCover, MimeType = "image/jpeg" }
         };
-        f.Save();
+        TestTagFiles.Save(f);
     }
 
     [Fact]

@@ -122,6 +122,11 @@ public sealed partial class NoctisServer : IAsyncDisposable
     /// <summary>Raised (from a worker thread) when a device signs in or out, so the signed-in devices list can refresh.</summary>
     public event EventHandler? DevicesChanged;
 
+    /// <summary>Test seam: the address used when a caller passes no <c>bindAddress</c> (the Settings
+    /// phone card does not). The test assembly sets loopback so no test listens on all interfaces,
+    /// which is what makes Windows Firewall prompt for the test runner.</summary>
+    internal static IPAddress? DefaultBindAddressOverride { get; set; }
+
     /// <summary>Starts listening on all interfaces. <paramref name="certificate"/> null = plain HTTP (LAN testing only).
     /// <paramref name="bindAddress"/> narrows the listener (tests pass loopback so Windows Firewall never prompts).</summary>
     public async Task StartAsync(int port, X509Certificate2? certificate, CancellationToken ct = default, IPAddress? bindAddress = null)
@@ -141,7 +146,7 @@ public sealed partial class NoctisServer : IAsyncDisposable
         {
             k.AddServerHeader = false;
             k.Limits.MaxRequestBodySize = 1024 * 1024; // form posts; noctisUploadTrack raises it for its own body
-            k.Listen(bindAddress ?? IPAddress.Any, port, listen =>
+            k.Listen(bindAddress ?? DefaultBindAddressOverride ?? IPAddress.Any, port, listen =>
             {
                 if (certificate is not null) listen.UseHttps(certificate);
             });
@@ -183,6 +188,11 @@ public sealed partial class NoctisServer : IAsyncDisposable
     /// reverse proxy / port forward). Set before <see cref="StartAsync"/>.
     /// </summary>
     public bool PrivateClientsOnly { get; set; }
+
+    /// <summary>Whether a local address of this PC is on a VPN tunnel adapter (Tailscale and the
+    /// like): a 100.64 client is a home client only over one (<see cref="ClientAddressPolicy.IsHomeClient"/>).
+    /// Tests pass their own.</summary>
+    internal Func<IPAddress, bool> IsTunnelAddress { get; set; } = VpnInterfaces.IsTunnelAddress;
 
     /// <summary>
     /// Phone sign-in: <c>noctisSignIn</c> / <c>noctisSignOut</c> and the per-device keys they issue.
@@ -233,7 +243,7 @@ public sealed partial class NoctisServer : IAsyncDisposable
     {
         app.Use(async (ctx, next) =>
         {
-            if (PrivateClientsOnly && !ClientAddressPolicy.IsPrivate(ctx.Connection.RemoteIpAddress))
+            if (PrivateClientsOnly && !ClientAddressPolicy.IsHomeClient(ctx.Connection.RemoteIpAddress, ctx.Connection.LocalIpAddress, IsTunnelAddress))
             {
                 ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;
@@ -348,6 +358,23 @@ public sealed partial class NoctisServer : IAsyncDisposable
                         Interlocked.Decrement(ref _passwordChecks);
                         _passwordGate.Release();
                     }
+                }
+            }
+
+            // A guest browses and plays; everything else is refused here, before any handler runs.
+            if (ctx.Items["user"] is ServerUser { IsGuest: true } guest)
+            {
+                var verdict = GuestMay(method, guest);
+                if (verdict == GuestVerdict.Refused)
+                {
+                    await WriteAsync(ctx, SubsonicResponse.Error(SubsonicResponse.ErrNotAuthorized,
+                        "A guest account can browse and play this library, nothing else.", format, _serverVersion), 200).ConfigureAwait(false);
+                    return;
+                }
+                if (verdict == GuestVerdict.Ignored)
+                {
+                    await WriteAsync(ctx, SubsonicResponse.Ok(new JsonObject(), format, _serverVersion), 200).ConfigureAwait(false);
+                    return;
                 }
             }
 
@@ -489,7 +516,7 @@ public sealed partial class NoctisServer : IAsyncDisposable
         if (users.FirstOrDefault(x => string.Equals(x.Name, typed, StringComparison.OrdinalIgnoreCase)) is { } match) return match.Name;
         var profile = _library.ProfileName?.Trim();
         if (string.IsNullOrEmpty(profile) || !string.Equals(profile, typed, StringComparison.OrdinalIgnoreCase)) return typed;
-        return (users.FirstOrDefault(x => x.IsAdmin) ?? users.FirstOrDefault())?.Name ?? typed;
+        return MainAccount(users)?.Name ?? typed;
     }
 
     /// <summary>The desktop's profile name for the phone's account header, or null when it has none.
@@ -845,9 +872,11 @@ public sealed partial class NoctisServer : IAsyncDisposable
             case "getstarred2":
             {
                 var key = method.Equals("getstarred", StringComparison.OrdinalIgnoreCase) ? "starred" : "starred2";
-                var starredTracks = snap.Tracks.Where(t => t.IsFavorite).ToList();
-                var starredAlbums = snap.Albums.Where(a => a.Tracks.Count > 0 && a.Tracks.All(t => t.IsFavorite)).ToList();
-                var starredArtists = snap.Artists.Where(a => a.IsFavorite).ToList();
+                // The favourites are the owner's: a guest has none here and is not shown theirs.
+                var ownFavorites = ctx.Items["user"] is not ServerUser { IsGuest: true };
+                var starredTracks = snap.Tracks.Where(t => ownFavorites && t.IsFavorite).ToList();
+                var starredAlbums = snap.Albums.Where(a => ownFavorites && a.Tracks.Count > 0 && a.Tracks.All(t => t.IsFavorite)).ToList();
+                var starredArtists = snap.Artists.Where(a => ownFavorites && a.IsFavorite).ToList();
                 return new JsonObject
                 {
                     [key] = new JsonObject
@@ -887,20 +916,33 @@ public sealed partial class NoctisServer : IAsyncDisposable
                 var verdicts = p.All("noctisScrobble").ToList();
                 var now = DateTime.UtcNow;
                 var user = (ServerUser)ctx.Items["user"]!;
-                var who = ctx.Items["device"] is ServerDevice d ? $"{user.Name}/{d.DeviceId}" : user.Name;
+                var keyDevice = ctx.Items["device"] as ServerDevice;
+                var who = keyDevice is { } d ? $"{user.Name}/{d.DeviceId}" : user.Name;
+                // noctisCounted (a Noctis extension, paired with id= by position; older phones ignore
+                // it): whether this library's count holds each play, a retried one counted the first
+                // time included. A song this library no longer has does not: the phone keeps that
+                // play as its own (NoctisAccountService.PhoneCount). noctisPlayCounts: each song's
+                // count here after the plays (-1: no such song), which the phone's count follows.
+                var counted = new JsonArray();
+                var heldBy = new List<Guid?>();
                 for (var i = 0; i < ids.Count; i++)
                 {
-                    if (Ids.TrackGuid(ids[i]) is not { } g) continue;
+                    if (Ids.TrackGuid(ids[i]) is not { } g) { counted.Add(false); heldBy.Add(null); continue; }
                     long? ms = i < times.Count && long.TryParse(times[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var t) ? t : null;
+                    var held = view.TrackById(g) is not null;
+                    counted.Add(held);
+                    heldBy.Add(held ? g : null);
                     if (ms is not null && !_recentScrobbles.Add($"{who}\n{g:N}\n{ms}")) continue;
                     // Only the main account's plays reach this computer's Last.fm / ListenBrainz (another
                     // account's are its owner's, not this computer's), and only timed ones: the retry
                     // guard needs the time, so an untimed "computer" repeated would be sent each time.
                     var forward = user.IsAdmin && ms is not null && i < verdicts.Count
                         && string.Equals(verdicts[i], "computer", StringComparison.Ordinal);
-                    await _library.ScrobbleAsync(g, ScrobbleTime(ms, now), forward).ConfigureAwait(false);
+                    // The phone's play, as its own device's (Statistics shows each device alone).
+                    await _library.ScrobbleAsync(g, ScrobbleTime(ms, now), forward, keyDevice?.DeviceId, keyDevice?.DeviceName).ConfigureAwait(false);
                 }
-                return new JsonObject();
+                var counts = new JsonArray(heldBy.Select(g => (JsonNode)(g is { } id && view.TrackById(id) is { } song ? song.PlayCount : -1)).ToArray());
+                return new JsonObject { ["noctisCounted"] = counted, ["noctisPlayCounts"] = counts };
             }
             case "getplaylists":
                 return new JsonObject { ["playlists"] = new JsonObject { ["playlist"] = new JsonArray(snap.Playlists.Select(pl => view.PlaylistObject(pl, (ServerUser)ctx.Items["user"]!)).ToArray()) } };
@@ -953,7 +995,9 @@ public sealed partial class NoctisServer : IAsyncDisposable
             case "getalbuminfo2":
                 return new JsonObject { [method.Equals("getalbuminfo", StringComparison.OrdinalIgnoreCase) ? "albumInfo" : "albumInfo2"] = new JsonObject() };
             case "getscanstatus":
-                return new JsonObject { ["scanStatus"] = new JsonObject { ["scanning"] = _library.IsScanning, ["count"] = snap.Tracks.Count } };
+                // noctisPlayed (a Noctis extension): the catalog's songs carry "played" when played
+                // here, so a song without it has no play left here (a phone takes that over).
+                return new JsonObject { ["scanStatus"] = new JsonObject { ["scanning"] = _library.IsScanning, ["count"] = snap.Tracks.Count, ["noctisPlayed"] = true } };
             // ── Pick Up on Computer: the standard play-queue calls. A phone saves its queue (the inbox
             // keeps it for the desktop's window to offer); getPlayQueue hands it back to any client. ──
             case "saveplayqueue":
@@ -1026,7 +1070,16 @@ public sealed partial class NoctisServer : IAsyncDisposable
                 // sends them nowhere (a host without scrobbling, or an older desktop). Only the main
                 // account's plays are forwarded (see "scrobble"), so only it is told the services.
                 if (_library.ScrobbleServices is { } services && ctx.Items["user"] is ServerUser { IsAdmin: true })
-                    status["scrobbling"] = new JsonObject { ["lastFm"] = services.LastFm, ["listenBrainz"] = services.ListenBrainz };
+                {
+                    var scrobbling = new JsonObject { ["lastFm"] = services.LastFm, ["listenBrainz"] = services.ListenBrainz };
+                    // Its "Don't scrobble" songs, albums and artists, which a phone sending its plays
+                    // itself (From This Phone) leaves out too. Absent: an older desktop, and older
+                    // phones ignore it.
+                    if (await _library.ScrobbleExcludedKeysAsync().ConfigureAwait(false) is { } excluded)
+                        scrobbling["excluded"] = new JsonArray(excluded.Where(k => !string.IsNullOrWhiteSpace(k) && k.Length <= Noctis.Mobile.Services.Account.ComputerScrobbling.MaxExcludedKeyLength)
+                            .Take(Noctis.Mobile.Services.Account.ComputerScrobbling.MaxExcluded).Select(k => (JsonNode)k).ToArray());
+                    status["scrobbling"] = scrobbling;
+                }
                 return new JsonObject { ["noctisSync"] = status };
             }
             case "getnoctissyncchanges":
@@ -1086,6 +1139,35 @@ public sealed partial class NoctisServer : IAsyncDisposable
                 }
                 var applied = await sync.PushAsync(device, name, items, _library, ctx.RequestAborted).ConfigureAwait(false);
                 return new JsonObject { ["noctisSync"] = new JsonObject { ["applied"] = applied, ["received"] = items.Count, ["seq"] = sync.CurrentSeq } };
+            }
+
+            // ── Noctis extension: play history between linked computers (Sync.PlaySync) ──
+            // noctisPlays: the caller's day digests in, the days that differ and this computer's
+            // plays and removals of them out. pushNoctisPlays: the caller's plays and removals of
+            // those days in. A computer from before these answers "Unknown method".
+            case "noctisplays":
+            {
+                var sync = RequireSync();
+                var history = _library.PlayHistory ?? throw new SubsonicException(SubsonicResponse.ErrGeneric, "This computer keeps no play history.");
+                var obj = await JsonBodyAsync(ctx, p).ConfigureAwait(false);
+                var theirs = Sync.PlaySync.ReadDigests(obj["digests"]);
+                var after = obj["after"] is JsonValue a && a.TryGetValue<int>(out var day) ? day : 0;
+                var page = Sync.PlaySync.Page(history.Events, history.RemovedPlays, history.DeviceNames, theirs, after, sync.DeviceId, sync.DeviceName);
+                return new JsonObject { ["noctisPlays"] = Sync.PlaySync.PageToJson(page) };
+            }
+            case "pushnoctisplays":
+            {
+                var sync = RequireSync();
+                if (_library.PlayHistory is null) throw new SubsonicException(SubsonicResponse.ErrGeneric, "This computer keeps no play history.");
+                var obj = await JsonBodyAsync(ctx, p).ConfigureAwait(false);
+                if (obj["plays"] is JsonArray { Count: > Sync.PlaySync.MaxPlaysPerPush } || obj["removed"] is JsonArray { Count: > Sync.PlaySync.MaxRemovedPerPush })
+                    throw new SubsonicException(SubsonicResponse.ErrGeneric, $"Too many plays in one push (at most {Sync.PlaySync.MaxPlaysPerPush}); send them in smaller batches.");
+                var now = DateTime.UtcNow;
+                var result = await _library.MergePlaysAsync(Sync.PlaySync.ReadPlays(obj["plays"], now), Sync.PlaySync.ReadRemoved(obj["removed"], now),
+                    Sync.PlaySync.ReadDevices(obj["devices"]), sync.DeviceId).ConfigureAwait(false);
+                // The changed counts into the ledger now, before the caller pulls it (PlaySync, counts).
+                if (result.Recounted is { Count: > 0 } recounted) sync.RecordTrackStates(recounted);
+                return new JsonObject { ["noctisPlays"] = new JsonObject { ["added"] = result.Added, ["updated"] = result.Updated, ["removed"] = result.Removed.Count } };
             }
         }
         return null;
@@ -1181,6 +1263,14 @@ public sealed partial class NoctisServer : IAsyncDisposable
         };
     }
 
+    /// <summary>A JSON object request body (the play sync calls), or the "payload" parameter.</summary>
+    private static async Task<JsonObject> JsonBodyAsync(HttpContext ctx, Params p)
+    {
+        var body = await ReadJsonBodyAsync(ctx).ConfigureAwait(false) ?? p.Get("payload") ?? throw Missing("payload");
+        try { return JsonNode.Parse(body) as JsonObject ?? throw new SubsonicException(SubsonicResponse.ErrGeneric, "Malformed sync payload"); }
+        catch (System.Text.Json.JsonException) { throw new SubsonicException(SubsonicResponse.ErrGeneric, "Malformed sync payload"); }
+    }
+
     /// <summary>Raw JSON request body for the sync push (form/query posts are handled by <see cref="ReadParamsAsync"/>).</summary>
     private static async Task<string?> ReadJsonBodyAsync(HttpContext ctx)
     {
@@ -1203,12 +1293,12 @@ public sealed partial class NoctisServer : IAsyncDisposable
     private static JsonObject UserObject(ServerUser user) => new()
     {
         ["username"] = user.Name,
-        ["scrobblingEnabled"] = true,
+        ["scrobblingEnabled"] = !user.IsGuest,
         ["adminRole"] = user.IsAdmin,
         ["settingsRole"] = false,
-        ["downloadRole"] = true,
+        ["downloadRole"] = user.CanDownload,
         ["uploadRole"] = false,
-        ["playlistRole"] = true,
+        ["playlistRole"] = !user.IsGuest,
         ["coverArtRole"] = false,
         ["commentRole"] = false,
         ["podcastRole"] = false,
@@ -1310,9 +1400,11 @@ internal sealed class LibraryView
                              || _tracksByAlbum[a.Id].Any(t => string.Equals(t.AlbumArtist, artist.Name, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(a => a.Year).ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The album's songs as the desktop album page lists them: a song an album lists on its
+    /// own (AlbumSongLink) at the place its link names, not at its own tag's number.</summary>
     public IEnumerable<Track> SongsOf(Album album)
         => LinkedSongsOf(album) is { Count: > 0 } linked
-            ? Noctis.Services.AlbumLinks.InAlbumOrder(_tracksByAlbum[album.Id], linked)
+            ? Noctis.Services.AlbumLinks.InEditionOrder(_tracksByAlbum[album.Id], linked, album.EditionPlaces, out _)
             : _tracksByAlbum[album.Id].OrderBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber).ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The songs <paramref name="album"/> lists from other albums (Link Tracks From, Discord
@@ -1393,6 +1485,20 @@ internal sealed class LibraryView
         // same albums, so its album page lists the same songs.
         if (a.HasLinkedTracks && a.LinkedAlbumIds.Count > 0)
             obj["noctisLinks"] = new JsonArray(a.LinkedAlbumIds.Select(id => (JsonNode)Ids.AlbumId(id)).ToArray());
+        // The single songs it lists from other releases (additive; older phones ignore it), each
+        // with its place on this album when its link names one (discNumber, track; none = the
+        // song's own): the phone links the same songs, so its album page lists them at the same rows.
+        if (a.HasLinkedTracks && (a.SongLinkedIds.Count > 0 || a.EditionPlaces.Count > 0))
+        {
+            var songLinks = new JsonArray();
+            foreach (var t in listed.Where(t => t.AlbumId != a.Id && (a.SongLinkedIds.Contains(t.Id) || a.EditionPlaces.ContainsKey(t.Id))))
+            {
+                var link = new JsonObject { ["id"] = Ids.TrackId(t.Id) };
+                if (a.EditionPlaces.TryGetValue(t.Id, out var place)) { link["discNumber"] = place.Disc; link["track"] = place.Number; }
+                songLinks.Add(link);
+            }
+            if (songLinks.Count > 0) obj["noctisSongLinks"] = songLinks;
+        }
         return obj;
     }
 
@@ -1417,6 +1523,9 @@ internal sealed class LibraryView
             ["playCount"] = t.PlayCount,
             ["created"] = t.DateAdded.ToString("O"),
         };
+        // OpenSubsonic's "played": when the song was last played here (a removed play moves it back).
+        if (t.LastPlayed is { } played)
+            obj["played"] = (played.Kind == DateTimeKind.Local ? played.ToUniversalTime() : DateTime.SpecifyKind(played, DateTimeKind.Utc)).ToString("O");
         if (t.TrackNumber > 0) obj["track"] = t.TrackNumber;
         if (t.DiscNumber > 0) obj["discNumber"] = t.DiscNumber;
         if (t.Year > 0) obj["year"] = t.Year;
@@ -1427,6 +1536,9 @@ internal sealed class LibraryView
         if (t.IsFavorite) obj["starred"] = DateTime.UtcNow.ToString("O");
         if (_artistsByName.TryGetValue(t.Artist ?? "", out var artist)) obj["artistId"] = Ids.ArtistId(artist);
         if (ReplayGainObject(t) is { } rg) obj["replayGain"] = rg;
+        // OpenSubsonic's explicitStatus: an album that holds the explicit and the clean copy of each
+        // song lists both, and only this tells the phone's rows apart (its E badge).
+        if (t.IsExplicit) obj["explicitStatus"] = "explicit";
         return obj;
     }
 

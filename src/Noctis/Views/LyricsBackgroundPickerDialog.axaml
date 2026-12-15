@@ -37,7 +37,7 @@
                 <Setter Property="Height" Value="44" />
                 <Setter Property="CornerRadius" Value="12" />
                 <Setter Property="ClipToBounds" Value="True" />
-                <Setter Property="Background" Value="#14FFFFFF" />
+                <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
             </Style>
             <!-- The one text action of a row: a compact quiet pill, the same width on every
                  row ("Choose video" / "Change") so the columns line up. -->
@@ -65,7 +65,7 @@
                 <Setter Property="MinHeight" Value="0" />
                 <Setter Property="MinWidth" Value="0" />
                 <Setter Property="CornerRadius" Value="2" />
-                <Setter Property="Background" Value="#26FFFFFF" />
+                <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
                 <Setter Property="Minimum" Value="0" />
                 <Setter Property="Maximum" Value="1" />
                 <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}" />
@@ -269,6 +269,12 @@
                                                        Text="{Binding StatusText}"
                                                        TextTrimming="CharacterEllipsis" MaxLines="1" />
                                         </StackPanel>
+                                        <!-- Discord 11-29: a song's own video follows the song, or loops. -->
+                                        <CheckBox Classes="metadata-pill-checkbox" FontSize="11.5" Margin="0,4,0,0"
+                                                  IsVisible="{Binding CanPlayInStep}"
+                                                  IsChecked="{Binding InStep, Mode=TwoWay}"
+                                                  Content="{loc:T LyricsVideo.InStep}"
+                                                  ToolTip.Tip="{loc:T LyricsVideo.InStepTip}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <Button Classes="pill-secondary lbg-action"

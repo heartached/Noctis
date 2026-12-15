@@ -44,6 +44,8 @@ public class CountStringPluralTests
         ("BulkLyrics.StudioOfferMany", Array.Empty<object>()),
         ("Settings.ArtistCreditsUpdated", Array.Empty<object>()),
         ("Metadata.WriteFailedMany", new object[] { "a.flac" }),
+        ("Wishlist.Count", Array.Empty<object>()), // GitHub #279
+        ("Settings.NotScrobbledArtists", Array.Empty<object>()), // GitHub #291
     };
 
     private static void AssertClean(string text, string what)
@@ -65,6 +67,28 @@ public class CountStringPluralTests
                     foreach (var n in new long[] { 0, 1, 2, 3, 5, 11, 21, 100, 1234 })
                         AssertClean(Loc.Plural(key, n, args), $"{culture} {key} n={n}");
             }
+        }
+        finally { Loc.Instance.SetCulture("en"); }
+    }
+
+    /// <summary>Persian (GitHub #271): one|other like CLDR (0 and 1 take "one"), and a noun stays
+    /// singular after a number, so every form reads the same; the count keeps Western digits.</summary>
+    [AvaloniaFact]
+    public void Persian_HasTwoForms_TheNounStaysSingular()
+    {
+        try
+        {
+            Loc.Instance.SetCulture("fa");
+            foreach (var (key, args) in PluralKeys)
+            {
+                var forms = Loc.T(key).Split('|');   // one form where English has one
+                Assert.InRange(forms.Length, 1, 2);
+                Assert.All(forms, f => Assert.Equal(forms[0], f));
+                foreach (var count in new long[] { 0, 1, 2, 11 }) AssertClean(Loc.Plural(key, count, args), $"fa {key} n={count}");
+            }
+            Assert.Equal("1 آهنگ", Loc.Plural("Count.Songs", 1));
+            Assert.Equal("0 آهنگ", Loc.Plural("Count.Songs", 0));
+            Assert.Equal("1٬234 آهنگ", Loc.Plural("Count.Songs", 1234));
         }
         finally { Loc.Instance.SetCulture("en"); }
     }

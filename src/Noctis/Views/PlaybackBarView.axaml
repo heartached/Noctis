@@ -345,12 +345,12 @@
             <Setter Property="RenderTransform" Value="scale(1.1)"/>
         </Style>
 
-        <!-- Volume pill (10-08). Thumb growth as the Settings accent slider: a touch larger on
-             hover, larger again while dragging (".dragging" is set by code-behind; declared
-             last so it wins while the captured pointer also reads as hover). -->
-        <Style Selector="Border#VolumeThumbDot">
+        <!-- Volume pill (owner 12-07: the reference web player's slider). A 6px bar with round
+             ends and no thumb: the filled part is the level and the handle. No % readout. It
+             thickens a little while it is dragged (".dragging" is set by code-behind). -->
+        <Style Selector="Grid#VolumePill Canvas#VolumeVisual">
             <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
-            <Setter Property="RenderTransform" Value="scale(1)"/>
+            <Setter Property="RenderTransform" Value="scaleY(1)"/>
             <Setter Property="Transitions">
                 <Transitions>
                     <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14">
@@ -361,37 +361,8 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Grid#VolumeTrackHost:pointerover Border#VolumeThumbDot">
-            <Setter Property="RenderTransform" Value="scale(1.1)"/>
-        </Style>
-        <Style Selector="Grid#VolumePill.dragging Border#VolumeThumbDot">
-            <Setter Property="RenderTransform" Value="scale(1.2)"/>
-        </Style>
-        <!-- Muted: the level stays visible (unmuting restores it) but steps back. The track is
-             dimmed in code through an OpacityMask (one composited layer — a plain Opacity is
-             applied per child, so the fill and track showed through the dimmed thumb); the
-             readout dims here. -->
-        <Style Selector="Grid#VolumePill TextBlock#VolumeReadout">
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.16">
-                        <DoubleTransition.Easing>
-                            <CubicEaseOut/>
-                        </DoubleTransition.Easing>
-                    </DoubleTransition>
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Grid#VolumePill TextBlock#VolumeReadout">
-            <Setter Property="Opacity" Value="0.9"/>
-        </Style>
-        <Style Selector="Grid#VolumePill.muted TextBlock#VolumeReadout">
-            <Setter Property="Opacity" Value="0.45"/>
-        </Style>
-        <!-- On the island (always-on slider) the pill is the slider alone: the level shows in
-             the fill, and the readout's width stays out of the island's budget. -->
-        <Style Selector="Canvas#InlineVolumeCanvas TextBlock#VolumeReadout">
-            <Setter Property="IsVisible" Value="False"/>
+        <Style Selector="Grid#VolumePill.dragging Canvas#VolumeVisual">
+            <Setter Property="RenderTransform" Value="scaleY(1.34)"/>
         </Style>
 
         <!-- Seek slider (horizontal) -->
@@ -408,18 +379,20 @@
             </Setter>
         </Style>
 
-        <!-- Seek row hover: the track keeps its 3px height and there are no time labels
-             (the thicker-on-hover track and the side times were dropped — the card's
-             bottom-edge line stays exactly as it rests). Only a small thumb fades in so
-             there is still a handle to grab. CornerRadius 999 keeps the track ends round. -->
+        <!-- Seek row at rest: a 3px line along the card's bottom edge. Hovering it (or
+             dragging) is the reference web player's timeline (owner 12-07): the line grows
+             into a 7px bar with its own round ends, the art / title / artist blur and fade
+             behind it, and the elapsed and remaining times show above its two ends. All of
+             that is one progress value in code-behind (ApplySeekHover), so it moves as one
+             piece; these heights are only the rest pose. -->
         <Style Selector="Grid.seek-row Border.seek-track">
             <Setter Property="Height" Value="3"/>
         </Style>
 
-        <!-- Thumb: hidden at rest, fades in on hover at a fixed 6px (any larger and the
-             card's rounded clip would shave its bottom). The host Panel carries the fade
-             because PillSliderVisualHelper writes SeekThumb.Opacity (enabled state) on
-             every position tick, which would clobber a style on the thumb itself. -->
+        <!-- Thumb: always hidden now — the hover bar has none, its filled part is the
+             handle (owner 12-07). The host Panel carries the Opacity because
+             PillSliderVisualHelper writes SeekThumb.Opacity (enabled state) on every position
+             tick, which would clobber a style on the thumb itself. -->
         <Style Selector="Grid.seek-row Panel.seek-thumb-host">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="Transitions">
@@ -428,11 +401,8 @@
                 </Transitions>
             </Setter>
         </Style>
-        <!-- .seek-hover: code-behind sets it while the pointer is over the seek hit strip
-             (SeekSlider, outside this row since it reaches below the card) or a seek drag runs. -->
-        <Style Selector="Grid.seek-row.seek-hover Panel.seek-thumb-host">
-            <Setter Property="Opacity" Value="1"/>
-        </Style>
+        <!-- (.seek-hover is still set by code-behind while the pointer is over the seek hit
+             strip or a seek drag runs; nothing styles it now.) -->
         <Style Selector="Grid.seek-row Border.seek-thumb">
             <Setter Property="Width" Value="6"/>
             <Setter Property="Height" Value="6"/>
@@ -534,7 +504,15 @@
                 <SolidColorBrush Color="{DynamicResource IslandBackgroundColor}" Opacity="{Binding IslandBackgroundOpacity}"/>
               </controls:GlassPanel.Background>
             <Panel>
-            <Grid HorizontalAlignment="Center">
+            <!-- Dark themes: a faint white wash over the fill instead of a ring (owner 12-07),
+                 so the pill reads a shade lighter than the page at any Glass Opacity. Transparent
+                 on the Light theme. The margin reaches back across the glass's 12px padding. -->
+            <Border x:Name="IslandLift"
+                    Margin="-12,0"
+                    CornerRadius="999"
+                    Background="{DynamicResource IslandLiftBrush}"
+                    IsHitTestVisible="False"/>
+            <Grid x:Name="IslandContentGrid" HorizontalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/> <!-- Playback controls -->
                     <ColumnDefinition Width="Auto"/> <!-- Album art + track info -->
@@ -756,9 +734,15 @@
                                         helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                 <MenuItem IsEnabled="False" IsVisible="{Binding IsSleepTimerActive}">
                                     <MenuItem.Header>
+                                        <!-- One Text (12-13, when AutoTextDirection read only Text): the Persian and Arabic
+                                             line reads from the right. It reads a line of Runs too now. -->
                                         <TextBlock FontSize="12" Opacity="0.7">
-                                            <Run Text="{loc:T PlaybackBar.Pausing}"/>
-                                            <Run Text="{Binding SleepTimerRemainingText}"/>
+                                            <TextBlock.Text>
+                                                <MultiBinding StringFormat="{}{0} {1}">
+                                                    <Binding Source="{x:Static loc:Loc.Instance}" Path="[PlaybackBar.Pausing]"/>
+                                                    <Binding Path="SleepTimerRemainingText"/>
+                                                </MultiBinding>
+                                            </TextBlock.Text>
                                         </TextBlock>
                                     </MenuItem.Header>
                                 </MenuItem>
@@ -926,7 +910,7 @@
                        left) like the reference LCD. Its corner radius is the card's minus
                        the inset (10 − 3 = 7) so the two corners run concentric — a smaller
                        radius left a bright sliver of card fill inside the card's corner. -->
-                  <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" Margin="3,0,3,0">
+                  <Grid x:Name="TrackBoxContent" Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" Margin="3,0,3,0">
 
                     <!-- Album art thumbnail (a click opens the Mini Player by default, or the lyrics
                          page / full-screen lyrics: Settings → Player → Clicking the artwork, GitHub
@@ -969,7 +953,7 @@
                                  cover is shown on the album, lyrics and cover-flow pages only.
                                  CachedImage keeps the previous bitmap visible during async
                                  cache-miss decode so there's no flash on track switch. -->
-                            <controls:CachedImage SourcePath="{Binding CurrentArtPath}" ClearOnSourceChange="False"
+                            <controls:CachedImage SourcePath="{Binding CurrentArtPath}" ClearOnSourceChange="False" ForgetReplaced="True"
                                                   Stretch="UniformToFill"
                                                   RenderOptions.BitmapInterpolationMode="HighQuality"
                                                   IsVisible="{Binding CurrentArtPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -1214,7 +1198,14 @@
                          box's right edge. The MenuFlyout itself stays declared on the right
                          cluster's OptionsButton — the fallback shown only while this box is
                          hidden — and this button opens that same flyout anchored here. -->
-                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Fades out while the volume pill lies over it (few right-hand buttons:
+                         the pill then reaches into the box; SetVolumeFlyoutRevealed). -->
+                    <StackPanel x:Name="TrackBoxTrailing" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel.Transitions>
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.16"/>
+                            </Transitions>
+                        </StackPanel.Transitions>
                         <controls:EqVisualizer Width="22" Height="18"
                                                VerticalAlignment="Center"
                                                IsPlaying="{Binding IsPlaying}" />
@@ -1269,14 +1260,20 @@
                               <!-- Remainder: a faint light line, not IslandSliderUnfilled —
                                    that opaque dark grey (#3A3A3A in the Dark theme) sat
                                    darker than the card and read as a shadow trough. -->
+                              <!-- No layout rounding on the two bars: the hover grows them a
+                                   fraction of a pixel per frame, and rounded to whole pixels the
+                                   growth went in steps with the bottom edge hopping a pixel
+                                   (owner 12-07, "smoother"). At rest their numbers are whole. -->
                               <Border x:Name="SeekTrackBackground"
                                       Classes="seek-track"
+                                      UseLayoutRounding="False"
                                       IsVisible="{Binding !WaveformSeekBarEnabled}"
                                       CornerRadius="999"
                                       Background="{DynamicResource IslandTrackBoxSliderUnfilled}"
                                       Canvas.Top="2"/>
                               <Border x:Name="SeekTrackFill"
                                       Classes="seek-track"
+                                      UseLayoutRounding="False"
                                       IsVisible="{Binding !WaveformSeekBarEnabled}"
                                       CornerRadius="999"
                                       Background="{DynamicResource IslandSliderFilled}"
@@ -1299,6 +1296,42 @@
                               </Panel>
                           </Canvas>
                       </Grid>
+                  </Grid>
+
+                  <!-- Seek hover times (owner 12-07): elapsed on the left, time left on the right
+                       (the song's length instead while the island's time is set to show it), just
+                       above the two ends of the hover bar. Opacity 0 at rest; code-behind fades it
+                       in and drives the rest of the hover from that same value (ApplySeekHover).
+                       Never hit-testable: the art and title under it keep their clicks. -->
+                  <Grid x:Name="SeekHoverTimes"
+                        Grid.Row="0"
+                        ColumnDefinitions="Auto,*,Auto"
+                        VerticalAlignment="Bottom"
+                        Margin="8,0,8,4"
+                        Opacity="0"
+                        IsHitTestVisible="False">
+                      <TextBlock Grid.Column="0"
+                                 Text="{Binding PositionText}"
+                                 FontSize="10.5"
+                                 FontWeight="SemiBold"
+                                 FontFeatures="+tnum"
+                                 Foreground="{DynamicResource IslandForeground}" />
+                      <Panel Grid.Column="2">
+                          <TextBlock Text="{Binding RemainingTimeText, StringFormat='-{0}'}"
+                                     IsVisible="{Binding !IslandTimeShowsTotal}"
+                                     FontSize="10.5"
+                                     FontWeight="SemiBold"
+                                     FontFeatures="+tnum"
+                                     TextAlignment="Right"
+                                     Foreground="{DynamicResource IslandForeground}" />
+                          <TextBlock Text="{Binding DurationText}"
+                                     IsVisible="{Binding IslandTimeShowsTotal}"
+                                     FontSize="10.5"
+                                     FontWeight="SemiBold"
+                                     FontFeatures="+tnum"
+                                     TextAlignment="Right"
+                                     Foreground="{DynamicResource IslandForeground}" />
+                      </Panel>
                   </Grid>
                   </Grid>
                   </Border>
@@ -1335,6 +1368,20 @@
                             Orientation="Horizontal"
                             Spacing="2"
                             VerticalAlignment="Center">
+
+                    <!-- Every right-hand button but the speaker, as one group: the volume pill
+                         opens to the left of the speaker, over these (owner 12-07, as the
+                         reference web player does), and the group fades out under it so nothing
+                         shows through the pill or peeks past it (SetVolumeFlyoutRevealed). -->
+                    <StackPanel x:Name="RightButtons"
+                                Orientation="Horizontal"
+                                Spacing="2"
+                                VerticalAlignment="Center">
+                        <StackPanel.Transitions>
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.16"/>
+                            </Transitions>
+                        </StackPanel.Transitions>
 
                     <!-- Favorite (Discord, Reuben Strides 2026-08-25): one click instead of
                          "… → Favorites". Opt-in like the other island extras (Settings →
@@ -1544,8 +1591,10 @@
                                             <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineCamera}"/>
                                         </MenuItem.Icon>
                                     </MenuItem>
-                                    <!-- Lyrics side-panel toggle (everywhere but the lyrics full view). -->
-                                    <MenuItem Header="{loc:T PlaybackBar.LyricsPanel}"
+                                    <!-- Lyrics side-panel toggle (everywhere but the lyrics full view). Reads
+                                         Hide Lyrics Panel while the panel is on screen (set per open). -->
+                                    <MenuItem x:Name="LyricsPanelMenuItem"
+                                              Header="{loc:T PlaybackBar.LyricsPanel}"
                                               Click="OnLyricsPanelButtonClick"
                                               IsVisible="{Binding !IsLyricsPageActive}">
                                         <MenuItem.Icon>
@@ -1580,9 +1629,23 @@
                                     <MenuItem.Icon>
                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineVideo}"/>
                                     </MenuItem.Icon>
+                                    <!-- The song's own video: the same set, order and wording as the song
+                                         menus (TrackContextMenuBuilder), Discord 11-29. -->
                                     <MenuItem Header="{loc:T Menu.ChooseSongVideo}"
                                               Command="{x:Static helpers:LyricsBackgroundOverrides.ChooseForTrackCommand}"
                                               CommandParameter="{Binding CurrentTrack}" />
+                                    <MenuItem Header="{loc:T Menu.MusicVideoFromYouTube}"
+                                              Command="{Binding PickMusicVideoCommand}"
+                                              IsVisible="{Binding CanPickMusicVideo}" />
+                                    <MenuItem x:Name="LyricsBackgroundInStepMenuItem"
+                                              Header="{loc:T LyricsVideo.InStep}"
+                                              ToolTip.Tip="{loc:T LyricsVideo.InStepTip}"
+                                              Command="{x:Static helpers:LyricsBackgroundOverrides.ToggleInStepForTrackCommand}"
+                                              CommandParameter="{Binding CurrentTrack}">
+                                        <MenuItem.Icon>
+                                            <controls:LineIcon x:Name="LyricsBackgroundInStepCheck" Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}"/>
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem x:Name="LyricsBackgroundClearMenuItem"
                                               Header="{loc:T AlbumDetail.UseDefaultVideo}"
                                               Command="{x:Static helpers:LyricsBackgroundOverrides.ClearForTrackCommand}"
@@ -1631,9 +1694,15 @@
                                     </MenuItem.Icon>
                                     <MenuItem IsEnabled="False" IsVisible="{Binding IsSleepTimerActive}">
                                         <MenuItem.Header>
+                                            <!-- One Text (12-13, when AutoTextDirection read only Text): the Persian and Arabic
+                                                 line reads from the right. It reads a line of Runs too now. -->
                                             <TextBlock FontSize="12" Opacity="0.7">
-                                                <Run Text="{loc:T PlaybackBar.Pausing}"/>
-                                                <Run Text="{Binding SleepTimerRemainingText}"/>
+                                                <TextBlock.Text>
+                                                    <MultiBinding StringFormat="{}{0} {1}">
+                                                        <Binding Source="{x:Static loc:Loc.Instance}" Path="[PlaybackBar.Pausing]"/>
+                                                        <Binding Path="SleepTimerRemainingText"/>
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
                                             </TextBlock>
                                         </MenuItem.Header>
                                     </MenuItem>
@@ -1726,6 +1795,16 @@
                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePalette}"/>
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <!-- Discord 11-29: every background option (colour, flowing style, video,
+                                     music videos) is in Settings › Lyrics › Lyrics background; one step there. -->
+                                <MenuItem x:Name="LyricsBackgroundSettingsMenuItem"
+                                          Header="{loc:T PlaybackBar.LyricsBackgroundSettings}"
+                                          Command="{Binding OpenLyricsBackgroundSettingsCommand}"
+                                          IsVisible="{Binding IsLyricsPageActive}">
+                                    <MenuItem.Icon>
+                                        <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEqualizer}"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="{loc:T PlaybackBar.MusicVideo}"
                                           Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.ToggleMusicVideosCommand}"
                                           ToolTip.Tip="{loc:T Settings.MusicVideosHint}"
@@ -1752,20 +1831,42 @@
                                         <controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsWatchingMusicVideo}"/>
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <!-- Discord 11-25: the song's music video from YouTube (paste a link to
-                                     stream or download, pick from a search, or no video). -->
-                                <MenuItem x:Name="MusicVideoFromYouTubeMenuItem"
-                                          Header="{loc:T PlaybackBar.MusicVideoFromYouTube}"
-                                          Command="{Binding PickMusicVideoCommand}">
-                                    <MenuItem.IsVisible>
-                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                            <Binding Path="IsLyricsPageActive"/>
-                                            <Binding Path="CanPickMusicVideo"/>
-                                        </MultiBinding>
-                                    </MenuItem.IsVisible>
+                                <!-- 12-13: shifts the song's YouTube video (stream or saved copy) or its
+                                     local clip against the song, e.g. past an intro; the value row on top,
+                                     the steps stay open for several clicks. Kept with that video's choice,
+                                     or per song for the local clip. -->
+                                <MenuItem Header="{loc:T MusicVideo.OffsetMenu}"
+                                          ToolTip.Tip="{loc:T MusicVideo.OffsetTip}"
+                                          IsVisible="{Binding CanAdjustMusicVideoOffset}">
                                     <MenuItem.Icon>
                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineVideo}"/>
                                     </MenuItem.Icon>
+                                    <MenuItem IsEnabled="False">
+                                        <MenuItem.Header>
+                                            <TextBlock FontSize="12" Opacity="0.7" Text="{Binding MusicVideoOffsetText}"/>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="{loc:T MusicVideo.OffsetForwardLarge}"
+                                              Command="{Binding NudgeMusicVideoOffsetCommand}"
+                                              CommandParameter="5000"
+                                              StaysOpenOnClick="True" />
+                                    <MenuItem Header="{loc:T MusicVideo.OffsetForwardSmall}"
+                                              Command="{Binding NudgeMusicVideoOffsetCommand}"
+                                              CommandParameter="500"
+                                              StaysOpenOnClick="True" />
+                                    <MenuItem Header="{loc:T MusicVideo.OffsetBackSmall}"
+                                              Command="{Binding NudgeMusicVideoOffsetCommand}"
+                                              CommandParameter="-500"
+                                              StaysOpenOnClick="True" />
+                                    <MenuItem Header="{loc:T MusicVideo.OffsetBackLarge}"
+                                              Command="{Binding NudgeMusicVideoOffsetCommand}"
+                                              CommandParameter="-5000"
+                                              StaysOpenOnClick="True" />
+                                    <Separator />
+                                    <MenuItem Header="{loc:T MusicVideo.OffsetReset}"
+                                              Command="{Binding ResetMusicVideoOffsetCommand}"
+                                              StaysOpenOnClick="True" />
                                 </MenuItem>
                                 <Separator />
                                 <MenuItem Header="{loc:T PlaybackBar.RemoveFromLibrary}" Classes="danger"
@@ -1864,9 +1965,12 @@
                         </Panel>
                     </Button>
 
-                    <!-- Volume control: clicking the icon opens a small slider popup above it.
-                         Click 1 opens the popup; click 2 (while open) toggles mute and keeps the
-                         popup visible. Moving the cursor off both the icon and the popup closes it. -->
+                    </StackPanel>
+
+                    <!-- Volume control: resting the pointer on the icon (or clicking it) grows a
+                         capsule out of it to the left, over the other buttons, with the slider
+                         in it. A click while it is open toggles mute and keeps it visible. Moving
+                         the cursor off the capsule closes it. -->
                     <StackPanel x:Name="VolumeContainer" Orientation="Horizontal" Spacing="5"
                                 VerticalAlignment="Center"
                                 PointerWheelChanged="OnVolumeWheelChanged">
@@ -1875,8 +1979,19 @@
                                 Click="OnVolumeIconClick"
                                 PointerEntered="OnVolumeButtonPointerEntered"
                                 PointerExited="OnVolumeButtonPointerExited"
-                                ToolTip.Tip="{loc:T PlaybackBar.VolumeTip}"
+                                AutomationProperties.Name="{loc:T PlaybackBar.VolumeTip}"
                                 Width="34" Height="34">
+                            <!-- Discord 12-10: the device the sound comes out of, under "Volume"
+                                 (the speakers, a USB DAC, a headset); no second line while unknown. -->
+                            <ToolTip.Tip>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{loc:T PlaybackBar.VolumeTip}"/>
+                                    <TextBlock x:Name="VolumeTipDevice"
+                                               Text="{Binding OutputDeviceName}"
+                                               Opacity="0.6"
+                                               IsVisible="{Binding OutputDeviceName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                </StackPanel>
+                            </ToolTip.Tip>
                             <Panel>
                                 <!-- Muted icon -->
                                 <Viewbox Width="16" Height="16"
@@ -1907,7 +2022,7 @@
                              margin cancels the row's 5px spacing, so at width 0 it takes no room. -->
                         <Border x:Name="InlineVolumeHost"
                                 Width="0"
-                                Height="22"
+                                Height="28"
                                 Margin="-5,0,0,0"
                                 VerticalAlignment="Center"
                                 ClipToBounds="True"
@@ -1919,118 +2034,135 @@
                              would float over other apps; the overlay keeps the flyout inside
                              the window on every platform (and lets Liquid Glass frost it — a
                              native popup window cannot be frosted).
-                             10-08 redesign: the filled-pill language of Settings and the pop-ups.
-                             No grey outline (was TextControlBorderBrush at 1.5px): the island's
-                             own fill, a soft drop shadow for lift, and with Liquid Glass on a
-                             frost tinted at Glass Opacity exactly like the island menus. Inside:
-                             a compact slider (owner 10-08/10-10 "make it smaller": 4px track,
-                             10px thumb, 22px tall) and a live % readout, so the old floating
-                             drag-only bubble is gone. Reveal and hide (fade + 6px rise +
-                             0.92→1 scale from the bottom edge) are code-built transitions — see
-                             SetVolumeFlyoutRevealed.
-                             Shadow room: the overlay popup host and its LayoutTransformControl
-                             clip to the popup's content, and the pill used to BE the content, so
-                             its shadow was cut at the pill's bounding box (only the four box
-                             corners outside the round caps showed it, ending on straight edges).
-                             The Margin gives the shadow its whole reach (12 sideways, 8 up, 16
-                             down, + the hidden pose's 6px drop). Popup placement leaves a child's
-                             Margin out (measured: the pill still rests 6px above the button with
-                             the same VerticalOffset), and the margin is transparent, so clicks
-                             still reach the button under it. -->
+                             Owner 12-07, the reference web player's volume: ONE capsule that
+                             holds the slider and the speaker, growing out of the speaker. The
+                             pop-up is anchored on the speaker button's right edge and is as big as
+                             the open capsule; inside it VolumeCapsule is right-aligned and its
+                             Width runs 34 (the button) ↔ its open width, so its left end slides
+                             out of the speaker while its right end stays put. The open width is
+                             136 where there is room; beside few buttons it is less, with a shorter
+                             bar, so the capsule stops short of the track box instead of lying over
+                             its title and seek line (FitVolumeCapsule; the widths here are the
+                             roomy case). Its rounded clip reveals the
+                             slider as it grows; the slider sits at a fixed distance from the right
+                             edge and never re-lays out. See SetVolumeFlyoutRevealed.
+                             The speaker under the capsule stays the real button: the capsule's
+                             fill and the glyph drawn over it take no clicks, so hover, the click
+                             that mutes, the wheel and the keyboard still land on VolumeButton.
+                             The glyph is drawn again here because the fill covers the button's. -->
                         <Popup x:Name="VolumeFlyout"
                                PlacementTarget="{Binding #VolumeButton}"
-                               Placement="Top"
-                               PlacementAnchor="Bottom"
-                               PlacementGravity="Top"
-                               VerticalOffset="-6"
+                               Placement="AnchorAndGravity"
+                               PlacementAnchor="Right"
+                               PlacementGravity="Left"
                                IsLightDismissEnabled="False"
                                ShouldUseOverlayLayer="True"
                                WindowManagerAddShadowHint="False">
-                            <controls:GlassPanel x:Name="VolumeFlyoutContent"
-                                                 Margin="14,10,14,22"
-                                                 CornerRadius="999"
-                                                 Background="{DynamicResource IslandBackground}"
-                                                 GlassTintOpacity="{Binding IslandBackgroundOpacity}"
-                                                 BlurRadius="14"
-                                                 BoxShadow="0 4 12 0 #4D000000, 0 1 3 0 #33000000"
-                                                 RenderTransformOrigin="50%,100%"
-                                                 PointerEntered="OnVolumeFlyoutPointerEntered"
-                                                 PointerExited="OnVolumeFlyoutPointerExited"
-                                                 PointerWheelChanged="OnVolumeWheelChanged">
-                                <!-- Transparent background: the whole pill stays hit-testable even
-                                     when the glass tint is 0 (a GlassPanel's frost op never hit-tests),
-                                     so crossing from the track to the readout is not a PointerExited. -->
+                            <Panel x:Name="VolumeFlyoutRoot" Width="136" Height="34">
+                                <!-- 12-13: the output device's name (Discord 12-10) was only in the
+                                     Volume button's tip, which never got to show: the pop-up opens
+                                     over the button after 110 ms and switches that tip off (#96).
+                                     The pop-up itself names it, above the capsule. -->
+                                <Border x:Name="VolumeCapsule"
+                                        HorizontalAlignment="Right"
+                                        Width="34"
+                                        Height="34"
+                                        CornerRadius="17"
+                                        ClipToBounds="True"
+                                        ToolTip.Tip="{Binding OutputDeviceName}"
+                                        ToolTip.Placement="Top"
+                                        ToolTip.ServiceEnabled="{Binding OutputDeviceName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                        PointerEntered="OnVolumeFlyoutPointerEntered"
+                                        PointerExited="OnVolumeFlyoutPointerExited"
+                                        PointerWheelChanged="OnVolumeWheelChanged">
+                                    <Panel>
+                                        <!-- The fill: the capsule's own size and shape at every width.
+                                             Its Background is set by code (ApplyVolumeCapsuleFill).
+                                             No edge, like IslandGlass (owner 12-10: no outline on the
+                                             volume pop-up, just like the player bar). -->
+                                        <controls:GlassPanel x:Name="VolumeFlyoutContent"
+                                                             CornerRadius="999"
+                                                             EdgeThickness="0"
+                                                             Background="{DynamicResource IslandBackground}"
+                                                             GlassTintOpacity="{Binding IslandBackgroundOpacity}"
+                                                             BlurRadius="14"
+                                                             IsHitTestVisible="False"/>
+                                        <!-- Everything is placed from the capsule's right edge. -->
+                                        <Canvas>
+                                            <!-- The slider's whole zone takes the pointer (left of the
+                                                 speaker): crossing its padding is not leaving it, and
+                                                 nothing under the capsule gets a hover or a click. -->
+                                            <Border x:Name="VolumeCapsuleHitArea"
+                                                    Canvas.Right="34" Canvas.Top="0"
+                                                    Width="102" Height="34"
+                                                    Background="Transparent"/>
+                                            <Panel x:Name="VolumePillSlot" Canvas.Right="38" Canvas.Top="3">
                                 <Grid x:Name="VolumePill"
                                       Classes.muted="{Binding IsMuted}"
                                       Background="Transparent"
-                                      Height="22"
-                                      Margin="9,0,7,0"
-                                      ColumnDefinitions="Auto,Auto">
-                                    <!-- Track and thumb centred on the pill's 11px mid line; the
-                                         Slider spans the full 30px height so the thinner track keeps
-                                         a full-height hit strip. VolumeThumbSize (code-behind) = 10. -->
+                                      Height="28">
+                                    <!-- The bar on the pill's 14px mid line; the Slider spans the
+                                         pill's full height so the 6px bar keeps a full-height hit
+                                         strip. No thumb: the fill runs from the bar's left end to
+                                         the level, square where it stops (UpdateVolumeSliderVisual). -->
                                     <Grid x:Name="VolumeTrackHost"
-                                          Grid.Column="0"
-                                          Width="64"
-                                          Height="22"
+                                          Width="84"
+                                          Height="28"
                                           VerticalAlignment="Center">
                                         <Canvas x:Name="VolumeVisual"
-                                                Width="64"
-                                                Height="22"
+                                                Width="84"
+                                                Height="28"
                                                 ClipToBounds="False"
                                                 IsHitTestVisible="False">
                                             <!-- Quiet rest track: the island's icon colour at low strength
-                                                 (PillSliderVisualHelper owns its Opacity). -->
+                                                 (code-behind owns its Opacity). -->
                                             <Border x:Name="VolumeTrackBackground"
-                                                    Height="4"
-                                                    CornerRadius="2"
+                                                    Height="6"
+                                                    CornerRadius="3"
                                                     Background="{DynamicResource IslandIconFill}"
-                                                    Canvas.Top="9"/>
+                                                    Canvas.Top="11"/>
                                             <Border x:Name="VolumeTrackFill"
-                                                    Height="4"
-                                                    CornerRadius="2"
+                                                    Height="6"
+                                                    CornerRadius="3"
                                                     Background="{DynamicResource IslandSliderFilled}"
-                                                    Canvas.Top="9"/>
-                                            <!-- The host carries the X translate (code-behind); the dot
-                                                 inside carries the hover / drag growth, so the two
-                                                 transforms never fight over one property. -->
-                                            <Panel x:Name="VolumeThumb"
-                                                   Width="10"
-                                                   Height="10"
-                                                   Canvas.Top="6">
-                                                <Border x:Name="VolumeThumbDot"
-                                                        Width="10"
-                                                        Height="10"
-                                                        CornerRadius="999"
-                                                        Background="{DynamicResource IslandSliderFilled}"
-                                                        BoxShadow="0 1 3 0 #59000000"/>
-                                            </Panel>
+                                                    Canvas.Top="11"/>
                                         </Canvas>
                                         <Slider Classes="volume-horizontal"
                                                 Value="{Binding Volume, Mode=TwoWay}"
                                                 Minimum="0" Maximum="100"
-                                                Width="64"
-                                                Height="22"
+                                                Width="84"
+                                                Height="28"
                                                 VerticalAlignment="Center"
                                                 Margin="0"
                                                 x:Name="VolumeSlider"/>
                                     </Grid>
-                                    <!-- Live level. Fixed width so "5%" → "100%" never resizes the pill:
-                                         FitVolumeReadoutWidth sets it to "100%" measured in this font
-                                         (26 clipped it, Discord 11-23); 30 until then. -->
-                                    <TextBlock x:Name="VolumeReadout"
-                                               Grid.Column="1"
-                                               Width="30"
-                                               Margin="4,0,0,0"
-                                               VerticalAlignment="Center"
-                                               TextAlignment="Center"
-                                               FontSize="10"
-                                               FontWeight="SemiBold"
-                                               FontFeatures="+tnum"
-                                               Foreground="{DynamicResource IslandIconFill}"
-                                               IsHitTestVisible="False"/>
                                 </Grid>
-                            </controls:GlassPanel>
+                                            </Panel>
+                                            <!-- The speaker glyph over the fill, exactly over the button's own. -->
+                                            <Panel x:Name="VolumeCapsuleGlyph"
+                                                   Canvas.Right="0" Canvas.Top="0"
+                                                   Width="34" Height="34"
+                                                   IsHitTestVisible="False">
+                                                <Viewbox Width="16" Height="16"
+                                                         Opacity="0.4"
+                                                         IsVisible="{Binding IsMuted}">
+                                                    <Canvas Width="24" Height="24">
+                                                        <Path Fill="{DynamicResource IslandIconFill}"
+                                                              Data="{StaticResource SpeakerMuteIcon}" />
+                                                    </Canvas>
+                                                </Viewbox>
+                                                <Viewbox Width="16" Height="16"
+                                                         IsVisible="{Binding !IsMuted}">
+                                                    <Canvas Width="24" Height="24">
+                                                        <Path Fill="{DynamicResource IslandIconFill}"
+                                                              Data="{Binding Volume, Converter={StaticResource VolumeToIcon}}" />
+                                                    </Canvas>
+                                                </Viewbox>
+                                            </Panel>
+                                        </Canvas>
+                                    </Panel>
+                                </Border>
+                            </Panel>
                         </Popup>
                     </StackPanel>
                 </StackPanel>

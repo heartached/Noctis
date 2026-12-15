@@ -637,7 +637,9 @@ public class AccessibleNamesTests
 
             var tabs = win.FindControl<TabControl>("MetaTabControl")!;
             var sections = tabs.Items.OfType<TabItem>().Where(t => t.IsVisible).ToList();
-            Assert.True(sections.Count >= 8, $"only {sections.Count} sections shown");
+            // Details, Advanced, Artwork, Lyrics, Options, File. Animated Artwork and the two
+            // synced-lyrics pages are folded into Artwork and Lyrics since cb273340 (it left 8 here).
+            Assert.True(sections.Count >= 6, $"only {sections.Count} sections shown");
             foreach (var section in sections)
                 Assert.Equal((string)section.Header!, NameOf(section));
 

@@ -310,22 +310,10 @@ public class DescriptionDialogTests
         Assert.Equal("2 characters · 1 word", DescriptionDialogs.FormatCount("a\U0001F3B5", removesOnSave: false));
     }
 
-    [AvaloniaFact]
-    public void AlbumChips_YearGenreSongsQualityLabel_OnlyWhenKnown()
-    {
-        var album = NewAlbum();
-        Assert.Equal(new[] { "2025", "Hip-Hop/Rap", "1 song" }, DescriptionDialogs.AlbumChips(album));
-
-        album.Year = 0;
-        album.Genre = "Unknown";
-        album.TrackCount = 1200;
-        Assert.Equal(new[] { "1,200 songs" }, DescriptionDialogs.AlbumChips(album));
-    }
-
     // ── The pop-ups ─────────────────────────────────────────────────────
 
     [AvaloniaFact]
-    public void AlbumDialog_IsAPillPopUp_CompactHeader_FilledEditor_NoCloseX()
+    public void AlbumDialog_IsAPillPopUp_CompactHeader_FilledEditor_CheckAndXTopRight()
     {
         EnsureAppStyles();
         AccentTestHarness.WithAccent("#E74856", ThemeVariant.Dark, () =>
@@ -348,9 +336,9 @@ public class DescriptionDialogTests
                 Assert.Equal(20, title.FontSize);
                 Assert.True(title.Bounds.Height < 40, $"title should be one line, was {title.Bounds.Height}px tall");
 
-                // Facts as chips.
-                var chips = all.OfType<ItemsControl>().Single(i => i.Name == "FactChips");
-                Assert.Equal(new[] { "2025", "Hip-Hop/Rap", "1 song" }, chips.ItemsSource!.Cast<string>());
+                // Owner 12-09: the artist at the title's size, and no fact chips, count or Clear.
+                Assert.Equal(title.FontSize, all.OfType<TextBlock>().Single(t => t.Name == "ArtistText").FontSize);
+                Assert.DoesNotContain(all, v => v is Control { Name: "FactChips" or "CountText" or "ClearButton" });
 
                 // The editor: a filled pill area (radius 20), no outline at rest, the text in it.
                 var editor = all.OfType<TextBox>().Single(t => t.Name == "DescriptionEditor");
@@ -364,21 +352,55 @@ public class DescriptionDialogTests
                 Assert.Equal(PillFill, AccentTestHarness.ColorOf(chrome.Background));
                 Assert.Equal(0, AccentTestHarness.ColorOf(chrome.BorderBrush).A);
 
-                // Footer: count, Clear, quiet Cancel, solid accent Save (off until a change).
-                Assert.Equal("14 characters · 3 words", all.OfType<TextBlock>().Single(t => t.Name == "CountText").Text);
+                // Owner 12-11 (design C): no footer; a check (Save) and an X, round, same size,
+                // top right of the header. The check is a grey disc until there is a change.
+                Assert.DoesNotContain(all, v => v is Control { Name: "CancelButton" });
                 var save = all.OfType<Button>().Single(b => b.Name == "SaveButton");
-                PillDialogHostTests.AssertSolidAccent(save);
-                Assert.False(save.IsEffectivelyEnabled);
-                var cancel = all.OfType<Button>().Single(b => b.Name == "CancelButton");
-                Assert.Contains("pill-secondary", cancel.Classes);
-                // Like the other pill pop-ups, the footer is the only way out: no round X.
-                Assert.Equal(new[] { "CancelButton", "ClearButton", "SaveButton" },
+                var close = all.OfType<Button>().Single(b => b.Name == "CloseButton");
+                Assert.Equal(new[] { "CloseButton", "SaveButton" },
                     all.OfType<Button>().Where(b => b.IsEffectivelyVisible).Select(b => b.Name).OrderBy(n => n));
+RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win); // owner 12-12: hovered, the circles keep their sides
+                Assert.False(save.IsEffectivelyEnabled);
+                Assert.Equal(new Size(34, 34), save.Bounds.Size);
+                Assert.Equal(new Size(34, 34), close.Bounds.Size);
+                Assert.Contains("pill-secondary", close.Classes);
+                var saveFill = save.GetVisualDescendants().OfType<Border>().First(b => b.Name == "PillFill");
+                Assert.Equal(PillFill, AccentTestHarness.ColorOf(saveFill.Background));
+                Assert.Equal(1, save.Opacity);
+                var saveAt = save.TranslatePoint(default, win)!.Value;
+                var closeAt = close.TranslatePoint(default, win)!.Value;
+                var titleAt = title.TranslatePoint(default, win)!.Value;
+                var editorAt = editor.TranslatePoint(default, win)!.Value;
+                Assert.True(closeAt.X > saveAt.X, "the X sits right of the check");
+                Assert.True(saveAt.X > titleAt.X + title.Bounds.Width, "both sit right of the title");
+                Assert.True(closeAt.Y + close.Bounds.Height < editorAt.Y, "both sit in the header, above the text");
+                // Owner 12-11: no unsaved dot; bold glyphs dead centre in each disc.
+                Assert.DoesNotContain(all, v => v is Control { Name: "UnsavedDot" });
+                foreach (var (button, glyphName) in new[] { (save, "SaveGlyph"), (close, "CloseGlyph") })
+                {
+                    var glyph = all.OfType<Avalonia.Controls.Shapes.Path>().Single(p => p.Name == glyphName);
+                    Assert.True(glyph.StrokeThickness >= 2.2, $"{glyphName} should be bold");
+                    // Drawn at all: 12-11 the first build bound the stroke to a parent it never
+                    // found and both discs were empty.
+                    Assert.NotNull(glyph.Stroke);
+                    Assert.Equal(AccentTestHarness.ColorOf(button.Foreground), AccentTestHarness.ColorOf(glyph.Stroke));
+                    Assert.True(AccentTestHarness.ColorOf(glyph.Stroke).A > 100, $"{glyphName} is invisible");
+                    var ink = glyph.Data!.Bounds; // the strokes' own middle, not the box's
+                    var inkMiddle = glyph.TranslatePoint(ink.Center, button)!.Value;
+                    Assert.Equal(button.Bounds.Width / 2, inkMiddle.X, 2);
+                    Assert.Equal(button.Bounds.Height / 2, inkMiddle.Y, 2);
+                }
 
                 editor.Text = "A short story. More.";
                 PumpUntil(() => false, 20);
                 Assert.True(save.IsEffectivelyEnabled);
-                Assert.Equal("20 characters · 4 words", all.OfType<TextBlock>().Single(t => t.Name == "CountText").Text);
+                // The fill fades from grey to the accent (the pill's background transition).
+                var accent = AccentTestHarness.ResourceColor("AccentColorBrush");
+                Assert.True(PumpUntil(() => AccentTestHarness.ColorOf(save.Background) == accent, 2000), "the check never turned accent");
+                PillDialogHostTests.AssertSolidAccent(save);
+                // On the accent the check is the accent's text colour, as bright as the X's.
+                var saveGlyph = all.OfType<Avalonia.Controls.Shapes.Path>().Single(p => p.Name == "SaveGlyph");
+                Assert.Equal(AccentTestHarness.ResourceColor("AccentForegroundBrush"), AccentTestHarness.ColorOf(saveGlyph.Stroke));
             }
             finally { CloseNow(win); }
         });
@@ -458,7 +480,7 @@ public class DescriptionDialogTests
     }
 
     [AvaloniaFact]
-    public void AlbumDialog_EscAfterEdits_ClosesOnce_WithoutSaving_AndDropsTheEdit()
+    public void AlbumDialog_EscOrXAfterEdits_AsksFirst_KeepEditingKeeps_DiscardDropsTheEdit()
     {
         EnsureAppStyles();
         var lastFm = SlowLastFm.Loaded("Kept.");
@@ -471,8 +493,44 @@ public class DescriptionDialogTests
         Assert.True(PumpUntil(() => editor.IsFocused));
         editor.Text = "Half typed";
 
-        // Esc with the caret in the editor (no confirm, like the other pill pop-ups).
+        // Owner 12-11: Esc with an edit asks first; Esc on the question keeps editing.
+        var layer = win.FindControl<DiscardQuestion>("DiscardQuestion")!;
+        var card = layer.CardLayer;
         win.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.True(win.IsDiscardQuestionOpen);
+        Assert.True(layer.IsVisible);
+        Assert.False(host.IsClosing);
+        // It opens with the pop-up's own motion: fades and grows in, then settles.
+        // A fade, not a jump: an in-between opacity on the way (12-11: a question shown and
+        // moved in one step jumped straight to 1), then it settles.
+        Assert.True(PumpUntil(() => card.Opacity is > 0.01 and < 0.99, 1000), $"no fade: card at {card.Opacity}");
+        Assert.True(PumpUntil(() => card.Opacity == 1 && layer.DimLayer.Opacity == 1, 1500), "the question never finished opening");
+        win.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.False(win.IsDiscardQuestionOpen);
+        Assert.False(host.IsClosing);
+        // ...and closes with it: still fading out a moment later (clicks already go through),
+        // then gone.
+        PumpUntil(() => false, 40);
+        Assert.False(layer.IsHitTestVisible);
+        Assert.True(layer.IsVisible);
+        Assert.InRange(card.Opacity, 0.001, 0.999);
+        Assert.True(PumpUntil(() => !layer.IsVisible, 1500), "the question never finished closing");
+        Assert.Equal(0, card.Opacity);
+        Assert.Equal("Half typed", editor.Text);
+
+        // The X asks too; Keep Editing goes back to the text.
+        win.FindControl<Button>("CloseButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.True(win.IsDiscardQuestionOpen);
+        Assert.True(layer.IsVisible);
+        win.FindControl<DiscardQuestion>("DiscardQuestion")!.FindControl<Button>("KeepEditingButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.False(win.IsDiscardQuestionOpen);
+        Assert.True(PumpUntil(() => !layer.IsVisible, 1500));
+        Assert.True(PumpUntil(() => editor.IsFocused));
+        Assert.Equal(0, closed);
+
+        // Discard closes once and drops the edit.
+        win.FindControl<Button>("CloseButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        win.FindControl<DiscardQuestion>("DiscardQuestion")!.FindControl<Button>("DiscardButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         Assert.True(host.IsClosing);
         Assert.True(PumpUntil(() => closed > 0, 2000));
         PumpUntil(() => false, 250);
@@ -484,7 +542,7 @@ public class DescriptionDialogTests
     }
 
     [AvaloniaFact]
-    public void AlbumDialog_Clear_ThenSave_RemovesTheDescription()
+    public void AlbumDialog_EmptiedText_ThenSave_RemovesTheDescription()
     {
         EnsureAppStyles();
         var lastFm = SlowLastFm.Loaded("Something.");
@@ -493,13 +551,9 @@ public class DescriptionDialogTests
         try
         {
             Assert.True(PumpUntil(() => CardSettledOpen(host)));
-            var clear = win.FindControl<Button>("ClearButton")!;
-            Assert.True(clear.IsVisible);
-            clear.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            // No Clear button since owner 12-09: the text is deleted in the editor.
+            win.FindControl<TextBox>("DescriptionEditor")!.Text = string.Empty;
             PumpUntil(() => false, 20);
-            Assert.Equal(string.Empty, win.FindControl<TextBox>("DescriptionEditor")!.Text);
-            Assert.False(clear.IsVisible);
-            Assert.Equal("Saving removes the description", win.FindControl<TextBlock>("CountText")!.Text);
 
             var save = win.FindControl<Button>("SaveButton")!;
             Assert.True(save.IsEffectivelyEnabled);
@@ -538,8 +592,8 @@ public class DescriptionDialogTests
             Assert.True(PumpUntil(() => host.ContentReady != null, 1000), "the cover should be the content-ready signal");
             Assert.True(PumpUntil(() => host.ContentReady!.IsCompleted && cover.Source != null, 3000), "the cover never landed");
             Assert.True(PumpUntil(() => CardSettledOpen(host)));
-            // No cover text: the empty editor shows the placeholder and the count says so.
-            Assert.Equal("No description", win.FindControl<TextBlock>("CountText")!.Text);
+            // No cover text: the empty editor shows the placeholder.
+            Assert.Equal(string.Empty, win.FindControl<TextBox>("DescriptionEditor")!.Text ?? string.Empty);
         }
         finally { CloseNow(win); }
     }
@@ -586,12 +640,18 @@ public class DescriptionDialogTests
                 Assert.Equal("No description", all.OfType<TextBlock>().Single(t => t.Name == "CountText").Text);
                 Assert.False(all.OfType<Button>().Single(b => b.Name == "ClearButton").IsVisible);
 
+                // Owner 12-11: the check and X top right; the check grey until a change.
                 var save = all.OfType<Button>().Single(b => b.Name == "SaveButton");
-                PillDialogHostTests.AssertSolidAccent(save);
+                Assert.Contains("pill-round", save.Classes);
+                Assert.Contains("pill-round", all.OfType<Button>().Single(b => b.Name == "CloseButton").Classes);
+RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win); // owner 12-12: hovered, the circles keep their sides
+                Assert.DoesNotContain(all, v => v is Control { Name: "CancelButton" });
                 Assert.False(save.IsEffectivelyEnabled);
                 editor.Text = "  Rainy drives  ";
                 PumpUntil(() => false, 20);
                 Assert.True(save.IsEffectivelyEnabled);
+                Assert.True(PumpUntil(() => AccentTestHarness.ColorOf(save.Background) == AccentTestHarness.ResourceColor("AccentColorBrush")));
+                PillDialogHostTests.AssertSolidAccent(save);
                 save.Command!.Execute(null);
                 save.Command!.Execute(null); // a double click
                 Assert.True(PumpUntil(() => closed > 0, 2000));
@@ -606,7 +666,7 @@ public class DescriptionDialogTests
     }
 
     [AvaloniaFact]
-    public void PlaylistDialog_Cancel_ClosesOnce_WithoutSaving()
+    public void PlaylistDialog_XAfterAnEdit_AsksFirst_DiscardClosesOnce_WithoutSaving()
     {
         EnsureAppStyles();
         var (vm, playlist, persistence) = PlaylistPage("Old words");
@@ -619,7 +679,11 @@ public class DescriptionDialogTests
         Assert.False(editor.IsFocused);
         editor.Text = "Changed";
 
-        win.FindControl<Button>("CancelButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        win.FindControl<Button>("CloseButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.True(win.IsDiscardQuestionOpen);
+        Assert.False(host.IsClosing);
+        win.FindControl<DiscardQuestion>("DiscardQuestion")!.FindControl<Button>("DiscardButton")!
+            .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         Assert.True(host.IsClosing);
         Assert.True(PumpUntil(() => closed > 0, 2000));
         PumpUntil(() => false, 250);
@@ -669,7 +733,7 @@ public class DescriptionDialogTests
     }
 
     [AvaloniaFact]
-    public void AlbumDialog_ClickOutsideTheCard_AfterTyping_StaysOpenAndKeepsTheEdit_EscStillDrops()
+    public void AlbumDialog_ClickOutsideTheCard_AfterTyping_StaysOpenAndKeepsTheEdit_EscThenDiscardDrops()
     {
         EnsureAppStyles();
         var lastFm = SlowLastFm.Loaded("Kept.");
@@ -691,8 +755,11 @@ public class DescriptionDialogTests
             Assert.Equal("Half typed", editor.Text);
             Assert.Equal("Half typed", vm.AlbumDescriptionEditorText);
 
-            // Esc still drops the edit on purpose.
+            // Esc asks, and Discard drops the edit on purpose.
             win.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            PumpUntil(() => false, 100);
+            Assert.True(win.IsDiscardQuestionOpen);
+            win.FindControl<DiscardQuestion>("DiscardQuestion")!.FindControl<Button>("DiscardButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Assert.True(PumpUntil(() => closed > 0, 2000));
             PumpUntil(() => false, 250);
             Assert.Equal(1, closed);

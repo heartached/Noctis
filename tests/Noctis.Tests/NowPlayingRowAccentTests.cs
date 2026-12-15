@@ -143,15 +143,17 @@ public class NowPlayingRowAccentTests
 
     /// <summary>
     /// The row foreground is its own resource, not a reuse of the accent-pill foreground.
-    /// AccentForegroundBrush comes from GetReadableForeground, which biases toward white and is
-    /// tuned for small glyphs; the row prefers the theme constant and only then the strongest
+    /// AccentForegroundBrush is white while white clears 3:1 on the accent (it biases toward
+    /// white); the row prefers the theme constant and only then the strongest
     /// contrast. Mid green on a light theme separates them: the pill takes white, the row keeps
-    /// the theme's black. They must not be collapsed into one key.
+    /// the theme's black. They must not be collapsed into one key. (#4CAF50 until 12-01: white
+    /// reads 2.78:1 on it, so its pill text is black now that the pill holds 3:1; #388E3C keeps
+    /// white at 4.1:1.)
     /// </summary>
     [AvaloniaFact]
     public void RowForeground_IsDistinctFromTheAccentPillForeground()
     {
-        AccentTestHarness.WithAccent("#4CAF50", ThemeVariant.Light, () =>
+        AccentTestHarness.WithAccent("#388E3C", ThemeVariant.Light, () =>
         {
             Assert.Equal(Colors.Black, AccentTestHarness.ResourceColor("NowPlayingRowForegroundBrush"));
             Assert.Equal(Colors.White, AccentTestHarness.ResourceColor("AccentForegroundBrush"));

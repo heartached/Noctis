@@ -13,14 +13,19 @@ namespace Noctis.Mobile.ViewModels;
 /// whether it is the player's track, which shows equalizer bars in place of the number.</summary>
 public sealed partial class AlbumTrackRow : ObservableObject
 {
-    public AlbumTrackRow(Track track, int number)
+    public AlbumTrackRow(Track track, int number, int disc = 0)
     {
         Track = track;
         Number = number;
+        Disc = disc > 0 ? disc : track.DiscNumber <= 0 ? 1 : track.DiscNumber;
     }
 
     public Track Track { get; }
     public int Number { get; }
+
+    /// <summary>The disc the row is on in this album (Album.PlaceOf: a linked song's place may name
+    /// another disc than its tag); disc 0 reads as 1.</summary>
+    public int Disc { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsNumber))]
@@ -57,6 +62,8 @@ public sealed partial class AlbumPageViewModel : MobilePage, ITintedPage
         Shell.Library.Refreshed += OnRefreshed;
         Shell.Player.PropertyChanged += OnPlayerChanged;
         Shell.PropertyChanged += OnShellChanged;
+        Shell.PropertyChanged += OnMotionShellChanged;
+        Shell.AnimatedCoverChosen += OnAnimatedCoverChosen;
         _downloads = shell.Downloads;
         if (_downloads != null) _downloads.Changed += OnDownloadsChanged;
         Apply(album);
@@ -182,12 +189,33 @@ public sealed partial class AlbumPageViewModel : MobilePage, ITintedPage
         return string.Join(" · ", parts);
     }
 
+    /// <summary>The album's rows with the number each shows: the tag's track number, or the row's
+    /// place on its disc when the edition renumbers its songs (12-14, as the desktop's
+    /// AlbumDetailViewModel.DisplayNumberOf: "7 Blonde" on a deluxe that puts six bonus tracks
+    /// before the original's songs, whose linked file is still tagged 1). A song the album lists
+    /// on its own from another release shows the place its link names (Album.PlaceOf), on that
+    /// place's disc. Internal for tests.</summary>
+    internal static List<AlbumTrackRow> NumberedRows(Album album)
+    {
+        var rows = new List<AlbumTrackRow>(album.EditionTracks.Count);
+        var placeOnDisc = new Dictionary<int, int>();
+        for (var i = 0; i < album.EditionTracks.Count; i++)
+        {
+            var t = album.EditionTracks[i];
+            var (disc, tagged) = album.PlaceOf(t);
+            placeOnDisc[disc] = placeOnDisc.GetValueOrDefault(disc) + 1;
+            var number = album.EditionRenumbered ? placeOnDisc[disc] : tagged > 0 ? tagged : i + 1;
+            rows.Add(new AlbumTrackRow(t, number, disc));
+        }
+        return rows;
+    }
+
     private void Apply(Album album)
     {
         Album = album;
         // The album's own songs plus those linked in from another album (Link Tracks From on the
         // computer), at their disc and track places: the desktop album page's list.
-        Tracks = album.EditionTracks.Select((t, i) => new AlbumTrackRow(t, t.TrackNumber > 0 ? t.TrackNumber : i + 1)).ToList();
+        Tracks = NumberedRows(album);
         Rows = BuildRows(Tracks);
         MetaLine = BuildMetaLine(album);
         QualityLine = BuildQualityLine(album);
@@ -274,15 +302,15 @@ public sealed partial class AlbumPageViewModel : MobilePage, ITintedPage
 
     private static IReadOnlyList<object> BuildRows(IReadOnlyList<AlbumTrackRow> tracks)
     {
-        if (tracks.Select(r => r.Track.DiscNumber).Distinct().Count() < 2) return tracks.Cast<object>().ToList();
+        if (tracks.Select(r => r.Disc).Distinct().Count() < 2) return tracks.Cast<object>().ToList();
         var rows = new List<object>();
         int? disc = null;
         foreach (var row in tracks)
         {
-            if (row.Track.DiscNumber != disc)
+            if (row.Disc != disc)
             {
-                disc = row.Track.DiscNumber;
-                rows.Add(new AlbumDiscHeader(row.Track.DiscNumber));
+                disc = row.Disc;
+                rows.Add(new AlbumDiscHeader(row.Disc));
             }
             rows.Add(row);
         }
@@ -381,6 +409,7 @@ public sealed partial class AlbumPageViewModel : MobilePage, ITintedPage
         Shell.Library.Refreshed -= OnRefreshed;
         Shell.Player.PropertyChanged -= OnPlayerChanged;
         Shell.PropertyChanged -= OnShellChanged;
+        CloseMotion();
         if (_downloads != null) _downloads.Changed -= OnDownloadsChanged;
     }
 }

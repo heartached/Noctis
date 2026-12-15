@@ -286,9 +286,41 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     // ── Sign-in / sign-out ────────────────────────────────────────────────
 
     public async Task<string> ProbeFingerprintAsync(string serverUrl, CancellationToken ct = default)
+        => (await ProbeAsync(serverUrl, ct).ConfigureAwait(false)).Fingerprint;
+
+    public async Task<NoctisProbe> ProbeAsync(string serverUrl, CancellationToken ct = default)
     {
         var url = NoctisServerClient.NormalizeServerUrl(serverUrl);
-        return await Task.Run(() => NoctisServerClient.ProbeFingerprintAsync(_handlerFactory, url, ct), ct).ConfigureAwait(false);
+        var probe = await Task.Run(() => NoctisServerClient.ProbeAsync(_handlerFactory, url, ct), ct).ConfigureAwait(false);
+        // The platform's trust only means something for a public name: a certificate that
+        // happens to validate at an IP or a home name is still compared by eye.
+        return probe with { WebTrusted = probe.WebTrusted && IsPublicAddress(url) };
+    }
+
+    /// <summary>Whether <paramref name="url"/> (normalised) is a public https name
+    /// (<see cref="Noctis.Services.Server.PublicServerAddress"/>).</summary>
+    internal static bool IsPublicAddress(string url)
+        => Noctis.Services.Server.PublicServerAddress.TryNormalize(url, out var normal)
+           && string.Equals(normal, url, StringComparison.OrdinalIgnoreCase);
+
+    public async Task SignInAtPublicAddressAsync(string serverUrl, string userName, string password, string seenFingerprint,
+        CancellationToken ct = default)
+    {
+        var url = NoctisServerClient.NormalizeServerUrl(serverUrl);
+        if (!IsPublicAddress(url))
+            throw new NoctisServerException(NoctisErrorKind.InvalidAddress, "Not a public address.");
+        var user = (userName ?? string.Empty).Trim();
+        if (user.Length == 0 || string.IsNullOrEmpty(password))
+            throw new NoctisServerException(NoctisErrorKind.BadCredentials, "Enter your user name and password.");
+        var fingerprint = NoctisServerClient.NormalizeFingerprint(seenFingerprint);
+
+        SignInResult result;
+        // The password goes only to a certificate the platform trusts for this name (or the
+        // one the probe saw): what a browser asks before it sends a password.
+        using (var client = new NoctisServerClient(_handlerFactory, url, fingerprint, deviceKey: null, webTrust: true))
+            result = await Task.Run(() => client.SignInAsync(user, password, _deviceId, DeviceName, ct), ct).ConfigureAwait(false);
+
+        CompleteSignIn(url, fingerprint, result, user, publicUrl: url);
     }
 
     public async Task SignInAsync(string serverUrl, string userName, string password, string confirmedFingerprint,
@@ -327,14 +359,40 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                     result = await Task.Run(() => client.PairSignInAsync(pairing.Secret, _deviceId, DeviceName, ct), ct).ConfigureAwait(false);
                 if (string.IsNullOrWhiteSpace(result.User))
                     throw new NoctisServerException(NoctisErrorKind.Server, "The server did not say which account signed in.");
-                CompleteSignIn(url, fingerprint, result, result.User!,
-                    pairing.ServerUrls.Where(u => !string.Equals(u, url, StringComparison.OrdinalIgnoreCase)).ToList());
+                // The public address joins the others, last: where the phone goes when it is not at home.
+                var others = pairing.ServerUrls.Where(u => !string.Equals(u, url, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (pairing.PublicUrl is { } known) others.Add(known);
+                CompleteSignIn(url, fingerprint, result, result.User!, others, pairing.PublicUrl);
                 return;
             }
             // Nothing reached a server that holds the pin there: the next address may.
             catch (NoctisServerException ex) when (ex.Kind == NoctisErrorKind.CertificateChanged)
             {
                 otherCertificate = ex;
+            }
+            catch (NoctisServerException ex) when (ex.Kind is NoctisErrorKind.Unreachable or NoctisErrorKind.NotNoctis or NoctisErrorKind.UnknownHost)
+            {
+                unreachable ??= ex;
+            }
+        }
+        // None of the home addresses: the phone is somewhere else (a photo of the code, a code
+        // on a shared screen). The public address, when the computer has one; the secret goes
+        // only over a connection the platform trusts for that name, or one that shows the pin.
+        if (pairing.PublicUrl is { } publicUrl)
+        {
+            try
+            {
+                SignInResult result;
+                using (var client = new NoctisServerClient(_handlerFactory, publicUrl, fingerprint, deviceKey: null, webTrust: true))
+                    result = await Task.Run(() => client.PairSignInAsync(pairing.Secret, _deviceId, DeviceName, ct), ct).ConfigureAwait(false);
+                if (string.IsNullOrWhiteSpace(result.User))
+                    throw new NoctisServerException(NoctisErrorKind.Server, "The server did not say which account signed in.");
+                CompleteSignIn(publicUrl, fingerprint, result, result.User!, pairing.ServerUrls.ToList(), publicUrl);
+                return;
+            }
+            catch (NoctisServerException ex) when (ex.Kind == NoctisErrorKind.CertificateChanged)
+            {
+                otherCertificate ??= ex;
             }
             catch (NoctisServerException ex) when (ex.Kind is NoctisErrorKind.Unreachable or NoctisErrorKind.NotNoctis or NoctisErrorKind.UnknownHost)
             {
@@ -349,12 +407,13 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
 
     /// <summary>A sign-in the server accepted (password or QR): the account is stored, with its pin.</summary>
     private void CompleteSignIn(string url, string fingerprint, SignInResult result, string user,
-        IReadOnlyList<string>? otherUrls = null)
+        IReadOnlyList<string>? otherUrls = null, string? publicUrl = null)
     {
         var account = new NoctisAccount
         {
             ServerUrl = url,
             OtherServerUrls = otherUrls ?? Array.Empty<string>(),
+            PublicUrl = publicUrl,
             UserName = string.IsNullOrWhiteSpace(result.User) ? user : result.User!,
             DeviceKey = result.ApiKey,
             Fingerprint = fingerprint,
@@ -414,7 +473,9 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         lock (_gate)
         {
             client = _account is null ? null : GetClientLocked();
+            // The computer's playlists leave with it; the ones the phone made stay the phone's.
             syncedPlaylists = _sync.Playlists.Keys
+                .Where(k => !_sync.PhoneMade.Contains(k.ToLowerInvariant()))
                 .Select(k => NoctisRemoteIds.TryParseSyncId(k, out var g) ? g : Guid.Empty)
                 .Where(g => g != Guid.Empty).ToList();
         }
@@ -515,7 +576,9 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     private NoctisServerClient GetClientLocked()
     {
         var account = _account ?? throw new NoctisServerException(NoctisErrorKind.SignedOut, "Not signed in.");
-        return _client ??= new NoctisServerClient(_handlerFactory, account.ServerUrl, account.Fingerprint, account.DeviceKey)
+        // At the account's public address the web certificate counts too; at home, the pin alone.
+        return _client ??= new NoctisServerClient(_handlerFactory, account.ServerUrl, account.Fingerprint, account.DeviceKey,
+            webTrust: account.IsPublic(account.ServerUrl))
         {
             StallTimeout = DownloadStallTimeout,
         };
@@ -628,16 +691,19 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         if (account is null) return false;
         foreach (var url in account.OtherServerUrls)
         {
-            string seen;
+            NoctisProbe seen;
             try
             {
-                seen = await NoctisServerClient.ProbeFingerprintAsync(_handlerFactory, url, ct).ConfigureAwait(false);
+                seen = await NoctisServerClient.ProbeAsync(_handlerFactory, url, ct).ConfigureAwait(false);
             }
             catch (NoctisServerException)
             {
                 continue;
             }
-            if (PinHex(seen) != PinHex(account.Fingerprint)) continue;
+            // The same pinned computer; or, at the account's public address only, whatever
+            // the platform trusts for that name (the owner's proxy in front of it).
+            var same = PinHex(seen.Fingerprint) == PinHex(account.Fingerprint) || (account.IsPublic(url) && seen.WebTrusted);
+            if (!same) continue;
             return MoveTo(account, url);
         }
         // A new address on the same network (the router handed the computer another one).
@@ -678,14 +744,19 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         var client = GetClient();
 
         // 1. Catalog → the library.
+        _listed = new HashSet<string>();
+        _listedKnowsPlayed = _catalogSaysPlayed = _listedSettled = false;
         RaiseSyncProgress(NoctisSyncStage.Catalog, 0, 0);
         await LibraryReady.WaitAsync(ct).ConfigureAwait(false);
         var coverVersions = new Dictionary<Guid, string>();
         var albumLinks = new Dictionary<Guid, List<Guid>>();
-        var albumArtists = await client.GetAlbumArtistsAsync(ct, coverVersions, albumLinks).ConfigureAwait(false);
+        var songLinks = new Dictionary<Guid, List<AlbumSongLink>>();
+        var albumArtists = await client.GetAlbumArtistsAsync(ct, coverVersions, albumLinks, songLinks).ConfigureAwait(false);
         var (songs, settled) = await FetchCatalogAsync(client, ct).ConfigureAwait(false);
-        var (tracks, linked) = await ImportCatalogAsync(songs, albumArtists, keepUnlisted: !settled, ct).ConfigureAwait(false);
+        var phoneSongsOnly = await PhoneSongsOnlyAsync().ConfigureAwait(false);
+        var (tracks, linked) = await ImportCatalogAsync(songs, albumArtists, keepUnlisted: !settled, ct, phoneSongsOnly).ConfigureAwait(false);
         await ApplyAlbumLinksAsync(albumLinks, keepUnlisted: !settled).ConfigureAwait(false);
+        await ApplyAlbumSongLinksAsync(songLinks, keepUnlisted: !settled).ConfigureAwait(false);
         RaiseSyncProgress(NoctisSyncStage.Catalog, tracks.Count + linked, tracks.Count + linked);
 
         // 2. Covers.
@@ -717,7 +788,8 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             syncOff = ex;
         }
 
-        // 5. Plays.
+        // 5. Plays (after the edits above went out: a play counted on the computer restamps the
+        // song there, and its older edit from the phone would lose to it).
         var plays = await SendPlaysAsync(client, ct).ConfigureAwait(false);
 
         // 6. The desktop's profile picture and name (best effort: never fail the sync).
@@ -756,6 +828,24 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     }
 
     /// <summary>
+    /// Only Songs on This Phone (Account; Discord #mobile-beta 12-08, 12-10: "a local only player",
+    /// "stop syncing my pc library but keep the playlists and liked"): the computer's songs the phone
+    /// has not downloaded stay off its library. Playlists, favorites and plays still sync, for the
+    /// songs the phone has (its own files, the ones paired with the computer's, downloads); a synced
+    /// playlist shows those and keeps the rest of its songs, unseen, so nothing goes missing on the
+    /// computer. Off again, the next sync brings the songs back. False when the settings cannot be read.
+    /// </summary>
+    private async Task<bool> PhoneSongsOnlyAsync()
+    {
+        try { return (await _persistence.LoadSettingsAsync().ConfigureAwait(false)).MobilePhoneSongsOnly; }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Account", $"settings not read ({ex.GetType().Name}); all of the computer's songs");
+            return false;
+        }
+    }
+
+    /// <summary>
     /// search3 pages between two getScanStatus reads. Settled = neither read saw a scan and both
     /// counted exactly the songs listed: only then is a song missing from the list really gone.
     /// While the desktop scans it lists only what the scan has reached (it publishes partial
@@ -771,6 +861,7 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             var before = await client.GetScanStatusAsync(ct).ConfigureAwait(false);
             songs = await client.GetAllSongsAsync(progress, ct).ConfigureAwait(false);
             var after = await client.GetScanStatusAsync(ct).ConfigureAwait(false);
+            _catalogSaysPlayed = after.SaysPlayed;
             var scanning = before.Scanning || after.Scanning;
             if (!scanning && before.Count >= 0 && before.Count == after.Count && songs.Count == after.Count) return (songs, true);
             var retry = attempt == 0 && !scanning;
@@ -784,10 +875,12 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     /// <param name="keepUnlisted">The catalog may be partial (desktop scanning or changing): desktop
     /// songs already here that it does not list stay, instead of leaving (and dropping out of the
     /// queue) until the next sync brings them back as new songs.</param>
+    /// <param name="phoneSongsOnly">Only Songs on This Phone (<see cref="PhoneSongsOnlyAsync"/>): of the
+    /// computer's songs, only the downloaded ones get a row; the rest stay off the phone.</param>
     /// <returns>The desktop songs added as their own rows, and how many more the phone already has
     /// as its own files (linked: one song, the local file plays, see <see cref="UpdateLinks"/>).</returns>
     private async Task<(List<Track> Tracks, int Linked)> ImportCatalogAsync(List<RemoteSong> songs, Dictionary<Guid, string> albumArtists,
-        bool keepUnlisted, CancellationToken ct)
+        bool keepUnlisted, CancellationToken ct, bool phoneSongsOnly = false)
     {
         // AllTracks: a desktop song hidden on the phone (Hide Song) is still here; read as unknown
         // it took the catalog's state over the phone's and, with keepUnlisted, was dropped.
@@ -816,9 +909,10 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             {
                 // The phone has this one as a file of its own: no second row.
                 if (links.ContainsKey(song.Id)) continue;
-                var track = MapSong(song, albumArtists, now);
                 _suffixes[song.Id] = song.Suffix;
                 if (song.Size > 0) _sizes[song.Id] = song.Size;
+                if (phoneSongsOnly && !_downloaded.ContainsKey(song.Id)) continue;
+                var track = MapSong(song, albumArtists, now);
                 if (!known.Contains(song.Id))
                 {
                     // New to the phone: the catalog's state (an unsent phone edit wins).
@@ -836,7 +930,11 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                         track.Rating = song.UserRating;
                         SetBaselineLocked(hex, song.Starred, song.UserRating, false);
                     }
-                    track.PlayCount = song.PlayCount;
+                    // A song back on the computer: the phone's own plays of it (kept while it was gone) count too.
+                    var (ownCount, ownLatest) = OwnPlaysLocked(hex);
+                    var extra = _sync.Extra.TryGetValue(hex, out var e) ? e : 0;
+                    track.PlayCount = PhoneCount(song.PlayCount, ownCount, extra);
+                    track.LastPlayed = FollowLastPlayed(null, track.PlayCount, song.Played, ownLatest, unknownOwn: false);
                 }
                 if (redate || !known.Contains(song.Id)) arriving.Add(track);
                 tracks.Add(track);
@@ -846,13 +944,16 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         if (keepUnlisted)
         {
             var listed = new HashSet<Guid>(songs.Select(s => s.Id));
-            var unlisted = _library.AllTracks.Where(t => t.SourceType == SourceType.NoctisServer && !listed.Contains(t.Id) && !links.ContainsKey(t.Id)).ToList();
+            var unlisted = _library.AllTracks.Where(t => t.SourceType == SourceType.NoctisServer && !listed.Contains(t.Id) && !links.ContainsKey(t.Id)
+                                                         && (!phoneSongsOnly || _downloaded.ContainsKey(t.Id))).ToList();
             if (unlisted.Count > 0) DebugLog.Write("Account", $"catalog: keeping {unlisted.Count} songs the desktop did not list this time");
             tracks.AddRange(unlisted);
         }
         var notOnComputer = SortDownloadsNotListed(songs, links, keepUnlisted);
         SaveSyncState();
-        var albumsBefore = !keepUnlisted && songs.Count > 0
+        // Only Songs on This Phone keeps the covers of the albums it takes off: switched back, the
+        // songs return with the next sync and their covers are still here.
+        var albumsBefore = !keepUnlisted && songs.Count > 0 && !phoneSongsOnly
             ? _library.AllTracks.Where(t => t.SourceType == SourceType.NoctisServer).Select(t => t.AlbumId).ToHashSet()
             : null;
         await _library.ReplaceRemoteTracksAsync(notOnComputer.Count > 0 ? tracks.Concat(notOnComputer).ToList() : tracks, ct).ConfigureAwait(false);
@@ -860,11 +961,15 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         if (links.Count > 0) DiscardDownloadsOf(links.Keys);
         if (redate) await RedateKnownSongsAsync(arriving, known).ConfigureAwait(false);
 
-        // Known songs: the catalog's favorite/rating (unless an edit is pending); counts only grow.
+        // Known songs: the catalog's favorite/rating (unless an edit is pending); the count and
+        // "last played" the computer's plus the phone's own (PhoneCount, FollowLastPlayed).
         // A song just linked to a file of the phone's own: that file takes the desktop's state and
         // keeps what the phone had where the desktop has nothing.
-        var updates = new List<(Track Track, bool Favorite, int Rating, bool? Disliked, int PlayCount, bool Preferences)>();
+        var updates = new List<(Track Track, bool Favorite, int Rating, bool? Disliked, bool Preferences, bool Fresh, RemoteSong Song)>();
         var pendingChanged = false;
+        // A computer that sends "played" says it of every song played there: a song without one has
+        // no play left there (getScanStatus noctisPlayed; an older one: "last played" as before).
+        var knowsPlayed = _catalogSaysPlayed || songs.Any(s => s.Played is not null);
         lock (_gate)
         {
             foreach (var song in songs)
@@ -886,7 +991,7 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                             pendingChanged = true;
                         }
                     }
-                    updates.Add((own, fav, rating, disliked, song.PlayCount, true));
+                    updates.Add((own, fav, rating, disliked, true, true, song));
                     continue;
                 }
                 var lib = links.TryGetValue(song.Id, out var linkedTrack) ? linkedTrack
@@ -894,33 +999,163 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                 if (lib is null || (lib.SourceType != SourceType.NoctisServer && !links.ContainsKey(song.Id))) continue;
                 var preferences = !_pending.Tracks.ContainsKey(hex);
                 if (preferences) SetBaselineLocked(hex, song.Starred, song.UserRating, lib.IsDisliked);
-                if ((preferences && (lib.IsFavorite != song.Starred || lib.Rating != song.UserRating)) || song.PlayCount > lib.PlayCount)
-                    updates.Add((lib, song.Starred, song.UserRating, null, song.PlayCount, preferences));
+                updates.Add((lib, song.Starred, song.UserRating, null, preferences, false, song));
             }
         }
         if (pendingChanged) SchedulePendingSave();
+        _listed = new HashSet<string>(songs.Select(s => s.Id.ToString("N")));
+        _listedKnowsPlayed = knowsPlayed;
+        _listedSettled = !keepUnlisted;
         if (updates.Count > 0)
         {
-            SaveSyncState();
             var favoriteChanged = new List<Track>();
+            var changed = new List<Track>();
             await OnUiAsync(() =>
             {
-                foreach (var (t, fav, rating, disliked, count, preferences) in updates)
+                foreach (var (t, fav, rating, disliked, preferences, isFresh, song) in updates)
                 {
+                    var before = (t.IsFavorite, t.Rating, t.IsDisliked, t.PlayCount, t.LastPlayed);
                     if (preferences)
                     {
                         if (t.IsFavorite != fav) { t.IsFavorite = fav; favoriteChanged.Add(t); }
                         t.Rating = rating;
                         if (disliked is { } d) t.IsDisliked = d;
                     }
-                    if (count > t.PlayCount) t.PlayCount = count;
+                    var hex = song.Id.ToString("N");
+                    int target, extra;
+                    int ownCount;
+                    DateTime? ownLatest;
+                    lock (_gate)
+                    {
+                        (ownCount, ownLatest) = OwnPlaysLocked(hex);
+                        var desktop = Math.Max(0, song.PlayCount);
+                        // The phone's plays of no known time: a file's own before its link (as
+                        // before: the higher of the two counts), or, read once after an update to
+                        // this rule, whatever the phone counted past the computer and its known plays.
+                        if (isFresh) extra = Math.Max(0, t.PlayCount - desktop);
+                        else if (!_sync.CountsKnown) extra = Math.Max(0, t.PlayCount - desktop - ownCount);
+                        else extra = _sync.Extra.TryGetValue(hex, out var e) ? e : 0;
+                        if (isFresh || !_sync.CountsKnown)
+                        {
+                            if (extra > 0) _sync.Extra[hex] = extra;
+                            else _sync.Extra.Remove(hex);
+                        }
+                        target = PhoneCount(desktop, ownCount, extra);
+                    }
+                    t.PlayCount = target;
+                    if (knowsPlayed) t.LastPlayed = FollowLastPlayed(t.LastPlayed, target, song.Played, ownLatest, unknownOwn: extra > 0);
+                    else if (song.Played is { } pd && (t.LastPlayed is not { } lp || pd > lp)) t.LastPlayed = pd;
+                    if ((t.IsFavorite, t.Rating, t.IsDisliked, t.PlayCount, t.LastPlayed) != before) changed.Add(t);
                 }
             }).ConfigureAwait(false);
-            await _library.SaveTrackUserStateAsync(updates.Select(u => u.Track).ToList()).ConfigureAwait(false);
+            if (!keepUnlisted)
+                lock (_gate) _sync.CountsKnown = true;
+            SaveSyncState();
+            if (changed.Count > 0) await _library.SaveTrackUserStateAsync(changed).ConfigureAwait(false);
             if (favoriteChanged.Count > 0) await OnUiAsync(() => _library.NotifyFavoritesChanged(favoriteChanged)).ConfigureAwait(false);
+        }
+        else if (!keepUnlisted)
+        {
+            lock (_gate) _sync.CountsKnown = true;
+            SaveSyncState();
         }
         return (tracks, links.Count);
     }
+
+    /// <summary>
+    /// A desktop song's count on the phone: the computer's count (every play it holds, the phone's
+    /// sent ones and plays from linked computers too, less the plays removed there: Statistics ›
+    /// Play History, PlaySync.Uncount) plus the phone's own plays the computer does not hold:
+    /// unsent ones and ones kept on the phone (<paramref name="own"/>, OwnPlaysLocked: Share with
+    /// Computer off, a sent play the computer did not count) and ones of no known time
+    /// (<paramref name="extra"/>). Set, never added to, so a removal there comes off once and a
+    /// play counted on both sides is one play.
+    /// </summary>
+    internal static int PhoneCount(int desktop, int own, int extra) =>
+        (int)Math.Min(int.MaxValue, (long)Math.Max(0, desktop) + Math.Max(0, own) + Math.Max(0, extra));
+
+    /// <summary>
+    /// A desktop song's "last played" on the phone: the computer's (<paramref name="desktopPlayed"/>,
+    /// its "played", which goes back when its latest play is removed there) or the phone's own
+    /// latest play the computer does not hold (<paramref name="ownLatest"/>), whichever is later:
+    /// never behind a play the phone still counts. With own plays of no known time
+    /// (<paramref name="unknownOwn"/>) it only moves on. No play anywhere: never played.
+    /// </summary>
+    internal static DateTime? FollowLastPlayed(DateTime? phone, int count, DateTime? desktopPlayed, DateTime? ownLatest, bool unknownOwn)
+    {
+        var latest = desktopPlayed is { } dp && (ownLatest is not { } o || dp >= o) ? desktopPlayed : ownLatest;
+        if (unknownOwn) return phone is { } p && (latest is not { } l || p >= l) ? phone : latest;
+        if (latest is null) return count == 0 ? null : phone;
+        return latest;
+    }
+
+    /// <summary>The phone's own plays of a desktop song the computer does not hold: unsent ones and
+    /// ones kept on the phone (Share with Computer off, or sent and not counted there). Under _gate.</summary>
+    private (int Count, DateTime? Latest) OwnPlaysLocked(string hex)
+    {
+        var count = 0;
+        DateTime? latest = null;
+        foreach (var p in _pending.Plays)
+        {
+            if (p.Id != hex) continue;
+            count++;
+            var at = DateTimeOffset.FromUnixTimeMilliseconds(p.Time).UtcDateTime;
+            if (latest is null || at > latest) latest = at;
+        }
+        if (_sync.Kept.TryGetValue(hex, out var kept))
+        {
+            count += kept.Count;
+            if (latest is null || kept.Latest > latest) latest = kept.Latest;
+        }
+        return (count, latest);
+    }
+
+    /// <summary>Sets desktop songs' counts on the phone from the computer's counts just answered
+    /// (PhoneCount: plus the phone's own plays).</summary>
+    private async Task RecountAsync(Dictionary<Guid, int> counts)
+    {
+        var changed = new List<Track>();
+        await OnUiAsync(() =>
+        {
+            foreach (var (id, desktop) in counts)
+            {
+                Track? t;
+                int target;
+                lock (_gate)
+                {
+                    t = ResolveSyncTarget(id);
+                    if (t is null) continue;
+                    var hex = id.ToString("N");
+                    var (own, _) = OwnPlaysLocked(hex);
+                    target = PhoneCount(desktop, own, _sync.Extra.TryGetValue(hex, out var e) ? e : 0);
+                }
+                if (t.PlayCount == target) continue;
+                t.PlayCount = target;
+                changed.Add(t);
+            }
+        }).ConfigureAwait(false);
+        if (changed.Count > 0) await _library.SaveTrackUserStateAsync(changed).ConfigureAwait(false);
+    }
+
+    /// <summary>A play of a desktop song the computer will not hold, kept on the phone. Under _gate.</summary>
+    private void KeepLocked(string hex, DateTime at)
+    {
+        _sync.Kept.TryGetValue(hex, out var kept);
+        _sync.Kept[hex] = new KeptPlays((kept?.Count ?? 0) + 1, kept is { } k && k.Latest > at ? k.Latest : at);
+    }
+
+    /// <summary>The songs the catalog read this sync listed (desktop id "N"): their count and
+    /// "last played" are the computer's as of that read, so the ledger's copy (recorded a moment
+    /// later or earlier there, LibraryService.SaveTrackUserStateAsync's background record) does not
+    /// move them. Only the running sync uses it (syncs run one at a time).</summary>
+    private HashSet<string> _listed = new();
+    private bool _listedKnowsPlayed;
+
+    /// <summary>The computer says its catalog carries "played" (getScanStatus noctisPlayed).</summary>
+    private bool _catalogSaysPlayed;
+
+    /// <summary>This sync's catalog listed every song the computer has (not a partial one).</summary>
+    private bool _listedSettled;
 
     /// <summary>
     /// Discord (Halil): the computer's album links (Link Tracks From, a deluxe edition listing its
@@ -934,6 +1169,26 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         var links = albumLinks.SelectMany(kv => kv.Value.Select(source => new AlbumLink { AlbumId = kv.Key, SourceAlbumId = source })).ToList();
         if (keepUnlisted) links.AddRange(_library.AlbumLinks);
         await _library.SetAlbumLinksAsync(links).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Discord (Halil, 12-13): the single songs the computer's albums list from other releases
+    /// (AlbumSongLink, with the place each takes there) become the phone's, as album links do
+    /// (<see cref="ApplyAlbumLinksAsync"/>, same partial-catalog rule). A song is the desktop
+    /// row of the same id (MapSong keeps the computer's id), or the phone's own file it is paired
+    /// with (<see cref="UpdateLinks"/>): the link then names that file. A song the phone does not
+    /// have yet waits in the link and joins the album when it arrives (AlbumLinks.Attach).
+    /// </summary>
+    private async Task ApplyAlbumSongLinksAsync(Dictionary<Guid, List<AlbumSongLink>> songLinks, bool keepUnlisted)
+    {
+        // The kept ones first: a link the computer sends again replaces its older copy (its place may differ).
+        var links = keepUnlisted ? _library.AlbumSongLinks.ToList() : new List<AlbumSongLink>();
+        lock (_gate)
+            foreach (var l in songLinks.Values.SelectMany(list => list))
+                links.Add(_sync.Links.TryGetValue(l.TrackId.ToString("N"), out var own) && NoctisRemoteIds.TryParseSyncId(own, out var ownId)
+                    ? new AlbumSongLink { AlbumId = l.AlbumId, TrackId = ownId, DiscNumber = l.DiscNumber, TrackNumber = l.TrackNumber }
+                    : l);
+        await _library.SetAlbumSongLinksAsync(links).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -1299,6 +1554,8 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             ReplayGainTrackDb = s.TrackGainDb,
             ReplayGainTrackPeak = s.TrackPeak,
             ReplayGainAlbumDb = s.AlbumGainDb,
+            // The E badge: what tells the explicit copy from the clean one on an album that holds both.
+            IsExplicit = s.Explicit,
             // The computer's date: the order a sync's new songs are dated in (StampArrivals).
             DateAdded = created,
             LastModified = created,
@@ -1493,7 +1750,7 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     {
         if (items.Count == 0) return 0;
         var now = UtcNow;
-        var updates = new List<(Track Track, TrackSyncState State, bool Preferences)>();
+        var updates = new List<(Track Track, TrackSyncState State, bool Preferences, string Hex)>();
         var pendingChanged = false;
         lock (_gate)
         {
@@ -1512,7 +1769,7 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                 }
                 // Echo guard first: the library save below must not look like a phone edit.
                 if (preferences) SetBaselineLocked(hex, state.Favorite, state.Rating, state.Disliked, state.SnoozedUntil);
-                updates.Add((lib, state, preferences));
+                updates.Add((lib, state, preferences, hex));
             }
         }
         if (pendingChanged) SchedulePendingSave();
@@ -1523,7 +1780,7 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         var favoriteChanged = new List<Track>();
         await OnUiAsync(() =>
         {
-            foreach (var (t, s, preferences) in updates)
+            foreach (var (t, s, preferences, hex) in updates)
             {
                 var any = false;
                 if (preferences)
@@ -1536,9 +1793,13 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                     // and the save below is not taken for a phone edit. Absent: an older desktop.
                     if (s.SnoozedUntil is { } snooze && t.SnoozedUntil != snooze) { t.SnoozedUntil = snooze; any = true; }
                 }
-                // Counts only grow (the desktop's rule): a device that missed plays never rolls them back.
-                if (s.PlayCount > t.PlayCount) { t.PlayCount = s.PlayCount; any = true; }
-                if (s.LastPlayed is { } lp && (t.LastPlayed is null || lp > t.LastPlayed)) { t.LastPlayed = lp; any = true; }
+                // A song the catalog listed this sync has the computer's live count and "last played"
+                // already (PhoneCount, FollowLastPlayed): the ledger's copy can be a moment older (a
+                // removal there recorded after this pull) and put a removed play back. Any other song
+                // (a partial catalog): counts only grow, as before.
+                var listed = _listed.Contains(hex);
+                if (!listed && s.PlayCount > t.PlayCount) { t.PlayCount = s.PlayCount; any = true; }
+                if (!(listed && _listedKnowsPlayed) && s.LastPlayed is { } lp && (t.LastPlayed is null || lp > t.LastPlayed)) { t.LastPlayed = lp; any = true; }
                 if (any) changed.Add(t);
             }
         }).ConfigureAwait(false);
@@ -1627,11 +1888,14 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     }
 
     /// <summary>
-    /// Desktop playlists on the phone: pulled states apply unless the phone edited that playlist
-    /// later (ModifiedAt, last writer wins); a synced playlist missing or older on the phone is
-    /// restored from the last agreed copy (the phone has no playlist delete, so "missing" means a
-    /// stale in-memory save dropped it); phone edits of synced playlists are pushed. Playlists
-    /// created on the phone stay on the phone. Returns (desktop playlists on the phone, pushed).
+    /// Playlists both ways. The computer's: pulled states apply unless the phone edited that playlist
+    /// later (ModifiedAt, last writer wins); both sides having changed one since they last agreed
+    /// gives one playlist with both changes (<see cref="MergeEdits"/>); a synced playlist missing or
+    /// older on the phone is restored from the last agreed copy ("missing" means a stale in-memory
+    /// save dropped it: a phone delete is recorded, RecordPlaylistDeleted); phone edits are pushed.
+    /// The phone's own (Discord #mobile-beta 12-01, 12-07): sent to the computer, under their own
+    /// id, and kept in step from then on like the computer's; one made on both sides under one name
+    /// before they met becomes one (<see cref="MergeSameName"/>). Returns (playlists kept in step, pushed).
     /// </summary>
     private async Task<(int Count, int Pushed)> SyncPlaylistsAsync(NoctisServerClient client, Dictionary<Guid, PlaylistSyncState> pulled,
         CancellationToken ct)
@@ -1641,13 +1905,23 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         foreach (var p in phone) read.TryAdd(p.Id, p.ModifiedAt);
         Dictionary<string, PlaylistSyncState> agreed;
         Dictionary<string, DateTime> deleted;
+        HashSet<string> phoneMade;
+        bool mergedBefore;
         lock (_gate)
         {
             agreed = new Dictionary<string, PlaylistSyncState>(_sync.Playlists, StringComparer.OrdinalIgnoreCase);
             deleted = new Dictionary<string, DateTime>(_pending.DeletedPlaylists, StringComparer.OrdinalIgnoreCase);
+            phoneMade = new HashSet<string>(_sync.PhoneMade, StringComparer.OrdinalIgnoreCase);
+            mergedBefore = _sync.PlaylistsMerged;
         }
+        // The computer's playlists the phone had before this sync: one of them never takes in a
+        // same-named playlist made on the phone since (that one was made beside it on purpose).
+        var hadBefore = new HashSet<string>(agreed.Keys, StringComparer.OrdinalIgnoreCase);
         var now = UtcNow;
         var changed = false;
+        // Merged with a newer cover of the computer's: the push says nothing about the cover (the
+        // computer keeps its own), and the next sync fetches it.
+        var theirCover = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // Deleted on the phone: gone from the phone's list even if a stale save brought it back,
         // unless the computer edited it after the delete (last writer wins, the edit is newer).
@@ -1665,8 +1939,27 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         {
             var hex = id.ToString("N");
             var local = phone.FirstOrDefault(p => p.Id == id);
-            var phoneEdited = local is not null && agreed.TryGetValue(hex, out var last) && Newer(local.ModifiedAt, last.ModifiedAt);
-            if (phoneEdited && !Newer(state.ModifiedAt, local!.ModifiedAt)) continue;
+            var hasLast = agreed.TryGetValue(hex, out var last);
+            // A copy never agreed on (one the phone made, kept over a sign-out) counts as edited
+            // when it is newer than the computer's.
+            var phoneEdited = local is not null && Newer(local.ModifiedAt, hasLast ? last!.ModifiedAt : state.ModifiedAt);
+            // Already here before the two agreed on it: the phone's own (signed in again after a
+            // sign-out that left it), still not to be taken by the next sign-out.
+            if (!hasLast && local is not null && !state.Deleted) phoneMade.Add(hex);
+            if (phoneEdited && hasLast && !state.Deleted && !last!.Deleted && Newer(state.ModifiedAt, last.ModifiedAt))
+            {
+                // Both changed it since they last agreed: neither change is lost; pushed below.
+                if (!MergeEdits(local!, last, state, now)) theirCover.Add(hex);
+                agreed[hex] = state;
+                changed = true;
+                continue;
+            }
+            if (phoneEdited && !Newer(state.ModifiedAt, local!.ModifiedAt))
+            {
+                // The computer's copy as what was last agreed, so the phone's newer one is pushed.
+                if (!hasLast && !state.Deleted) agreed[hex] = state;
+                continue;
+            }
             if (state.Deleted)
             {
                 if (local is not null) { phone.Remove(local); changed = true; }
@@ -1702,8 +1995,35 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             }
         }
 
-        if (RepointPlaylists(phone, agreed)) changed = true;
+        if (RepointPlaylists(phone)) changed = true;
         if (await SyncPlaylistCoversAsync(client, phone, agreed, ct).ConfigureAwait(false)) changed = true;
+
+        // The phone's own playlists the computer does not have yet (a smart one has no songs of its
+        // own to send). One made on both sides under one name before they met becomes one, unless
+        // either side has two of that name (made beside each other on purpose).
+        var made = phone.Where(p => !p.IsSmartPlaylist && !agreed.ContainsKey(p.Id.ToString("N")) && !deleted.ContainsKey(p.Id.ToString("N"))).ToList();
+        if (made.Count > 0)
+        {
+            var computerByName = agreed
+                .Where(kv => !kv.Value.Deleted && !deleted.ContainsKey(kv.Key) && NoctisRemoteIds.TryParseSyncId(kv.Key, out _))
+                .Select(kv => (Hex: kv.Key, Local: phone.FirstOrDefault(p => NoctisRemoteIds.TryParseSyncId(kv.Key, out var g) && p.Id == g), kv.Value.Name))
+                .Where(x => x.Local is not null)
+                .GroupBy(x => NameKey(x.Local!.Name ?? x.Name), StringComparer.Ordinal)
+                .Where(g => g.Count() == 1)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            foreach (var group in made.GroupBy(p => NameKey(p.Name), StringComparer.Ordinal).ToList())
+            {
+                if (group.Key.Length == 0 || group.Count() != 1 || !computerByName.TryGetValue(group.Key, out var theirs)) continue;
+                if (mergedBefore && hadBefore.Contains(theirs.Hex)) continue;
+                var mine = group.First();
+                MergeSameName(theirs.Local!, mine, agreed[theirs.Hex], now);
+                phone.Remove(mine);
+                made.Remove(mine);
+                phoneMade.Add(theirs.Hex.ToLowerInvariant());
+                changed = true;
+                DebugLog.Write("Account", "playlists: one the phone made joined the computer's of the same name");
+            }
+        }
 
         var toPush = new List<(string Hex, PlaylistSyncState State)>();
         foreach (var (hex, at) in deleted)
@@ -1712,17 +2032,26 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         {
             if (deleted.ContainsKey(hex)) continue;
             var local = phone.FirstOrDefault(p => NoctisRemoteIds.TryParseSyncId(hex, out var id) && p.Id == id);
-            if (local is null || !Newer(local.ModifiedAt, state.ModifiedAt)) continue;
-            var modified = NotAfter(Utc(local.ModifiedAt), now) ?? now;
-            var cover = await PushedCoverAsync(client, hex, local, state.Cover, ct).ConfigureAwait(false);
-            // Within the server's limits, or it drops the whole item: name ≤ 200, description
-            // ≤ 2000, ≤ 10000 songs, colour #RRGGBB[AA] or none (none keeps the desktop's).
-            toPush.Add((hex, new PlaylistSyncState(
-                NoctisServerClient.Cap(local.Name ?? string.Empty, MaxPlaylistName)!,
-                NoctisServerClient.Cap(local.Description ?? string.Empty, MaxPlaylistDescription)!,
-                IsSyncColor(local.Color) ? local.Color! : string.Empty,
-                DesktopTrackIds(local.TrackIds),
-                modified, Deleted: false, cover)));
+            if (local is null) continue;
+            if (!Newer(local.ModifiedAt, state.ModifiedAt))
+            {
+                // A song of the phone's own in it that the computer has now (sent there, or found
+                // there): the computer's copy still names the phone's file, which it cannot show.
+                var ids = DesktopTrackIds(local.TrackIds);
+                var agreedIds = state.TrackIds ?? new List<Guid>();
+                if (ids.SequenceEqual(agreedIds) || !DesktopTrackIds(agreedIds).SequenceEqual(ids)) continue;
+                local.ModifiedAt = now;
+                changed = true;
+            }
+            var cover = theirCover.Contains(hex) ? null : await PushedCoverAsync(client, hex, local, state.Cover, ct).ConfigureAwait(false);
+            toPush.Add((hex, StateToPush(local, now, cover)));
+        }
+        var madeHex = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var local in made)
+        {
+            var hex = local.Id.ToString("N");
+            madeHex.Add(hex);
+            toPush.Add((hex, StateToPush(local, now, await PushedCoverAsync(client, hex, local, agreedCover: null, ct).ConfigureAwait(false))));
         }
 
         if (changed)
@@ -1745,6 +2074,7 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                 {
                     // No cover said: the computer kept the one agreed before.
                     agreed[hex] = state.Cover is null && agreed.TryGetValue(hex, out var before) ? state with { Cover = before.Cover } : state;
+                    if (madeHex.Contains(hex)) phoneMade.Add(hex.ToLowerInvariant());
                     lock (_gate) coverMarks |= _pending.RemovedCovers.Remove(hex);
                     continue;
                 }
@@ -1763,6 +2093,9 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         lock (_gate)
         {
             _sync.Playlists = agreed;
+            phoneMade.RemoveWhere(hex => !agreed.ContainsKey(hex));
+            _sync.PhoneMade = phoneMade;
+            _sync.PlaylistsMerged = true;
             // Settled without a push (the computer deleted or re-edited it first): not asked again.
             foreach (var hex in resolved) _pending.DeletedPlaylists.Remove(hex);
         }
@@ -1770,12 +2103,100 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         return (agreed.Count, toPush.Count);
     }
 
+    /// <summary>A phone playlist as a push says it, within the server's limits (or it drops the
+    /// whole item): name ≤ 200, description ≤ 2000, ≤ 10000 songs, colour #RRGGBB[AA] or none (none
+    /// keeps the computer's), the songs as the computer knows them.</summary>
+    private PlaylistSyncState StateToPush(Playlist local, DateTime now, string? cover) => new(
+        NoctisServerClient.Cap(local.Name ?? string.Empty, MaxPlaylistName)!,
+        NoctisServerClient.Cap(local.Description ?? string.Empty, MaxPlaylistDescription)!,
+        IsSyncColor(local.Color) ? local.Color! : string.Empty,
+        DesktopTrackIds(local.TrackIds),
+        NotAfter(Utc(local.ModifiedAt), now) ?? now, Deleted: false, cover);
+
+    /// <summary>A playlist name as two sides compare it: capitals and outer spaces aside (as two
+    /// linked computers pair theirs, ComputerLinkService).</summary>
+    private static string NameKey(string? name) => (name ?? string.Empty).Trim().ToUpperInvariant();
+
     /// <summary>
-    /// A desktop playlist lists the desktop's song ids. A song the phone has as a file of its own
-    /// shows once, as that file, so the playlist points at the file's id; when the pair ends (the
-    /// file was deleted, or sign-in changed) it points back at the desktop song.
+    /// The phone and the computer both changed a playlist since they last agreed (<paramref name="last"/>):
+    /// the phone's copy takes both changes, stamped now, so the push sends it (before, the older
+    /// change was dropped whole: songs added on one side were gone). Songs: the newer side's list
+    /// without the ones the other side removed, then the ones the other side added, in its order.
+    /// Name, description and colour: the side that changed it; both did, the newer. The cover goes
+    /// with the newer side; false when that is the computer's picture, which the phone fetches later.
     /// </summary>
-    private bool RepointPlaylists(List<Playlist> phone, Dictionary<string, PlaylistSyncState> agreed)
+    private bool MergeEdits(Playlist local, PlaylistSyncState last, PlaylistSyncState theirs, DateTime now)
+    {
+        var phoneNewer = !Newer(theirs.ModifiedAt, local.ModifiedAt);
+        local.TrackIds = MergeTrackIds(last.TrackIds ?? new List<Guid>(), DesktopTrackIds(local.TrackIds),
+            theirs.TrackIds ?? new List<Guid>(), phoneNewer);
+        string Pick(string mine, string agreedValue, string theirsValue) =>
+            mine == agreedValue ? theirsValue : theirsValue == agreedValue ? mine : phoneNewer ? mine : theirsValue;
+        var name = Pick(local.Name ?? string.Empty, last.Name ?? string.Empty, theirs.Name ?? string.Empty);
+        if (!string.IsNullOrWhiteSpace(name)) local.Name = name;
+        local.Description = Pick(local.Description ?? string.Empty, last.Description ?? string.Empty, theirs.Description ?? string.Empty);
+        var color = Pick(IsSyncColor(local.Color) ? local.Color! : string.Empty, last.Color ?? string.Empty, theirs.Color ?? string.Empty);
+        if (IsSyncColor(color)) local.Color = color;
+        var stamp = Utc(theirs.ModifiedAt).AddMilliseconds(2);
+        local.ModifiedAt = stamp > now ? stamp : now;
+        if (phoneNewer || theirs.Cover is null) return true;
+        if (theirs.Cover.Length == 0) { local.CoverArtPath = null; return true; }
+        return PlaylistCovers.CoverOf(local.CoverArtPath) == theirs.Cover;
+    }
+
+    /// <summary>Two changed song lists from one agreed list (<paramref name="agreed"/>), as
+    /// <see cref="MergeEdits"/> joins them; ids as the computer knows them.</summary>
+    internal static List<Guid> MergeTrackIds(IReadOnlyList<Guid> agreed, IReadOnlyList<Guid> mine, IReadOnlyList<Guid> theirs, bool mineNewer)
+    {
+        var before = new HashSet<Guid>(agreed);
+        var (first, second) = mineNewer ? (mine, theirs) : (theirs, mine);
+        var kept = new HashSet<Guid>(second);
+        var seen = new HashSet<Guid>();
+        var result = new List<Guid>(first.Count + second.Count);
+        // The newer list, less what the other side took out.
+        foreach (var id in first)
+            if (id != Guid.Empty && (!before.Contains(id) || kept.Contains(id)) && seen.Add(id)) result.Add(id);
+        // Then what the other side put in.
+        foreach (var id in second)
+            if (id != Guid.Empty && !before.Contains(id) && seen.Add(id)) result.Add(id);
+        return result.Count > MaxPlaylistTracks ? result.GetRange(0, MaxPlaylistTracks) : result;
+    }
+
+    /// <summary>
+    /// A playlist the phone made, and one of the computer's of the same name made before the two met
+    /// (Discord #mobile-beta 12-03: two "Chill" on the phone, "they did not merge"), become one: the
+    /// computer's, with the phone's songs too (the newer one's first, each song once), the phone's
+    /// description and custom cover where the computer's has none, pinned if either was. Stamped now,
+    /// so the push sends it; the phone's own copy goes.
+    /// </summary>
+    private void MergeSameName(Playlist target, Playlist mine, PlaylistSyncState theirs, DateTime now)
+    {
+        Dictionary<Guid, Guid> map;
+        lock (_gate) map = _linkedByLocal;
+        Guid Song(Guid id) => map.TryGetValue(id, out var d) ? d : id;
+        var phoneNewer = Newer(mine.ModifiedAt, target.ModifiedAt);
+        var (first, second) = phoneNewer ? (mine.TrackIds, target.TrackIds) : (target.TrackIds, mine.TrackIds);
+        var seen = new HashSet<Guid>();
+        target.TrackIds = first.Concat(second).Where(id => id != Guid.Empty && seen.Add(Song(id))).Take(MaxPlaylistTracks).ToList();
+        foreach (var (id, at) in mine.TrackAddedAt) target.TrackAddedAt.TryAdd(id, at);
+        if (string.IsNullOrWhiteSpace(target.Description)) target.Description = mine.Description ?? string.Empty;
+        // The computer's custom cover stays (fetched when the phone lacks it); with none there, the phone's goes up.
+        if (theirs.Cover is not { Length: > 0 } && PlaylistCovers.CoverOf(mine.CoverArtPath) is { Length: > 0 })
+            target.CoverArtPath = mine.CoverArtPath;
+        target.IsPinned |= mine.IsPinned;
+        if (Utc(mine.CreatedAt) < Utc(target.CreatedAt)) target.CreatedAt = mine.CreatedAt;
+        var stamp = Utc(target.ModifiedAt).AddMilliseconds(2);
+        target.ModifiedAt = stamp > now ? stamp : now;
+    }
+
+    /// <summary>
+    /// A playlist lists the desktop's song ids. A song the phone has as a file of its own shows
+    /// once, as that file, so the playlist points at the file's id; when the pair ends (the file
+    /// was deleted, or sign-in changed) it points back at the desktop song. Every playlist on the
+    /// phone: one the phone made with a computer song in it lost that song from view when the
+    /// phone found its own copy (the computer's row goes then), as it was never pointed.
+    /// </summary>
+    private bool RepointPlaylists(List<Playlist> phone)
     {
         Dictionary<Guid, Guid> toLocal = new(), retired = new();
         lock (_gate)
@@ -1789,7 +2210,6 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
         var changed = false;
         foreach (var playlist in phone)
         {
-            if (!agreed.ContainsKey(playlist.Id.ToString("N"))) continue;
             var ids = playlist.TrackIds;
             for (var i = 0; i < ids.Count; i++)
             {
@@ -1866,13 +2286,33 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             var valid = batch
                 .Select(p => (Ok: NoctisRemoteIds.TryParseSyncId(p.Id, out var id), Id: id, Time: Math.Clamp(p.Time, 0, nowMs), p.Scrobble))
                 .Where(p => p.Ok).Select(p => (p.Id, p.Time, p.Scrobble)).ToList();
-            if (valid.Count > 0) await client.ScrobbleAsync(valid, ct).ConfigureAwait(false);
+            var reply = valid.Count > 0 ? await client.ScrobbleAsync(valid, ct).ConfigureAwait(false) : null;
             var sentSet = new HashSet<PendingPlay>(batch, ReferenceEqualityComparer.Instance);
-            lock (_gate) _pending.Plays.RemoveAll(p => sentSet.Contains(p));
+            var recount = new Dictionary<Guid, int>();
+            lock (_gate)
+            {
+                _pending.Plays.RemoveAll(p => sentSet.Contains(p));
+                // A play the computer does not hold (a song it no longer has) stays the phone's own:
+                // the computer's count lacks it, and PhoneCount adds it. This computer says which
+                // (noctisCounted); an older one counts every play of a song it has, so one whose song
+                // this sync's full catalog did not list is kept.
+                for (var i = 0; i < valid.Count; i++)
+                {
+                    var hex = valid[i].Id.ToString("N");
+                    var held = reply is not null ? reply[i].Held : !_listedSettled || _listed.Contains(hex);
+                    if (!held) KeepLocked(hex, DateTimeOffset.FromUnixTimeMilliseconds(valid[i].Time).UtcDateTime);
+                    else if (reply is not null && reply[i].Count >= 0) recount[valid[i].Id] = reply[i].Count;
+                }
+            }
+            // The song's count there now (noctisPlayCounts) holds the play: the phone's count is
+            // that plus its own again, also for a play sent twice (its first reply lost, so this
+            // sync's catalog had it and the queue still did).
+            if (recount.Count > 0) await RecountAsync(recount).ConfigureAwait(false);
             sent += valid.Count;
             SchedulePendingSave();
             RaiseSyncProgress(NoctisSyncStage.Plays, sent, plays.Count);
         }
+        if (sent > 0) SaveSyncState();
         return sent;
     }
 
@@ -1881,6 +2321,18 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     public void RecordPlay(Track track, DateTime playedUtc) => Record(track, playedUtc, null);
 
     public void RecordStartedPlay(Track track, DateTime playedUtc) => Record(track, playedUtc, PlayScrobbleWire.Pending);
+
+    /// <summary>A desktop song's play kept on the phone (Share with Computer off): never sent, so
+    /// the computer's count never holds it. Its time keeps "last played" from moving behind it when
+    /// plays removed on the computer come off (<see cref="FollowLastPlayed"/>).</summary>
+    public void RecordKeptPlay(Track track, DateTime playedUtc)
+    {
+        if (DesktopIdOf(track) is not { } desktopId) return;
+        var utc = playedUtc.Kind == DateTimeKind.Local ? playedUtc.ToUniversalTime() : DateTime.SpecifyKind(playedUtc, DateTimeKind.Utc);
+        var hex = desktopId.ToString("N");
+        lock (_gate) KeepLocked(hex, utc);
+        SaveSyncState();
+    }
 
     private void Record(Track track, DateTime playedUtc, string? scrobble)
     {
@@ -1892,7 +2344,14 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
             // One song plays at a time: a play still held when the next starts never counted.
             if (scrobble == PlayScrobbleWire.Pending) DecideHeld(_ => true, PlayScrobble.No);
             _pending.Plays.Add(new PendingPlay(desktopId.ToString("N"), ms, scrobble));
-            if (_pending.Plays.Count > MaxQueuedPlays) _pending.Plays.RemoveRange(0, _pending.Plays.Count - MaxQueuedPlays);
+            if (_pending.Plays.Count > MaxQueuedPlays)
+            {
+                // The oldest never reach the computer: they stay the phone's own plays (PhoneCount).
+                var dropped = _pending.Plays.Count - MaxQueuedPlays;
+                foreach (var old in _pending.Plays.Take(dropped))
+                    KeepLocked(old.Id, DateTimeOffset.FromUnixTimeMilliseconds(old.Time).UtcDateTime);
+                _pending.Plays.RemoveRange(0, dropped);
+            }
         }
         SchedulePendingSave();
     }
@@ -1942,13 +2401,15 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     }
 
     /// <summary>A playlist the phone deleted: one of the computer's is queued for a tombstone on
-    /// the next sync (SyncPlaylistsAsync), which otherwise restored it as a stale save's loss.</summary>
+    /// the next sync (SyncPlaylistsAsync), which otherwise restored it as a stale save's loss. Also
+    /// while the computer has signed the phone out (its key refused): the sync state stays for a
+    /// sign-in to the same computer, whose first sync brought the deleted playlist back.</summary>
     public void RecordPlaylistDeleted(Guid playlistId)
     {
         var hex = playlistId.ToString("N");
         lock (_gate)
         {
-            if (_account is null || !_sync.Playlists.ContainsKey(hex)) return;
+            if (!_sync.Playlists.ContainsKey(hex)) return;
             _pending.DeletedPlaylists[hex] = UtcNow;
         }
         SchedulePendingSave();
@@ -2053,10 +2514,15 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
                     Seq = _sync.Seq,
                     Baseline = new Dictionary<string, SyncedTrackState>(_sync.Baseline),
                     Playlists = new Dictionary<string, PlaylistSyncState>(_sync.Playlists),
+                    PhoneMade = new HashSet<string>(_sync.PhoneMade),
+                    PlaylistsMerged = _sync.PlaylistsMerged,
                     Links = new Dictionary<string, string>(_sync.Links),
                     Retired = new Dictionary<string, string>(_sync.Retired),
                     ArrivalDates = _sync.ArrivalDates,
                     Covers = new Dictionary<string, string>(_sync.Covers),
+                    Extra = new Dictionary<string, int>(_sync.Extra),
+                    CountsKnown = _sync.CountsKnown,
+                    Kept = new Dictionary<string, KeptPlays>(_sync.Kept),
                 };
             }
             try { _store.SaveSyncState(copy); }
@@ -2157,6 +2623,17 @@ public sealed partial class NoctisAccountService : INoctisAccountService, ITrack
     {
         await StopDownloadsAsync().ConfigureAwait(false);
         DebugLog.Write("Account", "downloads paused (the system stopped their background job)");
+    }
+
+    /// <summary>The notification's Cancel: as sign-out stops them, without signing out or removing a
+    /// file. Cleared after the stop, which keeps a stopped batch's songs asked for.</summary>
+    public async Task CancelDownloadsAsync()
+    {
+        await StopDownloadsAsync().ConfigureAwait(false);
+        ClearUnfinishedDownloads();
+        DebugLog.Write("Account", "downloads cancelled");
+        RaiseDownloadProgress(calledOff: true);
+        RaiseStateChanged();
     }
 
     /// <summary>As <see cref="DownloadAsync"/>, but a song removed while paused (<see cref="_withdrawn"/>)

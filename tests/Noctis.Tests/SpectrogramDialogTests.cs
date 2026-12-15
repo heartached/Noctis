@@ -155,11 +155,13 @@ public class SpectrogramDialogTests : IDisposable
                 Assert.Equal(new CornerRadius(30), host.CornerRadius);
                 Assert.True(host.BlurBackdrop);
 
-                // Close is the shared quiet pill, not the old red accent button.
+                // Owner 12-12: the other pop-ups' round X, alone so in the accent.
                 var all = win.GetVisualDescendants().ToList();
                 Assert.DoesNotContain(all.OfType<Button>(), b => b.Classes.Contains("accent-btn"));
                 var close = all.OfType<Button>().Single(b => b.Command == vm.CloseCommand);
-                Assert.Contains("pill-secondary", close.Classes);
+                Assert.Contains("pill-primary", close.Classes);
+                Assert.Contains("pill-round", close.Classes);
+RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win); // owner 12-12: hovered, the circles keep their sides
 
                 // Header: title, artist · album, the stream facts as chips.
                 Assert.Equal("False Prophet (feat. 6ix9ine)", win.FindControl<TextBlock>("TitleText")!.Text);
@@ -168,14 +170,19 @@ public class SpectrogramDialogTests : IDisposable
                 var chips = chipList.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("sg-chip"))
                     .Select(b => b.GetVisualDescendants().OfType<TextBlock>().Single().Text).ToList();
                 var khz = 44.1.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture) + " kHz";
-                Assert.Equal(new[] { "ALAC", khz, "24-bit", "2476 kbps", "2:11" }, chips);
+                // Owner 12-09: no length chip, no bitrate on a lossless file.
+                Assert.Equal(new[] { "ALAC", khz, "24-bit" }, chips);
 
-                // FFT details live in the quiet footer caption, not in the header.
-                var caption = win.FindControl<TextBlock>("CaptionText")!;
-                Assert.Contains("FFT 2048", caption.Text);
-                Assert.True(caption.Opacity < 0.6);
+                // Owner 12-09: no "FFT 2048 · Hann window" caption anywhere; Close stands in the
+                // header, and the card ends with the plot (no footer). Owner 12-12: no verdict text
+                // at the top right; the stream chips sit there, beside the X.
+                Assert.DoesNotContain(VisibleTexts(win), t => t.Text!.Contains("FFT"));
                 var header = (Visual)win.FindControl<TextBlock>("TitleText")!.GetVisualAncestors().OfType<Border>().First();
-                Assert.DoesNotContain(VisibleTexts(header), t => t.Text!.Contains("FFT"));
+                Assert.True(header.IsVisualAncestorOf(close));
+                Assert.Null(win.FindControl<StackPanel>("VerdictRow"));
+                Assert.Same(close.Parent, chipList.Parent);
+                Assert.True(chipList.TranslatePoint(default, win)!.Value.X < close.TranslatePoint(default, win)!.Value.X);
+                Assert.Equal(2, win.FindControl<Grid>("CardRoot")!.RowDefinitions.Count);
                 // The grey "Spectrogram" corner label is gone.
                 Assert.DoesNotContain(VisibleTexts(win), t => t.Text == Loc.T("Spectrogram.Spectrogram"));
 
@@ -194,6 +201,39 @@ public class SpectrogramDialogTests : IDisposable
             }
             finally { CloseIfOpen(win); }
         });
+    }
+
+    /// <summary>Discord 12-10 (jfoifs): the header named the stream but not the device it
+    /// plays through. A chip after the stream facts names it; no chip while it is unknown.</summary>
+    [AvaloniaFact]
+    public async Task OutputDevice_IsTheLastChip_AndIsGoneWhileUnknown()
+    {
+        var (win, vm, _, _) = Open();
+        try
+        {
+            var chip = win.FindControl<Border>("OutputDeviceChip")!;
+            Assert.False(chip.IsVisible);
+
+            await vm.LoadOutputDeviceNameAsync(() => " Speakers (USB Audio DAC) ");
+            Dispatcher.UIThread.RunJobs();
+            win.UpdateLayout();
+            Assert.Equal("Speakers (USB Audio DAC)", vm.OutputDeviceName);
+            Assert.True(chip.IsVisible);
+            Assert.Contains(chip.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Speakers (USB Audio DAC)");
+            Assert.Equal(Loc.T("Settings.OutputDevice"), ToolTip.GetTip(chip));
+            // After the stream chips, on their line.
+            var chips = win.FindControl<ItemsControl>("ChipList")!;
+            Assert.True(chip.TranslatePoint(default, win)!.Value.X >= chips.TranslatePoint(default, win)!.Value.X + chips.Bounds.Width - 1);
+
+            // A device that cannot be read (or a query that throws): the chip goes.
+            await vm.LoadOutputDeviceNameAsync(() => throw new InvalidOperationException("no device"));
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(chip.IsVisible);
+        }
+        finally
+        {
+            CloseIfOpen(win);
+        }
     }
 
     [AvaloniaFact]
@@ -417,6 +457,38 @@ public class SpectrogramDialogTests : IDisposable
         Duration = TimeSpan.FromSeconds(235), IsExplicit = true,
     };
 
+    /// <summary>Owner 12-12: "Can't tell" says nothing, so no verdict pill is left for it.</summary>
+    [AvaloniaFact]
+    public void ACantTellVerdict_ShowsNoPill()
+    {
+        EnsureAppStyles();
+        int bins = SpectrogramRenderer.Bins;
+        var fake = new FakeAnalysis
+        {
+            Data = cols =>
+            {
+                var db = new float[cols * bins];
+                Array.Fill(db, -120f);
+                return new SpectrogramData { Columns = cols, Bins = bins, Db = db, SampleRate = 44100, Duration = TimeSpan.FromSeconds(235) };
+            },
+        };
+        var track = MakeExplicitFlac();
+        track.BitsPerSample = 16;
+        var vm = new SpectrogramViewModel(track, new StubConverter(), fake.Run, (_, _, _) => Task.FromResult<bool?>(null));
+        var win = new SpectrogramWindow(vm) { Width = 1300, Height = 900, RequestedThemeVariant = ThemeVariant.Dark };
+        win.Show();
+        try
+        {
+            fake.Release.TrySetResult();
+            Assert.True(PumpUntil(() => vm.Verdict != null && !vm.IsCheckingVerdict), "verdict never landed");
+            PumpUntil(() => false, 30);
+            Assert.Equal(SourceQualityVerdict.CantTell, vm.Verdict!.Verdict);
+            Assert.False(vm.HasVerdict);
+            Assert.DoesNotContain(VisibleTexts(win), t => t.Text == Loc.T("Spectrogram.Verdict.CantTell"));
+        }
+        finally { win.Close(); }
+    }
+
     [AvaloniaFact]
     public void ExplicitBadge_FollowsTheTitle_AndTheVerdictLandsAfterThePlot()
     {
@@ -437,28 +509,20 @@ public class SpectrogramDialogTests : IDisposable
             var badgeLeft = badge.TranslatePoint(new Point(0, 0), win)!.Value.X;
             Assert.InRange(badgeLeft - titleRight, 7.5, 8.5);
 
-            // Nothing about the verdict while the decode runs.
-            var row = win.FindControl<StackPanel>("VerdictRow")!;
+            // Owner 12-12: no verdict text in the header at any point (no "Checking...", no pill,
+            // no "content up to ..."); the verdict still finds the cutoff for the plot's line.
             Assert.True(PumpUntil(() => fake.Started.Task.IsCompleted));
-            Assert.False(row.IsEffectivelyVisible);
-
-            // Plot first; the verdict says "Checking..." while the 24-bit probe is still out.
             fake.Release.TrySetResult();
             Assert.True(PumpUntil(() => vm.IsReady && vm.IsCheckingVerdict), "verdict never started");
-            Assert.True(row.IsEffectivelyVisible);
-            Assert.Equal(Loc.T("Spectrogram.Verdict.Checking"), win.FindControl<TextBlock>("VerdictText")!.Text);
+            Assert.DoesNotContain(VisibleTexts(win), t => t.Text == Loc.T("Spectrogram.Verdict.Checking"));
             Assert.False(win.FindControl<Canvas>("CutoffMarker")!.IsEffectivelyVisible);
 
             probeGate.SetResult(true);
             Assert.True(PumpUntil(() => vm.Verdict != null && !vm.IsCheckingVerdict), "verdict never landed");
             PumpUntil(() => false, 50);
             Assert.Equal(SourceQualityVerdict.ProbablyLossySource, vm.Verdict!.Verdict);
-            Assert.Equal(Loc.T("Spectrogram.Verdict.ProbablyLossy"), win.FindControl<TextBlock>("VerdictText")!.Text);
-            var detail = win.FindControl<TextBlock>("VerdictDetail")!;
-            Assert.True(detail.IsEffectivelyVisible);
-            Assert.Contains(Loc.T("Spectrogram.Verdict.Padded24"), detail.Text);
-            Assert.Contains("warn", win.FindControl<Border>("VerdictPill")!.Classes);
-            Assert.Equal(Loc.T("Spectrogram.Verdict.Tip"), ToolTip.GetTip(row));
+            Assert.DoesNotContain(VisibleTexts(win), t => t.Text == Loc.T("Spectrogram.Verdict.ProbablyLossy"));
+            Assert.DoesNotContain(VisibleTexts(win), t => t.Text!.Contains(Loc.T("Spectrogram.Verdict.Padded24")));
 
             // The dashed marker sits at the cutoff's height in the composed image.
             var marker = win.FindControl<Canvas>("CutoffMarker")!;
@@ -551,7 +615,26 @@ public class SpectrogramDialogTests : IDisposable
     public void Chips_LeaveOutUnknownFacts()
     {
         var chips = SpectrogramViewModel.BuildChips(new Track { Codec = "FLAC", FilePath = "x.flac", Duration = TimeSpan.FromMinutes(62) });
-        Assert.Equal(new[] { "FLAC", "1:02:00" }, chips);
+        Assert.Equal(new[] { "FLAC" }, chips);
+    }
+
+    /// <summary>Owner 12-09: no length chip; the bitrate only on a lossy file, where it is the quality.</summary>
+    [Fact]
+    public void Chips_NoLength_BitrateOnlyWhenLossy()
+    {
+        var flac = SpectrogramViewModel.BuildChips(new Track
+        {
+            Codec = "Flac Audio", FilePath = "x.flac", SampleRate = 48000, BitsPerSample = 24, Bitrate = 1682,
+            Duration = TimeSpan.FromSeconds(237),
+        });
+        Assert.Equal(new[] { "FLAC", 48.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture) + " kHz", "24-bit" }, flac);
+        var mp3 = SpectrogramViewModel.BuildChips(new Track
+        {
+            Codec = "MPEG Version 1 Audio, Layer 3", FilePath = "x.mp3", SampleRate = 44100, Bitrate = 320,
+            Duration = TimeSpan.FromSeconds(237),
+        });
+        Assert.Contains("320 kbps", mp3);
+        Assert.DoesNotContain("3:57", mp3);
     }
 
     /// <summary>Bug: with no duration SpectrogramRenderer never reports a fraction

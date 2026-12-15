@@ -88,9 +88,9 @@ public class GroupAlbums178Tests : IDisposable
         f.Tag.Performers = performers;
         if (albumArtists != null) f.Tag.AlbumArtists = albumArtists;
         f.Tag.Album = album;
-        f.Save();
+        TestTagFiles.Save(f);
         if (compilation)
-            using (var c = TagLib.File.Create(path)) { ExtendedTagIO.WriteIsCompilation(c, true); c.Save(); }
+            using (var c = TagLib.File.Create(path)) { ExtendedTagIO.WriteIsCompilation(c, true); TestTagFiles.Save(c); }
         return path;
     }
 

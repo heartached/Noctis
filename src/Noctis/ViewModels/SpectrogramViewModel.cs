@@ -60,13 +60,9 @@ public sealed partial class SpectrogramViewModel : ObservableObject, IDisposable
     public string Subtitle => string.Join(" · ",
         new[] { _track.Artist, _track.Album }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()));
 
-    /// <summary>The stream facts as short chips: format, sample rate, bit depth, bitrate,
-    /// duration — each only when known.</summary>
+    /// <summary>The stream facts as short chips: format, sample rate, bit depth, and a lossy
+    /// file's bitrate — each only when known.</summary>
     public IReadOnlyList<string> TechChips { get; }
-
-    /// <summary>How the plot is made, de-emphasised in the footer (was the tail of the
-    /// header's one run-on info line).</summary>
-    public string AnalysisCaption => Loc.T("Spectrogram.AnalysisCaption", SpectrogramRenderer.FftSize);
 
     [ObservableProperty] private IImage? _image;
     [ObservableProperty] private bool _isBusy = true;
@@ -117,6 +113,20 @@ public sealed partial class SpectrogramViewModel : ObservableObject, IDisposable
         TechChips = BuildChips(track);
     }
 
+    /// <summary>The device the sound comes out of ("Speakers (Realtek Audio)", a USB DAC), as
+    /// the last chip of the header; empty (no chip) while it is not known. Discord 12-10: the
+    /// stream facts were here, the output device was not.</summary>
+    [ObservableProperty] private string _outputDeviceName = string.Empty;
+
+    /// <summary>Asks <paramref name="source"/> (the audio player, a slow system query) for the
+    /// output device's name off the UI thread and shows it.</summary>
+    public Task LoadOutputDeviceNameAsync(Func<string?> source) => Task.Run(() =>
+    {
+        string? name = null;
+        try { name = source(); } catch { /* no chip */ }
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => OutputDeviceName = name?.Trim() ?? string.Empty);
+    });
+
     internal static IReadOnlyList<string> BuildChips(Track track)
     {
         var chips = new List<string>();
@@ -130,8 +140,9 @@ public sealed partial class SpectrogramViewModel : ObservableObject, IDisposable
                 chips.Add((track.SampleRate / 1000.0).ToString("0.#", CultureInfo.CurrentCulture) + " kHz");
             if (track.BitsPerSample > 0) chips.Add($"{track.BitsPerSample}-bit");
         }
-        if (track.Bitrate > 0) chips.Add($"{track.Bitrate} kbps");
-        if (track.Duration > TimeSpan.Zero) chips.Add(FormatTime(track.Duration));
+        // Owner 12-09: no length chip, and no bitrate on a lossless file (a FLAC's average bitrate
+        // says nothing about its quality). A lossy file keeps it: there it is the quality.
+        if (track.Bitrate > 0 && !track.IsLossless) chips.Add($"{track.Bitrate} kbps");
         return chips;
     }
 
@@ -227,7 +238,9 @@ public sealed partial class SpectrogramViewModel : ObservableObject, IDisposable
         VerdictText = Loc.T("Spectrogram.Verdict.Checking");
         VerdictDetail = string.Empty;
         IsCheckingVerdict = true;
-        HasVerdict = true;
+        // Owner 12-12: no "Checking..." pill. It flashed up for a moment and went again when the
+        // answer was "Can't tell" (no pill for that); the pill now shows only with an answer.
+        HasVerdict = false;
 
         var info = new SourceQualityInput(_track.IsLossless, ShortFormat(_track.Codec, _track.FilePath),
             _track.BitsPerSample, _track.Bitrate);
@@ -259,6 +272,9 @@ public sealed partial class SpectrogramViewModel : ObservableObject, IDisposable
         IsVerdictGood = tone > 0;
         IsVerdictWarn = tone < 0;
         IsCheckingVerdict = false;
+        // Owner 12-12: "Can't tell" says nothing, so no pill for it (a 24-bit file found padded
+        // from 16 bits still shows, as a warning).
+        HasVerdict = !(result.Verdict == SourceQualityVerdict.CantTell && tone == 0);
 
         // The dashed marker: only for a real shelf well below Nyquist.
         if (result.CutoffWellBelowNyquist && result.DropDbPerKhz >= SourceQualityDetector.SteepDbPerKhz

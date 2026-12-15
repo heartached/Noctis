@@ -28,6 +28,31 @@ namespace Noctis.Views;
 /// </summary>
 public partial class LyricsPanelView : UserControl
 {
+    // The lyric text colours the lines draw with: the view model's (picked against the page's
+    // background), or the theme's drawer text colour over the plain background (Discord 12-08).
+    public static readonly StyledProperty<IBrush?> LinePrimaryFgProperty =
+        AvaloniaProperty.Register<LyricsPanelView, IBrush?>(nameof(LinePrimaryFg), Brushes.White);
+    public static readonly StyledProperty<IBrush?> LineSecondaryFgProperty =
+        AvaloniaProperty.Register<LyricsPanelView, IBrush?>(nameof(LineSecondaryFg));
+    public static readonly StyledProperty<IBrush?> LineSubtleFgProperty =
+        AvaloniaProperty.Register<LyricsPanelView, IBrush?>(nameof(LineSubtleFg));
+    public static readonly StyledProperty<IBrush?> LineControlFillProperty =
+        AvaloniaProperty.Register<LyricsPanelView, IBrush?>(nameof(LineControlFill), Brushes.White);
+
+    public IBrush? LinePrimaryFg { get => GetValue(LinePrimaryFgProperty); set => SetValue(LinePrimaryFgProperty, value); }
+    public IBrush? LineSecondaryFg { get => GetValue(LineSecondaryFgProperty); set => SetValue(LineSecondaryFgProperty, value); }
+    public IBrush? LineSubtleFg { get => GetValue(LineSubtleFgProperty); set => SetValue(LineSubtleFgProperty, value); }
+    public IBrush? LineControlFill { get => GetValue(LineControlFillProperty); set => SetValue(LineControlFillProperty, value); }
+
+    /// <summary>The theme key pair of the plain background: the queue drawer's, which sits in the
+    /// same place and is opaque and readable in every theme.</summary>
+    internal const string PlainBackgroundKey = "QueueDrawerBackground";
+    internal const string PlainForegroundKey = "QueueDrawerForeground";
+
+    /// <summary>The panel's width less its line column's (340 px → the XAML's MaxWidth 292): the
+    /// ScrollViewer's 24 px side padding is not taken off the lines' measure width.</summary>
+    private const double LineInset = 48;
+
     private LyricsViewModel? _vm;
     private int _lastScrolledIndex = -1;
     // Bumped to invalidate any in-flight frame-clock scroll animation (replaces stopping a timer).
@@ -53,6 +78,10 @@ public partial class LyricsPanelView : UserControl
 
     /// <summary>True while this panel is counted in the VM's visible-surface tally.</summary>
     private bool _countedAsVisible;
+    /// <summary>Owner 11-30: tells the view model, when asked, whether the Settings sheet's still
+    /// copy covers this panel (SheetCover). Live, never latched.</summary>
+    private Func<bool>? _coveredCheck;
+    private Func<bool> CoveredCheck => _coveredCheck ??= () => SheetCover.IsCovered(this);
 
     /// <summary>
     /// False while the side panel is closed. The view is built once and stays attached
@@ -65,9 +94,43 @@ public partial class LyricsPanelView : UserControl
     // player, so the panel's backdrop drifts and pulses in step with them.
     private readonly FlowingArtworkAnimator _flow;
 
+    /// <summary>The panel's edge fade over the lyrics' height, top to bottom: to nothing at both
+    /// clip edges, full strength through the middle 70%.</summary>
+    internal LinearGradientBrush EdgeMask { get; } = new()
+    {
+        StartPoint = new RelativePoint(0.5, 0, RelativeUnit.Relative),
+        EndPoint = new RelativePoint(0.5, 1, RelativeUnit.Relative),
+        GradientStops =
+        {
+            new GradientStop(Color.FromArgb(0x00, 255, 255, 255), 0.0),
+            new GradientStop(Color.FromArgb(0x80, 255, 255, 255), 0.075),
+            new GradientStop(Color.FromArgb(0xFF, 255, 255, 255), 0.15),
+            new GradientStop(Color.FromArgb(0xFF, 255, 255, 255), 0.85),
+            new GradientStop(Color.FromArgb(0x80, 255, 255, 255), 0.925),
+            new GradientStop(Color.FromArgb(0x00, 255, 255, 255), 1.0),
+        },
+    };
+
+    /// <summary>Tests: the fade as one mask over the whole panel (how it was drawn until 12-14),
+    /// to compare the picture against.</summary>
+    internal bool EdgeFadeAsOneMask
+    {
+        get => PanelLyricsHost.OpacityMask != null;
+        set
+        {
+            PanelLyricsHost.OpacityMask = value ? EdgeMask : null;
+            ApplyLineEdgeMasks();
+        }
+    }
+
+    private void ApplyLineEdgeMasks() =>
+        Helpers.LineEdgeFade.Apply(PanelLyricsHost, PanelScrollContent, PanelItemsControl, PanelLyricsHost.OpacityMask == null ? EdgeMask : null);
+
     public LyricsPanelView()
     {
         InitializeComponent();
+        // Each line's piece of the edge fade follows where the layout pass put the line.
+        PanelScrollContent.LayoutUpdated += (_, _) => ApplyLineEdgeMasks();
         // Plugin API 1.8: a lyrics renderer chosen in Settings draws these lines (none: untouched).
         Controls.PluginLyricLines.Attach(PanelItemsControl, Noctis.Plugins.LyricsSurface.SidePanel, () => DataContext as LyricsViewModel);
 
@@ -82,16 +145,18 @@ public partial class LyricsPanelView : UserControl
             // per-frame word clock run only while something can display them.
             if (_shown && !_countedAsVisible && _vm != null)
             {
-                _vm.SetLyricsSurfaceVisible(true);
+                _vm.SetLyricsSurfaceVisible(true, CoveredCheck);
                 _countedAsVisible = true;
             }
 
             if (_vm is { ScrollLineIndex: >= 0 } vm)
                 JumpToLineWhenReady(vm.ScrollLineIndex);
             UpdateFlowAnimationState();
+            SheetCover.Changed += OnSheetCoverChanged;
         };
         DetachedFromVisualTree += (_, _) =>
         {
+            SheetCover.Changed -= OnSheetCoverChanged;
             CancelScrollAnimation();
             CancelFollowResumeTimer();
             _flow.Enabled = false;
@@ -99,7 +164,7 @@ public partial class LyricsPanelView : UserControl
             if (_countedAsVisible)
             {
                 _countedAsVisible = false;
-                _vm?.SetLyricsSurfaceVisible(false);
+                _vm?.SetLyricsSurfaceVisible(false, CoveredCheck);
             }
         };
 
@@ -111,6 +176,90 @@ public partial class LyricsPanelView : UserControl
         // Ctrl/⌘+wheel shifts the lyrics instead of scrolling (GitHub #102); tunnel on the
         // view so it runs before SmoothScrollBehavior's handler on the ScrollViewer.
         AddHandler(PointerWheelChangedEvent, OnLyricsOffsetWheel, RoutingStrategies.Tunnel);
+
+        // Discord 12-08: the panel's width drags; the lines wrap at the new width.
+        PanelScrollViewer.SizeChanged += (_, e) =>
+        {
+            if (_followsWidth && Math.Abs(e.NewSize.Width - e.PreviousSize.Width) >= 0.5)
+                ApplyLineWidth(e.NewSize.Width);
+        };
+        // The plain background's text colour comes from the theme: follow a theme switch.
+        ActualThemeVariantChanged += (_, _) => { if (_plain) RefreshLineColors(); };
+        ResourcesChanged += (_, _) => { if (_plain) RefreshLineColors(); };
+    }
+
+    // ── Width (Discord 12-08) ──
+
+    /// <summary>True once the main window's panel host asks the lines to follow the panel's width
+    /// (its edge drags); the Lyrics Studio's preview keeps the stock 292 px column.</summary>
+    private bool _followsWidth;
+
+    /// <summary>Lets the line column follow the panel's width from now on.</summary>
+    internal void FollowPanelWidth()
+    {
+        if (_followsWidth) return;
+        _followsWidth = true;
+        if (PanelScrollViewer.Bounds.Width > 0) ApplyLineWidth(PanelScrollViewer.Bounds.Width);
+    }
+
+    /// <summary>The line column for a panel <paramref name="width"/> wide, and the sung line kept
+    /// where it was once the lines have wrapped again (a drag must not leave the list at the top or
+    /// a glide aimed at the old layout).</summary>
+    private void ApplyLineWidth(double width)
+    {
+        var column = Math.Max(120, Math.Round(width - LineInset));
+        // ReSharper disable once CompareOfFloatsByEqualityOperator
+        if (PanelItemsControl.MaxWidth == column) return;
+        PanelItemsControl.MaxWidth = column;
+        PanelWrittenBy.MaxWidth = column;
+        if (_vm is not { IsSyncTabSelected: true, ScrollLineIndex: >= 0 } vm || _followPaused) return;
+        CancelScrollAnimation();
+        JumpToLineWhenReady(vm.ScrollLineIndex);
+    }
+
+    /// <summary>Test hook: the line column's width.</summary>
+    internal double LineColumnWidth => PanelItemsControl.MaxWidth;
+
+    // ── Plain background (Discord 12-08) ──
+
+    private bool _plain;
+
+    /// <summary>Settings › Plain Lyrics Panel Background: the theme's drawer colour behind the
+    /// lyrics instead of the page's artwork, colour or gradient, and the flowing motion off.</summary>
+    internal void SetPlainBackground(bool plain)
+    {
+        if (_plain == plain) return;
+        _plain = plain;
+        PanelRichBackground.IsVisible = !plain;
+        PanelPlainBackground.IsVisible = plain;
+        RefreshLineColors();
+        UpdateFlowAnimationState();
+    }
+
+    /// <summary>Test hook.</summary>
+    internal bool IsPlainBackground => _plain;
+
+    private void RefreshLineColors()
+    {
+        if (_plain)
+        {
+            var fg = this.TryFindResource(PlainForegroundKey, ActualThemeVariant, out var r) && r is IBrush b
+                ? b
+                : Brushes.White;
+            var color = fg is ISolidColorBrush solid ? solid.Color : Colors.White;
+            LinePrimaryFg = fg;
+            LineControlFill = fg;
+            // The view model's steps on a dark background: #B0 white, then #99 grey.
+            LineSecondaryFg = new SolidColorBrush(color, 0.7);
+            LineSubtleFg = new SolidColorBrush(color, 0.6);
+            PanelCloseGlyph.Stroke = fg;
+            return;
+        }
+        LinePrimaryFg = _vm?.LyricsPrimaryFg ?? Brushes.White;
+        LineSecondaryFg = _vm?.LyricsSecondaryFg;
+        LineSubtleFg = _vm?.LyricsSubtleFg;
+        LineControlFill = _vm?.LyricsControlFill ?? Brushes.White;
+        PanelCloseGlyph.Stroke = Brushes.White;
     }
 
     private void HookViewModel()
@@ -137,6 +286,7 @@ public partial class LyricsPanelView : UserControl
             _vm.Player.PropertyChanged += OnPlayerPropertyChanged;
         }
         _lastScrolledIndex = -1;
+        RefreshLineColors();
         UpdateFlowAnimationState();
     }
 
@@ -151,13 +301,13 @@ public partial class LyricsPanelView : UserControl
         _shown = shown;
         if (shown && !_countedAsVisible && _vm != null && this.VisualRoot != null)
         {
-            _vm.SetLyricsSurfaceVisible(true);
+            _vm.SetLyricsSurfaceVisible(true, CoveredCheck);
             _countedAsVisible = true;
         }
         else if (!shown && _countedAsVisible)
         {
             _countedAsVisible = false;
-            _vm?.SetLyricsSurfaceVisible(false);
+            _vm?.SetLyricsSurfaceVisible(false, CoveredCheck);
         }
         UpdateFlowAnimationState();
     }
@@ -166,12 +316,19 @@ public partial class LyricsPanelView : UserControl
     // Runs while the panel is attached and shown, the Artwork background mode is on
     // and the Settings toggle is on.
 
+    /// <summary>The Settings sheet's still copy went up or came down over the app.</summary>
+    private void OnSheetCoverChanged(object? sender, EventArgs e)
+    {
+        _vm?.RefreshSurfaceCover();
+        UpdateFlowAnimationState();
+    }
+
     private void UpdateFlowAnimationState()
     {
         _flow.BeatReactive = Noctis.Models.FlowingStyles.IsBeatReactive(
             Noctis.Models.FlowingStyles.Normalize(_vm?.Player.LyricsFlowingStyle));
         _flow.Speed = (_vm?.Player.LyricsDriftMovement ?? Noctis.Models.AppSettings.LyricsDriftKnobDefault) / 100.0;
-        _flow.Enabled = _vm != null && this.VisualRoot != null && _shown
+        _flow.Enabled = _vm != null && this.VisualRoot != null && _shown && !_plain
                         && _vm.IsColorModeArtwork && _vm.Player.LyricsFlowingLightEnabled;
     }
 
@@ -318,6 +475,12 @@ public partial class LyricsPanelView : UserControl
             UpdateFlowAnimationState();
             return;
         }
+        if (e.PropertyName is nameof(LyricsViewModel.LyricsPrimaryFg) or nameof(LyricsViewModel.LyricsSecondaryFg)
+                or nameof(LyricsViewModel.LyricsSubtleFg) or nameof(LyricsViewModel.LyricsControlFill))
+        {
+            if (!_plain) RefreshLineColors();
+            return;
+        }
 
         // Skip anchoring work entirely while the panel is closed (wrapper hidden);
         // opening the panel re-anchors via EnsureLyricsForCurrentTrack.
@@ -325,6 +488,9 @@ public partial class LyricsPanelView : UserControl
 
         if (e.PropertyName == nameof(LyricsViewModel.ScrollLineIndex))
         {
+            // The catch-up after the Settings sheet uncovers the panel: raised once more when
+            // done, and the list glides there in one go.
+            if (_vm.IsCatchingUpFromCover) return;
             // Mid-swap index churn must not start an animated glide — the
             // ActiveLyricLines re-anchor below jumps once the swap lands.
             if (_lyricsSwapInProgress) return;
@@ -458,8 +624,8 @@ public partial class LyricsPanelView : UserControl
                 return;
             }
 
-            var hold = _vm != null ? LyricsTimeline.HoldMs(_vm.LyricLines, index) : double.NaN;
-            AnimateScroll(current, target, LineMotion.ForHold(hold), GetLinesPanel(), index);
+            var room = _vm != null ? LyricsTimeline.RoomMs(_vm.LyricLines, index) : double.NaN;
+            AnimateScroll(current, target, LineMotion.ForRoom(room), GetLinesPanel(), index);
             started = true;
         }
         catch { }
@@ -516,9 +682,9 @@ public partial class LyricsPanelView : UserControl
                 for (var i = 0; i < n; i++)
                 {
                     var lag = glide.LineLag(i, now);
-                    if (i > activeIndex)
+                    if (i >= activeIndex)
                     {
-                        lag = LineMotion.CascadeStep(lag, prevLag, MaxCascadeLagStepPx);
+                        lag = LineMotion.CascadeStepOpen(lag, prevLag, MaxCascadeLagStepPx);
                         prevLag = lag;
                     }
                     var control = lines[i];

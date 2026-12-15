@@ -77,6 +77,11 @@ public partial class MediaArtwork : UserControl
     public IImage? FallbackSource { get => GetValue(FallbackSourceProperty); set => SetValue(FallbackSourceProperty, value); }
     public string? AnimatedSource { get => GetValue(AnimatedSourceProperty); set => SetValue(AnimatedSourceProperty, value); }
     public bool AnimatedActive { get => GetValue(AnimatedActiveProperty); set => SetValue(AnimatedActiveProperty, value); }
+
+    /// <summary>The song is paused or stopped: the animated cover rests (AnimatedCoverImage.IsPaused).</summary>
+    public static readonly StyledProperty<bool> AnimatedPausedProperty =
+        AvaloniaProperty.Register<MediaArtwork, bool>(nameof(AnimatedPaused));
+    public bool AnimatedPaused { get => GetValue(AnimatedPausedProperty); set => SetValue(AnimatedPausedProperty, value); }
     public int DecodeWidth { get => GetValue(DecodeWidthProperty); set => SetValue(DecodeWidthProperty, value); }
     public ArtworkMedium Medium { get => GetValue(MediumProperty); set => SetValue(MediumProperty, value); }
     public bool IsSpinning { get => GetValue(IsSpinningProperty); set => SetValue(IsSpinningProperty, value); }
@@ -139,6 +144,8 @@ public partial class MediaArtwork : UserControl
     {
         base.OnPropertyChanged(change);
 
+        if (change.Property == AnimatedPausedProperty)
+            CoverAnimated.IsPaused = DiscAnimated.IsPaused = SleeveAnimated.IsPaused = CassetteAnimated.IsPaused = AnimatedPaused;
         if (change.Property == MediumProperty || change.Property == AnimatedActiveProperty)
         {
             if (change.Property == MediumProperty) FinishScratch();

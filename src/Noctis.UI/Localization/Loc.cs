@@ -46,7 +46,7 @@ public sealed class Loc : INotifyPropertyChanged
     /// Strings.*.resx files by LocalizationTests.KnownCultures_ListsEveryShippedTranslation.
     /// </summary>
     public static IReadOnlyList<string> KnownCultures { get; } =
-        new[] { "ar", "de", "es", "fr", "ja", "ko", "ru", "tr", "zh-Hans", "zh-Hant" };
+        new[] { "ar", "de", "es", "fa", "fr", "ja", "ko", "ru", "tr", "zh-Hans", "zh-Hant" };
 
     private static IReadOnlyList<string> DiscoverSupported()
     {
@@ -89,14 +89,16 @@ public sealed class Loc : INotifyPropertyChanged
     }
 
     private readonly ResourceManager _resources = new("Noctis.Localization.Strings", typeof(Loc).Assembly);
-    private CultureInfo _culture = CultureInfo.CurrentUICulture;
+    // On the Gregorian calendar whatever the language's default (Persian counts years from 621):
+    // a library's dates are Gregorian (Helpers/GregorianCulture).
+    private CultureInfo _culture = Noctis.Helpers.GregorianCulture.For(CultureInfo.CurrentUICulture);
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>Raised after the culture changes, for code that caches strings (sidebar labels).</summary>
     public event EventHandler? CultureChanged;
 
-    /// <summary>The culture strings are currently served in.</summary>
+    /// <summary>The culture strings are currently served in, on the Gregorian calendar.</summary>
     public CultureInfo Culture => _culture;
 
     /// <summary>Indexer for XAML bindings: <c>Instance["Nav.Home"]</c>.</summary>
@@ -120,7 +122,7 @@ public sealed class Loc : INotifyPropertyChanged
     internal const string SweepPropertyName = "Sweep";
 
     private int _indexerReads;
-    private int _sweepQueued;
+    private Avalonia.Threading.Dispatcher? _sweepQueuedOn;
     private bool _sweeping;
 
     /// <summary>
@@ -134,10 +136,15 @@ public sealed class Loc : INotifyPropertyChanged
     /// </summary>
     private void QueueSweep()
     {
-        if (Interlocked.Exchange(ref _sweepQueued, 1) == 1) return;
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        // One sweep waits at a time, held by the dispatcher it was posted to. A dispatcher that is
+        // replaced drops its queued jobs (the headless test session starts every test on a new
+        // one): a plain flag stayed set by a sweep that never ran, and no sweep ran again for the
+        // rest of the session (207,847 slots late in a full test run, 12-13).
+        var dispatcher = Avalonia.Threading.Dispatcher.UIThread;
+        if (ReferenceEquals(Interlocked.Exchange(ref _sweepQueuedOn, dispatcher), dispatcher)) return;
+        dispatcher.Post(() =>
         {
-            Volatile.Write(ref _sweepQueued, 0);
+            Interlocked.CompareExchange(ref _sweepQueuedOn, null, dispatcher);
             _sweeping = true;
             try { PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(SweepPropertyName)); }
             finally { _sweeping = false; }
@@ -153,7 +160,7 @@ public sealed class Loc : INotifyPropertyChanged
 
     /// <summary>
     /// A count in words ("1 song", "5 песен"). The key's value holds the language's plural forms
-    /// separated by '|', in CLDR order: English, Spanish, French, Turkish one|other; Russian
+    /// separated by '|', in CLDR order: English, Spanish, French, Turkish, Persian one|other; Russian
     /// one|few|many (1 песня, 2 песни, 5 песен); Arabic zero|one|two|few|many|other; Japanese,
     /// Korean and Chinese a single form. {0} is the count; <paramref name="args"/> are {1} on.
     /// A value with fewer forms than its language has uses its last one.
@@ -203,7 +210,7 @@ public sealed class Loc : INotifyPropertyChanged
                 if (mod100 is >= 3 and <= 10) return 3;
                 if (mod100 is >= 11 and <= 99) return 4;
                 return 5;
-            case "fr" or "pt":
+            case "fr" or "pt" or "fa":
                 return n <= 1 ? 0 : 1;
             default:
                 return n == 1 ? 0 : 1;
@@ -313,7 +320,7 @@ public sealed class Loc : INotifyPropertyChanged
         }
 
         if (culture.Name == _culture.Name) return;
-        _culture = culture;
+        _culture = Noctis.Helpers.GregorianCulture.For(culture);
         // "Item" is the CLR name of the indexer; Avalonia's indexer node re-reads only on that
         // (or an empty name), not on the WPF-style "Item[]".
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item"));

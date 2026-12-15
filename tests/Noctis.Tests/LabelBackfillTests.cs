@@ -58,7 +58,7 @@ public class LabelBackfillTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             ((TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true)).SetField("LABEL", label);
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }
@@ -71,10 +71,10 @@ public class LabelBackfillTests : IDisposable
         _persistence.Settings.MetadataSchemaVersion = 10;
 
         await MakeLibrary().LoadAsync();
-        await WaitUntil(() => track.Label.Length > 0 && _persistence.Settings.MetadataSchemaVersion == 14);
+        await WaitUntil(() => track.Label.Length > 0 && _persistence.Settings.MetadataSchemaVersion == 15);
 
         Assert.Equal("Aftermath Entertainment", track.Label);
-        Assert.Equal(14, _persistence.Settings.MetadataSchemaVersion);
+        Assert.Equal(15, _persistence.Settings.MetadataSchemaVersion);
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public class LabelBackfillTests : IDisposable
         _persistence.Settings.MetadataSchemaVersion = 10;
 
         await MakeLibrary().LoadAsync();
-        await WaitUntil(() => _persistence.Settings.MetadataSchemaVersion == 14);
+        await WaitUntil(() => _persistence.Settings.MetadataSchemaVersion == 15);
 
         // A changed stamp is what makes the scan re-read instead of keeping the indexed track.
         Assert.NotEqual(stamp, phone.LastModified);
@@ -122,7 +122,7 @@ public class LabelBackfillTests : IDisposable
         {
             using var f = TagLib.File.Create(path);
             ((TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true)).SetField("LABEL", label);
-            f.Save();
+            TestTagFiles.Save(f);
         }
         return path;
     }
@@ -148,7 +148,7 @@ public class LabelBackfillTests : IDisposable
         using (var f = TagLib.File.Create(organization))
         {
             ((TagLib.Ogg.XiphComment)f.GetTag(TagLib.TagTypes.Xiph, true)).SetField("ORGANIZATION", "Warp");
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var mp3 = Path.Combine(_dir, "tpub.mp3");
@@ -156,7 +156,7 @@ public class LabelBackfillTests : IDisposable
         using (var f = TagLib.File.Create(mp3))
         {
             f.Tag.Publisher = "XL Recordings";
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         var unlabelled = Flac("none.flac", null);
@@ -206,7 +206,7 @@ public class LabelBackfillTests : IDisposable
         Assert.Equal(new[] { "a3.flac", "a4.flac", "a5.flac" }, second.LabelReads);
         Assert.Equal("Def Jam", tracks[1].Label);
         Assert.Equal("XL Recordings", tracks[4].Label);
-        Assert.Equal(14, _persistence.Settings.MetadataSchemaVersion);
+        Assert.Equal(15, _persistence.Settings.MetadataSchemaVersion);
         Assert.False(File.Exists(Path.Combine(_persistence.DataDirectory, "label-backfill.progress")));
 
         var (_, third) = await LaunchAsync();
@@ -222,7 +222,7 @@ public class LabelBackfillTests : IDisposable
 
         var (_, first) = await LaunchAsync();
         Assert.Equal(2, first.LabelReads.Count);
-        Assert.Equal(14, _persistence.Settings.MetadataSchemaVersion);
+        Assert.Equal(15, _persistence.Settings.MetadataSchemaVersion);
 
         var (_, second) = await LaunchAsync();
         Assert.Empty(second.LabelReads);
@@ -234,7 +234,7 @@ public class LabelBackfillTests : IDisposable
         var stamp = new DateTime(2026, 9, 1, 12, 0, 0, DateTimeKind.Utc);
         var phone = Indexed("content://com.android.externalstorage.documents/tree/x/document/y.flac", stamp);
         _persistence.LibraryTracks.Add(phone);
-        _persistence.Settings.MetadataSchemaVersion = 14;
+        _persistence.Settings.MetadataSchemaVersion = 15;
 
         await MakeLibrary().LoadAsync();
         await Task.Delay(500);

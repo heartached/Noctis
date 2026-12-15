@@ -92,7 +92,7 @@ public class GroupTagRoundTrip1127Tests : IDisposable
                  })
             f.GetTag(type, true);
         tag(f);
-        f.Save();
+        TestTagFiles.Save(f);
         return path;
     }
 

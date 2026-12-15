@@ -162,13 +162,13 @@ public class MiniPlayerLyricsFlowTests
                 GoTo(player, lyrics, index);      // a line advance, seconds after the last one
                 Assert.Equal(LyricsScrollDriver.Route.Glide, pageEngine.LastRoute);
                 Assert.Equal(LyricsScrollDriver.Route.Glide, miniEngine.LastRoute);
-                var expected = LineMotion.ForHold(LyricsTimeline.HoldMs(lyrics.LyricLines, index));
+                var expected = LineMotion.ForRoom(LyricsTimeline.RoomMs(lyrics.LyricLines, index));
                 Assert.Equal(expected, pageEngine.LastSpring);
                 Assert.Equal(expected, miniEngine.LastSpring);
                 Tick(1500); // let both glides land
                 var pageShare = AnchorShare(pageScroller, pageItems, index);
                 var miniShare = AnchorShare(miniScroller, miniItems, index);
-                _out.WriteLine($"line {index}: hold {LyricsTimeline.HoldMs(lyrics.LyricLines, index):0} ms, spring ζ{expected.Zeta:0.00} ωn{expected.NaturalFrequency:0.0}; " +
+                _out.WriteLine($"line {index}: room {LyricsTimeline.RoomMs(lyrics.LyricLines, index):0} ms, spring ζ{expected.Zeta:0.00} ωn{expected.NaturalFrequency:0.0}; " +
                                $"anchor page {pageShare:0.000} mini {miniShare:0.000}");
                 Assert.Equal(LyricsScrollDriver.PageAnchorRatio, pageShare, 2);
                 Assert.Equal(LyricsScrollDriver.PageAnchorRatio, miniShare, 2);
@@ -198,9 +198,17 @@ public class MiniPlayerLyricsFlowTests
         Assert.Equal(LyricsScrollDriver.Route.Glide, LyricsScrollDriver.ChooseRoute(LyricsScrollDriver.ScrubWindowMs + 1, double.MaxValue));
         Assert.Equal(LyricsScrollDriver.Route.Chase, LyricsScrollDriver.ChooseRoute(double.MaxValue, LyricsScrollDriver.SeekFollowWindowMs - 1));
         Assert.Equal(LineMotion.CascadeDelayPerLineMs, LyricsScrollDriver.CascadeDelayPerLineMs);
-        var lines = Enumerable.Range(0, 5).Select(i => new LyricLine { Timestamp = TimeSpan.FromSeconds(TimeOf(i)), Text = "x" }).ToList();
-        for (var i = 0; i < 4; i++)
-            Assert.Equal(LineMotion.ForHold(Gaps[i] * 1000), LyricsScrollDriver.SpringFor(lines, i));
+        // The spring follows the room before the line: each line here is sung for 1 s, so the
+        // room is the gap to the next line less that second.
+        var lines = Enumerable.Range(0, 5).Select(i => new LyricLine
+        {
+            Timestamp = TimeSpan.FromSeconds(TimeOf(i)), EndTimestamp = TimeSpan.FromSeconds(TimeOf(i) + 1), Text = "x",
+        }).ToList();
+        Assert.Equal(LineMotion.QuickSpring, LyricsScrollDriver.SpringFor(lines, 0));
+        for (var i = 1; i < 5; i++)
+            Assert.Equal(LineMotion.ForRoom((Gaps[i - 1] - 1) * 1000), LyricsScrollDriver.SpringFor(lines, i));
+        Assert.Equal(LineMotion.BaseSpring, LyricsScrollDriver.SpringFor(lines, 2));    // 3.5 s of room
+        Assert.Equal(LineMotion.QuickSpring, LyricsScrollDriver.SpringFor(lines, 3));   // 0.2 s of room
     }
 
     [AvaloniaTheory]
@@ -269,6 +277,50 @@ public class MiniPlayerLyricsFlowTests
         }
     }
 
+    /// <summary>The app's ScrollViewer style (SmoothScrollBehavior on every scroller), so the wheel
+    /// reaches the lyrics the way it does in the app.</summary>
+    private static void EnsureSmoothWheel()
+    {
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        var app = Application.Current!;
+        if (app.Styles.OfType<StyleInclude>().Any(s => s.Source?.AbsolutePath.EndsWith("/Assets/Styles.axaml") == true)) return;
+        if (!app.Resources.ContainsKey("InterSemiBold")) app.Resources["InterSemiBold"] = Avalonia.Media.FontFamily.Default;
+        app.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Styles.axaml") });
+    }
+
+    [AvaloniaFact]
+    public async Task A_wheel_turn_during_a_glide_takes_the_list_and_pauses_following()
+    {
+        EnsureSmoothWheel();
+        var (lyrics, player, mini) = await LoadSong();
+        var win = ShowMiniLyrics(mini);
+        try
+        {
+            GoTo(player, lyrics, 20, 1500);
+            var scroller = win.FindControl<ScrollViewer>("LyricsScroll")!;
+            Assert.True(SmoothScrollBehavior.GetIsEnabled(scroller));
+            GoTo(player, lyrics, 21, 30);
+            Assert.True(win.LyricsScrollEngine.IsAnimating, "the line change did not start a glide");
+            Assert.Equal(LyricsScrollDriver.Route.Glide, win.LyricsScrollEngine.LastRoute);
+            var target = win.LyricsScrollEngine.LastTarget;
+
+            // The glide runs down; the reader turns the wheel up over the lines (raised on them, as
+            // the Ctrl+wheel test does: the headless pointer does not hit this window's lines).
+            var items = win.FindControl<ItemsControl>("LyricsItems")!;
+            items.RaiseEvent(Wheel(items, win, +3, KeyModifiers.None));
+            Tick(1500);
+            _out.WriteLine($"offset {scroller.Offset.Y:0.0}, glide target {target:0.0}, paused {lyrics.IsAutoFollowPaused}");
+            Assert.True(lyrics.IsAutoFollowPaused, "the wheel turn did not pause following");
+            Assert.True(Math.Abs(scroller.Offset.Y - target) > 50,
+                $"the glide took the list back to its target ({scroller.Offset.Y:0.0} vs {target:0.0})");
+        }
+        finally
+        {
+            win.Close();
+            lyrics.Dispose();
+        }
+    }
+
     private static PointerWheelEventArgs Wheel(Visual source, Visual root, double deltaY, KeyModifiers modifiers) =>
         new(source,
             new Avalonia.Input.Pointer(0, PointerType.Mouse, true),
@@ -313,6 +365,38 @@ public class MiniPlayerLyricsFlowTests
         {
             win.Close();
             lyrics.Dispose();
+        }
+    }
+
+    /// <summary>Discord 11-29 ("Lyrics CutOff") follow-up: the mini player's lyrics column at
+    /// its top and bottom edge, saved as PNGs with the scroller's edges. Explicit only:
+    /// NOCTIS_TEST_SKIA=1 and NOCTIS_MINI_EDGE_SHOTS = output folder.</summary>
+    [AvaloniaFact]
+    public async Task Shots_MiniLyricsEdges()
+    {
+        var dir = Environment.GetEnvironmentVariable("NOCTIS_MINI_EDGE_SHOTS");
+        if (!HeadlessTestApp.RealRendering || string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        var (lyrics, player, mini) = await LoadSong();
+        var win = ShowMiniLyrics(mini);
+        try
+        {
+            var scroller = win.FindControl<ScrollViewer>("LyricsScroll")!;
+            var log = new StringBuilder();
+            foreach (var index in new[] { 12, 13, 14, 15, 16, 17 })
+            {
+                GoTo(player, lyrics, index, 1500);
+                using var bmp = win.CaptureRenderedFrame()!;
+                bmp.Save(Path.Combine(dir, $"mini-{index}.png"));
+                var top = scroller.TranslatePoint(default, win)!.Value;
+                var bottom = scroller.TranslatePoint(new Point(scroller.Bounds.Width, scroller.Bounds.Height), win)!.Value;
+                log.AppendLine($"mini-{index}: scroller {top} .. {bottom}");
+            }
+            File.WriteAllText(Path.Combine(dir, "mini-geometry.txt"), log.ToString());
+        }
+        finally
+        {
+            win.Close();
         }
     }
 }

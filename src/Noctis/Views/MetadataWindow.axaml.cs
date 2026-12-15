@@ -68,6 +68,8 @@ public partial class MetadataWindow : Window
         VolumeAdjustSlider.PropertyChanged += OnVolumeAdjustSliderPropertyChanged;
         VolumeAdjustSlider.SizeChanged += (_, _) => UpdateVolumeAdjustVisual();
         DispatcherTimer.RunOnce(UpdateVolumeAdjustVisual, TimeSpan.FromMilliseconds(10));
+        // Closing without Save drops every edit (until Save nothing touched the tracks or files).
+        DiscardQuestion.Discarded += (_, _) => (DataContext as MetadataViewModel)?.CancelCommand.Execute(null);
 
         // Animate only user-driven tab switches — the initial SelectedIndex
         // binding settles before the window opens (the dialog has its own
@@ -76,7 +78,7 @@ public partial class MetadataWindow : Window
         {
             _tabSwitchAnimationReady = true;
             _searchPanelReady = true;
-            // Opened straight into Find online: the query box takes the caret as it would
+            // Opened straight into Find Metadata: the query box takes the caret as it would
             // after the header pill.
             if (SearchPanelView.IsVisible) SearchPanelView.FocusQuery();
         };
@@ -140,7 +142,7 @@ public partial class MetadataWindow : Window
         // The card fades in with the cover already in its well, not over an empty one.
         DialogHost.ContentReady = viewModel.CoverShown;
 
-        // Find online panel: slide/fade it over the editor when it opens or closes, and stop
+        // Find Metadata panel: slide/fade it over the editor when it opens or closes, and stop
         // its network work with the window.
         viewModel.SearchPanel.PropertyChanged += (_, e) =>
         {
@@ -150,7 +152,14 @@ public partial class MetadataWindow : Window
         // A panel opened before this window existed never raised the change above: show it.
         if (viewModel.SearchPanel.IsOpen)
             OnSearchPanelOpenChanged(true);
-        Closed += (_, _) => viewModel.DisposeSearch();
+        // Album › File: a row's Copy path uses this window's clipboard.
+        viewModel.SetAlbumFileWindow(() => this);
+        Closed += (_, _) =>
+        {
+            viewModel.DisposeSearch();
+            viewModel.EndPathCopied(); // Copy path's "Copied!" hold
+            viewModel.ReleaseAlbumFile(); // album File page: its rows and holds
+        };
 
         // Both search flyouts are AttachedFlyouts anchored on the preview borders
         // (so they open centered over the artwork, not at the Search buttons) and
@@ -188,7 +197,7 @@ public partial class MetadataWindow : Window
         };
     }
 
-    // ── Find online panel entrance / exit ──
+    // ── Find Metadata panel entrance / exit ──
     // Owner 10-08: same UI + animation for search metadata. The panel moves like the pill
     // dialog it sits in: PillDialogHost's eases and timings, a fade with a short rise and a
     // slight grow (0.97 → 1: the card's 0.94 toned down for a step inside the card), and the
@@ -243,7 +252,11 @@ public partial class MetadataWindow : Window
                 return;
             }
             // From hidden: pin the hidden pose instantly, then animate to the shown one. From a
-            // panel still playing its exit: reverse from where it is.
+            // panel still playing its exit: reverse from where it is. The animation starts after
+            // the frame that lays the panel out (Loaded runs after that render, as PillDialogHost's
+            // own open): started before it (Render priority), the panel's first layout fell inside
+            // the animation's first step, and when that frame was long the fade and rise were
+            // already over by the next one (164 ms in a loaded test run, 12-13: it never showed).
             if (!panel.IsVisible)
             {
                 panel.Transitions = null;
@@ -258,7 +271,7 @@ public partial class MetadataWindow : Window
                 panel.Opacity = 1;
                 panel.RenderTransform = SearchPanelShown;
                 panel.FocusQuery();
-            }, DispatcherPriority.Render);
+            }, DispatcherPriority.Loaded);
         }
         else
         {
@@ -343,7 +356,7 @@ public partial class MetadataWindow : Window
 
     /// <summary>
     /// Entrance / exit of one artwork search pop-up (owner 10-08: animate artwork search + one
-    /// Find online style). Same family as the dialog card and the Find online panel:
+    /// Find Metadata style). Same family as the dialog card and the Find Metadata panel:
     /// PillDialogHost's curves and timings, a fade with a short rise and a slight grow
     /// (0.96 → 1, a step between the panel's 0.97 and the card's 0.94), reversed on the
     /// way out.
@@ -508,17 +521,46 @@ public partial class MetadataWindow : Window
                 animatedSearch.Hide();
                 return;
             }
-            // The Find online panel is a step inside the editor: Esc backs out of it first.
+            // The Find Metadata panel is a step inside the editor: Esc backs out of it first.
+            // On the "Discard changes?" question, Esc means Keep Editing.
+            if (IsDiscardQuestionOpen)
+            {
+                DiscardQuestion.KeepEditing();
+                return;
+            }
             if (vm.SearchPanel.IsOpen)
             {
                 vm.SearchPanel.CloseCommand.Execute(null);
                 return;
             }
-            vm.CancelCommand.Execute(null);
+            RequestClose();
             return;
         }
         base.OnKeyDown(e);
     }
+
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => RequestClose();
+
+    /// <summary>
+    /// The X and Esc (owner 12-11, the album description's design): unchanged closes at once
+    /// (Cancel); a change asks "Discard changes?" first, so edits are never thrown away by one
+    /// press. Nothing mid-save (Save already closes the window and writes behind it).
+    /// </summary>
+    private void RequestClose()
+    {
+        if (DataContext is not MetadataViewModel vm || vm.IsSaving) return;
+        if (vm.HasChanges)
+        {
+            ShowDiscardQuestion();
+            return;
+        }
+        vm.CancelCommand.Execute(null);
+    }
+
+    /// <summary>The "Discard changes?" question is up (or opening).</summary>
+    internal bool IsDiscardQuestionOpen => DiscardQuestion.IsOpen;
+
+    private void ShowDiscardQuestion() => DiscardQuestion.Show();
 
     private void OnVolumeAdjustSliderDoubleTapped(object? sender, TappedEventArgs e)
     {

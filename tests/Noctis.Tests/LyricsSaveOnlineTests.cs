@@ -559,7 +559,7 @@ public class LyricsSaveOnlineTests
             Assert.Equal(Row(fromElrc[i].Words), Row(fromTtml[i].Words));
             Assert.Equal(Row(fromElrc[i].BackgroundWords), Row(fromTtml[i].BackgroundWords));
         }
-        Assert.Equal(new[] { "(Uh-huh,@23100", "uh-huh)@23400" }, Row(fromTtml[1].BackgroundWords));
+        Assert.Equal(new[] { "Uh-huh,@23100", "uh-huh@23400" }, Row(fromTtml[1].BackgroundWords)); // shown without brackets (12-10)
 
         Assert.Null(LyricsViewModel.BuildTtmlFromSynced("just words, no times"));
     }

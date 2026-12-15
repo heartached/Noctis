@@ -301,8 +301,28 @@ public sealed class GaplessSink : IDisposable
     /// </summary>
     internal static string RenderStallLine(double gapMs, double gcPauseMs, int gen0, int gen1, int gen2,
         bool playing, int queuedMs) =>
-        $"gapMs={gapMs:F1}, gcPauseMs={gcPauseMs:F1}, gcs={gen0}/{gen1}/{gen2}, " +
-        $"playing={playing}, queuedMs={queuedMs}, underrun={IsUnderrun(gapMs, queuedMs)}";
+        // Invariant: on a comma-decimal Windows "{x:F1}" printed "27,0", and the log readers expect a dot.
+        string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"gapMs={gapMs:F1}, gcPauseMs={gcPauseMs:F1}, gcs={gen0}/{gen1}/{gen2}, " +
+            $"playing={playing}, queuedMs={queuedMs}, underrun={IsUnderrun(gapMs, queuedMs)}");
+
+    /// <summary>
+    /// The RenderStall line's tail when a collection sat in the gap: the last GC's generation and
+    /// kind (bg = background gen2, blocking otherwise; "compacted" when it moved objects), its
+    /// longest pause, the bytes it promoted, the heap and committed memory after it, and the latency
+    /// mode in force. The 11-29 field log showed 102 stalls of 25-54 ms, every one a GC, with no way
+    /// to tell what the collections were. Internal for tests.
+    /// </summary>
+    internal static string LastGcLine(GCMemoryInfo info, System.Runtime.GCLatencyMode mode)
+    {
+        var maxPause = 0.0;
+        foreach (var p in info.PauseDurations) maxPause = Math.Max(maxPause, p.TotalMilliseconds);
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"lastGc=gen{info.Generation}{(info.Concurrent ? " bg" : "")}{(info.Compacted ? " compacted" : "")}, " +
+            $"lastPauseMs={maxPause:F1}, promotedMB={info.PromotedBytes / 1048576.0:F1}, " +
+            $"heapMB={info.HeapSizeBytes / 1048576}, committedMB={info.TotalCommittedBytes / 1048576}, " +
+            $"fragmentedMB={info.FragmentedBytes / 1048576}, latency={mode}");
+    }
 
     /// <summary>Whether a render gap of <paramref name="gapMs"/> drained <paramref name="queuedMs"/> of queued audio. Pure; internal for tests.</summary>
     internal static bool IsUnderrun(double gapMs, int queuedMs) => gapMs > queuedMs;
@@ -1010,8 +1030,11 @@ public sealed class GaplessSink : IDisposable
                     {
                         uint taskIndex = 0;
                         var handle = AvSetMmThreadCharacteristics("Pro Audio", ref taskIndex);
-                        DebugLogger.Info(DebugLogger.Category.Playback, "GaplessEngine.RenderBoost",
-                            $"mmcss={(handle != IntPtr.Zero ? "ok" : "failed")}");
+                        // Off this thread like the stall line below: with NOCTIS_VLC_LOG the line is
+                        // an AutoFlush file write, and on a slow data disk (11-29: a saturated HDD
+                        // blocked such writes for 0.3-5 s) it would hold the stream's first fill.
+                        DebugLogger.LogOffThread(DebugLogger.Category.Playback, DebugLogger.Level.Info,
+                            "GaplessEngine.RenderBoost", $"mmcss={(handle != IntPtr.Zero ? "ok" : "failed")}");
                     }
                 }
                 catch { /* boost is best-effort */ }
@@ -1049,11 +1072,20 @@ public sealed class GaplessSink : IDisposable
                 var meta = RenderStallLine(gapMs, (gcPause - _lastGcPause).TotalMilliseconds,
                     gen0 - _lastGen0, gen1 - _lastGen1, gen2 - _lastGen2, _playing(),
                     Math.Max(_queuedMs, largestReadMs));
-                ThreadPool.QueueUserWorkItem(static m =>
+                var gcInGap = gcPause > _lastGcPause;
+                ThreadPool.QueueUserWorkItem(static s =>
                 {
-                    try { DebugLogger.Warn(DebugLogger.Category.Playback, "GaplessEngine.RenderStall", m); }
+                    try
+                    {
+                        // The last collection's shape, read here and not on the render thread
+                        // (GetGCMemoryInfo allocates): which kind it was, how much it copied, the
+                        // heap it ran on and the latency mode, so a field log tells a blocking gen2
+                        // from an ephemeral one and shows the heap the pause scaled with.
+                        var line = s.gcInGap ? s.meta + ", " + LastGcLine(GC.GetGCMemoryInfo(GCKind.Any), System.Runtime.GCSettings.LatencyMode) : s.meta;
+                        DebugLogger.Warn(DebugLogger.Category.Playback, "GaplessEngine.RenderStall", line);
+                    }
                     catch { /* diagnostic only */ }
-                }, meta, preferLocal: false);
+                }, (meta, gcInGap), preferLocal: false);
             }
             _lastGcPause = gcPause;
             _lastGen0 = gen0; _lastGen1 = gen1; _lastGen2 = gen2;

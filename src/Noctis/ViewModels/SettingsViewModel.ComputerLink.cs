@@ -1,3 +1,4 @@
+using Noctis.Helpers;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -60,12 +61,37 @@ public partial class SettingsViewModel
 
     public bool IsComputerLinkFormVisible => !IsComputerLinked && !IsComputerLinkConfirming;
 
+    /// <summary>The account card: "Create your account" only while this computer has no account of
+    /// its own and no link either. Signed in to another computer, the card shows that account
+    /// instead (Discord 12-02: it offered to create one while this computer synced with the other's).</summary>
+    public bool IsCreateAccountVisible => !HasPrimaryAccount && !IsComputerLinked;
+
+    /// <summary>The account card shows the other computer's account this one is signed in to.</summary>
+    public bool IsLinkedAccountVisible => !HasPrimaryAccount && IsComputerLinked;
+
+    /// <summary>"Signed in as alice" (the account on the other computer).</summary>
+    [ObservableProperty] private string _computerLinkAccountTitle = string.Empty;
+
+    /// <summary>"Your account is on Studio PC. …" (the other computer's name).</summary>
+    [ObservableProperty] private string _computerLinkAccountHelp = string.Empty;
+
+    /// <summary>Raised by the account list's refresh too (SettingsViewModel.Features).</summary>
+    private void RaiseLinkedAccountProperties()
+    {
+        OnPropertyChanged(nameof(IsCreateAccountVisible));
+        OnPropertyChanged(nameof(IsLinkedAccountVisible));
+    }
+
     /// <summary>Where to start on the other computer, naming its switches and buttons exactly as
     /// this language shows them (filled from their own strings).</summary>
     public string ComputerLinkHelp => Localization.Loc.T("PcSync.Help",
         Localization.Loc.T("Phone.Title"), Localization.Loc.T("Sync.Title"),
         Localization.Loc.T("AccountSync.PairDevice"), Localization.Loc.T("Pair.ModeManual"));
-    partial void OnIsComputerLinkedChanged(bool value) => OnPropertyChanged(nameof(IsComputerLinkFormVisible));
+    partial void OnIsComputerLinkedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsComputerLinkFormVisible));
+        RaiseLinkedAccountProperties();
+    }
     partial void OnIsComputerLinkConfirmingChanged(bool value) => OnPropertyChanged(nameof(IsComputerLinkFormVisible));
 
     /// <summary>At settings load: the link's state, and its automatic sync when signed in.</summary>
@@ -84,9 +110,13 @@ public partial class SettingsViewModel
         if (link is null || account is null)
         {
             ComputerLinkStatus = string.Empty;
+            ComputerLinkAccountTitle = string.Empty;
+            ComputerLinkAccountHelp = string.Empty;
             return;
         }
         var name = string.IsNullOrWhiteSpace(account.ServerName) ? account.ServerUrl : account.ServerName;
+        ComputerLinkAccountTitle = Localization.Loc.T("PcSync.AccountTitle", account.UserName);
+        ComputerLinkAccountHelp = Localization.Loc.T("PcSync.AccountHelp", name);
         var when = link.IsSyncing ? Localization.Loc.T("PcSync.Syncing")
             // The last sync had nothing to pair (no songs here yet): say why instead of "Not synced yet".
             : link.LastSyncFoundNoSongs ? Localization.Loc.T("PcSync.NoSongs")
@@ -94,8 +124,30 @@ public partial class SettingsViewModel
             : Localization.Loc.T("Phone.NotSyncedYet");
         // "Synced with" only once a sync has worked; before that, "Connected to".
         ComputerLinkStatus = Localization.Loc.T(account.LastSyncUtc is null ? "PcSync.ConnectedTo" : "PcSync.SyncedWith", name) + " · " + when;
-        // The last sync's outcome: a failure stays on the card until a sync works again.
-        if (!link.IsSyncing) ComputerLinkError = link.LastError is { } error ? ComputerLinkErrorText(error) : string.Empty;
+        // The last sync's outcome. A failure is said once, like any other message here (it
+        // stayed on the card until a sync worked again; owner 12-12: the red text leaves).
+        if (link.IsSyncing) return;
+        if (link.LastError is not { } error)
+        {
+            _computerLinkErrorSaid = null;
+            ComputerLinkError = string.Empty;
+        }
+        else if (ComputerLinkErrorText(error) is var text && text != _computerLinkErrorSaid) ShowComputerLinkError(text);
+    }
+
+    /// <summary>How long the card's red text stays (owner 12-12: three seconds); tests shorten it.</summary>
+    internal TimeSpan ComputerLinkErrorHold { get; set; } = TransientStatus.Duration;
+
+    // The failure last put on the card, so a refresh does not bring the same one back.
+    private string? _computerLinkErrorSaid;
+
+    /// <summary>Shows <paramref name="message"/> under the card; it leaves on its own after
+    /// <see cref="ComputerLinkErrorHold"/>, and at once when Settings is left
+    /// (<see cref="OnSettingsLeft"/>).</summary>
+    private void ShowComputerLinkError(string message)
+    {
+        _computerLinkErrorSaid = message;
+        TransientStatus.Show(nameof(ComputerLinkError), v => ComputerLinkError = v, message, ComputerLinkErrorHold);
     }
 
     [RelayCommand]
@@ -112,7 +164,7 @@ public partial class SettingsViewModel
             ComputerLinkCode = SecurityCode.Format(probe.Fingerprint);
             IsComputerLinkConfirming = true;
         }
-        catch (Exception ex) { ComputerLinkError = ComputerLinkErrorText(ex); }
+        catch (Exception ex) { ShowComputerLinkError(ComputerLinkErrorText(ex)); }
         finally { IsComputerLinkBusy = false; }
     }
 
@@ -131,7 +183,7 @@ public partial class SettingsViewModel
             RefreshComputerLinkState();
             await link.SyncNowAsync();
         }
-        catch (Exception ex) { ComputerLinkError = ComputerLinkErrorText(ex); }
+        catch (Exception ex) { ShowComputerLinkError(ComputerLinkErrorText(ex)); }
         finally
         {
             IsComputerLinkBusy = false;
@@ -155,7 +207,7 @@ public partial class SettingsViewModel
         ComputerLinkError = string.Empty;
         IsComputerLinkBusy = true;
         try { await link.SyncNowAsync(); }
-        catch (Exception ex) { ComputerLinkError = ComputerLinkErrorText(ex); }
+        catch (Exception ex) { ShowComputerLinkError(ComputerLinkErrorText(ex)); }
         finally
         {
             IsComputerLinkBusy = false;
@@ -174,7 +226,7 @@ public partial class SettingsViewModel
             await link.SignOutAsync(timeout.Token);
             ComputerLinkError = string.Empty;
         }
-        catch (Exception ex) { ComputerLinkError = ComputerLinkErrorText(ex); }
+        catch (Exception ex) { ShowComputerLinkError(ComputerLinkErrorText(ex)); }
         finally
         {
             IsComputerLinkBusy = false;
@@ -184,11 +236,20 @@ public partial class SettingsViewModel
 
     internal static string ComputerLinkErrorText(Exception ex) => ex switch
     {
-        NoctisServerException { Kind: NoctisErrorKind.Unreachable or NoctisErrorKind.UnknownHost or NoctisErrorKind.NotNoctis }
+        NoctisServerException { Kind: NoctisErrorKind.Unreachable }
             => Localization.Loc.T("PcSync.ErrorUnreachable", Localization.Loc.T("Phone.Title")),
+        // A name that does not resolve, something else at the address, or no address at all: the
+        // address is wrong ("didn't answer" sent people to check a computer that was fine), and the
+        // client's own English text ("the desktop's Settings") fell through to ErrorOther.
+        NoctisServerException { Kind: NoctisErrorKind.UnknownHost or NoctisErrorKind.NotNoctis or NoctisErrorKind.InvalidAddress }
+            => Localization.Loc.T("PcSync.ErrorAddress", Localization.Loc.T("AccountSync.PairDevice"), Localization.Loc.T("Pair.ModeManual")),
+        NoctisServerException { Kind: NoctisErrorKind.CertificateChanged } => Localization.Loc.T("PcSync.ErrorCertificate"),
         NoctisServerException { Kind: NoctisErrorKind.SyncDisabled } => Localization.Loc.T("PcSync.ErrorSyncOff", Localization.Loc.T("Sync.Title")),
         NoctisServerException { Kind: NoctisErrorKind.BadCredentials } => Localization.Loc.T("PcSync.ErrorSignIn"),
         NoctisServerException { Kind: NoctisErrorKind.SignedOut } => Localization.Loc.T("PcSync.SignedOutThere"),
+        // The server's own text ("Try again in 5 min.") is English: it fell through to ErrorOther
+        // below. The phone's translated sentence says the same (11-30).
+        NoctisServerException { Kind: NoctisErrorKind.LockedOut } => Localization.Loc.T("Mobile.Account.Error.LockedOut"),
         _ => Localization.Loc.T("PcSync.ErrorOther", ex.Message),
     };
 }

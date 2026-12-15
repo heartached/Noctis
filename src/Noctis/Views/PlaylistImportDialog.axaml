@@ -97,7 +97,7 @@
         <!-- Loading skeleton, as Find online's: a slow breath, keyed on [IsVisible=True] so a
              hidden skeleton's INFINITE clock doesn't keep ticking. -->
         <Style Selector="Border.pi-skel">
-            <Setter Property="Background" Value="#17FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2BorderBrush}" />
         </Style>
         <Style Selector="StackPanel.pi-skeleton[IsVisible=True]">
             <Style.Animations>
@@ -123,7 +123,7 @@
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*">
+            <Grid ColumnDefinitions="56,16,*,12,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <controls:LineIcon x:Name="HeaderIcon" Data="{StaticResource MenuLineImport}" Width="22" Height="22" Opacity="0.6"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -133,31 +133,41 @@
                     <TextBlock Text="{loc:T Import.Subtitle}"
                                FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
+                <!-- Owner 12-12: the other pop-ups' round buttons. The check creates the playlist
+                     (grey until a song matched); once it is made, the X is alone ("Done") and
+                     takes the accent fill. -->
+                <StackPanel x:Name="HeaderActions" Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="CreateButton" Classes="pill-primary pill-round pill-round-save"
+                            Command="{Binding CreateCommand}" IsEnabled="{Binding CanCreate}"
+                            IsVisible="{Binding !IsCreated}"
+                            ToolTip.Tip="{loc:T Import.CreatePlaylist}"
+                            AutomationProperties.Name="{loc:T Import.CreatePlaylist}">
+                        <Path Classes="pill-glyph" Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="CloseButton" Classes="pill-round"
+                            Classes.pill-secondary="{Binding !IsCreated}"
+                            Classes.pill-primary="{Binding IsCreated}"
+                            Command="{Binding CloseCommand}"
+                            ToolTip.Tip="{Binding CancelLabel}"
+                            AutomationProperties.Name="{Binding CancelLabel}">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Footer: status on the left, Cancel / Create playlist on the right. -->
+        <!-- Footer: the status alone (what was found, a sign-in to finish, an error), only
+             when there is one (owner 12-12: the buttons are in the header). -->
         <Border Grid.Row="2"
-                Padding="28,14"
+                Padding="28,12"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto">
-                <TextBlock Grid.Column="0" Classes="pi-status" Text="{Binding StatusMessage}"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,0"
-                           ToolTip.Tip="{Binding StatusMessage}" />
-                <Button Grid.Column="1"
-                        Classes="pill-secondary"
-                        Content="{Binding CancelLabel}"
-                        Command="{Binding CloseCommand}"
-                        MinWidth="108"
-                        Margin="0,0,10,0" />
-                <Button Grid.Column="2"
-                        Classes="pill-primary"
-                        Content="{loc:T Import.CreatePlaylist}"
-                        Command="{Binding CreateCommand}"
-                        IsEnabled="{Binding CanCreate}"
-                        MinWidth="108" />
-            </Grid>
+                BorderThickness="0,1,0,0"
+                IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock x:Name="StatusText" Classes="pi-status" Text="{Binding StatusMessage}"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding StatusMessage}" />
         </Border>
 
         <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*">

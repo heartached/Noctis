@@ -294,7 +294,9 @@ public class LyricsBackgroundModeTests : IDisposable
             Assert.False(full.IsVisible);
             Assert.True(behind.IsVisible);
             Assert.True(left.IsVisible && right.IsVisible);
-            Assert.False(flow.IsVisible);
+            // 12-01: the clip never shows a picture (no file): the cover keeps flowing under the
+            // empty layer instead of standing still (MusicVideoFlowingClashTests).
+            Assert.True(flow.IsVisible);
 
             player.CurrentMusicVideoPath = null;
             Dispatcher.UIThread.RunJobs();

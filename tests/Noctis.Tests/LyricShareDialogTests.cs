@@ -724,10 +724,29 @@ public class LyricShareDialogTests
                 Assert.Equal(3, Named<ComboBox>(win, "TextColorBox").ItemCount);
                 Assert.Equal(vm.SolidSwatches.Count + 1, Named<ComboBox>(win, "BackgroundBox").ItemCount);
 
-                // Footer: quiet Copy + Save Video, solid accent Save Card.
-                Assert.Contains("pill-secondary", Named<Button>(win, "CopyButton").Classes);
-                Assert.Contains("pill-secondary", Named<Button>(win, "SaveVideoButton").Classes);
-                PillDialogHostTests.AssertSolidAccent(Named<Button>(win, "SaveCardButton"));
+                // Owner 12-13: all in the header, in this order: quiet Copy + Save Video pills,
+                // the round accent check (Save Card), the round quiet X. No button bar at the foot.
+                var copy = Named<Button>(win, "CopyButton");
+                var saveVideo = Named<Button>(win, "SaveVideoButton");
+                var saveCard = Named<Button>(win, "SaveCardButton");
+                var close = Named<Button>(win, "CloseButton");
+                Assert.Contains("pill-secondary", copy.Classes);
+                Assert.Contains("pill-secondary", saveVideo.Classes);
+                PillDialogHostTests.AssertSolidAccent(saveCard);
+                Assert.Contains("pill-round", saveCard.Classes);
+                Assert.Contains("pill-round", close.Classes);
+                Assert.Contains("pill-secondary", close.Classes);
+                Assert.Equal(new Control[] { copy, saveVideo, saveCard, close },
+                    Named<StackPanel>(win, "HeaderActions").Children.ToArray());
+                var headerIcon = all.OfType<Noctis.Controls.LineIcon>().Single(i => i.Name == "HeaderIcon");
+                foreach (var b in new[] { copy, saveVideo, saveCard, close })
+                {
+                    var mid = b.TranslatePoint(new Point(0, b.Bounds.Height / 2), win)!.Value.Y;
+                    var iconMid = headerIcon.TranslatePoint(new Point(0, headerIcon.Bounds.Height / 2), win)!.Value.Y;
+                    Assert.Equal(iconMid, mid, 1);
+                }
+                RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win);
+                Assert.DoesNotContain(all.OfType<CheckBox>(), c => c.Name == "WatermarkBox");
 
                 // Rows wrap to the column, not to a sliver: the text gets the row's width
                 // minus its padding and the tick.

@@ -127,9 +127,9 @@ public class SidebarCustomization199Tests : IDisposable
         Assert.DoesNotContain("inbox", Keys(vm));
         Assert.True(vm.IsInboxSectionVisible);
 
-        // Back to defaults: the built-in order again.
+        // Back to defaults: the built-in order again (the Wishlist, GitHub #279, only with a release in it).
         vm.ApplyUserLayout(null, null);
-        Assert.Equal(SidebarViewModel.DefaultPageOrder.Where(k => k is not ("server" or "cd")), Keys(vm));
+        Assert.Equal(SidebarViewModel.DefaultPageOrder.Where(k => k is not ("server" or "cd" or "wishlist")), Keys(vm));
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public class SidebarCustomization199Tests : IDisposable
         Assert.Equal(new[] { "genres" }, vm.SidebarHiddenPageKeys); // hidden by default (owner 11-14)
         Assert.Equal("home", vm.GetDefaultPageKey());
         // Unavailable optional pages are not offered as a start page; Settings never is.
-        Assert.DoesNotContain(vm.StartPageOptions, o => o.Key is "settings" or "server" or "cd" or "inbox");
+        Assert.DoesNotContain(vm.StartPageOptions, o => o.Key is "settings" or "server" or "cd" or "inbox" or "wishlist");
 
         var layoutEvents = 0;
         vm.SidebarLayoutChanged += (_, _) => layoutEvents++;

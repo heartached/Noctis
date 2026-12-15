@@ -55,10 +55,10 @@ public class SmallUiConsistency1116Tests
 
     // ── 1. About card links ──
 
-    /// <summary>All eight link kinds an artist can have sit on one row of the side About card
-    /// (340 px): 34 px chips with an 8 px trailing margin fit seven and the site wrapped alone.</summary>
+    /// <summary>Owner 12-06: the side About card is a preview, the links are in the About
+    /// pop-up only. An artist with nothing but links still gets a card that opens it.</summary>
     [AvaloniaFact]
-    public void AboutCard_AllEightLinks_FitOneRow()
+    public void AboutCard_ShowsNoLinks_AndStillOpensThePopUpThatHasThem()
     {
         EnsureAppStyles();
         var lib = new FakeLibraryService();
@@ -75,16 +75,16 @@ public class SmallUiConsistency1116Tests
             Pump(100);
             win.UpdateLayout();
 
-            var row = view.FindControl<Grid>("OverviewTopRow")!;
-            Assert.False(row.Classes.Contains("stacked"));
-            var links = view.FindControl<ItemsControl>("AboutLinks")!;
-            var chips = links.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("link-circle")).ToList();
-            Assert.Equal(8, chips.Count);
-            var tops = chips.Select(c => Math.Round(c.TranslatePoint(default, links)!.Value.Y)).Distinct().ToList();
-            var rights = chips.Select(c => c.TranslatePoint(new Point(c.Bounds.Width, 0), links)!.Value.X).ToList();
-            _out.WriteLine($"row width={links.Bounds.Width} tops={string.Join(",", tops)} last right={rights.Max()}");
-            Assert.Single(tops);
-            Assert.True(rights.Max() <= links.Bounds.Width + 0.5, $"links run to {rights.Max()} of {links.Bounds.Width}");
+            var card = view.FindControl<Border>("AboutCard")!;
+            var open = view.FindControl<Button>("AboutCardButton")!;
+            Assert.Same(open, Assert.Single(card.GetVisualDescendants().OfType<Button>()));
+            Assert.True(open.IsEffectivelyEnabled);
+            // The button is the whole card, padding included.
+            Assert.Equal(card.Bounds.Size, open.Bounds.Size);
+            var raised = 0;
+            vm.AboutRequested += (_, _) => raised++;
+            open.Command!.Execute(open.CommandParameter);
+            Assert.Equal(1, raised);
         }
         finally { win.Close(); }
     }
@@ -210,9 +210,9 @@ public class SmallUiConsistency1116Tests
             win.UpdateLayout();
 
             var pills = view.GetVisualDescendants().OfType<Button>()
-                .Where(b => b.Classes.Contains("album-header-action") && b.GetVisualParent() is StackPanel p && p.Classes.Contains("on-tint"))
+                .Where(b => b.Classes.Contains("album-header-action") && b.GetVisualParent() is WrapPanel p && p.Classes.Contains("on-tint"))
                 .ToList();
-            Assert.Equal(3, pills.Count);
+            Assert.Equal(2, pills.Count); // Play, Shuffle (owner 12-09: Add to Queue / Add Songs are round chips beside them)
             foreach (var pill in pills)
             {
                 var presenter = pill.GetVisualDescendants().OfType<ContentPresenter>().First(c => c.Name == "PART_ContentPresenter");

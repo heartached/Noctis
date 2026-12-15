@@ -52,7 +52,8 @@ public static class TtmlParser
     /// <param name="preferredLanguage">
     /// UI language tag ("en", "es-MX"). When the document carries several translations
     /// (or transliterations), the one whose xml:lang shares its primary subtag wins;
-    /// otherwise the first in the file.
+    /// otherwise the first in the file. The same holds for several inline x-translation /
+    /// x-roman spans on one paragraph.
     /// </param>
     /// <param name="maxLines">Lines read before the rest of the document is ignored: the hard
     /// guard, or <see cref="LrcParser.ListMaxLines"/> for a list that shows every line.</param>
@@ -103,7 +104,7 @@ public static class TtmlParser
         foreach (var p in root.Descendants().Where(e => LocalNameIs(e, "p") && !IsInHead(e)))
         {
             if (lines.Count >= maxLines) break;
-            var line = ParseLine(p, ignoreFormattingWhitespace);
+            var line = ParseLine(p, ignoreFormattingWhitespace, preferredLanguage);
             if (line != null)
             {
                 AttachLayers(line, p, translations, transliterations, ignoreFormattingWhitespace);
@@ -151,6 +152,12 @@ public static class TtmlParser
         var sb = new StringBuilder();
         foreach (var line in lines)
         {
+            // The break dots are the page's, never the file's; the empty timed line the
+            // source had before this line goes back where it was (GitHub #284).
+            if (line.IsIntroPlaceholder) continue;
+            if (line.BlankLineBefore is { } blank)
+                sb.Append('[').Append(FormatLrcTime(blank)).Append("]\n");
+
             if (line.Timestamp is not { } start)
             {
                 sb.Append(OneLine(line.Text)).Append('\n');
@@ -165,23 +172,34 @@ public static class TtmlParser
             };
 
             // A background-only paragraph is its adlib words, sung as the line.
-            var words = line.IsBackgroundOnly ? line.BackgroundWords : line.Words;
+            // The adlib row is shown without brackets (LyricLine.BackgroundWords, 12-10) but written
+            // as the lyrics had it: an adlib-only line without its "(…)" would come back from the
+            // LRC reader as a sung line, and a saved file must not lose them.
+            var words = line.IsBackgroundOnly ? Written(line.BackgroundWords) : line.Words;
             sb.Append(stamp).Append(words is { Count: > 0 } ? ElrcBody(words, line.EndTimestamp) : OneLine(line.Text)).Append('\n');
 
-            if (!line.IsBackgroundOnly && line.BackgroundWords is { Count: > 0 } bg)
+            if (!line.IsBackgroundOnly && Written(line.BackgroundWords) is { Count: > 0 } bg)
                 sb.Append("[bg: ").Append(ElrcBody(bg, line.BackgroundEndTimestamp)).Append("]\n");
 
             // The LRC reader takes a word-timed "(…)" line as an adlib of the line before it and
             // gives it no layers: its translation or romanization at the same stamp would come
             // back as a sung line of its own, so an adlib's layers are not written.
-            if (words is { Count: > 0 } && IsFullyParenthesized(line.Text)) continue;
+            if (!(words is { Count: > 0 } && IsFullyParenthesized(line.Text)))
+            {
+                foreach (var companion in LrcParser.CompanionLines(line))
+                    sb.Append(stamp).Append(OneLine(companion)).Append('\n');
+            }
 
-            foreach (var companion in LrcParser.CompanionLines(line))
-                sb.Append(stamp).Append(OneLine(companion)).Append('\n');
+            // A trailing end marker goes back after the last line, as the source had it.
+            if (line.BlankLineAfter is { } after && after > start)
+                sb.Append('[').Append(FormatLrcTime(after)).Append("]\n");
         }
         return sb.ToString().TrimEnd('\n');
 
         static string OneLine(string text) => text.Replace("\r\n", " ").Replace('\n', ' ').Trim();
+
+        static IReadOnlyList<WordTiming>? Written(IReadOnlyList<WordTiming>? words) =>
+            words?.Select(w => w.AsWritten()).ToList();
 
         // EnhancedLrcParser.IsBackgroundCandidate's text rule.
         static bool IsFullyParenthesized(string text)
@@ -261,7 +279,7 @@ public static class TtmlParser
     private static bool IsFormattingWhitespace(string value) =>
         string.IsNullOrWhiteSpace(value) && (value.Contains('\n') || value.Contains('\r'));
 
-    private static LyricLine? ParseLine(XElement p, bool ignoreFormattingWhitespace)
+    private static LyricLine? ParseLine(XElement p, bool ignoreFormattingWhitespace, string? preferredLanguage)
     {
         var start = ParseTime(p.Attribute("begin")?.Value);
         var end = ParseTime(p.Attribute("end")?.Value);
@@ -271,7 +289,7 @@ public static class TtmlParser
         var words = new List<WordTiming>();
         var bgText = new StringBuilder();
         var bgWords = new List<WordTiming>();
-        var layers = new LineLayers();
+        var layers = new LineLayers { PreferredLanguage = preferredLanguage };
         CollectContent(p, text, words, bgText, bgWords, layers, inBackground: false,
             ignoreFormattingWhitespace: ignoreFormattingWhitespace);
 
@@ -565,17 +583,27 @@ public static class TtmlParser
 
                 // Translation / romanization spans are layers of the line, not words. The
                 // untimed-wrapper path below used to walk into them, appending the English
-                // to the line and gluing it onto the last Japanese word. First span per
-                // role wins (one language per layer); inside background vocals they
-                // translate the adlib, not the line, and are dropped.
+                // to the line and gluing it onto the last Japanese word. One language per
+                // layer: the span in the preferred (UI) language when there is one, else the
+                // first span per role; inside background vocals they translate the adlib,
+                // not the line, and are dropped.
                 case XElement el when LocalNameIs(el, "span") && AuxiliaryRole(el) is { } role:
                     if (!inBackground)
                     {
                         var layerText = CollapseWhitespace(TextWithoutBackground(el));
                         if (layerText.Length > 0)
                         {
-                            if (role == LayerRole.Translation) layers.Translation ??= layerText;
-                            else layers.Romanization ??= layerText;
+                            var preferred = SamePrimaryLanguage(
+                                el.Attribute(XNamespace.Xml + "lang")?.Value, layers.PreferredLanguage);
+                            if (role == LayerRole.Translation)
+                            {
+                                if (layers.Translation == null || (preferred && !layers.TranslationPreferred))
+                                    (layers.Translation, layers.TranslationPreferred) = (layerText, preferred);
+                            }
+                            else if (layers.Romanization == null || (preferred && !layers.RomanizationPreferred))
+                            {
+                                (layers.Romanization, layers.RomanizationPreferred) = (layerText, preferred);
+                            }
                         }
                     }
                     break;
@@ -625,6 +653,11 @@ public static class TtmlParser
     {
         public string? Translation;
         public string? Romanization;
+        /// <summary>UI language tag the layer spans are matched against (null: first span wins).</summary>
+        public string? PreferredLanguage;
+        /// <summary>The kept layer's xml:lang matched <see cref="PreferredLanguage"/>; a later match no longer replaces it.</summary>
+        public bool TranslationPreferred;
+        public bool RomanizationPreferred;
         /// <summary>The line text written before its first timed word (often empty).</summary>
         public string? LeadText;
     }

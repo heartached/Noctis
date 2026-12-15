@@ -68,6 +68,7 @@ public sealed class PhoneScrobbler
         public string LbUser { get; init; } = string.Empty;
         public IReadOnlySet<string> Excluded { get; init; } = new HashSet<string>();
         public bool Taste { get; init; } = true;
+        public int ScrobbleAfter { get; init; } = ScrobblePlayClock.LastFmPercent;
     }
 
     public PhoneScrobbler(IPersistenceService persistence, HttpClient http, TimeProvider? time = null)
@@ -86,6 +87,14 @@ public sealed class PhoneScrobbler
     /// <summary>False where the phone has no account service (none built, or parked): there is no
     /// computer to send plays through, so the phone sends them itself whatever the saved route says.</summary>
     public bool HasComputerRoute { get; init; } = true;
+
+    /// <summary>The computer's "Don't scrobble" songs, albums and artists (its Settings, sent with
+    /// each sync: INoctisAccountService.ComputerScrobbling), left out here too when the phone sends
+    /// its plays itself. Null, or a null answer: none (no account, an older computer).</summary>
+    public Func<string[]?>? ComputerExcluded { get; set; }
+
+    private string[]? _computerExcludedSeen;
+    private HashSet<string> _computerExcluded = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Raised (any thread) when the settings, a connection or the queue changed.</summary>
     public event EventHandler? Changed;
@@ -118,6 +127,7 @@ public sealed class PhoneScrobbler
         LbUser = s.ListenBrainzUsername ?? string.Empty,
         Excluded = new HashSet<string>(s.ScrobbleExcludedKeys ?? new List<string>()),
         Taste = s.LastFmTasteEnabled,
+        ScrobbleAfter = AppSettings.SnapScrobbleThreshold(s.ScrobbleThresholdPercent),
     };
 
     public bool FromPhone => _cfg.FromPhone || !HasComputerRoute;
@@ -132,10 +142,24 @@ public sealed class PhoneScrobbler
     /// Home's From Your Last.fm and Discover on Last.fm, read from the connected account's charts.</summary>
     public bool LastFmTasteEnabled => _cfg.Taste;
 
+    /// <summary>Settings › Scrobbling › Scrobble After (GitHub #291, AppSettings.ScrobbleThresholdPercent,
+    /// the phone's own): the share of a song heard before a play counts, never less than Last.fm's
+    /// rule (50). The phone judges the play in both routes (Through Computer, the computer sends on
+    /// what the phone marked), so it applies in both.</summary>
+    public int ScrobbleAfterPercent => _cfg.ScrobbleAfter;
+
     public Task SetFromPhoneAsync(bool value) => Apply(c => c with { FromPhone = value }, s => s.MobileScrobbleFromPhone = value);
     public Task SetSendPlaysAsync(bool value) => Apply(c => c with { SendPlays = value }, s => s.MobileScrobbleSendPlays = value);
     public Task SetShowNowPlayingAsync(bool value) => Apply(c => c with { NowPlaying = value }, s => s.MobileScrobbleNowPlaying = value);
     public Task SetLastFmTasteEnabledAsync(bool value) => Apply(c => c with { Taste = value }, s => s.LastFmTasteEnabled = value);
+
+    /// <summary>A play already decided keeps its verdict; the song playing now is judged by the new
+    /// value from its next tick on.</summary>
+    public Task SetScrobbleAfterAsync(int percent)
+    {
+        percent = AppSettings.SnapScrobbleThreshold(percent);
+        return Apply(c => c with { ScrobbleAfter = percent }, s => s.ScrobbleThresholdPercent = percent);
+    }
 
     private async Task Apply(Func<Settings, Settings> cfg, Action<AppSettings> save)
     {
@@ -259,7 +283,7 @@ public sealed class PhoneScrobbler
         var now = UtcNow;
         if (playing) _clock.Resume(now);
         else _clock.Pause(now);
-        if (_counted || !ScrobblePlayClock.ShouldScrobble(track.Duration, _clock.Played(now))) return;
+        if (_counted || !ScrobblePlayClock.ShouldScrobble(track.Duration, _clock.Played(now), _cfg.ScrobbleAfter)) return;
         _counted = true;
         // Through Computer: the account sync carries the play and the computer sends it on; this
         // class sends nothing. From This Phone: this class sends it (or Send Plays is off), never the computer.
@@ -291,7 +315,19 @@ public sealed class PhoneScrobbler
     }
 
     private static bool Sendable(Track t) => !string.IsNullOrWhiteSpace(t.Artist) && !string.IsNullOrWhiteSpace(t.Title);
-    private bool IsExcluded(Track t) => ScrobbleExclusionKeys.IsExcluded(_cfg.Excluded, t);
+    private bool IsExcluded(Track t) =>
+        ScrobbleExclusionKeys.IsExcluded(_cfg.Excluded, t) || ScrobbleExclusionKeys.IsExcluded(ComputerExcludedKeys(), t);
+
+    private IReadOnlySet<string> ComputerExcludedKeys()
+    {
+        var keys = ComputerExcluded?.Invoke();
+        if (!ReferenceEquals(keys, _computerExcludedSeen))
+        {
+            _computerExcluded = new HashSet<string>(keys ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            _computerExcludedSeen = keys;
+        }
+        return _computerExcluded;
+    }
     private static ScrobbleEntry ToEntry(Track t, long ts) => new(t.Artist, t.Title, t.Album, (int)t.Duration.TotalSeconds, ts);
 
     // ── The queue ──

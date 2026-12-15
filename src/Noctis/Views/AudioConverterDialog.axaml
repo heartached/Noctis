@@ -26,13 +26,15 @@
         </Style>
         <Style Selector="TextBlock.cv-error">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="#FF8A80" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
             <Setter Property="Margin" Value="4,0,0,0" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
-        <!-- Per-row state chip: a dot and one word on a faint tint (Import's Matched/Missing);
-             the full status (ffmpeg's error, the output path) is its tooltip. -->
+        <!-- Per-row state chip: one word on a faint neutral tint, the full status (ffmpeg's
+             error, the output path) as its tooltip. None while waiting; a dot only while the
+             file converts (accent) or when it failed (red): owner 12-12, "Completed" without
+             colour. -->
         <Style Selector="Border.cv-chip">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="8,2,9,2" />
@@ -40,25 +42,17 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.cv-chip Ellipse">
+            <Setter Property="IsVisible" Value="False" />
             <Setter Property="Width" Value="6" />
             <Setter Property="Height" Value="6" />
             <Setter Property="Fill" Value="#80808080" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <Style Selector="Border.cv-chip.working Ellipse, Border.cv-chip.failed Ellipse">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
         <Style Selector="Border.cv-chip.working Ellipse">
             <Setter Property="Fill" Value="{DynamicResource AccentColorBrush}" />
-        </Style>
-        <Style Selector="Border.cv-chip.done">
-            <Setter Property="Background" Value="#293BB273" />
-        </Style>
-        <Style Selector="Border.cv-chip.done Ellipse">
-            <Setter Property="Fill" Value="#3BB273" />
-        </Style>
-        <Style Selector="Border.cv-chip.skipped">
-            <Setter Property="Background" Value="#33F2A33A" />
-        </Style>
-        <Style Selector="Border.cv-chip.skipped Ellipse">
-            <Setter Property="Fill" Value="#F2A33A" />
         </Style>
         <Style Selector="Border.cv-chip.failed">
             <Setter Property="Background" Value="#33FF6B6B" />
@@ -88,12 +82,15 @@
 
     <Grid Width="640" MaxHeight="760" RowDefinitions="Auto,Auto,*,Auto">
 
-        <!-- Header: icon, "Convert N tracks", one-line purpose. -->
+        <!-- Header: icon, "Convert N tracks", one-line purpose; owner 12-12: the other pop-ups'
+             round buttons on the right. The run button (RunButton) converts (grey while it
+             can't), turns into a ring round a stop square during a run, and draws its check back
+             in once the run went through. The X closes (closing stops a run, OnClosing). -->
         <Border Grid.Row="0"
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*">
+            <Grid ColumnDefinitions="56,16,*,12,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <controls:LineIcon x:Name="HeaderIcon" Data="{StaticResource MenuLineConvert}" Width="22" Height="22" Opacity="0.6"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -102,6 +99,19 @@
                     <TextBlock Text="{Binding TitleText}" FontSize="18" FontWeight="Bold" />
                     <TextBlock Text="{loc:T AudioConverter.Subtitle}"
                                FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel x:Name="HeaderActions" Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <views:RunButton x:Name="RunButton"
+                                     StartCommand="{Binding StartCommand}" StopCommand="{Binding CancelCommand}"
+                                     IsRunning="{Binding IsConverting}" IsCompleted="{Binding IsCompleted}"
+                                     StartTip="{loc:T AudioConverter.Convert}" StopTip="{loc:T AudioConverter.Stop}" />
+                    <Button x:Name="CloseButton" Classes="pill-secondary pill-round"
+                            Click="OnCloseClick"
+                            ToolTip.Tip="{loc:T AudioConverter.Close}"
+                            AutomationProperties.Name="{loc:T AudioConverter.Close}">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
@@ -253,7 +263,7 @@
              thin bar. Right padding is the overlay scrollbar's lane. -->
         <ScrollViewer Grid.Row="2"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
-                      Padding="28,18,28,10">
+                      Padding="28,18,28,20">
             <ItemsControl ItemsSource="{Binding Jobs}">
                 <!-- Virtualized: Jobs holds one entry per selected track, so a Ctrl+A
                      selection built every row on the UI thread the moment the dialog opened. -->
@@ -267,17 +277,23 @@
                         <Border Classes="pill-well" CornerRadius="16" Padding="16,9,12,9" Margin="0,0,0,6">
                             <Grid ColumnDefinitions="*,12,Auto">
                                 <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding TrackTitle}" FontSize="13" FontWeight="SemiBold"
-                                               TextTrimming="CharacterEllipsis" />
+                                    <!-- Title, then the explicit "E" badge as every track row has it (owner 12-12). -->
+                                    <DockPanel HorizontalAlignment="Left">
+                                        <Border DockPanel.Dock="Right" Classes="explicit-badge compact" Margin="6,0,0,0"
+                                                VerticalAlignment="Center" IsVisible="{Binding IsExplicit}">
+                                            <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9" />
+                                        </Border>
+                                        <TextBlock Text="{Binding TrackTitle}" FontSize="13" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
                                     <TextBlock Text="{Binding TrackSubtitle}" FontSize="11.5" Opacity="0.55"
                                                TextTrimming="CharacterEllipsis" />
                                     <ProgressBar Classes="cv-bar" IsIndeterminate="True"
                                                  IsVisible="{Binding IsWorking}" />
                                 </StackPanel>
                                 <Border Grid.Column="2" Classes="cv-chip"
+                                        IsVisible="{Binding ShowChip}"
                                         Classes.working="{Binding IsWorking}"
-                                        Classes.done="{Binding IsSucceeded}"
-                                        Classes.skipped="{Binding IsSkipped}"
                                         Classes.failed="{Binding IsFailedState}"
                                         ToolTip.Tip="{Binding Detail}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -292,27 +308,15 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <!-- Footer: status left, Cancel / Convert right (the editor's Cancel / Save). -->
+        <!-- Footer: only when something is wrong (owner 12-12: running, finished and stopped are
+             the run button's own animation, so no status line). -->
         <Border Grid.Row="3"
                 Padding="28,14"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto">
-                <TextBlock Grid.Column="0" Classes="cv-status" Text="{Binding StatusMessage}"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,0"
-                           ToolTip.Tip="{Binding StatusMessage}" />
-                <Button Grid.Column="1"
-                        Classes="pill-secondary"
-                        Content="{Binding CancelLabel}"
-                        Command="{Binding CancelCommand}"
-                        MinWidth="108"
-                        Margin="0,0,10,0" />
-                <Button Grid.Column="2"
-                        Classes="pill-primary"
-                        Content="{loc:T AudioConverter.Convert}"
-                        Command="{Binding StartCommand}"
-                        MinWidth="108" />
-            </Grid>
+                BorderThickness="0,1,0,0"
+                IsVisible="{Binding ProblemMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock x:Name="ProblemText" Classes="cv-status" Text="{Binding ProblemMessage}"
+                       VerticalAlignment="Center" TextWrapping="Wrap" />
         </Border>
     </Grid>
     </controls:PillDialogHost>

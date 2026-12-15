@@ -312,13 +312,25 @@ public class NoctisAccountClientTests
     {
         using var pinnedCert = ServerCertificate.Create();
         using var otherCert = ServerCertificate.Create();
-        Func<X509Certificate2, bool>? check = null;
+        NoctisCertificateCheck? check = null;
         using var client = new NoctisServerClient(accept => { check = accept; return new ScriptedHandler(_ => Json("")); },
             "https://192.168.1.20:5443", ServerCertificate.Fingerprint(pinnedCert).ToLowerInvariant(), Key);
 
         Assert.NotNull(check);
-        Assert.True(check!(pinnedCert));   // self-signed: no chain would validate, the pin decides
-        Assert.False(check(otherCert));
+        Assert.True(check!(pinnedCert, false));   // self-signed: no chain would validate, the pin decides
+        Assert.False(check(otherCert, false));
+        // 12-12: the platform's verdict is handed in now, and at the computer's own address it
+        // still counts for nothing: a certificate a public authority vouches for is refused.
+        Assert.False(check(otherCert, true));
+
+        // Only a client made for the public address accepts what the platform trusts for that
+        // name (the owner's proxy), beside the pin; and nothing the platform does not trust.
+        NoctisCertificateCheck? web = null;
+        using var atPublicAddress = new NoctisServerClient(accept => { web = accept; return new ScriptedHandler(_ => Json("")); },
+            "https://music.example.com", ServerCertificate.Fingerprint(pinnedCert), Key, webTrust: true);
+        Assert.True(web!(otherCert, true));
+        Assert.False(web(otherCert, false));
+        Assert.True(web(pinnedCert, false));
         Assert.Equal(ServerCertificate.Fingerprint(pinnedCert), NoctisServerClient.Fingerprint(pinnedCert));
         Assert.Throws<NoctisServerException>(() => NoctisServerClient.ParseFingerprint("AB:CD"));
         Assert.Throws<NoctisServerException>(() => NoctisServerClient.ParseFingerprint(ServerCertificate.Fingerprint(pinnedCert) + ":ZZ"));
@@ -371,6 +383,21 @@ public class NoctisAccountClientTests
             using var d = JsonDocument.Parse(JsonSerializer.Serialize(new { id = bad, title = "x" }));
             Assert.Null(NoctisServerClient.ParseSong(d.RootElement));
         }
+    }
+
+    [Fact]
+    public void CatalogEntries_CarryTheExplicitFlag()
+    {
+        var id = "tr-" + Guid.NewGuid().ToString("N");
+        using var marked = JsonDocument.Parse(JsonSerializer.Serialize(new { id, title = "x", explicitStatus = "explicit" }));
+        Assert.True(NoctisServerClient.ParseSong(marked.RootElement)!.Explicit);
+        // An older desktop sends nothing; "clean" and anything else is not explicit.
+        using var none = JsonDocument.Parse(JsonSerializer.Serialize(new { id, title = "x" }));
+        Assert.False(NoctisServerClient.ParseSong(none.RootElement)!.Explicit);
+        using var clean = JsonDocument.Parse(JsonSerializer.Serialize(new { id, title = "x", explicitStatus = "clean" }));
+        Assert.False(NoctisServerClient.ParseSong(clean.RootElement)!.Explicit);
+        using var junk = JsonDocument.Parse("{\"id\":\"" + id + "\",\"explicitStatus\":7}");
+        Assert.False(NoctisServerClient.ParseSong(junk.RootElement)!.Explicit);
     }
 
     [Fact]

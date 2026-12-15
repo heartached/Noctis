@@ -45,23 +45,262 @@ public class MemoryTrimTests
     }
 
     [Fact]
-    public void NoCodePath_AsksForABlockingCollection()
+    public void TheOnlyBlockingCollection_IsTheSilentCompaction_CheckedUnderTheGateFirst()
     {
-        // 11-27 follow-up: Play must never land behind a blocking collection the app asked for.
-        // The compacting trim (GCCollectionMode.Aggressive, blocking) paused 306 ms on a 575 MB
-        // harness heap and a press landing in it waited 345 ms for audio.
-        var src = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Noctis.Core", "Services", "MemoryTrim.cs"));
+        // 11-27 follow-up: Play must never land behind a blocking collection the app asked for
+        // while anything can be heard (the old compacting trim paused 306 ms on a 575 MB harness
+        // heap). 11-29: one compacting collection is allowed, in CompactWhenSilent only, after
+        // the MayCompact check made under Gate (playback stopped or paused for LongIdle).
+        var src = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Noctis.Core", "Services", "MemoryTrim.cs")).Replace("\r\n", "\n");
         var code = string.Join("\n", src.Split('\n').Where(l => !l.TrimStart().StartsWith("//")));
         var calls = System.Text.RegularExpressions.Regex.Matches(code, @"GC\.Collect\(([^;]*)\);");
-        Assert.NotEmpty(calls);
+        Assert.Equal(2, calls.Count);
+        var silent = code.IndexOf("internal static string? CompactWhenSilent()", StringComparison.Ordinal);
+        Assert.True(silent >= 0);
         foreach (System.Text.RegularExpressions.Match call in calls)
         {
-            Assert.Contains("blocking: false", call.Value);
-            Assert.Contains("compacting: false", call.Value);
+            if (call.Value.Contains("blocking: false"))
+            {
+                Assert.Contains("compacting: false", call.Value);
+                continue;
+            }
+            // The blocking one: inside CompactWhenSilent, after the check under the gate.
+            Assert.Contains("blocking: true", call.Value);
+            Assert.True(call.Index > silent, "the blocking collection is in CompactWhenSilent");
+            var body = code[silent..call.Index];
+            Assert.Contains("lock (Gate)", body);
+            Assert.Contains("MayCompact(AudioPlaying,", body);
         }
-        Assert.DoesNotContain("blocking: true", code);
         Assert.DoesNotContain("GCCollectionMode.Aggressive", code);
-        Assert.DoesNotContain("LargeObjectHeapCompactionMode", code); // CompactOnce rides on the next blocking gen2
+        // CompactOnce rides on the next blocking gen2: set only in CompactWhenSilent, right before it.
+        var lohMode = System.Text.RegularExpressions.Regex.Matches(code, @"GCSettings\.LargeObjectHeapCompactionMode");
+        Assert.Single(lohMode);
+        Assert.True(lohMode[0].Index > silent);
+    }
+
+    [Theory]
+    [InlineData(false, false, 60_000, true)]   // paused a minute, window on screen
+    [InlineData(false, true, 60_000, true)]    // paused a minute, hidden
+    [InlineData(false, false, 59_999, false)]  // a track's tail, or a resume a moment away
+    [InlineData(true, true, 600_000, false)]   // playing
+    [InlineData(false, null, 600_000, false)]  // a host that reports no windows (server, phone)
+    public void TheCompaction_OnlyWhenNothingCanBeHeard(bool playing, bool? background, long idleMs, bool expected) =>
+        Assert.Equal(expected, MemoryTrim.MayCompact(playing, background, idleMs, TimeSpan.FromSeconds(60)));
+
+    [Theory]
+    [InlineData(24L << 20, false)] // 11-29 session: 357 ms pause for 32 MB back
+    [InlineData(64L << 20, true)]
+    [InlineData(400L << 20, true)]
+    public void TheCompaction_OnlyWhenTheHeapIsFragmented(long fragmented, bool expected) =>
+        Assert.Equal(expected, MemoryTrim.WorthCompacting(fragmented));
+
+    [Fact]
+    public async Task Desktop_PausedAMinute_CompactsOnce_AndNeverWhilePlaying()
+    {
+        var quiet = MemoryTrim.Quiet;
+        var longIdle = MemoryTrim.LongIdle;
+        var now = MemoryTrim.Now;
+        var original = System.Runtime.GCSettings.LatencyMode;
+        long clock = 1_000_000;
+        var trims = 0;
+        var compactions = 0;
+        MemoryTrim.Collector = _ => Interlocked.Increment(ref trims);
+        MemoryTrim.Compactor = () => Interlocked.Increment(ref compactions);
+        MemoryTrim.Now = () => Volatile.Read(ref clock);
+        MemoryTrim.Quiet = TimeSpan.FromMilliseconds(50);
+        try
+        {
+            MemoryTrim.ForgetAppState();
+            MemoryTrim.LongIdle = TimeSpan.FromSeconds(60); // compared with the fake clock
+            MemoryTrim.SetAppInBackground(false);
+            MemoryTrim.SetAudioPlaying(true);
+            MemoryTrim.RequestAfterIdle("while playing");
+            await WaitUntil(() => Volatile.Read(ref trims) == 1);
+            Assert.Equal(0, Volatile.Read(ref compactions));
+
+            MemoryTrim.SetAudioPlaying(false);
+            Interlocked.Add(ref clock, 30_000); // half a minute: a resume may still come
+            MemoryTrim.RequestAfterIdle("paused 30 s");
+            await WaitUntil(() => Volatile.Read(ref trims) == 2);
+            Assert.Equal(0, Volatile.Read(ref compactions));
+
+            Interlocked.Add(ref clock, 30_000); // a minute
+            MemoryTrim.RequestAfterIdle("paused a minute");
+            await WaitUntil(() => Volatile.Read(ref trims) == 3);
+            Assert.Equal(1, Volatile.Read(ref compactions));
+
+            Interlocked.Add(ref clock, 60_000); // once per idle stretch
+            MemoryTrim.RequestAfterIdle("paused two minutes");
+            await WaitUntil(() => Volatile.Read(ref trims) == 4);
+            Assert.Equal(1, Volatile.Read(ref compactions));
+        }
+        finally
+        {
+            MemoryTrim.SetAudioPlaying(false);
+            MemoryTrim.ForgetAppState();
+            MemoryTrim.Collector = null;
+            MemoryTrim.Compactor = null;
+            MemoryTrim.Now = now;
+            MemoryTrim.Quiet = quiet;
+            MemoryTrim.LongIdle = longIdle;
+            System.Runtime.GCSettings.LatencyMode = original;
+        }
+    }
+
+    [Fact]
+    public async Task Desktop_TheModeStaysLowLatencyAfterAPause_UntilTheIdleTrim()
+    {
+        // 11-29: back in Interactive right after Pause, the runtime compacted the fragmented heap
+        // on its own (blocking gen2 of 207 ms, 2 s after Pause). The mode is held until the idle
+        // trim a minute later, which compacts once and puts it back.
+        var quiet = MemoryTrim.Quiet;
+        var longIdle = MemoryTrim.LongIdle;
+        var now = MemoryTrim.Now;
+        var original = System.Runtime.GCSettings.LatencyMode;
+        long clock = 1_000_000;
+        var trims = 0;
+        MemoryTrim.Collector = _ => Interlocked.Increment(ref trims);
+        MemoryTrim.Compactor = () => { };
+        MemoryTrim.Now = () => Volatile.Read(ref clock);
+        MemoryTrim.Quiet = TimeSpan.FromMilliseconds(50);
+        try
+        {
+            MemoryTrim.ForgetAppState();
+            System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Interactive;
+            MemoryTrim.LongIdle = TimeSpan.FromSeconds(60);
+            MemoryTrim.SetAppInBackground(false);
+            MemoryTrim.SetAudioPlaying(true);
+            MemoryTrim.SetAudioPlaying(false);
+            Assert.Equal(System.Runtime.GCLatencyMode.SustainedLowLatency, System.Runtime.GCSettings.LatencyMode);
+            Assert.True(MemoryTrim.HoldingAfterStop);
+
+            Interlocked.Add(ref clock, 30_000);
+            MemoryTrim.RequestAfterIdle("paused 30 s");
+            await WaitUntil(() => Volatile.Read(ref trims) == 1);
+            Assert.Equal(System.Runtime.GCLatencyMode.SustainedLowLatency, System.Runtime.GCSettings.LatencyMode);
+
+            Interlocked.Add(ref clock, 30_000);
+            MemoryTrim.RequestAfterIdle("paused a minute");
+            await WaitUntil(() => Volatile.Read(ref trims) == 2);
+            await WaitUntil(() => !MemoryTrim.HoldingAfterStop);
+            Assert.Equal(System.Runtime.GCLatencyMode.Interactive, System.Runtime.GCSettings.LatencyMode);
+        }
+        finally
+        {
+            MemoryTrim.SetAudioPlaying(false);
+            MemoryTrim.ForgetAppState();
+            MemoryTrim.Collector = null;
+            MemoryTrim.Compactor = null;
+            MemoryTrim.Now = now;
+            MemoryTrim.Quiet = quiet;
+            MemoryTrim.LongIdle = longIdle;
+            System.Runtime.GCSettings.LatencyMode = original;
+        }
+    }
+
+    [Fact]
+    public async Task WhileMusicPlays_TheTrimAsksForNoCollection()
+    {
+        // 11-29: a requested background gen2 came out blocking (49 ms, 88 MB heap) during playback.
+        var quiet = MemoryTrim.Quiet;
+        var isPlaying = MemoryTrim.IsAudioPlaying;
+        var original = System.Runtime.GCSettings.LatencyMode;
+        // Past MinHeapToCollect, so only the playing check can skip the collection. Small objects:
+        // dead large arrays left behind made the next test's requested gen2 run blocking.
+        var keep = new System.Collections.Generic.List<object[]>();
+        while (GC.GetTotalMemory(false) < MemoryTrim.MinHeapToCollect + (16L << 20))
+            keep.Add(new object[] { new string('x', 40), new byte[120] });
+        MemoryTrim.Quiet = TimeSpan.FromMilliseconds(50);
+        MemoryTrim.IsAudioPlaying = () => true;
+        try
+        {
+            var before = Volatile.Read(ref MemoryTrim.RequestedCollections);
+            MemoryTrim.RequestAfterIdle("while playing");
+            await Task.Delay(400);
+            Assert.Equal(before, Volatile.Read(ref MemoryTrim.RequestedCollections));
+        }
+        finally
+        {
+            MemoryTrim.IsAudioPlaying = isPlaying;
+            MemoryTrim.Quiet = quiet;
+            System.Runtime.GCSettings.LatencyMode = original;
+            GC.KeepAlive(keep);
+            // Leave no dead heap behind: the next test sizes its live heap with GetTotalMemory,
+            // which counts the dead, and a requested gen2 on a mostly dead heap runs blocking.
+            keep.Clear();
+            GC.Collect();
+        }
+    }
+
+    [Fact]
+    public async Task Desktop_AResumeDuringTheBackgroundCollection_SkipsTheCompaction()
+    {
+        // The race: the decision is made when the quiet period ends, the background collection
+        // before the compaction can take seconds, and Play can be pressed in between. The check
+        // is repeated under the gate right before the blocking collection.
+        var quiet = MemoryTrim.Quiet;
+        var longIdle = MemoryTrim.LongIdle;
+        var now = MemoryTrim.Now;
+        var isPlaying = MemoryTrim.IsAudioPlaying;
+        var original = System.Runtime.GCSettings.LatencyMode;
+        long clock = 1_000_000;
+        var playerPlaying = false; // the player's own state, read through IsAudioPlaying
+        var checks = 0;
+        var compactions = 0;
+        MemoryTrim.Collector = _ => { };
+        MemoryTrim.Compactor = () => Interlocked.Increment(ref compactions);
+        MemoryTrim.IsAudioPlaying = () => Volatile.Read(ref playerPlaying);
+        MemoryTrim.BeforeCompactCheck = () =>
+        {
+            // Play pressed while the background collection ran: the player state flips first,
+            // MemoryTrim.SetAudioPlaying follows on the UI thread a moment later.
+            Volatile.Write(ref playerPlaying, true);
+            Interlocked.Increment(ref checks);
+        };
+        MemoryTrim.Now = () => Volatile.Read(ref clock);
+        MemoryTrim.Quiet = TimeSpan.FromMilliseconds(50);
+        try
+        {
+            MemoryTrim.ForgetAppState();
+            MemoryTrim.LongIdle = TimeSpan.FromSeconds(60);
+            MemoryTrim.SetAppInBackground(false);
+            MemoryTrim.SetAudioPlaying(true);
+            MemoryTrim.SetAudioPlaying(false);
+            Interlocked.Add(ref clock, 120_000);
+            MemoryTrim.RequestAfterIdle("paused two minutes");
+            await WaitUntil(() => Volatile.Read(ref checks) == 1);
+            await Task.Delay(50);
+            Assert.Equal(0, Volatile.Read(ref compactions));
+        }
+        finally
+        {
+            MemoryTrim.BeforeCompactCheck = null;
+            MemoryTrim.IsAudioPlaying = isPlaying;
+            MemoryTrim.SetAudioPlaying(false);
+            MemoryTrim.ForgetAppState();
+            MemoryTrim.Collector = null;
+            MemoryTrim.Compactor = null;
+            MemoryTrim.Now = now;
+            MemoryTrim.Quiet = quiet;
+            MemoryTrim.LongIdle = longIdle;
+            System.Runtime.GCSettings.LatencyMode = original;
+        }
+    }
+
+    [Fact]
+    public void TheApp_CapsTheGen0Budget_WithTheKnobTheRuntimeHonours()
+    {
+        // 11-29: every gen0/gen1 collection pauses the audio render thread; at the runtime's
+        // L3-sized 16 MB budget they paused 15-43 ms, at 6 MB 8-23 ms. .NET 10 reads the cap
+        // from runtimeconfig.json as "System.GC.Gen0MaxBudget"; "System.GC.Gen0Size" there is
+        // ignored (measured: the budget stayed 16 MB), so it must not be the one used.
+        var csproj = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Noctis", "Noctis.csproj"));
+        var m = System.Text.RegularExpressions.Regex.Match(csproj,
+            @"<RuntimeHostConfigurationOption\s+Include=""System\.GC\.Gen0MaxBudget""\s+Value=""(\d+)""");
+        Assert.True(m.Success, "Noctis.csproj sets System.GC.Gen0MaxBudget");
+        var budget = long.Parse(m.Groups[1].Value);
+        Assert.InRange(budget, 2L * 1024 * 1024, 8L * 1024 * 1024);
+        Assert.DoesNotContain("System.GC.Gen0Size", csproj);
     }
 
     [Fact]
@@ -334,7 +573,9 @@ public class MemoryTrimTests
     }
 
     [Theory]
-    [InlineData("Services/VlcAudioPlayer.cs", "ReadReplayGainTags(")]
+    // The player's ReplayGain read goes through the shared light reader (11-29); its TagLib
+    // fallback is the one that must stay picture-lazy.
+    [InlineData("../Noctis.Core/Services/ReplayGainTags.cs", "public static ReplayGainValues? ReadFile(")]
     [InlineData("../Noctis.Core/Services/MetadataService.cs", "ReadFileInfo(")]
     [InlineData("../Noctis.Core/Services/MetadataService.cs", "ReadTrackMetadata(string filePath, out byte[]? embeddedArt)")]
     public void TagReadsThatDoNotNeedPictures_OpenFilesWithPictureLazy(string relPath, string method)
@@ -342,8 +583,11 @@ public class MemoryTrimTests
         var src = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Noctis", relPath.Replace('/', Path.DirectorySeparatorChar)));
         var start = src.IndexOf(method, StringComparison.Ordinal);
         Assert.True(start >= 0, $"{method} not found in {relPath}");
-        var open = src.IndexOf("TagLib.File.Create(", start, StringComparison.Ordinal);
-        Assert.True(open >= 0, $"no TagLib.File.Create after {method}");
+        // 12-14: the scan's read opens through TagRead.Open (pictures read straight from the file).
+        var create = src.IndexOf("TagLib.File.Create(", start, StringComparison.Ordinal);
+        var tagRead = src.IndexOf("TagRead.Open(", start, StringComparison.Ordinal);
+        var open = create < 0 ? tagRead : tagRead < 0 ? create : Math.Min(create, tagRead);
+        Assert.True(open >= 0, $"no TagLib.File.Create or TagRead.Open after {method}");
         var line = src.Substring(open, src.IndexOf('\n', open) - open);
         Assert.Contains("ReadStyle.PictureLazy", line);
     }

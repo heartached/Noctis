@@ -20,7 +20,7 @@ namespace Noctis.Tests;
 public class IslandInlineVolumeTests
 {
     private const double StockWidth = 536 + 36; // + the mini player button, on by default
-    private const double InlineWidth = 72;
+    private const double InlineWidth = 92;
 
     private static PlayerViewModel MakePlayer() => new(
         new FakeAudioPlayer(), new FakeLibraryService(),
@@ -69,8 +69,7 @@ public class IslandInlineVolumeTests
             Assert.Equal(InlineWidth, host.Width);
             Assert.Same(canvas, pill.Parent);
             Assert.True(bar.FindControl<Grid>("TrackInfoPanel")!.IsVisible);
-            // The pill is the slider alone on the island, and it fits the slot.
-            Assert.False(bar.FindControl<TextBlock>("VolumeReadout")!.IsEffectivelyVisible);
+            // The pill is the slider alone, and it fits the slot.
             win.UpdateLayout();
             Assert.True(pill.Bounds.Width <= InlineWidth + 0.5, $"pill {pill.Bounds.Width}");
         }
@@ -127,7 +126,7 @@ public class IslandInlineVolumeTests
         try
         {
             Assert.False(bar.IsVolumeInline);
-            Assert.Same(bar.FindControl<Avalonia.Controls.Decorator>("VolumeFlyoutContent"), bar.FindControl<Grid>("VolumePill")!.Parent);
+            Assert.Same(bar.FindControl<Panel>("VolumePillSlot"), bar.FindControl<Grid>("VolumePill")!.Parent);
         }
         finally { win.Close(); }
     }
@@ -162,7 +161,7 @@ public class IslandInlineVolumeTests
             Assert.False(bar.IsVolumeInline);
             Assert.True(WaitFor(() => !host.IsVisible
                 && Math.Abs(island.Bounds.Width - StockWidth) < 0.5
-                && ReferenceEquals(pill.Parent, bar.FindControl<Avalonia.Controls.Decorator>("VolumeFlyoutContent"))));
+                && ReferenceEquals(pill.Parent, bar.FindControl<Panel>("VolumePillSlot"))));
             Assert.False(sawTrackBoxHidden);
         }
         finally { win.Close(); }

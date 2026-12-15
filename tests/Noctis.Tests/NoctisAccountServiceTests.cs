@@ -25,7 +25,7 @@ namespace Noctis.Tests;
 /// a real PersistenceService.
 /// </summary>
 [Collection("MetadataServiceStatics")]
-public class NoctisAccountServiceTests : IAsyncLifetime
+public partial class NoctisAccountServiceTests : IAsyncLifetime
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "NoctisTests", "acc-e2e-" + Guid.NewGuid().ToString("N"));
     private ServerUserStore _users = null!;
@@ -397,7 +397,8 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         await svc.SyncNowAsync(ct);
 
         var edition = _phoneLibrary.GetAlbumById(AlbumB)!;
-        Assert.Equal(new[] { _t3.Id, _t1.Id, _t2.Id }, edition.EditionTracks.Select(t => t.Id));
+        // The edition's own song (track 1, no count of a longer list) follows the linked ones (12-13).
+        Assert.Equal(new[] { _t1.Id, _t2.Id, _t3.Id }, edition.EditionTracks.Select(t => t.Id));
         Assert.Equal(3, edition.TrackCount);
         Assert.Equal(new[] { _t1.Id, _t2.Id }, _phoneLibrary.GetAlbumById(AlbumA)!.EditionTracks.Select(t => t.Id));
         Assert.Equal((AlbumB, AlbumA), _phoneLibrary.AlbumLinks.Select(l => (l.AlbumId, l.SourceAlbumId)).Single());
@@ -424,6 +425,124 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         Assert.Equal(new[] { a, b }, NoctisServerClient.ParseAlbumLinks(albums[0]));
         Assert.Empty(NoctisServerClient.ParseAlbumLinks(albums[1]));
         Assert.Empty(NoctisServerClient.ParseAlbumLinks(albums[2]));
+    }
+
+    // ── Single songs an album lists from another release (AlbumSongLink) ──
+
+    /// <summary>Discord (Halil, 12-13): an album on the computer that lists a single song of
+    /// another release at a named place (AlbumSongLink, as Link &amp; Save Space leaves one) lists it
+    /// there on the phone too: the link names the song by the computer's id, which is the phone's
+    /// row's id. Unlinking on the computer undoes it at the next sync.</summary>
+    [Fact]
+    public async Task ASongLinkedOnTheComputer_IsListedAtItsPlaceOnThePhone_AndUnlinkingThereUndoesIt()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var second = _desk.Albums.Single(a => a.Id == AlbumB);
+        AlbumLinks.Attach(_desk.Albums.ToDictionary(a => a.Id), null, new[]
+        {
+            new AlbumSongLink { AlbumId = AlbumB, TrackId = _t1.Id, TrackNumber = 3 },
+            new AlbumSongLink { AlbumId = AlbumB, TrackId = _t2.Id },
+        }, new[] { _t1, _t2, _t3 }.ToDictionary(t => t.Id));
+        var svc = await SignedInAsync();
+
+        await svc.SyncNowAsync(ct);
+
+        Assert.Equal(_t1.Id, Phone(_t1).Id);
+        Assert.Equal(SourceType.NoctisServer, Phone(_t1).SourceType);
+        var edition = _phoneLibrary.GetAlbumById(AlbumB)!;
+        Assert.Equal(second.EditionTracks.Select(t => t.Id), edition.EditionTracks.Select(t => t.Id));
+        Assert.Equal(new[] { _t3.Id, _t2.Id, _t1.Id }, edition.EditionTracks.Select(t => t.Id));
+        Assert.Equal(new[] { 1, 2, 3 }, AlbumPageViewModel.NumberedRows(edition).Select(r => r.Number));
+        Assert.Equal(3, edition.TrackCount);
+        Assert.Equal(new[] { _t1.Id, _t2.Id }, _phoneLibrary.GetAlbumById(AlbumA)!.EditionTracks.Select(t => t.Id));
+        Assert.Equal(new[] { (_t2.Id, 0, 0), (_t1.Id, 1, 3) },
+            _phoneLibrary.AlbumSongLinks.Where(l => l.AlbumId == AlbumB).Select(l => (l.TrackId, l.DiscNumber, l.TrackNumber)));
+        Assert.Empty(_phoneLibrary.AlbumLinks);
+
+        second.LinkedTracks = new();
+        second.SongLinkedIds = new();
+        second.EditionPlaces = new();
+        second.EditionTracks = second.Tracks;
+        await svc.SyncNowAsync(ct);
+
+        Assert.Empty(_phoneLibrary.AlbumSongLinks);
+        Assert.Equal(new[] { _t3.Id }, _phoneLibrary.GetAlbumById(AlbumB)!.EditionTracks.Select(t => t.Id));
+    }
+
+    /// <summary>A partial catalog (the computer scanning) only adds song links, as it does album links:
+    /// one the scan has not listed yet stays until a full catalog.</summary>
+    [Fact]
+    public async Task APartialCatalog_KeepsTheSongLinksItDidNotList()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var second = _desk.Albums.Single(a => a.Id == AlbumB);
+        AlbumLinks.Attach(_desk.Albums.ToDictionary(a => a.Id), null,
+            new[] { new AlbumSongLink { AlbumId = AlbumB, TrackId = _t1.Id, TrackNumber = 3 } },
+            new[] { _t1, _t2, _t3 }.ToDictionary(t => t.Id));
+        var svc = await SignedInAsync();
+        await svc.SyncNowAsync(ct);
+        Assert.Single(_phoneLibrary.AlbumSongLinks);
+
+        second.LinkedTracks = new();
+        second.SongLinkedIds = new();
+        second.EditionPlaces = new();
+        second.EditionTracks = second.Tracks;
+        _desk.IsScanning = true;
+        await svc.SyncNowAsync(ct);
+        Assert.Equal((AlbumB, _t1.Id, 3), _phoneLibrary.AlbumSongLinks.Select(l => (l.AlbumId, l.TrackId, l.TrackNumber)).Single());
+
+        _desk.IsScanning = false;
+        await svc.SyncNowAsync(ct);
+        Assert.Empty(_phoneLibrary.AlbumSongLinks);
+    }
+
+    /// <summary>A linked song the phone has as its own file (paired with the computer's song, so no
+    /// row of the computer's id is on the phone): the link names that file, which the album lists
+    /// at the link's place.</summary>
+    [Fact]
+    public async Task ASongLinkedOnTheComputer_ThatThePhoneHasAsAFile_ListsTheFile()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var local = await PhoneHasDesktopGammaAsync();
+        AlbumLinks.Attach(_desk.Albums.ToDictionary(a => a.Id), null,
+            new[] { new AlbumSongLink { AlbumId = AlbumA, TrackId = _t3.Id, TrackNumber = 3 } },
+            new[] { _t1, _t2, _t3 }.ToDictionary(t => t.Id));
+        var svc = await SignedInAsync();
+
+        await svc.SyncNowAsync(ct);
+
+        Assert.Equal(_t3.Id, svc.DesktopIdOf(local));
+        Assert.Null(_phoneLibrary.GetTrackById(_t3.Id));
+        Assert.Equal(local.Id, _phoneLibrary.AlbumSongLinks.Single().TrackId);
+        var first = _phoneLibrary.GetAlbumById(AlbumA)!;
+        Assert.Equal(new[] { _t1.Id, _t2.Id, local.Id }, first.EditionTracks.Select(t => t.Id));
+        Assert.Equal(new[] { 1, 2, 3 }, AlbumPageViewModel.NumberedRows(first).Select(r => r.Number));
+    }
+
+    /// <summary>An album's noctisSongLinks: song ids with their place (none, or a bad one, = the
+    /// song's own), each song once, at most 500, anything else skipped; none from a computer from before it.</summary>
+    [Fact]
+    public void AnAlbumsSongLinks_ParseAsSongsWithPlaces_JunkIsSkipped_AndTheyAreCapped()
+    {
+        var album = Guid.NewGuid();
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        var c = Guid.NewGuid();
+        using var doc = System.Text.Json.JsonDocument.Parse(
+            $"[{{\"noctisSongLinks\":[{{\"id\":\"tr-{a:N}\",\"discNumber\":2,\"track\":5}},{{\"id\":\"al-{b:N}\"}},\"tr-{b:N}\",7," +
+            $"{{\"id\":\"tr-{a:N}\",\"track\":9}},{{\"id\":\"tr-{b:N}\"}},{{\"id\":\"tr-{c:N}\",\"discNumber\":-1,\"track\":\"x\"}}," +
+            $"{{\"id\":\"tr-{album:N}\",\"discNumber\":5000,\"track\":100000}}]}},{{\"noctisSongLinks\":{{\"id\":\"tr-{a:N}\"}}}},{{}}]");
+        var albums = doc.RootElement.EnumerateArray().ToList();
+
+        var links = NoctisServerClient.ParseAlbumSongLinks(albums[0], album);
+        Assert.Equal(new[] { (a, 2, 5), (b, 0, 0), (c, 0, 0), (album, 0, 0) }, links.Select(l => (l.TrackId, l.DiscNumber, l.TrackNumber)));
+        Assert.All(links, l => Assert.Equal(album, l.AlbumId));
+        Assert.Empty(NoctisServerClient.ParseAlbumSongLinks(albums[1], album));
+        Assert.Empty(NoctisServerClient.ParseAlbumSongLinks(albums[2], album));
+
+        var many = string.Join(",", Enumerable.Range(0, 600).Select(_ => $"{{\"id\":\"tr-{Guid.NewGuid():N}\"}}"));
+        using var big = System.Text.Json.JsonDocument.Parse($"{{\"noctisSongLinks\":[{many}]}}");
+        Assert.Equal(500, NoctisServerClient.ParseAlbumSongLinks(big.RootElement, album).Count);
     }
 
     // ── The desktop's profile picture ────────────────────────────────────
@@ -1239,6 +1358,41 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         Assert.Empty(await Restart().UnfinishedDownloadsAsync());
     }
 
+    /// <summary>The download notification's Cancel mid-run: the run ends, a song downloaded before
+    /// stays, the songs left are neither downloaded nor asked for (no resume at the next start), and
+    /// the last report is a call-off with nothing pending.</summary>
+    [Fact]
+    public async Task CancelDownloads_StopsTheRun_KeepsWhatLanded_AndLeavesNothingAskedFor()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await SignedInAsync();
+        using var gate = new ManualResetEventSlim();
+        using var entered = new ManualResetEventSlim();
+        var svc = HeldAtFirstSong(gate, entered);
+        await svc.SyncNowAsync(ct);
+        gate.Set();
+        await svc.DownloadAsync(new[] { Phone(_t1) }, ct);
+        Assert.True(svc.IsDownloaded(Phone(_t1)));
+        gate.Reset();
+        entered.Reset();
+        NoctisDownloadProgress? last = null;
+        svc.DownloadProgress += (_, p) => last = p;
+
+        var run = svc.DownloadAsync(new[] { Phone(_t2), Phone(_t3) }, ct);
+        Assert.True(entered.Wait(TimeSpan.FromSeconds(10)));
+        var cancel = svc.CancelDownloadsAsync();
+        gate.Set();
+        await cancel;
+        await run;
+
+        Assert.True(svc.IsDownloaded(Phone(_t1)));
+        Assert.False(svc.IsDownloaded(Phone(_t2)));
+        Assert.False(svc.IsDownloaded(Phone(_t3)));
+        Assert.Empty(await Restart().UnfinishedDownloadsAsync());
+        Assert.True(last!.CalledOff);
+        Assert.Equal(0, last.Pending);
+    }
+
     /// <summary>Downloads the system paused stay listed (the app may end before the job runs again);
     /// a song removed meanwhile or gone from the computer's catalog is not, and after Remove All
     /// Downloads nothing is.</summary>
@@ -1815,7 +1969,7 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         var svc = await SignedInAsync();
 
         var first = await svc.SyncNowAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(1, first.Playlists);
+        Assert.Equal(2, first.Playlists);                  // the computer's, and the phone's own sent there
         var phoneLists = await _phonePersistence.LoadPlaylistsAsync();
         var mix = Assert.Single(phoneLists, p => p.Id == _deskMixId);
         Assert.Equal("Desk mix", mix.Name);
@@ -1831,7 +1985,7 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         var applied = _desk.AppliedPlaylists.Last(a => a.Id == _deskMixId);
         Assert.Equal(new[] { _t1.Id, _t3.Id, _t2.Id }, applied.State.TrackIds);
         Assert.Equal(new[] { _t1.Id, _t3.Id, _t2.Id }, _deskPersistence.Playlists.Single(p => p.Id == _deskMixId).TrackIds);
-        Assert.DoesNotContain(_desk.AppliedPlaylists, a => a.State.Name == "Phone only");
+        Assert.Single(_deskPersistence.Playlists, p => p.Name == "Phone only");
 
         // Desktop renames it.
         await Task.Delay(20);
@@ -1891,8 +2045,8 @@ public class NoctisAccountServiceTests : IAsyncLifetime
     /// <summary>
     /// The phone counts its own plays (NowPlayingViewModel.CountPlay, for Home's Most Played and
     /// Sort by Most Played). Shared (Share with Computer on), the computer counts the same play and
-    /// sends it back: the sync keeps the larger count, so it is one play, not two. Not shared, the
-    /// phone keeps its own; the computer's higher count still wins.
+    /// sends it back: one play, not two. Not shared (ShellViewModel.RecordRemotePlay keeps it,
+    /// RecordKeptPlay), the phone keeps its own on top of the computer's count.
     /// </summary>
     [Fact]
     public async Task APhoneCountedPlay_IsNotCountedTwice_ByTheSync()
@@ -1910,6 +2064,7 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         Assert.Equal(before + 1, Phone(_t1).PlayCount);          // one play, not two
 
         Phone(_t1).PlayCount++;                                  // Share with Computer off: not sent
+        svc.RecordKeptPlay(Phone(_t1), DateTime.UtcNow);
         await svc.SyncNowAsync(ct);
         Assert.Equal(before + 2, Phone(_t1).PlayCount);
 
@@ -1917,7 +2072,332 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         _t1.LastPlayed = DateTime.UtcNow;
         _sync.RecordTrackStates(new[] { _t1 });
         await svc.SyncNowAsync(ct);
-        Assert.Equal(before + 9, Phone(_t1).PlayCount);
+        Assert.Equal(before + 10, Phone(_t1).PlayCount);         // the computer's 9 more + the phone's own
+    }
+
+    /// <summary>The computer's Statistics › Play History removes plays (PlaySync.Uncount lowers the
+    /// song's count and "last played", and the ledger records it).</summary>
+    private void RemovedOnComputer(Track t, int count, DateTime? lastPlayed = null)
+    {
+        t.PlayCount = count;
+        if (lastPlayed is not null) t.LastPlayed = lastPlayed;
+        _sync.RecordTrackStates(new[] { t });
+    }
+
+    /// <summary>
+    /// The phone keeps no copy of the computer's play log: a desktop song's count on it is the
+    /// computer's plus the phone's own plays the computer does not hold (PhoneCount). A removal
+    /// there comes off at the phone's next sync (it was away meanwhile), once; the phone's own
+    /// unsent and kept plays stay; nothing goes below the computer's.
+    /// </summary>
+    [Fact]
+    public async Task PlaysRemovedOnTheComputer_ComeOffThePhonesCount_AtItsNextSync_Once()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var svc = await SignedInAsync();
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);
+
+        Phone(_t3).PlayCount++;                                  // a shared phone play
+        svc.RecordPlay(Phone(_t3), DateTime.UtcNow.AddMinutes(-2));
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(6, _t3.PlayCount);
+        Phone(_t3).PlayCount++;                                  // Share with Computer off: the phone's alone
+        svc.RecordKeptPlay(Phone(_t3), DateTime.UtcNow.AddMinutes(-1));
+        Assert.Equal(7, Phone(_t3).PlayCount);
+
+        // The phone is away while the computer removes two plays (the phone's shared one among them).
+        RemovedOnComputer(_t3, 4);
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);                   // 4 on the computer + the phone's own
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);                   // not taken off twice
+
+        // Played and removed on the computer between two syncs: the phone never counted it.
+        RemovedOnComputer(_t3, 5);
+        RemovedOnComputer(_t3, 4);
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);
+
+        // Across a restart (sync.json), with a phone play queued while the computer removes one.
+        var restarted = Restart();
+        Phone(_t3).PlayCount++;
+        restarted.RecordPlay(Phone(_t3), DateTime.UtcNow.AddMinutes(-1));
+        RemovedOnComputer(_t3, 3);
+        await restarted.SyncNowAsync(ct);
+        Assert.Equal(4, _t3.PlayCount);                          // the computer counted the phone's play
+        Assert.Equal(5, Phone(_t3).PlayCount);                   // 3 + the sent play + the phone's own
+        await restarted.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);
+
+        // Everything removed there: the phone's own play stays, nothing goes below it.
+        RemovedOnComputer(_t3, 0);
+        await restarted.SyncNowAsync(ct);
+        Assert.Equal(1, Phone(_t3).PlayCount);
+        RemovedOnComputer(_t3, 2);                               // played there again
+        await restarted.SyncNowAsync(ct);
+        Assert.Equal(3, Phone(_t3).PlayCount);
+    }
+
+    /// <summary>A phone from before this rule: what it counted past the computer is read once as its
+    /// own plays of no known time (a removal made meanwhile cannot be told from them), and a
+    /// queued play with the computer's count far higher never lowers anything.</summary>
+    [Fact]
+    public async Task APhoneSyncedBeforeThisRule_KeepsWhatItCounted_AndFollowsFromThen()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var svc = await SignedInAsync();
+        await svc.SyncNowAsync(ct);
+        Phone(_t3).PlayCount++;                                  // a play an older phone kept (no record of it)
+        Phone(_t1).PlayCount++;                                  // and one queued for the computer
+        svc.RecordPlay(Phone(_t1), DateTime.UtcNow.AddMinutes(-1));
+        var syncFile = Path.Combine(AccountDir, "sync.json");
+        var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(syncFile))!.AsObject();
+        Assert.True(node.Remove("countsKnown"));                 // as an older phone wrote it
+        node.Remove("kept");
+        node.Remove("extra");
+        File.WriteAllText(syncFile, node.ToJsonString());
+        await Until(() => File.ReadAllText(Path.Combine(AccountDir, "pending.json")).Contains(_t1.Id.ToString("N")));
+
+        _t1.PlayCount = 12;                                      // played far more on the computer
+        RemovedOnComputer(_t3, 4);
+        var updated = Restart();
+        await updated.SyncNowAsync(ct);
+        Assert.Equal(13, _t1.PlayCount);
+        Assert.Equal(13, Phone(_t1).PlayCount);                  // the computer's, the sent play in it
+        Assert.Equal(6, Phone(_t3).PlayCount);                   // 4 + the 2 it counted past the computer
+
+        RemovedOnComputer(_t3, 3);
+        await updated.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);
+        await updated.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);
+    }
+
+    [Theory]
+    [InlineData(4, 1, 0, 5)]
+    [InlineData(0, 1, 0, 1)]
+    [InlineData(-3, 0, 0, 0)]
+    [InlineData(3, 1, 2, 6)]
+    public void PhoneCount_IsTheComputersPlusThePhonesOwn(int desktop, int own, int extra, int expected) =>
+        Assert.Equal(expected, NoctisAccountService.PhoneCount(desktop, own, extra));
+
+    // ── "Last played" follows the computer ──
+
+    /// <summary>The computer removes a song's latest play: its "last played" goes back there, and on
+    /// the phone at its next sync. Never behind a play the phone kept: then that one's time.</summary>
+    [Fact]
+    public async Task LastPlayed_GoesBack_WhenTheComputersLatestPlayIsRemoved_NeverBehindAPhonePlay()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var now = DateTime.UtcNow;
+        DateTime early = now.AddHours(-3), kept = now.AddHours(-2), late = now.AddMinutes(-20), later = now.AddMinutes(-10);
+        _t3.LastPlayed = early;
+        var svc = await SignedInAsync();
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(early, Phone(_t3).LastPlayed);
+
+        RemovedOnComputer(_t3, 6, late);                         // played on the computer
+        await svc.SyncNowAsync(ct);
+        Assert.Equal((6, late), (Phone(_t3).PlayCount, Phone(_t3).LastPlayed));
+        RemovedOnComputer(_t3, 5, early);                        // that play removed there
+        await svc.SyncNowAsync(ct);
+        Assert.Equal((5, early), (Phone(_t3).PlayCount, Phone(_t3).LastPlayed));
+
+        // A play kept on the phone, then the computer's later one played and removed.
+        Phone(_t3).PlayCount++;
+        Phone(_t3).LastPlayed = kept;
+        svc.RecordKeptPlay(Phone(_t3), kept);
+        RemovedOnComputer(_t3, 6, later);
+        await svc.SyncNowAsync(ct);
+        Assert.Equal((7, later), (Phone(_t3).PlayCount, Phone(_t3).LastPlayed));
+        RemovedOnComputer(_t3, 5, early);
+        await svc.SyncNowAsync(ct);
+        Assert.Equal((6, kept), (Phone(_t3).PlayCount, Phone(_t3).LastPlayed));
+
+        // Every play gone there and none kept: never played.
+        var other = Phone(_t2);
+        RemovedOnComputer(_t2, 1, late);
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(late, other.LastPlayed);
+        RemovedOnComputer(_t2, 0);
+        _t2.LastPlayed = null;
+        await svc.SyncNowAsync(ct);
+        Assert.Equal((0, (DateTime?)null), (other.PlayCount, other.LastPlayed));
+    }
+
+    [Theory]
+    [InlineData(5, 3, null, false, 3)]       // the computer's, back
+    [InlineData(5, 3, 4, false, 4)]          // a later own play wins
+    [InlineData(5, null, 4, false, 4)]
+    [InlineData(5, 3, null, true, 5)]        // own plays of no known time: it only moves on
+    [InlineData(2, 3, null, true, 3)]
+    public void FollowLastPlayed_TakesTheLaterOfTheComputersAndThePhonesOwn(int phoneHour, int? desktopHour, int? ownHour, bool unknownOwn, int expectedHour)
+    {
+        var day = new DateTime(2026, 12, 14, 0, 0, 0, DateTimeKind.Utc);
+        DateTime? At(int? h) => h is { } v ? day.AddHours(v) : null;
+        Assert.Equal(At(expectedHour), NoctisAccountService.FollowLastPlayed(At(phoneHour), 3, At(desktopHour), At(ownHour), unknownOwn));
+    }
+
+    [Fact]
+    public void FollowLastPlayed_NoPlayAnywhere_IsNeverPlayed() =>
+        Assert.Null(NoctisAccountService.FollowLastPlayed(DateTime.UtcNow, 0, null, null, unknownOwn: false));
+
+    // ── The ledger a moment behind the catalog ──
+
+    /// <summary>
+    /// A removal on the computer lowers the song at once (the catalog reads it live) while its ledger
+    /// record comes from LibraryService.SaveTrackUserStateAsync's background task a moment later. A
+    /// sync between them pulled the older record (the removed play still in it) after the catalog:
+    /// the phone showed the play again until its next sync. A song the catalog listed is now the
+    /// catalog's alone.
+    /// </summary>
+    [Fact]
+    public async Task ALedgerRecordOlderThanTheCatalog_DoesNotPutARemovedPlayBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var now = DateTime.UtcNow;
+        _t3.LastPlayed = now.AddHours(-3);
+        var svc = await SignedInAsync();
+        await svc.SyncNowAsync(ct);
+        RemovedOnComputer(_t3, 6, now.AddMinutes(-5));           // played there, recorded in the ledger
+        _t3.PlayCount = 5;                                       // removed there, its record not written yet
+        _t3.LastPlayed = now.AddHours(-3);
+        await svc.SyncNowAsync(ct);
+        Assert.Equal((5, now.AddHours(-3)), (Phone(_t3).PlayCount, Phone(_t3).LastPlayed));
+        _sync.RecordTrackStates(new[] { _t3 });                  // the record lands
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(5, Phone(_t3).PlayCount);
+    }
+
+    // ── Sent plays the computer does not count ──
+
+    /// <summary>The scrobble's reply is lost after the computer counted it: the phone sends it again,
+    /// the computer counts it once (the retry guard), says it holds it and gives the song's count,
+    /// which the phone's follows (the catalog read before the resend had it and the queue too).</summary>
+    [Fact]
+    public async Task ARetriedPlay_TheComputerAlreadyCounted_IsOnePlay()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var lost = 0;
+        var svc = new NoctisAccountService(_phoneLibrary, _phonePersistence, accept => new LostReply(NoctisHandlers.Sockets(accept),
+            r => r.RequestUri!.AbsolutePath.Contains("/scrobble", StringComparison.OrdinalIgnoreCase) && Interlocked.Exchange(ref lost, 1) == 0),
+            AccountDir, OfflineDir, "Test Phone", _recorder, marshal: a => a());
+        var fingerprint = await svc.ProbeFingerprintAsync(_url, ct);
+        await svc.SignInAsync(_url, "alice", "correct horse", fingerprint, ct);
+        await svc.SyncNowAsync(ct);
+        var before = _t1.PlayCount;
+        Phone(_t1).PlayCount++;
+        svc.RecordPlay(Phone(_t1), DateTime.UtcNow.AddMinutes(-1));
+        // The lost reply reads as the computer unreachable: the sync runs again (RunSyncAsync), its
+        // catalog already holding the play while the queue still has it, and sends it again.
+        try { await svc.SyncNowAsync(ct); } catch (NoctisServerException) { await svc.SyncNowAsync(ct); }
+        Assert.Equal(1, lost);
+        Assert.Equal(before + 1, _t1.PlayCount);                 // the retry counted once
+        Assert.Equal(before + 1, Phone(_t1).PlayCount);          // and the phone shows it once
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(before + 1, Phone(_t1).PlayCount);
+    }
+
+    /// <summary>A play of a song the computer no longer has is not counted there: the phone keeps it
+    /// as its own, so when the song is back the phone's count still holds it. Shown for this
+    /// computer (it says so: noctisCounted) and an older one (it does not: the catalog read next
+    /// does not list the song).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APlayOfASongTheComputerNoLongerHas_StaysThePhones(bool olderComputer)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        OlderComputer? older = null;
+        var svc = olderComputer
+            ? new NoctisAccountService(_phoneLibrary, _phonePersistence, accept => older = new OlderComputer(NoctisHandlers.Sockets(accept)),
+                AccountDir, OfflineDir, "Test Phone", _recorder, marshal: a => a())
+            : Restart();
+        var fingerprint = await svc.ProbeFingerprintAsync(_url, ct);
+        await svc.SignInAsync(_url, "alice", "correct horse", fingerprint, ct);
+        await svc.SyncNowAsync(ct);
+        var desk = _t2.PlayCount;
+        Phone(_t2).PlayCount++;
+        svc.RecordPlay(Phone(_t2), DateTime.UtcNow.AddMinutes(-1));
+        _desk.Show(_t1, _t3);                                    // gone from the computer before the phone syncs
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(desk, _t2.PlayCount);                       // not counted there
+        if (olderComputer) Assert.True(older!.StrippedScrobbles > 0);
+        _desk.Show(_t1, _t2, _t3);
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(desk + 1, Phone(_t2).PlayCount);            // the phone's play kept
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(desk + 1, Phone(_t2).PlayCount);
+    }
+
+    /// <summary>A play under the computer's "Scrobble after" rule (verdict no) and one sent while the
+    /// computer has sync switched off: the computer counts both, so the phone shows each once.</summary>
+    [Fact]
+    public async Task PlaysUnderTheScrobbleRule_AndWithSyncOffThere_AreCountedOnce()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var svc = await SignedInAsync();
+        await svc.SyncNowAsync(ct);
+        var before = _t1.PlayCount;
+        Phone(_t1).PlayCount++;
+        svc.RecordStartedPlay(Phone(_t1), DateTime.UtcNow.AddMinutes(-3));
+        svc.DecidePlay(Phone(_t1), PlayScrobble.No);             // too short to scrobble
+        await svc.SyncNowAsync(ct);
+        Assert.Equal(before + 1, _t1.PlayCount);
+        Assert.Equal(before + 1, Phone(_t1).PlayCount);
+
+        _deskSettings.SyncEnabled = false;
+        Phone(_t1).PlayCount++;
+        svc.RecordPlay(Phone(_t1), DateTime.UtcNow.AddMinutes(-1));
+        await Assert.ThrowsAsync<NoctisServerException>(() => svc.SyncNowAsync(ct));
+        Assert.Equal(before + 2, _t1.PlayCount);
+        Assert.Equal(before + 2, Phone(_t1).PlayCount);
+        await Assert.ThrowsAsync<NoctisServerException>(() => svc.SyncNowAsync(ct));
+        Assert.Equal(before + 2, Phone(_t1).PlayCount);
+    }
+
+    /// <summary>The requests <paramref name="lose"/> picks reach the computer; their replies are lost.</summary>
+    private sealed class LostReply(HttpMessageHandler inner, Func<HttpRequestMessage, bool> lose) : DelegatingHandler(inner)
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var response = await base.SendAsync(request, ct);
+            if (lose(request)) throw new HttpRequestException("connection reset");
+            return response;
+        }
+    }
+
+    /// <summary>A computer from before noctisCounted / noctisPlayed / played: the replies without them.</summary>
+    private sealed class OlderComputer(HttpMessageHandler inner) : DelegatingHandler(inner)
+    {
+        public int StrippedScrobbles;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var response = await base.SendAsync(request, ct);
+            var path = request.RequestUri!.AbsolutePath;
+            if (!(path.Contains("/scrobble", StringComparison.OrdinalIgnoreCase) || path.Contains("getScanStatus", StringComparison.OrdinalIgnoreCase)
+                || path.Contains("search3", StringComparison.OrdinalIgnoreCase)) || response.Content is null) return response;
+            var body = await response.Content.ReadAsStringAsync(ct);
+            if (System.Text.Json.Nodes.JsonNode.Parse(body) is not { } node) return response;
+            Strip(node);
+            if (path.Contains("/scrobble", StringComparison.OrdinalIgnoreCase)) Interlocked.Increment(ref StrippedScrobbles);
+            var content = new StringContent(node.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
+            response.Content = content;
+            return response;
+        }
+
+        private static void Strip(System.Text.Json.Nodes.JsonNode? node)
+        {
+            if (node is System.Text.Json.Nodes.JsonObject o)
+            {
+                foreach (var key in new[] { "noctisCounted", "noctisPlayed", "played" }) o.Remove(key);
+                foreach (var (_, v) in o.ToList()) Strip(v);
+            }
+            else if (node is System.Text.Json.Nodes.JsonArray a)
+                foreach (var v in a) Strip(v);
+        }
     }
 
     [Fact]
@@ -1958,6 +2438,14 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         _desk.ScrobbleServices = (true, false);
         await restarted.SyncNowAsync(TestContext.Current.CancellationToken);
         Assert.Equal(new ComputerScrobbling(true, false), restarted.ComputerScrobbling);
+
+        // 12-13: and its "Don't scrobble" list, which the phone keeps over a restart (and leaves
+        // out of the plays it sends itself, PhoneScrobblingTests).
+        var keys = new[] { Noctis.Helpers.ScrobbleExclusionKeys.ForTrack(_t1.Id), Noctis.Helpers.ScrobbleExclusionKeys.ForArtist("Someone") };
+        _desk.ScrobbleExcluded = keys;
+        await restarted.SyncNowAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(new ComputerScrobbling(true, false, keys), restarted.ComputerScrobbling);
+        Assert.Equal(keys, Restart().ComputerScrobbling?.Excluded);
     }
 
     [Fact]
@@ -2189,7 +2677,7 @@ public class NoctisAccountServiceTests : IAsyncLifetime
     /// desktop's playlists.json on the next sync; Delete Playlist sends a tombstone, so the
     /// desktop deletes it too and the next sync no longer restores it (it did: "missing" was
     /// read as a stale save's loss), even when a stale save brings the phone's copy back.
-    /// A phone-only playlist is never sent.
+    /// A playlist made on the phone goes there too (12-14); one not sent yet has no delete to send.
     /// </summary>
     [Fact]
     public async Task PhonePlaylistRenameRemoveAndDelete_ReachTheDesktop()
@@ -2211,13 +2699,15 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         var desk = _deskPersistence.Playlists.Single(p => p.Id == _deskMixId);
         Assert.Equal("Phone named", desk.Name);
         Assert.Equal(new[] { _t1.Id }, desk.TrackIds);
-        Assert.DoesNotContain(_deskPersistence.Playlists, p => p.Name == "Phone only");
+        Assert.Contains(_deskPersistence.Playlists, p => p.Id == phoneOnly.Id && p.Name == "Phone only");
+        Assert.True(svc.IsSyncedPlaylist(phoneOnly.Id));
 
         // Delete: what ShellViewModel.DeletePlaylistAsync does.
         var stale = await _phonePersistence.LoadPlaylistsAsync();   // a copy from before the delete
         await Task.Delay(20, ct);
         svc.RecordPlaylistDeleted(_deskMixId);
-        svc.RecordPlaylistDeleted(phoneOnly.Id);                    // ignored: not the computer's
+        var notSent = await tab.CreatePlaylistAsync("Not sent yet");
+        svc.RecordPlaylistDeleted(notSent.Id);                      // ignored: not on the computer yet
         await tab.DeletePlaylistAsync(mix);
         await _phonePersistence.SavePlaylistsAsync(stale);          // a stale save brings it back
         await svc.SyncNowAsync(ct);
@@ -2387,7 +2877,7 @@ public class NoctisAccountServiceTests : IAsyncLifetime
     public async Task Https_ProbeReturnsTheFingerprint_PinnedCallsWork_AndAnyOtherCertificateIsRefusedBeforeCredentialsLeave()
     {
         // Schannel refuses ephemeral private keys for a server credential (see NoctisServerTests).
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS()) return; // macOS: verified to pass there (12-14)
         using var cert = ServerCertificate.LoadOrCreate(Path.Combine(_dir, "tls"));
         using var other = ServerCertificate.Create();
         await using var https = new NoctisServer(_desk, _users, "test", _sync);
@@ -2864,9 +3354,10 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         Assert.Equal(PngA, File.ReadAllBytes((await PhoneMixAsync()).CoverArtPath!));
     }
 
-    /// <summary>Playlists made on the phone stay there, their covers too.</summary>
+    /// <summary>A playlist made on the phone goes to the computer with its cover (12-14; before, it
+    /// stayed on the phone).</summary>
     [Fact]
-    public async Task APhoneOnlyPlaylistsCover_StaysOnThePhone()
+    public async Task APhoneMadePlaylistsCover_GoesToTheComputerWithIt()
     {
         var ct = TestContext.Current.CancellationToken;
         var own = new Playlist { Name = "Phone only" };
@@ -2876,9 +3367,9 @@ public class NoctisAccountServiceTests : IAsyncLifetime
 
         await svc.SyncNowAsync(ct);
 
-        Assert.DoesNotContain(_desk.AppliedPlaylists, a => a.Id == own.Id);
-        Assert.False(Directory.Exists(PlaylistCovers.StagingDirectory(_deskPersistence.DataDirectory)));
+        Assert.Equal(PngB, File.ReadAllBytes(_deskPersistence.Playlists.Single(p => p.Id == own.Id).CoverArtPath!));
         Assert.Equal(PngB, File.ReadAllBytes((await _phonePersistence.LoadPlaylistsAsync()).Single(p => p.Id == own.Id).CoverArtPath!));
+        Assert.Equal(0, (await svc.SyncNowAsync(ct)).StateChangesPushed);
     }
 
     private sealed class DesktopPersistence : TestPersistenceService
@@ -2951,6 +3442,9 @@ public class NoctisAccountServiceTests : IAsyncLifetime
         /// <summary>Plays the desktop sent on to its Last.fm / ListenBrainz (noctisScrobble=computer).</summary>
         public List<Guid> Forwarded { get; } = new();
         public (bool LastFm, bool ListenBrainz)? ScrobbleServices { get; set; }
+        /// <summary>The desktop's "Don't scrobble" keys (null: an older desktop that sends none).</summary>
+        public string[]? ScrobbleExcluded { get; set; }
+        public Task<IReadOnlyList<string>?> ScrobbleExcludedKeysAsync() => Task.FromResult<IReadOnlyList<string>?>(ScrobbleExcluded);
 
         public Task ScrobbleAsync(Guid trackId, DateTime playedUtc, bool forward)
         {

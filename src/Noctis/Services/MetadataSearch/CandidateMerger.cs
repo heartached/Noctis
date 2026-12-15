@@ -11,16 +11,22 @@ namespace Noctis.Services.MetadataSearch;
 ///     recording, so "Apple 17-track deluxe + Deezer 15-track standard" would mix one edition's
 ///     counts with the other's date, label and cover (owner 10-08: deluxe track count 17→15);
 ///   album — same barcode, or same album + artist with equal track count and year.
+/// Never one entity (lead review 11-30, <see cref="DifferentRelease"/>): the explicit and the
+///   clean edition, two different barcodes, two ISRC sets with nothing in common, or two
+///   different edition words ("Deluxe") in the album title or the source's edition text. A row
+///   of unknown edition joins the group it shares an ISRC with, then a barcode, then the
+///   largest.
 ///
 /// Field precedence (first source that has a value wins):
 ///   title/artist/album/album artist, genre, track/disc numbers+counts, explicit, duration:
 ///     Apple Music → Deezer → MusicBrainz (store-clean text, one curated genre);
 ///   release date/year: MusicBrainz (release-group original date) → Apple → Deezer (Deezer's
 ///     album date can be a re-delivery date);
-///   label, barcode: MusicBrainz → Deezer (Apple exposes neither);
+///   label, barcode: MusicBrainz → Deezer (Apple exposes neither); catalog number: MusicBrainz;
 ///   ISRC: Deezer → MusicBrainz (Deezer's is per-release; MB lists several per recording);
 ///   composer: MusicBrainz; copyright: Apple; BPM: Deezer;
 ///   artwork: Apple (3000 px) → Cover Art Archive original → Deezer (1000 px), thumb with it;
+///     a Cover Art Archive release-group front (a stand-in) only when no source has its own;
 ///   track list: Apple → Deezer → MusicBrainz (first non-empty);
 ///   edition text: MusicBrainz (the only source naming explicit/clean/vinyl editions).
 /// </summary>
@@ -42,9 +48,14 @@ public static class CandidateMerger
             // with it if any, else the one most sources already agree on.
             var home = groups
                 .Where(g => g.All(m => m.Provider != c.Provider) && g.Any(m => SameEntity(m, c, albumScope))
-                            // A member without counts can't vouch for one of another edition.
-                            && (albumScope || g.All(m => !EditionMatch.Conflict(m, c))))
+                            // A member without counts or an edition can't vouch for one of
+                            // another edition.
+                            && (albumScope || g.All(m => !EditionMatch.Conflict(m, c)))
+                            && g.All(m => !DifferentRelease(m, c, albumScope)))
+                // A row whose edition is unknown goes where its strongest identifier is:
+                // the same ISRC, then the same UPC (lead review 11-30).
                 .OrderByDescending(g => g.Any(m => SameCode(m, c, albumScope)))
+                .ThenByDescending(g => g.Any(m => MatchText.SameBarcode(m.Barcode, c.Barcode)))
                 .ThenByDescending(g => g.Count)
                 .FirstOrDefault();
             if (home is null) groups.Add(new List<MetadataCandidate> { c });
@@ -53,8 +64,39 @@ public static class CandidateMerger
         return groups;
     }
 
+    /// <summary>
+    /// Two rows that can't be one release whatever their text says (lead review 11-30: a
+    /// Deezer row merged with the wrong one of Apple's clean and explicit "Good Riddance
+    /// (Deluxe)"): one is the explicit edition and the other the clean one, or both carry a
+    /// barcode and they differ, or (track scope) both carry an ISRC and they differ. Deezer
+    /// gives both "Good Riddance" editions the same ISRC, so the barcode is checked as well.
+    /// </summary>
+    public static bool DifferentRelease(MetadataCandidate a, MetadataCandidate b, bool albumScope = false)
+    {
+        if (a.ExplicitEdition is { } ea && b.ExplicitEdition is { } eb && ea != eb) return true;
+        // Edition words of the title or the source's edition text ("xx" vs MusicBrainz's
+        // "xx" disambiguated "deluxe"): with the barcode rule below, the plain "xx" no longer
+        // joined Deezer's, and the 2025 deluxe took its place with its date (bench 11-30).
+        if (!EditionMatch.Words(EditionText(a)).SetEquals(EditionMatch.Words(EditionText(b)))) return true;
+        if (MatchText.NormalizeCode(a.Barcode).Length > 0 && MatchText.NormalizeCode(b.Barcode).Length > 0
+            && !MatchText.SameBarcode(a.Barcode, b.Barcode)) return true;
+        if (albumScope) return false;
+        var x = CodesOf(a);
+        var y = CodesOf(b);
+        return x.Count > 0 && y.Count > 0 && !x.Any(i => y.Any(j => MatchText.SameIsrc(i, j)));
+    }
+
+    /// <summary>Every ISRC a row knows for its recording (MusicBrainz lists several:
+    /// "One More Time" carries GBAHT1305744 and Deezer's GBDUW0000053).</summary>
+    private static List<string> CodesOf(MetadataCandidate c)
+        => c.Isrcs.Append(c.Isrc).Where(i => MatchText.NormalizeCode(i).Length > 0).ToList();
+
+    private static string EditionText(MetadataCandidate c)
+        => c.Edition.Length > 0 ? $"{c.Album} ({c.Edition})" : c.Album;
+
     public static bool SameEntity(MetadataCandidate a, MetadataCandidate b, bool albumScope)
     {
+        if (DifferentRelease(a, b, albumScope)) return false;
         if (albumScope)
         {
             if (MatchText.SameBarcode(a.Barcode, b.Barcode)) return true;
@@ -65,7 +107,7 @@ public static class CandidateMerger
         }
 
         if (EditionMatch.Conflict(a, b)) return false;
-        if (MatchText.SameIsrc(a.Isrc, b.Isrc)) return true;
+        if (CodesOf(a).Any(i => CodesOf(b).Any(j => MatchText.SameIsrc(i, j)))) return true;
         if (a.Duration is { } da && b.Duration is { } db && Math.Abs((da - db).TotalSeconds) > 3) return false;
         var ta2 = MatchText.AnalyzeTitle(a.Title);
         var tb2 = MatchText.AnalyzeTitle(b.Title);
@@ -75,7 +117,7 @@ public static class CandidateMerger
     }
 
     private static bool SameCode(MetadataCandidate a, MetadataCandidate b, bool albumScope)
-        => albumScope ? MatchText.SameBarcode(a.Barcode, b.Barcode) : MatchText.SameIsrc(a.Isrc, b.Isrc);
+        => albumScope ? MatchText.SameBarcode(a.Barcode, b.Barcode) : CodesOf(a).Any(i => CodesOf(b).Any(j => MatchText.SameIsrc(i, j)));
 
     private static string Album(MetadataCandidate c) => MatchText.Fold(AlbumTitleNormalizer.Normalize(c.Album));
     private static bool SameText(string a, string b) => a.Length > 0 && a == b;
@@ -95,7 +137,10 @@ public static class CandidateMerger
         // Id and web link come from the first-named provider, so "Apple Music + Deezer" opens
         // (and de-duplicates) as the Apple Music entry.
         var lead = Ordered(group, PresentationOrder).First();
-        var art = Ordered(group, ArtworkOrder).FirstOrDefault(m => m.ArtworkUrl is not null);
+        // A MusicBrainz release group's front is a stand-in (any edition's cover, or none):
+        // a source's own cover of this release comes first.
+        var art = Ordered(group, ArtworkOrder).OrderBy(m => MusicBrainzProvider.IsReleaseGroupCover(m.ArtworkUrl))
+            .FirstOrDefault(m => m.ArtworkUrl is not null);
         return new MetadataCandidate
         {
             Provider = string.Join(" + ", Ordered(group, PresentationOrder).Select(m => m.Provider)),
@@ -118,7 +163,9 @@ public static class CandidateMerger
             Label = Text(group, CatalogOrder, m => m.Label),
             Copyright = Text(group, PresentationOrder, m => m.Copyright),
             Isrc = Text(group, IsrcOrder, m => m.Isrc),
+            Isrcs = group.SelectMany(m => m.Isrcs).Distinct().ToList(),
             Barcode = Text(group, CatalogOrder, m => m.Barcode),
+            CatalogNumber = Text(group, CatalogOrder, m => m.CatalogNumber),
             Explicit = Value(group, PresentationOrder, m => m.Explicit),
             Bpm = Value(group, IsrcOrder, m => m.Bpm),
             Duration = Value(group, PresentationOrder, m => m.Duration),
@@ -126,6 +173,7 @@ public static class CandidateMerger
             ArtworkThumbUrl = art?.ArtworkThumbUrl ?? group.Select(m => m.ArtworkThumbUrl).FirstOrDefault(u => u is not null),
             ArtworkSize = art?.ArtworkSize,
             Edition = Text(group, CatalogOrder, m => m.Edition),
+            ExplicitEdition = Value(group, PresentationOrder, m => m.ExplicitEdition),
             Tracks = Ordered(group, PresentationOrder).Select(m => m.Tracks).FirstOrDefault(t => t.Count > 0)
                      ?? Array.Empty<CandidateTrack>(),
         };

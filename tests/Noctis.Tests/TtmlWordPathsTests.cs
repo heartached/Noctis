@@ -83,7 +83,7 @@ public class TtmlWordPathsTests : IDisposable
         Assert.Equal(new[] { "Silver", "marmalade" }, lines[1].Words!.Select(w => w.Text.Trim()));
         Assert.Equal(3, lines[1].Words![1].Syllables!.Count);
 
-        Assert.Equal(new[] { "(oh", "oh)" }, lines[0].BackgroundWords!.Select(w => w.Text.Trim()));
+        Assert.Equal(new[] { "oh", "oh" }, lines[0].BackgroundWords!.Select(w => w.Text.Trim())); // shown without brackets (12-10)
         Assert.Equal(TimeSpan.FromSeconds(5), lines[0].BackgroundWords![^1].End);
 
         Assert.Equal(new[] { LyricVoice.Default, LyricVoice.Voice2, LyricVoice.Default }, lines.Select(l => l.Voice));
@@ -313,7 +313,7 @@ public class TtmlWordPathsTests : IDisposable
 
         Assert.Contains("[00:08.10]", track.SyncedLyrics);
         var lines = Sung(PageLines(track));
-        Assert.Equal(new[] { "(oh", "oh)" }, lines[0].BackgroundWords!.Select(w => w.Text.Trim()));
+        Assert.Equal(new[] { "oh", "oh" }, lines[0].BackgroundWords!.Select(w => w.Text.Trim())); // shown without brackets (12-10)
     }
 
     // ── (d) Lyrics Studio ──

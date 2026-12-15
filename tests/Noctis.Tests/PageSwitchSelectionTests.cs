@@ -199,7 +199,8 @@ public class PageSwitchSelectionTests
     [InlineData(true)]
     [InlineData(false)]
     public void Playlist_CtrlSelection_IsClearedWithItsPlates(bool keep) =>
-        CtrlSelection_AfterAPageSwitch_IsClearedWithItsPlates<PlaylistView, Track>(keep, "playlist", "_selectedTracks",
+        // A playlist page keeps its selection by place (a song can be listed twice).
+        CtrlSelection_AfterAPageSwitch_IsClearedWithItsPlates<PlaylistView, PlaylistRow>(keep, "playlist", "_selectedRows",
             b => "playlist:" + b.Vm.Sidebar.Playlists[0].Id);
 
     /// <summary>The Artists list's own selection (arrow keys, a click) survives a switch, with

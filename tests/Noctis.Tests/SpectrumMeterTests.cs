@@ -46,6 +46,83 @@ public class SpectrumMeterTests
         return (int)Math.Floor((Math.Log(hz) - logMin) / logSpan * bands);
     }
 
+    private static int WideBandOf(double hz, int rate = Rate, int bands = Bands)
+    {
+        var size = SpectrumMeter.WindowFrames * SpectrumMeter.WindowScale(rate);
+        var top = Math.Min(SpectrumMeter.WideMaxHz, (size / 2 - 1) * (double)rate / size);
+        var logMin = Math.Log(SpectrumMeter.WideMinHz);
+        return (int)Math.Floor((Math.Log(hz) - logMin) / (Math.Log(top) - logMin) * bands);
+    }
+
+    /// <summary>
+    /// GitHub #296: with the bands ending at 20 Hz and 20 kHz, music that still has level there
+    /// (an 18 kHz hi-hat tail, a 22 Hz sub) filled the last and first bands, so the picture ran
+    /// into both sides at that height: "cut off". The lyrics page's wide range puts the same
+    /// tones inside the picture with empty bands beyond them.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WideRange_LeavesEmptyBandsBeyondTheMusic_AtBothEnds(bool fullSpectrum)
+    {
+        var (treble, trebleNow) = Run(t => (float)(0.3 * Math.Sin(2 * Math.PI * 18000 * t)), 0.5);
+        var audible = new float[Bands];
+        var wide = new float[Bands];
+        Assert.True(treble.TryRead(trebleNow(), audible, fullSpectrum));
+        Assert.True(treble.TryRead(trebleNow(), wide, fullSpectrum, wideRange: true));
+        // Audible range: the tone is in the very last band, the picture ends on it.
+        Assert.Equal(Bands - 1, BandOf(18000));
+        Assert.InRange(audible[^1], 0.6f, 1f);
+        // Wide range: the tone has its own band, and the last band past it is empty.
+        Assert.True(WideBandOf(18000) < Bands - 1);
+        Assert.InRange(wide[WideBandOf(18000)], 0.6f, 1f);
+        Assert.InRange(wide[^1], 0f, 0.02f);
+
+        var (bass, bassNow) = Run(t => (float)(0.3 * Math.Sin(2 * Math.PI * 22 * t)), 1.0);
+        Assert.True(bass.TryRead(bassNow(), audible, fullSpectrum));
+        Assert.True(bass.TryRead(bassNow(), wide, fullSpectrum, wideRange: true));
+        Assert.InRange(BandOf(22), 0, 1);
+        Assert.InRange(audible[0], 0.6f, 1f);
+        Assert.True(WideBandOf(22) >= 4, $"22 Hz sits in wide band {WideBandOf(22)}");
+        Assert.InRange(wide[WideBandOf(22)], 0.6f, 1f);
+        // The first band (10-11 Hz) is far under the tone: a fraction of what the audible
+        // range showed at its edge.
+        Assert.True(wide[0] < audible[0] - 0.3f, $"wide first band {wide[0]} vs audible {audible[0]}");
+    }
+
+    /// <summary>The wide range reaches the top of the file at every output rate, never past it.</summary>
+    [Theory]
+    [InlineData(44100)]
+    [InlineData(48000)]
+    [InlineData(96000)]
+    public void WideRange_TopBandIsTheTopOfA44kFile(int rate)
+    {
+        var (meter, now) = Run(t => (float)(0.3 * Math.Sin(2 * Math.PI * 21000 * t)), 0.5, rate: rate);
+        var wide = new float[Bands];
+        Assert.True(meter.TryRead(now(), wide, wideRange: true));
+        Assert.Equal(Bands - 1, WideBandOf(21000, rate));
+        Assert.InRange(wide[^1], 0.6f, 1f);
+        Assert.Equal(WideBandOf(21000, rate), ArgMax(wide));
+    }
+
+    /// <summary>The Wave style's outline starts and ends on the baseline (0 Hz and the top of
+    /// the range), with each band over the middle of its slot, whatever the bands read.</summary>
+    [Fact]
+    public void WaveOutline_RisesFromTheBaseline_AndReturnsToIt()
+    {
+        var shown = new[] { 0.45f, 0.8f, 0.2f, 0.5f };
+        var points = Noctis.Controls.SpectrumVisualizer.WavePoints(shown, 400, 100);
+
+        Assert.Equal(6, points.Length);
+        Assert.Equal(new Avalonia.Point(0, 100), points[0]);
+        Assert.Equal(new Avalonia.Point(400, 100), points[^1]);
+        Assert.Equal(50, points[1].X, 3);   // band 0, over the middle of its 100px slot
+        Assert.Equal(55, points[1].Y, 3);
+        Assert.Equal(350, points[4].X, 3);  // the last band
+        Assert.Equal(50, points[4].Y, 3);
+        Assert.All(points, p => Assert.InRange(p.Y, 0, 100));
+    }
+
     private static int ArgMax(float[] bands)
     {
         var best = 0;

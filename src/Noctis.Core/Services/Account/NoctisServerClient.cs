@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
+using Noctis.Models;
 using Noctis.Services;
 
 namespace Noctis.Mobile.Services.Account;
@@ -14,7 +15,8 @@ internal sealed record RemoteSong(
     Guid Id, Guid? AlbumId, string Title, string Album, string Artist, int DurationSeconds, long Size,
     string Suffix, int Track, int Disc, int Year, string Genre, int BitRate, int SamplingRate,
     int UserRating, bool Starred, int PlayCount, DateTime? Created,
-    double? TrackGainDb = null, double? TrackPeak = null, double? AlbumGainDb = null);
+    double? TrackGainDb = null, double? TrackPeak = null, double? AlbumGainDb = null, DateTime? Played = null,
+    bool Explicit = false);
 
 internal sealed record SignInResult(string ApiKey, string? User, string? Server, bool SyncEnabled, string? DisplayName = null);
 
@@ -66,14 +68,26 @@ internal sealed partial class NoctisServerClient : IDisposable
     /// <param name="baseUrl">Already normalised by <see cref="NormalizeServerUrl"/>.</param>
     /// <param name="fingerprint">The pinned "AB:CD:…" fingerprint; ignored for plain-http loopback.</param>
     /// <param name="deviceKey">Null until signed in.</param>
-    public NoctisServerClient(NoctisHandlerFactory handlerFactory, string baseUrl, string fingerprint, string? deviceKey)
+    /// <param name="webTrust">
+    /// <paramref name="baseUrl"/> is the computer's public address (<see cref="Noctis.Services.Server.PublicServerAddress"/>):
+    /// besides the pin, a certificate the platform trusts for that name is accepted, as a
+    /// browser would (a reverse proxy shows its own certificate, renewed every few weeks, so a
+    /// pin on it broke at each renewal). Never set for a home address: there the pin alone counts.
+    /// </param>
+    public NoctisServerClient(NoctisHandlerFactory handlerFactory, string baseUrl, string fingerprint, string? deviceKey, bool webTrust = false)
     {
         _baseUrl = baseUrl;
         _key = deviceKey;
-        var pin = baseUrl.StartsWith("https://", StringComparison.Ordinal) ? ParseFingerprint(fingerprint) : null;
-        var handler = handlerFactory(cert =>
+        var https = baseUrl.StartsWith("https://", StringComparison.Ordinal);
+        // A public address may be all there is (signed in away from home by typing it): no pin then.
+        var pin = https && !(webTrust && string.IsNullOrWhiteSpace(fingerprint)) ? ParseFingerprint(fingerprint) : null;
+        var handler = handlerFactory((cert, platformTrusted) =>
         {
-            if (pin is not null && cert is not null && PinMatches(cert, pin)) return true;
+            if (cert is not null)
+            {
+                if (pin is not null && PinMatches(cert, pin)) return true;
+                if (webTrust && https && platformTrusted) return true;
+            }
             Interlocked.Increment(ref _pinRejections);
             return false;
         });
@@ -159,11 +173,24 @@ internal sealed partial class NoctisServerClient : IDisposable
     /// connection. Plain-http loopback (tests) returns "".
     /// </summary>
     public static async Task<string> ProbeFingerprintAsync(NoctisHandlerFactory handlerFactory, string baseUrl, CancellationToken ct)
+        => (await ProbeAsync(handlerFactory, baseUrl, ct).ConfigureAwait(false)).Fingerprint;
+
+    /// <summary>
+    /// <see cref="ProbeFingerprintAsync"/>, and whether the platform trusts the certificate for
+    /// the address's name (<see cref="NoctisProbe.WebTrusted"/>): true behind a reverse proxy
+    /// with a certificate from a public authority, never for the computer's own.
+    /// </summary>
+    public static async Task<NoctisProbe> ProbeAsync(NoctisHandlerFactory handlerFactory, string baseUrl, CancellationToken ct)
     {
         string? seen = null;
-        var handler = handlerFactory(cert =>
+        var trusted = false;
+        var handler = handlerFactory((cert, platformTrusted) =>
         {
-            if (cert is not null) seen = Fingerprint(cert);
+            if (cert is not null)
+            {
+                seen = Fingerprint(cert);
+                trusted = platformTrusted;
+            }
             return true;
         });
         // The probe trusts any certificate, so whoever answers is unvetted: a ping answer is tiny.
@@ -192,8 +219,8 @@ internal sealed partial class NoctisServerClient : IDisposable
         {
             throw Log(ConnectFailure(ex), "probe", 0);
         }
-        if (!baseUrl.StartsWith("https://", StringComparison.Ordinal)) return string.Empty;
-        return seen ?? throw Log(new NoctisServerException(NoctisErrorKind.Server, "The server presented no certificate."), "probe", 0);
+        if (!baseUrl.StartsWith("https://", StringComparison.Ordinal)) return new NoctisProbe(string.Empty, false);
+        return new NoctisProbe(seen ?? throw Log(new NoctisServerException(NoctisErrorKind.Server, "The server presented no certificate."), "probe", 0), trusted);
     }
 
     // ── Account ──────────────────────────────────────────────────────────
@@ -250,9 +277,24 @@ internal sealed partial class NoctisServerClient : IDisposable
         if (!r.TryGetProperty("noctisSync", out var s) || s.ValueKind != JsonValueKind.Object) return (null, null, null);
         var server = Cap(Str(s, "name"), 100);
         var scrobbling = s.TryGetProperty("scrobbling", out var sc) && sc.ValueKind == JsonValueKind.Object
-            ? new ComputerScrobbling(Bool(sc, "lastFm"), Bool(sc, "listenBrainz"))
+            ? new ComputerScrobbling(Bool(sc, "lastFm"), Bool(sc, "listenBrainz"), ExcludedKeys(sc))
             : null;
         return (CleanDisplayName(Str(s, "displayName")), string.IsNullOrWhiteSpace(server) ? null : server, scrobbling);
+    }
+
+    /// <summary>The computer's "Don't scrobble" keys (untrusted: strings of sane length, capped);
+    /// null when it sent none (an older desktop).</summary>
+    private static string[]? ExcludedKeys(JsonElement scrobbling)
+    {
+        if (!scrobbling.TryGetProperty("excluded", out var arr) || arr.ValueKind != JsonValueKind.Array) return null;
+        var keys = new List<string>();
+        foreach (var e in arr.EnumerateArray())
+        {
+            if (keys.Count >= ComputerScrobbling.MaxExcluded) break;
+            if (e.ValueKind == JsonValueKind.String && e.GetString() is { Length: > 0 and <= ComputerScrobbling.MaxExcludedKeyLength } key)
+                keys.Add(key);
+        }
+        return keys.ToArray();
     }
 
     /// <summary>A name from the desktop as shown in the header: control and format characters
@@ -275,21 +317,23 @@ internal sealed partial class NoctisServerClient : IDisposable
     public async Task<int> GetSongCountAsync(CancellationToken ct) => (await GetScanStatusAsync(ct).ConfigureAwait(false)).Count;
 
     /// <summary>getScanStatus: the song count (-1 when none) and whether a library scan is running
-    /// (the catalog is then partial). Desktops before the flag always say false.</summary>
-    public async Task<(int Count, bool Scanning)> GetScanStatusAsync(CancellationToken ct)
+    /// (the catalog is then partial). Desktops before the flag always say false. SaysPlayed: the
+    /// catalog's songs carry "played" (noctisPlayed); false from a computer from before it.</summary>
+    public async Task<(int Count, bool Scanning, bool SaysPlayed)> GetScanStatusAsync(CancellationToken ct)
     {
         var r = await GetJsonAsync("getScanStatus", Array.Empty<KeyValuePair<string, string>>(), ct).ConfigureAwait(false);
-        if (!r.TryGetProperty("scanStatus", out var s) || s.ValueKind != JsonValueKind.Object) return (-1, false);
+        if (!r.TryGetProperty("scanStatus", out var s) || s.ValueKind != JsonValueKind.Object) return (-1, false, false);
         var count = s.TryGetProperty("count", out var c) && c.TryGetInt32(out var n) ? n : -1;
-        return (count, Bool(s, "scanning"));
+        return (count, Bool(s, "scanning"), Bool(s, "noctisPlayed"));
     }
 
     /// <summary>Every album's artist by album id (search3 with an empty query, paged). With
     /// <paramref name="coverVersions"/>, also each album's cover version where the computer says it
     /// (noctisCover; computers from before it never do). With <paramref name="albumLinks"/>, also
-    /// the albums each one lists songs from (noctisLinks, Link Tracks From on the computer).</summary>
+    /// the albums each one lists songs from (noctisLinks, Link Tracks From on the computer). With
+    /// <paramref name="songLinks"/>, also the single songs each one lists from other releases (noctisSongLinks).</summary>
     public async Task<Dictionary<Guid, string>> GetAlbumArtistsAsync(CancellationToken ct, Dictionary<Guid, string>? coverVersions = null,
-        Dictionary<Guid, List<Guid>>? albumLinks = null)
+        Dictionary<Guid, List<Guid>>? albumLinks = null, Dictionary<Guid, List<AlbumSongLink>>? songLinks = null)
     {
         var result = new Dictionary<Guid, string>();
         for (var page = 0; page < MaxPages; page++)
@@ -308,6 +352,7 @@ internal sealed partial class NoctisServerClient : IDisposable
                     result.TryAdd(id, Cap(Str(a, "artist"), MaxStringLength) ?? string.Empty);
                     if (coverVersions is not null && ParseCoverVersion(Str(a, "noctisCover")) is { } version) coverVersions.TryAdd(id, version);
                     if (albumLinks is not null && ParseAlbumLinks(a) is { Count: > 0 } sources) albumLinks.TryAdd(id, sources);
+                    if (songLinks is not null && ParseAlbumSongLinks(a, id) is { Count: > 0 } songs) songLinks.TryAdd(id, songs);
                 }
             }
             if (albums.Count < PageSize) break;
@@ -338,6 +383,35 @@ internal sealed partial class NoctisServerClient : IDisposable
     }
 
     private const int MaxAlbumLinks = 50;
+
+    /// <summary>A search3 album's noctisSongLinks: the single songs it lists from other releases,
+    /// each once, with its place on <paramref name="albumId"/> when the computer names one (0 = the
+    /// song's own); junk skipped, a bad place read as none. Empty when absent (a computer from before it).</summary>
+    internal static List<AlbumSongLink> ParseAlbumSongLinks(JsonElement album, Guid albumId)
+    {
+        var result = new List<AlbumSongLink>();
+        if (album.ValueKind != JsonValueKind.Object || !album.TryGetProperty("noctisSongLinks", out var links)
+            || links.ValueKind != JsonValueKind.Array)
+            return result;
+        foreach (var l in links.EnumerateArray().Take(MaxAlbumSongLinks))
+        {
+            if (l.ValueKind != JsonValueKind.Object || !NoctisRemoteIds.TryParseServerId(Str(l, "id"), "tr-", out var id)
+                || result.Any(r => r.TrackId == id))
+                continue;
+            var disc = Int(l, "discNumber");
+            var number = Int(l, "track");
+            result.Add(new AlbumSongLink
+            {
+                AlbumId = albumId, TrackId = id,
+                DiscNumber = disc is > 0 and <= 999 ? disc : 0,
+                TrackNumber = number is > 0 and <= 9999 ? number : 0,
+            });
+        }
+        return result;
+    }
+
+    // A compilation lists a few dozen songs; a whole box set a few hundred.
+    private const int MaxAlbumSongLinks = 500;
 
     /// <summary>When the computer's cover file was last written, from its <see cref="ParseCoverVersion"/> version.</summary>
     internal static DateTime? CoverVersionTime(string version) =>
@@ -397,7 +471,9 @@ internal sealed partial class NoctisServerClient : IDisposable
             Date(e, "created"),
             ReplayGainField(e, "trackGain", -MaxReplayGainDb, MaxReplayGainDb),
             ReplayGainField(e, "trackPeak", double.Epsilon, MaxReplayGainPeak),
-            ReplayGainField(e, "albumGain", -MaxReplayGainDb, MaxReplayGainDb));
+            ReplayGainField(e, "albumGain", -MaxReplayGainDb, MaxReplayGainDb),
+            Date(e, "played"),
+            string.Equals(Str(e, "explicitStatus"), "explicit", StringComparison.OrdinalIgnoreCase));
     }
 
     // A sane window for the desktop's ReplayGain (OpenSubsonic "replayGain"): anything outside is a
@@ -616,14 +692,65 @@ internal sealed partial class NoctisServerClient : IDisposable
         return r.TryGetProperty("noctisSync", out var s) ? Int(s, "applied") : 0;
     }
 
+    public const string PlaysMethod = "noctisPlays", PushPlaysMethod = "pushNoctisPlays";
+
+    /// <summary>noctisPlays (JSON body): this computer's day digests of its play log; the other
+    /// computer answers with the next days that differ (after <paramref name="after"/>) and its plays
+    /// and removals of them (<see cref="Noctis.Services.Sync.PlaySync"/>). A computer from before it
+    /// answers <see cref="NoctisErrorKind.Outdated"/>.</summary>
+    public async Task<Noctis.Services.Sync.PlayPage> GetPlayDaysAsync(string deviceId, string deviceName,
+        IEnumerable<Noctis.Services.Sync.PlayDayDigest> digests, int after, CancellationToken ct)
+    {
+        var body = new System.Text.Json.Nodes.JsonObject
+        {
+            ["device"] = deviceId,
+            ["name"] = deviceName,
+            ["after"] = after,
+            ["digests"] = Noctis.Services.Sync.PlaySync.DigestsToJson(digests),
+        };
+        var r = await PostJsonAsync(PlaysMethod, body.ToJsonString(), ct).ConfigureAwait(false);
+        if (!r.TryGetProperty("noctisPlays", out var page) || page.ValueKind != JsonValueKind.Object)
+            throw new NoctisServerException(NoctisErrorKind.Server, "The server sent an unreadable play page.");
+        return Noctis.Services.Sync.PlaySync.ReadPage(page, DateTime.UtcNow);
+    }
+
+    /// <summary>pushNoctisPlays (JSON body): plays and removals for the other computer's log, their
+    /// songs already in its ids, with the names of the devices they come from.</summary>
+    public Task PushPlaysAsync(string deviceId, string deviceName, IReadOnlyList<Noctis.Models.PlayHistoryEvent> plays,
+        IReadOnlyList<Noctis.Services.Sync.RemovedPlay> removed, IReadOnlyDictionary<string, string> devices, CancellationToken ct)
+    {
+        var body = new System.Text.Json.Nodes.JsonObject
+        {
+            ["device"] = deviceId,
+            ["name"] = deviceName,
+            ["plays"] = Noctis.Services.Sync.PlaySync.PlaysToJson(plays),
+            ["removed"] = Noctis.Services.Sync.PlaySync.RemovedToJson(removed),
+            ["devices"] = Noctis.Services.Sync.PlaySync.DevicesToJson(devices),
+        };
+        return PostJsonAsync(PushPlaysMethod, body.ToJsonString(), ct);
+    }
+
+    private async Task<JsonElement> PostJsonAsync(string endpoint, string json, CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(ApiTimeout);
+        using var request = Request(HttpMethod.Post, endpoint, Array.Empty<KeyValuePair<string, string>>());
+        request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+        using var response = await SendAsync(request, HttpCompletionOption.ResponseContentRead, endpoint, timeout.Token, ct).ConfigureAwait(false);
+        return await ReadEnvelopeAsync(response, endpoint, signingIn: false, timeout.Token, ct).ConfigureAwait(false);
+    }
+
     /// <summary>scrobble (form POST, submission=true): each id paired with its play time in ms since the epoch.</summary>
-    public Task ScrobbleAsync(IReadOnlyList<(Guid Id, long TimeMs)> plays, CancellationToken ct)
+    public Task<IReadOnlyList<(bool Held, int Count)>?> ScrobbleAsync(IReadOnlyList<(Guid Id, long TimeMs)> plays, CancellationToken ct)
         => ScrobbleAsync(plays.Select(p => (p.Id, p.TimeMs, (string?)null)).ToList(), ct);
 
     /// <summary>As above, each with its scrobble verdict (noctisScrobble=, <see cref="PlayScrobbleWire"/>)
     /// when any has one: paired by position, so then every id carries one ("no" for a play recorded
-    /// without). A computer that predates it ignores the field and only counts the plays.</summary>
-    public Task ScrobbleAsync(IReadOnlyList<(Guid Id, long TimeMs, string? Scrobble)> plays, CancellationToken ct)
+    /// without). A computer that predates it ignores the field and only counts the plays.
+    /// Returns, by position, whether the computer's count holds each play (noctisCounted) and that
+    /// song's count there after them (noctisPlayCounts, -1 when not said); null from a computer
+    /// that does not say.</summary>
+    public async Task<IReadOnlyList<(bool Held, int Count)>?> ScrobbleAsync(IReadOnlyList<(Guid Id, long TimeMs, string? Scrobble)> plays, CancellationToken ct)
     {
         var form = new List<KeyValuePair<string, string>> { new("submission", "true") };
         var verdicts = plays.Any(p => p.Scrobble != null);
@@ -633,7 +760,14 @@ internal sealed partial class NoctisServerClient : IDisposable
             form.Add(new("time", time.ToString(CultureInfo.InvariantCulture)));
             if (verdicts) form.Add(new("noctisScrobble", scrobble ?? PlayScrobbleWire.Of(PlayScrobble.No)));
         }
-        return PostFormAsync("scrobble", form, signingIn: false, withKey: true, ct);
+        var r = await PostFormAsync("scrobble", form, signingIn: false, withKey: true, ct).ConfigureAwait(false);
+        if (r.ValueKind != JsonValueKind.Object || !r.TryGetProperty("noctisCounted", out var c) || c.ValueKind != JsonValueKind.Array
+            || c.GetArrayLength() != plays.Count) return null;
+        var held = c.EnumerateArray().Select(v => v.ValueKind == JsonValueKind.True).ToList();
+        var counts = r.TryGetProperty("noctisPlayCounts", out var n) && n.ValueKind == JsonValueKind.Array && n.GetArrayLength() == plays.Count
+            ? n.EnumerateArray().Select(v => v.TryGetInt32(out var k) && k >= 0 ? k : -1).ToList()
+            : null;
+        return held.Select((h, i) => (h, counts?[i] ?? -1)).ToList();
     }
 
     /// <summary>savePlayQueue (form POST): the queue in order (id=, repeated), the playing song
@@ -915,6 +1049,8 @@ internal sealed partial class NoctisServerClient : IDisposable
         // "Unknown method" (0); 50 is a computer without a player, or a phone of another account.
         0 when what is RemoteStateMethod or RemoteControlMethod => new(NoctisErrorKind.Outdated, "This computer's Noctis is too old for the remote. Update it."),
         50 when what is RemoteStateMethod or RemoteControlMethod => new(NoctisErrorKind.RemoteNotAllowed, "This computer does not let this phone control its player."),
+        // Play history (a linked computer): a computer from before it answers "Unknown method" (0).
+        0 when what is PlaysMethod or PushPlaysMethod => new(NoctisErrorKind.Outdated, "The other computer's Noctis is too old to sync play history."),
         40 or 41 => new(NoctisErrorKind.SignedOut, "This phone was signed out on the desktop. Sign in again."),
         50 => new(NoctisErrorKind.SyncDisabled, "Sync is turned off on the desktop (Settings → Account & Devices)."),
         _ => new(NoctisErrorKind.Server, $"The server refused the request (error {code})."),

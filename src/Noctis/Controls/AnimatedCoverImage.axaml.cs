@@ -10,9 +10,11 @@ namespace Noctis.Controls;
 
 /// <summary>
 /// Plays a looping animated cover by showing frames decoded (via LibVLC video callbacks)
-/// into a <see cref="WriteableBitmap"/> in a plain <c>Image</c> element — so it composes
-/// inside transparent windows, clips to its parent's rounded border, and never spawns a
-/// native output window.
+/// into a <see cref="WriteableBitmap"/>, drawn by an <see cref="AnimatedCoverSurface"/> — so
+/// it composes inside transparent windows, clips to its parent's rounded border, and never
+/// spawns a native output window. The picture always fills the control: black bars baked
+/// into the file are cut away and a loop that is not square keeps its shape
+/// (<see cref="CoverFraming"/>).
 ///
 /// The decoding itself lives in <see cref="AnimatedCoverFeed"/>: every control showing the
 /// same file shares one decoder, and a control only holds a lease on it while it could be
@@ -27,6 +29,18 @@ public partial class AnimatedCoverImage : UserControl
 
     public static readonly StyledProperty<bool> IsActiveProperty =
         AvaloniaProperty.Register<AnimatedCoverImage, bool>(nameof(IsActive), defaultValue: false);
+
+    /// <summary>The song this cover belongs to is paused or stopped: once every surface showing
+    /// the same file says so, the shared decoder slows to a stop on its frame (GitHub #283).
+    /// Default off: a surface that is not about the playing song keeps the loop going.</summary>
+    public static readonly StyledProperty<bool> IsPausedProperty =
+        AvaloniaProperty.Register<AnimatedCoverImage, bool>(nameof(IsPaused));
+
+    public bool IsPaused
+    {
+        get => GetValue(IsPausedProperty);
+        set => SetValue(IsPausedProperty, value);
+    }
 
     public string? Source
     {
@@ -53,7 +67,7 @@ public partial class AnimatedCoverImage : UserControl
         private set => SetAndRaise(HasFrameProperty, ref _hasFrame, value);
     }
 
-    private readonly Image _image;
+    private readonly AnimatedCoverSurface _image;
     private AnimatedCoverFeed? _feed;
     private readonly HostWindowWatch _hostWindow;
     private bool _attached;
@@ -77,7 +91,7 @@ public partial class AnimatedCoverImage : UserControl
     public AnimatedCoverImage()
     {
         InitializeComponent();
-        _image = this.FindControl<Image>("FrameImage")!;
+        _image = this.FindControl<AnimatedCoverSurface>("FrameImage")!;
         // Minimized/restored re-checks the lease. A hidden window (the main window while
         // the mini player is open) reaches us through the IsVisible class handler above.
         // Created before the handlers below so it has found the window by the time they run.
@@ -90,6 +104,7 @@ public partial class AnimatedCoverImage : UserControl
         {
             _attached = true;
             s_attached.Add(this);
+            Helpers.SheetCover.Changed += OnSheetCoverChanged;
             _wasEffectivelyVisible = IsEffectivelyVisible;
             UpdateLease(linger: true);
         };
@@ -97,6 +112,7 @@ public partial class AnimatedCoverImage : UserControl
         {
             _attached = false;
             s_attached.Remove(this);
+            Helpers.SheetCover.Changed -= OnSheetCoverChanged;
             UpdateLease(linger: true);
         };
     }
@@ -111,6 +127,16 @@ public partial class AnimatedCoverImage : UserControl
         UpdateLease(linger: true);
     }
 
+    /// <summary>
+    /// Hidden behind the Settings sheet's still copy (<see cref="Helpers.SheetCover"/>): nothing of
+    /// it can be seen, so the shared decoder may stop on its frame (12-13: under the sheet a 1080 px
+    /// cover went on decoding ~14 frames a second, and each frame asked the sheet's copy for a
+    /// retake, about 5 a second).
+    /// </summary>
+    internal bool IsCovered => Helpers.SheetCover.IsCovered(this);
+
+    private void OnSheetCoverChanged(object? sender, EventArgs e) => _feed?.UpdateRest();
+
     /// <summary>True while this control holds a lease on a decoder (tests, diagnostics).</summary>
     internal bool IsDecoding => _feed != null;
 
@@ -121,6 +147,8 @@ public partial class AnimatedCoverImage : UserControl
         // so its decoder (if this was the last viewer) stops at once and unlocks the file.
         if (change.Property == SourceProperty || change.Property == IsActiveProperty)
             UpdateLease(linger: false);
+        else if (change.Property == IsPausedProperty)
+            _feed?.UpdateRest();
     }
 
     private void UpdateLease(bool linger)
@@ -143,7 +171,7 @@ public partial class AnimatedCoverImage : UserControl
             _feed = null;
             // Let go of the shared frame: once the feed ends it belongs to the frame
             // cache, which may dispose it.
-            _image.Source = null;
+            _image.Show(null, default);
             HasFrame = false;
             feed.Release(this, linger);
         }
@@ -155,12 +183,24 @@ public partial class AnimatedCoverImage : UserControl
     }
 
     /// <summary>Called by the feed: show <paramref name="frame"/> (null = nothing yet, the
-    /// static cover underneath shows through). Must not change leases.</summary>
-    internal void ShowFrame(WriteableBitmap? frame)
+    /// static cover underneath shows through), the part of it <paramref name="framing"/>
+    /// names. Must not change leases.</summary>
+    internal void ShowFrame(WriteableBitmap? frame, CoverFraming framing = default)
     {
-        if (!ReferenceEquals(_image.Source, frame))
-            _image.Source = frame;
+        var shapeBefore = ShownAspect;
+        _image.Show(frame, framing);
         HasFrame = frame != null;
-        _image.InvalidateVisual();
+        // ReSharper disable once CompareOfFloatsByEqualityOperator
+        if (ShownAspect != shapeBefore) ShownAspectChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>The real width / height of the loop on show (1 with no frame, an unknown shape
+    /// or a near-square one): a box of this shape shows the whole loop.</summary>
+    internal double ShownAspect => HasFrame ? _image.Framing.EffectiveAspect : 1;
+
+    /// <summary>The loop's shape became known or changed (its first frame, another loop).</summary>
+    internal event EventHandler? ShownAspectChanged;
+
+    /// <summary>How the frame on show is cut (tests).</summary>
+    internal CoverFraming Framing => _image.Framing;
 }

@@ -3,6 +3,7 @@
         xmlns:loc="using:Noctis.Localization"
         xmlns:vm="using:Noctis.ViewModels"
         xmlns:controls="using:Noctis.Controls"
+        xmlns:views="using:Noctis.Views"
         x:Class="Noctis.Views.ReplayGainScannerDialog"
         x:DataType="vm:ReplayGainScannerViewModel"
         Title="{loc:T ReplayGainScanner.ScanReplayGain}"
@@ -27,8 +28,9 @@
             <Setter Property="Opacity" Value="0.5" />
         </Style>
 
-        <!-- Per-row state chip: a dot and one word on a faint tint (Import's Matched/Missing);
-             the detail (ffmpeg's error, both gains) is its tooltip. -->
+        <!-- Per-row state chip: one word (or the written gain) on a faint neutral tint, the
+             detail (ffmpeg's error, both gains) as its tooltip. None while waiting; a dot only
+             while the file is measured (accent) or when it failed (red): owner 12-12. -->
         <Style Selector="Border.rg-chip">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="8,2,9,2" />
@@ -36,22 +38,17 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.rg-chip Ellipse">
+            <Setter Property="IsVisible" Value="False" />
             <Setter Property="Width" Value="6" />
             <Setter Property="Height" Value="6" />
             <Setter Property="Fill" Value="#80808080" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <Style Selector="Border.rg-chip.working Ellipse, Border.rg-chip.failed Ellipse">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
         <Style Selector="Border.rg-chip.working Ellipse">
             <Setter Property="Fill" Value="{DynamicResource AccentColorBrush}" />
-        </Style>
-        <Style Selector="Border.rg-chip.tagged Ellipse">
-            <Setter Property="Fill" Value="#3BB273" />
-        </Style>
-        <Style Selector="Border.rg-chip.done">
-            <Setter Property="Background" Value="#293BB273" />
-        </Style>
-        <Style Selector="Border.rg-chip.done Ellipse">
-            <Setter Property="Fill" Value="#3BB273" />
         </Style>
         <Style Selector="Border.rg-chip.failed">
             <Setter Property="Background" Value="#33FF6B6B" />
@@ -87,7 +84,7 @@
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*,Auto">
+            <Grid ColumnDefinitions="56,16,*,Auto,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <controls:LineIcon x:Name="HeaderIcon" Data="{StaticResource MenuLineReplayGain}" Width="22" Height="22" Opacity="0.6"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -113,6 +110,24 @@
                         Click="OnAddFilesClick"
                         IsVisible="{Binding CanAddFiles}"
                         IsEnabled="{Binding CanAddMore}" />
+                <!-- Owner 12-12: the other pop-ups' round buttons. The run button (RunButton) scans
+                     (grey while nothing is ticked), turns into a ring round a stop square during the
+                     scan, and draws its check back in once it is done (then it closes, "Done"). The
+                     X closes (closing stops a scan, OnClosing). -->
+                <StackPanel x:Name="HeaderActions" Grid.Column="4" Orientation="Horizontal" Spacing="8"
+                            Margin="8,0,0,0" VerticalAlignment="Center">
+                    <views:RunButton x:Name="RunButton"
+                                     StartCommand="{Binding StartCommand}" StopCommand="{Binding CancelCommand}"
+                                     IsRunning="{Binding IsScanning}" IsCompleted="{Binding HasFinished}"
+                                     StartTip="{Binding PrimaryButtonText}" StopTip="{loc:T ReplayGainScanner.Stop}" />
+                    <Button x:Name="CloseButton" Classes="pill-secondary pill-round"
+                            Click="OnCloseClick"
+                            ToolTip.Tip="{loc:T Common.Close}"
+                            AutomationProperties.Name="{loc:T Common.Close}">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -129,7 +144,7 @@
              measured gain once it is tagged. Right padding is the overlay scrollbar's lane. -->
         <ScrollViewer Grid.Row="2"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
-                      Padding="28,16,28,10">
+                      Padding="28,16,28,20">
             <ItemsControl ItemsSource="{Binding Jobs}">
                 <!-- Virtualized: Jobs holds one entry per selected track and is populated
                      eagerly, so a Ctrl+A selection from the Songs view built thousands of row
@@ -151,8 +166,15 @@
                                           IsEnabled="{Binding $parent[ItemsControl].((vm:ReplayGainScannerViewModel)DataContext).CanEditSelection}"
                                           VerticalAlignment="Center" Margin="0,0,10,0" />
                                 <StackPanel Grid.Column="1" Classes="rg-text" Spacing="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding TrackTitle}" FontSize="13" FontWeight="SemiBold"
-                                               TextTrimming="CharacterEllipsis" />
+                                    <!-- Title, then the explicit "E" badge as every track row has it (owner 12-12). -->
+                                    <DockPanel HorizontalAlignment="Left">
+                                        <Border DockPanel.Dock="Right" Classes="explicit-badge compact" Margin="6,0,0,0"
+                                                VerticalAlignment="Center" IsVisible="{Binding IsExplicit}">
+                                            <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9" />
+                                        </Border>
+                                        <TextBlock Text="{Binding TrackTitle}" FontSize="13" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
                                     <TextBlock Text="{Binding TrackSubtitle}" FontSize="11.5" Opacity="0.55"
                                                TextTrimming="CharacterEllipsis" />
                                     <ProgressBar Classes="rg-bar" IsIndeterminate="True"
@@ -162,8 +184,6 @@
                                     <Border Classes="rg-chip"
                                             IsVisible="{Binding ShowChip}"
                                             Classes.working="{Binding IsWorking}"
-                                            Classes.tagged="{Binding IsTagged}"
-                                            Classes.done="{Binding IsSucceeded}"
                                             Classes.failed="{Binding IsFailedState}"
                                             ToolTip.Tip="{Binding Detail}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -172,7 +192,7 @@
                                         </StackPanel>
                                     </Border>
                                     <!-- Tagged: the track gain in its place, both gains in the tip. -->
-                                    <Border Classes="rg-chip done"
+                                    <Border Classes="rg-chip"
                                             IsVisible="{Binding ShowGain}"
                                             ToolTip.Tip="{Binding Detail}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -189,28 +209,15 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <!-- Footer: status left, Cancel / Scan right; Scan becomes Done once tagged. -->
+        <!-- Footer: only when something is wrong (owner 12-12: running, finished and stopped are
+             the run button's own animation, so no status line). -->
         <Border Grid.Row="3"
                 Padding="28,14"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto">
-                <TextBlock Grid.Column="0" Classes="rg-status" Text="{Binding StatusMessage}"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,0"
-                           ToolTip.Tip="{Binding StatusMessage}" />
-                <Button Grid.Column="1"
-                        Classes="pill-secondary"
-                        Content="{Binding CancelLabel}"
-                        Command="{Binding CancelCommand}"
-                        IsVisible="{Binding ShowCancel}"
-                        MinWidth="108"
-                        Margin="0,0,10,0" />
-                <Button Grid.Column="2"
-                        Classes="pill-primary"
-                        Content="{Binding PrimaryButtonText}"
-                        Command="{Binding StartCommand}"
-                        MinWidth="108" />
-            </Grid>
+                BorderThickness="0,1,0,0"
+                IsVisible="{Binding ProblemMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock x:Name="ProblemText" Classes="rg-status" Text="{Binding ProblemMessage}"
+                       VerticalAlignment="Center" TextWrapping="Wrap" />
         </Border>
     </Grid>
     </controls:PillDialogHost>

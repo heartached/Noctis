@@ -17,6 +17,7 @@
         <conv:HexColorToBrushConverter x:Key="HexColorToBrush" />
         <conv:BoolToHorizontalAlignmentConverter x:Key="BoolToAlignment" />
         <conv:CountLabelConverter x:Key="CountLabel" />
+        <conv:StringEqualsConverter x:Key="StringEquals" />
     </UserControl.Resources>
 
     <UserControl.Styles>
@@ -594,7 +595,7 @@
                             <DataTemplate x:DataType="m:NavItem">
                                 <!-- DockPanel, not a horizontal StackPanel: the label gets the width
                                      left in the row and trims, at every dragged sidebar width. -->
-                                <DockPanel ToolTip.Tip="{Binding Label}"
+                                <DockPanel ToolTip.Tip="{Binding Label}" helpers:LabelTip.OnlyWhenCut="True"
                                            HorizontalAlignment="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded, Converter={StaticResource BoolToAlignment}}">
                                     <Grid Width="28"
                                           Height="28"
@@ -663,7 +664,7 @@
                              Margin="6,0,6,4">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="m:NavItem">
-                                <DockPanel ToolTip.Tip="{Binding Label}"
+                                <DockPanel ToolTip.Tip="{Binding Label}" helpers:LabelTip.OnlyWhenCut="True"
                                            HorizontalAlignment="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded, Converter={StaticResource BoolToAlignment}}">
                                     <!-- Heart cover art thumbnail -->
                                     <Border Width="28" Height="28"
@@ -737,7 +738,7 @@
                                  Margin="6,0,6,4">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:PluginNavItem">
-                                    <DockPanel ToolTip.Tip="{Binding Label}"
+                                    <DockPanel ToolTip.Tip="{Binding Label}" helpers:LabelTip.OnlyWhenCut="True"
                                                HorizontalAlignment="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded, Converter={StaticResource BoolToAlignment}}">
                                         <!-- The plugin's icon (as on its Settings card), else its letter tile. -->
                                         <Panel Width="28" Height="28" VerticalAlignment="Center">
@@ -794,6 +795,30 @@
                                         <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Classes="mv2-icon" Data="{StaticResource MenuLineFolder}" StrokeThickness="2.25" StrokeLineCap="Round" StrokeJoin="Round" /></Canvas></Viewbox>
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <Separator />
+                                <!-- GitHub #285: the playlists' order, the Playlists page's Sort choices
+                                     with their ticks; shared with that page and Add to Playlist. -->
+                                <MenuItem x:Name="PlaylistsSortMenu" Header="{loc:T Sidebar.SortPlaylists}">
+                                    <MenuItem.Icon>
+                                        <!-- SortIcon's two arrows as a line icon, like the menu's others. -->
+                                        <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Classes="mv2-icon" Data="M8 4.5v15M4.5 16l3.5 3.5 3.5-3.5M16 19.5v-15M12.5 8l3.5-3.5 3.5 3.5" StrokeThickness="2.25" StrokeLineCap="Round" StrokeJoin="Round" /></Canvas></Viewbox>
+                                    </MenuItem.Icon>
+                                    <MenuItem Header="{loc:T Main.Default}" Command="{Binding SetPlaylistsSortCommand}" CommandParameter="default">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PlaylistsSortMode, Converter={StaticResource StringEquals}, ConverterParameter=default}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.Name}" Command="{Binding SetPlaylistsSortCommand}" CommandParameter="name">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PlaylistsSortMode, Converter={StaticResource StringEquals}, ConverterParameter=name}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.RecentlyCreated}" Command="{Binding SetPlaylistsSortCommand}" CommandParameter="created">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PlaylistsSortMode, Converter={StaticResource StringEquals}, ConverterParameter=created}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.RecentlyModified}" Command="{Binding SetPlaylistsSortCommand}" CommandParameter="modified">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PlaylistsSortMode, Converter={StaticResource StringEquals}, ConverterParameter=modified}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.TrackCount}" Command="{Binding SetPlaylistsSortCommand}" CommandParameter="tracks">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PlaylistsSortMode, Converter={StaticResource StringEquals}, ConverterParameter=tracks}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuItem>
                             </ContextMenu>
                         </TextBlock.ContextMenu>
                     </TextBlock>
@@ -825,7 +850,7 @@
                                 </Canvas>
 
                                 <!-- Folder header row -->
-                                <DockPanel ToolTip.Tip="{Binding Label}"
+                                <DockPanel ToolTip.Tip="{Binding Label}" helpers:LabelTip.OnlyWhenCut="True"
                                            IsVisible="{Binding IsFolder}"
                                            HorizontalAlignment="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded, Converter={StaticResource BoolToAlignment}}">
                                     <Border Width="28" Height="28"
@@ -867,7 +892,7 @@
 
                                 <!-- Playlist row. Reorder / move-to-folder is an in-app pointer drag
                                      handled by SidebarView (LiquidReorder). -->
-                                <DockPanel ToolTip.Tip="{Binding Label}"
+                                <DockPanel ToolTip.Tip="{Binding Label}" helpers:LabelTip.OnlyWhenCut="True"
                                            IsVisible="{Binding !IsFolder}"
                                            Background="Transparent"
                                            HorizontalAlignment="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded, Converter={StaticResource BoolToAlignment}}">

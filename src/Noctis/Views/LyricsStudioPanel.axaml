@@ -103,7 +103,7 @@
         <Style Selector="ListBox.queue ListBoxItem:selected /template/ ContentPresenter,
                          ListBox.queue ListBoxItem:selected:pointerover /template/ ContentPresenter,
                          ListBox.queue ListBoxItem:selected:focus /template/ ContentPresenter">
-            <Setter Property="Background" Value="#1CFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
             <Setter Property="CornerRadius" Value="10" />
         </Style>
         <!-- Narrow windows (09-24). The review's action buttons and whole-song tools drop onto a
@@ -259,8 +259,8 @@
         <Style Selector="Border.model-banner">
             <Setter Property="CornerRadius" Value="14" />
             <Setter Property="Padding" Value="16,12" />
-            <Setter Property="Background" Value="#12FFFFFF" />
-            <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2HoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ChipBackground}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style Selector="Border.model-banner.error">
@@ -274,7 +274,7 @@
             <Setter Property="Padding" Value="10,5" />
             <Setter Property="BorderThickness" Value="1.5" />
             <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Background" Value="#10FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2TileBrush}" />
             <Setter Property="UseLayoutRounding" Value="True" />
         </Style>
         <Style Selector="Border.stage-step TextBlock.stage-label">
@@ -284,13 +284,13 @@
         <Style Selector="Border.stage-step Ellipse.stage-dot">
             <Setter Property="Width" Value="7" />
             <Setter Property="Height" Value="7" />
-            <Setter Property="Fill" Value="#55FFFFFF" />
+            <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.stage-step.active">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
-            <Setter Property="Background" Value="#18FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
         </Style>
         <Style Selector="Border.stage-step.active TextBlock.stage-label">
             <Setter Property="Opacity" Value="1" />
@@ -316,7 +316,7 @@
         </Style>
         <!-- The line the nudge bar acts on (10-14): the queue's selected-row fill plus the accent rim. -->
         <Style Selector="Border.review-line.selected">
-            <Setter Property="Background" Value="#1CFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
         </Style>
         <!-- An ELRC row edit that was refused (bad or backwards time): the line kept its words. -->
@@ -326,7 +326,7 @@
         <Style Selector="Button.time-pill">
             <Setter Property="Padding" Value="8,3" />
             <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Background" Value="#22FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontFamily" Value="Consolas,Menlo,monospace" />
             <Setter Property="Cursor" Value="Hand" />
@@ -360,17 +360,17 @@
         </Style>
         <Style Selector="TextBox.line-edit:focus /template/ Border#PART_BorderElement">
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Background" Value="#18FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
         </Style>
         <Style Selector="Button.word-chip">
             <Setter Property="Padding" Value="7,3" />
             <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Background" Value="#14FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="MinHeight" Value="0" />
         </Style>
         <Style Selector="Button.word-chip:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#26FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
         </Style>
         <Style Selector="Button.word-chip.selected">
             <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
@@ -392,14 +392,14 @@
             <Setter Property="Padding" Value="9,5" />
             <Setter Property="MinWidth" Value="38" />
             <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Background" Value="#22FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="MinHeight" Value="0" />
         </Style>
         <Style Selector="Button.word-toggle:pointerover /template/ ContentPresenter#PART_ContentPresenter,
                          Button.word-toggle.open /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#38FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}" />
         </Style>
         <Style Selector="Button.word-toggle:pointerover, Button.word-toggle:pressed">
             <Setter Property="RenderTransform" Value="scale(1)" />
@@ -530,7 +530,7 @@
             <Setter Property="HorizontalAlignment" Value="Left" />
         </Style>
         <Style Selector="Border.title-hover:pointerover">
-            <Setter Property="Background" Value="#22FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
         </Style>
         <!-- The Studio's neutral pill (Stop, Choose songs, Import file, Preview, …). The class name
              is from when it wore the Settings 1.5px rim; since 10-08 it is the filled pill the
@@ -637,7 +637,7 @@
                     <controls:SmoothProgressBar Grid.Row="1" Grid.ColumnSpan="2" Height="6" Margin="0,12,0,2"
                                                 Value="{Binding ModelBannerProgress}" IsIndeterminate="{Binding ModelBannerIndeterminate}"
                                                 IsVisible="{Binding ShowModelBannerBar}"
-                                                FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="#1FFFFFFF" />
+                                                FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
                 </Grid>
             </Border>
             <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="8">
@@ -710,7 +710,7 @@
         <Grid x:Name="StudioBody" ColumnDefinitions="Auto,*" Margin="24,0,24,8" ColumnSpacing="16" Container.Sizing="Width"
               Classes.previewing="{Binding IsLivePreviewOpen}" SizeChanged="OnStudioBodySizeChanged">
             <!-- Queue (width from the styles: narrower in a small window) -->
-            <Border Grid.Column="0" Classes="studio-queue" CornerRadius="14" ClipToBounds="True" Background="#0CFFFFFF" Padding="8,8,0,8">
+            <Border Grid.Column="0" Classes="studio-queue" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource MenuV2TileBrush}" Padding="8,8,0,8">
                 <DockPanel>
                     <!-- Queue header (11-26 redesign): the column's title, how many songs and their shared
                          format as one dim line under it (full width, two lines at most), and Choose songs
@@ -732,7 +732,7 @@
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,10,8,0" Spacing="8">
                         <controls:SmoothProgressBar Height="3" Margin="8,0" Value="{Binding BatchProgress}"
                                                     IsVisible="{Binding ShowBatchProgress}"
-                                                    FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="#1AFFFFFF" />
+                                                    FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
                         <Panel>
                             <Button Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}" IsVisible="{Binding !CanStop}"
                                     Classes="studio-btn accent-btn studio-start" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
@@ -775,12 +775,12 @@
                                         </Grid>
                                         <TextBlock Classes="queue-artist" Text="{Binding Subtitle}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
                                         <!-- Work state once the song moves; before that its format, unless every row shares it. -->
-                                        <Border CornerRadius="999" Padding="7,1" Background="#22FFFFFF" HorizontalAlignment="Left" Margin="0,2,0,0"
+                                        <Border CornerRadius="999" Padding="7,1" Background="{DynamicResource ChipBackground}" HorizontalAlignment="Left" Margin="0,2,0,0"
                                                 IsVisible="{Binding ShowStatePill}">
                                             <TextBlock Text="{Binding StateText}" FontSize="10" Opacity="0.85" />
                                         </Border>
                                         <controls:SmoothProgressBar Value="{Binding Progress}" Height="3" Margin="0,2,0,0" IsVisible="{Binding IsWorking}"
-                                                                    FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="#1AFFFFFF" />
+                                                                    FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
                                         <TextBlock Text="{Binding StatusText}" FontSize="11" Opacity="0.7" TextWrapping="Wrap" IsVisible="{Binding HasStatusText}" />
                                     </StackPanel>
                                 </Border>
@@ -795,7 +795,7 @@
             <!-- The lyrics side panel's own view over the app's lyrics, fed the review unsaved
                  (LyricsViewModel.UpdatePreview): it follows the song and changes with every edit.
                  Built by the code-behind the first time the pane opens; scaled down to fit. -->
-            <Border Classes="studio-preview" CornerRadius="14" ClipToBounds="True" Background="#0CFFFFFF" IsVisible="{Binding IsLivePreviewOpen}">
+            <Border Classes="studio-preview" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource MenuV2TileBrush}" IsVisible="{Binding IsLivePreviewOpen}">
                 <DockPanel>
                 <!-- The column's title, like the queue's (11-26 redesign): the pane is labelled. -->
                 <TextBlock DockPanel.Dock="Top" Classes="studio-column-title" Text="{loc:T LyricsStudio.LivePreview}" Margin="16,12,16,8" />
@@ -823,7 +823,7 @@
                 </Panel>
                 </DockPanel>
             </Border>
-            <Border CornerRadius="14" ClipToBounds="True" Background="#0CFFFFFF" Padding="20,18,0,16">
+            <Border CornerRadius="14" ClipToBounds="True" Background="{DynamicResource MenuV2TileBrush}" Padding="20,18,0,16">
                 <Panel>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" Margin="0,0,20,0" IsVisible="{Binding ShowReviewEmpty}">
                         <TextBlock Text="{loc:T LyricsStudio.ReviewEmptyTitle}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" Opacity="0.8" />
@@ -878,7 +878,7 @@
                         <!-- Equal side columns keep the bar centred under the steps with the percent beside it. -->
                         <Grid ColumnDefinitions="44,*,44" ColumnSpacing="12">
                             <controls:SmoothProgressBar Grid.Column="1" Height="6" VerticalAlignment="Center" Value="{Binding Selected.Progress}"
-                                                        FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="#1FFFFFFF" />
+                                                        FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
                             <TextBlock Grid.Column="2" Text="{Binding Selected.ProgressText}" TextAlignment="Left"
                                        FontSize="15" FontWeight="SemiBold" FontFeatures="+tnum" VerticalAlignment="Center" />
                         </Grid>
@@ -994,6 +994,23 @@
                                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSkip}"/>
                                                     </MenuItem.Icon>
                                                 </MenuItem>
+                                                <!-- Discord 12-13: upload the lyrics on screen to LRCLIB's public database (asks first). -->
+                                                <MenuItem Command="{Binding PublishToLrcLibCommand}"
+                                                          AutomationProperties.Name="{loc:T LyricsStudio.Publish}"
+                                                          IsVisible="{Binding ShowPublish}" IsEnabled="{Binding CanPublish}"
+                                                          ToolTip.Tip="{loc:T LyricsStudio.PublishTip}">
+                                                    <!-- Owner 12-13: a red BETA badge after the name. The name takes the menu's font: the
+                                                         app-wide TextBlock style (Inter SemiBold) made it bolder than the rows around it. -->
+                                                    <MenuItem.Header>
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <TextBlock Text="{loc:T LyricsStudio.Publish}" VerticalAlignment="Center" FontFamily="{Binding $parent[MenuItem].FontFamily}" />
+                                                            <Border Classes="beta-badge"><TextBlock Text="{loc:T Settings.BETA}" /></Border>
+                                                        </StackPanel>
+                                                    </MenuItem.Header>
+                                                    <MenuItem.Icon>
+                                                        <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSendToFolder}"/>
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
                                                 <!-- Wrong lyrics (a same-titled song's): dump them and paste your own (Discord, Mistery 2026-10-10). -->
                                                 <MenuItem Header="{loc:T LyricsStudio.ClearLyrics}" Command="{Binding ClearLyricsCommand}"
                                                           IsEnabled="{Binding !IsRunning}" ToolTip.Tip="{loc:T LyricsStudio.ClearLyricsTip}">
@@ -1001,9 +1018,17 @@
                                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineTrash}"/>
                                                     </MenuItem.Icon>
                                                 </MenuItem>
-                                                <MenuItem Header="{loc:T LyricsStudio.Redo}" Command="{Binding RedoAsTranscriptionCommand}"
+                                                <MenuItem Command="{Binding RedoAsTranscriptionCommand}"
+                                                          AutomationProperties.Name="{loc:T LyricsStudio.Redo}"
                                                           IsVisible="{Binding !ReviewIsTranscription}" IsEnabled="{Binding CanTranscribeDraft}"
                                                           ToolTip.Tip="{loc:T LyricsStudio.RedoTip}">
+                                                    <!-- Owner 12-13: a red BETA badge after the name. -->
+                                                    <MenuItem.Header>
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <TextBlock Text="{loc:T LyricsStudio.Redo}" VerticalAlignment="Center" FontFamily="{Binding $parent[MenuItem].FontFamily}" />
+                                                            <Border Classes="beta-badge"><TextBlock Text="{loc:T Settings.BETA}" /></Border>
+                                                        </StackPanel>
+                                                    </MenuItem.Header>
                                                     <MenuItem.Icon>
                                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineMic}"/>
                                                     </MenuItem.Icon>
@@ -1214,7 +1239,7 @@
                                                      Shown as text until clicked or tabbed into, then a text box in place (11-26: rows build cheaper). -->
                                                 <controls:EditOnDemandText Grid.Column="2" Classes="line-text" Text="{Binding RowText}" VerticalAlignment="Center" TextWrapping="Wrap"
                                                                            EditorTheme="{StaticResource StudioLineEditTheme}" EditorClass="line-edit" EditorCreated="OnLineEditorCreated" />
-                                                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding EditError}" IsVisible="{Binding HasEditError}" FontSize="11" Foreground="#FF6B6B"
+                                                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding EditError}" IsVisible="{Binding HasEditError}" FontSize="11" Foreground="{DynamicResource ErrorTextBrush}"
                                                            TextWrapping="Wrap" Margin="6,4,0,0" />
                                                 <!-- Word strip: one chip per word, click = select + hear it. Folds open and shut like
                                                      the Settings sub-blocks; shut, it is not measured, so its chips are never built. -->

@@ -188,12 +188,18 @@ public class WrapDialogTests : IDisposable
         Assert.False(vm.TopArtists[1].HasImage);
 
         // Both years offered, the live one still selected after the archive answered.
-        var yearBox = win.FindControl<ComboBox>("YearBox")!;
-        Assert.True(PumpUntil(() => vm.AvailableYears.Count == 2));
-        Assert.Equal(DateTime.Now.Year, yearBox.SelectedItem);
-        Assert.Contains("pill-field", yearBox.Classes);
-        Assert.True(yearBox.BorderBrush is null or ISolidColorBrush { Color.A: 0 },
-            $"year picker outline: {yearBox.BorderBrush}");
+        var periodBox = win.FindControl<ComboBox>("PeriodBox")!;
+        var kindBox = win.FindControl<ComboBox>("KindBox")!;
+        Assert.True(PumpUntil(() => vm.Periods.Count == 2));
+        Assert.Equal(new WrapPeriod(WrapPeriodKind.Year, new DateTime(DateTime.Now.Year, 1, 1)),
+            Assert.IsType<WrapPeriodOption>(periodBox.SelectedItem).Period);
+        Assert.Equal(WrapPeriodKind.Year, Assert.IsType<WrapKindOption>(kindBox.SelectedItem).Kind);
+        foreach (var box in new[] { periodBox, kindBox })
+        {
+            Assert.Contains("pill-field", box.Classes);
+            Assert.True(box.BorderBrush is null or ISolidColorBrush { Color.A: 0 },
+                $"period picker outline: {box.BorderBrush}");
+        }
 
         var genre = win.FindControl<TextBlock>("TopGenreValue")!;
         Assert.Equal("Hip-Hop/Rap", genre.Text);
@@ -294,7 +300,8 @@ public class WrapDialogTests : IDisposable
         }
     }
 
-    /// <summary>Owner 11-26: the share card flickered on Full year / This month. A stats change
+    /// <summary>Owner 11-26: the share card flickered on Full year / This month (now the period
+    /// kind picker: Month, then Year). A stats change
     /// nulled Preview and disposed the cards, so the well showed "No data" until the new card
     /// rendered. Now the old card stays until the new one lands, each switch renders each shape
     /// once, and the new card fades in over the old one (no blank frame).</summary>
@@ -328,14 +335,18 @@ public class WrapDialogTests : IDisposable
                 shown = vm.Preview;
             };
 
-            foreach (var segment in new[] { "MonthSegment", "FullYearSegment" })
+            var kindBox = win.FindControl<ComboBox>("KindBox")!;
+            foreach (var segment in new[] { WrapPeriodKind.Month, WrapPeriodKind.Year })
             {
                 var old = vm.Preview;
                 var renders = vm.CardRenderCount;
                 swaps.Clear();
-                win.FindControl<RadioButton>(segment)!.IsChecked = true;
-                // Straight after the click the old card is still on screen.
-                Dispatcher.UIThread.RunJobs();
+                kindBox.SelectedItem = vm.Kinds.Single(k => k.Kind == segment);
+                // Straight after the click the old card is still on screen. Checked before the
+                // dispatcher runs: the new card may land within one RunJobs (the stats and the
+                // render run on the pool and post back; a 104 ms RunJobs in a loaded run took
+                // the whole swap, 12-13). How it lands is checked below (no null, one swap
+                // over the old card).
                 Assert.Same(old, front.Source);
 
                 Assert.True(PumpUntil(() => !vm.IsLoading && vm.Preview != null && !ReferenceEquals(vm.Preview, old) && vm.CardsSettled, 8000),
@@ -369,21 +380,21 @@ public class WrapDialogTests : IDisposable
         }
     }
 
-    /// <summary>Saved years are whole-year snapshots: picking one hides "This month" and shows
-    /// that year's recap; the share card follows.</summary>
+    /// <summary>A saved year shows that year's recap; the share card follows.</summary>
     [AvaloniaFact]
     public void PickingASavedYear_ShowsItsRecap()
     {
         var (lib, events) = SampleData();
         var vm = new WrapViewModel(new History(events), lib, new WrapArchiveService(ArchiveFile), _ => null);
-        Assert.True(PumpUntil(() => vm.Loading.IsCompleted && vm.AvailableYears.Count == 2));
+        Assert.True(PumpUntil(() => vm.Loading.IsCompleted && vm.Periods.Count == 2));
         Assert.Equal(10 + 9 + 8 + 7 + 6 + 5, vm.Stats.TotalPlays);
-        Assert.True(vm.IsCurrentYear);
+        Assert.Equal(vm.Periods[0], vm.SelectedPeriodOption);
 
-        vm.SelectedYear = DateTime.Now.Year - 1;
+        vm.SelectedPeriod = new WrapPeriod(WrapPeriodKind.Year, new DateTime(DateTime.Now.Year - 1, 1, 1));
         Assert.True(PumpUntil(() => vm.Loading.IsCompleted && vm.Stats.TotalPlays == 1));
-        Assert.False(vm.IsCurrentYear);
+        Assert.Equal(vm.Periods[1], vm.SelectedPeriodOption);
         Assert.Equal((DateTime.Now.Year - 1).ToString(), vm.PeriodLabel);
+        Assert.Equal((DateTime.Now.Year - 1).ToString(), vm.BuildCardSpec().PeriodLabel);
         vm.Dispose();
     }
 

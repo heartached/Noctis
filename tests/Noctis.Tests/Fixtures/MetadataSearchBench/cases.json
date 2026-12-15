@@ -1,0 +1,481 @@
+[
+ {
+  "id": "difficult-single",
+  "title": "Difficult",
+  "artist": "Gracie Abrams",
+  "album": "Difficult - Single",
+  "expect": [
+   "Difficult - Single",
+   "Difficult"
+  ],
+  "note": "owner repro: single vs deluxe, UPC in tags",
+  "upc": "00602448633637",
+  "year": 2022,
+  "tn": 1,
+  "tc": 1,
+  "dur": 258
+ },
+ {
+  "id": "difficult-deluxe",
+  "title": "Difficult",
+  "artist": "Gracie Abrams",
+  "album": "Good Riddance (Deluxe)",
+  "expect": [
+   "Good Riddance (Deluxe)"
+  ],
+  "note": "album version, deluxe",
+  "dur": 257,
+  "tn": 8,
+  "dn": 1,
+  "tc": 16,
+  "year": 2023
+ },
+ {
+  "id": "antihero",
+  "title": "Anti-Hero",
+  "artist": "Taylor Swift",
+  "album": "Midnights",
+  "expect": [
+   "Midnights"
+  ],
+  "note": "hyphen in title, many editions",
+  "dur": 200,
+  "tn": 3,
+  "dn": 1,
+  "tc": 13,
+  "year": 2022,
+  "isrc": "USUG12205736",
+  "upc": "602448638793"
+ },
+ {
+  "id": "lovestory-tv",
+  "title": "Love Story (Taylor's Version)",
+  "artist": "Taylor Swift",
+  "album": "Fearless (Taylor's Version)",
+  "expect": [
+   "Fearless (Taylor's Version)"
+  ],
+  "note": "version in brackets",
+  "dur": 235,
+  "tn": 3,
+  "dn": 1,
+  "tc": 26,
+  "year": 2021
+ },
+ {
+  "id": "peaches-feat",
+  "title": "Peaches (feat. Daniel Caesar & Giveon)",
+  "artist": "Justin Bieber",
+  "album": "Justice",
+  "expect": [
+   "Justice"
+  ],
+  "note": "feat. in title",
+  "dur": 198,
+  "tn": 12,
+  "dn": 1,
+  "tc": 16,
+  "year": 2021,
+  "isrc": "USUM72102636",
+  "upc": "602435848983"
+ },
+ {
+  "id": "dws-comma",
+  "title": "Die With A Smile",
+  "artist": "Lady Gaga, Bruno Mars",
+  "album": "Die With A Smile",
+  "expect": [
+   "Die With A Smile - Single",
+   "Die With A Smile"
+  ],
+  "note": "A, B artists; single",
+  "dur": 250,
+  "tn": 1,
+  "dn": 1,
+  "tc": 1,
+  "year": 2024
+ },
+ {
+  "id": "otr-feat-artist",
+  "title": "Old Town Road (Remix)",
+  "artist": "Lil Nas X feat. Billy Ray Cyrus",
+  "album": "7 EP",
+  "expect": [
+   "7 - EP",
+   "7 EP",
+   "7"
+  ],
+  "note": "A feat. B artist + remix",
+  "dur": 157,
+  "tn": 1,
+  "dn": 1,
+  "tc": 8,
+  "year": 2019
+ },
+ {
+  "id": "dontstop-curly",
+  "title": "Don’t Stop Me Now",
+  "artist": "Queen",
+  "album": "Jazz",
+  "expect": [
+   "Jazz",
+   "Jazz (Deluxe Edition)",
+   "Jazz (2011 Remaster)",
+   "Jazz (Remastered 2011)"
+  ],
+  "note": "curly apostrophe, remasters",
+  "dur": 212,
+  "tn": 12,
+  "dn": 1,
+  "tc": 13,
+  "year": 1978
+ },
+ {
+  "id": "gurenge-ja",
+  "title": "紅蓮華",
+  "artist": "LiSA",
+  "album": "紅蓮華",
+  "expect": [
+   "紅蓮華 - Single",
+   "紅蓮華",
+   "Gurenge - Single",
+   "Gurenge",
+   "Gurenge - EP",
+   "紅蓮華 - EP"
+  ],
+  "note": "Japanese title; the file is the 5-track EP",
+  "dur": 236,
+  "tn": 1,
+  "dn": 1,
+  "tc": 5,
+  "year": 2019,
+  "isrc": "JPU901900905",
+  "upc": "4547366414592",
+  "titleAliases": [
+   "Gurenge"
+  ],
+  "artistAliases": []
+ },
+ {
+  "id": "iu-ko",
+  "title": "밤편지",
+  "artist": "아이유",
+  "album": "밤편지",
+  "expect": [
+   "밤편지 - Single",
+   "밤편지",
+   "Through the Night - Single",
+   "Through the Night"
+  ],
+  "note": "Korean title and artist",
+  "dur": 253,
+  "tn": 1,
+  "dn": 1,
+  "tc": 1,
+  "year": 2017,
+  "titleAliases": [
+   "Through the Night"
+  ],
+  "artistAliases": [
+   "IU"
+  ]
+ },
+ {
+  "id": "kish-ru",
+  "title": "Кукла колдуна",
+  "artist": "Король и Шут",
+  "album": "Акустический альбом",
+  "expect": [
+   "Акустический альбом"
+  ],
+  "note": "Cyrillic",
+  "dur": 204,
+  "tn": 1,
+  "dn": 1,
+  "tc": 18,
+  "year": 1998,
+  "titleAliases": [
+   "Kukla Kolduna"
+  ],
+  "artistAliases": [
+   "Korol i Shut",
+   "Korol I Shut"
+  ]
+ },
+ {
+  "id": "amr-ar",
+  "title": "تملي معاك",
+  "artist": "عمرو دياب",
+  "album": "تملي معاك",
+  "expect": [
+   "تملي معاك",
+   "Tamally Maak"
+  ],
+  "note": "Arabic title and artist",
+  "dur": 271,
+  "tn": 2,
+  "dn": 1,
+  "tc": 10,
+  "year": 2000,
+  "titleAliases": [
+   "Tamally Maak",
+   "Tamly Maak"
+  ],
+  "artistAliases": [
+   "Amr Diab"
+  ]
+ },
+ {
+  "id": "clairdelune",
+  "title": "Clair de lune",
+  "artist": "Lang Lang",
+  "album": "Piano Book",
+  "expect": [
+   "Piano Book",
+   "Piano Book (Deluxe Edition)",
+   "Piano Book (Encore Edition)"
+  ],
+  "note": "classical, movement title",
+  "dur": 407,
+  "year": 2019,
+  "titleAliases": [
+   "Suite bergamasque L 75 III Clair de lune",
+   "Suite bergamasque, L. 75: III. Clair de lune"
+  ],
+  "artistAliases": []
+ },
+ {
+  "id": "home-buble",
+  "title": "Home",
+  "artist": "Michael Bublé",
+  "album": "It's Time",
+  "expect": [
+   "It's Time",
+   "It's Time (Deluxe Version)"
+  ],
+  "note": "very common title; the file is the 15-track 2005 release (Apple names it Deluxe Version, its It's Time has 13)",
+  "dur": 226,
+  "tn": 5,
+  "dn": 1,
+  "tc": 15,
+  "year": 2005
+ },
+ {
+  "id": "intro-xx",
+  "title": "Intro",
+  "artist": "The xx",
+  "album": "xx",
+  "expect": [
+   "xx"
+  ],
+  "note": "very common title",
+  "dur": 127,
+  "tn": 1,
+  "dn": 1,
+  "tc": 11,
+  "year": 2009
+ },
+ {
+  "id": "hotelcal-live",
+  "title": "Hotel California (Live)",
+  "artist": "Eagles",
+  "album": "Hell Freezes Over",
+  "expect": [
+   "Hell Freezes Over",
+   "Hell Freezes Over (Live)",
+   "Hell Freezes Over (Remaster 2018)"
+  ],
+  "note": "live version",
+  "dur": 432,
+  "tn": 6,
+  "dn": 1,
+  "tc": 15,
+  "year": 2019
+ },
+ {
+  "id": "humble-explicit",
+  "title": "HUMBLE.",
+  "artist": "Kendrick Lamar",
+  "album": "DAMN.",
+  "expect": [
+   "DAMN."
+  ],
+  "note": "explicit vs clean",
+  "dur": 177,
+  "tn": 8,
+  "dn": 1,
+  "tc": 14,
+  "year": 2017,
+  "isrc": "USUM71703085",
+  "upc": "602557608717"
+ },
+ {
+  "id": "loseyourself-ost",
+  "title": "Lose Yourself",
+  "artist": "Eminem",
+  "album": "8 Mile (Music from and Inspired by the Motion Picture)",
+  "albumArtist": "Various Artists",
+  "expect": [
+   "8 Mile (Music from and Inspired by the Motion Picture)",
+   "8 Mile",
+   "8 Mile (Expanded Edition)",
+   "Music From And Inspired By The Motion Picture 8 Mile"
+  ],
+  "note": "soundtrack compilation",
+  "dur": 321,
+  "tn": 1,
+  "dn": 1,
+  "tc": 16,
+  "year": 2002
+ },
+ {
+  "id": "teenspirit-remasters",
+  "title": "Smells Like Teen Spirit",
+  "artist": "Nirvana",
+  "album": "Nevermind",
+  "expect": [
+   "Nevermind",
+   "Nevermind (Remastered)"
+  ],
+  "note": "old song, many remasters/deluxes",
+  "dur": 301,
+  "tn": 1,
+  "dn": 1,
+  "tc": 13,
+  "year": 2011
+ },
+ {
+  "id": "plasticlove-jp",
+  "title": "プラスティック・ラブ",
+  "artist": "竹内まりや",
+  "album": "VARIETY",
+  "expect": [
+   "VARIETY",
+   "Variety",
+   "VARIETY (30th Anniversary Edition)",
+   "Variety (30th Anniversary Edition)"
+  ],
+  "note": "other storefront / Japanese",
+  "dur": 294,
+  "tn": 2,
+  "dn": 1,
+  "tc": 18,
+  "year": 1984,
+  "titleAliases": [
+   "Plastic Love"
+  ],
+  "artistAliases": [
+   "Mariya Takeuchi"
+  ]
+ },
+ {
+  "id": "levitating-feat",
+  "title": "Levitating (feat. DaBaby)",
+  "artist": "Dua Lipa",
+  "album": "Future Nostalgia",
+  "expect": [
+   "Future Nostalgia"
+  ],
+  "note": "feat. title; remix exists",
+  "dur": 203,
+  "tn": 12,
+  "dn": 1,
+  "tc": 13,
+  "year": 2020,
+  "isrc": "GBAHT2000942",
+  "upc": "190295092665"
+ },
+ {
+  "id": "cruelsummer",
+  "title": "Cruel Summer",
+  "artist": "Taylor Swift",
+  "album": "Lover",
+  "expect": [
+   "Lover"
+  ],
+  "note": "album track later a single",
+  "dur": 178,
+  "tn": 2,
+  "dn": 1,
+  "tc": 18,
+  "year": 2019,
+  "isrc": "USUG11901472",
+  "upc": "602508009228"
+ },
+ {
+  "id": "blinding-deluxe",
+  "title": "Blinding Lights",
+  "artist": "The Weeknd",
+  "album": "After Hours",
+  "expect": [
+   "After Hours"
+  ],
+  "note": "standard vs deluxe editions",
+  "dur": 200,
+  "tn": 9,
+  "dn": 1,
+  "tc": 14,
+  "year": 2020
+ },
+ {
+  "id": "bohemian-remaster",
+  "title": "Bohemian Rhapsody - Remastered 2011",
+  "artist": "Queen",
+  "album": "A Night At The Opera (2011 Remaster)",
+  "expect": [
+   "A Night At the Opera",
+   "A Night At The Opera (2011 Remaster)",
+   "A Night At the Opera (Deluxe Edition)",
+   "A Night at the Opera (Deluxe Edition)",
+   "A Night at the Opera"
+  ],
+  "note": "- Remastered 2011 suffix",
+  "dur": 354,
+  "tn": 11,
+  "dn": 1,
+  "tc": 12,
+  "year": 2005,
+  "isrc": "GBUM71029604",
+  "upc": "602527644264"
+ },
+ {
+  "id": "titleonly-yesterday",
+  "title": "Yesterday",
+  "artist": "",
+  "album": "",
+  "expect": null,
+  "note": "title-only search",
+  "titleOnly": true,
+  "expectTitleOnly": "Yesterday"
+ },
+ {
+  "id": "everything-i-wanted",
+  "title": "everything i wanted",
+  "artist": "Billie Eilish",
+  "album": "everything i wanted",
+  "expect": [
+   "everything i wanted - Single",
+   "everything i wanted"
+  ],
+  "note": "owner 12-05: a MusicBrainz row (the music video release) listed without a cover",
+  "dur": 245,
+  "tn": 1,
+  "tc": 1,
+  "year": 2019
+ },
+ {
+  "id": "whisper-my-name",
+  "title": "Whisper My Name",
+  "artist": "Drake",
+  "album": "ICEMAN",
+  "expect": [
+   "ICEMAN"
+  ],
+  "note": "owner 12-05: clean and explicit editions side by side; the file is the explicit one (its ISRC)",
+  "dur": 223,
+  "tn": 3,
+  "tc": 18,
+  "year": 2026,
+  "isrc": "USUG12602489"
+ }
+]

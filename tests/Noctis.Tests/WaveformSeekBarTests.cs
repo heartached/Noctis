@@ -207,7 +207,7 @@ public class WaveformSeekBarTests
         try
         {
             PumpUntil(() => false, 150);
-            var names = new[] { "CardSeekSlider", "BarSeekSlider", "LargeSeekSlider", "LyricsSeekSlider", "PillSeekSlider", "SleeveSeekSlider" };
+            var names = new[] { "CardSeekSlider", "BarSeekSlider", "LargeSeekSlider", "LyricsSeekSlider", "SleeveSeekSlider" }; // the Pill shows a progress ring (12-10)
             foreach (var name in names)
             {
                 var slider = win.FindControl<Slider>(name)!;

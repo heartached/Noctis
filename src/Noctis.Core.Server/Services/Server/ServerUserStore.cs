@@ -3,11 +3,38 @@ using Microsoft.Data.Sqlite;
 
 namespace Noctis.Services.Server;
 
-/// <summary>One account on the Noctis server. Never carries the password or its hash.</summary>
-public sealed record ServerUser(string Name, bool IsAdmin, DateTime CreatedUtc, bool HasApiKey);
+/// <summary>
+/// One account on the Noctis server. Never carries the password or its hash.
+/// <para><paramref name="IsGuest"/>: a friend's account (12-12). A guest can browse and play
+/// the library and nothing else: no favourites, plays, playlists, uploads, sync, phone sign-in
+/// or remote control (the server's guest rule, NoctisServer.Guests.cs).
+/// <paramref name="CanDownload"/> is whether a guest may also use <c>download</c>; it is always
+/// true for an account that is not a guest.</para>
+/// </summary>
+public sealed record ServerUser(string Name, bool IsAdmin, DateTime CreatedUtc, bool HasApiKey, bool IsGuest = false, bool CanDownload = true);
 
 /// <summary>A device signed in to an account (noctisSignIn). Never carries its key or the key's hash.</summary>
 public sealed record ServerDevice(string User, string DeviceId, string DeviceName, DateTime CreatedUtc, DateTime? LastUsedUtc);
+
+/// <summary>Why <see cref="ServerUserStore"/> refused a create or change.</summary>
+public enum ServerUserProblem
+{
+    NameMissing,
+    NameTooLong,
+    NameHasBadCharacters,
+    PasswordTooShort,
+    NameTaken,
+    NoSuchUser,
+}
+
+/// <summary>
+/// A create or change <see cref="ServerUserStore"/> refused. <see cref="Exception.Message"/> stays
+/// English (logs, the command-line tool); an app shows <see cref="Problem"/> in its own language.
+/// </summary>
+public sealed class ServerUserException(ServerUserProblem problem, string message) : ArgumentException(message)
+{
+    public ServerUserProblem Problem { get; } = problem;
+}
 
 /// <summary>
 /// Accounts for the built-in server, in their own SQLite file. Passwords are stored as
@@ -48,7 +75,9 @@ public sealed class ServerUserStore
                 iterations  INTEGER NOT NULL,
                 is_admin    INTEGER NOT NULL DEFAULT 0,
                 api_key_hash TEXT,
-                created_utc TEXT NOT NULL
+                created_utc TEXT NOT NULL,
+                is_guest    INTEGER NOT NULL DEFAULT 0,
+                guest_downloads INTEGER NOT NULL DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS device_keys (
                 user_name     TEXT NOT NULL COLLATE NOCASE,
@@ -61,6 +90,36 @@ public sealed class ServerUserStore
             );
             """;
         cmd.ExecuteNonQuery();
+        AddGuestColumns(con);
+    }
+
+    /// <summary>A users.db made before guests (12-12) gets the two columns; its accounts stay what they were.</summary>
+    private static void AddGuestColumns(SqliteConnection con)
+    {
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var info = con.CreateCommand())
+        {
+            info.CommandText = "PRAGMA table_info(users)";
+            using var r = info.ExecuteReader();
+            while (r.Read()) columns.Add(r.GetString(1));
+        }
+        foreach (var column in new[] { "is_guest", "guest_downloads" })
+        {
+            if (columns.Contains(column)) continue;
+            using var add = con.CreateCommand();
+            add.CommandText = $"ALTER TABLE users ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0";
+            add.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>The columns <see cref="ReadUser"/> reads, in its order.</summary>
+    private const string UserColumns = "name, is_admin, created_utc, api_key_hash, is_guest, guest_downloads";
+
+    private static ServerUser ReadUser(SqliteDataReader r, int at = 0)
+    {
+        var guest = r.GetInt64(at + 4) != 0;
+        return new ServerUser(r.GetString(at), r.GetInt64(at + 1) != 0, ParseUtc(r.GetString(at + 2)), !r.IsDBNull(at + 3),
+            IsGuest: guest, CanDownload: !guest || r.GetInt64(at + 5) != 0);
     }
 
     private SqliteConnection Open()
@@ -74,11 +133,10 @@ public sealed class ServerUserStore
     {
         using var con = Open();
         using var cmd = con.CreateCommand();
-        cmd.CommandText = "SELECT name, is_admin, created_utc, api_key_hash FROM users ORDER BY name COLLATE NOCASE";
+        cmd.CommandText = $"SELECT {UserColumns} FROM users ORDER BY name COLLATE NOCASE";
         using var r = cmd.ExecuteReader();
         var list = new List<ServerUser>();
-        while (r.Read())
-            list.Add(new ServerUser(r.GetString(0), r.GetInt64(1) != 0, DateTime.Parse(r.GetString(2), null, System.Globalization.DateTimeStyles.RoundtripKind), !r.IsDBNull(3)));
+        while (r.Read()) list.Add(ReadUser(r));
         return list;
     }
 
@@ -92,15 +150,34 @@ public sealed class ServerUserStore
     }
 
     /// <summary>Creates a user. Names are trimmed, case-insensitive, 1–64 chars; passwords at least 8 chars.</summary>
-    public void Create(string name, string password, bool isAdmin = false)
+    public void Create(string name, string password, bool isAdmin = false) => Insert(name, password, isAdmin, guest: false, guestDownloads: false);
+
+    /// <summary>Creates a guest (see <see cref="ServerUser.IsGuest"/>): never an admin, same name and password rules.</summary>
+    public void CreateGuest(string name, string password, bool canDownload = false) => Insert(name, password, isAdmin: false, guest: true, guestDownloads: canDownload);
+
+    /// <summary>Whether the guest <paramref name="name"/> may download. False when there is no such guest
+    /// (an account that is not a guest is never changed here).</summary>
+    public bool SetGuestDownloads(string name, bool allowed)
     {
-        name = ValidateName(name);
+        using var con = Open();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "UPDATE users SET guest_downloads = $d WHERE name = $n AND is_guest = 1";
+        cmd.Parameters.AddWithValue("$d", allowed ? 1 : 0);
+        cmd.Parameters.AddWithValue("$n", (name ?? string.Empty).Trim());
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    private void Insert(string name, string password, bool isAdmin, bool guest, bool guestDownloads)
+    {
+        name = ValidateName(name, guest);
         ValidatePassword(password);
         var salt = RandomNumberGenerator.GetBytes(SaltBytes);
         var hash = Hash(password, salt, Iterations);
         using var con = Open();
         using var cmd = con.CreateCommand();
-        cmd.CommandText = "INSERT INTO users (name, salt, hash, iterations, is_admin, created_utc) VALUES ($n, $s, $h, $i, $a, $c)";
+        cmd.CommandText = "INSERT INTO users (name, salt, hash, iterations, is_admin, created_utc, is_guest, guest_downloads) VALUES ($n, $s, $h, $i, $a, $c, $g, $gd)";
+        cmd.Parameters.AddWithValue("$g", guest ? 1 : 0);
+        cmd.Parameters.AddWithValue("$gd", guest && guestDownloads ? 1 : 0);
         cmd.Parameters.AddWithValue("$n", name);
         cmd.Parameters.AddWithValue("$s", salt);
         cmd.Parameters.AddWithValue("$h", hash);
@@ -108,7 +185,7 @@ public sealed class ServerUserStore
         cmd.Parameters.AddWithValue("$a", isAdmin ? 1 : 0);
         cmd.Parameters.AddWithValue("$c", DateTime.UtcNow.ToString("O"));
         try { cmd.ExecuteNonQuery(); }
-        catch (SqliteException ex) when (ex.SqliteErrorCode == 19) { throw new InvalidOperationException($"A user named '{name}' already exists."); }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 19) { throw new ServerUserException(ServerUserProblem.NameTaken, $"A user named '{name}' already exists."); }
     }
 
     /// <summary>Deletes the user and every device signed in to it.</summary>
@@ -145,7 +222,7 @@ public sealed class ServerUserStore
         cmd.Parameters.AddWithValue("$h", hash);
         cmd.Parameters.AddWithValue("$i", Iterations);
         cmd.Parameters.AddWithValue("$n", name.Trim());
-        if (cmd.ExecuteNonQuery() == 0) throw new KeyNotFoundException($"No user '{name}'.");
+        if (cmd.ExecuteNonQuery() == 0) throw new ServerUserException(ServerUserProblem.NoSuchUser, $"No user '{name}'.");
         cmd.CommandText = "DELETE FROM device_keys WHERE user_name = $n";
         cmd.ExecuteNonQuery();
         tx.Commit();
@@ -157,7 +234,7 @@ public sealed class ServerUserStore
         if (string.IsNullOrWhiteSpace(name) || password is null) return null;
         using var con = Open();
         using var cmd = con.CreateCommand();
-        cmd.CommandText = "SELECT salt, hash, iterations, is_admin, created_utc, api_key_hash FROM users WHERE name = $n";
+        cmd.CommandText = $"SELECT salt, hash, iterations, {UserColumns} FROM users WHERE name = $n";
         cmd.Parameters.AddWithValue("$n", name.Trim());
         using var r = cmd.ExecuteReader();
         if (!r.Read())
@@ -171,7 +248,7 @@ public sealed class ServerUserStore
         var iterations = (int)r.GetInt64(2);
         var candidate = Hash(password, salt, iterations);
         if (!CryptographicOperations.FixedTimeEquals(candidate, stored)) return null;
-        return new ServerUser(name.Trim(), r.GetInt64(3) != 0, DateTime.Parse(r.GetString(4), null, System.Globalization.DateTimeStyles.RoundtripKind), !r.IsDBNull(5));
+        return ReadUser(r, at: 3) with { Name = name.Trim() };
     }
 
     /// <summary>Issues a new API key for the user and returns it — the only time it is visible.</summary>
@@ -183,7 +260,7 @@ public sealed class ServerUserStore
         cmd.CommandText = "UPDATE users SET api_key_hash = $k WHERE name = $n";
         cmd.Parameters.AddWithValue("$k", HashApiKey(key));
         cmd.Parameters.AddWithValue("$n", name.Trim());
-        if (cmd.ExecuteNonQuery() == 0) throw new KeyNotFoundException($"No user '{name}'.");
+        if (cmd.ExecuteNonQuery() == 0) throw new ServerUserException(ServerUserProblem.NoSuchUser, $"No user '{name}'.");
         return key;
     }
 
@@ -213,26 +290,27 @@ public sealed class ServerUserStore
         using var con = Open();
         using (var cmd = con.CreateCommand())
         {
-            cmd.CommandText = "SELECT name, is_admin, created_utc, api_key_hash FROM users WHERE api_key_hash = $k";
+            cmd.CommandText = $"SELECT {UserColumns} FROM users WHERE api_key_hash = $k";
             cmd.Parameters.AddWithValue("$k", hash);
             using var r = cmd.ExecuteReader();
             if (r.Read() && SameHash(r.GetString(3), hash))
-                return new ServerUser(r.GetString(0), r.GetInt64(1) != 0, ParseUtc(r.GetString(2)), true);
+                return ReadUser(r);
         }
 
         ServerUser user;
         using (var cmd = con.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT u.name, u.is_admin, u.created_utc, u.api_key_hash, d.device_id, d.device_name, d.created_utc, d.last_used_utc, d.key_hash
+                SELECT u.name, u.is_admin, u.created_utc, u.api_key_hash, u.is_guest, u.guest_downloads,
+                       d.device_id, d.device_name, d.created_utc, d.last_used_utc, d.key_hash
                 FROM device_keys d JOIN users u ON u.name = d.user_name
                 WHERE d.key_hash = $k
                 """;
             cmd.Parameters.AddWithValue("$k", hash);
             using var r = cmd.ExecuteReader();
-            if (!r.Read() || !SameHash(r.GetString(8), hash)) return null;
-            user = new ServerUser(r.GetString(0), r.GetInt64(1) != 0, ParseUtc(r.GetString(2)), !r.IsDBNull(3));
-            device = new ServerDevice(user.Name, r.GetString(4), r.GetString(5), ParseUtc(r.GetString(6)), r.IsDBNull(7) ? null : ParseUtc(r.GetString(7)));
+            if (!r.Read() || !SameHash(r.GetString(10), hash)) return null;
+            user = ReadUser(r);
+            device = new ServerDevice(user.Name, r.GetString(6), r.GetString(7), ParseUtc(r.GetString(8)), r.IsDBNull(9) ? null : ParseUtc(r.GetString(9)));
         }
 
         var now = DateTime.UtcNow;
@@ -278,7 +356,7 @@ public sealed class ServerUserStore
         cmd.Parameters.AddWithValue("$dn", deviceName);
         cmd.Parameters.AddWithValue("$k", HashApiKey(key));
         cmd.Parameters.AddWithValue("$t", now);
-        if (cmd.ExecuteNonQuery() == 0) throw new KeyNotFoundException($"No user '{user}'.");
+        if (cmd.ExecuteNonQuery() == 0) throw new ServerUserException(ServerUserProblem.NoSuchUser, $"No user '{user}'.");
         cmd.CommandText = """
             DELETE FROM device_keys WHERE user_name = $n AND device_id NOT IN (
                 SELECT device_id FROM device_keys WHERE user_name = $n
@@ -337,18 +415,21 @@ public sealed class ServerUserStore
 
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    private static string ValidateName(string name)
+    /// <summary>Longest account name (an email address or a guest's name).</summary>
+    public const int MaxNameLength = 64;
+
+    private static string ValidateName(string name, bool guest = false)
     {
         name = (name ?? "").Trim();
         // Create / change only (sign-in never validates here), so the message can say what to fix.
-        if (name.Length == 0) throw new ArgumentException("Enter an email address.");
-        if (name.Length > 64) throw new ArgumentException("That email address is too long (64 characters at most).");
-        if (name.Any(c => char.IsControl(c) || c is '/' or '\\' or ':' or '?' or '&' or '=')) throw new ArgumentException("User name contains characters that are not allowed.");
+        if (name.Length == 0) throw new ServerUserException(ServerUserProblem.NameMissing, guest ? "Enter a name for the guest." : "Enter an email address.");
+        if (name.Length > MaxNameLength) throw new ServerUserException(ServerUserProblem.NameTooLong, guest ? "That name is too long (64 characters at most)." : "That email address is too long (64 characters at most).");
+        if (name.Any(c => char.IsControl(c) || c is '/' or '\\' or ':' or '?' or '&' or '=')) throw new ServerUserException(ServerUserProblem.NameHasBadCharacters, "User name contains characters that are not allowed.");
         return name;
     }
 
     private static void ValidatePassword(string password)
     {
-        if (password is null || password.Length < 8) throw new ArgumentException("Use a password of at least 8 characters.");
+        if (password is null || password.Length < 8) throw new ServerUserException(ServerUserProblem.PasswordTooShort, "Use a password of at least 8 characters.");
     }
 }

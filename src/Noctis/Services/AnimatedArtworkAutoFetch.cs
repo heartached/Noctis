@@ -38,6 +38,22 @@ public sealed class AnimatedArtworkCache
     /// the same folder, so the same cap, eviction and Clear cover it.</summary>
     public string ArtistVideoPathFor(long appleArtistId) => Path.Combine(Folder, $"artist_{appleArtistId}.mp4");
 
+    /// <summary>The artist's video at an Artist Video Quality: Standard keeps the name above (the
+    /// files saved before the setting), 1080p and 2160p get their own ("artist_ID.2160p.mp4"), so
+    /// two computers on different qualities sharing one data folder each keep theirs instead of
+    /// replacing each other's on every visit.</summary>
+    public string ArtistVideoPathFor(long appleArtistId, string? quality)
+    {
+        var q = ArtistVideoQualities.Normalize(quality);
+        return q == ArtistVideoQualities.Standard
+            ? ArtistVideoPathFor(appleArtistId)
+            : Path.Combine(Folder, $"artist_{appleArtistId}.{q}.mp4");
+    }
+
+    /// <summary>The artist's logo (Apple Music's lettering of the name), beside the artist's video.
+    /// A few dozen KB, not counted against the cap; Clear deletes it with the videos.</summary>
+    public string ArtistLogoPathFor(long appleArtistId) => Path.Combine(Folder, $"artist_{appleArtistId}.logo.png");
+
     /// <summary>Marks the album's cached loop as just used, so eviction takes it last.</summary>
     public void Touch(Guid albumId) => TouchFile(PathFor(albumId));
 
@@ -50,7 +66,12 @@ public sealed class AnimatedArtworkCache
     }
 
     /// <summary>Moves a finished download into the cache as the album's loop.</summary>
-    internal string Commit(Guid albumId, string partPath) => CommitFile(PathFor(albumId), partPath);
+    internal string Commit(Guid albumId, string partPath)
+    {
+        var path = CommitFile(PathFor(albumId), partPath);
+        AnimatedCoverService.RaiseLoopStored(path);
+        return path;
+    }
 
     /// <summary>Moves a finished download into the cache at <paramref name="path"/>.</summary>
     internal string CommitFile(string path, string partPath)
@@ -75,12 +96,43 @@ public sealed class AnimatedArtworkCache
     }
 
     /// <summary>
+    /// Cached files on screen right now (the artist page's video), by full path: eviction and
+    /// Clear leave them alone. Being held open is no guard: LibVLC opens a clip so that it can be
+    /// deleted while it plays (11-30 probe, ArtistVideoPerfProbeTests.Eviction_OfThePlayingClip:
+    /// a Trim(0) deleted the playing clip at once), so a full cache or Clear took the video the
+    /// page was showing and its next visit downloaded it again.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> InUse =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Marks <paramref name="path"/> as on screen until the returned handle is disposed.</summary>
+    internal static IDisposable Hold(string path)
+    {
+        var key = Path.GetFullPath(path);
+        InUse.AddOrUpdate(key, 1, (_, n) => n + 1);
+        return new Holder(key);
+    }
+
+    private sealed class Holder(string key) : IDisposable
+    {
+        private int _done;
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _done, 1) != 0) return;
+            if (InUse.AddOrUpdate(key, 0, (_, n) => n - 1) <= 0) InUse.TryRemove(key, out _);
+        }
+    }
+
+    internal static bool IsInUse(string path) => InUse.TryGetValue(Path.GetFullPath(path), out var n) && n > 0;
+
+    /// <summary>
     /// Deletes the least recently used loops until the cache fits in <paramref name="capBytes"/>.
-    /// A loop that is playing right now (held open) is skipped and the next one goes instead.
-    /// Returns how many were deleted.
+    /// A loop that is on screen right now (<see cref="Hold"/>) or held open is skipped and the
+    /// next one goes instead. Returns how many were deleted.
     /// </summary>
     public int Trim(long capBytes)
     {
+        DeleteStaleParts();
         List<FileInfo> files;
         try { files = Loops().OrderBy(f => f.LastWriteTimeUtc).ToList(); }
         catch (IOException) { return 0; }
@@ -91,6 +143,7 @@ public sealed class AnimatedArtworkCache
         foreach (var f in files)
         {
             if (total <= Math.Max(0, capBytes)) break;
+            if (IsInUse(f.FullName)) continue;
             // Length before Delete: a deleted FileInfo re-reads its state and throws.
             var length = f.Length;
             try
@@ -105,7 +158,42 @@ public sealed class AnimatedArtworkCache
         return deleted;
     }
 
-    /// <summary>Settings › Clear: every cached loop and any download left half-done.</summary>
+    /// <summary>A ".part" untouched this long belongs to no download (one writes to it every few
+    /// hundred milliseconds and none runs for an hour): a crash or a killed app left it.</summary>
+    internal static readonly TimeSpan StalePartAge = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Deletes the downloads a crash or a killed app left half-done (".part" files older than
+    /// <see cref="StalePartAge"/>): they were never counted in the cache's size nor trimmed, so
+    /// only Clear took them. Run by every <see cref="Trim"/> and at start-up (the Settings load).
+    /// A download in progress is fresh, and held open, and stays. Returns how many went.
+    /// </summary>
+    public int DeleteStaleParts()
+    {
+        var deleted = 0;
+        try
+        {
+            var dir = new DirectoryInfo(Folder);
+            if (!dir.Exists) return 0;
+            var cutoff = _now() - StalePartAge;
+            foreach (var part in dir.EnumerateFiles("*.part"))
+            {
+                try
+                {
+                    if (part.LastWriteTimeUtc > cutoff) continue;
+                    part.Delete();
+                    deleted++;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return deleted;
+    }
+
+    /// <summary>Settings › Clear: every cached loop, the artists' logos and any download left half-done.</summary>
     public int Clear()
     {
         var deleted = Trim(0);
@@ -113,7 +201,7 @@ public sealed class AnimatedArtworkCache
         {
             var dir = new DirectoryInfo(Folder);
             if (dir.Exists)
-                foreach (var part in dir.EnumerateFiles("*.part"))
+                foreach (var part in dir.EnumerateFiles("*.part").Concat(dir.EnumerateFiles("artist_*.logo.png")))
                     try { part.Delete(); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         catch (IOException) { }
@@ -188,10 +276,10 @@ public sealed class AnimatedArtworkCache
 public sealed class AnimatedArtworkAutoFetcher
 {
     /// <summary>How long "the store had no clear match with a loop" is remembered.</summary>
-    internal static readonly TimeSpan MissLifetime = TimeSpan.FromDays(14);
+    internal static readonly TimeSpan MissLifetime = AnimatedArtworkBulkService.OnOpenMissLifetime;
 
     /// <summary>Spacing between two requests to Apple (the bulk run's 1.5 s, a little more).</summary>
-    internal static readonly TimeSpan RequestInterval = TimeSpan.FromSeconds(2);
+    internal static readonly TimeSpan RequestInterval = AnimatedArtworkBulkService.OnOpenRequestInterval;
 
     private readonly AnimatedArtworkBulkService _lookup;
     private readonly IAnimatedCoverService _covers;

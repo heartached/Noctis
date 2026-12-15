@@ -76,6 +76,7 @@ public class SettingsResetTests : IDisposable
             MusicVideoUseVideoAudio = true,
             MusicVideoAsBackground = true,
             DiscordShowAlbum = false,
+            DiscordSongInfoAsCardTitle = true,
             DiscordStatusDisplay = "Title",
             NoctisServerPort = 5050,
             ShowGenreColumn = false,
@@ -149,11 +150,16 @@ public class SettingsResetTests : IDisposable
     private static Dictionary<string, Func<string, object?>> CuratedSeeds() => new()
     {
         [nameof(AppSettings.Theme)] = _ => "Dark",
+        [nameof(AppSettings.SystemDarkTheme)] = _ => "Midnight",
+        [nameof(AppSettings.LyricsLocationMode)] = _ => nameof(Noctis.Services.LyricsLocationMode.Subfolder),
         [nameof(AppSettings.Language)] = _ => "de",
+        [nameof(AppSettings.PlaylistsSortMode)] = _ => "name", // GitHub #285: unknown names load as "default"
         [nameof(AppSettings.AppIcon)] = _ => "ruby",
         [nameof(AppSettings.PlayCountThresholdPercent)] = _ => 75,
+        [nameof(AppSettings.ScrobbleThresholdPercent)] = _ => 75, // GitHub #291: 51 snaps back to the default 50
         [nameof(AppSettings.QueuePanelWidth)] = _ => 400.0,
         [nameof(AppSettings.SidebarExpandedWidth)] = _ => 300.0, // the default * 0.9 + 0.01 is not on a whole pixel
+        [nameof(AppSettings.LyricsPanelWidth)] = _ => 420.0, // Discord 12-08: 306.01 is not on a whole pixel either
         [nameof(AppSettings.QueueRowLine1)] = _ => nameof(QueueRowField.Album),
         [nameof(AppSettings.QueueRowLine1Extra)] = _ => nameof(QueueRowField.Composer),
         [nameof(AppSettings.QueueRowLine2)] = _ => nameof(QueueRowField.AlbumArtist),
@@ -162,6 +168,8 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.AnimatedArtworkCacheMb)] = _ => 2048,
         [nameof(AppSettings.PlaylistNewBadgeDays)] = _ => 14,
         [nameof(AppSettings.AnimatedArtworkQuality)] = _ => AnimatedArtworkQualities.P2160,
+        [nameof(AppSettings.ArtistVideoQuality)] = _ => ArtistVideoQualities.P2160,
+        [nameof(AppSettings.MusicVideoQuality)] = _ => MusicVideoQualities.P2160,
         [nameof(AppSettings.AlbumPageTintStrength)] = _ => 50,
         [nameof(AppSettings.UpmixMode)] = _ => "Surround",
         [nameof(AppSettings.MusicVideoCookiesBrowser)] = _ => "edge",
@@ -180,10 +188,12 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.LyricsVisualizerStyle)] = _ => nameof(VisualizerStyle.Wave),
         [nameof(AppSettings.LyricsFlowingStyle)] = _ => FlowingStyles.Kawarp,
         [nameof(AppSettings.PlaybackBarSkipSeconds)] = _ => 30,
+        // Kept only when it reads as a public https name (PublicServerAddress): "zz" loads as none.
+        [nameof(AppSettings.NoctisServerPublicUrl)] = _ => "https://music.example.com",
         [nameof(AppSettings.PlaybackBarArtworkClick)] = _ => nameof(IslandArtworkClick.LyricsPage),
         [nameof(AppSettings.PlaybackBarQuickPlaylistIds)] = _ => new List<Guid> { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() },
         [nameof(AppSettings.SidebarPageOrder)] = _ => new List<string> { "songs", "home", "albums", "artists", "genres", "folders",
-            "inbox", "playlists", "visualizer", "lyricsstudio", "server", "cd", "settings" },
+            "inbox", "playlists", "wishlist", "visualizer", "lyricsstudio", "server", "cd", "settings" },
         [nameof(AppSettings.SidebarHiddenPages)] = _ => new List<string> { "artists" },
         [nameof(AppSettings.StartPage)] = _ => "albums",
         [nameof(AppSettings.ArtistGroupMode)] = _ => nameof(ArtistGroupMode.AlbumArtist),
@@ -195,6 +205,8 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.Shortcuts)] = _ => new Dictionary<string, string> { [nameof(ShortcutAction.PlayPause)] = "P" },
         [nameof(AppSettings.LyricsBackgroundMediaPath)] = clip => clip,
         [nameof(AppSettings.LyricsBackgroundMediaOverrides)] = clip => new Dictionary<string, string> { ["track:1"] = clip },
+        [nameof(AppSettings.LyricsBackgroundSyncModes)] = _ => new Dictionary<string, string> { ["track:1"] = "sync" },
+        [nameof(AppSettings.LocalMusicVideoOffsets)] = clip => new Dictionary<string, LocalMusicVideoOffset> { ["track:1"] = new() { Clip = clip, OffsetMs = 5000 } },
         [nameof(AppSettings.FolderRules)] = _ => new List<FolderRule> { new() { Path = Path.GetTempPath(), Include = false } },
         [nameof(AppSettings.CustomThemes)] = _ => new List<CustomThemeDefinition> { new() { Name = "Mine" } },
         [nameof(AppSettings.UserEqPresets)] = _ => new List<UserEqPreset>
@@ -203,6 +215,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.SelectedUserEqPreset)] = _ => "MyEq",
         [nameof(AppSettings.HiddenEqPresets)] = _ => new List<string> { "Rock" },
         [nameof(AppSettings.AlbumLinks)] = _ => new List<AlbumLink> { new() { AlbumId = Guid.NewGuid(), SourceAlbumId = Guid.NewGuid() } },
+        [nameof(AppSettings.AlbumSongLinks)] = _ => new List<AlbumSongLink> { new() { AlbumId = Guid.NewGuid(), TrackId = Guid.NewGuid(), TrackNumber = 3 } },
         [nameof(AppSettings.SourceConnections)] = _ => new List<SourceConnection> { new() { Name = "nas", Type = SourceType.Smb, BaseUriOrPath = "nas/music" } },
         // These start a network listener in the test; their reset is a plain assignment.
         [nameof(AppSettings.WebRemoteEnabled)] = _ => false,
@@ -211,7 +224,7 @@ public class SettingsResetTests : IDisposable
 
     /// <summary>Settings a load or save rewrites by design, so a seeded value does not come back:
     /// derived from other settings, stamped, or only stored with a live connection.</summary>
-    private static readonly HashSet<string> NormalizedOnLoad = new()
+    private static readonly HashSet<string> NormalizedOnLoad = new HashSet<string>
     {
         nameof(AppSettings.CrossfadeEnabled),       // mirror of SongTransitionsEnabled + style
         nameof(AppSettings.LyricsStudioModel),      // one model (Medium) since 10-2026
@@ -224,7 +237,12 @@ public class SettingsResetTests : IDisposable
         nameof(AppSettings.WrittenByVersion),       // stamped on every save
         nameof(AppSettings.OpenedFromNewerVersion), // not saved
         nameof(AppSettings.WebRemoteEnabled), nameof(AppSettings.LocalApiEnabled), // not seeded (above)
-    };
+    }.Concat(OperatingSystem.IsWindows() ? Array.Empty<string>() : new[]
+    {
+        // Windows-only output settings: elsewhere the load turns them off / back to the
+        // default device (SettingsViewModel: IsExclusiveAudioSupported, IsOutputDeviceSupported).
+        nameof(AppSettings.ExclusiveAudioEnabled), nameof(AppSettings.AudioOutputDeviceId),
+    }).ToHashSet();
 
     private static object? Seed(PropertyInfo p, object? baseline)
     {

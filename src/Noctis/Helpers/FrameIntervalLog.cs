@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using Avalonia.Controls;
+using Noctis.Services;
 
 namespace Noctis.Helpers;
 
@@ -11,17 +12,19 @@ namespace Noctis.Helpers;
 /// were. A page that scrolls at 30 frames a second on a 240 Hz screen shows here as ~30
 /// frames with intervals over 16 ms; the session log only notes freezes over 100 ms, so
 /// that kind of lag left no trace (owner report 11-20). Costs a wake-up per frame while on.
+/// The line goes to the file on a background thread: written here, on the UI thread, a busy
+/// disk held the frame for up to 5 s, so the log reported freezes it was causing (11-29).
 /// </summary>
 internal sealed class FrameIntervalLog
 {
     private readonly TopLevel _top;
-    private readonly StreamWriter _out;
+    private readonly BackgroundLineWriter _out;
     private readonly List<double> _intervals = new(512);
     private long _last;
     private long _windowStart;
     private bool _stopped;
 
-    private FrameIntervalLog(TopLevel top, StreamWriter output)
+    private FrameIntervalLog(TopLevel top, BackgroundLineWriter output)
     {
         _top = top;
         _out = output;
@@ -34,9 +37,11 @@ internal sealed class FrameIntervalLog
         if (string.IsNullOrWhiteSpace(path)) return;
         try
         {
-            var writer = new StreamWriter(path, append: false, Encoding.UTF8) { AutoFlush = true };
-            writer.WriteLine("time,frames,avg_ms,p95_ms,max_ms,over8ms,over17ms,over34ms");
+            var writer = new BackgroundLineWriter(
+                new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read), Encoding.UTF8, "Noctis frame log");
+            writer.Enqueue("time,frames,avg_ms,p95_ms,max_ms,over8ms,over17ms,over34ms");
             var log = new FrameIntervalLog(top, writer);
+            // Each batch is flushed as it is written, so nothing waits for the file at close.
             top.Closed += (_, _) => log._stopped = true;
             log._last = log._windowStart = Stopwatch.GetTimestamp();
             top.RequestAnimationFrame(log.OnFrame);
@@ -76,7 +81,7 @@ internal sealed class FrameIntervalLog
             if (ms > 34) over34++;
         }
         var p95 = _intervals[Math.Min(count - 1, (int)(count * 0.95))];
-        _out.WriteLine(string.Create(CultureInfo.InvariantCulture,
+        _out.Enqueue(string.Create(CultureInfo.InvariantCulture,
             $"{DateTime.Now:HH:mm:ss},{count},{sum / count:0.00},{p95:0.00},{_intervals[count - 1]:0.00},{over8},{over17},{over34}"));
         _intervals.Clear();
     }

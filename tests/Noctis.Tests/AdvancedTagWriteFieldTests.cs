@@ -78,7 +78,7 @@ public class AdvancedTagWriteFieldTests : IDisposable
             var id3 = (TagLib.Id3v2.Tag)f.GetTag(TagLib.TagTypes.Id3v2, true);
             id3.AddFrame(new TagLib.Id3v2.TextInformationFrame(TagLib.ByteVector.FromString("TSRC", TagLib.StringType.Latin1))
                 { Text = new[] { "OLD000000000" } });
-            f.Save();
+            TestTagFiles.Save(f);
         }
 
         Assert.True(WriteFields(path));

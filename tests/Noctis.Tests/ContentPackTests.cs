@@ -506,6 +506,44 @@ public class ContentPackThemeTests : IDisposable
         Assert.Empty(vm.PackThemes);
     }
 
+    /// <summary>A pack theme that goes away (its pack switched off) puts back the accent from
+    /// before the theme, as deleting a custom theme does; it used to reset it to Crimson. An
+    /// accent picked while the pack theme was on stays.</summary>
+    [AvaloniaFact]
+    public void Settings_PackThemeGone_PutsBackTheAccentFromBeforeIt()
+    {
+        using var persistence = new TestPersistenceService();
+        var vm = new SettingsViewModel(persistence, new FakeLibraryService(), new NoOpHistory());
+        ContentPackKit.CopySample(_box);
+        var host = _box.NewHost();
+        vm.Plugins = host;
+        host.LoadAll();
+        var key = ContentPackKit.SampleId + "/dusk";
+
+        var presets = Noctis.App.AccentPresets.Select(p => new AccentSwatch { Name = p.Name, Hex = p.Hex }).ToList();
+        var mine = presets.First(s => s.Name != "Crimson");
+        vm.ApplyAccentPresetCommand.Execute(mine);
+        vm.ApplyPackThemeCommand.Execute(key);
+        Assert.Equal("#FF8A5B", vm.ActiveAccentHex);
+        host.Plugins.Single().IsEnabled = false;
+        Assert.True(vm.IsGrayTheme);
+        Assert.Equal((mine.Hex, mine.Name), (vm.ActiveAccentHex, vm.ActiveAccentName));
+
+        // Again, with the pack switched back on.
+        host.Plugins.Single().IsEnabled = true;
+        vm.ApplyPackThemeCommand.Execute(key);
+        host.Plugins.Single().IsEnabled = false;
+        Assert.Equal((mine.Hex, mine.Name), (vm.ActiveAccentHex, vm.ActiveAccentName));
+
+        // An accent picked while the pack theme is on stays when the pack goes.
+        host.Plugins.Single().IsEnabled = true;
+        vm.ApplyPackThemeCommand.Execute(key);
+        var picked = presets.First(s => s.Name != mine.Name && s.Name != "Crimson");
+        vm.ApplyAccentPresetCommand.Execute(picked);
+        host.Plugins.Single().IsEnabled = false;
+        Assert.Equal((picked.Hex, picked.Name), (vm.ActiveAccentHex, vm.ActiveAccentName));
+    }
+
     [AvaloniaFact]
     public void Settings_AppliesALyricsPreset_LeavingUnnamedSettingsAlone()
     {

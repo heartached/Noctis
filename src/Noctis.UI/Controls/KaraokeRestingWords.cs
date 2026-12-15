@@ -143,8 +143,10 @@ public class KaraokeRestingWords : Control
     }
 
     // The cell as the WrapPanel sees it: the word, scaled down (Viewbox Uniform, DownOnly) to fit
-    // the available width.
-    // the available width, its size rounded up to the pixel grid as the Viewbox's measure is.
+    // the available width, its size rounded up to the pixel grid and then held within the
+    // available width, as Layoutable.MeasureCore does with the Viewbox's size. Without that last
+    // step an over-wide word's scaled width (574 * (330 / 574) is a hair over 330) rounded up to
+    // 331 here while the live cell stayed 330 (real text shaping, 12-13).
     private (Size Size, double Scale) Cell(Size word, double availableWidth)
     {
         if (double.IsInfinity(availableWidth) || word.Width <= availableWidth || word.Width <= 0)
@@ -156,7 +158,7 @@ public class KaraokeRestingWords : Control
             var dpi = LayoutHelper.GetLayoutScale(this);
             size = LayoutHelper.RoundLayoutSizeUp(size, dpi);
         }
-        return (size, scale);
+        return (new Size(Math.Min(size.Width, availableWidth), size.Height), scale);
     }
 
     // WrapPanel's line-break test (MathUtilities.GreaterThan is internal: same relative epsilon).

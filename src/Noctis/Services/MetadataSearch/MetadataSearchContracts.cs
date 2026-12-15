@@ -26,7 +26,12 @@ public sealed record MetadataQuery
     /// <summary>The edited track's disc total; same purpose as <see cref="TrackCount"/>.</summary>
     public int? DiscCount { get; init; }
     public string Isrc { get; init; } = string.Empty;
+    /// <summary>The file's UPC/EAN (release barcode tag): names the exact release.</summary>
+    public string Barcode { get; init; } = string.Empty;
     public int? Year { get; init; }
+    /// <summary>The file's advisory: true explicit, false clean, null not marked. Breaks a tie
+    /// between the explicit and the clean edition of the song (both score 100 %).</summary>
+    public bool? Explicit { get; init; }
     /// <summary>True for the album editor: candidates are releases (with their track lists)
     /// rather than single recordings.</summary>
     public bool AlbumScope { get; init; }
@@ -82,7 +87,13 @@ public sealed record MetadataCandidate
     public string Label { get; init; } = string.Empty;
     public string Copyright { get; init; } = string.Empty;
     public string Isrc { get; init; } = string.Empty;
+    /// <summary>Every ISRC the source lists for this recording (MusicBrainz lists several;
+    /// <see cref="Isrc"/> is the one offered). Two rows differ by ISRC only when these share
+    /// none.</summary>
+    public IReadOnlyList<string> Isrcs { get; init; } = Array.Empty<string>();
     public string Barcode { get; init; } = string.Empty;
+    /// <summary>The label's catalog number of the release (MusicBrainz only).</summary>
+    public string CatalogNumber { get; init; } = string.Empty;
     public bool? Explicit { get; init; }
     public int? Bpm { get; init; }
     public TimeSpan? Duration { get; init; }
@@ -90,6 +101,16 @@ public sealed record MetadataCandidate
     /// (MusicBrainz disambiguation: "explicit", "clean", "Walmart exclusive; ultra clear vinyl").
     /// Display-only, never a tag value; the scorer puts it in <see cref="MatchNotes"/>.</summary>
     public string Edition { get; init; } = string.Empty;
+    /// <summary>Which edition of an album that has both the release is: true the explicit
+    /// edition, false the clean (edited) one, null unknown or an album without such a pair.
+    /// Apple's collectionExplicitness, Deezer's explicit content codes, MusicBrainz's
+    /// "explicit"/"clean" disambiguation. Two rows of different editions never merge.</summary>
+    public bool? ExplicitEdition { get; init; }
+    /// <summary>The clean edition (display: tells it apart from the explicit one).</summary>
+    public bool IsCleanEdition => ExplicitEdition == false;
+    /// <summary>Listed although its title or artist is in another script than the searched
+    /// one (not comparable as text), on the file's length: capped low, ranked last.</summary>
+    public bool MatchedAcrossScripts { get; init; }
 
     /// <summary>Best (largest) cover the provider offers.</summary>
     public Uri? ArtworkUrl { get; init; }
@@ -110,7 +131,11 @@ public sealed record MetadataSearchResult
     public IReadOnlyList<ProviderStatus> Providers { get; init; } = Array.Empty<ProviderStatus>();
 }
 
-public enum ProviderOutcome { Ok, NoResults, Failed, TimedOut, Disabled }
+/// <summary>How one source answered. <c>Busy</c>: it refused for load or rate (HTTP 429/503,
+/// Deezer's quota) even after waiting; <c>Offline</c>: it could not be reached at all (no
+/// network, DNS, connection refused); <c>Failed</c>: any other error; <c>Pending</c>: still
+/// searching (only in a partial result).</summary>
+public enum ProviderOutcome { Ok, NoResults, Failed, TimedOut, Disabled, Busy, Offline, Pending }
 
 public sealed record ProviderStatus(string Provider, ProviderOutcome Outcome, int ResultCount, string? Message = null);
 
@@ -124,6 +149,14 @@ public interface IMetadataSearchService
     /// Never throws for network/provider failures (reported in <see cref="MetadataSearchResult.Providers"/>);
     /// throws only <see cref="OperationCanceledException"/> when cancelled.</summary>
     Task<MetadataSearchResult> SearchAsync(MetadataQuery query, CancellationToken ct = default);
+
+    /// <summary>As <see cref="SearchAsync(MetadataQuery, CancellationToken)"/>, and while other
+    /// sources are still searching, reports the results known so far each time one answers
+    /// (scored, merged, filtered and sorted like the final result; the sources still out are
+    /// <see cref="ProviderOutcome.Pending"/>), so a slow source never holds back the others.
+    /// The returned task carries the final result.</summary>
+    Task<MetadataSearchResult> SearchAsync(MetadataQuery query, IProgress<MetadataSearchResult>? progress, CancellationToken ct = default)
+        => SearchAsync(query, ct);
 
     /// <summary>Downloads the candidate's full-size artwork (falls back to the thumbnail).
     /// Null when unavailable. Never throws except on cancellation.</summary>

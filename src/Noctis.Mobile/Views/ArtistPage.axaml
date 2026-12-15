@@ -364,7 +364,7 @@
                                                             <TextBlock Classes="artist-subtle" Text="{Binding Subtitle}" FontSize="13" MaxLines="1"
                                                                        TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                                                         </StackPanel>
-                                                        <Button Grid.Column="2" Classes="icon" Width="40" Height="40"
+                                                        <Button Grid.Column="2" Classes="icon" Margin="-2"
                                                                 Command="{Binding $parent[views:ShellView].((vm:ShellViewModel)DataContext).OpenTrackSheetCommand}"
                                                                 CommandParameter="{Binding Track}">
                                                             <PathIcon Data="{DynamicResource PhMore}" />

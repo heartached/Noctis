@@ -6,6 +6,7 @@ using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
+using Noctis.Helpers;
 using Noctis.Models;
 using Noctis.Services;
 
@@ -58,6 +59,12 @@ public partial class LibraryPlaylistsViewModel : ViewModelBase, ISearchable
         // Re-filter when the source playlists change
         _sidebar.Playlists.CollectionChanged += (_, _) => { _isDirty = true; ApplyFilter(_currentFilter); };
         _sidebar.PlaylistItems.CollectionChanged += (_, _) => { _isDirty = true; ApplyFilter(_currentFilter); };
+        // One order for the page, the Add to Playlist dialog and the sidebar (GitHub #285).
+        _sortMode = _sidebar.PlaylistsSortMode;
+        _sidebar.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SidebarViewModel.PlaylistsSortMode)) SortMode = _sidebar.PlaylistsSortMode;
+        };
     }
 
     public void Refresh()
@@ -73,28 +80,24 @@ public partial class LibraryPlaylistsViewModel : ViewModelBase, ISearchable
     // ── Sort ────────────────────────────────────────────────────────────────
     // Playlist carries CreatedAt, ModifiedAt and TrackIds.Count, and every sibling grid
     // has sorting, but this tab only ever showed whatever order the sidebar happened to
-    // build.
+    // build. GitHub #285: the choice is the sidebar's PlaylistsSortMode (saved in Settings),
+    // shared with the Add to Playlist dialog and the sidebar.
 
-    /// <summary>"default" (sidebar order), "name", "created", "modified" or "tracks".</summary>
-    [ObservableProperty] private string _sortMode = "default";
+    /// <summary>"default" (the user's own order), "name", "created", "modified" or "tracks"
+    /// (PlaylistOrder).</summary>
+    [ObservableProperty] private string _sortMode = PlaylistOrder.Default;
 
-    public string SortLabel => SortMode switch
-    {
-        "name" => Noctis.Localization.Loc.T("Main.Name"),
-        "created" => Noctis.Localization.Loc.T("Main.RecentlyCreated"),
-        "modified" => Noctis.Localization.Loc.T("Main.RecentlyModified"),
-        "tracks" => Noctis.Localization.Loc.T("Main.TrackCount"),
-        _ => Noctis.Localization.Loc.T("Main.Default"),
-    };
+    public string SortLabel => PlaylistOrder.Label(SortMode);
 
     partial void OnSortModeChanged(string value)
     {
+        _sidebar.PlaylistsSortMode = PlaylistOrder.Normalize(value);
         OnPropertyChanged(nameof(SortLabel));
         ApplyFilter(_currentFilter);
     }
 
     [RelayCommand]
-    private void SetSort(string mode) => SortMode = mode;
+    private void SetSort(string mode) => SortMode = PlaylistOrder.Normalize(mode);
 
     public void ApplyFilter(string query)
     {
@@ -110,14 +113,9 @@ public partial class LibraryPlaylistsViewModel : ViewModelBase, ISearchable
                 p.Label.Contains(query, StringComparison.OrdinalIgnoreCase));
         }
 
-        filtered = SortMode switch
-        {
-            "name" => filtered.OrderBy(p => p.Label, StringComparer.OrdinalIgnoreCase),
-            "created" => filtered.OrderByDescending(p => ResolvePlaylist(p)?.CreatedAt ?? DateTime.MinValue),
-            "modified" => filtered.OrderByDescending(p => ResolvePlaylist(p)?.ModifiedAt ?? DateTime.MinValue),
-            "tracks" => filtered.OrderByDescending(p => ResolvePlaylist(p)?.TrackIds.Count ?? 0),
-            _ => filtered,
-        };
+        // Track count = the count the tile shows: a smart playlist keeps no ids, and ids under
+        // a hidden folder do not show (PlaylistOrder sorts rows by TrackCount).
+        filtered = PlaylistOrder.Sort(filtered, SortMode, PlaylistOrder.Lookup(Playlists));
 
         // Sync the collection in place instead of Clear+refill — the same reason
         // RebuildSidebarRows does. Navigating to the Playlists section calls

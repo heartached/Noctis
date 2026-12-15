@@ -1,0 +1,118 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Noctis.ViewModels"
+             xmlns:views="using:Noctis.Views"
+             xmlns:controls="using:Noctis.Controls"
+             x:Class="Noctis.Views.StatsTopList"
+             x:Name="Root">
+
+    <!-- A ranked list (Top Artists / Albums / Songs) for Settings › Statistics and the Statistics
+         page (owner 11-30): every row is one height whatever it holds, so two lists side by side
+         end together; the cover or portrait leads, the play count is right-aligned and the unit
+         is said once, in the header. Rows stay read-only (owner 10-09) except Last.fm rows the
+         library has (GitHub #222), which the page opens on a tap.
+         Every refresh replaces the rows, so they are kept plain: properties set locally, no
+         row-level class styles. -->
+
+    <UserControl.Styles>
+        <Style Selector="Border.stats-item">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.stats-item.linked">
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Border.stats-item.linked:pointerover">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
+        </Style>
+        <!-- The picked row (Top Playlists: the one whose hours are shown): the fill the page's
+             chosen period and tab segments wear. -->
+        <Style Selector="Border.stats-item.picked">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="6,0">
+            <StackPanel Spacing="1" VerticalAlignment="Bottom">
+                <!-- Small and grey under a section header (Settings); a card's own heading on the page. -->
+                <TextBlock Text="{Binding #Root.Title}" IsVisible="{Binding !#Root.IsLarge}"
+                           FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                <TextBlock Text="{Binding #Root.Title}" IsVisible="{Binding #Root.IsLarge}"
+                           FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding #Root.Caption}" FontSize="12" TextTrimming="CharacterEllipsis" MaxLines="1"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           IsVisible="{Binding #Root.Caption, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <TextBlock Grid.Column="1" Text="{Binding #Root.ValueHeader}" FontSize="12"
+                       VerticalAlignment="Bottom" HorizontalAlignment="Right" MaxLines="1"
+                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       IsVisible="{Binding #List.ItemCount}" />
+        </Grid>
+
+        <TextBlock Text="{Binding #Root.EmptyText}" Margin="6,4" FontSize="13" TextWrapping="Wrap"
+                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                   IsVisible="{Binding !#List.ItemCount}" />
+
+        <ItemsControl x:Name="List" ItemsSource="{Binding #Root.Items}">
+            <ItemsControl.DataTemplates>
+                <DataTemplate DataType="vm:StatsArtistTile">
+                    <Border Classes="stats-item" Classes.linked="{Binding IsLinked}" Height="52" Padding="6,0" CornerRadius="10">
+                        <Grid ColumnDefinitions="22,40,*,Auto" ColumnSpacing="12">
+                            <TextBlock Text="{Binding Rank}" FontSize="13" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                            <Border Grid.Column="1" Width="40" Height="40" CornerRadius="20" ClipToBounds="True"
+                                    Background="{DynamicResource PillFieldBackgroundPointerOver}">
+                                <Panel>
+                                    <!-- In a Viewbox, which centres the glyph (owner 10-09). -->
+                                    <Viewbox Width="16" Height="16">
+                                        <Path Data="{StaticResource ArtistsIcon}" Stretch="Uniform" Opacity="0.28"
+                                              Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+                                    </Viewbox>
+                                    <controls:CachedImage SourcePath="{Binding ImagePath}" IsVisible="{Binding HasImage}"
+                                                          Stretch="UniformToFill" />
+                                </Panel>
+                            </Border>
+                            <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" MaxLines="1" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="3" Text="{Binding PlaysCountText}" FontSize="13" FontWeight="SemiBold"
+                                       Opacity="0.85" MinWidth="40" TextAlignment="Right"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+                <DataTemplate DataType="vm:StatsRankRow">
+                    <Border Classes="stats-item" Classes.linked="{Binding IsLinked}" Classes.picked="{Binding IsPicked}"
+                            Height="52" Padding="6,0" CornerRadius="10">
+                        <Grid ColumnDefinitions="22,40,*,Auto" ColumnSpacing="12">
+                            <TextBlock Text="{Binding RankText}" FontSize="13" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                            <Border Grid.Column="1" Width="40" Height="40" CornerRadius="7" ClipToBounds="True"
+                                    Background="{DynamicResource PillFieldBackgroundPointerOver}">
+                                <Panel>
+                                    <Viewbox Width="16" Height="16">
+                                        <Path Data="{Binding $parent[views:StatsTopList].Placeholder}" Stretch="Uniform" Opacity="0.28"
+                                              Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+                                    </Viewbox>
+                                    <controls:CachedImage SourcePath="{Binding ArtworkPath}" IsVisible="{Binding HasArtwork}"
+                                                          Stretch="UniformToFill" />
+                                </Panel>
+                            </Border>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                <TextBlock Text="{Binding Subtitle}" FontSize="11.5" TextTrimming="CharacterEllipsis" MaxLines="1"
+                                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="3" Text="{Binding PlaysCountText}" FontSize="13" FontWeight="SemiBold"
+                                       Opacity="0.85" MinWidth="40" TextAlignment="Right"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.DataTemplates>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

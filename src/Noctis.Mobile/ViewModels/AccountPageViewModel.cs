@@ -26,6 +26,10 @@ public sealed partial class AccountPageViewModel : MobilePage
     /// <summary>The desktop server's port when the address names none.</summary>
     internal const int DefaultPort = 4747;
 
+    /// <summary>The port of an https reverse proxy in front of the server (Caddy, nginx, a
+    /// tunnel): what a public domain typed without a port most likely means.</summary>
+    internal const int HttpsPort = 443;
+
     private readonly INoctisAccountService _account;
     private readonly Action<Action> _marshal;
     private string? _probedUrl;
@@ -58,6 +62,7 @@ public sealed partial class AccountPageViewModel : MobilePage
             downloads.Changed += OnDownloadsChanged;
         }
         Refresh();
+        _ = LoadPhoneSongsOnlyAsync();
         // Signed out by the sync at app start (which only logs): say why the form is back.
         if (!IsSignedIn && _account.WasSignedOutByComputer) SetError(Describe(NoctisErrorKind.SignedOut, signedIn: false));
     }
@@ -141,7 +146,7 @@ public sealed partial class AccountPageViewModel : MobilePage
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSignedOut), nameof(IsFormVisible), nameof(CanUseServer), nameof(ShowSyncAction), nameof(CanSync), nameof(CanUpload),
-        nameof(ShowStatusLine))]
+        nameof(ShowStatusLine), nameof(ShowsDownloadEverything))]
     private bool _isSignedIn;
 
     public bool IsSignedOut => !IsSignedIn;
@@ -149,7 +154,7 @@ public sealed partial class AccountPageViewModel : MobilePage
     /// <summary>The pinned certificate no longer matches: the only way on is Sign out and a new,
     /// confirmed sign-in — never a silent re-trust — so Sync and Download are hidden.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanUseServer), nameof(ShowSyncAction), nameof(CanSync), nameof(CanUpload))]
+    [NotifyPropertyChangedFor(nameof(CanUseServer), nameof(ShowSyncAction), nameof(CanSync), nameof(CanUpload), nameof(ShowsDownloadEverything))]
     private bool _isCertificateChanged;
 
     public bool CanUseServer => IsSignedIn && !IsCertificateChanged;
@@ -278,7 +283,8 @@ public sealed partial class AccountPageViewModel : MobilePage
     {
         if (IsBusy) return;   // Enter on the password while the check already runs
         SetError(string.Empty);
-        var url = NormalizeServerAddress(ServerAddress);
+        var typed = ServerAddress;
+        var url = NormalizeServerAddress(typed);
         if (url == null)
         {
             SetError(Describe(NoctisErrorKind.InvalidAddress, signedIn: false), AccountField.Address);
@@ -290,12 +296,46 @@ public sealed partial class AccountPageViewModel : MobilePage
             return;
         }
         ServerAddress = url;
-        await RunAsync(Loc.T("Mobile.Account.Connecting"), async () =>
+        // No port typed: the best guess first, then the other usual port (ServerAddressCandidates).
+        var candidates = ServerAddressCandidates(typed);
+        var signedInAtPublicAddress = false;
+        var answered = await RunAsync(Loc.T("Mobile.Account.Connecting"), async () =>
         {
-            var fingerprint = await _account.ProbeFingerprintAsync(url);
-            _probedUrl = url;
-            PendingFingerprint = fingerprint;
+            NoctisServerException? first = null;
+            foreach (var candidate in candidates)
+            {
+                try
+                {
+                    var probe = await _account.ProbeAsync(candidate);
+                    ServerAddress = candidate;
+                    if (probe.WebTrusted)
+                    {
+                        // A public address behind the owner's proxy (12-12): its certificate is one
+                        // the phone already trusts for that name, as a browser does, so there is
+                        // no code on the computer to compare it with. Sign in at once.
+                        StatusText = Loc.T("Mobile.Account.SigningIn");
+                        await _account.SignInAtPublicAddressAsync(candidate, UserName.Trim(), Password, probe.Fingerprint);
+                        signedInAtPublicAddress = true;
+                        return;
+                    }
+                    _probedUrl = candidate;
+                    PendingFingerprint = probe.Fingerprint;
+                    return;
+                }
+                catch (NoctisServerException ex) when (ex.Kind is NoctisErrorKind.Unreachable or NoctisErrorKind.NotNoctis)
+                {
+                    // Nothing (or something else) on that port: the other port may be the one.
+                    // The error shown is the best guess's.
+                    first ??= ex;
+                }
+            }
+            throw first!;
         });
+        if (!answered || !signedInAtPublicAddress) return;
+        // The service keeps only the device key; the password leaves memory with the field.
+        Password = string.Empty;
+        Refresh();
+        await SyncCoreAsync();
     }
 
     /// <summary>Scan QR Code is offered: the phone has a scanner (Android: Google's code scanner).</summary>
@@ -407,6 +447,72 @@ public sealed partial class AccountPageViewModel : MobilePage
 
     [RelayCommand]
     private Task SyncNowAsync() => SyncCoreAsync();
+
+    /// <summary>
+    /// Only Songs on This Phone (AppSettings.MobilePhoneSongsOnly; Discord #mobile-beta 12-08, 12-10):
+    /// the computer's songs the phone has not downloaded stay off its library, while playlists,
+    /// favorites and plays still sync (NoctisAccountService.PhoneSongsOnlyAsync). Saved at once, then
+    /// a sync applies it (after the one running, which read it before).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsDownloadEverything))]
+    private bool _phoneSongsOnly;
+
+    /// <summary>Download Everything fetches the songs in the library: with only the phone's songs
+    /// there, it has nothing to fetch.</summary>
+    public bool ShowsDownloadEverything => CanUseServer && !PhoneSongsOnly;
+
+    /// <summary>The save and sync of the switch; tests await it.</summary>
+    internal Task PendingPhoneSongsSave { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Set by a tap before the load read the file: the load then keeps it.</summary>
+    private bool _phoneSongsSetBeforeLoad;
+    private bool _phoneSongsLoading;
+
+    partial void OnPhoneSongsOnlyChanged(bool value)
+    {
+        if (_phoneSongsLoading) return;
+        _phoneSongsSetBeforeLoad = true;
+        PendingPhoneSongsSave = SavePhoneSongsOnlyAsync(value);
+    }
+
+    private async Task SavePhoneSongsOnlyAsync(bool value)
+    {
+        try
+        {
+            await Shell.Library.Persistence.UpdateSettingsAsync(settings => settings.MobilePhoneSongsOnly = value);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Account", $"Only Songs on This Phone not saved: {ex.Message}");
+            return;
+        }
+        if (!_account.IsSignedIn) return;
+        if (_account.IsSyncing)
+        {
+            // Its result is that sync's own; the one below reads the switch.
+            try { await _account.SyncNowAsync(); } catch (Exception) { }
+        }
+        await SyncCoreAsync();
+    }
+
+    private async Task LoadPhoneSongsOnlyAsync()
+    {
+        bool saved;
+        try
+        {
+            saved = (await Shell.Library.Persistence.LoadSettingsAsync()).MobilePhoneSongsOnly;
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Account", $"Only Songs on This Phone not read: {ex.Message}");
+            return;
+        }
+        if (_phoneSongsSetBeforeLoad) return;
+        _phoneSongsLoading = true;
+        try { PhoneSongsOnly = saved; }
+        finally { _phoneSongsLoading = false; }
+    }
 
     private async Task SyncCoreAsync()
     {
@@ -847,11 +953,49 @@ public sealed partial class AccountPageViewModel : MobilePage
 
     /// <summary>
     /// The typed address as "https://host:port", or null. Accepts a bare host or IP (with an
-    /// optional port; <see cref="DefaultPort"/> when none) or an https URL of just that. A
-    /// path, query, fragment or user info is refused rather than dropped, as is any scheme but
-    /// https (the server speaks nothing else and cleartext is off).
+    /// optional port) or an https URL of just that. A path, query, fragment or user info is
+    /// refused rather than dropped, as is any scheme but https (the server speaks nothing else
+    /// and cleartext is off). With no port typed this is the best guess of
+    /// <see cref="ServerAddressCandidates"/>.
     /// </summary>
-    internal static string? NormalizeServerAddress(string? text)
+    internal static string? NormalizeServerAddress(string? text) =>
+        ServerAddressCandidates(text) is { Count: > 0 } candidates ? candidates[0] : null;
+
+    /// <summary>
+    /// The addresses to try for what was typed, best guess first; empty when it is no address.
+    /// A typed port is the only one tried. Without one:
+    /// <list type="bullet">
+    /// <item>an IP address is the computer itself: <see cref="DefaultPort"/> only;</item>
+    /// <item>a public domain ("music.example.com") is most likely an https reverse proxy in
+    /// front of the computer: <see cref="HttpsPort"/> first, then <see cref="DefaultPort"/>
+    /// (a port forward straight to the computer). Before 12-12 it was always 4747, so
+    /// "https://example.com" behind a proxy never connected (Discord, Halil 12-10);</item>
+    /// <item>a home-network name ("studio-pc", "studio-pc.local") is the computer:
+    /// <see cref="DefaultPort"/> first, then <see cref="HttpsPort"/>.</item>
+    /// </list>
+    /// </summary>
+    internal static IReadOnlyList<string> ServerAddressCandidates(string? text)
+    {
+        if (ParseServerAddress(text) is not { } address) return [];
+        if (address.Port is { } typedPort) return [$"https://{address.Host}:{typedPort}"];
+        if (address.IsIpAddress) return [$"https://{address.Host}:{DefaultPort}"];
+        return IsHomeNetworkName(address.Host)
+            ? [$"https://{address.Host}:{DefaultPort}", $"https://{address.Host}:{HttpsPort}"]
+            : [$"https://{address.Host}:{HttpsPort}", $"https://{address.Host}:{DefaultPort}"];
+    }
+
+    /// <summary>A name only a home network resolves: one label ("studio-pc"), or one under a
+    /// suffix routers and mDNS hand out.</summary>
+    internal static bool IsHomeNetworkName(string host)
+    {
+        host = host.TrimEnd('.');
+        if (!host.Contains('.')) return true;
+        foreach (var suffix in new[] { ".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain", ".localhost", ".fritz.box" })
+            if (host.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    private static (string Host, int? Port, bool IsIpAddress)? ParseServerAddress(string? text)
     {
         var s = (text ?? string.Empty).Trim();
         var scheme = s.IndexOf("://", StringComparison.Ordinal);
@@ -864,9 +1008,8 @@ public sealed partial class AccountPageViewModel : MobilePage
         if (s.Length == 0 || s.EndsWith(':') || s.IndexOfAny(['/', '?', '#', '@', '\\', ' ']) >= 0) return null;
         var explicitPort = s.StartsWith('[') ? s.Contains("]:", StringComparison.Ordinal) : s.Contains(':');
         if (!Uri.TryCreate("https://" + s, UriKind.Absolute, out var uri) || string.IsNullOrEmpty(uri.Host)) return null;
-        var port = explicitPort ? uri.Port : DefaultPort;
-        if (port is <= 0 or > 65535) return null;
-        return $"https://{uri.Host}:{port}";
+        if (explicitPort && uri.Port is <= 0 or > 65535) return null;
+        return (uri.Host, explicitPort ? uri.Port : null, uri.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6);
     }
 
     /// <summary>The computer's security code, grouped exactly as the computer shows it (SecurityCode).</summary>

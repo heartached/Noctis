@@ -103,14 +103,18 @@ public class PlaylistImportDialogTests
                 var rowsScroller = Assert.IsType<ScrollViewer>(win.FindControl<ItemsControl>("RowsList")!.Parent);
                 Assert.False(rowsScroller.IsVisible);
 
-                // Footer: Cancel (quiet) and Create playlist (solid accent, off until a match).
+                // Owner 12-12: the header's round check (Create playlist: the grey disc until a
+                // match) and X (quiet); no footer buttons. Hovered, they keep their sides.
                 var create = all.OfType<Button>().Single(b => b.Command == vm.CreateCommand);
-                PillDialogHostTests.AssertSolidAccent(create);
+                Assert.Contains("pill-round", create.Classes);
                 Assert.False(create.IsEnabled);
+                Assert.Equal(Color.Parse("#1CFFFFFF"), AccentTestHarness.ColorOf(create.Background));
                 var cancel = all.OfType<Button>().Single(b => b.Command == vm.CloseCommand);
                 Assert.Contains("pill-secondary", cancel.Classes);
+                Assert.Contains("pill-round", cancel.Classes);
+                RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win);
                 Assert.Equal(Color.Parse("#1CFFFFFF"), AccentTestHarness.ColorOf(cancel.Background));
-                Assert.Equal("Cancel", cancel.Content);
+                Assert.Equal("Cancel", ToolTip.GetTip(cancel)); // owner 12-12: the round X, its words the tip
             }
             finally { win.Close(); PumpUntil(() => !win.IsVisible); }
         });

@@ -87,16 +87,19 @@
          sizes) and only the body scrolls when the window is too small for it. -->
     <controls:PillDialogHost>
 
-    <Grid x:Name="OptionsCard" Width="620" MaxHeight="720" RowDefinitions="Auto,*,Auto">
+    <Grid x:Name="OptionsCard" Width="620" MaxHeight="720" RowDefinitions="Auto,*">
 
-        <!-- Header: icon (the top bar's View Options glyph), title, one-line purpose. -->
+        <!-- Header: icon (the top bar's View Options glyph), title, one-line purpose. Owner 12-12:
+             the other pop-ups' buttons on the right. Changes apply at once, so there is nothing
+             to confirm: Done is the X (alone, so in the accent), and Restore Defaults a labelled
+             quiet pill beside it. No footer. -->
         <Border Grid.Row="0"
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*">
+            <Grid ColumnDefinitions="56,16,*,12,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
-                    <PathIcon Data="{StaticResource ViewIcon}" Width="22" Height="22" Opacity="0.6"
+                    <PathIcon Data="{StaticResource ViewOptionsIcon}" Width="22" Height="22" Opacity="0.6"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
@@ -105,27 +108,22 @@
                     <TextBlock Text="{loc:T ViewOptions.Subtitle}"
                                FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- Footer: Restore Defaults apart on the left (it resets everything above at once),
-             Done on the right where the other pill dialogs keep their primary action. -->
-        <Border Grid.Row="2"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-                <Button x:Name="RestoreDefaultsButton"
-                        Grid.Column="0"
-                        Classes="pill-secondary"
-                        Content="{loc:T SongsViewOptions.RestoreDefaults}"
-                        Command="{Binding RestoreDefaultsCommand}" />
-                <Button x:Name="DoneButton"
-                        Grid.Column="2"
-                        Classes="pill-primary"
-                        Content="{loc:T SongsViewOptions.Done}"
-                        MinWidth="108"
-                        Click="OnDoneClick" />
+                <StackPanel x:Name="HeaderActions" Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="RestoreDefaultsButton"
+                            Classes="pill-secondary"
+                            Height="34" MinHeight="0" Padding="14,0" FontSize="12.5"
+                            VerticalAlignment="Center"
+                            Content="{loc:T SongsViewOptions.RestoreDefaults}"
+                            Command="{Binding RestoreDefaultsCommand}" />
+                    <Button x:Name="DoneButton"
+                            Classes="pill-primary pill-round"
+                            Click="OnDoneClick"
+                            ToolTip.Tip="{loc:T SongsViewOptions.Done}"
+                            AutomationProperties.Name="{loc:T SongsViewOptions.Done}">
+                        <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 

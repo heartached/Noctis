@@ -87,7 +87,7 @@ public class LyricsBulkUpgradeTests : IDisposable
 
         Assert.Equal((1, 1), (s.Synced, s.WordSynced));
         Assert.Equal(Elrc, File.ReadAllText(Side(t, ".elrc")));
-        Assert.Equal(1, _library.SaveCount);
+        Assert.Equal((0, 1), (_library.SaveCount, _library.LyricsSaveCount));
     }
 
     [Fact]

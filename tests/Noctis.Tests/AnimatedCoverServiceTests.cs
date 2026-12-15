@@ -126,7 +126,12 @@ public class AnimatedCoverServiceTests : IDisposable
     [Fact]
     public async Task ImportAsync_Track_WritesTrackScopedCacheFile()
     {
+        // A song's own loop is one that differs from its album's (GitHub #287: with no album
+        // loop, or the same one, the song shares the album's file instead).
         var t = NewTrack(out var folder);
+        var albumSrc = Path.Combine(folder, "album.mp4");
+        File.WriteAllBytes(albumSrc, new byte[] { 1, 1, 1 });
+        await _svc.ImportAsync(t, albumSrc, AnimatedCoverScope.Album);
         var src = Path.Combine(folder, "src.mp4");
         File.WriteAllBytes(src, new byte[] { 9, 9, 9 });
 
@@ -163,6 +168,27 @@ public class AnimatedCoverServiceTests : IDisposable
         Assert.Equal(new byte[] { 2 }, File.ReadAllBytes(dst));
     }
 
+    /// <summary>12-14: a loop on screen is held open the way a playing cover holds it (shared for
+    /// reading, writing and deleting); Windows refuses to move a file over it with "access
+    /// denied", not the sharing violation the retry waited out, so saving a new loop over the
+    /// one playing failed at once. It is retried until the cover lets go.</summary>
+    [Fact]
+    public async Task ImportAsync_OverALoopStillPlaying_WaitsForItToLetGo()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows' rename-over rule");
+        var t = NewTrack(out var folder);
+        var src1 = Path.Combine(folder, "a.mp4"); File.WriteAllBytes(src1, new byte[] { 1 });
+        var src2 = Path.Combine(folder, "b.mp4"); File.WriteAllBytes(src2, new byte[] { 2 });
+        var dst = await _svc.ImportAsync(t, src1, AnimatedCoverScope.Album);
+
+        var playing = new FileStream(dst, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        _ = Task.Delay(400).ContinueWith(_ => playing.Dispose());
+        var again = await _svc.ImportAsync(t, src2, AnimatedCoverScope.Album);
+
+        Assert.Equal(dst, again);
+        Assert.Equal(new byte[] { 2 }, File.ReadAllBytes(dst));
+    }
+
     [Fact]
     public async Task Remove_DeletesBothScopeEntries()
     {
@@ -170,8 +196,10 @@ public class AnimatedCoverServiceTests : IDisposable
         // cover keeps showing (a track-scoped dialog couldn't remove an album cover).
         var t = NewTrack(out var folder);
         var src = Path.Combine(folder, "src.mp4"); File.WriteAllBytes(src, new byte[] { 1 });
-        var trackDst = await _svc.ImportAsync(t, src, AnimatedCoverScope.Track);
+        var other = Path.Combine(folder, "other.mp4"); File.WriteAllBytes(other, new byte[] { 2 });
         var albumDst = await _svc.ImportAsync(t, src, AnimatedCoverScope.Album);
+        var trackDst = await _svc.ImportAsync(t, other, AnimatedCoverScope.Track);
+        Assert.NotEqual(albumDst, trackDst);
 
         await _svc.RemoveAsync(t, AnimatedCoverScope.Track);
 

@@ -259,6 +259,9 @@ public class MiniPlayerFrostSettingTests : IDisposable
 
             vm.SetDesignCommand.Execute("Sleeve");
             Dispatcher.UIThread.RunJobs();
+            // A switch into a design waits for the window's size glide to land before the
+            // Sleeve is shown and given its ground shadow (MiniPlayerWindow._deferredForm).
+            ArtistAboutSheetTests.PumpFor(800);
             Assert.Same(frosted, win.TransparencyLevelHint);
             Assert.Equal(OperatingSystem.IsWindows(), win.FindControl<Border>("SleeveGround")!.BoxShadow.Count == 0);
 
@@ -323,14 +326,10 @@ public class MiniPlayerFrostSettingTests : IDisposable
                     Assert.False(card.Ellipse);
                     break;
                 case "Pill":
-                    // The r=24 slab plus the round cover that hangs off its left end.
-                    Assert.Equal(2, shapes.Length);
-                    var slab = shapes[0];
-                    var cover = shapes[1];
-                    Assert.Equal(24, slab.Radius);
-                    Assert.True(cover.Ellipse);
-                    Assert.Equal(new Size(120, 120), cover.Rect.Size);
-                    Assert.True(cover.Rect.Left < slab.Rect.Left, "the cover sticks out past the slab");
+                    // The capsule (12-10): its round cover sits inside it, so one shape.
+                    var slab = Assert.Single(shapes);
+                    Assert.Equal(36, slab.Radius);
+                    Assert.False(slab.Ellipse);
                     Assert.True(slab.Rect.Width < win.ClientSize.Width, "the slab is inset from the window rect");
                     break;
                 case "Sleeve":
@@ -346,11 +345,11 @@ public class MiniPlayerFrostSettingTests : IDisposable
         }
     }
 
-    /// <summary>1v1ctus 2026-10-05: a notch of desktop showed where the Pill's cover met its
-    /// slab, top and bottom. The slab's left end (under the cover) is square and its edges sit
-    /// just inside the cover's height, so the slab never pokes out past the round cover.</summary>
+    /// <summary>Design B (12-10): the Pill's ground is one capsule around the whole row, the
+    /// round cover (with its progress ring) inside it, so no corner of the slab can poke out
+    /// past the cover any more (the 1v1ctus 10-05 notch came from the old overhanging cover).</summary>
     [AvaloniaFact]
-    public async Task PillSlab_IsSquareUnderTheCover_AndStaysInsideItsHeight()
+    public async Task PillGround_IsACapsule_WithTheCoverInside()
     {
         var app = Application.Current!;
         if (!app.Resources.TryGetResource("SearchIcon", null, out _))
@@ -361,7 +360,8 @@ public class MiniPlayerFrostSettingTests : IDisposable
         var settings = new SettingsViewModel(new TestPersistenceService(), library, new NoOpPlayHistoryService());
         var vm = new MiniPlayerViewModel(player, lyrics, settings, library);
         vm.SetDesignCommand.Execute("Pill");
-        var win = new MiniPlayerWindow { DataContext = vm };
+        var (pw, ph) = MiniPlayerViewModel.CanonicalSize(MiniPlayerForm.Pill);
+        var win = new MiniPlayerWindow { DataContext = vm, Width = pw, Height = ph };
         win.Show();
         try
         {
@@ -377,12 +377,9 @@ public class MiniPlayerFrostSettingTests : IDisposable
             var slab = R("PillGround");
             var cover = R("PillCover");
 
-            Assert.Equal(0, ground.CornerRadius.TopLeft);
-            Assert.Equal(0, ground.CornerRadius.BottomLeft);
-            Assert.Equal(24, ground.CornerRadius.TopRight);
-            Assert.Equal(cover.Center.X, slab.Left, 1);   // the square end is under the cover
-            Assert.Equal(cover.Top + MiniPlayerWindow.PillGroundTrim, slab.Top, 1);
-            Assert.Equal(cover.Bottom - MiniPlayerWindow.PillGroundTrim, slab.Bottom, 1);
+            Assert.Equal(slab.Height / 2, ground.CornerRadius.TopLeft, 1);
+            Assert.Equal(ground.CornerRadius.TopLeft, ground.CornerRadius.BottomRight);
+            Assert.True(slab.Contains(cover), $"cover {cover} sits inside the capsule {slab}");
         }
         finally
         {
@@ -617,7 +614,7 @@ public class MiniPlayerFrostSettingTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(28, root.CornerRadius.TopLeft);
             Assert.Equal(Colors.Transparent, ((ISolidColorBrush)win.Background!).Color);
-            Assert.Equal(26.5, ((RectangleGeometry)panel.Clip!).RadiusX);
+            Assert.Equal(28, ((RectangleGeometry)panel.Clip!).RadiusX); // no outline since 12-10
         }
         finally
         {

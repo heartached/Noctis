@@ -46,6 +46,8 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     // The phone's position source may land a poll a few ms behind the last: hold, don't step back.
     private readonly LyricsPlaybackClock _clock = new() { BackwardToleranceMs = BackwardToleranceMs };
     internal const double BackwardToleranceMs = 250;
+    // After a seek or Play, the clock holds at the target until it passes it (the desktop's rule).
+    private readonly LyricsSeekFloor _seekFloor = new();
 
     /// <summary>The player's last position poll and the wall time it was taken (see OnFrame).</summary>
     private sealed record PolledPosition(double Ms, double AtMs);
@@ -70,7 +72,17 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         _timeline = new LyricsTimeline(Lines, TimeSpan.FromMilliseconds(WordLookaheadMs),
             TimeSpan.FromMilliseconds(WordLookaheadMs + LineMotion.HalfTravelMs));
         _nowPlaying.PropertyChanged += OnNowPlayingChanged;
+        _nowPlaying.Seeked += OnSeeked;
         _player.PositionChanged += OnPlayerPolled;
+    }
+
+    /// <summary>A seek is a new start: the clock anchors on it and holds at its target until it
+    /// has passed it, so a tapped line lights at once, not the line above it for the output
+    /// latency first (the desktop's Seeked handler, LyricsSeekFloor).</summary>
+    private void OnSeeked(object? sender, TimeSpan target)
+    {
+        _clock.Reset();
+        _seekFloor.Set(target.TotalMilliseconds);
     }
 
     /// <summary>Stamps each poll where it is taken. Now Playing's Position gets the same value
@@ -111,8 +123,8 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     }
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(WantsFrames))] private bool _isSynced;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(ShowsEmptyState))] private bool _hasLyrics;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(ShowsEmptyState))] private bool _isLoading;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(ShowsEmptyState), nameof(CanSearchOnline))] private bool _hasLyrics;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(ShowsEmptyState), nameof(CanSearchOnline))] private bool _isLoading;
     [ObservableProperty] private int _activeLineIndex = -1;
 
     /// <summary>The line the page scrolls to: the newest started line, except while an earlier
@@ -140,11 +152,15 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusDetail))] private bool _findLyricsOnline = true;
 
     /// <summary>True while the online lookup for the current song runs.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusDetail), nameof(ShowsEmptyState))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusDetail), nameof(ShowsEmptyState), nameof(CanSearchOnline))]
     private bool _isSearchingOnline;
 
     /// <summary>The online source lists the song as instrumental.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusDetail))] private bool _isInstrumental;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusDetail), nameof(CanSearchOnline))] private bool _isInstrumental;
+
+    /// <summary>The shown song was looked up online this time (automatically, or Search Lyrics
+    /// with the automatic search off), so its empty state says none were found online.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusDetail))] private bool _searchedOnline;
 
     /// <summary>The online lookup failed (offline, timed out, LRCLIB busy), not missed.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusDetail))] private bool _onlineLookupFailed;
@@ -266,7 +282,7 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         : IsInstrumental ? Loc.T("Mobile.Lyrics.InstrumentalDetail")
         // LRCLIB busy (503) or no network read as "none were found online" (emulator 10-20).
         : OnlineLookupFailed ? Loc.T("Mobile.Lyrics.OnlineFailedDetail")
-        : FindLyricsOnline && Online != null
+        : (FindLyricsOnline || SearchedOnline) && Online != null
             ? Loc.T("Mobile.Lyrics.NoneOnlineDetail")
             : Loc.T("Mobile.Lyrics.NoneDetail");
 
@@ -275,6 +291,73 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     /// on every track change read as a glitch.)</summary>
     public bool ShowsEmptyState => !HasLyrics && (!IsLoading || IsSearchingOnline);
 
+    /// <summary>The empty state's Search Lyrics (Discord #mobile-beta, Duckyvictus 12-01): this
+    /// song looked up online now, whatever Find Lyrics Online says. Not while it is being looked
+    /// up, and not for a song its lyrics or the service call instrumental.</summary>
+    public bool CanSearchOnline => Online != null && !HasLyrics && !IsLoading && !IsSearchingOnline && !IsInstrumental;
+
+    /// <summary>The empty state's button: the playing song looked up online, its result shown
+    /// in place (the lyrics, "none were found online", or the service could not be reached).</summary>
+    [RelayCommand]
+    private Task SearchOnline() => CanSearchOnline ? LoadAsync(_nowPlaying.CurrentTrack, searchOnline: true) : Task.CompletedTask;
+
+    /// <summary>
+    /// The song menu's Search Lyrics: <paramref name="track"/> looked up online whatever Find
+    /// Lyrics Online says, after its own lyrics (the loader's order: sidecar, tags, then what an
+    /// earlier lookup kept), so a song that has some is never sent. A hit is kept (lyrics_cache)
+    /// and shows from then on, offline and with the automatic search off. The playing song's
+    /// page shows the result as it comes.
+    /// </summary>
+    public async Task<LyricsSearchOutcome> SearchSongAsync(Track track)
+    {
+        if (Online is not { } online) return LyricsSearchOutcome.Unavailable;
+        if (_nowPlaying.CurrentTrack is { } current && current.Id == track.Id)
+        {
+            if (HasLyrics && !IsLoading) return Source == LyricsSource.Online ? LyricsSearchOutcome.Found : LyricsSearchOutcome.HasOwn;
+            await LoadAsync(current, searchOnline: true);
+            return HasLyrics ? (Source == LyricsSource.Online ? LyricsSearchOutcome.Found : LyricsSearchOutcome.HasOwn)
+                : IsInstrumental ? LyricsSearchOutcome.Instrumental
+                : OnlineLookupFailed ? LyricsSearchOutcome.Failed
+                : LyricsSearchOutcome.NotFound;
+        }
+
+        var join = JoinSplitWords;
+        var prepare = PrepareTrack;
+        var lookups = Lookups;
+        var uiLanguage = Loc.Instance.Culture.Name;
+        LoadedLyrics own;
+        try
+        {
+            own = await _runBackground(() =>
+            {
+                var prepared = Prepared(track, prepare);
+                return LyricsLoader.Load(prepared, _files, join, prepared.SourceType == SourceType.NoctisServer ? null : lookups, uiLanguage);
+            });
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Lyrics", $"Search Lyrics local load failed for {track.Title}: {ex.Message}");
+            own = LoadedLyrics.None;
+        }
+        if (own.Source == LyricsSource.Instrumental) return LyricsSearchOutcome.Instrumental;
+        if (own.Lines.Count > 0) return LyricsSearchOutcome.HasOwn;
+
+        var found = await FindOnlineAsync(online, track);
+        return found is { Failed: true } ? LyricsSearchOutcome.Failed
+            : found is { Instrumental: true } ? LyricsSearchOutcome.Instrumental
+            : found != null ? LyricsSearchOutcome.Found
+            : LyricsSearchOutcome.NotFound;
+    }
+
+    /// <summary>What a song's Search Lyrics came to, as the menu's notice says it.</summary>
+    public static string OutcomeNotice(LyricsSearchOutcome outcome, string title) => outcome switch
+    {
+        LyricsSearchOutcome.Found => Loc.T("Mobile.Lyrics.SearchFound", title),
+        LyricsSearchOutcome.HasOwn => Loc.T("Mobile.Lyrics.SearchHasOwn", title),
+        LyricsSearchOutcome.Instrumental => Loc.T("Mobile.Lyrics.SearchInstrumental", title),
+        LyricsSearchOutcome.Failed => Loc.T("Lyrics.SearchFailedOffline"),
+        _ => Loc.T("Mobile.Lyrics.SearchNotFound", title),
+    };
     /// <summary>Credit under the last line for lyrics fetched online.</summary>
     public string SourceCredit => Source == LyricsSource.Online ? Loc.T("Mobile.Lyrics.FromLrclib") : string.Empty;
 
@@ -427,6 +510,11 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
                 _ = LoadAsync(_nowPlaying.CurrentTrack);
                 break;
             case nameof(NowPlayingViewModel.IsPlaying):
+                // Play after a pause: the paused page showed the raw position, and the clock
+                // restarts the output latency behind it, so a line starting at the pause point
+                // gave way to the line above for that long. Held there until the clock passes it
+                // (set, not kept: a floor left from before the pause is not this play's).
+                if (_nowPlaying.IsPlaying) _seekFloor.Set(_nowPlaying.Position.TotalMilliseconds);
                 OnPropertyChanged(nameof(WantsFrames));
                 break;
             case nameof(NowPlayingViewModel.Position) when !_nowPlaying.IsPlaying:
@@ -447,9 +535,87 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     {
         Lookups.Clear();
         _files.ForgetFolders();
+        _prefetched = null;
     }
 
-    private async Task LoadAsync(Track? track)
+    /// <summary>The next song's lyrics, read while this one plays (<see cref="StartPrefetch"/>).</summary>
+    private sealed record Prefetch(Track Track, bool Join, string Language, Task<LoadedLyrics> Result);
+    private Prefetch? _prefetched;
+
+    /// <summary>The song whose lyrics were last read ahead (tests read it).</summary>
+    internal Track? PrefetchedTrack => _prefetched?.Track;
+
+    /// <summary>That read-ahead's work (tests await it).</summary>
+    internal Task? PrefetchResult => _prefetched?.Result;
+
+    private static bool IsSameSong(Track a, Track b) =>
+        ReferenceEquals(a, b) || (a.Id == b.Id && a.FilePath == b.FilePath);
+
+    /// <summary>The song's own lyrics (sidecars, stored, its tags; a desktop song's from the
+    /// desktop), parsed: blocking I/O for the background runner.</summary>
+    private LoadedLyrics LoadLocal(Track track, Func<Track, Track>? prepare, bool join, LyricsLookupCache lookups, string uiLanguage)
+    {
+        var prepared = Prepared(track, prepare);
+        return LyricsLoader.Load(prepared, _files, join, prepared.SourceType == SourceType.NoctisServer ? null : lookups, uiLanguage);
+    }
+
+    /// <summary>
+    /// Duckyvictus (11-26): with the lyrics page open, a new song's lyrics took a moment to
+    /// appear. Every song change read the new song's lyrics only then: its folder through SAF,
+    /// its sidecar, its tags (the audio file opened) and, for a song on the computer, a round
+    /// trip to the desktop (up to RemoteLyricsFileAccess's timeout), with the page
+    /// blank meanwhile. Now the song that would come next (<see cref="NowPlayingViewModel.PeekNext"/>)
+    /// is read and parsed in the background as soon as this one's lyrics are on the page, and
+    /// the change takes them at once. Only its own lyrics: the online lookup still waits for
+    /// the song to play (a skipped song asks LRCLIB nothing).
+    /// </summary>
+    private void StartPrefetch(Track current, bool join, string uiLanguage)
+    {
+        Track? next;
+        try
+        {
+            next = _nowPlaying.PeekNext();
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Lyrics", $"Next song unknown: {ex.GetType().Name}");
+            return;
+        }
+        if (next == null || IsSameSong(next, current))
+        {
+            _prefetched = null;
+            return;
+        }
+        if (_prefetched is { } known && IsSameSong(known.Track, next) && known.Join == join && known.Language == uiLanguage) return;
+        var prepare = PrepareTrack;
+        var lookups = Lookups;
+        Task<LoadedLyrics> result;
+        try
+        {
+            result = _runBackground(() => LoadLocal(next, prepare, join, lookups, uiLanguage));
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Lyrics", $"Read-ahead failed for {next.Title}: {ex.Message}");
+            return;
+        }
+        // A read-ahead that is never used (the queue changed) must not leave its failure unobserved.
+        _ = result.ContinueWith(t => DebugLog.Write("Lyrics", $"Read-ahead failed for {next.Title}: {t.Exception?.GetBaseException().Message}"),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        _prefetched = new Prefetch(next, join, uiLanguage, result);
+    }
+
+    /// <summary>The read-ahead for <paramref name="track"/>, taken (used once), or null.</summary>
+    private Task<LoadedLyrics>? TakePrefetched(Track track, bool join, string uiLanguage)
+    {
+        var known = _prefetched;
+        _prefetched = null;
+        return known != null && IsSameSong(known.Track, track) && known.Join == join && known.Language == uiLanguage
+            ? known.Result
+            : null;
+    }
+
+    private async Task LoadAsync(Track? track, bool searchOnline = false)
     {
         var generation = ++_generation;
         // Loading before anything is cleared, and the result in place before it ends: the empty
@@ -458,6 +624,7 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         IsLoading = track != null;
         _timeline.Reset();
         _clock.Reset();
+        _seekFloor.Clear();   // the last seek was in another song
         ActiveLineIndex = -1;
         ScrollLineIndex = -1;
         Lines.ReplaceAll(Array.Empty<LyricLine>());
@@ -470,20 +637,22 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         IsSearchingOnline = false;
         IsInstrumental = false;
         OnlineLookupFailed = false;
+        SearchedOnline = false;
         Source = LyricsSource.None;
         if (track == null) return;
 
         var join = JoinSplitWords;
         var prepare = PrepareTrack;
         var lookups = Lookups;
+        // A TTML with several translations shows the one in the app's language.
+        var uiLanguage = Loc.Instance.Culture.Name;
         LoadedLyrics result;
         try
         {
-            result = await _runBackground(() =>
-            {
-                var prepared = Prepared(track, prepare);
-                return LyricsLoader.Load(prepared, _files, join, prepared.SourceType == SourceType.NoctisServer ? null : lookups);
-            });
+            // Read ahead while the song before played: already done, it is on the page in this
+            // same turn, with no blank frame between the two songs.
+            result = await (TakePrefetched(track, join, uiLanguage)
+                            ?? _runBackground(() => LoadLocal(track, prepare, join, lookups, uiLanguage)));
         }
         catch (Exception ex)
         {
@@ -497,13 +666,24 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         if (result.Source == LyricsSource.Instrumental) IsInstrumental = true;
 
         // Nothing of its own: the desktop's automatic online lookup (LyricsViewModel goes
-        // online in exactly this case).
-        else if (result.Lines.Count == 0 && FindLyricsOnline && Online is { } online)
+        // online in exactly this case), or Search Lyrics. With the automatic search off, what an
+        // earlier lookup kept for the song still shows (the lyrics' order: sidecar, tags, kept).
+        else if (result.Lines.Count == 0 && Online is { } online)
         {
-            IsSearchingOnline = true;
-            var found = await FindOnlineAsync(online, track);
-            if (generation != _generation || _disposed) return;
-            IsSearchingOnline = false;
+            OnlineLyrics? found;
+            if (FindLyricsOnline || searchOnline)
+            {
+                IsSearchingOnline = true;
+                found = await FindOnlineAsync(online, track);
+                if (generation != _generation || _disposed) return;
+                IsSearchingOnline = false;
+                SearchedOnline = true;
+            }
+            else
+            {
+                found = await FindCachedAsync(online, track);
+                if (generation != _generation || _disposed) return;
+            }
             if (found is { Failed: true })
             {
                 OnlineLookupFailed = true;
@@ -541,6 +721,7 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
             ApplyOpacities(-1);
             OnFrame(NowMs());
         }
+        StartPrefetch(track, join, uiLanguage);
     }
 
     private static async Task<OnlineLyrics?> FindOnlineAsync(IOnlineLyricsSource online, Track track)
@@ -553,6 +734,19 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         {
             DebugLog.Write("Lyrics", $"Online lookup failed for {track.Title}: {ex.GetType().Name}");
             return OnlineLyrics.Unreachable;
+        }
+    }
+
+    private static async Task<OnlineLyrics?> FindCachedAsync(IOnlineLyricsSource online, Track track)
+    {
+        try
+        {
+            return await online.FindCachedAsync(track, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Lyrics", $"Kept online lyrics read failed for {track.Title}: {ex.GetType().Name}");
+            return null;
         }
     }
 
@@ -588,7 +782,8 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
             // a poll delivered behind a 200 ms frame otherwise read as the song being 200 ms
             // behind, the sweep slowed, then sped up at the next poll ("desyncs and syncs").
             var rawAt = Volatile.Read(ref _polled) is { } polled && polled.Ms == raw ? polled.AtMs : nowMs;
-            audible = _clock.Sample(raw, rawAt, nowMs) - _player.OutputLatency.TotalMilliseconds;
+            var latency = _player.OutputLatency.TotalMilliseconds;
+            audible = _seekFloor.Apply(_clock.Sample(raw, rawAt, nowMs) - latency, latency);
         }
         else
         {
@@ -599,19 +794,31 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
         }
 
         LastAudibleMs = audible;
-        var step = _timeline.Update(TimeSpan.FromMilliseconds(Math.Max(0, audible)));
+        var position = TimeSpan.FromMilliseconds(Math.Max(0, audible));
+        var step = _timeline.Update(position);
+        // The list sets off toward the next word-timed line ScrollLeadMs before its first word,
+        // once the lit lines have been sung (the desktop's lead, LyricsTimeline.Lead): the line
+        // has landed when the voice starts, and it comes in bright and sharp as the list moves.
+        var scroll = _timeline.Lead(position, ScrollLead);
         // Also re-ramp when an overlapping (duet) line joins or leaves the lit set
         // while the active line stays.
-        if (!step.ActiveSetChanged) return;
+        if (!step.ActiveSetChanged)
+        {
+            if (scroll == ScrollLineIndex) return;
+            ScrollLineIndex = scroll;
+            ApplyOpacities(ActiveLineIndex);
+            return;
+        }
         // The scroll target is resolved before the active index is published, so the page's
         // handler of either change reads a settled pair.
-        var scroll = Math.Min(_timeline.ScrollIndex(TimeSpan.FromMilliseconds(Math.Max(0, audible)), TimeSpan.Zero), step.ActiveIndex);
         ScrollLineIndex = scroll;
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         ActiveLineIndex = step.ActiveIndex;
         ApplyOpacities(step.ActiveIndex);
         Services.FrameStallMonitor.AddTime("lyric line restyle", System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
     }
+
+    private static readonly TimeSpan ScrollLead = TimeSpan.FromMilliseconds(LineMotion.ScrollLeadMs);
 
     /// <summary>Before the first line (<paramref name="active"/> &lt; 0) every line is at full
     /// opacity and sharp, as the desktop's UpdateLineOpacities(-1) does: nothing is sung yet, so
@@ -620,7 +827,14 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     /// <see cref="IsBrowsing"/>, no line is blurred and none fades below the browse floor.</summary>
     private void ApplyOpacities(int active)
     {
-        var lit = _timeline.ActiveIndices;
+        IReadOnlyList<int> lit = _timeline.ActiveIndices;
+        // While the list leads into the next line, focus is on that line alone (the desktop's
+        // UpdateLineOpacities): the lead only starts once every lit line has been sung.
+        if (active >= 0 && ScrollLineIndex == active + 1)
+        {
+            active = ScrollLineIndex;
+            lit = Array.Empty<int>();
+        }
         var floor = Math.Clamp(MinLineOpacity, 0, 60) / 100.0;
         if (IsBrowsing) floor = Math.Max(floor, BrowseOpacityFloor);
         for (var i = 0; i < Lines.Count; i++)
@@ -652,15 +866,32 @@ public sealed partial class LyricsPageViewModel : ObservableObject, IDisposable
     private void SeekToLine(LyricLine? line)
     {
         if (!IsSynced || line?.Timestamp is not { } timestamp) return;
-        _nowPlaying.Seek(timestamp);
+        _nowPlaying.Seek(timestamp);   // Seeked anchors the clock on it
         _timeline.Rewind();
-        _clock.Reset();
     }
 
     public void Dispose()
     {
         _disposed = true;
         _nowPlaying.PropertyChanged -= OnNowPlayingChanged;
+        _nowPlaying.Seeked -= OnSeeked;
         _player.PositionChanged -= OnPlayerPolled;
     }
+}
+
+/// <summary>What Search Lyrics found for one song (<see cref="LyricsPageViewModel.SearchSongAsync"/>).</summary>
+public enum LyricsSearchOutcome
+{
+    /// <summary>Lyrics were found online (and kept), or were already kept from an earlier lookup.</summary>
+    Found,
+    /// <summary>None online.</summary>
+    NotFound,
+    /// <summary>The service lists the song as instrumental, or its own lyrics say so.</summary>
+    Instrumental,
+    /// <summary>Offline, timed out, or the service failed.</summary>
+    Failed,
+    /// <summary>The song has lyrics of its own (a sidecar file or its tags): nothing was asked.</summary>
+    HasOwn,
+    /// <summary>No online source on this build (tests).</summary>
+    Unavailable,
 }

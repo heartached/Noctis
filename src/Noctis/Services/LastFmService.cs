@@ -29,7 +29,10 @@ public class LastFmService : ILastFmService
     public LastFmService(HttpClient http)
     {
         _http = http;
-        _albumDescriptions = new LastFmAlbumDescriptions(http, Path.Combine(Helpers.AppPaths.DataRoot, "cache", "lastfm_album_descriptions.json"));
+        // Apple Music's editorial text first, in the app's language where Apple has it;
+        // Last.fm's wiki is the backup.
+        _albumDescriptions = new LastFmAlbumDescriptions(http, Path.Combine(Helpers.AppPaths.DataRoot, "cache", "lastfm_album_descriptions.json"),
+            apple: new AppleMusicDescriptions(http, () => Noctis.Localization.Loc.Instance.Culture.Name));
     }
 
     public void Configure(string? sessionKey)

@@ -36,6 +36,8 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
     public bool OutputTapsMeters { get; set; }
     public bool EqualizerActive { get; set; }
     public string OutputDescription => "test";
+    /// <summary>Settable so a test can name the device the sound comes out of.</summary>
+    public string? OutputDeviceName { get; set; }
     public double ReplayGainAppliedDb => 0;
     /// <summary>Settable so a test can play the engine falling back to the song file.</summary>
     public string? CurrentMediaPath { get; set; }
@@ -112,6 +114,8 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
     public bool PreparesRemoteStreams { get; set; }
     /// <summary>Whether a prepared path counts as staged yet (the real player prepares off-thread).</summary>
     public bool StagesImmediately { get; set; } = true;
+    /// <summary>False: an output that stages nothing (Exclusive Mode).</summary>
+    public bool CanStageNext { get; set; } = true;
     public bool IsNextStaged(string filePath) => StagesImmediately && PreparedPaths.Contains(filePath);
     public int CancelledCount { get; private set; }
     public void CancelPreparedNext() => CancelledCount++;
@@ -205,7 +209,9 @@ internal sealed class FakeLibraryService : ILibraryService
         }
         return Task.CompletedTask;
     }
-    public Task PauseActiveScanForShutdownAsync(TimeSpan timeout) => Task.CompletedTask;
+    /// <summary>What the exit's scan checkpoint does; tests make it slow (a scan that takes its whole timeout).</summary>
+    public Func<TimeSpan, Task> PauseScanForShutdown { get; set; } = _ => Task.CompletedTask;
+    public Task PauseActiveScanForShutdownAsync(TimeSpan timeout) => PauseScanForShutdown(timeout);
     /// <summary>Every ImportFilesAsync call's paths, in order.</summary>
     public List<List<string>> ImportCalls { get; } = new();
 
@@ -247,6 +253,13 @@ internal sealed class FakeLibraryService : ILibraryService
     /// <summary>Number of full library saves requested.</summary>
     public int SaveCount { get; private set; }
     public Task SaveAsync() { SaveCount++; return Task.CompletedTask; }
+    /// <summary>Number of lyrics-only saves requested (GitHub #283: a bulk lyrics run no longer saves the whole library).</summary>
+    public int LyricsSaveCount { get; private set; }
+    public Task SaveLyricsAsync(IReadOnlyCollection<Track> tracks) { LyricsSaveCount++; return Task.CompletedTask; }
+    /// <summary>A folder scan in progress (<see cref="ILibraryService.IsScanning"/>): set by a test, or
+    /// while the fake publishes a partial list, as the interface's own default answers.</summary>
+    public bool IsScanning { get => _isScanning || IsPublishingPartial; set => _isScanning = value; }
+    private bool _isScanning;
     public Task SaveTrackUserStateAsync(IReadOnlyCollection<Track> tracks) => Task.CompletedTask;
     public Task ClearAsync() => Task.CompletedTask;
     public Task RebuildIndexAsync(CancellationToken ct = default) => Task.CompletedTask;

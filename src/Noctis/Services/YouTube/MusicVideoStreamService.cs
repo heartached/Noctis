@@ -57,6 +57,16 @@ public sealed class MusicVideoStreamService
 
     internal Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
 
+    /// <summary>What the decoder opens for a stream URL (the app: <see cref="StreamRangeProxy"/>;
+    /// null: the URL itself).</summary>
+    public Func<string, string>? Relay { get; init; }
+
+    /// <summary>The tallest stream asked for (Settings › Music videos › Video quality).</summary>
+    public int MaxHeight { get; set; } = YtDlpParsing.StreamMaxHeight;
+
+    /// <summary>The URL cache's key: a video at a height.</summary>
+    private string CacheKey(string videoId) => videoId + "@" + MaxHeight;
+
     /// <summary>A song's choice changed (the dialog): the player re-resolves when it is the current song.</summary>
     public event EventHandler<Guid>? ChoiceChanged;
 
@@ -127,6 +137,9 @@ public sealed class MusicVideoStreamService
     }
 
     public IYouTubeVideoSource Source => _source;
+
+    /// <summary>The per-song choices ("Save this video" keeps its file on them).</summary>
+    public MusicVideoChoiceStore Store => _store;
     public bool IsToolAvailable => _source.IsAvailable;
 
     public MusicVideoChoice? GetChoice(Track track) => _store.Get(track.Id);
@@ -147,7 +160,9 @@ public sealed class MusicVideoStreamService
 
         if (!autoFind || !_source.IsAvailable) return null;
 
-        if (choice?.Source == MusicVideoChoiceSource.Auto)
+        // An automatic match made by an older matcher is searched again (once: the new match is
+        // stored with the current version). A user's choice above never is.
+        if (choice?.Source == MusicVideoChoiceSource.Auto && choice.MatcherVersion >= MusicVideoMatcher.Version)
         {
             if (choice.Kind == MusicVideoChoiceKind.Video && !string.IsNullOrEmpty(choice.VideoId))
             {
@@ -177,27 +192,140 @@ public sealed class MusicVideoStreamService
         }
 
         ct.ThrowIfCancellationRequested();
-        var best = MusicVideoMatcher.PickBest(results, track.Artist, track.Title, track.Duration.TotalSeconds);
+        var pageRead = new HashSet<string>(StringComparer.Ordinal);
+        results = await FillChannelDataAsync(results, track, pageRead, ct).ConfigureAwait(false);
+        var best = await PickMovingAsync(results, track, pageRead, ct).ConfigureAwait(false);
         // The user may have picked meanwhile (the dialog): theirs stays.
         if (_store.Get(track.Id)?.Source == MusicVideoChoiceSource.User) return null;
-        _store.Set(NewChoice(track, best is null ? MusicVideoChoiceKind.NoVideo : MusicVideoChoiceKind.Video,
-            MusicVideoChoiceSource.Auto, best));
+        SetChoice(NewChoice(track, best is null ? MusicVideoChoiceKind.NoVideo : MusicVideoChoiceKind.Video,
+            MusicVideoChoiceSource.Auto, best), track);
         DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.AutoMatch",
             best is null ? $"none of {results.Count}" : $"{best.Id} of {results.Count}");
         if (best is null) return null;
         return await StreamForAsync(best.Id, isUser: false, track, forget: true, ct).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// A search that came back without channel data (12-13 b): the results that could still win
+    /// (<see cref="MusicVideoMatcher.ToLookUp"/>) are read from their own pages, which carry the
+    /// channel, the verified flag and the views, so the official upload is told from a re-upload
+    /// titled like it. A look-up that fails keeps the search's entry.
+    /// </summary>
+    private async Task<IReadOnlyList<YouTubeVideoInfo>> FillChannelDataAsync(IReadOnlyList<YouTubeVideoInfo> results, Track track, ISet<string> pageRead, CancellationToken ct)
+    {
+        var missing = MusicVideoMatcher.ToLookUp(results, track.Artist, track.Title, track.Duration.TotalSeconds, track.Album);
+        if (missing.Count == 0) return results;
+        var filled = results.ToList();
+        var found = 0;
+        foreach (var r in missing)
+        {
+            try
+            {
+                var info = await _source.GetInfoAsync(YouTubeLinks.WatchUrl(r.Id), ct).ConfigureAwait(false);
+                var at = filled.IndexOf(r);
+                if (info?.Id == r.Id && at >= 0)
+                {
+                    filled[at] = info;
+                    pageRead.Add(r.Id);
+                    found++;
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                DebugLogger.Warn(DebugLogger.Category.State, "MusicVideo.LookUpFailed", ex.Message);
+            }
+        }
+        DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.ChannelLookUps", $"{found} of {missing.Count} looked up ({results.Count} results)");
+        return filled;
+    }
+
+    /// <summary>Most automatic candidates whose picture is read for one song (GitHub #307).</summary>
+    public const int MaxPictureChecks = 3;
+
+    /// <summary>Most storyboard sheets read for one candidate (one covers a song-length video).</summary>
+    public const int MaxSheetsPerCheck = 3;
+
+    /// <summary>
+    /// The automatic pick (GitHub #307): the matcher's candidates best first, each one's
+    /// storyboard read (<see cref="StillPictureCheck"/>); a still picture (an audio upload titled
+    /// like the song, CtkUJb22oSQ) is passed over for the next. Unknown (no storyboard, offline,
+    /// a sheet that does not decode) takes the candidate as before. At most
+    /// <see cref="MaxPictureChecks"/> are read; when those are all stills, there is no video.
+    /// </summary>
+    private async Task<YouTubeVideoInfo?> PickMovingAsync(IReadOnlyList<YouTubeVideoInfo> results, Track track, ISet<string> pageRead, CancellationToken ct)
+    {
+        var candidates = MusicVideoMatcher.Candidates(results, track.Artist, track.Title, track.Duration.TotalSeconds, track.Album);
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            if (i == MaxPictureChecks)
+            {
+                DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.StillPictures", $"{i} stills, {candidates.Count - i} left unchecked");
+                return null;
+            }
+            var c = candidates[i];
+            var reading = await ReadPictureAsync(c, pageRead, ct).ConfigureAwait(false);
+            if (reading.Verdict != StillPictureVerdict.Still)
+            {
+                DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.PictureCheck", $"{c.Id} {reading}");
+                return c;
+            }
+            DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.StillPicture", $"{c.Id} {reading}");
+        }
+        return null;
+    }
+
+    /// <summary>The sheets read of a storyboard: all of a short one, else the first, the middle
+    /// and the last, so a video that starts on a still and moves later is seen moving.</summary>
+    internal static IReadOnlyList<YouTubeStoryboardSheet> SheetsToRead(YouTubeStoryboard storyboard)
+    {
+        var sheets = storyboard.Sheets;
+        if (sheets.Count <= MaxSheetsPerCheck) return sheets;
+        return new[] { sheets[0], sheets[sheets.Count / 2], sheets[^1] };
+    }
+
+    /// <summary>
+    /// A candidate's picture: its storyboard from the search result or from its page read for
+    /// channel data, else from one page read now (one yt-dlp run), then its sheets (small
+    /// image GETs). Never throws except for cancellation; any trouble is Unknown.
+    /// </summary>
+    private async Task<StillPictureReading> ReadPictureAsync(YouTubeVideoInfo video, ISet<string> pageRead, CancellationToken ct)
+    {
+        try
+        {
+            var storyboard = video.Storyboard;
+            if (storyboard is null && !pageRead.Contains(video.Id))
+            {
+                if (IsCoolingDown) return StillPictureReading.Unknown;
+                var info = await _source.GetInfoAsync(YouTubeLinks.WatchUrl(video.Id), ct).ConfigureAwait(false);
+                pageRead.Add(video.Id);
+                storyboard = info?.Id == video.Id ? info.Storyboard : null;
+            }
+            if (storyboard is not { Sheets.Count: > 0 }) return StillPictureReading.Unknown;
+            var sheets = new List<(byte[]? Encoded, int RealTiles)>();
+            foreach (var sheet in SheetsToRead(storyboard))
+                sheets.Add((await _source.GetStoryboardSheetAsync(sheet.Url, ct).ConfigureAwait(false), storyboard.RealTiles(sheet)));
+            if (sheets.All(s => s.Encoded is null)) return StillPictureReading.Unknown;
+            return StillPictureCheck.Classify(sheets, storyboard.TileWidth, storyboard.TileHeight, storyboard.Rows, storyboard.Columns);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            DebugLogger.Warn(DebugLogger.Category.State, "MusicVideo.PictureCheckFailed", $"{video.Id} {ex.Message}");
+            return StillPictureReading.Unknown;
+        }
+    }
+
     /// <summary>The same video again with a fresh URL (the old one is about to expire).</summary>
     public async Task<MusicVideoStream?> RefreshAsync(MusicVideoStream stream, CancellationToken ct)
     {
-        lock (_cacheLock) _urls.Remove(stream.VideoId);
+        lock (_cacheLock) _urls.Remove(CacheKey(stream.VideoId));
         if (SkipForCoolDown("refresh")) return null;
         try
         {
-            var url = await _source.ResolveStreamUrlAsync(stream.VideoId, YtDlpParsing.StreamMaxHeight, ct).ConfigureAwait(false);
+            var url = await _source.ResolveStreamUrlAsync(stream.VideoId, MaxHeight, ct).ConfigureAwait(false);
             NoteSuccess();
-            return stream with { Url = url, ExpiresUtc = Remember(stream.VideoId, url) };
+            return stream with { Url = url, ExpiresUtc = Remember(CacheKey(stream.VideoId), url) };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
@@ -223,7 +351,7 @@ public sealed class MusicVideoStreamService
             throw;
         }
         NoteSuccess();
-        return MusicVideoMatcher.Rank(results, track.Artist, track.Title, track.Duration.TotalSeconds);
+        return MusicVideoMatcher.Rank(results, track.Artist, track.Title, track.Duration.TotalSeconds, track.Album);
     }
 
     /// <summary>A pasted link's video (the dialog), recorded like <see cref="SearchCandidatesAsync"/>.</summary>
@@ -246,22 +374,58 @@ public sealed class MusicVideoStreamService
     /// <summary>The user's video for this song: it wins over any automatic match from now on.</summary>
     public void SetUserVideo(Track track, YouTubeVideoInfo video)
     {
-        _store.Set(NewChoice(track, MusicVideoChoiceKind.Video, MusicVideoChoiceSource.User, video));
+        SetChoice(NewChoice(track, MusicVideoChoiceKind.Video, MusicVideoChoiceSource.User, video), track);
         ChoiceChanged?.Invoke(this, track.Id);
     }
 
     /// <summary>"Don't use a video for this song".</summary>
     public void SetNoVideo(Track track)
     {
-        _store.Set(NewChoice(track, MusicVideoChoiceKind.NoVideo, MusicVideoChoiceSource.User, null));
+        SetChoice(NewChoice(track, MusicVideoChoiceKind.NoVideo, MusicVideoChoiceSource.User, null), track);
         ChoiceChanged?.Invoke(this, track.Id);
     }
 
-    /// <summary>Back to automatic: the user's choice (and a remembered match) is forgotten.</summary>
+    /// <summary>Back to automatic: the user's choice (and a remembered match) is forgotten, and
+    /// with it a saved copy of that video (the automatic match decides anew).</summary>
     public void ClearChoice(Track track)
     {
+        var old = _store.Get(track.Id);
         _store.Remove(track.Id);
+        if (old?.SavedFile is { Length: > 0 } file) SavedCopyReleased?.Invoke(this, (track, file));
         ChoiceChanged?.Invoke(this, track.Id);
+    }
+
+    /// <summary>
+    /// A song's choice moved off the video its saved copy is of (another video, "no video", back to
+    /// automatic; by the user or by a new automatic match): that copy goes (review 12-01: the old
+    /// copy kept playing as the song's own clip and the new pick had no visible effect). Raised
+    /// after the store changed, with the copy's path; <see cref="MusicVideoSaver"/> removes it.
+    /// </summary>
+    public event EventHandler<(Track Track, string File)>? SavedCopyReleased;
+
+    /// <summary>Stores a new choice; a saved copy and the video offset stay only with the same video.</summary>
+    private void SetChoice(MusicVideoChoice choice, Track track)
+    {
+        var old = _store.Get(track.Id);
+        if (old is { Kind: MusicVideoChoiceKind.Video } && choice.Kind == MusicVideoChoiceKind.Video
+            && choice.VideoId != null && string.Equals(choice.VideoId, old.VideoId, StringComparison.Ordinal))
+            choice.VideoOffsetMs = old.VideoOffsetMs;
+        if (old?.SavedFile is { Length: > 0 } file)
+        {
+            var sameVideo = choice.Kind == MusicVideoChoiceKind.Video && choice.VideoId != null
+                            && string.Equals(choice.VideoId, old.SavedVideoId ?? old.VideoId, StringComparison.Ordinal);
+            if (sameVideo)
+            {
+                choice.SavedFile = file;
+                choice.SavedVideoId = old.SavedVideoId ?? old.VideoId;
+                _store.Set(choice);
+                return;
+            }
+            _store.Set(choice);
+            SavedCopyReleased?.Invoke(this, (track, file));
+            return;
+        }
+        _store.Set(choice);
     }
 
     /// <summary>Settings › Reset Everything: every song's choice and the stream addresses held.</summary>
@@ -283,22 +447,23 @@ public sealed class MusicVideoStreamService
         VideoId = video?.Id,
         VideoTitle = video?.Title,
         UpdatedUtc = Clock(),
+        MatcherVersion = source == MusicVideoChoiceSource.Auto ? MusicVideoMatcher.Version : 0,
     };
 
     private async Task<MusicVideoStream?> StreamForAsync(string videoId, bool isUser, Track track, bool forget, CancellationToken ct)
     {
         lock (_cacheLock)
         {
-            if (_urls.TryGetValue(videoId, out var hit) && Clock() < hit.Expires - MusicVideoStream.RefreshMargin)
+            if (_urls.TryGetValue(CacheKey(videoId), out var hit) && Clock() < hit.Expires - MusicVideoStream.RefreshMargin)
                 return new MusicVideoStream(videoId, hit.Url, hit.Expires, isUser);
         }
         // The saved choice stays as it is; it is resolved once the cool-down is over.
         if (SkipForCoolDown("resolve")) return null;
         try
         {
-            var url = await _source.ResolveStreamUrlAsync(videoId, YtDlpParsing.StreamMaxHeight, ct).ConfigureAwait(false);
+            var url = await _source.ResolveStreamUrlAsync(videoId, MaxHeight, ct).ConfigureAwait(false);
             NoteSuccess();
-            return new MusicVideoStream(videoId, url, Remember(videoId, url), isUser);
+            return new MusicVideoStream(videoId, url, Remember(CacheKey(videoId), url), isUser);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
@@ -318,19 +483,19 @@ public sealed class MusicVideoStreamService
         return false;
     }
 
-    private DateTime Remember(string videoId, string url)
+    private DateTime Remember(string key, string url)
     {
         var now = Clock();
         var expires = YtDlpParsing.StreamUrlExpiry(url) ?? now + UnknownUrlLifetime;
         if (expires > now + MaxUrlLifetime) expires = now + MaxUrlLifetime;
         lock (_cacheLock)
         {
-            if (_urls.Count >= MaxCachedUrls && !_urls.ContainsKey(videoId))
+            if (_urls.Count >= MaxCachedUrls && !_urls.ContainsKey(key))
             {
                 var oldest = _urls.OrderBy(kv => kv.Value.Expires).First().Key;
                 _urls.Remove(oldest);
             }
-            _urls[videoId] = (url, expires);
+            _urls[key] = (url, expires);
         }
         return expires;
     }

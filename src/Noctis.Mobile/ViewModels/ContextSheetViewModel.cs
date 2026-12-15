@@ -145,6 +145,17 @@ public sealed partial class ContextSheetViewModel : ObservableObject
         if (playlist != null) await _shell.RemovePlaylistCoverAsync(playlist);
     }
 
+    /// <summary>A playlist's menu: Export Playlist (an .m3u8 saved where the user picks), where there is a picker.</summary>
+    public bool CanExportPlaylist => Playlist != null && _shell.PlaylistFiles != null;
+
+    [RelayCommand]
+    private async Task ExportPlaylistAsync()
+    {
+        var playlist = Playlist;
+        _shell.CloseSheet();
+        if (playlist != null) await _shell.ExportPlaylistAsync(playlist);
+    }
+
     /// <summary>An album's menu: Choose Animated Cover (a video from the phone), where there is a picker.</summary>
     public bool CanChooseAnimatedCover => Album != null && _shell.ChosenCovers != null;
 
@@ -224,6 +235,25 @@ public sealed partial class ContextSheetViewModel : ObservableObject
 
     public string DownloadTileLabel => IsAllDownloaded ? Loc.T("Mobile.Downloaded") : Loc.T("Mobile.Download");
     public string RemoveDownloadLabel => Track != null ? Loc.T("Mobile.RemoveDownload") : Loc.T("Mobile.Account.RemoveDownloads");
+
+    // ── Play on Computer (the Remote's computer plays them instead of the phone) ──
+
+    /// <summary>Signed in and at least one song here is the computer's own (it has nothing to play
+    /// for a phone file).</summary>
+    public bool CanPlayOnComputer => _shell.Account is { IsSignedIn: true } account && Tracks.Any(t => account.DesktopIdOf(t) is not null);
+
+    public string PlayOnComputerLabel => Loc.T("Mobile.Remote.PlayOn",
+        _shell.Account?.Account is { } a ? AccountPageViewModel.ServerLabel(a) : string.Empty);
+
+    /// <summary>The playing song's own menu moves the phone's queue over, at its place, and pauses
+    /// the phone; any other menu plays its songs there from the first.</summary>
+    [RelayCommand]
+    private async Task PlayOnComputerAsync()
+    {
+        var movePlayback = Track != null && _shell.Player.CurrentTrack?.Id == Track.Id;
+        _shell.CloseSheet();
+        await _shell.PlayOnComputerAsync(Tracks, movePlayback);
+    }
 
     /// <summary>The sheet's second page: pick a playlist or name a new one.</summary>
     [ObservableProperty] private bool _isPickingPlaylist;
@@ -359,6 +389,22 @@ public sealed partial class ContextSheetViewModel : ObservableObject
         _shell.CloseSheet();
         _shell.IsQueueOpen = false;
         _shell.IsLyricsOpen = true;
+    }
+
+    /// <summary>A song's Search Lyrics (Discord #mobile-beta, Duckyvictus 12-01: with the automatic
+    /// search off there was no way to get one song's lyrics): looked up online now, whatever Find
+    /// Lyrics Online says; the notice banner says what came of it.</summary>
+    public bool CanSearchLyrics => Track != null && _shell.Lyrics.Online != null;
+
+    [RelayCommand]
+    private async Task SearchLyricsAsync()
+    {
+        var track = Track;
+        _shell.CloseSheet();
+        if (track == null) return;
+        _shell.Player.Notice = Loc.T("Mobile.Lyrics.Searching");
+        var outcome = await _shell.Lyrics.SearchSongAsync(track);
+        _shell.Player.Notice = LyricsPageViewModel.OutcomeNotice(outcome, track.Title);
     }
 
     /// <summary>The second line under Go to Artist: the song's, or the album's, artists.</summary>

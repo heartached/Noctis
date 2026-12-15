@@ -15,6 +15,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Noctis.Controls;
+using Noctis.Helpers;
 using Noctis.Models;
 using Noctis.Services;
 using Noctis.Services.MetadataSearch;
@@ -26,7 +27,7 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Owner 10-08: Search metadata revamp — the Find online panel inside the real metadata
+/// Owner 10-08: Search metadata revamp — the Find Metadata panel inside the real metadata
 /// window: it opens over the editor and lays out (always), and under real Skia
 /// (NOCTIS_TEST_SKIA=1) PNGs of the single-track compare, the album track table and the
 /// applied banner for review.
@@ -36,8 +37,9 @@ public class MetadataSearchPanelShotsTests
     private readonly ITestOutputHelper _o;
     public MetadataSearchPanelShotsTests(ITestOutputHelper o) => _o = o;
 
-    // Owner 10-08: declutter Find online — v2 shots, plus no matches, every source down and the two menus.
-    private const string ShotsDir = @"D:\NoctisLyricsLab\metadata-search\shots-v2";
+    // Owner 10-08: declutter Find Metadata — v2 shots, plus no matches, every source down and the two menus.
+    private static readonly string ShotsDir = Environment.GetEnvironmentVariable("NOCTIS_SHOTS_DIR") is { Length: > 0 } dir
+        ? dir : @"D:\NoctisLyricsLab\metadata-search\shots-v2";
 
     private static void EnsureAppStyles()
     {
@@ -132,6 +134,7 @@ public class MetadataSearchPanelShotsTests
                 Provider = "Apple Music", ProviderId = "2", Confidence = 0.88, MatchNotes = new[] { "Duration ±2 s" },
                 Title = "MONACO", Artist = "Bad Bunny", Album = "nadie sabe lo que va a pasar mañana", Year = 2023,
                 Genre = "Latin", TrackNumber = 2, ArtworkUrl = new Uri("https://example.test/b.jpg"), ArtworkSize = 3000,
+                ExplicitEdition = false,
             },
             new MetadataCandidate
             {
@@ -218,6 +221,173 @@ public class MetadataSearchPanelShotsTests
             Assert.True(PumpUntil(() => !view.IsVisible, 2000), "panel never collapsed");
         }
         finally { win.Close(); PumpUntil(() => !win.IsVisible); }
+    }
+
+    /// <summary>Owner 12-05 (11.png): the header's explicit "E" on the result rows the source
+    /// marks explicit. It sits right after a short title, a long title trims before it, and
+    /// the score pill and the year keep their place in every row.</summary>
+    internal static MetadataSearchResult ExplicitRowResults()
+    {
+        var baseResult = TrackResults();
+        var rows = baseResult.Candidates.ToList();
+        rows[2] = rows[2] with
+        {
+            Title = "Monaco (Live at the Most Wanted Tour, Puerto Rico Night Two, Extended Version)",
+            Explicit = true,
+        };
+        return baseResult with { Candidates = rows };
+    }
+
+    [AvaloniaFact]
+    public void ExplicitRows_CarryTheBadgeAfterTheTitle_AndKeepScoreAndYearInPlace()
+    {
+        EnsureAppStyles();
+        var search = new MetadataSearchPanelTests.FakeSearch { Result = ExplicitRowResults() };
+        var (vm, win) = OpenWindow(search, album: false, currentCover: null);
+        try
+        {
+            var view = win.GetVisualDescendants().OfType<MetadataSearchPanel>().Single();
+            vm.OpenSearchPanelCommand.Execute(null);
+            Assert.True(PumpUntil(() => view.IsVisible && view.Opacity > 0.99));
+            var list = view.GetVisualDescendants().OfType<ListBox>().First(l => l.Classes.Contains("ms-results"));
+            Assert.True(PumpUntil(() => list.GetVisualDescendants().OfType<ListBoxItem>().Count() == 4));
+            var rows = list.GetVisualDescendants().OfType<ListBoxItem>().OrderBy(i => i.Bounds.Y).ToList();
+
+            (Grid Cell, TextBlock Title, Border Badge, Border Pill, TextBlock Year) Parts(ListBoxItem row)
+            {
+                var cell = row.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "TitleCell");
+                return (cell, cell.Children.OfType<TextBlock>().Single(), cell.Children.OfType<Border>().Single(),
+                    row.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("ms-conf")),
+                    row.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text is { Length: 4 } y && y.All(char.IsDigit)));
+            }
+            double X(Visual v, ListBoxItem row) => v.TranslatePoint(new Point(0, 0), row)!.Value.X;
+
+            var parts = rows.Select(Parts).ToList();
+            // Explicit: rows 0 (Deezer marks MONACO explicit) and 2; not 1 (Apple, unknown) or 3.
+            Assert.Equal(new[] { true, false, true, false }, parts.Select(p => p.Badge.IsEffectivelyVisible));
+
+            // Short title: the badge hugs it (6 px gap), the title is not cut.
+            var shortRow = parts[0];
+            Assert.Equal(X(shortRow.Title, rows[0]) + shortRow.Title.Bounds.Width + 6, X(shortRow.Badge, rows[0]), 1);
+            var natural = new TextBlock { Text = shortRow.Title.Text, FontSize = 13, FontWeight = FontWeight.SemiBold, FontFamily = shortRow.Title.FontFamily };
+            natural.Measure(Size.Infinity);
+            Assert.True(shortRow.Title.Bounds.Width >= natural.DesiredSize.Width - 0.5, $"short title cut: {shortRow.Title.Bounds.Width} < {natural.DesiredSize.Width}");
+
+            // Long title: trimmed, the badge still whole and left of the score pill.
+            var longRow = parts[2];
+            natural.Text = longRow.Title.Text;
+            natural.Measure(Size.Infinity);
+            Assert.True(longRow.Title.Bounds.Width < natural.DesiredSize.Width - 20, "long title not trimmed");
+            Assert.True(longRow.Badge.Bounds.Width > 8);
+            Assert.True(X(longRow.Badge, rows[2]) + longRow.Badge.Bounds.Width <= X(longRow.Pill, rows[2]) - 4,
+                $"badge {X(longRow.Badge, rows[2])}+{longRow.Badge.Bounds.Width} runs into the pill at {X(longRow.Pill, rows[2])}");
+
+            // Score pill and year: the same column in every row, badge or not.
+            var pillRight = parts.Select((p, i) => X(p.Pill, rows[i]) + p.Pill.Bounds.Width).ToList();
+            var yearCentre = parts.Select((p, i) => X(p.Year, rows[i]) + p.Year.Bounds.Width / 2).ToList();
+            Assert.All(pillRight, r => Assert.Equal(pillRight[1], r, 1));
+            Assert.All(yearCentre, c => Assert.Equal(yearCentre[1], c, 1));
+        }
+        finally { win.Close(); PumpUntil(() => !win.IsVisible); }
+    }
+
+    /// <summary>11.png: the header's "E" after "Whisper My Name" looked cut at the card's edge.
+    /// With the longest title the header allows and the Find Metadata pill in every language
+    /// (French is the widest), favourite heart on: the badge is drawn whole, left of the pill.</summary>
+    [AvaloniaTheory]
+    [InlineData("en")]
+    [InlineData("fr")]
+    [InlineData("de")]
+    [InlineData("ru")]
+    [InlineData("es")]
+    [InlineData("ja")]
+    public void HeaderExplicitBadge_IsWhole_BesideTheLongestTitle(string language)
+    {
+        EnsureAppStyles();
+        Noctis.Localization.Loc.Instance.SetCulture(language);
+        var track = new Track
+        {
+            Id = Guid.NewGuid(), Title = "Whisper My Name (feat. Somebody With A Really Long Name) [Extended Club Mix]",
+            Artist = "Drake", AlbumArtist = "Drake", Album = "ICEMAN", AlbumId = Guid.NewGuid(), TrackNumber = 3,
+            IsExplicit = true, IsFavorite = true, Duration = TimeSpan.FromSeconds(223),
+            FilePath = "C:/m/does-not-exist/whisper.flac",
+        };
+        var lib = new FakeLibraryService();
+        lib.TrackList.Add(track);
+        var vm = new MetadataViewModel(track, new NullTags(), lib, new TestPersistenceService(), new FakeAnimatedCoverService(),
+            metadataSearch: new MetadataSearchPanelTests.FakeSearch());
+        var win = new MetadataWindow(vm) { RequestedThemeVariant = ThemeVariant.Dark, Width = 1000, Height = 860 };
+        try
+        {
+            win.Show();
+            var load = vm.InitializeAsync();
+            Assert.True(PumpUntil(() => load.IsCompleted));
+            PumpUntil(() => false, 200);
+            var badge = win.GetVisualDescendants().OfType<Border>()
+                .Single(b => b.Classes.Contains("explicit-badge") && !b.Classes.Contains("compact") && b.IsEffectivelyVisible);
+            var pill = win.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("find-metadata"));
+            var card = win.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "EditorCard");
+            var b0 = badge.TranslatePoint(new Point(0, 0), card)!.Value;
+            var p0 = pill.TranslatePoint(new Point(0, 0), card)!.Value;
+            _o.WriteLine($"{language}: badge {b0.X:0.0}..{b0.X + badge.Bounds.Width:0.0}, pill from {p0.X:0.0} ({pill.Bounds.Width:0.0} wide), card {card.Bounds.Width}");
+            Assert.True(badge.Bounds.Width > 10, $"badge squeezed to {badge.Bounds.Width}");
+            Assert.True(b0.X + badge.Bounds.Width <= p0.X, $"{language}: badge ends at {b0.X + badge.Bounds.Width:0.0}, pill starts at {p0.X:0.0}");
+            // Nothing between the badge and the card clips it.
+            for (Visual? v = badge.GetVisualParent(); v != null && v != card; v = v.GetVisualParent())
+            {
+                if (!v.ClipToBounds) continue;
+                var r = new Rect(badge.Bounds.Size).TransformToAABB(badge.TransformToVisual(v)!.Value);
+                Assert.True(new Rect(v.Bounds.Size).Contains(r), $"{language}: badge {r} clipped by {v.GetType().Name} {v.Bounds.Size}");
+            }
+        }
+        finally
+        {
+            win.Close();
+            PumpUntil(() => !win.IsVisible);
+            Noctis.Localization.Loc.Instance.SetCulture("en");
+        }
+    }
+
+    /// <summary>The explicit rows (owner 12-05) at Interface Size 100 % and 200 %, on Dark and
+    /// on Light.</summary>
+    [AvaloniaFact]
+    public void Probe_SavesTheExplicitRowShots()
+    {
+        if (!HeadlessTestApp.RealRendering)
+            Assert.Skip("needs real Skia rendering (NOCTIS_TEST_SKIA=1)");
+        EnsureAppStyles();
+        Directory.CreateDirectory(ShotsDir);
+        UiScale.Install();
+        foreach (var (variant, scale, name) in new[]
+                 {
+                     (ThemeVariant.Dark, 1.0, "12-explicit-rows-dark-100.png"),
+                     (ThemeVariant.Dark, 2.0, "13-explicit-rows-dark-200.png"),
+                     (ThemeVariant.Light, 1.0, "14-explicit-rows-light-100.png"),
+                 })
+        {
+            AccentTestHarness.WithAccent("#E74856", variant, () =>
+            {
+                UiScale.SetFactor(scale);
+                var search = new MetadataSearchPanelTests.FakeSearch { Result = ExplicitRowResults() };
+                var (vm, win) = OpenWindow(search, album: false, currentCover: null);
+                try
+                {
+                    win.RequestedThemeVariant = variant;
+                    if (scale > 1) { win.Width = 1000 * scale; win.Height = 860 * scale; }
+                    vm.OpenSearchPanelCommand.Execute(null);
+                    PumpUntil(() => false, 400);
+                    GiveThumbnails(vm);
+                    PumpUntil(() => false, 400);
+                    Save(win, name);
+                }
+                finally
+                {
+                    win.Close();
+                    PumpUntil(() => !win.IsVisible);
+                    UiScale.SetFactor(1.0);
+                }
+            });
+        }
     }
 
     [AvaloniaFact]

@@ -177,7 +177,8 @@ public class MobileSleepTimerTests
         shell.ShowSleepTimerMenuCommand.Execute(null);
         var menu = shell.OptionsMenu!;
         Assert.Equal("Sleep Timer", menu.Title);
-        Assert.Equal(new[] { "15 Minutes", "30 Minutes", "45 Minutes", "1 Hour", "End of Current Song" }, menu.Items.Select(i => i.Label));
+        // Then the Custom length (− and +, 12-07) before End of Current Song.
+        Assert.Equal(new[] { "15 Minutes", "30 Minutes", "45 Minutes", "1 Hour", "20 Minutes", "End of Current Song" }, menu.Items.Select(i => i.Label));
         Assert.DoesNotContain(menu.Items, i => i.IsChecked);
 
         menu.Items[1].PickCommand.Execute(null);

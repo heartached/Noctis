@@ -37,7 +37,10 @@ public static class MetadataHelper
     /// "Music Video from YouTube" for one song (Discord #feedback 11-25): the lyrics page's
     /// island ⋯ and "Wrong video?" button, and the song menu's Lyrics Background Video submenu.
     /// </summary>
-    public static async Task OpenMusicVideoPicker(Track track)
+    public static async Task OpenMusicVideoPicker(Track track) => await OpenMusicVideoPicker(track, startSaving: false);
+
+    /// <param name="startSaving">The page's "Save this video": the dialog opens saving the song's video.</param>
+    public static async Task OpenMusicVideoPicker(Track track, bool startSaving)
     {
         if (track == null || track.IsRemoteStream) return;
         var services = App.Services;
@@ -85,7 +88,11 @@ public static class MetadataHelper
         var vm = new MusicVideoPickerViewModel(track, streams,
             http == null ? null : (url, ct) => LoadVideoThumbnailAsync(http, url, ct),
             download,
-            tool == null ? null : (progress, ct) => tool.InstallAsync(progress, ct));
+            tool == null ? null : (progress, ct) => tool.InstallAsync(progress, ct),
+            services.GetService<Services.YouTube.MusicVideoSaver>(),
+            () => Models.MusicVideoQualities.MaxHeight(services.GetService<MainWindowViewModel>()?.Settings.MusicVideoQuality),
+            () => services.GetService<MainWindowViewModel>()?.Settings.MusicVideoOnlySaved == true);
+        if (startSaving && vm.CanSaveVideo) _ = vm.SaveVideoCommand.ExecuteAsync(null);
         await ShowDialogOwned(new MusicVideoPickerDialog(vm));
     }
 
@@ -203,6 +210,37 @@ public static class MetadataHelper
         return MoveToAlbumFlow.RunAsync(tracks, library,
             vm => ShowDialogOwned(new MoveToAlbumDialog(vm)),
             ConfirmationDialog.ShowAsync);
+    }
+
+    /// <summary>GitHub #282: the album page's Add Songs (the Add Songs picker in its album form,
+    /// then Move to Album's move).</summary>
+    public static Task OpenAddSongsToAlbumDialog(Album album)
+    {
+        if (album == null) return Task.CompletedTask;
+        var library = App.Services!.GetRequiredService<ILibraryService>();
+        return AddSongsToAlbumFlow.RunAsync(album, library,
+            vm =>
+            {
+                var dialog = new AddSongsDialog { DataContext = vm };
+                vm.CloseRequested += (_, _) => _ = dialog.CloseAnimatedAsync();
+                return ShowDialogOwned(dialog);
+            },
+            ConfirmationDialog.ShowAsync);
+    }
+
+    /// <summary>Discord 12-13: the album page's Link Songs (the Add Songs picker in its link
+    /// form; the songs stay where they are and the album lists them too).</summary>
+    public static Task OpenLinkSongsToAlbumDialog(Album album)
+    {
+        if (album == null) return Task.CompletedTask;
+        var library = App.Services!.GetRequiredService<ILibraryService>();
+        return LinkSongsToAlbumFlow.RunAsync(album, library,
+            vm =>
+            {
+                var dialog = new AddSongsDialog { DataContext = vm };
+                vm.CloseRequested += (_, _) => _ = dialog.CloseAnimatedAsync();
+                return ShowDialogOwned(dialog);
+            });
     }
 
     /// <summary>
@@ -497,6 +535,8 @@ public static class MetadataHelper
         {
             // "Sync with lrc.red's model" beside Lullaby (offered while lrc.red is on in Settings).
             LrcRed = App.Services!.GetService<ILrcRedLyricsService>(),
+            // "Publish to LRCLIB" in the review's "…" menu: one song, asked first.
+            LrcLibPublisher = App.Services!.GetService<Services.Lyrics.ILrcLibPublisher>(),
             ShowNotice = text => main?.ShowNotice(text, TimeSpan.FromSeconds(8)),
         };
     }
@@ -537,6 +577,8 @@ public static class MetadataHelper
         if (track == null) return;
         var converter = App.Services!.GetRequiredService<IAudioConverterService>();
         var vm = new SpectrogramViewModel(track, converter);
+        if (App.Services!.GetService<IAudioPlayer>() is { } audio)
+            _ = vm.LoadOutputDeviceNameAsync(() => audio.OutputDeviceName);
         var window = new SpectrogramWindow(vm);
         await ShowDialogOwned(window);
     }

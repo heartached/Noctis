@@ -61,7 +61,7 @@ public static partial class LrcParser
     /// Shortest instrumental gap (from the sung end of everything before it to the next
     /// line's start) that gets a dots row. Long enough that a breath between phrases never
     /// does (slow songs measured 4-5 s start-to-start with ~1 s of silence), short enough
-    /// for a real instrumental break.
+    /// for a real instrumental break. The same for a gap an empty timed line opens.
     /// </summary>
     public static readonly TimeSpan InterludeMinGap = TimeSpan.FromSeconds(6);
 
@@ -71,25 +71,53 @@ public static partial class LrcParser
     public static readonly TimeSpan InterludeDelay = TimeSpan.FromMilliseconds(350);
 
     /// <summary>
-    /// Inserts a "..." placeholder (<see cref="LyricLine.IsInterlude"/>) into every gap of at
-    /// least <see cref="InterludeMinGap"/> between the known sung end of the lines so far and
-    /// the next synced line, as Apple Music and Joy Tunes show dots through an instrumental
-    /// break. Only where an end is known (word-timed, ELRC end tags, TTML): a plain LRC line
-    /// has only a start, so a long gap could just be a long sung line. Idempotent.
+    /// A plain LRC line whose end nothing gives counts as sung this long after its start.
+    /// Measured on 77 LRCLIB records whose empty timed lines mark where singing stopped
+    /// (549 line-then-empty-line pairs, 12-06): the empty line came a median 5.0 s after the
+    /// line's start, 10.2 s at the 90th percentile; those marks are often placed late, so the
+    /// real singing is shorter still. Generous on purpose: dots over a line still being sung
+    /// are worse than no dots.
+    /// </summary>
+    public static readonly TimeSpan EstimatedSungLength = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// A plain LRC line with no known end and no empty line after it gets break dots only when
+    /// the next line starts at least this long after it: at least
+    /// <c>EstimatedSungLength</c> of singing, then at least 10 s of dots.
+    /// </summary>
+    public static readonly TimeSpan EstimatedInterludeMinGap = TimeSpan.FromSeconds(20);
+
+    /// <summary>
+    /// Inserts a "..." placeholder (<see cref="LyricLine.IsInterlude"/>) into every
+    /// instrumental break between two synced lines, as Apple Music and Joy Tunes show dots
+    /// through one (GitHub #284). Where the break starts, by what the lyrics know:
+    /// <list type="number">
+    /// <item>the sung end of the lines so far (word-timed, ELRC end tags, TTML): a gap of at
+    /// least <see cref="InterludeMinGap"/> to the next line, dots <see cref="InterludeDelay"/>
+    /// after that end;</item>
+    /// <item>else an empty timed line before the next line (<see cref="LyricLine.BlankLineBefore"/>):
+    /// at least <see cref="InterludeMinGap"/> from it to the next line, dots from it;</item>
+    /// <item>else (plain LRC, only starts known) a start-to-start distance of at least
+    /// <see cref="EstimatedInterludeMinGap"/>: dots <see cref="EstimatedSungLength"/> after
+    /// the line's start (and no sooner than its last timed word can still sweep).</item>
+    /// </list>
+    /// Never before the first lyric (the intro dots, <see cref="InsertIntroPlaceholderIfNeeded"/>)
+    /// nor after the last. Runs once per load; idempotent.
     /// </summary>
     public static void InsertInterludePlaceholders(List<LyricLine> lines)
     {
         TimeSpan? sungEnd = null;
+        LyricLine? previous = null;
         for (int i = 0; i < lines.Count; i++)
         {
             var line = lines[i];
             if (line.IsIntroPlaceholder || line.Timestamp is not { } start) continue;
-            if (sungEnd is { } end && start - end >= InterludeMinGap
-                && !(i > 0 && lines[i - 1].IsInterlude))
+            if (previous != null && !(i > 0 && lines[i - 1].IsInterlude)
+                && InterludeStart(previous, sungEnd, line, start) is { } at)
             {
                 lines.Insert(i, new LyricLine
                 {
-                    Timestamp = end + InterludeDelay,
+                    Timestamp = at,
                     Text = "...",
                     IsIntroPlaceholder = true,
                     IsInterlude = true,
@@ -101,6 +129,40 @@ public static partial class LrcParser
             // with no known end leaves the gap unknown until a line with one comes along.
             var lineEnd = LyricsTimeline.SungEnd(line);
             sungEnd = lineEnd is { } e ? (sungEnd is { } prev && prev > e ? prev : e) : null;
+            previous = line;
+        }
+    }
+
+    /// <summary>Where the dots of a break before <paramref name="next"/> start, or null for
+    /// no break (see <see cref="InsertInterludePlaceholders"/>).</summary>
+    private static TimeSpan? InterludeStart(LyricLine previous, TimeSpan? sungEnd, LyricLine next, TimeSpan nextStart)
+    {
+        if (sungEnd is { } end)
+            return nextStart - end >= InterludeMinGap ? end + InterludeDelay : null;
+
+        if (next.BlankLineBefore is { } blank && previous.Timestamp is { } prevStart && blank > prevStart)
+            return nextStart - blank >= InterludeMinGap ? blank : null;
+
+        if (previous.Timestamp is not { } lineStart || nextStart - lineStart < EstimatedInterludeMinGap) return null;
+        var at = lineStart + EstimatedSungLength;
+        // Start-tag-only word timing: the last word still sweeps up to 2 s past its start.
+        var lastWord = LastWordStart(previous);
+        if (lastWord is { } w && w + TimeSpan.FromSeconds(2) + InterludeDelay > at)
+            at = w + TimeSpan.FromSeconds(2) + InterludeDelay;
+        return nextStart - at >= InterludeMinGap ? at : null;
+
+        static TimeSpan? LastWordStart(LyricLine l)
+        {
+            TimeSpan? latest = null;
+            Check(l.Words);
+            Check(l.BackgroundWords);
+            Check(l.TransliterationWords);
+            return latest;
+
+            void Check(IReadOnlyList<WordTiming>? words)
+            {
+                if (words is { Count: > 0 } && (latest is null || words[^1].Start > latest)) latest = words[^1].Start;
+            }
         }
     }
 
@@ -159,11 +221,14 @@ public static partial class LrcParser
     {
         var lines = new List<LyricLine>();
         var rawLines = content.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
-        var offsetMs = ParseLrcOffsetMilliseconds(rawLines);
+        var offsetMs = OffsetShiftMilliseconds(rawLines);
 
         // "[bg: …]" lines attach to a main line instead of adding one, but still
         // spend the line budget so a file of them cannot run unbounded.
         var bgLines = 0;
+
+        // Times of empty timed lines ("[03:32.10]" alone): no lines, but the same budget.
+        var blankStamps = new List<TimeSpan>();
 
         // Unwrapped display text per line: a same-timestamp companion becomes a
         // translation/romanization layer, which wraps itself (SoftWrap's "\n" would stay).
@@ -171,7 +236,7 @@ public static partial class LrcParser
 
         foreach (var rawLine in rawLines)
         {
-            if (lines.Count + bgLines >= maxLines) break;
+            if (lines.Count + bgLines + blankStamps.Count >= maxLines) break;
 
             // A byte-order mark is not whitespace to Trim: left on the first line it hid a
             // header tag from the anchored check below and the tag showed as a lyric.
@@ -221,11 +286,25 @@ public static partial class LrcParser
                     unvoiced = EnhancedLrcParser.TagLeadingText(unvoiced, lineStamp);
                 var (text, words) = EnhancedLrcParser.ParseLine(unvoiced);
 
-                // Skip empty timestamp lines — LRC files often end with
-                // [03:24.00] (no text) as an end marker. If parsed, this empty
-                // line becomes the "active" line and deactivates the previous
-                // real lyric, making lyrics appear to stop early.
-                if (string.IsNullOrWhiteSpace(text)) continue;
+                // Empty timestamp lines are no lines: LRC files often end with
+                // [03:24.00] (no text) as an end marker, and as a line it became the
+                // "active" line and deactivated the previous real lyric, making lyrics
+                // appear to stop early. Kept as the time singing stopped, on the line
+                // after it (AttachBlankLines): an instrumental break's dots start there
+                // (GitHub #284), and a save writes it back.
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    foreach (Match match in matches)
+                    {
+                        if (lines.Count + bgLines + blankStamps.Count >= maxLines) break;
+                        if (ParseLrcTimestamp(match.Value) is { } blankAt)
+                        {
+                            var adjustedBlank = blankAt + TimeSpan.FromMilliseconds(offsetMs);
+                            blankStamps.Add(adjustedBlank < TimeSpan.Zero ? TimeSpan.Zero : adjustedBlank);
+                        }
+                    }
+                    continue;
+                }
 
                 // Word timings are absolute; attaching them to a multi-timestamp
                 // (compressed) line would misalign the later occurrences, so only
@@ -235,7 +314,7 @@ public static partial class LrcParser
                 // Create a LyricLine for each timestamp (handles multi-timestamp lines)
                 foreach (Match match in matches)
                 {
-                    if (lines.Count + bgLines >= maxLines) break;
+                    if (lines.Count + bgLines + blankStamps.Count >= maxLines) break;
 
                     var timestamp = ParseLrcTimestamp(match.Value);
                     if (timestamp.HasValue)
@@ -290,7 +369,34 @@ public static partial class LrcParser
         // (Apple Music-style background vocals).
         EnhancedLrcParser.FoldBackgroundLines(lines);
 
+        AttachBlankLines(lines, blankStamps);
         return lines;
+    }
+
+    /// <summary>
+    /// Puts each empty timed line on the first line after it (<see cref="LyricLine.BlankLineBefore"/>).
+    /// One at the same time as a line means nothing and is dropped; a trailing end marker (no
+    /// line after it) goes on the last timed line (<see cref="LyricLine.BlankLineAfter"/>), only
+    /// to be written back; of several in one gap the earliest is kept: singing stopped there.
+    /// </summary>
+    private static void AttachBlankLines(List<LyricLine> lines, List<TimeSpan> blankStamps)
+    {
+        if (blankStamps.Count == 0) return;
+        blankStamps.Sort();
+        var li = 0;
+        foreach (var blank in blankStamps)
+        {
+            // Lines are sorted with the synced ones first: the first one after the blank.
+            while (li < lines.Count && lines[li].Timestamp is { } ts && ts < blank) li++;
+            if (li >= lines.Count || lines[li].Timestamp is not { } next)
+            {
+                // Trailing: after the last timed line, which starts before it.
+                if (li > 0 && lines[li - 1].Timestamp.HasValue) lines[li - 1].BlankLineAfter ??= blank;
+                return;
+            }
+            if (next == blank || lines[li].BlankLineBefore.HasValue) continue;
+            lines[li].BlankLineBefore = blank;
+        }
     }
 
     /// <summary>
@@ -432,12 +538,17 @@ public static partial class LrcParser
         TimeSpan Shift(TimeSpan t) => t + delta < TimeSpan.Zero ? TimeSpan.Zero : t + delta;
     }
 
-    /// <summary>The file's global [offset:±ms] (the first one), 0 when none: added to every line and word time.</summary>
-    internal static int ParseLrcOffsetMilliseconds(string[] rawLines)
+    /// <summary>
+    /// The shift the file's global [offset:±ms] (the first one) puts on every line and word time,
+    /// 0 when none. The common rule (foobar2000, MiniLyrics, most players): a positive offset
+    /// shows the lyrics earlier, so the shift is the offset taken away; a negative one, later.
+    /// </summary>
+    internal static int OffsetShiftMilliseconds(string[] rawLines)
     {
         foreach (var rawLine in rawLines)
         {
-            var trimmed = rawLine.Trim();
+            // The BOM as in Parse: left on the first line it hid the tag, which Parse still skipped.
+            var trimmed = rawLine.Trim().TrimStart('\uFEFF').TrimStart();
             if (string.IsNullOrEmpty(trimmed))
                 continue;
 
@@ -445,7 +556,7 @@ public static partial class LrcParser
             if (match.Success &&
                 int.TryParse(match.Groups["offset"].Value, out var parsed))
             {
-                return parsed;
+                return parsed == int.MinValue ? int.MaxValue : -parsed;
             }
         }
 

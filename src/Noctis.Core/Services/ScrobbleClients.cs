@@ -127,7 +127,7 @@ public sealed class LastFmScrobbleClient
             using var resp = await _http.PostAsync(LastFmApi.ApiBase, new FormUrlEncodedContent(p), ct).ConfigureAwait(false);
             var body = await HttpSafety.ReadStringBoundedAsync(resp.Content, ct: ct).ConfigureAwait(false);
             if (TryReadError(body, out var code)) return Classify(code);
-            if (resp.IsSuccessStatusCode) return ScrobbleSendResult.Ok;
+            if (resp.IsSuccessStatusCode) return ScrobbleReply.IsJsonObject(body) ? ScrobbleSendResult.Ok : ScrobbleSendResult.Retry;
             return (int)resp.StatusCode == 429 || (int)resp.StatusCode >= 500 ? ScrobbleSendResult.Retry : ScrobbleSendResult.Rejected;
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or InvalidOperationException)
@@ -188,6 +188,28 @@ public sealed class LastFmScrobbleClient
     }
 }
 
+/// <summary>
+/// Whether a "200 OK" is the service's own reply. Both services answer a send with a JSON object;
+/// a Wi-Fi sign-in page (hotel, train) answers every address with 200 and its own HTML, which
+/// counted as "taken" and had the queue drop the plays unsent. Anything else is tried again later.
+/// </summary>
+internal static class ScrobbleReply
+{
+    public static bool IsJsonObject(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return false;
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            return doc.RootElement.ValueKind == JsonValueKind.Object;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+}
+
 /// <summary>ListenBrainz over the user's token (official server), for the phone: validate, batch
 /// "import" listens, "playing_now".</summary>
 public sealed class ListenBrainzScrobbleClient
@@ -238,7 +260,11 @@ public sealed class ListenBrainzScrobbleClient
             };
             req.Headers.Authorization = new AuthenticationHeaderValue("Token", token.Trim());
             using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
-            if (resp.IsSuccessStatusCode) return ScrobbleSendResult.Ok;
+            if (resp.IsSuccessStatusCode)
+            {
+                var body = await HttpSafety.ReadStringBoundedAsync(resp.Content, ct: ct).ConfigureAwait(false);
+                return ScrobbleReply.IsJsonObject(body) ? ScrobbleSendResult.Ok : ScrobbleSendResult.Retry;
+            }
             return resp.StatusCode switch
             {
                 HttpStatusCode.Unauthorized => ScrobbleSendResult.SessionInvalid,

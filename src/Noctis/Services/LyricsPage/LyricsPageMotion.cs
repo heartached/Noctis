@@ -7,7 +7,7 @@ namespace Noctis.Services.LyricsPage;
 /// The lyrics page's list motion on the Lyrics Page video's virtual clock: the same
 /// <see cref="LyricsTimeline"/> picks the line the list glides to (<see cref="LineMotion.ScrollLeadMs"/>
 /// ahead of a word-timed line once the line before has been sung), the glide runs on the
-/// page's spring for the line's tempo (<see cref="LineMotion.ForHold"/>), and lines below the
+/// page's spring for the room before the line (<see cref="LineMotion.ForRoom"/>), and lines below the
 /// target cascade behind it (<see cref="LineMotion.CascadeDelayPerLineMs"/> per line, capped at
 /// 8 lines, clamped to 16 px steps — LyricsView.AnimateScroll). Each line's opacity, blur and
 /// karaoke look follow the page's focus ramp, and the active dots line breathes.
@@ -28,8 +28,8 @@ public sealed class LyricsPageMotion
     /// <summary>Line blur radius (page px at a 46 px font) by distance; the last entry from 4 on.</summary>
     public static readonly double[] BlurByDistance = { 0, 4, 6, 8, 10 };
 
-    /// <summary>The dots' breathing: down to this scale and back (LyricsView.axaml's
-    /// 2.1 s alternate SineEaseInOut animation).</summary>
+    /// <summary>The dots' breathing: down to this scale and back (the page's
+    /// <see cref="Noctis.Helpers.DotsBreath"/>: 2.1 s sine in-out each way).</summary>
     private const double DotsMinScale = 0.88;
     private const double DotsBreathSeconds = 2.1;
 
@@ -109,7 +109,7 @@ public sealed class LyricsPageMotion
             LineLags(tSeconds);
             var seekSized = Math.Abs(to - from) > 1.5 * _viewportHeight;
             _glide = LineGlide.Begin(_glide, tSeconds * 1000, from, to,
-                LineMotion.ForHold(LyricsTimeline.HoldMs(_lines, scroll)), _lines.Count, scroll,
+                LineMotion.ForRoom(LyricsTimeline.RoomMs(_lines, scroll)), _lines.Count, scroll,
                 seekSized ? 0 : LineMotion.CascadeDelayPerLineMs, CascadeMaxLines, i => _lags[i]);
             ScrollIndex = scroll;
         }
@@ -208,9 +208,9 @@ public sealed class LyricsPageMotion
         for (int i = 0; i < _lags.Length; i++)
         {
             var lag = _glide?.LineLag(i, ms) ?? 0;
-            if (i > ScrollIndex)
+            if (i >= ScrollIndex)
             {
-                lag = LineMotion.CascadeStep(lag, prevLag, MaxCascadeLagStepPx * _scale);
+                lag = LineMotion.CascadeStepOpen(lag, prevLag, MaxCascadeLagStepPx * _scale);
                 prevLag = lag;
             }
             _lags[i] = lag;

@@ -164,7 +164,8 @@ public class SidebarEdgePeekTests
         r.Move(0);
         r.Move(30);
         Assert.True(r.Peek.IsPeeking);
-        Assert.True(target.Focus(),
+        // Tab into it (GitHub #290: a click's focus does not count, see below).
+        Assert.True(target.Focus(Avalonia.Input.NavigationMethod.Tab),
             $"focus refused: peeking {r.Peek.IsPeeking}, rail visible {r.Rail.IsVisible}, rail bounds {r.Rail.Bounds}, row visible {target.IsEffectivelyVisible}");
         Dispatcher.UIThread.RunJobs();
 
@@ -180,6 +181,41 @@ public class SidebarEdgePeekTests
         for (var i = 0; i < 3; i++) Dispatcher.UIThread.RunJobs();
         Assert.False(r.Peek.IsPeeking);
         Assert.False(r.Rail.IsVisible);
+        r.Host.Close();
+    }
+
+    /// <summary>GitHub #290: a click on a row focuses the row, and that focus stays after the
+    /// click. It kept the rail open for good once the pointer left. Only focus that is in use
+    /// (keyboard navigation, a text box) holds it.</summary>
+    [AvaloniaTheory]
+    [InlineData("click")]
+    [InlineData("textbox")]
+    public void OnlyFocusInUse_KeepsTheRailOpen(string kind)
+    {
+        var r = Build(hoverExpand: false);
+        Control target = kind == "textbox"
+            ? new TextBox { Text = "Rename me" }
+            : new Button { Content = "Row", Focusable = true, Background = Avalonia.Media.Brushes.Transparent };
+        target.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
+        target.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch;
+        r.Rail.Child = target;
+        r.Move(0);
+        r.Move(30);
+        Assert.True(r.Peek.IsPeeking);
+        Assert.True(target.Focus(kind == "textbox" ? Avalonia.Input.NavigationMethod.Unspecified : Avalonia.Input.NavigationMethod.Pointer));
+        Dispatcher.UIThread.RunJobs();
+
+        r.Move(700);
+        if (kind == "textbox")
+        {
+            Assert.True(r.Peek.IsPeeking, "typing in the sidebar must keep it open");
+            Assert.True(r.Rail.IsVisible);
+        }
+        else
+        {
+            Assert.False(r.Peek.IsPeeking, "a clicked row's focus must not keep the sidebar open");
+            Assert.False(r.Rail.IsVisible);
+        }
         r.Host.Close();
     }
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Avalonia.Media;
 
 namespace Noctis.Helpers;
@@ -35,5 +36,19 @@ public static class ScriptFonts
         for (var i = 0; i < platformFamilies.Length; i++)
             fallbacks[i + 1] = new FontFallback { FontFamily = new FontFamily(platformFamilies[i]) };
         return new FontManagerOptions { FontFallbacks = fallbacks };
+    }
+
+    /// <summary>
+    /// The phone's chain: Vazirmatn for Arabic script, then each other script's platform face
+    /// through <see cref="PlatformFallbackFonts"/> (which the app must add to the font manager),
+    /// whatever family or weight the text asks for.
+    /// </summary>
+    public static FontManagerOptions PhoneOptions()
+    {
+        var options = Options();
+        var fallbacks = new List<FontFallback>(options.FontFallbacks!);
+        fallbacks.AddRange(PlatformFallbackFonts.Fallbacks());
+        options.FontFallbacks = fallbacks;
+        return options;
     }
 }

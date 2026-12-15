@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Status text colours (errors, warnings, gains) and search-match text that follow the theme variant. The pastel
+        tones read on the dark themes; on Light and light custom themes they fell under 3:1
+        (#FF6B6B on white 2.8:1, #F2C27A 1.6:1), so the Light variant uses deep tones that clear
+        4.5:1 on the page and on a card (ViewThemeVisibilityTests). Merged in App.axaml beside
+        the icon dictionaries: not a theme key, so themes, overlays and custom themes leave it be.
+    -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="ErrorTextBrush" Color="#FF8A80" />
+            <SolidColorBrush x:Key="WarningTextBrush" Color="#F2C27A" />
+            <SolidColorBrush x:Key="SuccessTextBrush" Color="#36BE6B" />
+            <SolidColorBrush x:Key="SearchMatchTextBrush" Color="#FFE066" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="ErrorTextBrush" Color="#B3261E" />
+            <SolidColorBrush x:Key="WarningTextBrush" Color="#7A5000" />
+            <SolidColorBrush x:Key="SuccessTextBrush" Color="#166B39" />
+            <SolidColorBrush x:Key="SearchMatchTextBrush" Color="#7A5000" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

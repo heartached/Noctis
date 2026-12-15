@@ -581,8 +581,9 @@ public partial class LyricsStudioViewModel : ViewModelBase
             var text = LyricsStudioEngine.FirstText(track.Lyrics);
             if (text is null && !string.IsNullOrWhiteSpace(track.FilePath))
             {
-                var txt = Path.ChangeExtension(track.FilePath, ".txt");
-                if (File.Exists(txt)) text = LyricsStudioEngine.FirstText(File.ReadAllText(txt));
+                // Edit Info saves the plain .txt where the Lyrics location setting says.
+                var txt = LyricsSidecarLocator.CandidatePaths(track.FilePath, ".txt").FirstOrDefault(File.Exists);
+                if (txt != null) text = LyricsStudioEngine.FirstText(File.ReadAllText(txt));
             }
             return text is null ? null : string.Join('\n', text);
         }
@@ -605,6 +606,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
         OnPropertyChanged(nameof(ReviewConfidenceText));
         OnPropertyChanged(nameof(ReviewIsTranscription));
         OnPropertyChanged(nameof(CanSave));
+        OnPropertyChanged(nameof(CanPublish));
         OnPropertyChanged(nameof(IsComposing));
         OnPropertyChanged(nameof(IsSelectedWorking));
         OnPropertyChanged(nameof(IsSelectedLoading));
@@ -1501,6 +1503,89 @@ public partial class LyricsStudioViewModel : ViewModelBase
         RefreshQueuePills();
         SelectNextReady(item);
         RaiseReviewChanged();
+    }
+
+    // ── Publish to LRCLIB (Discord 12-13) ──
+
+    /// <summary>Set by the app: uploads to LRCLIB. Null = the menu item is not offered.</summary>
+    public Services.Lyrics.ILrcLibPublisher? LrcLibPublisher
+    {
+        get => _lrcLibPublisher;
+        set
+        {
+            _lrcLibPublisher = value;
+            OnPropertyChanged(nameof(ShowPublish));
+            OnPropertyChanged(nameof(CanPublish));
+        }
+    }
+    private Services.Lyrics.ILrcLibPublisher? _lrcLibPublisher;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPublish))]
+    private bool _isPublishing;
+
+    public bool ShowPublish => _lrcLibPublisher != null;
+
+    /// <summary>A review on screen (fresh, loaded or just saved), nothing running, no publish under way.</summary>
+    public bool CanPublish => _lrcLibPublisher != null && !IsPublishing && !IsRunning && ReviewLines.Count > 0
+        && Selected is { Status: StudioStatus.Ready or StudioStatus.Loaded or StudioStatus.Saved };
+
+    /// <summary>
+    /// Uploads the lyrics on screen to LRCLIB's public database, after asking: it is public and
+    /// Noctis cannot take it back. One song at a time, only by this command (nothing is ever
+    /// uploaded by itself). Word timings go up only with the Studio's word timings on, as Save
+    /// writes them. LRCLIB files a record under title, artist, album and length, so all four
+    /// must be known.
+    /// </summary>
+    [RelayCommand]
+    private async Task PublishToLrcLib()
+    {
+        if (!CanPublish || Selected is not { } item || _lrcLibPublisher is not { } publisher) return;
+        var track = item.Track;
+        var lines = ReviewLines.Select(l => l.ToAlignedLine()).Where(l => l.Text.Length > 0).ToList();
+        if (!WordTimings) lines = lines.Select(l => l with { Words = Array.Empty<AlignedWord>() }).ToList();
+        if (lines.Count == 0) return;
+        var artist = track.Artist?.Trim() ?? string.Empty;
+        var album = track.Album?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(track.Title) || LyricsSearchSelector.IsUnknownArtist(artist)
+            || album.Length == 0 || album == "Unknown Album" || track.Duration <= TimeSpan.Zero)
+        {
+            Tell(item, Loc("LyricsStudio.PublishNeedsTags"));
+            return;
+        }
+        if (!await ConfirmAsync(Loc("LyricsStudio.PublishConfirm", item.Title, artist, album))) return;
+        if (!ReferenceEquals(Selected, item) || IsPublishing) return;
+
+        IsPublishing = true;
+        var before = item.StatusText;
+        item.StatusText = Loc("LyricsStudio.Publishing");
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+            await publisher.PublishAsync(
+                new Services.Lyrics.LrcLibSubmission(track.Title.Trim(), artist, album, track.Duration, lines), timeout.Token);
+            item.StatusText = before;
+            Tell(item, Loc(lines.Any(l => l.Words.Count > 0) ? "LyricsStudio.PublishedWord" : "LyricsStudio.PublishedLine"));
+        }
+        catch (Services.Lyrics.LrcLibPublishException ex)
+        {
+            item.StatusText = before;
+            Tell(item, ex.IsBusy ? Loc("LyricsStudio.PublishBusy") : Loc("LyricsStudio.PublishFailed", ex.Message));
+        }
+        catch (OperationCanceledException)
+        {
+            item.StatusText = before;
+            Tell(item, Loc("LyricsStudio.PublishBusy"));
+        }
+        finally { IsPublishing = false; }
+    }
+
+    /// <summary>On the song's status line and, when the app gave one, the notice pill.</summary>
+    private void Tell(StudioItem item, string text)
+    {
+        item.StatusText = text;
+        try { ShowNotice?.Invoke(text); }
+        catch (Exception ex) { DebugLogger.Warn(DebugLogger.Category.Lyrics, "LyricsStudio.NoticeFailed", ex.Message); }
     }
 
     /// <summary>Set by the app: a short notice in the main window's notice pill. Null = the song's status line only.</summary>

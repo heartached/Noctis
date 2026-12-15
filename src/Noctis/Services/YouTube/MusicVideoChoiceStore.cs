@@ -36,6 +36,23 @@ public sealed class MusicVideoChoice
     /// <summary>The video's title when chosen, for the "Wrong video?" dialog.</summary>
     public string? VideoTitle { get; set; }
     public DateTime UpdatedUtc { get; set; }
+
+    /// <summary>The <see cref="MusicVideoMatcher.Version"/> an automatic match was made with (0:
+    /// before 12-01). An older automatic match is searched again once; a user's choice never is.</summary>
+    public int MatcherVersion { get; set; }
+
+    /// <summary>"Save this video": the saved copy of <see cref="VideoId"/> (the song's own clip
+    /// under the data folder), or null.</summary>
+    public string? SavedFile { get; set; }
+
+    /// <summary>The YouTube video <see cref="SavedFile"/> is a copy of (it may differ from
+    /// <see cref="VideoId"/> only between a new pick and the copy's removal).</summary>
+    public string? SavedVideoId { get; set; }
+
+    /// <summary>The ⋯ menu's Video offset (12-13): how far <see cref="VideoId"/> runs ahead of the
+    /// song, in ms (positive skips an intro that long). It belongs to this video: another video
+    /// for the song starts at 0. Missing in older files: 0.</summary>
+    public int VideoOffsetMs { get; set; }
 }
 
 /// <summary>
@@ -77,6 +94,24 @@ public sealed class MusicVideoChoiceStore
         {
             if (!Load().Remove(KeyFor(trackId))) return false;
             Save();
+            return true;
+        }
+    }
+
+    /// <summary>The offset of the song's video <paramref name="videoId"/>; false (nothing written)
+    /// when the song's choice is no longer that video.</summary>
+    public bool SetVideoOffset(Guid trackId, string videoId, int offsetMs)
+    {
+        lock (_lock)
+        {
+            if (!Load().TryGetValue(KeyFor(trackId), out var c) || c.Kind != MusicVideoChoiceKind.Video
+                || !string.Equals(c.VideoId, videoId, StringComparison.Ordinal))
+                return false;
+            if (c.VideoOffsetMs != offsetMs)
+            {
+                c.VideoOffsetMs = offsetMs;
+                Save();
+            }
             return true;
         }
     }
@@ -153,5 +188,9 @@ public sealed class MusicVideoChoiceStore
         VideoId = c.VideoId,
         VideoTitle = c.VideoTitle,
         UpdatedUtc = c.UpdatedUtc,
+        MatcherVersion = c.MatcherVersion,
+        SavedFile = c.SavedFile,
+        SavedVideoId = c.SavedVideoId,
+        VideoOffsetMs = c.VideoOffsetMs,
     };
 }

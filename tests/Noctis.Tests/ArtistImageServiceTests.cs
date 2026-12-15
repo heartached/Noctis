@@ -8,22 +8,24 @@ namespace Noctis.Tests;
 
 public class ArtistImageServiceTests
 {
+    // ── Deezer's name match (the fan count on the artist page) ──
+    // Owner 12-06: automatic pictures come from Apple Music alone, so the name match no longer
+    // picks a photo. It still picks the account whose fan count the artist page shows.
+
     [Fact]
-    public async Task FetchAndCacheAsync_PrefersExactDeezerArtistMatch()
+    public async Task GetFanCountAsync_PrefersTheExactName_OverALongerOneWithMoreFans()
     {
         using var persistence = new TestPersistenceService();
-        var wrongImageUrl = "https://images.example/wrong.jpg";
-        var futureImageUrl = "https://images.example/future.jpg";
         var handler = new StubHttpMessageHandler(request =>
         {
             var url = request.RequestUri!.ToString();
             if (url.StartsWith("https://api.deezer.com/search/artist", StringComparison.Ordinal))
             {
-                return JsonResponse($$"""
+                return JsonResponse("""
                 {
                   "data": [
-                    { "name": "Future Islands", "picture_big": "{{wrongImageUrl}}" },
-                    { "name": "Future", "picture_xl": "{{futureImageUrl}}" }
+                    { "name": "Future Islands", "nb_fan": 900000, "picture_big": "https://images.example/wrong.jpg" },
+                    { "name": "Future", "nb_fan": 42, "picture_xl": "https://images.example/future.jpg" }
                   ]
                 }
                 """);
@@ -32,25 +34,24 @@ public class ArtistImageServiceTests
             return ImageResponse();
         });
         var service = new ArtistImageService(new HttpClient(handler), persistence);
-        var artist = new Artist { Id = Guid.NewGuid(), Name = "Future" };
 
-        await service.FetchAndCacheAsync(new[] { artist });
-
-        Assert.Equal(futureImageUrl, handler.RequestedImageUrls.Single());
-        Assert.False(string.IsNullOrWhiteSpace(artist.ImagePath));
-        Assert.True(File.Exists(artist.ImagePath));
+        Assert.Equal(42, await service.GetFanCountAsync(Guid.NewGuid(), "Future"));
+        Assert.Empty(handler.RequestedImageUrls);
     }
 
-    /// <summary>09-15: the artist page shows Deezer's fan count. The portrait search
-    /// records the chosen account's nb_fan beside the portrait (no extra request), the
-    /// real account wins over a same-name impostor, and a later ask reads the sidecar.</summary>
+    /// <summary>Owner 12-06: with no Apple Music (a service built by a test or a tool) the sweep
+    /// asks no service at all, Deezer included, and records no fan count; the artist page's own
+    /// fan count lookup still finds the real account over a same-name impostor, and a later ask
+    /// reads the recorded number.</summary>
     [Fact]
-    public async Task FetchAndCacheAsync_RecordsTheChosenAccountsFanCount_AndGetFanCountReadsIt()
+    public async Task FetchAndCacheAsync_WithoutApple_AsksDeezerNothing_AndGetFanCountStillFindsTheRealAccount()
     {
         using var persistence = new TestPersistenceService();
+        var requests = 0;
         var searches = 0;
         var handler = new StubHttpMessageHandler(request =>
         {
+            Interlocked.Increment(ref requests);
             var url = request.RequestUri!.ToString();
             if (url.StartsWith("https://api.deezer.com/search/artist", StringComparison.Ordinal))
             {
@@ -69,16 +70,19 @@ public class ArtistImageServiceTests
         var service = new ArtistImageService(new HttpClient(handler), persistence);
         var artist = new Artist { Id = Guid.NewGuid(), Name = "Bad Bunny" };
 
-        Assert.Null(service.TryGetCachedFanCount(artist.Id));
         await service.FetchAndCacheAsync(new[] { artist });
 
-        Assert.Equal("https://images.example/real.jpg", handler.RequestedImageUrls.Single());
-        Assert.Equal(7994069, service.TryGetCachedFanCount(artist.Id));
-        Assert.Equal(1, searches);
+        Assert.Equal(0, requests);
+        Assert.Null(artist.ImagePath);
+        Assert.False(File.Exists(service.GetCachedImagePath(artist.Id)));
+        Assert.Null(service.TryGetCachedFanCount(artist.Id));
 
+        Assert.Equal(7994069, await service.GetFanCountAsync(artist.Id, artist.Name));
+        Assert.Equal(1, searches);
         // Fresh sidecar: served from disk, no second search.
         Assert.Equal(7994069, await service.GetFanCountAsync(artist.Id, artist.Name));
         Assert.Equal(1, searches);
+        Assert.Empty(handler.RequestedImageUrls);
     }
 
     [Fact]
@@ -97,72 +101,7 @@ public class ArtistImageServiceTests
     }
 
     [Fact]
-    public async Task FetchAndCacheAsync_QueuesConcurrentRequests()
-    {
-        using var persistence = new TestPersistenceService();
-        var firstImageRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseFirstImage = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var handler = new StubHttpMessageHandler(async request =>
-        {
-            var url = request.RequestUri!.ToString();
-            if (url.StartsWith("https://api.deezer.com/search/artist", StringComparison.Ordinal))
-            {
-                var artistName = Uri.UnescapeDataString(request.RequestUri.Query)
-                    .Contains("Second", StringComparison.OrdinalIgnoreCase)
-                    ? "Second"
-                    : "First";
-                return JsonResponse($$"""
-                { "data": [ { "name": "{{artistName}}", "picture_big": "https://images.example/{{artistName}}.jpg" } ] }
-                """);
-            }
-
-            if (url.Contains("/First.jpg", StringComparison.Ordinal))
-            {
-                firstImageRequested.SetResult();
-                await releaseFirstImage.Task;
-            }
-
-            return ImageResponse();
-        });
-        var service = new ArtistImageService(new HttpClient(handler), persistence);
-        var first = new Artist { Id = Guid.NewGuid(), Name = "First" };
-        var second = new Artist { Id = Guid.NewGuid(), Name = "Second" };
-
-        var firstFetch = service.FetchAndCacheAsync(new[] { first });
-        await firstImageRequested.Task;
-        var secondFetch = service.FetchAndCacheAsync(new[] { second });
-        releaseFirstImage.SetResult();
-        await Task.WhenAll(firstFetch, secondFetch);
-
-        Assert.True(File.Exists(first.ImagePath));
-        Assert.True(File.Exists(second.ImagePath));
-    }
-
-    // ── Refresh sweep: cached portraits follow the service ──
-
-    private static StubHttpMessageHandler DeezerHandler(string name, string imageUrl, byte fill = 0x11)
-        => new(request =>
-        {
-            var url = request.RequestUri!.ToString();
-            if (url.StartsWith("https://api.deezer.com/search/artist", StringComparison.Ordinal))
-                return JsonResponse($$"""{ "data": [ { "name": "{{name}}", "picture_xl": "{{imageUrl}}" } ] }""");
-            return ImageResponse(fill);
-        });
-
-    private static string Sidecar(string url) => "v3\n" + url + "\n";
-
-    private static string SidecarUrl(string artworkDir, Guid id)
-        => File.ReadAllLines(Path.Combine(artworkDir, $"{id}.src"))[1].Trim();
-
-    private static void AgeSidecar(string artworkDir, Guid id, string url)
-    {
-        var src = Path.Combine(artworkDir, $"{id}.src");
-        File.WriteAllText(src, Sidecar(url));
-        File.SetLastWriteTimeUtc(src, DateTime.UtcNow - ArtistImageService.RefreshInterval - TimeSpan.FromHours(1));
-    }
-
-    [Fact]
-    public async Task FetchAndCacheAsync_PrefersTheExactMatchWithMostFans()
+    public async Task GetFanCountAsync_PrefersTheExactMatchWithMostFans()
     {
         // Real Deezer response shape for "Bad Bunny": an impostor with the same name is
         // listed FIRST with 6 fans; the real artist follows with millions.
@@ -181,19 +120,15 @@ public class ArtistImageServiceTests
             return ImageResponse();
         });
         var service = new ArtistImageService(new HttpClient(handler), persistence);
-        var artist = new Artist { Id = Guid.NewGuid(), Name = "Bad Bunny" };
 
-        await service.FetchAndCacheAsync(new[] { artist });
-
-        Assert.Equal("https://images.example/real.jpg", handler.RequestedImageUrls.Single());
-        Assert.Equal("https://images.example/real.jpg", SidecarUrl(ArtworkDir(persistence), artist.Id));
+        Assert.Equal(7988527, await service.GetFanCountAsync(Guid.NewGuid(), "Bad Bunny"));
     }
 
     /// <summary>Real Deezer response for "Arcángel" (09-17): the real account (1.7M fans,
     /// id 5536564) is spelled "Arcangel", while an accent-exact duplicate has 1,683 fans.
     /// An accent-exact tier picked the duplicate; names fold diacritics now.</summary>
     [Fact]
-    public async Task FetchAndCacheAsync_MatchesNamesWithoutDiacritics()
+    public async Task GetFanCountAsync_MatchesNamesWithoutDiacritics()
     {
         using var persistence = new TestPersistenceService();
         var handler = new StubHttpMessageHandler(request =>
@@ -211,19 +146,15 @@ public class ArtistImageServiceTests
             return ImageResponse();
         });
         var service = new ArtistImageService(new HttpClient(handler), persistence);
-        var artist = new Artist { Id = Guid.NewGuid(), Name = "Arcángel" };
 
-        await service.FetchAndCacheAsync(new[] { artist });
-
-        Assert.Equal("https://images.example/real.jpg", handler.RequestedImageUrls.Single());
-        Assert.Equal(1704853, await service.GetFanCountAsync(artist.Id, artist.Name));
+        Assert.Equal(1704853, await service.GetFanCountAsync(Guid.NewGuid(), "Arcángel"));
     }
 
     /// <summary>Same-name accounts are verified against the library: the account whose
     /// Deezer top tracks contain the titles the library holds for the artist wins even
     /// when another account of that name has far more fans.</summary>
     [Fact]
-    public async Task FetchAndCacheAsync_SameNameAccounts_PicksTheOneWhoseTopTracksMatchTheLibrary()
+    public async Task GetFanCountAsync_SameNameAccounts_PicksTheOneWhoseTopTracksMatchTheLibrary()
     {
         using var persistence = new TestPersistenceService();
         var requestedTops = new List<string>();
@@ -254,14 +185,11 @@ public class ArtistImageServiceTests
         library.TrackList.Add(new Track { Id = Guid.NewGuid(), Title = "Sin Ti - Remix", Artist = "Nova & Friend", AlbumArtist = "Nova" });
         library.TrackList.Add(new Track { Id = Guid.NewGuid(), Title = "Runaway", Artist = "Somebody Else", AlbumArtist = "Somebody Else" });
         var service = new ArtistImageService(new HttpClient(handler), persistence, library);
-        var artist = new Artist { Id = Guid.NewGuid(), Name = "Nova" };
 
-        await service.FetchAndCacheAsync(new[] { artist });
-
-        Assert.Equal("https://images.example/indie.jpg", handler.RequestedImageUrls.Single());
-        Assert.Equal(4000, await service.GetFanCountAsync(artist.Id, artist.Name));
+        Assert.Equal(4000, await service.GetFanCountAsync(Guid.NewGuid(), "Nova"));
         // Every same-name account was checked (fan order), nothing beyond the tier.
         Assert.Equal(3, requestedTops.Count);
+        Assert.Empty(handler.RequestedImageUrls);
     }
 
     [Theory]
@@ -272,13 +200,89 @@ public class ArtistImageServiceTests
     public void TitleKey_FoldsAccentsPunctuationAndSuffixes(string title, string expected)
         => Assert.Equal(expected, ArtistImageService.TitleKey(title));
 
+    // ── The sweep goes one at a time ──
+
     [Fact]
-    public async Task FetchAndCacheAsync_OldFormatSidecarIsRecheckedImmediately()
+    public async Task FetchAndCacheAsync_QueuesConcurrentRequests()
     {
         using var persistence = new TestPersistenceService();
-        var handler = DeezerHandler("Future", "https://images.example/real.jpg", fill: 0x22);
+        var firstImageRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFirstImage = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var downloads = new List<string>();
+        var apple = AppleArtistFake.Create(persistence,
+            idLookup: (name, _, _, _) => Task.FromResult((ArtistVideoOutcome.Found, name == "First" ? 1L : 2L)),
+            imageDownload: async (url, part, ct) =>
+            {
+                lock (downloads) downloads.Add(url);
+                if (url.Contains("/v4/1/", StringComparison.Ordinal))
+                {
+                    firstImageRequested.SetResult();
+                    await releaseFirstImage.Task;
+                }
+                await File.WriteAllBytesAsync(part, AppleArtistFake.Jpeg(url), ct);
+                return true;
+            });
+        var service = new ArtistImageService(new HttpClient(NoNetwork()), persistence) { AppleProvider = () => apple };
+        var first = new Artist { Id = Guid.NewGuid(), Name = "First" };
+        var second = new Artist { Id = Guid.NewGuid(), Name = "Second" };
+
+        var firstFetch = service.FetchAndCacheAsync(new[] { first });
+        await firstImageRequested.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var secondFetch = service.FetchAndCacheAsync(new[] { second });
+        await Task.Delay(200);
+        // The second sweep waits for the first one's download.
+        lock (downloads) Assert.Single(downloads);
+        releaseFirstImage.SetResult();
+        await Task.WhenAll(firstFetch, secondFetch).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.True(File.Exists(first.ImagePath));
+        Assert.True(File.Exists(second.ImagePath));
+        Assert.Equal(2, downloads.Count);
+    }
+
+    // ── A picked Deezer account (Search Artist Info): its photo follows Deezer ──
+
+    private const long PinnedId = 5536564;
+
+    /// <summary>Deezer with the picked account <see cref="PinnedId"/> showing
+    /// <paramref name="imageUrl"/>; a name search is counted (it must not happen) and finds nothing.</summary>
+    private static StubHttpMessageHandler PinnedHandler(string imageUrl, byte fill, Action? nameSearch = null)
+        => new(request =>
+        {
+            var url = request.RequestUri!.ToString();
+            if (url == $"https://api.deezer.com/artist/{PinnedId}")
+                return JsonResponse($$"""{ "id": {{PinnedId}}, "name": "Future", "nb_fan": 5, "picture_xl": "{{imageUrl}}" }""");
+            if (url.StartsWith("https://api.deezer.com/search/artist", StringComparison.Ordinal))
+            {
+                nameSearch?.Invoke();
+                return JsonResponse("""{ "data": [] }""");
+            }
+            return ImageResponse(fill);
+        });
+
+    private static void Pin(TestPersistenceService persistence, Guid artistId, long deezerId = PinnedId)
+        => File.WriteAllText(Path.Combine(ArtworkDir(persistence), $"{artistId}.deezer"), deezerId.ToString());
+
+    private static string Sidecar(string url) => "v3\n" + url + "\n";
+
+    private static string SidecarUrl(string artworkDir, Guid id)
+        => File.ReadAllLines(Path.Combine(artworkDir, $"{id}.src"))[1].Trim();
+
+    private static void AgeSidecar(string artworkDir, Guid id, string url)
+    {
+        var src = Path.Combine(artworkDir, $"{id}.src");
+        File.WriteAllText(src, Sidecar(url));
+        File.SetLastWriteTimeUtc(src, DateTime.UtcNow - ArtistImageService.RefreshInterval - TimeSpan.FromHours(1));
+    }
+
+    [Fact]
+    public async Task PinnedAccount_OldFormatSidecarIsRecheckedImmediately()
+    {
+        using var persistence = new TestPersistenceService();
+        var handler = PinnedHandler("https://images.example/real.jpg", fill: 0x22);
         var service = new ArtistImageService(new HttpClient(handler), persistence);
         var artist = new Artist { Id = Guid.NewGuid(), Name = "Future" };
+        Pin(persistence, artist.Id);
         var cachedPath = service.GetCachedImagePath(artist.Id);
         File.WriteAllBytes(cachedPath, ImageBytes(0x11));
         // Pre-v2 sidecar: bare URL, written a minute ago — would be "fresh" by time alone.
@@ -294,12 +298,14 @@ public class ArtistImageServiceTests
     private static string ArtworkDir(TestPersistenceService p) => Path.Combine(p.DataDirectory, "artwork", "artists");
 
     [Fact]
-    public async Task FetchAndCacheAsync_ReplacesCachedPortraitWhenServiceUrlChanged()
+    public async Task PinnedAccount_ReplacesTheCachedPhotoWhenDeezersUrlChanged()
     {
         using var persistence = new TestPersistenceService();
-        var handler = DeezerHandler("Future", "https://images.example/new.jpg", fill: 0x22);
+        var nameSearches = 0;
+        var handler = PinnedHandler("https://images.example/new.jpg", fill: 0x22, () => nameSearches++);
         var service = new ArtistImageService(new HttpClient(handler), persistence);
         var artist = new Artist { Id = Guid.NewGuid(), Name = "Future" };
+        Pin(persistence, artist.Id);
         var cachedPath = service.GetCachedImagePath(artist.Id);
         File.WriteAllBytes(cachedPath, ImageBytes(0x11));
         AgeSidecar(ArtworkDir(persistence), artist.Id, "https://images.example/old.jpg");
@@ -311,15 +317,17 @@ public class ArtistImageServiceTests
         Assert.Equal(0x22, File.ReadAllBytes(cachedPath)[8]);
         Assert.Equal("https://images.example/new.jpg", SidecarUrl(ArtworkDir(persistence), artist.Id));
         Assert.Contains(cachedPath, ready);
+        Assert.Equal(0, nameSearches); // the picked account is asked by its id
     }
 
     [Fact]
-    public async Task FetchAndCacheAsync_UnchangedUrlOnlyStampsCheckTime()
+    public async Task PinnedAccount_UnchangedUrlOnlyStampsCheckTime()
     {
         using var persistence = new TestPersistenceService();
-        var handler = DeezerHandler("Future", "https://images.example/same.jpg", fill: 0x22);
+        var handler = PinnedHandler("https://images.example/same.jpg", fill: 0x22);
         var service = new ArtistImageService(new HttpClient(handler), persistence);
         var artist = new Artist { Id = Guid.NewGuid(), Name = "Future", ImagePath = null };
+        Pin(persistence, artist.Id);
         var cachedPath = service.GetCachedImagePath(artist.Id);
         File.WriteAllBytes(cachedPath, ImageBytes(0x11));
         AgeSidecar(ArtworkDir(persistence), artist.Id, "https://images.example/same.jpg");
@@ -334,23 +342,25 @@ public class ArtistImageServiceTests
     }
 
     [Fact]
-    public async Task FetchAndCacheAsync_FreshSidecarMakesNoRequests()
+    public async Task PinnedAccount_FreshSidecarMakesNoRequests()
     {
         using var persistence = new TestPersistenceService();
-        var searches = 0;
+        var requests = 0;
         var handler = new StubHttpMessageHandler(request =>
         {
-            searches++;
+            requests++;
             return JsonResponse("""{ "data": [] }""");
         });
         var service = new ArtistImageService(new HttpClient(handler), persistence);
         var artist = new Artist { Id = Guid.NewGuid(), Name = "Future" };
+        Pin(persistence, artist.Id);
         File.WriteAllBytes(service.GetCachedImagePath(artist.Id), ImageBytes(0x11));
         File.WriteAllText(Path.Combine(ArtworkDir(persistence), $"{artist.Id}.src"), Sidecar("https://images.example/same.jpg"));
 
         await service.FetchAndCacheAsync(new[] { artist });
 
-        Assert.Equal(0, searches);
+        Assert.Equal(0, requests);
+        Assert.Equal(service.GetCachedImagePath(artist.Id), artist.ImagePath);
     }
 
     [Fact]
@@ -363,7 +373,13 @@ public class ArtistImageServiceTests
             searches++;
             return JsonResponse("""{ "data": [ { "name": "Future", "picture_xl": "https://images.example/new.jpg" } ] }""");
         });
-        var service = new ArtistImageService(new HttpClient(handler), persistence);
+        var appleSearches = 0;
+        var apple = AppleArtistFake.Create(persistence, idLookup: (name, _, _, _) =>
+        {
+            appleSearches++;
+            return Task.FromResult((ArtistVideoOutcome.NoArtist, 0L));
+        });
+        var service = new ArtistImageService(new HttpClient(handler), persistence) { AppleProvider = () => apple };
         var artist = new Artist { Id = Guid.NewGuid(), Name = "Future" };
         await service.SetCustomImageAsync(artist, ImageBytes(0x11));
         // Even a stale sidecar (should not exist for custom, but be defensive) must not trigger.
@@ -372,52 +388,65 @@ public class ArtistImageServiceTests
         await service.FetchAndCacheAsync(new[] { artist });
 
         Assert.Equal(0, searches);
+        Assert.Equal(0, appleSearches);
         Assert.Equal(0x11, File.ReadAllBytes(service.GetCachedImagePath(artist.Id))[8]);
+        Assert.Equal(service.GetCachedImagePath(artist.Id), artist.ImagePath);
     }
 
     // ── GitHub #137: a portrait already on disk never waits behind network work ──
 
-    /// <summary>A service whose every Deezer request hangs until <c>Release</c>, so a sweep
-    /// that reaches the network holds the fetch gate for as long as the test wants.</summary>
+    /// <summary>A service whose every Apple Music request hangs until <c>Release</c> (then
+    /// answers as if Apple were offline), so a sweep that reaches the network holds the fetch
+    /// gate for as long as the test wants.</summary>
     private static (ArtistImageService Service, Task NetworkReached, Action Release) HungNetworkService(
         TestPersistenceService persistence)
     {
         var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var handler = new StubHttpMessageHandler(async _ =>
+        var apple = AppleArtistFake.Create(persistence, idLookup: async (_, _, _, _) =>
         {
             reached.TrySetResult();
             await release.Task;
-            return JsonResponse("""{ "data": [] }""");
+            return (ArtistVideoOutcome.Failed, 0L);
         });
-        return (new ArtistImageService(new HttpClient(handler), persistence), reached.Task, () => release.TrySetResult());
+        var service = new ArtistImageService(new HttpClient(NoNetwork()), persistence) { AppleProvider = () => apple };
+        return (service, reached.Task, () => release.TrySetResult());
     }
 
-    /// <summary>A cached portrait whose last check is a day old: the sweep re-asks Deezer.</summary>
-    private static string CachedRefreshDue(ArtistImageService service, TestPersistenceService persistence, Artist artist)
+    /// <summary>A cached Apple picture whose last check is a month old: the sweep asks Apple again.</summary>
+    private static string CachedCheckDue(ArtistImageService service, TestPersistenceService persistence, Artist artist)
     {
         var path = service.GetCachedImagePath(artist.Id);
         File.WriteAllBytes(path, ImageBytes(0x11));
-        AgeSidecar(ArtworkDir(persistence), artist.Id, $"https://images.example/{artist.Name}.jpg");
+        AppleMarker(persistence, artist.Id, $"https://is1-ssl.mzstatic.com/image/thumb/AMCArtistImages/v4/{artist.Name}.jpg/1800x1800bb.jpg",
+            age: ArtistImageService.AppleCheckInterval + TimeSpan.FromDays(1));
         return path;
+    }
+
+    /// <summary>Writes the artist's Apple check record (a picture's address, or empty for "none").</summary>
+    private static void AppleMarker(TestPersistenceService persistence, Guid artistId, string url, TimeSpan age = default)
+    {
+        var path = Path.Combine(ArtworkDir(persistence), $"{artistId}.apple");
+        File.WriteAllText(path, "a2\n" + url + "\n");
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow - age);
     }
 
     [Fact]
     public async Task FetchAndCacheAsync_CachedPortraitSurfacesWhileAnotherSweepWaitsOnTheNetwork()
     {
         // The Artists tab's full-library sweep holds the gate while it re-checks a
-        // day-old portrait; Home's own call for an artist already on disk must not wait.
+        // month-old picture; Home's own call for an artist already on disk must not wait.
         using var persistence = new TestPersistenceService();
         var (service, networkReached, release) = HungNetworkService(persistence);
         var busy = new Artist { Id = Guid.NewGuid(), Name = "Busy" };
-        CachedRefreshDue(service, persistence, busy);
+        CachedCheckDue(service, persistence, busy);
         var sweep = service.FetchAndCacheAsync(new[] { busy });
         await networkReached.WaitAsync(TimeSpan.FromSeconds(10));
 
         var home = new Artist { Id = Guid.NewGuid(), Name = "Home" };
         var homePath = service.GetCachedImagePath(home.Id);
         File.WriteAllBytes(homePath, ImageBytes(0x22));
-        File.WriteAllText(Path.Combine(ArtworkDir(persistence), $"{home.Id}.src"), Sidecar("https://images.example/home.jpg"));
+        AppleMarker(persistence, home.Id, "https://is1-ssl.mzstatic.com/image/thumb/AMCArtistImages/v4/home.jpg/1800x1800bb.jpg");
         var ready = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var homeFetch = service.FetchAndCacheAsync(new[] { home }, (_, p) => ready.TrySetResult(p));
 
@@ -437,16 +466,16 @@ public class ArtistImageServiceTests
     }
 
     [Fact]
-    public async Task FetchAndCacheAsync_EveryCachedPortraitSurfacesBeforeTheFirstRefresh()
+    public async Task FetchAndCacheAsync_EveryCachedPortraitSurfacesBeforeTheFirstCheck()
     {
         // One sweep, name order: "Zed" is on disk too, and used to stay blank until
-        // every earlier artist's paced refresh had come back.
+        // every earlier artist's check had come back.
         using var persistence = new TestPersistenceService();
         var (service, networkReached, release) = HungNetworkService(persistence);
         var abba = new Artist { Id = Guid.NewGuid(), Name = "Abba" };
         var zed = new Artist { Id = Guid.NewGuid(), Name = "Zed" };
-        var abbaPath = CachedRefreshDue(service, persistence, abba);
-        var zedPath = CachedRefreshDue(service, persistence, zed);
+        var abbaPath = CachedCheckDue(service, persistence, abba);
+        var zedPath = CachedCheckDue(service, persistence, zed);
 
         var sweep = service.FetchAndCacheAsync(new[] { abba, zed });
         try
@@ -460,6 +489,9 @@ public class ArtistImageServiceTests
             release();
             await sweep;
         }
+        // Apple did not answer: both pictures stay.
+        Assert.True(File.Exists(abbaPath));
+        Assert.True(File.Exists(zedPath));
     }
 
     [Fact]
@@ -468,7 +500,7 @@ public class ArtistImageServiceTests
         using var persistence = new TestPersistenceService();
         var (service, networkReached, release) = HungNetworkService(persistence);
         var busy = new Artist { Id = Guid.NewGuid(), Name = "Busy" };
-        CachedRefreshDue(service, persistence, busy);
+        CachedCheckDue(service, persistence, busy);
         var sweep = service.FetchAndCacheAsync(new[] { busy });
         await networkReached.WaitAsync(TimeSpan.FromSeconds(10));
 
@@ -508,15 +540,18 @@ public class ArtistImageServiceTests
     /// the silhouette.</summary>
     private const string DeadHashPhoto = "https://cdn-images.dzcdn.net/images/artist/f0bb52af04768d99c366fd295f2cc156/1000x1000-000000-80-0-0.jpg";
 
-    /// <summary>The search answers with <paramref name="imageUrl"/>; any CDN request is answered
-    /// the way HttpClient reports a followed redirect to the silhouette (the request's URI
-    /// rewritten to the empty hash), unless <paramref name="reportRedirect"/> is false.</summary>
+    private const long XavierMayneId = 14335143;
+
+    /// <summary>Deezer's account <see cref="XavierMayneId"/> (asked by its id, as a picked account
+    /// is) shows <paramref name="imageUrl"/>; any CDN request is answered the way HttpClient
+    /// reports a followed redirect to the silhouette (the request's URI rewritten to the empty
+    /// hash), unless <paramref name="reportRedirect"/> is false.</summary>
     private static StubHttpMessageHandler NoPhotoHandler(string name, string imageUrl, List<string> cdnRequests, bool reportRedirect = true)
         => new(request =>
         {
             var url = request.RequestUri!.ToString();
-            if (url.StartsWith("https://api.deezer.com/search/artist", StringComparison.Ordinal))
-                return JsonResponse($$"""{ "data": [ { "id": 14335143, "name": "{{name}}", "nb_fan": 660, "picture_xl": "{{imageUrl}}" } ] }""");
+            if (url == $"https://api.deezer.com/artist/{XavierMayneId}")
+                return JsonResponse($$"""{ "id": {{XavierMayneId}}, "name": "{{name}}", "nb_fan": 660, "picture_xl": "{{imageUrl}}" }""");
             cdnRequests.Add(url);
             var size = url.Contains("/1800x1800-", StringComparison.Ordinal) ? 1800 : 1000;
             if (reportRedirect)
@@ -531,14 +566,15 @@ public class ArtistImageServiceTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]   // a handler that does not report the final URL: the bytes still tell
-    public async Task FetchAndCacheAsync_DeezersSilhouetteIsNoPhoto(bool reportRedirect)
+    public async Task PinnedAccount_FindPictureOnline_DeezersSilhouetteIsNoPhoto(bool reportRedirect)
     {
         using var persistence = new TestPersistenceService();
         var cdn = new List<string>();
         var service = new ArtistImageService(new HttpClient(NoPhotoHandler("Xavier Mayne", DeadHashPhoto, cdn, reportRedirect)), persistence);
         var artist = new Artist { Id = Guid.NewGuid(), Name = "Xavier Mayne" };
+        Pin(persistence, artist.Id, XavierMayneId);
 
-        await service.FetchAndCacheAsync(new[] { artist });
+        Assert.Null(await service.RefetchImageAsync(artist));
 
         Assert.Null(artist.ImagePath);
         Assert.False(File.Exists(service.GetCachedImagePath(artist.Id)));
@@ -547,15 +583,16 @@ public class ArtistImageServiceTests
     }
 
     [Fact]
-    public async Task FetchAndCacheAsync_SilhouetteFallsBackToThePrimaryArtistsPortrait()
+    public async Task FetchAndCacheAsync_AnArtistWithoutAPicture_ShowsThePrimaryArtistsPortrait()
     {
         using var persistence = new TestPersistenceService();
-        var cdn = new List<string>();
-        var service = new ArtistImageService(new HttpClient(NoPhotoHandler("Yesir feat. Xavier Mayne", DeadHashPhoto, cdn)), persistence);
+        var apple = AppleArtistFake.Create(persistence, idLookup: (name, _, _, _) => Task.FromResult(
+            name == "Yesir" ? (ArtistVideoOutcome.Found, 7L) : (ArtistVideoOutcome.NoArtist, 0L)));
+        var service = new ArtistImageService(new HttpClient(NoNetwork()), persistence) { AppleProvider = () => apple };
         var primary = new Artist { Id = Guid.NewGuid(), Name = "Yesir" };
         var primaryPath = service.GetCachedImagePath(primary.Id);
         File.WriteAllBytes(primaryPath, ImageBytes(0x11));
-        File.WriteAllText(Path.Combine(ArtworkDir(persistence), $"{primary.Id}.src"), Sidecar("https://images.example/yesir.jpg"));
+        AppleMarker(persistence, primary.Id, "https://is1-ssl.mzstatic.com/image/thumb/AMCArtistImages/v4/yesir.jpg/1800x1800bb.jpg");
         var collab = new Artist { Id = Guid.NewGuid(), Name = "Yesir feat. Xavier Mayne" };
 
         await service.FetchAndCacheAsync(new[] { primary, collab });
@@ -565,12 +602,13 @@ public class ArtistImageServiceTests
     }
 
     [Fact]
-    public async Task FetchAndCacheAsync_SilhouetteKeepsTheCachedPortrait_AndIsNotDownloadedAgain()
+    public async Task PinnedAccount_SilhouetteKeepsTheCachedPhoto_AndIsNotDownloadedAgain()
     {
         using var persistence = new TestPersistenceService();
         var cdn = new List<string>();
         var service = new ArtistImageService(new HttpClient(NoPhotoHandler("Xavier Mayne", DeadHashPhoto, cdn)), persistence);
         var artist = new Artist { Id = Guid.NewGuid(), Name = "Xavier Mayne" };
+        Pin(persistence, artist.Id, XavierMayneId);
         var cachedPath = service.GetCachedImagePath(artist.Id);
         File.WriteAllBytes(cachedPath, ImageBytes(0x11));
         AgeSidecar(ArtworkDir(persistence), artist.Id, "https://images.example/old.jpg");
@@ -627,6 +665,54 @@ public class ArtistImageServiceTests
         Assert.False(DeezerArtistPhotos.IsPlaceholderUrl(DeadHashPhoto));
     }
 
+    /// <summary>
+    /// The start-up purge of old Last.fm placeholders deleted every portrait of 5 KB or less, a
+    /// picked one too (its comment said "a user-picked portrait is never touched"; only the
+    /// silhouette rule checked): a small picked picture (Choose from File, Use Album Cover) was
+    /// gone after a restart and the sweep downloaded the photo the user had replaced back in.
+    /// </summary>
+    [Fact]
+    public async Task PlaceholderPurge_KeepsASmallPickedPicture()
+    {
+        using var persistence = new TestPersistenceService();
+        var requests = 0;
+        var handler = new StubHttpMessageHandler(request =>
+        {
+            Interlocked.Increment(ref requests);
+            return request.RequestUri!.ToString().StartsWith("https://api.deezer.com/search/artist", StringComparison.Ordinal)
+                ? JsonResponse("""{ "data": [ { "name": "Nova", "picture_xl": "https://images.example/nova.jpg" } ] }""")
+                : ImageResponse(1);
+        });
+        var appleRequests = 0;
+        var apple = AppleArtistFake.Create(persistence,
+            idLookup: (name, _, _, _) => { Interlocked.Increment(ref appleRequests); return Task.FromResult((ArtistVideoOutcome.Found, 7L)); },
+            imageDownload: async (url, part, ct) =>
+            {
+                Interlocked.Increment(ref appleRequests);
+                await File.WriteAllBytesAsync(part, AppleArtistFake.Jpeg(url), ct);
+                return true;
+            });
+        var service = new ArtistImageService(new HttpClient(handler), persistence);
+        await service.PlaceholderPurge;
+        var artist = new Artist { Id = Guid.NewGuid(), Name = "Nova" };
+        var small = new byte[2000];
+        Array.Fill(small, (byte)3);
+        var path = (await service.SetCustomImageAsync(artist, small))!;
+
+        // An old auto-fetched placeholder of that size still goes.
+        var placeholder = Path.Combine(Path.GetDirectoryName(path)!, Guid.NewGuid() + ".jpg");
+        File.WriteAllBytes(placeholder, small);
+
+        var restarted = new ArtistImageService(new HttpClient(handler), persistence) { AppleProvider = () => apple };
+        await restarted.PlaceholderPurge;
+        Assert.True(File.Exists(path));
+        Assert.False(File.Exists(placeholder));
+        await restarted.FetchAndCacheAsync(new[] { new Artist { Id = artist.Id, Name = "Nova" } });
+        Assert.Equal(small, File.ReadAllBytes(path));
+        Assert.Equal(0, requests);
+        Assert.Equal(0, appleRequests);
+    }
+
     private static byte[] ImageBytes(byte fill)
     {
         var bytes = new byte[6 * 1024];
@@ -656,6 +742,11 @@ public class ArtistImageServiceTests
             }
         };
     }
+
+    /// <summary>Deezer must not be asked: every request throws (a sweep logs and swallows it,
+    /// so a test that uses this also checks the outcome that Deezer would have changed).</summary>
+    private static StubHttpMessageHandler NoNetwork()
+        => new((Func<HttpRequestMessage, HttpResponseMessage>)(_ => throw new InvalidOperationException("Deezer was asked")));
 
     private sealed class StubHttpMessageHandler : HttpMessageHandler
     {

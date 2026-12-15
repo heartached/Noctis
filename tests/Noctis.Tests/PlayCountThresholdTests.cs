@@ -75,12 +75,12 @@ public class PlayCountThresholdTests : IDisposable
         };
     }
 
-    private static Rig Create(int percent)
+    private static Rig Create(int percent, IPersistenceService? queueStore = null)
     {
         var audio = new FakeAudioPlayer();
         var library = new FakeLibraryService();
         var persistence = new TestPersistenceService();
-        var player = new PlayerViewModel(audio, library, persistence, new FakeAnimatedCoverService());
+        var player = new PlayerViewModel(audio, library, queueStore ?? persistence, new FakeAnimatedCoverService());
         var settings = new SettingsViewModel(new TestPersistenceService(), new FakeLibraryService(), new NoOpPlayHistoryService())
         {
             PlayCountThresholdPercent = percent
@@ -308,6 +308,127 @@ public class PlayCountThresholdTests : IDisposable
 
         reloaded.ResetSettingsToDefaults(new AppSettings());
         Assert.Equal(50, reloaded.PlayCountThresholdPercent);
+    }
+
+    /// <summary>
+    /// Previous after 3 s restarts the song (a seek to 0). Two full listens counted one play:
+    /// the second was the same play still (the scrobble had the same bug, GitHub #291 batch). A
+    /// restart is a new listen now, as a Repeat One restart is: the one that ended there was
+    /// counted or not by then, and the new one counts on its own.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(50)]
+    [InlineData(0)]
+    public void Previous_RestartingTheSong_EachFullListenCounts(int percent)
+    {
+        var rig = Create(percent);
+        var a = Trk("a"); // 3 minutes, as the fake engine reports
+        Start(rig, a, Trk("b"));
+        Listen(rig, 0, 100);
+        Assert.Equal(1, a.PlayCount);
+
+        rig.Player.PreviousCommand.Execute(null); // at 100 s: back to the start of the song
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(a, rig.Player.CurrentTrack);
+        SettleSeekGuards(rig.Player);
+        Listen(rig, 0, 100);
+
+        Assert.Equal(2, a.PlayCount);
+        Assert.Equal(2, rig.Log.Log.Count(e => e.TrackId == a.Id));
+    }
+
+    /// <summary>The listen that ended at the restart is judged like a song that was left: 70 s, a
+    /// restart, then 40 s of a 3-minute song are two short listens, not one play of 110 s.</summary>
+    [AvaloniaFact]
+    public void Previous_RestartAfterAShortListen_StartsTheCountOver()
+    {
+        var rig = Create(50);
+        var a = Trk("a");
+        Start(rig, a, Trk("b"));
+        Listen(rig, 0, 70);
+        rig.Player.PreviousCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        SettleSeekGuards(rig.Player);
+        Listen(rig, 0, 40);
+        Assert.Equal(0, a.PlayCount);
+        Listen(rig, 40, 95);
+        Assert.Equal(1, a.PlayCount);
+    }
+
+    /// <summary>
+    /// The scrobble had this bug and was fixed on 12-13: quit mid-song after its play was
+    /// counted, Play at the next start resumes it where it was left, and that start counted the
+    /// same listen again (a second play count and a second play in the log). The counted listen
+    /// is remembered in queue.json now and goes on when Play resumes it; a listen left before it
+    /// counted still counts once enough of it is heard after the resume. Two sessions over one
+    /// data folder, as the app has them.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(0, 30, 1)]   // Immediately: counted at the start, quit at 0:30
+    [InlineData(25, 60, 1)]  // a quarter: counted at 0:45, quit at 1:00, the rest is more than a quarter
+    [InlineData(50, 100, 1)] // half: counted at 1:30, quit at 1:40
+    [InlineData(50, 40, 0)]  // half: quit at 0:40, not counted yet
+    public async Task QuitAfterThePlayCounted_ResumedAtTheNextStart_CountsOnce(int percent, int quitAt, int atQuit)
+    {
+        var data = Path.Combine(_root, $"data-{percent}-{quitAt}");
+        var a = Trk("a"); // 3:00
+        var b = Trk("b");
+
+        var first = Create(percent, new PersistenceService(data));
+        first.Library.TrackList.AddRange(new[] { a, b });
+        Start(first, a, b);
+        Listen(first, 0, quitAt);
+        first.Player.Position = TimeSpan.FromSeconds(quitAt);
+        await QuitSave(first);
+        Assert.Equal(atQuit, a.PlayCount);
+        Assert.Equal(atQuit, first.Log.Log.Count(e => e.TrackId == a.Id));
+
+        var second = Create(percent, new PersistenceService(data));
+        second.Library.TrackList.AddRange(new[] { a, b });
+        await second.Player.RestoreQueueStateAsync();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(a.Id, second.Player.CurrentTrack?.Id);
+        second.Player.PlayPauseCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(TimeSpan.FromSeconds(quitAt), second.Player.Position); // resumed where it was left
+        SettleSeekGuards(second.Player);
+        Listen(second, quitAt, 179);
+
+        Assert.Equal(1, a.PlayCount);
+        Assert.Equal(1, first.Log.Log.Count(e => e.TrackId == a.Id) + second.Log.Log.Count(e => e.TrackId == a.Id));
+
+        // The next listen of it is a play of its own again.
+        Start(second, a, b);
+        Listen(second, 0, 120);
+        Assert.Equal(2, a.PlayCount);
+    }
+
+    // The shutdown's queue save. It waits for the background snapshot the song start queued (that
+    // one landed last and put the position back to 0:00 before 12-13).
+    private static Task QuitSave(Rig rig) => rig.Player.SaveQueueStateAsync();
+
+    /// <summary>The counted listen goes on only when Play resumes the restored song: starting it
+    /// from a list (a new queue at its start) is a new listen and counts.</summary>
+    [AvaloniaFact]
+    public async Task CountedListenRestored_StartedAfreshFromAList_Counts()
+    {
+        var data = Path.Combine(_root, "data-afresh");
+        var a = Trk("a");
+        var first = Create(0, new PersistenceService(data));
+        first.Library.TrackList.Add(a);
+        Start(first, a);
+        first.Player.Position = TimeSpan.FromSeconds(30);
+        await QuitSave(first);
+        Assert.Equal(1, a.PlayCount);
+
+        var second = Create(0, new PersistenceService(data));
+        second.Library.TrackList.Add(a);
+        await second.Player.RestoreQueueStateAsync();
+        Dispatcher.UIThread.RunJobs();
+        Start(second, a);
+
+        Assert.Equal(2, a.PlayCount);
+        Assert.Single(second.Log.Log, e => e.TrackId == a.Id);
     }
 
     [Theory]

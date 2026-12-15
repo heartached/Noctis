@@ -63,4 +63,40 @@ public class DevLogRefreshCoalescingTests
             DebugLog.VlcBridgeEnabled = bridge;
         }
     }
+
+    // Owner 12-07: the pane held the whole ring, so every log line re-wrapped up to 500 lines
+    // and Settings lagged. It now shows the header and the newest lines only.
+    [AvaloniaFact]
+    public void Pane_ShowsTheHeaderAndTheNewestLines_NotTheWholeRing()
+    {
+        var loggerOn = DebugLogger.IsEnabled;
+        var mirror = DebugLogger.MirrorPlaybackToSessionLog;
+        var bridge = DebugLog.VlcBridgeEnabled;
+        using var persistence = new TestPersistenceService();
+        var vm = new SettingsViewModel(persistence, new FakeLibraryService(), new NoOpPlayHistory());
+        try
+        {
+            vm.DeveloperMode = true;
+            var tag = Guid.NewGuid().ToString("N");
+            var total = SettingsViewModel.DevLogPaneLines + 150;
+            for (var i = 0; i < total; i++)
+                DebugLog.Write("Test", $"{tag} {i:000}");
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Contains("Install location: ", vm.DevLogText);
+            Assert.Contains("not shown here (Copy Logs includes them)", vm.DevLogText);
+            Assert.Contains($"{tag} {total - 1:000}", vm.DevLogText);
+            Assert.DoesNotContain($"{tag} 000", vm.DevLogText);
+            Assert.DoesNotContain($"{tag} 149", vm.DevLogText);
+            Assert.True(vm.DevLogText.Split('\n').Length <= SettingsViewModel.DevLogPaneLines + 12,
+                $"pane has {vm.DevLogText.Split('\n').Length} lines");
+        }
+        finally
+        {
+            vm.DeveloperMode = false;
+            DebugLogger.IsEnabled = loggerOn;
+            DebugLogger.MirrorPlaybackToSessionLog = mirror;
+            DebugLog.VlcBridgeEnabled = bridge;
+        }
+    }
 }

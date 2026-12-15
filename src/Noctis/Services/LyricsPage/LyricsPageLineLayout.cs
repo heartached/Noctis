@@ -64,12 +64,14 @@ internal static class LyricsPageLineLayout
         return result;
     }
 
-    /// <summary>Row left edge for the line's voice: Default left, Voice2 right, Group centred.</summary>
-    internal static float AlignX(LyricVoice voice, float rowWidth, SKRect viewport) => voice switch
+    /// <summary>Row left edge for the line's voice: Default left, Voice2 right, Group centred; a
+    /// line that reads right to left mirrored (Default right, Voice2 left), as the lyrics page
+    /// places it (LyricLineAlignmentConverter).</summary>
+    internal static float AlignX(LyricVoice voice, float rowWidth, SKRect viewport, bool rightToLeft = false) => voice switch
     {
-        LyricVoice.Voice2 => viewport.Right - rowWidth,
         LyricVoice.Group => viewport.Left + (viewport.Width - rowWidth) / 2f,
-        _ => viewport.Left,
+        LyricVoice.Voice2 => rightToLeft ? viewport.Left : viewport.Right - rowWidth,
+        _ => rightToLeft ? viewport.Right - rowWidth : viewport.Left,
     };
 
     /// <summary>Wraps <paramref name="text"/> at the viewport width and maps the rows back to
@@ -78,7 +80,9 @@ internal static class LyricsPageLineLayout
     private static PageRow[] Rows(string text, IReadOnlyList<WordTiming>? words, SKPaint paint,
         LyricVoice voice, SKRect viewport)
     {
-        var wrapped = ShareCardRenderer.WrapText(ShareCardRenderer.SanitizeForRender(text), viewport.Width,
+        var clean = ShareCardRenderer.SanitizeForRender(text);
+        var rightToLeft = Noctis.Helpers.RightToLeftScript.StartsRightToLeft(clean);
+        var wrapped = ShareCardRenderer.WrapText(clean, viewport.Width,
             s => ShareCardRenderer.MeasureTextFallback(paint, s));
         var ranges = words is { Count: > 0 }
             ? KaraokeSweep.MapRowsToTokenRanges(words.Select(w => ShareCardRenderer.SanitizeForRender(w.Text)).ToList(), wrapped)
@@ -89,7 +93,7 @@ internal static class LyricsPageLineLayout
             var rowText = wrapped[r];
             var (tokens, xs, ws) = ShareCardRenderer.MeasureRowTokens(paint, rowText);
             float width = ShareCardRenderer.MeasureTextFallback(paint, rowText);
-            rows[r] = new PageRow(rowText, AlignX(voice, width, viewport), width, ranges?[r], tokens, xs, ws);
+            rows[r] = new PageRow(rowText, AlignX(voice, width, viewport, rightToLeft), width, ranges?[r], tokens, xs, ws);
         }
         return rows;
     }

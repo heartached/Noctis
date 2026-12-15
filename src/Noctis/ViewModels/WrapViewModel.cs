@@ -8,10 +8,24 @@ using Noctis.Services;
 
 namespace Noctis.ViewModels;
 
+/// <summary>A choice in the Wrap's period-kind picker ("Week", "Month" …).</summary>
+public sealed record WrapKindOption(WrapPeriodKind Kind, string Name)
+{
+    public override string ToString() => Name;
+}
+
+/// <summary>A choice in the Wrap's period picker ("December 2026", "Q3 2026" …).</summary>
+public sealed record WrapPeriodOption(WrapPeriod Period, string Label)
+{
+    public override string ToString() => Label;
+}
+
 /// <summary>
-/// Drives the Noctis Wrap dialog: a Last.fm-report-style yearly/monthly recap from the play
-/// log (top album hero, cover grid, artist portraits, listening clock, timeline, comparison
-/// with the previous period) and the share card.
+/// Drives the Noctis Wrap dialog: a Last.fm-report-style recap of a week, month, quarter, half
+/// year, year or all time from the play log (top album hero, cover grid, artist portraits,
+/// listening clock, timeline, comparison with the previous period of the same kind) and the
+/// share card. Any past period with plays can be opened (Discord 12-05): the play log is kept
+/// (250,000 plays) and finished years are frozen with their months, quarters and halves.
 ///
 /// Everything heavy runs off the UI thread: the archive check, the track index and each
 /// period's build happen on the thread pool and land through <see cref="Loading"/>, so a
@@ -23,24 +37,58 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
     private readonly ILibraryService _library;
     private readonly IWrapArchiveService _archive;
     private readonly Func<string, string?> _artistImageLookup;
-    private readonly int _currentYear = DateTime.Now.Year;
+    private readonly DateTime _today;
+    private readonly int _currentYear;
+    private readonly DayOfWeek _firstDayOfWeek = WrapPeriod.FirstDayOfWeek;
     private readonly IReadOnlyList<Models.PlayHistoryEvent> _events;
     private readonly IReadOnlyList<Models.Track> _tracks;
     private Dictionary<Guid, Models.Track> _tracksById = new();
+    private Dictionary<WrapPeriodKind, SortedSet<DateTime>>? _withPlays;
+    private IReadOnlyList<WrapDay> _savedDays = Array.Empty<WrapDay>();
     private readonly Task _initialized;
     private WrapStats _stats = new();
     private int _loadGeneration;
     private bool _disposed;
+    // Set while the period list is replaced, so the drop-down's passing null is not a choice.
+    private bool _updatingPeriods;
 
-    [ObservableProperty] private List<int> _availableYears = new();
-    [ObservableProperty] private int _selectedYear;
-    [ObservableProperty] private bool _isYearMode = true;
-    [ObservableProperty] private bool _isMonthMode;
+    /// <summary>Week, Month, Quarter, Half year, Year, All time.</summary>
+    public IReadOnlyList<WrapKindOption> Kinds { get; } = Enum.GetValues<WrapPeriodKind>()
+        .Select(k => new WrapKindOption(k, WrapPeriod.KindName(k))).ToList();
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasPeriodChoice))]
+    [NotifyCanExecuteChangedFor(nameof(PreviousPeriodCommand), nameof(NextPeriodCommand))]
+    private WrapKindOption _selectedKind;
+
+    /// <summary>The periods of the chosen kind that have plays (and the running one), newest first.</summary>
+    [ObservableProperty] private List<WrapPeriodOption> _periods = new();
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PreviousPeriodCommand), nameof(NextPeriodCommand))]
+    private WrapPeriodOption? _selectedPeriodOption;
+
+    /// <summary>The period on screen (or being built). Setting it picks its kind too.</summary>
+    public WrapPeriod SelectedPeriod
+    {
+        get => _selectedPeriod;
+        set
+        {
+            if (value.Kind != SelectedKind.Kind)
+            {
+                _selectedPeriod = value;
+                SelectedKind = Kinds.First(k => k.Kind == value.Kind);
+                return;
+            }
+            SelectedPeriodOption = OptionFor(value);
+        }
+    }
+    private WrapPeriod _selectedPeriod;
+
+    /// <summary>All time is one period: no period picker.</summary>
+    public bool HasPeriodChoice => SelectedKind.Kind != WrapPeriodKind.AllTime;
+
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowSpinner), nameof(ShowEmpty))]
     private bool _isLoading = true;
-
-    /// <summary>True when the live current year is selected (enables the month toggle).</summary>
-    public bool IsCurrentYear => SelectedYear == _currentYear;
 
     [ObservableProperty] private string _periodLabel = "";
     /// <summary>Under the title: what the recap covers ("8,470 plays · recorded since Jun 11").</summary>
@@ -104,29 +152,45 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
     /// <summary>The stats on screen.</summary>
     public WrapStats Stats => _stats;
 
-    public string SuggestedFileName => $"Noctis Wrap {_stats.PeriodLabel}.png";
+    /// <summary>"Noctis Wrap December 2026.png": the period's name, without characters a file
+    /// name cannot hold (a culture's date can carry a slash).</summary>
+    public string SuggestedFileName
+    {
+        get
+        {
+            var invalid = Path.GetInvalidFileNameChars();
+            var label = new string(PeriodLabel.Select(c => Array.IndexOf(invalid, c) >= 0 ? '-' : c).ToArray());
+            return $"Noctis Wrap {label}.png";
+        }
+    }
 
     public WrapViewModel(IPlayHistoryService playHistory, ILibraryService library,
-        IWrapArchiveService? archive = null, Func<string, string?>? artistImageLookup = null)
+        IWrapArchiveService? archive = null, Func<string, string?>? artistImageLookup = null,
+        DateTime? today = null)
     {
         _playHistory = playHistory;
         _library = library;
         _archive = archive ?? new WrapArchiveService();
         _artistImageLookup = artistImageLookup ?? CachedArtistImage;
+        _today = (today ?? DateTime.Now).Date;
+        _currentYear = _today.Year;
 
         // Snapshots only (both are swapped, never mutated, by their services): the reads
         // below happen on the thread pool.
         _events = _playHistory.Events;
         _tracks = _library.Tracks;
 
-        AvailableYears = new List<int> { _currentYear };
-        _selectedYear = _currentYear;
+        // Opens on this year, as it always did.
+        _selectedKind = Kinds.First(k => k.Kind == WrapPeriodKind.Year);
+        _selectedPeriod = Current(WrapPeriodKind.Year);
+        _periods = new List<WrapPeriodOption> { Option(_selectedPeriod) };
+        _selectedPeriodOption = _periods[0];
         _initialized = Task.Run(Initialize);
         Loading = LoadAsync();
     }
 
-    /// <summary>Track index, plus freezing finished years before the 10k-event play log
-    /// trims them away. Thread pool.</summary>
+    /// <summary>Track index, freezing finished years (with their months, quarters and halves)
+    /// before the capped play log trims them away, and which periods have plays. Thread pool.</summary>
     private void Initialize()
     {
         var byId = new Dictionary<Guid, Models.Track>(_tracks.Count);
@@ -134,48 +198,153 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
             byId[t.Id] = t;
         _tracksById = byId;
         _archive.EnsureArchived(_events, _tracksById, _currentYear);
+        _savedDays = _archive.Days;
+        var withPlays = WrapPeriodIndex.PeriodsWithPlays(_events, _firstDayOfWeek);
+        // The days saved before the capped log trimmed them: their weeks (and any other period)
+        // stay on offer, grouped by today's first day of the week.
+        foreach (var day in _savedDays)
+        {
+            if (day.Plays == 0) continue;
+            foreach (var (kind, starts) in withPlays)
+                starts.Add(WrapPeriod.Containing(kind, day.Date, _firstDayOfWeek).Start);
+        }
+        _withPlays = withPlays;
+    }
+
+    /// <summary>The running period of <paramref name="kind"/>.</summary>
+    private WrapPeriod Current(WrapPeriodKind kind) => WrapPeriod.Containing(kind, _today, _firstDayOfWeek);
+
+    private static WrapPeriodOption Option(WrapPeriod period) => new(period, period.Label(Loc.Instance.Culture));
+
+    private WrapPeriodOption OptionFor(WrapPeriod period) =>
+        Periods.FirstOrDefault(o => o.Period == period) ?? Option(period);
+
+    /// <summary>The kind's periods to offer: the running one, every one the log has plays in and
+    /// every one the archive saved; newest first. All time is the one period.</summary>
+    private List<WrapPeriodOption> PeriodsOf(WrapPeriodKind kind)
+    {
+        if (kind == WrapPeriodKind.AllTime) return new List<WrapPeriodOption> { Option(WrapPeriod.AllTime) };
+        var starts = new SortedSet<DateTime> { Current(kind).Start };
+        if (_withPlays != null && _withPlays.TryGetValue(kind, out var withPlays))
+            starts.UnionWith(withPlays.Where(d => d <= _today));
+        starts.UnionWith(_archive.ArchivedStarts(kind));
+        return starts.Reverse().Select(d => Option(new WrapPeriod(kind, d))).ToList();
+    }
+
+    /// <summary>Puts the list for the chosen kind in place and keeps <paramref name="select"/> chosen.</summary>
+    private void SetPeriods(List<WrapPeriodOption> periods, WrapPeriod select)
+    {
+        _updatingPeriods = true;
+        try
+        {
+            if (!periods.SequenceEqual(Periods)) Periods = periods;
+            var option = Periods.FirstOrDefault(o => o.Period == select) ?? Option(select);
+            _selectedPeriod = select;
+            // A new ItemsSource can drop the drop-down's selection; hand it the period again.
+            if (SelectedPeriodOption != option) SelectedPeriodOption = option;
+            else OnPropertyChanged(nameof(SelectedPeriodOption));
+        }
+        finally { _updatingPeriods = false; }
+        PreviousPeriodCommand.NotifyCanExecuteChanged();
+        NextPeriodCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnSelectedKindChanged(WrapKindOption value)
+    {
+        // Keep the place in time: the new kind's period where the one on screen starts (today
+        // for a running one), else the nearest one with plays.
+        WrapPeriod target;
+        if (_selectedPeriod.Kind == value.Kind)
+        {
+            target = _selectedPeriod; // set through SelectedPeriod with another kind
+        }
+        else
+        {
+            var anchor = _selectedPeriod.IsAllTime || _selectedPeriod.End > _today ? _today : _selectedPeriod.Start;
+            target = WrapPeriod.Containing(value.Kind, anchor, _firstDayOfWeek);
+        }
+        var periods = _withPlays == null ? new List<WrapPeriodOption> { Option(Current(value.Kind)) } : PeriodsOf(value.Kind);
+        if (periods.All(o => o.Period != target))
+            target = periods.OrderBy(o => Math.Abs((o.Period.Start - target.Start).Ticks))
+                .ThenByDescending(o => o.Period.Start).First().Period;
+        SetPeriods(periods, target);
+        Loading = LoadAsync();
+    }
+
+    partial void OnSelectedPeriodOptionChanged(WrapPeriodOption? value)
+    {
+        if (_updatingPeriods || value == null || value.Period == _selectedPeriod) return;
+        _selectedPeriod = value.Period;
+        Loading = LoadAsync();
+    }
+
+    private int SelectedIndex => SelectedPeriodOption is { } o ? Periods.IndexOf(o) : -1;
+
+    private bool CanGoPrevious() => HasPeriodChoice && SelectedIndex >= 0 && SelectedIndex < Periods.Count - 1;
+
+    private bool CanGoNext() => HasPeriodChoice && SelectedIndex > 0;
+
+    /// <summary>The older period with plays before the one on screen.</summary>
+    [RelayCommand(CanExecute = nameof(CanGoPrevious))]
+    private void PreviousPeriod()
+    {
+        if (CanGoPrevious()) SelectedPeriodOption = Periods[SelectedIndex + 1];
+    }
+
+    /// <summary>The newer period after the one on screen.</summary>
+    [RelayCommand(CanExecute = nameof(CanGoNext))]
+    private void NextPeriod()
+    {
+        if (CanGoNext()) SelectedPeriodOption = Periods[SelectedIndex - 1];
+    }
+
+    /// <summary>A finished period of a finished year comes from the archive when it was saved
+    /// (the year's snapshot is the record, as before); anything else is built from the log.</summary>
+    private (WrapStats Stats, bool Partial) BuildStats(WrapPeriod period)
+    {
+        if (!period.IsAllTime && period.End <= new DateTime(_currentYear, 1, 1)
+            && _archive.GetPeriod(period) is { } saved)
+            return (saved, !_archive.IsPeriodComplete(period));
+        return (WrapStatsBuilder.Build(_events, _tracksById, period, NowLocal(), _savedDays), false);
+    }
+
+    /// <summary>Now, on the day the dialog opened for (tests pin the day).</summary>
+    private DateTime NowLocal()
+    {
+        var now = DateTime.Now;
+        return now.Date == _today ? now : _today.AddDays(1).AddTicks(-1);
     }
 
     private async Task LoadAsync()
     {
         var generation = ++_loadGeneration;
         IsLoading = true;
-        var year = SelectedYear;
-        var month = year == _currentYear && IsMonthMode ? DateTime.Now.Month : (int?)null;
+        var period = _selectedPeriod;
+        var kind = period.Kind;
 
         WrapStats stats;
-        IReadOnlyList<int>? archivedYears = null;
+        var partial = false;
+        List<WrapPeriodOption>? periods = null;
         try
         {
             await _initialized;
-            (stats, archivedYears) = await Task.Run(() =>
+            (stats, partial, periods) = await Task.Run(() =>
             {
-                var built = year == _currentYear
-                    ? WrapStatsBuilder.Build(_events, _tracksById, year, month)
-                    : _archive.GetYear(year) ?? new WrapStats { PeriodLabel = year.ToString() };
+                var (built, isPartial) = BuildStats(period);
                 Decorate(built);
-                return (built, _archive.ArchivedYears);
+                return (built, isPartial, PeriodsOf(kind));
             });
         }
         catch (Exception ex)
         {
             DebugLogger.Log(DebugLogger.Category.UI, DebugLogger.Level.Error, "Wrap build failed", ex.Message);
-            stats = new WrapStats { PeriodLabel = year.ToString() };
+            stats = new WrapStats { PeriodLabel = period.ToString() };
         }
 
         if (_disposed || generation != _loadGeneration) return;
-        if (archivedYears != null)
-        {
-            var years = new List<int> { _currentYear };
-            years.AddRange(archivedYears.Where(y => y != _currentYear));
-            if (!years.SequenceEqual(AvailableYears))
-            {
-                AvailableYears = years;
-                // A new ItemsSource can drop the drop-down's selection; hand it the year again.
-                OnPropertyChanged(nameof(SelectedYear));
-            }
-        }
-        Apply(stats, partial: year != _currentYear && !_archive.IsYearComplete(year));
+        if (periods != null && SelectedKind.Kind == kind)
+            SetPeriods(periods, _selectedPeriod);
+        Apply(stats, period, partial);
         IsLoading = false;
     }
 
@@ -207,11 +376,12 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
         return File.Exists(path) ? path : null;
     }
 
-    private void Apply(WrapStats stats, bool partial = false)
+    private void Apply(WrapStats stats, WrapPeriod period, bool partial = false)
     {
         var culture = Loc.Instance.Culture;
         _stats = stats;
-        PeriodLabel = stats.PeriodLabel;
+        _shownPeriod = period;
+        PeriodLabel = period.Label(culture);
         HasData = stats.TotalPlays > 0;
 
         TotalPlaysText = stats.TotalPlays.ToString("N0", culture);
@@ -233,8 +403,10 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
             coverage.Add(stats.ShortPlays == 1
                 ? Loc.T("Wrap.OneShortPlayLeftOut")
                 : Loc.T("Wrap.ShortPlaysLeftOut", stats.ShortPlays.ToString("N0", culture)));
-        if (partial)
-            coverage.Add(Loc.T("Wrap.PartialYear"));
+        // A saved month, quarter or half that began before the log did already says "Recorded
+        // since"; the note is for one saved from a log that had no start date to say.
+        if (partial && (period.Kind == WrapPeriodKind.Year || stats.RecordedSince == null))
+            coverage.Add(Loc.T(period.Kind == WrapPeriodKind.Year ? "Wrap.PartialYear" : "Wrap.PartialPeriod"));
         CoverageText = string.Join(" · ", coverage);
 
         DailyAverageText = stats.DaysCovered > 0
@@ -252,8 +424,8 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
             ? $"{WrapStatsBuilder.FormatPlays(stats.MostActiveDayPlays)} · {Loc.T("Wrap.MinutesShort", stats.MostActiveDayMinutes.ToString("N0", culture))}"
             : string.Empty;
 
-        (MinutesDeltaText, IsMinutesDeltaDown) = Delta(stats.TotalMinutes, stats.Previous?.Minutes, stats, culture);
-        (PlaysDeltaText, IsPlaysDeltaDown) = Delta(stats.TotalPlays, stats.Previous?.Plays, stats, culture);
+        (MinutesDeltaText, IsMinutesDeltaDown) = Delta(stats.TotalMinutes, stats.Previous?.Minutes, stats, period, culture);
+        (PlaysDeltaText, IsPlaysDeltaDown) = Delta(stats.TotalPlays, stats.Previous?.Plays, stats, period, culture);
 
         TopAlbum = stats.TopAlbums.Count > 0 ? stats.TopAlbums[0] : null;
         TopTracks = stats.TopTracks.ToList();
@@ -269,15 +441,18 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
             : string.Empty;
 
         TimelineValues = stats.Timeline.Select(b => b.Plays).ToList();
-        TimelineLabels = stats.Timeline
-            .Select((b, i) => stats.IsMonth
-                ? (i == 0 || (i + 1) % 5 == 0 ? b.Start.Day.ToString(culture) : string.Empty)
-                : culture.DateTimeFormat.GetAbbreviatedMonthName(b.Start.Month))
-            .ToList();
+        var unit = TimelineUnitOf(stats);
+        TimelineLabels = TimelineLabelsOf(stats.Timeline, unit, culture);
         TimelineHighlight = stats.Timeline.Count > 0 && stats.Timeline.Any(b => b.Plays > 0)
             ? stats.Timeline.Select((b, i) => (b.Plays, i)).MaxBy(x => x.Plays).i
             : -1;
-        TimelineTitle = Loc.T(stats.IsMonth ? "Wrap.PlaysPerDay" : "Wrap.PlaysPerMonth");
+        TimelineTitle = Loc.T(unit switch
+        {
+            TimelineUnit.Day => "Wrap.PlaysPerDay",
+            TimelineUnit.Week => "Wrap.PlaysPerWeek",
+            TimelineUnit.Year => "Wrap.PlaysPerYear",
+            _ => "Wrap.PlaysPerMonth",
+        });
         HasCharts = HasData && (clock.Any(v => v > 0) || stats.Timeline.Count > 0);
 
         StatusText = string.Empty;
@@ -285,56 +460,65 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
         RefreshPreview();
     }
 
+    internal enum TimelineUnit { Day, Week, Month, Year }
+
+    /// <summary>What one bar of the timeline is, from the bars themselves (snapshots saved before
+    /// periods had kinds carry months of a year or days of a month).</summary>
+    internal static TimelineUnit TimelineUnitOf(WrapStats stats)
+    {
+        var t = stats.Timeline;
+        if (t.Count < 2) return stats.IsMonth ? TimelineUnit.Day : TimelineUnit.Month;
+        var days = (t[1].Start - t[0].Start).TotalDays;
+        return days switch
+        {
+            <= 1 => TimelineUnit.Day,
+            <= 7 => TimelineUnit.Week,
+            < 365 => TimelineUnit.Month,
+            _ => TimelineUnit.Year,
+        };
+    }
+
+    /// <summary>The bars' captions: weekday names for a week, every fifth day of a month, a
+    /// quarter's months at their first week, month names (every third past a year) and years.</summary>
+    internal static List<string> TimelineLabelsOf(IReadOnlyList<WrapBucket> buckets, TimelineUnit unit, CultureInfo culture)
+    {
+        var f = culture.DateTimeFormat;
+        return buckets.Select((b, i) => unit switch
+        {
+            TimelineUnit.Day when buckets.Count <= 7 => f.GetAbbreviatedDayName(b.Start.DayOfWeek),
+            TimelineUnit.Day => i == 0 || (i + 1) % 5 == 0 ? b.Start.Day.ToString(culture) : string.Empty,
+            TimelineUnit.Week => i == 0 || b.Start.Day <= 7 ? f.GetAbbreviatedMonthName(b.Start.Month) : string.Empty,
+            TimelineUnit.Year => b.Start.Year.ToString(culture),
+            _ => buckets.Count <= 12 || i % 3 == 0 ? f.GetAbbreviatedMonthName(b.Start.Month) : string.Empty,
+        }).ToList();
+    }
+
     private string FormatDays(int days) =>
         days == 1 ? Loc.T("Wrap.OneDay") : Loc.T("Wrap.DaysCount", days.ToString("N0", Loc.Instance.Culture));
 
-    /// <summary>"+12% vs Sep 1–9": the change against the same stretch of the previous period.
-    /// Empty when there is nothing honest to compare (no data back then, or none at all).</summary>
-    private static (string Text, bool Down) Delta(long current, long? previous, WrapStats stats, CultureInfo culture)
+    /// <summary>"+12% vs Sep 1 – Sep 9": the change against the previous period of the same kind
+    /// (the same stretch of it while this one runs). Empty when there is nothing honest to
+    /// compare (no data back then, or none at all).</summary>
+    private static (string Text, bool Down) Delta(long current, long? previous, WrapStats stats, WrapPeriod period, CultureInfo culture)
     {
         if (previous is not > 0 || stats.Previous is not { } prev) return (string.Empty, false);
         var change = (current - previous.Value) * 100.0 / previous.Value;
-        var label = PreviousLabel(prev, stats.IsMonth, culture);
+        var label = PreviousLabel(prev, period, culture);
         var rounded = Math.Round(change);
         if (rounded == 0) return (Loc.T("Wrap.SameAs", label), false);
         var sign = rounded > 0 ? "+" : "−";
         return (Loc.T("Wrap.DeltaVs", $"{sign}{Math.Abs(rounded).ToString("N0", culture)}%", label), rounded < 0);
     }
 
-    private static string PreviousLabel(WrapComparison prev, bool isMonth, CultureInfo culture)
+    /// <summary>The previous period's name ("September", "Q3 2026"), or the stretch of it compared.</summary>
+    internal static string PreviousLabel(WrapComparison prev, WrapPeriod period, CultureInfo culture)
     {
-        var lastDay = prev.End.AddDays(-1);
-        var whole = isMonth ? prev.End == prev.Start.AddMonths(1) : prev.End == prev.Start.AddYears(1);
-        if (whole)
-            return isMonth ? prev.Start.ToString("MMMM", culture) : prev.Start.Year.ToString(culture);
-        return isMonth
-            ? $"{prev.Start.ToString("MMM d", culture)}–{lastDay.Day.ToString(culture)}"
-            : $"{prev.Start.ToString("MMM d", culture)} – {lastDay.ToString("MMM d", culture)}, {prev.Start.Year.ToString(culture)}";
+        var before = period.Previous;
+        if (prev.Start == before.Start && prev.End == before.End)
+            return before.Label(culture, withYear: false);
+        return WrapPeriod.RangeLabel(prev.Start, prev.End.AddDays(-1), culture,
+            withYear: period.Kind is WrapPeriodKind.Year or WrapPeriodKind.HalfYear);
     }
-
-    partial void OnSelectedYearChanged(int value)
-    {
-        OnPropertyChanged(nameof(IsCurrentYear));
-        // Archived years are full-year snapshots only; drop month granularity.
-        if (value != _currentYear && IsMonthMode) { IsYearMode = true; return; }
-        Loading = LoadAsync();
-    }
-
-    partial void OnIsYearModeChanged(bool value)
-    {
-        if (value) { IsMonthMode = false; Loading = LoadAsync(); }
-    }
-
-    partial void OnIsMonthModeChanged(bool value)
-    {
-        if (value) { IsYearMode = false; Loading = LoadAsync(); }
-    }
-
-    [RelayCommand]
-    private void SelectYear() => IsYearMode = true;
-
-    [RelayCommand]
-    private void SelectMonth() => IsMonthMode = true;
 
     partial void OnIsSquareChanged(bool value)
     {
@@ -355,9 +539,12 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
     /// <summary>What the share card shows for the stats on screen.</summary>
     internal WrapCardSpec BuildCardSpec() => BuildCardSpec(IsStory ? ShareCardFormat.Story : ShareCardFormat.Square);
 
+    // The period the stats on screen are for (the card names it, in the UI language).
+    private WrapPeriod _shownPeriod;
+
     private WrapCardSpec BuildCardSpec(ShareCardFormat format) => new()
     {
-        PeriodLabel = _stats.PeriodLabel,
+        PeriodLabel = _shownPeriod.Label(Loc.Instance.Culture),
         TopArtists = _stats.TopArtists.Select(e => e.Name).ToList(),
         TopTracks = _stats.TopTracks.Select(e => e.Name).ToList(),
         TotalMinutes = _stats.TotalMinutes,

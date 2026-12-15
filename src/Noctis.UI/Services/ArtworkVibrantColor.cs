@@ -94,12 +94,10 @@ public static class ArtworkVibrantColor
             // below ever runs, so a 20000×20000 cover next to a track — or embedded in a
             // downloaded one — meant a ~1.6 GB allocation and an OOM kill, on a path that
             // runs at every track change.
-            using var raw = SkiaArtworkDecoder.DecodeSubsampled(path, MaxDecodeDimension);
-            if (raw == null) return null;
-
             // Downscale once so the color passes and card drawing stay cheap. 1024px keeps
             // the artwork sharp on the 2× supersampled export (poster art draws at ~920px).
-            return SkiaArtworkDecoder.Downscale(raw, new SKImageInfo(1024, 1024));
+            // The full-size decode is shared with the other readers of a new song's cover.
+            return SkiaArtworkDecoder.DecodeAndDownscale(path, MaxDecodeDimension, new SKImageInfo(1024, 1024));
         }
         catch
         {
@@ -120,6 +118,25 @@ public static class ArtworkVibrantColor
     /// hue won; the plain (unboosted) average when none did, so a grey cover stays grey for the
     /// accent's grey check instead of the background's saturation floor tinting it red (hue 0);
     /// null without artwork.</summary>
+    /// <summary>
+    /// Row <paramref name="y"/> of <paramref name="art"/> as unpremultiplied BGRA colours, the
+    /// conversion <see cref="SKBitmap.Pixels"/> makes for the whole bitmap. Internal for tests.
+    /// </summary>
+    internal static void ReadRow(SKPixmap art, int y, SKColor[] row)
+    {
+        var info = new SKImageInfo(art.Width, 1, SKColorType.Bgra8888, SKAlphaType.Unpremul);
+        var pin = System.Runtime.InteropServices.GCHandle.Alloc(row, System.Runtime.InteropServices.GCHandleType.Pinned);
+        try
+        {
+            if (!art.ReadPixels(info, pin.AddrOfPinnedObject(), info.RowBytes, 0, y))
+                Array.Clear(row);
+        }
+        finally
+        {
+            pin.Free();
+        }
+    }
+
     private static (SKColor Card, SKColor? AccentSource) Analyse(SKBitmap? art)
     {
         if (art == null)
@@ -130,17 +147,22 @@ public static class ArtworkVibrantColor
         var br = new double[Buckets]; var bg = new double[Buckets]; var bb = new double[Buckets];
         double ar = 0, ag = 0, ab = 0; long an = 0;   // plain average (grey-cover fallback)
 
-        // Walk the pixel span directly. GetPixel is a native P/Invoke per call, and at a
+        // Walk the pixels in bulk. GetPixel is a native P/Invoke per call, and at a
         // stride of 6 over a 1024² bitmap that was ~29,000 interop transitions plus a
         // ToHsl call each — per artwork, on the UI thread, at every track change.
-        var pixels = art.Pixels;
+        // One row at a time, only the rows sampled: SKBitmap.Pixels copied the whole cover
+        // (4 MB on the large object heap per call, two or three calls per track change;
+        // 120 MB in a 5-minute skip session, 11-29 allocation trace).
         var width = art.Width;
+        var pixels = new SKColor[width];
+        using var pixmap = art.PeekPixels();
         for (int y = 0; y < art.Height; y += 6)
         {
-            var row = y * width;
+            if (pixmap != null) ReadRow(pixmap, y, pixels);
+            else Array.Clear(pixels);
             for (int x = 0; x < width; x += 6)
             {
-                var px = pixels[row + x];
+                var px = pixels[x];
                 if (px.Alpha < 32) continue;
                 ar += px.Red; ag += px.Green; ab += px.Blue; an++;
 

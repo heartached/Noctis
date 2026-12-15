@@ -35,11 +35,18 @@
         <conv:DuetMinWidthConverter x:Key="DuetMinWidth"/>
 
         <!-- Shared karaoke word cell (held-note glow / swept word), used by the
-             main word layer and the background-vocal (adlib) layer below it. -->
-        <DataTemplate x:Key="WordCellTemplate" x:DataType="m:WordTiming">
-            <Panel Classes="word-cell"
-                   Classes.current="{Binding IsCurrent}"
-                   Classes.emphasis="{Binding IsEmphasis}">
+             main word layer and the background-vocal (adlib) layer below it.
+             Both words FOLLOW their WordTiming (KaraokeWordText.Word): its text and flags once,
+             its per-frame values as they change, with no binding listening to it. They take the
+             line's ink from the word layer (Foreground is inherited, set on each layer).
+             12-14 (GitHub #270): each cell bound ~25 values of its word and the page's brush
+             through $parent[UserControl]; Avalonia starts those bindings when the template is
+             built, before the cell has a DataContext or a parent, and again when the layer drops
+             it, so every cell built or dropped made ~50 failed bindings (an exception object and
+             its message each, never logged), and long lyrics build and drop a line's cells at
+             every line change. The only bindings left resolve without a source ({Binding}, $self). -->
+        <DataTemplate x:Key="WordCellBuild" x:DataType="m:WordTiming">
+            <Panel Classes="word-cell">
                 <!-- DownOnly viewbox: a merged melisma word ("No-o-o-o-…") can outgrow
                      the line MaxWidth, and a WrapPanel cell can't break mid-word — the
                      overflow ran past the line box and was hard-clipped by the button
@@ -50,7 +57,8 @@
                 <Panel>
                 <!-- Soft glow under held-note words: the sung part of the word only
                      (BaseOpacity 0, same sweep, letter swell and float as the word on top),
-                     blurred by the word-glow style, opacity off the hold below.
+                     blurred by the word-glow style; shown for held notes only, its opacity the
+                     hold's bell (IsHeldNoteGlow: EmphasisGlow, per frame off the word's clock).
                      Hosted in a Canvas so its blur surface can be padded out for the
                      gaussian tail WITHOUT growing the word cell (which would space words
                      apart). A negative Margin does NOT work here: unlike WPF, Avalonia
@@ -60,61 +68,36 @@
                      glow's Padding gives the blur room and the matching negative offset
                      re-aligns its glyphs onto the base layer. -->
                 <Canvas ClipToBounds="False">
-                    <controls:KaraokeWordText Text="{Binding Text}"
-                                              Classes="word-glow"
-                                              IsVisible="{Binding IsEmphasis}"
+                    <controls:KaraokeWordText Classes="word-glow"
+                                              IsHeldNoteGlow="True"
+                                              ComposeLetters="False"
                                               Canvas.Left="-60"
                                               Canvas.Top="-60"
                                               Padding="60"
                                               FontWeight="Bold"
-                                              Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                               BaseOpacity="0"
                                               Effect="{Binding $self.FontSize, Converter={StaticResource EmphasisGlowBlur}}"
-                                              Progress="{Binding Progress}"
-                                              LeadIn="{Binding SweepLeadIn}"
-                                              TrailOut="{Binding SweepTrailOut}"
-                                              IsEmphasis="{Binding IsEmphasis}"
-                                              EmphasisMs="{Binding EmphasisMs}"
-                                              HeldDurationMs="{Binding HeldDurationMs}"
-                                              IsLastInLine="{Binding IsLastInLine}"
-                                              Lift="{Binding Lift}"
-                                              RightToLeft="{Binding IsRightToLeft}">
-                        <!-- AMLL per-letter glow bells (mean over the word): they rise and
-                             release letter by letter across the hold, peak scaled by hold
-                             length. Driven per frame off the word's EmphasisMs clock. -->
-                        <controls:KaraokeWordText.Opacity>
-                            <MultiBinding Converter="{StaticResource EmphasisGlow}">
-                                <Binding Path="EmphasisMs"/>
-                                <Binding Path="HeldDurationMs"/>
-                                <Binding Path="IsLastInLine"/>
-                                <Binding Path="EmphasisCharCount"/>
-                            </MultiBinding>
-                        </controls:KaraokeWordText.Opacity>
-                    </controls:KaraokeWordText>
+                                              Word="{Binding}"/>
                 </Canvas>
                 <!-- The word: unsung text (full opacity while the line is inactive, a soft
                      ghost while active — word-sweep styles) and sung text in one draw, split
                      by the soft edge at Progress; held-note words swell and lift letter by
-                     letter (KaraokeWordText). Padding keeps the cell geometry the old base
-                     TextBlock had (WordOverflowPaddingConverter). -->
-                <controls:KaraokeWordText Text="{Binding Text}"
-                                          Classes="word-sweep"
+                     letter (KaraokeWordText, drawn into the word: ComposeLetters off keeps the
+                     desktop's held notes pixel for pixel as they were). Padding keeps the cell
+                     geometry the old base TextBlock had (WordOverflowPaddingConverter). -->
+                <controls:KaraokeWordText Classes="word-sweep"
+                                          ComposeLetters="False"
                                           Padding="{Binding Converter={StaticResource WordOverflowPad}}"
                                           FontWeight="Bold"
-                                          Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
-                                          Progress="{Binding Progress}"
-                                          LeadIn="{Binding SweepLeadIn}"
-                                          TrailOut="{Binding SweepTrailOut}"
-                                          IsEmphasis="{Binding IsEmphasis}"
-                                          EmphasisMs="{Binding EmphasisMs}"
-                                          HeldDurationMs="{Binding HeldDurationMs}"
-                                          IsLastInLine="{Binding IsLastInLine}"
-                                          Lift="{Binding Lift}"
-                                              RightToLeft="{Binding IsRightToLeft}"/>
+                                          Word="{Binding}"/>
                 </Panel>
                 </Viewbox>
             </Panel>
         </DataTemplate>
+        <!-- The word layers take their cells from here: a cell a layer lets go is kept and handed
+             to the next line that builds (long word-timed lyrics build and drop a line's cells
+             at every line change, 12-14; see RecycledCellTemplate). -->
+        <helpers:RecycledCellTemplate x:Key="WordCellTemplate" Template="{StaticResource WordCellBuild}"/>
         <!-- Adaptive button/slider brushes (updated from code-behind) -->
         <SolidColorBrush x:Key="LyricsBtnBgRes" Color="#33FFFFFF"/>
         <SolidColorBrush x:Key="LyricsBtnBgHoverRes" Color="#55FFFFFF"/>
@@ -198,6 +181,21 @@
         </Style>
         <Style Selector="Button.mv-seg.on:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource LyricsBtnBgHoverRes}"/>
+        </Style>
+        <!-- Wrong video? beside the switch: the switch's own fill, round, an icon at its height. -->
+        <Style Selector="Button.mv-round">
+            <Setter Property="Background" Value="{DynamicResource LyricsSecBtnBgRes}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.mv-round:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource LyricsBtnBgHoverRes}"/>
+            <Setter Property="Foreground" Value="White"/>
         </Style>
 
         <!-- AMLL-style active-line presentation: inactive lines sit at 0.96× and the
@@ -435,6 +433,32 @@
             <Rectangle Fill="#99000000"/>
         </Grid>
 
+        <!-- Kawarp (GitHub #58): built-in liquid warp of the cover, one of the Flowing Lyrics
+             Background styles. Code-behind (UpdateFlowAnimationState) shows/activates it in
+             place of the Drift layers; parked (no frame loop) otherwise. It and the plugin layer
+             paint opaquely, so they come before the video layers below (12-01 b): a video fades
+             in over them, then they park. -->
+        <controls:KawarpBackground x:Name="KawarpLayer"
+                                   Grid.ColumnSpan="2"
+                                   Grid.RowSpan="2"
+                                   ZIndex="-1"
+                                   IsVisible="False"
+                                   ArtworkPath="{Binding Player.CurrentArtPath}"
+                                   IsPlaying="{Binding Player.IsPlaying}"
+                                   WarpIntensity="{Binding Player.LyricsKawarpWarp}"
+                                   BlurPasses="{Binding Player.LyricsKawarpBlur}"/>
+
+        <!-- Plugin visual layer: the IVisualLayerProvider picked by Settings → Appearance →
+             Flowing Lyrics Background → Style, filled by code-behind (RebuildPluginLayers) only
+             while the toggle is on, the background is Artwork and no video covers the page; behind the lyrics,
+             above the backdrop. Empty (and its RAF loops stopped) otherwise. -->
+        <Panel x:Name="PluginLayerHost"
+               Grid.ColumnSpan="2"
+               Grid.RowSpan="2"
+               ZIndex="-1"
+               ClipToBounds="True"
+               IsHitTestVisible="False"/>
+
         <!-- Optional looping video/GIF background (Settings → Appearance → Lyrics
              Background Video). Sits over the artwork backdrop (same ZIndex, later in
              document order) so the blurred cover stays visible until the first decoded
@@ -474,33 +498,14 @@
                                     StreamFailedCommand="{Binding Player.MusicVideoStreamFailedCommand}"
                                     SyncPosition="{Binding Player.MusicVideoSyncPosition}"
                                     Rate="{Binding Player.PlaybackRate}"
-                                    IsPaused="{Binding !Player.IsPlaying}"
+                                    IsPaused="{Binding Player.MusicVideoHeld}"
+                                    MaxDecodeSide="{Binding Player.MusicVideoDecodeSide}"
+                                    DecoderThreads="{Binding Player.MusicVideoDecoderThreads}"
+                                    PauseInBackground="{Binding Player.MusicVideoPauseInBackground}"
+                                    Preload="{Binding Player.LyricsBackgroundPreloadsVideo}"
                                     IsActive="{Binding Player.ShowsMusicVideoBackdrop}" />
             <Rectangle Fill="#8C000000"/>
         </Grid>
-
-        <!-- Kawarp (GitHub #58): built-in liquid warp of the cover, one of the Flowing Lyrics
-             Background styles. Code-behind (UpdateFlowAnimationState) shows/activates it in
-             place of the Drift layers; parked (no frame loop) otherwise. -->
-        <controls:KawarpBackground x:Name="KawarpLayer"
-                                   Grid.ColumnSpan="2"
-                                   Grid.RowSpan="2"
-                                   ZIndex="-1"
-                                   IsVisible="False"
-                                   ArtworkPath="{Binding Player.CurrentArtPath}"
-                                   WarpIntensity="{Binding Player.LyricsKawarpWarp}"
-                                   BlurPasses="{Binding Player.LyricsKawarpBlur}"/>
-
-        <!-- Plugin visual layer: the IVisualLayerProvider picked by Settings → Appearance →
-             Flowing Lyrics Background → Style, filled by code-behind (RebuildPluginLayers) only
-             while the toggle is on, the background is Artwork and no video covers the page; behind the lyrics,
-             above the backdrop. Empty (and its RAF loops stopped) otherwise. -->
-        <Panel x:Name="PluginLayerHost"
-               Grid.ColumnSpan="2"
-               Grid.RowSpan="2"
-               ZIndex="-1"
-               ClipToBounds="True"
-               IsHitTestVisible="False"/>
 
         <!-- Live audio visualizer (Settings → Appearance → Audio Visualizer): the spectrum
              of what is being heard, drawn along the bottom of the page over every background
@@ -569,6 +574,7 @@
                             DecodeWidth="1280"
                             AnimatedSource="{Binding Player.CurrentAnimatedCoverPath}"
                             AnimatedActive="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.EnableAnimatedCovers, FallbackValue=False}"
+                            AnimatedPaused="{Binding !Player.IsPlaying}"
                             Medium="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.NowPlayingArtworkMedium, FallbackValue={x:Static m:ArtworkMedium.Cover}}"
                             ScratchEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.DiscScratching, FallbackValue=False}"
                             ScratchTarget="{Binding Player}"
@@ -590,8 +596,10 @@
                                                 StreamFailedCommand="{Binding Player.MusicVideoStreamFailedCommand}"
                                                 SyncPosition="{Binding Player.MusicVideoSyncPosition}"
                                                 Rate="{Binding Player.PlaybackRate}"
-                                                IsPaused="{Binding !Player.IsPlaying}"
+                                                IsPaused="{Binding Player.MusicVideoHeld}"
                                                 Stretch="Uniform"
+                                                PauseInBackground="{Binding Player.MusicVideoPauseInBackground}"
+                                                Preload="{Binding Player.LyricsBackgroundPreloadsVideo}"
                                                 CornerRadius="{Binding Player.MusicVideoCornerRadius}"
                                                 IsVisible="{Binding Player.ShowsMusicVideoInCover}"
                                                 IsActive="{Binding $self.IsVisible}" />
@@ -693,46 +701,22 @@
                     </Button>
 
                 <!-- Genre · Year · Tracks · Lossless info (inside the info stack;
-                     Spacing 4 + Margin 4 preserves the previous 8px gap) -->
-                <StackPanel x:Name="MetadataRow"
-                            Orientation="Horizontal"
-                            HorizontalAlignment="Center"
-                            MaxWidth="560"
-                            Spacing="0"
-                            Margin="0,4,0,0"
-                            ClipToBounds="True"
-                            IsVisible="{Binding Player.CurrentTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <!-- Genres: one link each, opening that genre's page (like the album page's). -->
-                    <ItemsControl x:Name="GenreLinks"
-                                  ItemsSource="{Binding GenreTokens}"
-                                  VerticalAlignment="Center"
-                                  IsVisible="{Binding HasGenreTokens}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ArtistTokenItem">
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Classes="link-btn"
-                                            ToolTip.Tip="{loc:T Genres.ShowGenreTip}"
-                                            AutomationProperties.Name="{Binding Name}"
-                                            Command="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).OpenGenreCommand}"
-                                            CommandParameter="{Binding Name}">
-                                        <TextBlock Text="{Binding Name}"
-                                                   FontSize="12"
-                                                   Foreground="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).LyricsSubtleFg}"/>
-                                    </Button>
-                                    <TextBlock Text="{Binding Separator}"
-                                               FontSize="12"
-                                               VerticalAlignment="Center"
-                                               Foreground="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).LyricsSubtleFg}"
-                                               IsVisible="{Binding !IsLast}"/>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                     Spacing 4 + Margin 4 preserves the previous 8px gap). Discord 12-08: five
+                     genres or more pushed the year, the track count and the badge past the
+                     column's edge. The facts are docked first and always show whole; the genres
+                     fill what is left (no more than they need, so a short line stays one centred
+                     line) and scroll in it like the album name above (Settings > Lyrics Page >
+                     Animate long artist and album names). -->
+                <DockPanel x:Name="MetadataRow"
+                           HorizontalAlignment="Center"
+                           MaxWidth="560"
+                           Margin="0,4,0,0"
+                           ClipToBounds="True"
+                           IsVisible="{Binding Player.CurrentTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <StackPanel x:Name="MetadataTail"
+                              DockPanel.Dock="Right"
+                              Orientation="Horizontal"
+                              VerticalAlignment="Center">
                     <TextBlock Text=" · "
                                FontSize="12"
                                Foreground="{Binding LyricsSubtleFg}"
@@ -744,19 +728,17 @@
                             </MultiBinding>
                         </TextBlock.IsVisible>
                     </TextBlock>
-                    <TextBlock FontSize="12" Foreground="{Binding LyricsSubtleFg}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                    <TextBlock x:Name="MetadataFacts" FontSize="12" Foreground="{Binding LyricsSubtleFg}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                         <TextBlock.Text>
-                            <!-- MetadataLine skips empty segments: untagged files (no year)
-                                 otherwise render a stray leading "· 24 tracks" dot. -->
-                            <MultiBinding Converter="{StaticResource MetadataLine}" ConverterParameter="track">
+                            <!-- The year alone (owner 12-09: no track count). MetadataLine
+                                 turns an untagged year (0) into nothing. -->
+                            <MultiBinding Converter="{StaticResource MetadataLine}">
                                 <Binding Path="Player.CurrentTrack.DisplayYear" FallbackValue="0"/>
-                                <!-- Album-wide count (every disc), not the file's per-disc TRCK
-                                     total: "9 tracks" on a 19-song, 3-disc album (Discord, aaron 09-21). -->
-                                <Binding Path="AlbumTrackCount" FallbackValue="0"/>
                             </MultiBinding>
                         </TextBlock.Text>
                     </TextBlock>
-                    <!-- The song file's quality badge hides while a music video's own audio plays. -->
+                    <!-- The song file's quality badge hides while a music video's own audio plays.
+                         Its dot only when something stands before it (no stray " · Lossless"). -->
                     <TextBlock Text=" · "
                                FontSize="12"
                                Foreground="{Binding LyricsSubtleFg}"
@@ -765,6 +747,10 @@
                             <MultiBinding Converter="{x:Static BoolConverters.And}" FallbackValue="{x:False}">
                                 <Binding Path="Player.CurrentTrack.AudioQualityBadge" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
                                 <Binding Path="!Player.IsPlayingMusicVideoAudio"/>
+                                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                    <Binding Path="HasGenreTokens"/>
+                                    <Binding Path="HasHeaderFacts"/>
+                                </MultiBinding>
                             </MultiBinding>
                         </TextBlock.IsVisible>
                     </TextBlock>
@@ -779,7 +765,8 @@
                         </StackPanel.IsVisible>
                         <ToolTip.Tip>
                             <StackPanel Width="220" Spacing="4">
-                                <TextBlock Text="{Binding Player.CurrentTrack.AudioQualityBadge}"
+                                <TextBlock Text="{Binding Player.CurrentTrack.AudioQualityHoverTitle, FallbackValue=''}"
+                                           IsVisible="{Binding Player.CurrentTrack.AudioQualityHoverTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue={x:False}}"
                                            FontSize="13"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
@@ -793,6 +780,18 @@
                                            Opacity="0.85"
                                            Margin="0,4,0,0"
                                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                                <!-- Discord 12-10: the device this plays through, last in the tip. -->
+                                <StackPanel Margin="0,6,0,0" Spacing="1"
+                                            IsVisible="{Binding Player.OutputDeviceName, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue={x:False}}">
+                                    <TextBlock Text="{loc:T Settings.OutputDevice}"
+                                               FontSize="11"
+                                               Opacity="0.6"
+                                               Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                                    <TextBlock Text="{Binding Player.OutputDeviceName, FallbackValue=''}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+                                </StackPanel>
                             </StackPanel>
                         </ToolTip.Tip>
                         <Viewbox Width="16" Height="11" VerticalAlignment="Center" Margin="0,1,0,0">
@@ -817,7 +816,37 @@
                     <controls:HeartIcon Size="12" ShowWhenOff="False"
                                         VerticalAlignment="Center"
                                         IsFavorite="{Binding ShowMetadataFavoriteHeart}"/>
-                </StackPanel>
+                  </StackPanel>
+                    <!-- Genres: one link each, opening that genre's page (like the album page's). -->
+                    <controls:MarqueeTextBlock x:Name="GenreMarquee"
+                                               ItemsSource="{Binding GenreTokens}"
+                                               VerticalAlignment="Center"
+                                               MaxDisplayWidth="10000"
+                                               IsLyricsPage="True"
+                                               IsForArtist="True"
+                                               IsVisible="{Binding HasGenreTokens}">
+                        <controls:MarqueeTextBlock.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ArtistTokenItem">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="link-btn"
+                                            ToolTip.Tip="{loc:T Genres.ShowGenreTip}"
+                                            AutomationProperties.Name="{Binding Name}"
+                                            Command="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).OpenGenreCommand}"
+                                            CommandParameter="{Binding Name}">
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontSize="12"
+                                                   Foreground="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).LyricsSubtleFg}"/>
+                                    </Button>
+                                    <TextBlock Text="{Binding Separator}"
+                                               FontSize="12"
+                                               VerticalAlignment="Center"
+                                               Foreground="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).LyricsSubtleFg}"
+                                               IsVisible="{Binding !IsLast}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </controls:MarqueeTextBlock.ItemTemplate>
+                    </controls:MarqueeTextBlock>
+                </DockPanel>
                 </StackPanel>
                 </Grid>
 
@@ -898,8 +927,12 @@
                 <!-- Lyrics-page playback controls; timeline and track metadata live above. -->
                 <!-- While the page is centred for a song with no lyrics, this island carries a
                      Search Lyrics button (ApplyNoLyricsCentered → ShowLyricsSearch). -->
+                <!-- views:FullScreenPointerIdle.KeepsPointer: the pointer resting on the island,
+                     the Follow pill or the Audio / Video switch stays visible in full screen (Discord 12-08). -->
                 <views:PlaybackBarView x:Name="LyricsPlaybackBar"
+                                        views:FullScreenPointerIdle.KeepsPointer="True"
                                         DataContext="{Binding Player}"
+                                        BackdropColor="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).IslandBackdropColor, FallbackValue={x:Null}}"
                                         HorizontalAlignment="Stretch"
                                         Margin="0,12,0,0"/>
 
@@ -1118,24 +1151,23 @@
                            HorizontalAlignment="Center"/>
             </StackPanel>
 
-            <!-- Opacity-masked lyrics container.
+            <!-- Lyrics container.
                  ClipToBounds=False so the active line's 1.07× scale doesn't get hard-clipped
                  on the right edge ("…GOA" → "…GOAT"). Vertical clipping still handled by the
-                 ScrollViewer below; the OpacityMask handles the soft top/bottom fade. -->
+                 ScrollViewer below. The soft top/bottom fade, down to nothing at the clip so
+                 no line shows sliced letters, is fitted to the visible page and the music
+                 video pill in code-behind (UpdateLyricsEdgeMask) and carried by the lines
+                 standing in it (ApplyLineEdgeMasks), not by this container: a mask here made
+                 every sung word repaint the whole column.
+                 TextRenderingMode: under that mask every line was drawn into a layer, where
+                 text is smoothed in greys. The sung line is now drawn straight onto the
+                 page, where the default would be coloured sub-pixel smoothing: the one line
+                 with colour fringes, over a video too. Greys for all of them, as before. -->
             <Border x:Name="LyricsContentHost"
                     ClipToBounds="False"
+                    TextOptions.TextRenderingMode="Antialias"
                     VerticalAlignment="Stretch"
                     Margin="0,20,0,20">
-                <Border.OpacityMask>
-                    <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
-                        <GradientStop Color="#A0FFFFFF" Offset="0.0"/>
-                        <GradientStop Color="#E0FFFFFF" Offset="0.06"/>
-                        <GradientStop Color="#FFFFFFFF" Offset="0.15"/>
-                        <GradientStop Color="#FFFFFFFF" Offset="0.80"/>
-                        <GradientStop Color="#E0FFFFFF" Offset="0.93"/>
-                        <GradientStop Color="#A0FFFFFF" Offset="1.0"/>
-                    </LinearGradientBrush>
-                </Border.OpacityMask>
 
                 <!-- Focus never scrolls the lyrics (11-23 feedback): a focused line (Tab, or
                      the one the window focuses again on Alt+Tab back) was brought into view,
@@ -1237,6 +1269,7 @@
                                              resting control below draws the same words in the same places. -->
                                         <ItemsControl ItemsSource="{Binding LiveWords}"
                                                       Classes="word-layer"
+                                                      Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                                       Classes.active="{Binding IsSweepFocused}"
                                                       IsVisible="{Binding ShowLiveWords}"
                                                       Opacity="{Binding LineOpacity}"
@@ -1274,8 +1307,10 @@
                                              another with the gap's progress (LyricLine.InterludeProgress,
                                              a per-frame value: plain bindings, no transitions), and while
                                              the row is the active line it breathes slowly in scale (Joy
-                                             Tunes measured 0.78-1.0 on a ~4.25 s period; gentler here).
-                                             Inactive, every dot is full and the row dims as a line. -->
+                                             Tunes measured 0.78-1.0 on a ~4.25 s period; gentler here),
+                                             only while the song plays (GitHub #283): paused it holds its
+                                             size (DotsBreath). Inactive, every dot is full and the row
+                                             dims as a line. -->
                                         <StackPanel Orientation="Horizontal"
                                                     Spacing="8"
                                                     HorizontalAlignment="Left"
@@ -1285,7 +1320,14 @@
                                                     Opacity="{Binding LineOpacity}"
                                                     IsVisible="{Binding IsIntroPlaceholder}"
                                                     Classes.active="{Binding IsActive}"
+                                                    helpers:DotsBreath.IsPlaying="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).Player.IsPlaying}"
                                                     RenderTransformOrigin="0%,50%">
+                                            <helpers:DotsBreath.IsActive>
+                                                <MultiBinding Converter="{x:Static BoolConverters.And}" FallbackValue="{x:False}">
+                                                    <Binding Path="IsActive"/>
+                                                    <Binding Path="IsIntroPlaceholder"/>
+                                                </MultiBinding>
+                                            </helpers:DotsBreath.IsActive>
                                             <StackPanel.RenderTransform>
                                                 <ScaleTransform/>
                                             </StackPanel.RenderTransform>
@@ -1294,22 +1336,6 @@
                                                     <DoubleTransition Property="Opacity" Duration="0:0:0.5" Easing="CubicEaseInOut"/>
                                                 </Transitions>
                                             </StackPanel.Transitions>
-                                            <StackPanel.Styles>
-                                                <Style Selector="StackPanel.interlude-dots.active">
-                                                    <Style.Animations>
-                                                        <Animation Duration="0:0:2.1" IterationCount="INFINITE" PlaybackDirection="Alternate" Easing="SineEaseInOut">
-                                                            <KeyFrame Cue="0%">
-                                                                <Setter Property="ScaleTransform.ScaleX" Value="1.0"/>
-                                                                <Setter Property="ScaleTransform.ScaleY" Value="1.0"/>
-                                                            </KeyFrame>
-                                                            <KeyFrame Cue="100%">
-                                                                <Setter Property="ScaleTransform.ScaleX" Value="0.88"/>
-                                                                <Setter Property="ScaleTransform.ScaleY" Value="0.88"/>
-                                                            </KeyFrame>
-                                                        </Animation>
-                                                    </Style.Animations>
-                                                </Style>
-                                            </StackPanel.Styles>
                                             <Ellipse Width="12" Height="12" Fill="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsControlFill}"
                                                      Opacity="{Binding InterludeProgress, Converter={StaticResource InterludeDot}, ConverterParameter=0}"/>
                                             <Ellipse Width="12" Height="12" Fill="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsControlFill}"
@@ -1326,6 +1352,7 @@
                                          line has one, so wrap geometry never changes on activation. -->
                                     <ItemsControl ItemsSource="{Binding BackgroundWords}"
                                                   Classes="word-layer bg-vocals"
+                                                  Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                                   Classes.active="{Binding IsSweepFocused}"
                                                   Opacity="{Binding LineOpacity}"
                                                   HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}"
@@ -1358,6 +1385,7 @@
                                          lights and dims with the line. Each row also answers its Settings toggle. -->
                                     <ItemsControl ItemsSource="{Binding TransliterationWords}"
                                                   Classes="word-layer romanization"
+                                                  Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                                   Classes.active="{Binding IsSweepFocused}"
                                                   Opacity="{Binding LineOpacity}"
                                                   HorizontalAlignment="{Binding Side, Converter={StaticResource VoiceAlign}}"
@@ -1465,6 +1493,7 @@
                  "0.5,0.5" is half a pixel, not the centre), which pushed a 30px margin past the
                  window's bottom edge, so the pill never showed. -->
             <Button x:Name="FollowButton" Classes="pill-btn"
+                    views:FullScreenPointerIdle.KeepsPointer="True"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Bottom"
                     Margin="0,0,0,30"
@@ -1502,46 +1531,85 @@
                                     StreamFailedCommand="{Binding Player.MusicVideoStreamFailedCommand}"
                                     SyncPosition="{Binding Player.MusicVideoSyncPosition}"
                                     Rate="{Binding Player.PlaybackRate}"
-                                    IsPaused="{Binding !Player.IsPlaying}"
+                                    IsPaused="{Binding Player.MusicVideoHeld}"
                                     Stretch="Uniform"
-                                    MaxDecodeSide="1920"
+                                    MaxDecodeSide="{Binding Player.MusicVideoDecodeSide}"
+                                    DecoderThreads="{Binding Player.MusicVideoDecoderThreads}"
+                                    PauseInBackground="{Binding Player.MusicVideoPauseInBackground}"
+                                    Preload="{Binding Player.LyricsBackgroundPreloadsVideo}"
                                     IsActive="{Binding Player.ShowsMusicVideoFullSize}" />
         </Grid>
 
         <!-- Audio / Video switch: shown while the song has a music video (Settings → Lyrics
              Studio → Music videos on). Video plays the clip full size; Audio is the normal
-             page. Sound never changes here: the song keeps the audio it started with. -->
-        <Border x:Name="MusicVideoSwitch"
-                Grid.ColumnSpan="2"
-                ZIndex="6"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Top"
-                Margin="0,14,0,0"
-                Padding="3"
-                CornerRadius="999"
-                Background="{DynamicResource LyricsSecBtnBgRes}"
-                IsVisible="{Binding Player.HasMusicVideo}">
-            <StackPanel Orientation="Horizontal" Spacing="2">
-                <Button Classes="mv-seg"
-                        Classes.on="{Binding !Player.IsWatchingMusicVideo}"
-                        Command="{Binding Player.ShowMusicVideoAudioCommand}"
-                        Content="{loc:T Lyrics.MusicVideoAudioSide}"
-                        AutomationProperties.Name="{loc:T Lyrics.MusicVideoAudioSide}"/>
-                <Button Classes="mv-seg"
-                        Classes.on="{Binding Player.IsWatchingMusicVideo}"
-                        Command="{Binding Player.ShowMusicVideoFullSizeCommand}"
-                        Content="{loc:T Lyrics.MusicVideoVideoSide}"
-                        AutomationProperties.Name="{loc:T Lyrics.MusicVideoVideoSide}"/>
-                <!-- Discord 11-25: a video streamed from YouTube can be the wrong one; this opens
-                     the song's Music Video from YouTube dialog (other results, a link, no video). -->
-                <Button x:Name="WrongMusicVideoButton"
-                        Classes="mv-seg"
-                        Command="{Binding Player.PickMusicVideoCommand}"
-                        Content="{loc:T Lyrics.WrongVideo}"
-                        ToolTip.Tip="{loc:T Lyrics.WrongVideoTip}"
-                        AutomationProperties.Name="{loc:T Lyrics.WrongVideo}"
-                        IsVisible="{Binding Player.IsStreamingMusicVideo}"/>
+             page. Sound never changes here: the song keeps the audio it started with.
+             Discord 11-29 (Halil): the switch and its "Wrong video?" button fade out after 3 s
+             without pointer movement over the page, at once when the pointer leaves the window
+             or the window goes inactive, and stay while hovered or focused
+             (LyricsView.MusicVideoChrome.cs). Three columns keep the switch centred whether or
+             not the round button beside it shows. No background: the empty columns let clicks
+             through to the page. Shown from code once the song's music video has shown a
+             picture, not when its address is set (SyncMusicVideoPictured, 12-01 b). -->
+        <Grid x:Name="MusicVideoChrome"
+              views:FullScreenPointerIdle.KeepsPointer="True"
+              Grid.ColumnSpan="2"
+              IsVisible="False"
+              ZIndex="6"
+              VerticalAlignment="Top"
+              Margin="0,14,0,0"
+              ColumnDefinitions="*,Auto,*">
+            <Border x:Name="MusicVideoSwitch"
+                    Grid.Column="1"
+                    Padding="3"
+                    CornerRadius="999"
+                    Background="{DynamicResource LyricsSecBtnBgRes}"
+                    IsVisible="{Binding Player.HasMusicVideo}">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Button Classes="mv-seg"
+                            Classes.on="{Binding !Player.IsWatchingMusicVideo}"
+                            Command="{Binding Player.ShowMusicVideoAudioCommand}"
+                            Content="{loc:T Lyrics.MusicVideoAudioSide}"
+                            AutomationProperties.Name="{loc:T Lyrics.MusicVideoAudioSide}"/>
+                    <Button Classes="mv-seg"
+                            Classes.on="{Binding Player.IsWatchingMusicVideo}"
+                            Command="{Binding Player.ShowMusicVideoFullSizeCommand}"
+                            Content="{loc:T Lyrics.MusicVideoVideoSide}"
+                            AutomationProperties.Name="{loc:T Lyrics.MusicVideoVideoSide}"/>
+                </StackPanel>
+            </Border>
+            <!-- Discord 11-25: a video streamed from YouTube can be the wrong one; this opens the
+                 song's Music Video from YouTube dialog (other results, a link, no video). Discord
+                 11-29 (Halil's mock-up): a small round button beside the switch, as tall as it,
+                 not a third segment wider than the other two. Also for the song's saved copy of
+                 its YouTube video (12-01 b): the dialog is where it can be removed. -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left" Margin="6,0,0,0">
+            <Button x:Name="WrongMusicVideoButton"
+                    Classes="mv-round"
+                    Width="{Binding #MusicVideoSwitch.Bounds.Height}"
+                    Height="{Binding #MusicVideoSwitch.Bounds.Height}"
+                    Command="{Binding Player.PickMusicVideoCommand}"
+                    ToolTip.Tip="{loc:T Lyrics.WrongVideoTip}"
+                    AutomationProperties.Name="{loc:T Lyrics.WrongVideo}"
+                    IsVisible="{Binding Player.ShowsWrongMusicVideo}">
+                <controls:LineIcon Data="{DynamicResource PageLineQuestion}"
+                                   Width="18" Height="18"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Button>
+            <!-- 12-01 (Duckyvictus): "Save this video", only while a stream plays (a saved video
+                 plays from its file). Opens the Music Video from YouTube dialog, saving. -->
+            <Button x:Name="SaveMusicVideoButton"
+                    Classes="mv-round"
+                    Width="{Binding #MusicVideoSwitch.Bounds.Height}"
+                    Height="{Binding #MusicVideoSwitch.Bounds.Height}"
+                    Command="{Binding Player.SaveMusicVideoCommand}"
+                    ToolTip.Tip="{loc:T MusicVideo.SaveVideoTip}"
+                    AutomationProperties.Name="{loc:T MusicVideo.SaveVideo}"
+                    IsVisible="{Binding Player.IsStreamingMusicVideo}">
+                <controls:LineIcon Data="{DynamicResource MenuLineSave}"
+                                   Width="18" Height="18"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Button>
             </StackPanel>
-        </Border>
+        </Grid>
     </Grid>
 </UserControl>

@@ -13,11 +13,17 @@ namespace Noctis.Services.Server;
 /// <item><c>p</c>: the server's port;</item>
 /// <item><c>f</c>: the full SHA-256 fingerprint of the server's TLS certificate, the pin the
 /// phone checks before it sends anything;</item>
-/// <item><c>s</c>: the one-time pairing secret (256 random bits, see the server's PairingCodes).</item>
+/// <item><c>s</c>: the one-time pairing secret (256 random bits, see the server's PairingCodes);</item>
+/// <item><c>u</c> (optional, last; 12-12): the computer's public address without "https://"
+/// (<see cref="PublicServerAddress"/>), for an owner who runs a reverse proxy in front of
+/// Noctis. The phone tries it when none of the home addresses answers, and trusts it by its
+/// web certificate instead of the pin. A code without it is exactly the code of before, so a
+/// phone app from before 12-12 still reads it; one with it needs the newer app.</item>
 /// </list>
 /// Never a password, an API key or a device key. A scanned code is untrusted input: anything
 /// that is not exactly this shape (another scheme, a field missing, repeated or out of order, a
-/// public or malformed address, a short fingerprint or secret, extra text) is refused whole.
+/// public or malformed home address, a public address that is not a plain https name, a short
+/// fingerprint or secret, extra text) is refused whole.
 /// <see cref="ToString"/> leaves the secret out, so a log line cannot leak it.
 /// </summary>
 public sealed class PairingPayload
@@ -27,8 +33,8 @@ public sealed class PairingPayload
     /// <summary>Most addresses a code carries (each one the phone may try in turn).</summary>
     public const int MaxHosts = 4;
 
-    /// <summary>Longest payload read; a real one is under 200 characters.</summary>
-    public const int MaxLength = 400;
+    /// <summary>Longest payload read; a real one is under 200 characters, plus a public address.</summary>
+    public const int MaxLength = 700;
 
     /// <summary>Base64url of 32 bytes, no padding.</summary>
     public const int SecretLength = 43;
@@ -40,13 +46,18 @@ public sealed class PairingPayload
     private static readonly Regex Hex64 = new(@"^[0-9A-F]{64}\z", RegexOptions.CultureInvariant);
     private static readonly Regex SecretPattern = new(@"^[A-Za-z0-9_-]{43}\z", RegexOptions.CultureInvariant);
 
-    private PairingPayload(IReadOnlyList<string> hosts, int port, string fingerprint, string secret)
+    private PairingPayload(IReadOnlyList<string> hosts, int port, string fingerprint, string secret, string? publicUrl)
     {
         Hosts = hosts;
         ServerPort = port;
         Fingerprint = fingerprint;
         Secret = secret;
+        PublicUrl = publicUrl;
     }
+
+    /// <summary>The computer's public address ("https://music.example.com"), or null: tried after
+    /// the home addresses, and trusted by its web certificate, not the pin.</summary>
+    public string? PublicUrl { get; }
 
     /// <summary>Private IPv4 addresses, as dotted quads.</summary>
     public IReadOnlyList<string> Hosts { get; }
@@ -63,7 +74,7 @@ public sealed class PairingPayload
 
     /// <summary>The text to put in the QR code. Throws <see cref="ArgumentException"/> on any
     /// field the reader would refuse, so the desktop never shows a code the phone cannot use.</summary>
-    public static string Build(IEnumerable<string> hosts, int port, string fingerprint, string secret)
+    public static string Build(IEnumerable<string> hosts, int port, string fingerprint, string secret, string? publicUrl = null)
     {
         var list = hosts.Distinct(StringComparer.Ordinal).Take(MaxHosts).ToList();
         var hex = (fingerprint ?? string.Empty).Replace(":", "", StringComparison.Ordinal).ToUpperInvariant();
@@ -71,10 +82,15 @@ public sealed class PairingPayload
             .Append("h=").Append(string.Join(',', list))
             .Append("&p=").Append(port.ToString(CultureInfo.InvariantCulture))
             .Append("&f=").Append(hex)
-            .Append("&s=").Append(secret)
-            .ToString();
-        if (!TryParse(text, out _)) throw new ArgumentException("Pairing payload fields are not valid.");
-        return text;
+            .Append("&s=").Append(secret);
+        if (!string.IsNullOrWhiteSpace(publicUrl))
+        {
+            if (!PublicServerAddress.TryNormalize(publicUrl, out var normal)) throw new ArgumentException("The public address is not valid.");
+            text.Append("&u=").Append(PublicServerAddress.ToCompact(normal));
+        }
+        var payload = text.ToString();
+        if (!TryParse(payload, out _)) throw new ArgumentException("Pairing payload fields are not valid.");
+        return payload;
     }
 
     /// <summary>Reads a scanned code; false (and null) for anything not exactly a Noctis pairing code.</summary>
@@ -87,7 +103,7 @@ public sealed class PairingPayload
         if (text.Length > MaxLength || !text.StartsWith(Prefix, StringComparison.Ordinal)) return false;
 
         var fields = text[Prefix.Length..].Split('&');
-        if (fields.Length != 4) return false;
+        if (fields.Length is not (4 or 5)) return false;
         if (!Field(fields[0], "h", out var h) || !Field(fields[1], "p", out var p)
             || !Field(fields[2], "f", out var f) || !Field(fields[3], "s", out var s))
             return false;
@@ -104,8 +120,18 @@ public sealed class PairingPayload
         if (!Hex64.IsMatch(f)) return false;
         if (!SecretPattern.IsMatch(s)) return false;
 
+        // The public address, exactly as Build writes it (lower case, no scheme, no ":443").
+        string? publicUrl = null;
+        if (fields.Length == 5)
+        {
+            if (!Field(fields[4], "u", out var u) || !PublicServerAddress.TryNormalize(u, out var normal)
+                || !string.Equals(PublicServerAddress.ToCompact(normal), u, StringComparison.Ordinal))
+                return false;
+            publicUrl = normal;
+        }
+
         var fingerprint = string.Join(':', f.Chunk(2).Select(c => new string(c)));
-        payload = new PairingPayload(hosts, port, fingerprint, s);
+        payload = new PairingPayload(hosts, port, fingerprint, s, publicUrl);
         return true;
     }
 
@@ -118,5 +144,5 @@ public sealed class PairingPayload
     }
 
     /// <summary>Never the secret, should this ever be written to a log or an exception message.</summary>
-    public override string ToString() => $"PairingPayload {{ Hosts = {string.Join(',', Hosts)}, Port = {ServerPort} }}";
+    public override string ToString() => $"PairingPayload {{ Hosts = {string.Join(',', Hosts)}, Port = {ServerPort}, Public = {PublicUrl ?? "none"} }}";
 }

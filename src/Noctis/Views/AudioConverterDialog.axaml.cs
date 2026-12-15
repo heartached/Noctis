@@ -121,6 +121,9 @@ public partial class AudioConverterDialog : Window
         }
     }
 
+    /// <summary>The header's X (owner 12-12): closes; a running job stops in OnClosing.</summary>
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         // Escape is Cancel: it stops a running conversion first, and closes when idle.

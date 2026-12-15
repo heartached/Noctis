@@ -51,7 +51,7 @@ public class MobileComputerRemoteTests
         upNext + 3);
 
     private static (ShellViewModel Shell, FakeAccount Account, ComputerRemotePageViewModel Page, Clock Clock) Open(
-        MobileFixtures.Rig rig, ComputerPlayback? playback = null)
+        MobileFixtures.Rig rig, ComputerPlayback? playback = null, Func<long>? nowMs = null)
     {
         var account = new FakeAccount { Account = FakeAccount.SignedInAs(), Playback = playback ?? Playing(), CoverPath = "/covers/a.jpg" };
         var shell = new ShellViewModel(rig.Shell.Library, rig.Shell.Player, rig.Shell.Lyrics)
@@ -62,9 +62,181 @@ public class MobileComputerRemoteTests
         };
         shell.OpenAccountCommand.Execute(null);
         var clock = new Clock();
-        var page = new ComputerRemotePageViewModel(shell, account, clock.Delay);
+        // A still clock unless the test runs one: the playhead stays where the answers put it.
+        var page = new ComputerRemotePageViewModel(shell, account, clock.Delay, nowMs ?? (() => 0));
         shell.Navigate(page);
         return (shell, account, page, clock);
+    }
+
+    /// <summary>Lets queued continuations run until <paramref name="done"/> (at most a few seconds).</summary>
+    private static async Task Until(Func<bool> done)
+    {
+        for (var i = 0; i < 500 && !done(); i++) await Task.Delay(10);
+        Assert.True(done());
+    }
+
+    // ── Lag (Discord #mobile-beta 12-08: "maybe fixing the pc to mobile controls", "a bit of lag") ──
+
+    /// <summary>A poll that left before a press and landed while the press was still on its way
+    /// put the old state back: Play/Pause flipped to the new glyph, back to the old one when the
+    /// poll landed, and to the new one again with the press's answer (a seek bar or volume let go
+    /// jumped back and forth the same way). An ask that may not include a press is not applied.</summary>
+    [AvaloniaFact]
+    public async Task APollInFlightDuringAPress_DoesNotSnapThePlayerBack()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var (_, account, page, clock) = Open(rig, Playing(playing: true));
+        var poll = new TaskCompletionSource<ComputerPlayback>();
+        account.PlaybackHook = _ => poll.Task;
+        clock.Tick();                                                       // a poll leaves, unanswered
+        var press = new TaskCompletionSource<ComputerPlayback>();
+        account.CommandHook = _ => press.Task;
+
+        var toggle = page.TogglePlayPauseCommand.ExecuteAsync(null);
+        Assert.False(page.IsPlaying);                                       // the glyph answers at once
+        poll.SetResult(Playing(playing: true));                             // the computer as it was before the press
+        await Task.Yield();
+        Assert.False(page.IsPlaying);                                       // was: back to playing
+        press.SetResult(Playing(playing: false));
+        await toggle;
+        Assert.False(page.IsPlaying);
+
+        // A seek let go: the bar stays where the finger left it while an older poll lands.
+        var poll2 = new TaskCompletionSource<ComputerPlayback>();
+        account.PlaybackHook = _ => poll2.Task;
+        clock.Tick();
+        var press2 = new TaskCompletionSource<ComputerPlayback>();
+        account.CommandHook = _ => press2.Task;
+        var seek = page.SeekAsync(150);
+        poll2.SetResult(Playing(playing: false));                           // 0:42, from before the seek
+        await Task.Yield();
+        Assert.Equal(150, page.PositionSeconds, 3);
+        press2.SetResult(Playing(playing: false) with { PositionMs = 150_000 });
+        await seek;
+        Assert.Equal(150, page.PositionSeconds, 3);
+    }
+
+    /// <summary>A press disabled its button until the computer answered (the generated command
+    /// does not run twice at once), so the glyph went grey for each round trip and a second tap on
+    /// Next in that time was dropped. The buttons stay live; presses go out one after another, in
+    /// the order they were made, and only the last one's answer is shown.</summary>
+    [AvaloniaFact]
+    public async Task APressInFlight_LeavesTheButtonsLive_AndASecondTapFollowsInOrder()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var (_, account, page, _) = Open(rig, Playing(playing: true));
+        var answers = new List<TaskCompletionSource<ComputerPlayback>>();
+        account.CommandHook = _ =>
+        {
+            var tcs = new TaskCompletionSource<ComputerPlayback>();
+            answers.Add(tcs);
+            return tcs.Task;
+        };
+
+        var first = page.NextCommand.ExecuteAsync(null);
+        Assert.True(page.NextCommand.CanExecute(null));                     // was: false (a grey glyph) until the answer
+        Assert.True(page.TogglePlayPauseCommand.CanExecute(null));
+        var second = page.NextCommand.ExecuteAsync(null);
+        var pause = page.TogglePlayPauseCommand.ExecuteAsync(null);
+        Assert.Single(account.Commands);                                    // in order: the second waits for the first
+
+        answers[0].SetResult(Playing(playing: true) with { Track = new ComputerTrack(NextId, null, "Second", "B", "C", 1000) });
+        await first;
+        await Until(() => account.Commands.Count == 2);
+        Assert.Equal("Song", page.SongTitle);                               // more presses on their way: not shown yet
+        Assert.False(page.IsPlaying);                                       // the pause's own glyph stays
+        Assert.Equal(2, account.Commands.Count);
+        var third = Guid.NewGuid();
+        answers[1].SetResult(Playing(playing: true) with { Track = new ComputerTrack(third, null, "Third", "B", "C", 1000) });
+        await second;
+        await Until(() => account.Commands.Count == 3);
+        answers[2].SetResult(Playing(playing: false) with { Track = new ComputerTrack(third, null, "Third", "B", "C", 1000) });
+        await pause;
+
+        Assert.Equal(new[] { "next", "next", "toggle" }, account.Commands.Select(c => c.Action));
+        Assert.Equal("Third", page.SongTitle);
+        Assert.False(page.IsPlaying);
+    }
+
+    /// <summary>The place moved only when an answer came, once a second plus the round trip, so
+    /// the bar stepped and the elapsed time skipped a second now and then. Between answers it now
+    /// runs on from the last one while the computer plays.</summary>
+    [AvaloniaFact]
+    public void ThePlayhead_RunsOnBetweenAnswers_WhilePlaying_AndHoldsWhilePaused()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        long now = 10_000;
+        var (_, _, page, _) = Open(rig, Playing(playing: true), () => now);
+        Assert.Equal(42, page.PositionSeconds, 3);
+
+        now += 700;
+        page.AdvancePlayhead();
+        Assert.Equal(42.7, page.PositionSeconds, 3);
+        Assert.Equal("00:42", page.ElapsedText);
+        now += 400;
+        page.AdvancePlayhead();
+        Assert.Equal("00:43", page.ElapsedText);
+
+        // An answer a hair behind the running place (the round trip) does not pull it back a second.
+        page.Apply(Playing(playing: true) with { PositionMs = 42_900 }, withQueue: false, ticket: 1_000);
+        Assert.Equal(43.1, page.PositionSeconds, 3);
+        // One far off (a seek on the computer) is taken as it is.
+        page.Apply(Playing(playing: true) with { PositionMs = 120_000 }, withQueue: false, ticket: 1_001);
+        Assert.Equal(120, page.PositionSeconds, 3);
+
+        // Dragged: left alone.
+        page.IsSeeking = true;
+        now += 500;
+        page.AdvancePlayhead();
+        Assert.Equal(120, page.PositionSeconds, 3);
+        page.IsSeeking = false;
+
+        // Paused: holds.
+        page.Apply(Playing(playing: false) with { PositionMs = 121_000 }, withQueue: false, ticket: 1_002);
+        now += 3_000;
+        page.AdvancePlayhead();
+        Assert.Equal(121, page.PositionSeconds, 3);
+
+        // Never past the end.
+        page.Apply(Playing(playing: true) with { PositionMs = 199_500 }, withQueue: false, ticket: 1_003);
+        now += 5_000;
+        page.AdvancePlayhead();
+        Assert.Equal(200, page.PositionSeconds, 3);
+    }
+
+    /// <summary>Opening Remote while the computer played nothing showed "Nothing is playing on
+    /// Studio PC" and no control at all: nothing could be started from the phone ("it's not working
+    /// for me"). The hero now has Play, which starts the computer as its own Play button does (its
+    /// Up Next, else its library shuffled).</summary>
+    [AvaloniaFact]
+    public async Task NothingPlaying_OffersPlay_ThatStartsTheComputer()
+    {
+        using var rig = MobileFixtures.MakeRig();
+        var account = new FakeAccount { Account = FakeAccount.SignedInAs(), Playback = new ComputerPlayback(null, false, 0, 0, 40, false, ComputerRepeat.Off, null, 0) };
+        var shell = new ShellViewModel(rig.Shell.Library, rig.Shell.Player, rig.Shell.Lyrics) { Account = account, Marshal = a => a(), TintFactory = rig.Shell.TintFactory };
+        var window = MobileFixtures.Mount(shell, out var view);
+        try
+        {
+            var vm = new ComputerRemotePageViewModel(shell, account, new Clock().Delay);
+            shell.Navigate(vm);
+            window.UpdateLayout();
+            var page = MobileFixtures.Find<Noctis.Mobile.Views.ComputerRemotePage>(view);
+            var play = MobileFixtures.Named<Avalonia.Controls.Button>(page, "RemoteStartButton");
+            Assert.True(play.IsEffectivelyVisible);
+            Assert.Equal("Play", Avalonia.Automation.AutomationProperties.GetName(play));
+
+            account.Playback = Playing();
+            play.Command!.Execute(null);
+            await Task.Yield();
+            Assert.Equal("toggle", Assert.Single(account.Commands).Action);
+            window.UpdateLayout();
+            Assert.True(vm.ShowsPlayer);
+            Assert.False(play.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
@@ -408,6 +580,97 @@ public class MobileComputerRemoteTests
         {
             window.Close();
         }
+    }
+
+    // ── Play on Computer (Discord #mobile-beta 11-29, Halil: "only one plays at a time") ──
+
+    private static Noctis.Models.Track ComputerSong(string title)
+    {
+        var t = MobileFixtures.Song(title);
+        t.FilePath = "noctis-remote://tr-" + t.Id.ToString("N");
+        return t;
+    }
+
+    private static ShellViewModel ShellFor(MobileFixtures.Rig rig, FakeAccount account) =>
+        new(rig.Shell.Library, rig.Shell.Player, rig.Shell.Lyrics) { Account = account, Marshal = a => a(), TintFactory = rig.Shell.TintFactory };
+
+    /// <summary>The playing song's menu (Now Playing's ⋯): the phone's queue from the playing song
+    /// goes to the computer at the phone's place (its own files, which the computer lacks, left
+    /// out), the computer plays it, the phone pauses and the Remote shows the computer.</summary>
+    [AvaloniaFact]
+    public async Task PlayOnComputer_FromThePlayingSong_MovesThePhonesQueueOver_AndPausesThePhone()
+    {
+        var a = ComputerSong("A");
+        var local = MobileFixtures.Song("Local");
+        var b = ComputerSong("B");
+        using var rig = MobileFixtures.MakeRig(new[] { a, local, b });
+        var account = new FakeAccount { Account = FakeAccount.SignedInAs(), Playback = Playing() };
+        var shell = ShellFor(rig, account);
+        shell.Player.PlayTracks(new[] { a, local, b }, 0);
+        rig.Player.RaisePositionChanged(TimeSpan.FromSeconds(12));
+        Assert.True(shell.Player.IsPlaying);
+
+        shell.OpenNowPlayingMenuCommand.Execute(null);
+        var sheet = shell.Sheet!;
+        Assert.True(sheet.CanPlayOnComputer);
+        Assert.Equal("Play on Studio PC", sheet.PlayOnComputerLabel);
+        await sheet.PlayOnComputerCommand.ExecuteAsync(null);
+
+        var c = Assert.Single(account.Commands);
+        Assert.Equal("playQueue", c.Action);
+        Assert.Equal($"tr-{a.Id:N},tr-{b.Id:N}", c.Value);
+        Assert.Equal(new KeyValuePair<string, string>[] { new("current", $"tr-{a.Id:N}"), new("positionMs", "12000") }, c.More);
+        Assert.False(shell.Player.IsPlaying);                              // only one plays
+        Assert.Null(shell.Sheet);
+        Assert.IsType<ComputerRemotePageViewModel>(shell.CurrentPage);
+    }
+
+    /// <summary>Another song's, an album's or a playlist's menu: its computer songs play there from
+    /// the first, and whatever the phone plays goes on. A phone file alone has nothing to send.</summary>
+    [AvaloniaFact]
+    public async Task PlayOnComputer_FromAnotherMenu_SendsItsSongs_AndLeavesThePhonePlaying()
+    {
+        var a = ComputerSong("A");
+        var b = ComputerSong("B");
+        var local = MobileFixtures.Song("Local");
+        using var rig = MobileFixtures.MakeRig(new[] { a, b, local });
+        var account = new FakeAccount { Account = FakeAccount.SignedInAs(), Playback = Playing() };
+        var shell = ShellFor(rig, account);
+        shell.Player.PlayTracks(new[] { local }, 0);
+
+        Assert.False(ContextSheetViewModel.ForTrack(shell, local).CanPlayOnComputer);
+        var sheet = ContextSheetViewModel.ForTracks(shell, new[] { b, local, a });
+        Assert.True(sheet.CanPlayOnComputer);
+        shell.Sheet = sheet;
+        await sheet.PlayOnComputerCommand.ExecuteAsync(null);
+
+        var c = Assert.Single(account.Commands);
+        Assert.Equal($"tr-{b.Id:N},tr-{a.Id:N}", c.Value);
+        Assert.Equal(new KeyValuePair<string, string>[] { new("current", $"tr-{b.Id:N}"), new("positionMs", "0") }, c.More);
+        Assert.True(shell.Player.IsPlaying);
+
+        // Signed out: not offered.
+        account.Account = null;
+        Assert.False(ContextSheetViewModel.ForTrack(shell, a).CanPlayOnComputer);
+    }
+
+    /// <summary>A computer that refused or could not be reached: the phone keeps playing, a banner
+    /// says it did not work, and the Remote that opens says why.</summary>
+    [AvaloniaFact]
+    public async Task PlayOnComputer_Refused_KeepsThePhonePlaying_AndSaysSo()
+    {
+        var a = ComputerSong("A");
+        using var rig = MobileFixtures.MakeRig(new[] { a });
+        var account = new FakeAccount { Account = FakeAccount.SignedInAs(), Playback = Playing(), CommandError = new NoctisServerException(NoctisErrorKind.Unreachable, "x") };
+        var shell = ShellFor(rig, account);
+        shell.Player.PlayTracks(new[] { a }, 0);
+
+        shell.OpenNowPlayingMenuCommand.Execute(null);
+        await shell.Sheet!.PlayOnComputerCommand.ExecuteAsync(null);
+
+        Assert.True(shell.Player.IsPlaying);
+        Assert.Equal("Couldn't play on Studio PC", shell.Player.Notice);
+        Assert.IsType<ComputerRemotePageViewModel>(shell.CurrentPage);
     }
 
     // ── Show Remote on Home (Discord beta 11-22) ──

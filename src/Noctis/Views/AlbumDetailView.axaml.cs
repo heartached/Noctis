@@ -26,8 +26,18 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
     /// <summary>The song a Shift+click spans from: the last row clicked (GitHub #226).</summary>
     private Track? _rangeAnchor;
 
-    /// <summary>The Ctrl-selection, for window shortcuts (GitHub #131 ReplayGain).</summary>
+    /// <summary>The selection, for window shortcuts (GitHub #131 ReplayGain).</summary>
     public IReadOnlyList<Track> GetSelectedTracks() => _selectedTracks.ToList();
+
+    /// <summary>Checkbox mode (Discord, Mapletic 12-05): "Select" in a row's menu.</summary>
+    private readonly TrackCheckMode _checkMode;
+    private readonly CommunityToolkit.Mvvm.Input.RelayCommand<Track> _startCheckModeCommand;
+
+    /// <summary>The album's tracks in page order (across discs).</summary>
+    private List<Track> AlbumOrder() => (DataContext as AlbumDetailViewModel)?.Tracks.ToList() ?? new List<Track>();
+
+    /// <summary>Every disc's realized rows.</summary>
+    private IEnumerable<ListBoxItem> AllRows() => DiscGroupList.GetVisualDescendants().OfType<ListBoxItem>();
 
     /// <summary>A drag from a selected row carries the selection, in album order.</summary>
     public IReadOnlyList<Track>? GetDragSelection(Control dragged, object? payload) =>
@@ -68,6 +78,20 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         OtherVersionsScroll.LayoutUpdated += (_, _) => UpdateHScrollArrows(OtherVersionsScroll, OtherVersionsLeft, OtherVersionsRight);
         MoreByArtistScroll.ScrollChanged += (_, _) => UpdateHScrollArrows(MoreByArtistScroll, MoreByArtistLeft, MoreByArtistRight);
         MoreByArtistScroll.LayoutUpdated += (_, _) => UpdateHScrollArrows(MoreByArtistScroll, MoreByArtistLeft, MoreByArtistRight);
+
+        _checkMode = new TrackCheckMode(() => DiscGroupList.GetVisualDescendants().OfType<ListBox>(), _selectedTracks,
+            AlbumOrder, AllRows, BringRowIntoView, SyncSelection);
+        _startCheckModeCommand = new CommunityToolkit.Mvvm.Input.RelayCommand<Track>(t =>
+        {
+            if (t == null) return;
+            _checkMode.Start(t);
+            // The keys of the mode go to the window: take the keyboard back from the menu.
+            MenuFocus.FocusAfterClose(_menuBuilder?.Menu, AllRows().FirstOrDefault(r => ReferenceEquals(r.DataContext, t)));
+        });
+        SelectionBar.AddToPlaylistRequested += async (_, _) => await RunBarAction(vm => vm.AddSelectionToPlaylistAsync);
+        SelectionBar.PlayNextRequested += async (_, _) => await RunBarAction(vm => t => { vm.PlaySelectionNext(t); return Task.CompletedTask; });
+        SelectionBar.FavoriteRequested += async (_, _) => await RunBarAction(vm => vm.AddSelectionToFavoritesAsync);
+        SelectionBar.DoneRequested += (_, _) => EndSelection();
 
         AddHandler(InputElement.PointerPressedEvent, OnOptionsFlyoutButtonPointerPressed, RoutingStrategies.Tunnel);
         // Forward Ctrl+A from the window so it works without first clicking a row.
@@ -119,34 +143,97 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
             || AlbumTintBg.Bounds.Bottom - TrackScrollViewer.Offset.Y >= viewport - PlayerBarMidFromBottom;
     }
 
-    /// <summary>Ctrl+Click toggles a track row's selection; a plain click clears it.</summary>
+    /// <summary>A plain click selects a track row (Discord, Luwi 12-04), Ctrl+click toggles it,
+    /// Shift+click extends; in checkbox mode a click checks or unchecks it. A plain click beside
+    /// the rows clears the selection (GitHub #209).</summary>
     private void OnTrackRowPointerPressed(PointerPressedEventArgs e)
     {
         var src = e.Source as Control;
         while (src != null && src is not ListBoxItem)
             src = src.Parent as Control;
-        if (src is not ListBoxItem item) return;
-        if (item.DataContext is not Track track) return;
-        // The row heart favorites that song only; its press leaves the selection alone.
-        if (IsRowHeartPress(e.Source)) return;
+        if (src is not ListBoxItem item || item.DataContext is not Track track)
+        {
+            if (_selectedTracks.Count > 0 && !_checkMode.IsOn && MultiSelectHelper.IsPlainBackgroundPress(e))
+                ClearTrackSelection();
+            return;
+        }
 
         // GitHub #226: Shift+click spans from the last clicked row, in album order (across discs).
-        if (MultiSelectHelper.IsRangePress(e) && DataContext is AlbumDetailViewModel vm)
+        if (MultiSelectHelper.IsRangePress(e) && DataContext is AlbumDetailViewModel)
         {
-            _rangeAnchor = MultiSelectHelper.HandleTrackRangeClickByData(vm.Tracks.ToList(),
+            _rangeAnchor = MultiSelectHelper.HandleTrackRangeClickByData(AlbumOrder(),
                 _rangeAnchor, track, e, _selectedTracks, MultiSelectHelper.RealizedRows(DiscGroupList));
+            _checkMode.Clicked(track);
+            SyncSelection();
             Focus();
             return;
         }
-        if (e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
-            _rangeAnchor = track;
+        var left = e.GetCurrentPoint(null).Properties.IsLeftButtonPressed;
+        // A plain press on the row's heart, "...", links or stars is theirs: the selection stays.
+        // (The row heart favorites that song only.)
+        if (left && !e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier)
+            && (IsRowHeartPress(e.Source) || MultiSelectHelper.IsRowControlPress(e.Source)))
+            return;
+        if (left) _rangeAnchor = track;
 
         // A plain press on a row of a multi-selection keeps it until release, so a drag carries it.
-        if (MultiSelectHelper.DeferPlainPressOnSelection(this, track, _selectedTracks, e, ClearTrackSelection))
+        if (!_checkMode.IsOn && MultiSelectHelper.DeferPlainPressOnSelection(this, track, _selectedTracks, e, () => SelectOnly(track)))
             return;
-        MultiSelectHelper.HandleTrackRowClickByData(item, track, e, _selectedTracks);
+        MultiSelectHelper.HandleTrackRowClickByData(item, track, e, _selectedTracks, toggle: _checkMode.IsOn, realizedRows: AllRows());
+        if (left) _checkMode.Clicked(track);
+        SyncSelection();
         if (_selectedTracks.Count > 0)
             Focus();
+    }
+
+    private void SelectOnly(Track track)
+    {
+        MultiSelectHelper.SelectOnly(track, _selectedTracks, AllRows());
+        SyncSelection();
+    }
+
+    /// <summary>The bar's count and mode follow the selection.</summary>
+    private void SyncSelection()
+    {
+        if (DataContext is not AlbumDetailViewModel vm) return;
+        vm.Selection.Count = _selectedTracks.Count;
+        vm.Selection.IsCheckMode = _checkMode.IsOn;
+    }
+
+    /// <summary>The selection in album order (a bulk action keeps the running order).</summary>
+    private List<Track> SelectionInOrder() => MultiSelectHelper.InListOrder(AlbumOrder(), _selectedTracks);
+
+    /// <summary>Done, Esc, the bar's clear button, or an action of the bar: leave checkbox mode
+    /// and clear the selection.</summary>
+    private void EndSelection()
+    {
+        if (_checkMode.IsOn) _checkMode.End();
+        else ClearTrackSelection();
+    }
+
+    /// <summary>A bar button: its action on the selection, then the selection ends.</summary>
+    private async Task RunBarAction(Func<AlbumDetailViewModel, Func<IReadOnlyList<Track>, Task>> action)
+    {
+        // async void callers: an escaped exception would crash the app.
+        try
+        {
+            if (DataContext is not AlbumDetailViewModel vm || _selectedTracks.Count == 0) return;
+            var tracks = SelectionInOrder();
+            EndSelection();
+            await action(vm)(tracks);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[AlbumDetailView] Selection bar action failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>The cursor of checkbox mode moved: the page scrolls its row into view (the
+    /// disc lists are not virtualized, so the row exists).</summary>
+    private void BringRowIntoView(Track track)
+    {
+        foreach (var row in AllRows())
+            if (ReferenceEquals(row.DataContext, track)) { row.BringIntoView(); return; }
     }
 
     /// <summary>Whether a press landed on a song row's heart button (Heart on every song).</summary>
@@ -171,6 +258,9 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
     /// <summary>Ctrl+A selects all album tracks (toggles to deselect when all are selected).</summary>
     private void OnViewKeyDown(object? sender, KeyEventArgs e)
     {
+        // Checkbox mode owns Up / Down / Space / Enter / Esc (Space would play / pause).
+        if (_checkMode.HandleKey(e)) return;
+
         if (e.Key == Key.Escape && _selectedTracks.Count > 0)
         {
             ClearTrackSelection();
@@ -192,6 +282,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         {
             MultiSelectHelper.SetSelectedVisual(li, li.DataContext is Track t && _selectedTracks.Contains(t));
         }
+        SyncSelection();
     }
 
     private void ClearTrackSelection()
@@ -201,6 +292,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
             MultiSelectHelper.SetSelectedVisual(li, false);
         if (DataContext is AlbumDetailViewModel vm)
             vm.CtrlSelectedTracks = new List<Track>();
+        SyncSelection();
     }
 
     private static void UpdateHScrollArrows(ScrollViewer sv, Button left, Button right)
@@ -292,6 +384,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         {
             item.ContextRequested += OnTrackItemContextRequested;
             MultiSelectHelper.SyncContainerVisual(item, _selectedTracks);
+            _checkMode.SyncCursor(item);
         }
     }
 
@@ -352,6 +445,14 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
             // Featured artists: View Artist (a submenu when the song credits several).
             viewArtistCommand: vm.ViewArtistFromTrackCommand,
             moveToAlbumCommand: vm.MoveToAlbumCommand); // GitHub #239
+        // Discord (Mapletic 12-05): Select starts checkbox mode with this row checked.
+        _menuBuilder.Select.Command = _startCheckModeCommand;
+        _menuBuilder.Select.CommandParameter = track;
+        _menuBuilder.Select.IsVisible = !_checkMode.IsOn;
+        // Discord 12-13: a row this album lists through a song link can be unlinked from it.
+        _menuBuilder.UnlinkFromAlbum.Command = vm.UnlinkSongCommand;
+        _menuBuilder.UnlinkFromAlbum.CommandParameter = track;
+        _menuBuilder.UnlinkFromAlbum.IsVisible = vm.IsSongLinked(track);
     }
 
     /// <summary>Click on a row's stars rates that track (or the Ctrl-selection it is in). The
@@ -387,7 +488,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         if (item.DataContext is not Track track) return;
 
         if (DataContext is AlbumDetailViewModel vm)
-            vm.CtrlSelectedTracks = _selectedTracks.ToList();
+            vm.CtrlSelectedTracks = SelectionInOrder();
 
         BindTrackMenuToTrack(track);
         var menu = GetOrCreateTrackMenu();
@@ -406,7 +507,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         if (sender is not Button btn) return;
         if (btn.Tag is not Track track) return;
         if (DataContext is AlbumDetailViewModel vm)
-            vm.CtrlSelectedTracks = _selectedTracks.ToList();
+            vm.CtrlSelectedTracks = SelectionInOrder();
 
         BindTrackMenuToTrack(track);
         var menu = GetOrCreateTrackMenu();
@@ -542,6 +643,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
     private void OnAlbumFlyoutOpened(object? sender, EventArgs e)
     {
         if (sender is not MenuFlyout flyout || DataContext is not AlbumDetailViewModel vm) return;
+        vm.RefreshUndoGrouping();
         foreach (var item in flyout.Items.OfType<MenuItem>())
         {
             var (albums, command) = item.Tag switch
@@ -562,6 +664,8 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
     {
         if (e.Source is Control source && source.FindAncestorOfType<Button>() != null)
             return;
+        // In checkbox mode a click checks a row: a quick second one must not play it.
+        if (_checkMode.IsOn) return;
         if (DataContext is not AlbumDetailViewModel vm) return;
         if (sender is ListBox lb && lb.SelectedItem is Track track)
         {
@@ -591,6 +695,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         }
 
         // Reset multi-selection so it doesn't leak back when the view is revisited.
+        _checkMode.End();
         ClearTrackSelection();
 
         base.OnDetachedFromVisualTree(e);
@@ -621,6 +726,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
             _trackedVm.SavedScrollOffset = TrackScrollViewer.Offset.Y;
 
         // Drop any selection from the previous album so it doesn't carry over.
+        _checkMode.End();
         _selectedTracks.Clear();
 
         // Reset the shared track menu so it rebinds to the new VM's commands.

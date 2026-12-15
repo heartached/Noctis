@@ -54,12 +54,15 @@ public class LineGlideTests
     public void Cascade_LinesBelowTheActiveOne_HoldUntilTheirStagger_ThenCatchUp()
     {
         var g = Glide(null, 1000, 0, 131);
-        // Line 3 is two below the active line: 100 ms of stagger, still at rest at 90 ms.
-        Assert.Equal(0, g.LineScroll(3, 1090), 6);
-        Assert.True(g.LineScroll(3, 1200) > 0);
-        Assert.True(g.LineLag(3, 1150) > 0, "a lower line lags behind the offset while the list moves");
-        // The active line and those above ride with the offset.
-        Assert.Equal(0, g.LineLag(1, 1150), 9);
+        // The stagger counts from the line that is leaving (Apple, 12-07): the line arriving
+        // (1) starts 50 ms after the list, line 3 two below it after 150 ms.
+        Assert.Equal(0, g.LineScroll(1, 1040), 6);
+        Assert.True(g.LineScroll(1, 1100) > 0);
+        Assert.Equal(0, g.LineScroll(3, 1140), 6);
+        Assert.True(g.LineScroll(3, 1250) > 0);
+        Assert.True(g.LineLag(3, 1150) > g.LineLag(1, 1150), "a lower line lags further behind the offset");
+        Assert.True(g.LineLag(1, 1150) > 0, "the line arriving lags one step behind the offset");
+        // The lines above ride with the offset.
         Assert.Equal(0, g.LineLag(0, 1150), 9);
         Assert.True(g.IsDone(g.EndMs));
         Assert.Equal(131, g.Offset(g.EndMs), 9);
