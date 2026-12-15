@@ -836,7 +836,12 @@ public class ArtistImageService
     /// artwork cache decodes (ArtworkCache.NormalizeDecodeWidth).</summary>
     internal const int AppleWideWidth = 2048;
 
-    private const string AppleMarkerVersion = "a2";
+    private const string AppleMarkerVersion = "a3";
+
+    /// <summary>Markers written by 1.8.0, before a guest artist with namesakes on Apple could be
+    /// matched (12-15): a picture one of them names is still Apple's, a "none" is checked again
+    /// (Rick Ross, Gunna and Gucci Mane were recorded as none).</summary>
+    private const string AppleMarkerNamesakeVersion = "a2";
 
     /// <summary>Markers written before 12-06, when only pictures under Apple's "AMCArtistImages"
     /// folder counted: a picture one of them names is still Apple's, a "none" is checked again
@@ -864,13 +869,30 @@ public class ArtistImageService
             return lines[0].Trim() switch
             {
                 AppleMarkerVersion => url,
-                AppleMarkerOldVersion when url.Length > 0 => url,
+                AppleMarkerNamesakeVersion or AppleMarkerOldVersion when url.Length > 0 => url,
                 _ => null,
             };
         }
         catch
         {
             return null;
+        }
+    }
+
+    /// <summary>The Apple check on record is a "none" written under an older rule.</summary>
+    private bool HasOutdatedNoneMarker(Guid artistId)
+    {
+        try
+        {
+            var path = GetAppleMarkerPath(artistId);
+            if (!File.Exists(path)) return false;
+            var lines = File.ReadAllLines(path);
+            return lines.Length > 0 && lines[0].Trim() != AppleMarkerVersion
+                   && (lines.Length < 2 || lines[1].Trim().Length == 0);
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -983,6 +1005,9 @@ public class ArtistImageService
         if (AppleProvider() is not { } apple) return PictureChange.None;
         try
         {
+            // A "none" from an older rule is asked again: the match's own "no match" record
+            // (kept for a month) would answer for it without a search.
+            if (HasOutdatedNoneMarker(artist.Id)) apple.ForgetNoMatch(artist.Id);
             var (outcome, _) = await apple.MatchAsync(artist.Id, artist.Name.Trim(), LibraryAlbumTitles(artist.Name), ct).ConfigureAwait(false);
             if (outcome == ArtistVideoOutcome.Failed) return PictureChange.None;
             // A custom picture stays when nothing was found for it.

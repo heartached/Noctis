@@ -200,6 +200,55 @@ public class ArtistVideoLookupTests
     }
 
     [Fact]
+    public async Task AGuestArtist_WithNoAlbumInTheLibrary_IsMatchedToTheNamesakeWithTheCatalogue()
+    {
+        const string search = """
+            {"resultCount":2,"results":[
+            {"wrapperType":"artist","artistName":"Rick Ross","artistLinkUrl":"https://music.apple.com/us/artist/rick-ross/4022281","artistId":4022281},
+            {"wrapperType":"artist","artistName":"Rick Ross","artistLinkUrl":"https://music.apple.com/us/artist/rick-ross/416693520","artistId":416693520}]}
+            """;
+        static string Releases(long id, int count) => "{\"results\":[" + string.Join(",", Enumerable.Range(0, count).Select(i =>
+            $"{{\"wrapperType\":\"collection\",\"collectionId\":{id * 1000 + i},\"artistId\":{id},\"artistName\":\"Rick Ross\",\"collectionName\":\"Album {i}\",\"artworkUrl100\":\"https://is1-ssl.mzstatic.com/image/thumb/Music/v4/{id}{i}/a.jpg/100x100bb.jpg\"}}")) + "]}";
+        var requests = new List<string>();
+        var svc = new ITunesArtworkService(new HttpClient(new StubHandler(request =>
+        {
+            var url = request.RequestUri!.ToString();
+            lock (requests) requests.Add(url);
+            var body = url.Contains("entity=musicArtist", StringComparison.Ordinal) ? search
+                : url.Contains("id=4022281", StringComparison.Ordinal) ? Releases(4022281, 40)
+                : url.Contains("id=416693520", StringComparison.Ordinal) ? Releases(416693520, 4)
+                : "<html></html>";
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8) };
+        })))
+        { HomeStorefront = "us" };
+
+        // Only a guest in the library: no album of his own there, with or without other albums.
+        var none = await svc.FindArtistVideoAsync("Rick Ross", libraryAlbums: Array.Empty<string>());
+        var other = await svc.FindArtistVideoAsync("Rick Ross", libraryAlbums: new[] { "Some Other Artist's Album" });
+
+        Assert.Equal((ArtistVideoOutcome.NoVideo, 4022281L), (none.Outcome, none.ArtistId));
+        Assert.Equal((ArtistVideoOutcome.NoVideo, 4022281L), (other.Outcome, other.ArtistId));
+        Assert.DoesNotContain(requests, r => r.Contains("/artist/rick-ross/416693520", StringComparison.Ordinal));
+    }
+
+    // Discord 12-15 (Riri): Rick Ross, Gunna and Gucci Mane, guests in the library with no album
+    // of their own there, were "no artist" among their namesakes, and lost their pictures.
+    [Theory]
+    [InlineData(new[] { 200, 4, 2, 1, 0 }, 0)]   // Rick Ross, as Apple answered 12-15
+    [InlineData(new[] { 200, 46, 1, 1, 3 }, 0)]  // Nacho: the closest runner-up measured
+    [InlineData(new[] { 6, 200, 0 }, 1)]         // whichever row it is
+    [InlineData(new[] { 200 }, 0)]
+    [InlineData(new[] { 200, 60 }, -1)]          // too close: undecided
+    [InlineData(new[] { 19, 0, 0 }, -1)]         // too small a catalogue to go by
+    [InlineData(new[] { 0, 0 }, -1)]
+    [InlineData(new int[0], -1)]
+    public void Namesakes_TheOneWithByFarTheLargestCatalogue_IsTaken(int[] releases, int expected)
+    {
+        var sized = releases.Select((r, i) => (new ArtistHit("Rick Ross", 100 + i, null), r)).ToList();
+        Assert.Equal(expected < 0 ? null : 100 + expected, PickNamesakeByCatalogue(sized)?.Id);
+    }
+
+    [Fact]
     public void AlbumsInCommon_CountsEqualTitlesAndEditions_NotLookalikes()
     {
         var store = new[] { "Take Care (Deluxe Version)", "Views", "Scorpion" };
