@@ -80,9 +80,6 @@
   <data name="Settings.Language.Title" xml:space="preserve">
     <value>اللغة</value>
   </data>
-  <data name="Settings.Language.Description" xml:space="preserve">
-    <value>القوائم والتسميات. الترجمات من إعداد المجتمع.</value>
-  </data>
   <data name="Settings.Language.System" xml:space="preserve">
     <value>لغة النظام</value>
     <comment>Picker entry: follow the OS language</comment>
@@ -113,9 +110,6 @@
   </data>
   <data name="Import.Subtitle" xml:space="preserve">
     <value>من ملف أو من رابط Deezer أو TIDAL.</value>
-  </data>
-  <data name="Import.ChooseFile" xml:space="preserve">
-    <value>اختيار ملف…</value>
   </data>
   <data name="Import.DropHint" xml:space="preserve">
     <value>أو أفلت ملف .csv / .json / .m3u في أي مكان من هذه النافذة</value>
@@ -313,10 +307,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>فتح الملفات الصوتية باستخدام Noctis</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AddNoctisWindowsOpen" xml:space="preserve">
-    <value>يُدرج Noctis ضمن «فتح باستخدام» و«التطبيقات الافتراضية» للصيغ التي يشغّلها.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Register" xml:space="preserve">
     <value>تسجيل</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -327,10 +317,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.StartupWindowBehaviour" xml:space="preserve">
     <value>بدء التشغيل وسلوك النافذة</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ControlHowNoctisStarts" xml:space="preserve">
-    <value>كيف يبدأ Noctis وما يفعله التصغير والإغلاق.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OpenNoctisWhenComputer" xml:space="preserve">
@@ -353,16 +339,8 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>استعادة آخر مقطع تم تشغيله</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ReopenLastTrackPlaybar" xml:space="preserve">
-    <value>يُعاد فتحه مع تحميل آخر مقطع في وضع الإيقاف المؤقت.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.TextAnimation" xml:space="preserve">
     <value>حركة النص</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ControlHowLongText" xml:space="preserve">
-    <value>يمرّر العناوين الطويلة التي لا تتسع.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PLAYERBAR" xml:space="preserve">
@@ -405,32 +383,16 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>إبقاء الشريط الجانبي موسّعًا</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PinSidebarOpenAt" xml:space="preserve">
-    <value>يثبّت الشريط الجانبي مفتوحًا في كل الأوقات.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HoverExpandSidebar" xml:space="preserve">
     <value>توسيع الشريط الجانبي عند التمرير</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SlideSidebarOpenHover" xml:space="preserve">
-    <value>ينزلق الشريط الجانبي مفتوحًا عند تمرير المؤشر فوقه.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SidebarStartPage" xml:space="preserve">
     <value>صفحة البدء</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SidebarStartPageHint" xml:space="preserve">
-    <value>الصفحة التي يُفتح عليها Noctis. إذا كانت الصفحة مخفية فسيُفتح على الرئيسية.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.SidebarPages" xml:space="preserve">
     <value>الصفحات</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SidebarPagesHint" xml:space="preserve">
-    <value>أظهر الصفحات في الشريط الجانبي أو أخفها أو أعد ترتيبها. تظهر الإعدادات دائمًا.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SidebarMoveUp" xml:space="preserve">
@@ -445,16 +407,8 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>دمج إصدارات الألبوم</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShowOneTilePer" xml:space="preserve">
-    <value>مربع واحد لكل إصدار. إصدارات أخرى تظهر تحت &quot;إصدارات أخرى&quot;.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumGrouping" xml:space="preserve">
     <value>تجميع الألبومات غير الموسومة</value>
-    <comment>Text in SettingsView.axaml (GitHub #193)</comment>
-  </data>
-  <data name="Settings.AlbumGroupingHint" xml:space="preserve">
-    <value>الأغاني التي لا تحمل وسم فنان الألبوم وتشترك في اسم الألبوم داخل مجلد واحد تظهر كألبوم واحد.</value>
     <comment>Text in SettingsView.axaml (GitHub #193)</comment>
   </data>
   <data name="Settings.AlbumGroupingWriteTags" xml:space="preserve">
@@ -517,10 +471,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>دمج الفنانين الضيوف من العناوين</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TurnFeatXTrack" xml:space="preserve">
-    <value>يحوّل «(feat. X)» في العناوين إلى فنانين مشاركين.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ShowArtistsAsTagged" xml:space="preserve">
     <value>عرض الفنانين كما هم مكتوبون في الوسوم</value>
     <comment>Text in SettingsView.axaml (GitHub #187)</comment>
@@ -531,10 +481,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.GroupArtistsBy" xml:space="preserve">
     <value>تجميع الفنانين حسب</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WhichTagArtistsSection" xml:space="preserve">
-    <value>يُبقي «فنان الألبوم» الألبومات المجمّعة معًا ويتجاهل الفنانين الضيوف في كل مقطع.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FirstCreditedArtistEachTip" xml:space="preserve">
@@ -589,10 +535,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>عدم فصل هذه الأسماء</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.KeepNamesTogetherHint" xml:space="preserve">
-    <value>أسماء لا تُفصل أبدًا، مثل «Tyler, The Creator» أو «AC/DC».</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.RemoveNameTip" xml:space="preserve">
     <value>إزالة الاسم</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -607,10 +549,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.IgnoreLeadingWordsInArtistSort" xml:space="preserve">
     <value>تجاهل الكلمات البادئة عند ترتيب الفنانين</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.IgnoreLeadingWordsInArtistSortHint" xml:space="preserve">
-    <value>يرتّب «The Beatles» تحت حرف B. تظل الأسماء معروضة كاملة.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RemoveWordTip" xml:space="preserve">
@@ -677,10 +615,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>إيقاف الفيديو مؤقتًا مع التشغيل</value>
     <comment>Appearance toggle title</comment>
   </data>
-  <data name="Settings.PauseVideoWithPlaybackDesc" xml:space="preserve">
-    <value>قم بتجميد فيديو الخلفية أثناء الإيقاف المؤقت للأغنية.</value>
-    <comment>Appearance toggle description</comment>
-  </data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve">
     <value>فيديو خلفية كلمات الأغاني</value>
     <comment>Album page menu</comment>
@@ -705,24 +639,8 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>الموقع الرسمي</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.About.GitHubCaption" xml:space="preserve">
-    <value>أضف نجمة للمستودع</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.DiscordCaption" xml:space="preserve">
-    <value>المساعدة والتحديثات</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.WebsiteCaption" xml:space="preserve">
-    <value>التوثيق والتنزيلات</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.IncludePreReleaseUpdates" xml:space="preserve">
     <value>تضمين تحديثات الإصدارات المسبقة</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.OfferBetaBuildsUpdater" xml:space="preserve">
-    <value>يعرض الإصدارات التجريبية في أداة التحديث.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.YoursTrulyHeartached" xml:space="preserve">
@@ -731,14 +649,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.DeveloperMode" xml:space="preserve">
     <value>وضع المطوّر</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ShowVersionManagerDebug" xml:space="preserve">
-    <value>يعرض مدير الإصدارات وسجلات التصحيح.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.DownloadInstallAnyRelease" xml:space="preserve">
-    <value>ثبّت أي إصدار من GitHub. التثبيت يغلق التطبيق.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoReleasesFound" xml:space="preserve">
@@ -765,10 +675,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>تجريبي</value>
     <comment>Badge on the Account and Phone app cards in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SessionLogTroubleshootingShare" xml:space="preserve">
-    <value>سجل الجلسة لتقارير الأخطاء.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.CopyLogs" xml:space="preserve">
     <value>نسخ السجلات</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -787,10 +693,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.Themes" xml:space="preserve">
     <value>السمات</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ChooseHowNoctisLooks" xml:space="preserve">
-    <value>اختر مظهر Noctis على جهازك.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Dark" xml:space="preserve">
@@ -837,25 +739,13 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>لون التمييز يتبع صورة الألبوم</value>
     <comment>Appearance toggle in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AccentFollowsArtworkHint" xml:space="preserve">
-    <value>يأخذ لون التمييز من غلاف المقطع قيد التشغيل.</value>
-    <comment>Appearance toggle hint in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AccentTrackLinks" xml:space="preserve">
     <value>لون التمييز لأسماء الفنانين والألبومات</value>
     <comment>Appearance toggle in SettingsView.axaml (GitHub #125)</comment>
   </data>
-  <data name="Settings.AccentTrackLinksHint" xml:space="preserve">
-    <value>تظهر أسماء الفنانين والألبومات والأنواع بلون التمييز.</value>
-    <comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment>
-  </data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve">
     <value>تلوين النافذة بلون التمييز</value>
     <comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment>
-  </data>
-  <data name="Settings.TintWindowWithAccentHint" xml:space="preserve">
-    <value>يمنح خلفية النافذة والصفحات لمسة خفيفة من لون التمييز.</value>
-    <comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment>
   </data>
   <data name="Playlist.DragCount" xml:space="preserve">
     <value>{0} أغانٍ</value>
@@ -863,10 +753,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.AccentColor" xml:space="preserve">
     <value>لون التمييز</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PickPresetOpenPicker" xml:space="preserve">
-    <value>اختر لونًا جاهزًا أو افتح أداة الاختيار لأي لون مخصص.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.CustomColorTip" xml:space="preserve">
@@ -889,48 +775,24 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>أغلفة متحركة</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShowAnimatedCoverArt" xml:space="preserve">
-    <value>يعرض أغلفة متحركة عند توفرها.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumPageColour" xml:space="preserve">
     <value>لون صفحة الألبوم</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TintEachAlbumS" xml:space="preserve">
-    <value>يلوّن كل صفحة ألبوم بلون غلافه.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumPageTintStrength" xml:space="preserve">
     <value>شدة التلوين</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AlbumPageTintStrengthHint" xml:space="preserve">
-    <value>مدى اكتساب صفحة الألبوم للون غلافها.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumPageTintWholePage" xml:space="preserve">
     <value>تلوين الصفحة كاملة</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AlbumPageTintWholePageHint" xml:space="preserve">
-    <value>يمدّ لون الغلاف أسفل «إصدارات أخرى» و«المزيد من» أيضًا.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumPageTintWholeWindow" xml:space="preserve">
     <value>تلوين النافذة كاملة</value>
     <comment>Toggle in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AlbumPageTintWholeWindowHint" xml:space="preserve">
-    <value>يملأ النافذة حول الشريط الجانبي والمشغّل بلون الغلاف أيضًا.</value>
-    <comment>Hint in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.NowPlayingArtwork" xml:space="preserve">
     <value>غلاف "قيد التشغيل الآن"</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HowCoverAppearsLyrics" xml:space="preserve">
-    <value>كيف يظهر الغلاف في صفحة الكلمات. تدور الأقراص أثناء التشغيل.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumCoverAsTip" xml:space="preserve">
@@ -961,10 +823,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>خدش القرص</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.DiscScratchingDesc" xml:space="preserve">
-    <value>اسحب القرص المضغوط أو الأسطوانة للتنقل في الأغنية مثل الدي جي.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Cassette" xml:space="preserve">
     <value>كاسيت</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -973,17 +831,9 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>تخطيط انسياب الأغلفة</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowCoverFlowPage" xml:space="preserve">
-    <value>كيفية ترتيب صفحة انسياب الأغلفة لأغلفة قائمة الانتظار.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumsView" xml:space="preserve">
     <value>عرض الألبومات</value>
     <comment>Settings › Player card title</comment>
-  </data>
-  <data name="Settings.AlbumsViewDesc" xml:space="preserve">
-    <value>كيف تعرض صفحة الألبومات والدوّارة ألبوماتك.</value>
-    <comment>Settings › Player Albums View card subtitle</comment>
   </data>
   <data name="Settings.CarouselCase" xml:space="preserve">
     <value>غلاف الدوّارة</value>
@@ -992,10 +842,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   <data name="Settings.CarouselGlow" xml:space="preserve">
     <value>توهج خلف الألبوم المحدد</value>
     <comment>Settings › Player Albums View card: glow behind the carousel's centred album (GitHub #233)</comment>
-  </data>
-  <data name="Settings.CarouselGlowDesc" xml:space="preserve">
-    <value>ضوء ناعم بلون الغلاف خلف الألبوم في منتصف الدوّارة.</value>
-    <comment>Settings › Player Albums View card: glow toggle description</comment>
   </data>
   <data name="Menu.CarouselStyle" xml:space="preserve">
     <value>نمط الدوّارة</value>
@@ -1033,10 +879,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>تصميم المشغّل المصغّر</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowMiniPlayerLooks" xml:space="preserve">
-    <value>يتبع «كلاسيكي» حجمه. «كبسولة» و«غلاف» تصميمان ثابتان.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve">
     <value>بطاقة زجاجية قابلة لتغيير الحجم: أشكال الأيقونة والشريط والبطاقة والأيقونة الكبيرة والكلمات</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -1044,10 +886,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   <data name="Settings.Classic" xml:space="preserve">
     <value>كلاسيكي</value>
     <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve">
-    <value>غلاف دائري يعلو بطاقة فاتحة مع العنوان وأزرار التشغيل</value>
-    <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Pill" xml:space="preserve">
     <value>كبسولة</value>
@@ -1073,10 +911,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>التخطي للخلف وللأمام</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.JumpFewSecondsEither" xml:space="preserve">
-    <value>اقفز بضع ثوانٍ في أي اتجاه دون مغادرة المقطع.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.10Seconds" xml:space="preserve">
     <value>10 ثوانٍ</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1093,33 +927,17 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>سرعة التشغيل</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.1ButtonOpensSpeed" xml:space="preserve">
-    <value>قائمة سرعة من 0.75× إلى 2×. تعود إلى الوضع الافتراضي عند فتح التطبيق في المرة التالية.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.SleepTimer" xml:space="preserve">
     <value>مؤقت النوم</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SleepTimerOneClick" xml:space="preserve">
-    <value>مؤقت النوم على بُعد نقرة واحدة.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Shuffle" xml:space="preserve">
     <value>تشغيل عشوائي</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShuffleButtonAfterRepeat" xml:space="preserve">
-    <value>زر تشغيل عشوائي بجانب «تكرار».</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.EqualizerButton" xml:space="preserve">
     <value>معادل الصوت</value>
     <comment>Player Island Buttons row: EQ on/off button (GitHub #94)</comment>
-  </data>
-  <data name="Settings.EqualizerButtonHint" xml:space="preserve">
-    <value>زر لتشغيل معادل الصوت وإيقافه بعد زر التشغيل العشوائي.</value>
-    <comment>Player Island Buttons row hint</comment>
   </data>
   <data name="Settings.PlaybackTime" xml:space="preserve">
     <value>وقت التشغيل</value>
@@ -1137,48 +955,24 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>عتامة مربع المقطع</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowSolidTrackBox" xml:space="preserve">
-    <value>مدى عتامة المربع المحيط بمعلومات الأغنية في شريط التشغيل. 0% يخفيه.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.RepeatButton" xml:space="preserve">
     <value>تكرار</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RepeatButtonNextToForward" xml:space="preserve">
-    <value>زر تكرار بعد «التالي»: يتنقل بين إيقاف → الكل → واحد.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FavoriteButton" xml:space="preserve">
     <value>المفضلة</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FavoriteButtonHeart" xml:space="preserve">
-    <value>قلب على اليمين لإضافة الأغنية قيد التشغيل إلى المفضلة بنقرة واحدة.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MiniPlayerButton" xml:space="preserve">
     <value>المشغّل المصغّر</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MiniPlayerButtonHint" xml:space="preserve">
-    <value>زر على اليمين للتبديل إلى المشغّل المصغّر.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsButton" xml:space="preserve">
     <value>زر الكلمات</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.LyricsButtonHint" xml:space="preserve">
-    <value>يفتح صفحة الكلمات. عند إخفائه يمكنك فتحها باختصارها أو بالنقر على الغلاف.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.QuickPlaylistButton" xml:space="preserve">
     <value>إضافة سريعة إلى قائمة تشغيل</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.QuickPlaylistButtonHint" xml:space="preserve">
-    <value>يضيف الأغنية قيد التشغيل إلى إحدى قوائم التشغيل الثلاث كحد أقصى التي تختارها أدناه.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.QuickPlaylist1" xml:space="preserve">
@@ -1209,10 +1003,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>الفصول</value>
     <comment>Text in SettingsView.axaml: the island Chapters button toggle (Discord)</comment>
   </data>
-  <data name="Settings.ChaptersButtonHint" xml:space="preserve">
-    <value>يفتح قائمة الفصول. يظهر فقط أثناء تشغيل كتاب صوتي يحتوي على فصول.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.StopButton" xml:space="preserve">
     <value>زر الإيقاف</value>
     <comment>Text in SettingsView.axaml: the island Stop button toggle (Discord)</comment>
@@ -1224,10 +1014,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   <data name="Settings.StopOnlyInExclusive" xml:space="preserve">
     <value>في الوضع الحصري فقط</value>
     <comment>Text in SettingsView.axaml: sub-toggle under the island Stop button</comment>
-  </data>
-  <data name="Settings.StopOnlyInExclusiveHint" xml:space="preserve">
-    <value>يُظهر زر الإيقاف فقط أثناء تفعيل الوضع الحصري، لتوفير المساحة في جزيرة التشغيل.</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TrashFolder" xml:space="preserve">
     <value>مجلد المهملات</value>
@@ -1247,10 +1033,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.ArtworkClick" xml:space="preserve">
     <value>النقر على الغلاف</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ArtworkClickHint" xml:space="preserve">
-    <value>ما يفتحه النقر على غلاف الأغنية في جزيرة التشغيل.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ArtworkClick.MiniPlayer" xml:space="preserve">
@@ -1281,10 +1063,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>عرض جزيرة التشغيل</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowWidePlayerIsland" xml:space="preserve">
-    <value>العرض الأكبر يمنح شريط التقدم مساحة أكبر. انقر نقرًا مزدوجًا على المقبض لإعادة الضبط.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Narrower" xml:space="preserve">
     <value>أضيق</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1295,10 +1073,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.SongProgressTaskbar" xml:space="preserve">
     <value>تقدم الأغنية على شريط المهام</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ShowHowFarAlong" xml:space="preserve">
-    <value>يعرض تقدم الأغنية على زر شريط المهام. باللون الكهرماني أثناء الإيقاف المؤقت.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MediaControlsTaskbar" xml:space="preserve">
@@ -1317,25 +1091,13 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>حجم غلاف الألبوم</value>
     <comment>Accessible name of the cover size slider (Smaller / Larger) in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FiveCoversPerRow" xml:space="preserve">
-    <value>خمسة أغلفة في كل صف. أوقفه لاختيار حجم الأغلفة بنفسك.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumGridMasonry" xml:space="preserve">
     <value>شبكة ألبومات متراصّة</value>
     <comment>Settings toggle (GitHub #213)</comment>
   </data>
-  <data name="Settings.AlbumGridMasonryDesc" xml:space="preserve">
-    <value>تتراص الأغلفة في كل عمود حسب ارتفاعها الفعلي، فلا تترك العناوين القصيرة فراغات.</value>
-    <comment>Settings toggle description (GitHub #213)</comment>
-  </data>
   <data name="Settings.AlbumGridWideSpacing" xml:space="preserve">
     <value>تباعد أوسع بين الألبومات</value>
     <comment>Settings toggle: GitHub #210 spacing for the album grids (1.6.9 spacing when off)</comment>
-  </data>
-  <data name="Settings.AlbumGridWideSpacingDesc" xml:space="preserve">
-    <value>مساحة أكبر بين الأغلفة. يتكيّف كل صف مع عناوينه.</value>
-    <comment>Settings toggle description</comment>
   </data>
   <data name="Settings.AlbumHoverZoom" xml:space="preserve">
     <value>تكبير الألبوم عند التمرير</value>
@@ -1361,16 +1123,8 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>مؤثرات صوتية بصرية</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.DrawLiveSpectrumMusic" xml:space="preserve">
-    <value>طيف حي على طول الجزء السفلي من صفحة الكلمات.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ArtworkColour" xml:space="preserve">
     <value>لون الغلاف</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TintBarsCurrentCover" xml:space="preserve">
-    <value>يلوّن الأعمدة بلون الغلاف. عند الإيقاف تصبح بيضاء.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FullSpectrum" xml:space="preserve">
@@ -1405,17 +1159,9 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>مقاطع فيديو موسيقية</value>
     <comment>Lyrics Studio card in LyricsStudioView.axaml</comment>
   </data>
-  <data name="Settings.MusicVideosHint" xml:space="preserve">
-    <value>الفيديو الذي يحمل اسم الأغنية، بجانبها أو في مجلد فيديوهات، يحل محل الغلاف في صفحة الكلمات.</value>
-    <comment>Lyrics Studio card hint</comment>
-  </data>
   <data name="Settings.MusicVideoRounded" xml:space="preserve">
     <value>مستدير الزوايا</value>
     <comment>Lyrics Studio card toggle</comment>
-  </data>
-  <data name="Settings.MusicVideoRoundedHint" xml:space="preserve">
-    <value>زوايا مدورة مثل الغلاف، أو إطار مسطح</value>
-    <comment>Lyrics Studio card toggle tooltip</comment>
   </data>
   <data name="PlaybackBar.MusicVideo" xml:space="preserve">
     <value>فيديو موسيقي</value>
@@ -1425,17 +1171,9 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>صوت الفيديو الموسيقي</value>
     <comment>Options menu toggle in PlaybackBarView.axaml, under Music video</comment>
   </data>
-  <data name="Settings.MusicVideoAudioHint" xml:space="preserve">
-    <value>يشغّل صوت الفيديو نفسه بدلًا من ملف الأغنية. يسري بدءًا من الأغنية التالية.</value>
-    <comment>Music video audio toggle tooltip (Lyrics Studio card and options menu)</comment>
-  </data>
   <data name="PlaybackBar.WatchMusicVideo" xml:space="preserve">
     <value>مشاهدة الفيديو الموسيقي</value>
     <comment>Options menu toggle in PlaybackBarView.axaml: the lyrics page plays the clip full size</comment>
-  </data>
-  <data name="Settings.MusicVideoBehindLyricsHint" xml:space="preserve">
-    <value>يشغّل الفيديو خلف الكلمات بدلًا من مكان الغلاف</value>
-    <comment>Behind lyrics toggle tooltip (Lyrics Studio card)</comment>
   </data>
   <data name="Lyrics.MusicVideoAudioSide" xml:space="preserve">
     <value>الصوت</value>
@@ -1447,10 +1185,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.LyricsBackgroundVideo" xml:space="preserve">
     <value>فيديو خلفية الكلمات</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LoopVideoGIFBehind" xml:space="preserve">
-    <value>فيديو متكرر أو GIF خلف الكلمات.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Choose" xml:space="preserve">
@@ -1617,10 +1351,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>تركيز الكلمات في ملء الشاشة</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.DimAllButCurrent" xml:space="preserve">
-    <value>يعتّم كل سطر عدا السطر الحالي والأسطر المجاورة له.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.LyricsFullScreenHideIsland" xml:space="preserve">
     <value>إخفاء جزيرة التشغيل في وضع ملء الشاشة</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1635,10 +1365,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.LyricsGlowAndLift" xml:space="preserve">
     <value>التوهج والارتفاع</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsGlowAndLiftHint" xml:space="preserve">
-    <value>ترتفع الكلمات المغنّاة وتتوهج النغمات الطويلة.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsRenderer" xml:space="preserve">
@@ -1681,17 +1407,9 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>عتامة الزجاج</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowSolidPlaybackBar" xml:space="preserve">
-    <value>مدى عتامة المشغّل وقائمة الانتظار والقوائم.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.BackgroundBlur" xml:space="preserve">
     <value>تمويه الخلفية</value>
     <comment>Settings slider title: blur of the app behind pop-ups and Settings</comment>
-  </data>
-  <data name="Settings.BackgroundBlurHint" xml:space="preserve">
-    <value>مقدار تمويه التطبيق خلف النوافذ المنبثقة والإعدادات. السحب إلى أقصى اليسار يعطّله.</value>
-    <comment>Settings slider description (Background Blur)</comment>
   </data>
   <data name="Settings.BackgroundBlurOff" xml:space="preserve">
     <value>إيقاف</value>
@@ -1713,10 +1431,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>عتامة المشغّل المصغّر</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowMuchDesktopShows" xml:space="preserve">
-    <value>مدى عتامة خلفية المشغّل المصغّر.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve">
     <value>خلفية ضبابية</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1725,20 +1439,12 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>تأثيرات الشفافية في Windows متوقفة، لذا لا يُموَّه سطح المكتب. فعّلها من إعدادات Windows &gt; التخصيص &gt; الألوان، أو ارفع عتامة المشغّل المصغّر لتبقى النصوص مقروءة.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.BlurDesktopBehindMiniPlayer" xml:space="preserve">
-    <value>تمويه سطح المكتب خلف المشغّل المصغّر.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>التشغيل</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SongTransitions" xml:space="preserve">
     <value>الانتقالات بين الأغاني</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SongsBlendSmoothlyInto" xml:space="preserve">
-    <value>تندمج الأغاني بعضها في بعض. تُشغَّل الألبومات دون انتقالات.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.UnavailableWhileExclusiveMode" xml:space="preserve">
@@ -1753,16 +1459,8 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>AutoMix</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TransitionsTimedUsingEach" xml:space="preserve">
-    <value>انتقالات موقوتة اعتمادًا على مقام كل أغنية وإيقاعها.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Crossfade" xml:space="preserve">
     <value>تلاشٍ متقاطع</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SimpleFadeBetweenSongs" xml:space="preserve">
-    <value>تلاشٍ بسيط بين الأغاني بمدة محددة.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.CrossfadeDuration" xml:space="preserve">
@@ -1775,10 +1473,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.SoundCheck" xml:space="preserve">
     <value>موازنة الصوت</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.KeepSongVolumeAt" xml:space="preserve">
-    <value>يحافظ على مستوى صوت ثابت للأغاني.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PlayPauseFade" xml:space="preserve">
@@ -1797,10 +1491,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>احتساب التشغيل بعد</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PlayCountAfterHint" xml:space="preserve">
-    <value>الجزء الذي يجب تشغيله من الأغنية قبل أن يُحتسب.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PlayCountAfterImmediately" xml:space="preserve">
     <value>فورًا</value>
     <comment>"Count a play after" choice: counted as soon as the song starts (SettingsViewModel)</comment>
@@ -1809,32 +1499,16 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>تشغيل متصل</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TracksFlowIntoEach" xml:space="preserve">
-    <value>تنساب المقاطع من واحد إلى آخر دون توقف.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Autoplay" xml:space="preserve">
     <value>تشغيل تلقائي</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WhenQueueEndsKeep" xml:space="preserve">
-    <value>يستمر في تشغيل أغانٍ مشابهة عند انتهاء قائمة الانتظار.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.KeepPlayedInQueue" xml:space="preserve">
     <value>الاحتفاظ بالأغاني التي تم تشغيلها</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.KeepPlayedInQueueHint" xml:space="preserve">
-    <value>تبقى الأغاني التي شُغّلت في قائمة الانتظار فوق الأغنية قيد التشغيل.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MissingSongs" xml:space="preserve">
     <value>الأغاني المفقودة</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MissingSongsHint" xml:space="preserve">
-    <value>إذا اختفى ملف أغنية في قائمة الانتظار، يتخطاها Noctis. اختر ما يحدث لها.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MissingSongsMark" xml:space="preserve">
@@ -1885,16 +1559,8 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>محتوى صريح</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AllowExplicitSongsWhen" xml:space="preserve">
-    <value>عند الإيقاف يتخطى الأغاني الصريحة ما لم تشغّلها مباشرة.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.OutputDevice" xml:space="preserve">
     <value>جهاز الإخراج</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.OutputDeviceDesc" xml:space="preserve">
-    <value>المكان الذي يشغّل فيه Noctis موسيقاك.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OutputDeviceDefault" xml:space="preserve">
@@ -1921,32 +1587,16 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>الوضع الحصري</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.BitPerfectOutputBypasses" xml:space="preserve">
-    <value>صوت bit-perfect مباشرة إلى جهازك. تصمت التطبيقات الأخرى وتتوقف الانتقالات.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AnalyzeTempoKey" xml:space="preserve">
     <value>تحليل الإيقاع والمقام</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.DetectBPMKeyAutoMix" xml:space="preserve">
-    <value>يكتشف BPM والمقام من أجل AutoMix وراديو المقطع.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SaveAnalysisFileTags" xml:space="preserve">
     <value>حفظ التحليل في وسوم الملف</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.WriteBPMKeyInto" xml:space="preserve">
-    <value>يحفظ BPM والمقام في الوسوم. هذا يعدّل ملفاتك.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Equalizer" xml:space="preserve">
     <value>معادل الصوت</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ParametricEQTuneEach" xml:space="preserve">
-    <value>اضبط تردد كل نطاق وكسبه وعرضه.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Preamp" xml:space="preserve">
@@ -2049,10 +1699,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>ffmpeg</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UsedByAudioConverter" xml:space="preserve">
-    <value>يستخدمه المحوّل والمخطط الطيفي واستوديو الكلمات. اتركه فارغًا للاكتشاف التلقائي.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AutoDetect" xml:space="preserve">
     <value>(اكتشاف تلقائي)</value>
     <comment>Watermark in SettingsView.axaml</comment>
@@ -2065,20 +1711,12 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>فتح الملف باستخدام</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.RightClickSongOpen" xml:space="preserve">
-    <value>انقر بالزر الأيمن على أغنية لفتح ملفها في هذا البرنامج. إذا تُرك فارغًا يُسأل في كل مرة.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.NotSet" xml:space="preserve">
     <value>(غير محدد)</value>
     <comment>Watermark in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ReplayGain" xml:space="preserve">
     <value>ReplayGain</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AdjustVolumeUsingReplayGain" xml:space="preserve">
-    <value>يوازن ارتفاع الصوت باستخدام وسوم ReplayGain.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Mode" xml:space="preserve">
@@ -2093,20 +1731,12 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>فحص الملفات الجديدة تلقائيًا</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ScanNewFilesReplayGainDesc" xml:space="preserve">
-    <value>يكتب وسوم ReplayGain في الأغاني الجديدة بعد اكتمال نسخ ألبومها.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.REMOTECONTROL" xml:space="preserve">
     <value>التحكم عن بُعد</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.WebRemote" xml:space="preserve">
     <value>جهاز التحكم عبر الويب</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ControlPlaybackFromPhone" xml:space="preserve">
-    <value>تحكّم في Noctis من متصفح هاتفك. استخدمه فقط على شبكة Wi-Fi تثق بها.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TapEnlargeTip" xml:space="preserve">
@@ -2185,24 +1815,12 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>Discord Rich Presence</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShowCurrentSongDiscord" xml:space="preserve">
-    <value>يعرض أغنيتك الحالية على Discord.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ShowAlbumDiscord" xml:space="preserve">
     <value>عرض الألبوم على Discord</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AddAlbumNameUnder" xml:space="preserve">
-    <value>يعرض اسم الألبوم تحت الفنان على بطاقتك في Discord.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.DiscordStatusDisplay" xml:space="preserve">
     <value>الحالة على Discord</value>
-    <comment>Settings ▸ Integrations ▸ Discord, SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.DiscordStatusDisplayHint" xml:space="preserve">
-    <value>ما يعرضه Discord بعد "يستمع إلى" في قائمة الأعضاء.</value>
     <comment>Settings ▸ Integrations ▸ Discord, SettingsView.axaml</comment>
   </data>
   <data name="Settings.DiscordStatusDisplay.Artist" xml:space="preserve">
@@ -2215,10 +1833,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.LastFmScrobbling" xml:space="preserve">
     <value>تسجيل الاستماع في Last.fm</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SendPlaysLastFm" xml:space="preserve">
-    <value>يرسل مرات التشغيل إلى Last.fm.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ACCOUNT" xml:space="preserve">
@@ -2239,10 +1853,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.ListenBrainzScrobbling" xml:space="preserve">
     <value>تسجيل الاستماع في ListenBrainz</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SendPlaysListenBrainz" xml:space="preserve">
-    <value>يرسل مرات التشغيل إلى ListenBrainz.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ListenBrainzUserToken" xml:space="preserve">
@@ -2283,10 +1893,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.MusicServer" xml:space="preserve">
     <value>خادم الموسيقى</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.StreamLibraryFromJellyfin" xml:space="preserve">
-    <value>البث من Jellyfin أو Navidrome أو Airsonic أو Gonic أو أي خادم Subsonic.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TYPE" xml:space="preserve">
@@ -2337,84 +1943,32 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>كلمات الأغاني</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UseOnlineLyricsWhen" xml:space="preserve">
-    <value>يستخدم كلمات من الإنترنت عند غياب الكلمات المحلية.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.LRCLIB" xml:space="preserve">
     <value>LRCLIB</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.CommunityLyricsDatabase" xml:space="preserve">
-    <value>قاعدة بيانات كلمات مجتمعية</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NetEaseCloudMusic" xml:space="preserve">
     <value>NetEase Cloud Music</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.LargeSyncedLyricsCatalog" xml:space="preserve">
-    <value>فهرس كبير للكلمات المتزامنة</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.KugouHint" xml:space="preserve">
-    <value>كتالوج كلمات متزامنة كلمةً بكلمة</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LrcRedHint" xml:space="preserve">
-    <value>كلمات متزامنة كلمةً بكلمة مع الثنائيات.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.UnisonHint" xml:space="preserve">
-    <value>كلمات مجتمع Better Lyrics · Lyrics from Unison (unison.boidu.dev)</value>
-    <comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment>
-  </data>
-  <data name="Settings.YouTubeMusicLyricsHint" xml:space="preserve">
-    <value>كلمات متزامنة · بحث أبطأ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsSourcesPickerHint" xml:space="preserve">
-    <value>يظل بإمكان «اختيار المصدر» في صفحة الكلمات استخدام المصادر المعطّلة هنا.</value>
-    <comment>Text in SettingsView.axaml, under the online lyrics providers</comment>
-  </data>
   <data name="Settings.METADATA" xml:space="preserve">
     <value>البيانات الوصفية</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TagSourcesSearchMetadata" xml:space="preserve">
-    <value>مصادر الوسوم للبيانات الوصفية في البحث، مرتبةً.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Deezer" xml:space="preserve">
     <value>Deezer</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MusicStreamingCatalog" xml:space="preserve">
-    <value>فهرس بث موسيقي</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MusicBrainz" xml:space="preserve">
     <value>MusicBrainz</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.OpenMusicEncyclopedia" xml:space="preserve">
-    <value>موسوعة موسيقية مفتوحة</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MediaFolderLocations" xml:space="preserve">
     <value>مواقع مجلدات الوسائط</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FoldersWhereMusicStored" xml:space="preserve">
-    <value>المجلدات المخزنة فيها موسيقاك.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HiddenFolders" xml:space="preserve">
     <value>المجلدات المخفية</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiddenFoldersHint" xml:space="preserve">
-    <value>مخفية في كل مكان عدا «المجلدات». لا يُحذف شيء.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ShowHiddenFolder" xml:space="preserve">
@@ -2429,20 +1983,12 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>استيراد الملفات المُفلتة</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ImportDroppedFilesHint" xml:space="preserve">
-    <value>ينقل الملفات التي تُفلتها على Noctis إلى مجلد الاستيراد الخاص به. عند إيقافه تبقى في مكانها.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve">
     <value>صفحة قائمة التشغيل</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve">
     <value>عناوين الألبومات</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve">
-    <value>يعرض اسم الألبوم فوق كل مجموعة متتالية من المقاطع من الألبوم نفسه.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PlaylistNewBadge" xml:space="preserve">
@@ -2457,10 +2003,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>عمود «تاريخ الإضافة»</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PlaylistAddedColumnHint" xml:space="preserve">
-    <value>يعرض تاريخ إضافة كل مقطع.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PlaylistFavoriteColumn" xml:space="preserve">
     <value>عمود «المفضلة»</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2473,20 +2015,12 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>فحص المكتبة</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FindNewTracksUpdate" xml:space="preserve">
-    <value>يعثر على مقاطع جديدة ويحدّث البحث.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ScanLibrary" xml:space="preserve">
     <value>فحص المكتبة</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OrganizeFiles" xml:space="preserve">
     <value>تنظيم الملفات</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RenameMoveFilesInto" xml:space="preserve">
-    <value>فرز الملفات في مجلدات حسب الوسوم.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Organize" xml:space="preserve">
@@ -2497,10 +2031,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>البحث عن التكرارات</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FindDuplicateTracksRemove" xml:space="preserve">
-    <value>البحث عن الأغاني المكررة وإزالتها.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Find" xml:space="preserve">
     <value>بحث</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2509,16 +2039,8 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>البحث عن البيانات الوصفية</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.IdentifyPoorlyTaggedTracks" xml:space="preserve">
-    <value>إصلاح الوسوم المفقودة أو الخاطئة.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ImportPlaylist" xml:space="preserve">
     <value>استيراد قائمة تشغيل</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ImportM3UExportifyCSV" xml:space="preserve">
-    <value>من ملف أو رابط Deezer/TIDAL.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Import" xml:space="preserve">
@@ -2529,40 +2051,20 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>الفحص عند بدء التشغيل</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve">
-    <value>يفحص مجلدات الموسيقى عند بدء Noctis.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.WatchFolders" xml:space="preserve">
     <value>مراقبة المجلدات</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve">
-    <value>يحدّث المكتبة تلقائيًا مع تغيّر الملفات.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Inbox" xml:space="preserve">
     <value>الوارد للموسيقى الجديدة</value>
     <comment>Settings › Library switch</comment>
   </data>
-  <data name="Settings.InboxHint" xml:space="preserve">
-    <value>تنتظر الأغاني الجديدة في «الوارد» حتى تضيفها أو تحذفها. عند الإيقاف تُضاف كلها إلى المكتبة.</value>
-    <comment>Settings › Library switch hint</comment>
-  </data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve">
     <value>استخدام الأغلفة المضمّنة</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UseArtworkEmbeddedFile" xml:space="preserve">
-    <value>يستخدم الصور المضمّنة في وسوم الملفات كأغلفة للألبومات.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.SnoozedTracks" xml:space="preserve">
     <value>مقاطع مؤجلة</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiddenFromShuffleRadio" xml:space="preserve">
-    <value>مخفية من التشغيل العشوائي والراديو واقتراحات الرئيسية حتى انتهاء تأجيلها.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoSnoozedTracks" xml:space="preserve">
@@ -2575,10 +2077,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.RemovedTracks" xml:space="preserve">
     <value>مقاطع محذوفة</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve">
-    <value>أُزيلت من المكتبة مع إبقاء الملفات على القرص. «استعادة» تعيدها إليها.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve">
@@ -2595,10 +2093,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.DiskUsage" xml:space="preserve">
     <value>استخدام القرص</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SpaceUsedByNoctis" xml:space="preserve">
-    <value>المساحة التي تستخدمها بيانات Noctis.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OpenDataFolder" xml:space="preserve">
@@ -2635,10 +2129,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.ResetSettings" xml:space="preserve">
     <value>إعادة تعيين الإعدادات</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RestoreDefaultsClearSaved" xml:space="preserve">
-    <value>يستعيد الإعدادات الافتراضية ويمسح بيانات المكتبة المحفوظة.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AreYouSureAction" xml:space="preserve">
@@ -3011,10 +2501,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve">
     <value>أضيف إلى قائمة الانتظار</value>
-    <comment>Text in AlbumDetailView.axaml</comment>
-  </data>
-  <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve">
-    <value>إضافة كل أغاني هذا الألبوم إلى المفضلة</value>
     <comment>Text in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve">
@@ -3563,10 +3049,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="AudioConverter.StateConverting" xml:space="preserve">
     <value>جارٍ التحويل</value>
-    <comment>Row state chip in AudioConverterDialog</comment>
-  </data>
-  <data name="AudioConverter.StateDone" xml:space="preserve">
-    <value>تم</value>
     <comment>Row state chip in AudioConverterDialog</comment>
   </data>
   <data name="AudioConverter.StateSkipped" xml:space="preserve">
@@ -6401,10 +5883,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>تاريخ الإضافة</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.FolderName" xml:space="preserve">
-    <value>اسم المجلد</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve">
     <value>العنوان</value>
     <comment>Text in MetadataSearchPanel.axaml</comment>
@@ -8031,10 +7509,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>جارٍ رسم المخطط الطيفي…</value>
     <comment>Spectrogram pop-up progress line once decoding finished</comment>
   </data>
-  <data name="Spectrogram.AnalysisCaption" xml:space="preserve">
-    <value>FFT {0} · نافذة Hann</value>
-    <comment>Spectrogram pop-up footer; {0} = FFT size</comment>
-  </data>
   <data name="Spectrogram.NeedsFfmpeg" xml:space="preserve">
     <value>يحتاج المخطط الطيفي إلى ffmpeg. حدّد مسار ffmpeg في الإعدادات وحاول مجددًا.</value>
     <comment>Spectrogram pop-up error</comment>
@@ -8804,14 +8278,8 @@ Deezer وTIDAL: الصق الرابط.</value>
   <data name="Plugins.LegacyBadge" xml:space="preserve">
     <value>قديمة</value>
   </data>
-  <data name="Plugins.LegacyNote" xml:space="preserve">
-    <value>لا يوجد plugin.json: حُمّلت كإضافة قديمة دون أذونات. يمكن لمؤلفها إضافة ملف تعريف لتفعيل الميزات الأحدث.</value>
-  </data>
   <data name="Plugins.ContentBadge" xml:space="preserve">
     <value>حزمة محتوى</value>
-  </data>
-  <data name="Plugins.ContentNote" xml:space="preserve">
-    <value>بيانات فقط: سمات وإعدادات مسبقة وترجمات. لا تُشغّل أي شيفرة، لذا لا تحتاج إلى موافقة وتعمل حتى مع إيقاف إضافات المجتمع.</value>
   </data>
   <data name="Plugins.ByPack" xml:space="preserve">
     <value>من {0}</value>
@@ -8839,9 +8307,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.LyricsPresets.Title" xml:space="preserve">
     <value>أنماط جاهزة</value>
-  </data>
-  <data name="Settings.LyricsPresets.Description" xml:space="preserve">
-    <value>مظاهر جاهزة لصفحة الكلمات. يمكنك تغيير كل شيء بعد ذلك.</value>
   </data>
   <data name="Settings.LyricsPresets.Apply" xml:space="preserve">
     <value>تطبيق</value>
@@ -9278,10 +8743,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>قم بتسجيل الدخول لاستيراد قوائم تشغيل TIDAL عن طريق الرابط.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TidalConnected" xml:space="preserve">
-    <value>تم تسجيل الدخول — روابط tidal.com تُستورد مباشرة.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.FlowingOff" xml:space="preserve">
     <value>متوقف</value>
     <comment>Flowing-background picker row</comment>
@@ -9639,9 +9100,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>الأغلفة المتحركة</value>
     <comment>Dialog title (window)</comment>
   </data>
-  <data name="BulkArtwork.Subtitle" xml:space="preserve">
-    <value>يضيف أغلفة متحركة من Apple Music إلى الألبومات التي لا تملك واحدًا. تُحفظ المطابقات الواضحة فقط.</value>
-  </data>
   <data name="BulkArtwork.Recheck" xml:space="preserve">
     <value>إعادة البحث للألبومات التي لم يجد لها تشغيل سابق شيئًا</value>
     <comment>Checkbox</comment>
@@ -9660,10 +9118,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.FindLibraryArtwork" xml:space="preserve">
     <value>البحث عن أغلفة متحركة</value>
-    <comment>Settings Tools row</comment>
-  </data>
-  <data name="Settings.FindLibraryArtworkSub" xml:space="preserve">
-    <value>إضافة أغلفة متحركة إلى الألبومات من Apple Music، المطابقات الواضحة فقط.</value>
     <comment>Settings Tools row</comment>
   </data>
   <data name="Import.Hint.Spotify" xml:space="preserve">
@@ -9731,37 +9185,17 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>مزج متعدد القنوات</value>
     <comment>Audio card title</comment>
   </data>
-  <data name="Upmix.Description" xml:space="preserve">
-    <value>تشغيل الستيريو عبر كل مكبرات الصوت في نظام 5.1 أو 7.1.</value>
-    <comment>Audio card description</comment>
-  </data>
   <data name="Upmix.Off" xml:space="preserve">
     <value>متوقف</value>
     <comment>Upmix mode</comment>
-  </data>
-  <data name="Upmix.OffHint" xml:space="preserve">
-    <value>ستيريو فقط</value>
-    <comment>Upmix mode hint</comment>
   </data>
   <data name="Upmix.Duplicate" xml:space="preserve">
     <value>ستيريو في كل مكان</value>
     <comment>Upmix mode</comment>
   </data>
-  <data name="Upmix.DuplicateHint" xml:space="preserve">
-    <value>الموسيقى نفسها على كل زوج، مع ملء القناة الوسطى والجهير</value>
-    <comment>Upmix mode hint</comment>
-  </data>
   <data name="Upmix.Surround" xml:space="preserve">
     <value>صوت محيطي</value>
     <comment>Upmix mode</comment>
-  </data>
-  <data name="Upmix.SurroundHint" xml:space="preserve">
-    <value>الأجواء إلى الخلف ومسرح صوتي واسع في الأمام</value>
-    <comment>Upmix mode hint</comment>
-  </data>
-  <data name="Upmix.Note" xml:space="preserve">
-    <value>محرك الإخراج المدمج فقط. الوضع الحصري يحافظ على تخطيط الملف الخاص به.</value>
-    <comment>Upmix footnote</comment>
   </data>
   <data name="Settings.HeadphoneSurround" xml:space="preserve">
     <value>صوت محيطي للسماعات</value>
@@ -9777,10 +9211,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.MultichannelOutput" xml:space="preserve">
     <value>إخراج متعدد القنوات</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MultichannelOutputDesc" xml:space="preserve">
-    <value>يشغّل ملفات 5.1 و7.1 على كل السماعات. يتوقف عند تشغيل الصوت المحيطي لسماعات الرأس.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MultichannelOutputRestart" xml:space="preserve">
@@ -9938,10 +9368,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   <data name="Pair.QrUnavailable" xml:space="preserve">
     <value>لا يمكن عرض رمز QR الآن. أنشئ حسابك أو استخدم «الإدخال يدويًا».</value>
     <comment>Connect a phone, QR way, when no code can be shown</comment>
-  </data>
-  <data name="Phone.AdvancedDesc" xml:space="preserve">
-    <value>اسم هذا الكمبيوتر والوصول لتطبيقات الموسيقى الأخرى.</value>
-    <comment>Phone app card, Advanced row subtitle (folded by default)</comment>
   </data>
   <data name="AccountSync.SignedInDevices" xml:space="preserve">
     <value>هواتفك</value>
@@ -10300,10 +9726,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   <data name="LyricsStudio.NudgeLater" xml:space="preserve">
     <value>تأخير كل الأسطر 0.1 ث · الاختصار ]</value>
     <comment>Tooltip</comment>
-  </data>
-  <data name="LyricsStudio.Redo" xml:space="preserve">
-    <value>التفريغ الصوتي بدلًا من ذلك · تجريبي</value>
-    <comment>Review "…" menu item</comment>
   </data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve">
     <value>تجاهل هذه الكلمات ودع Lullaby يكتب ما يُغنّى. غالبًا ما يكون تفريغ الغناء ضعيفًا؛ صحّح الكلمات قبل محاذاتها.</value>
@@ -10795,58 +10217,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>تعذّر البدء — لا يستطيع هذا الكمبيوتر تحميل محرك الكلام. ثبّت Microsoft Visual C++ Redistributable (x64)، ثم أعد تشغيل Noctis.</value>
     <comment>Lyrics Studio status line on Windows when the speech engine (Whisper) fails to load. Keep "Microsoft Visual C++ Redistributable (x64)" in English: it is the download's name</comment>
   </data>
-  <data name="Settings.Desc.General" xml:space="preserve">
-    <value>اللغة، والبدء، وكيف تتصرف النافذة والشريط الجانبي.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Appearance" xml:space="preserve">
-    <value>السمات ولون التمييز والزجاج وحركة النص والأغلفة.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Player" xml:space="preserve">
-    <value>جزيرة التشغيل والمشغّل المصغّر وCover Flow وغلاف «قيد التشغيل الآن».</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Lyrics" xml:space="preserve">
-    <value>صفحة الكلمات ومصادر الكلمات عبر الإنترنت واستوديو الكلمات.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Shortcuts" xml:space="preserve">
-    <value>انقر على مفتاح لتغييره. Esc يلغي، وBackspace يزيل الاختصار.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Audio" xml:space="preserve">
-    <value>التشغيل والإخراج والتحليل ومعادل الصوت.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Library" xml:space="preserve">
-    <value>مجلدات الوسائط والفحص وطريقة تنظيم الفنانين والألبومات وأدوات المكتبة.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Advanced" xml:space="preserve">
-    <value>التخزين والبرامج المساعدة والتحديثات وإعادة الضبط.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.AccountDevices" xml:space="preserve">
-    <value>حسابك وهاتفك والتحكم عن بُعد.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Integrations" xml:space="preserve">
-    <value>Discord وتسجيل الاستماع وTIDAL وخوادم الموسيقى.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Plugins" xml:space="preserve">
-    <value>أضف ميزات إضافية إلى Noctis.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Statistics" xml:space="preserve">
-    <value>مكتبتك واستماعك في لمحة.</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.About" xml:space="preserve">
-    <value>الإصدار والتحديثات والروابط.</value>
-    <comment>Settings page description</comment>
-  </data>
   <data name="Settings.Section.Language" xml:space="preserve">
     <value>اللغة</value>
     <comment>Settings section label</comment>
@@ -10883,33 +10253,17 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>على التكرار</value>
     <comment>Appearance › Home toggle</comment>
   </data>
-  <data name="Settings.HomeHeavyRotationDesc" xml:space="preserve">
-    <value>يعرض صف «على التكرار خلال الأسبوعين الماضيين» في الصفحة الرئيسية.</value>
-    <comment>Appearance › Home toggle description</comment>
-  </data>
   <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve">
     <value>الألبومات المشغّلة مؤخرًا</value>
     <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeRecentAlbumsCountDesc" xml:space="preserve">
-    <value>عدد الألبومات المشغّلة مؤخرًا التي يعرضها صف الألبومات.</value>
-    <comment>Appearance › Home picker description</comment>
   </data>
   <data name="Settings.HomeNewAlbumsCount" xml:space="preserve">
     <value>الجديد في المكتبة</value>
     <comment>Appearance › Home picker</comment>
   </data>
-  <data name="Settings.HomeNewAlbumsCountDesc" xml:space="preserve">
-    <value>عدد أحدث ألبوماتك حسب تاريخ الإضافة التي تعرضها الصفحة الرئيسية، سواء شُغّلت أم لا.</value>
-    <comment>Appearance › Home picker description</comment>
-  </data>
   <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve">
     <value>الجديد في المكتبة أولًا</value>
     <comment>Appearance › Home toggle</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsFirstDesc" xml:space="preserve">
-    <value>يعرض «الجديد في المكتبة» فوق الألبومات المشغّلة مؤخرًا.</value>
-    <comment>Appearance › Home toggle description</comment>
   </data>
   <data name="Settings.Section.Taskbar" xml:space="preserve">
     <value>شريط المهام</value>
@@ -10937,10 +10291,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.LyricsSaveTarget" xml:space="preserve">
     <value>حفظ الكلمات في</value>
-    <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsSaveTargetHint" xml:space="preserve">
-    <value>المكان الذي يحفظ فيه Noctis الكلمات.</value>
     <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsSaveTarget.Sidecar" xml:space="preserve">
@@ -11279,10 +10629,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>الشارة</value>
     <comment>v2 right-click menu submenu (colored song badges)</comment>
   </data>
-  <data name="Menu.NewBadge" xml:space="preserve">
-    <value>شارة جديدة…</value>
-    <comment>v2 right-click menu, Badge submenu</comment>
-  </data>
   <data name="Menu.RemoveBadge" xml:space="preserve">
     <value>إزالة الشارة</value>
     <comment>v2 right-click menu, Badge submenu</comment>
@@ -11310,10 +10656,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   <data name="Phone.Title" xml:space="preserve">
     <value>Noctis على هاتفك</value>
     <comment>Phone app card title; its switch turns Noctis Server on/off</comment>
-  </data>
-  <data name="Phone.Description" xml:space="preserve">
-    <value>استمع إلى هذه المكتبة ونزّلها على هاتفك.</value>
-    <comment>Phone app card subtitle</comment>
   </data>
   <data name="Phone.NeedsAccount" xml:space="preserve">
     <value>أنشئ حسابك في الأعلى أولًا.</value>
@@ -11627,10 +10969,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>أيقونة التطبيق</value>
     <comment>Title of the App Icon card in Settings &gt; Appearance (SettingsView.axaml)</comment>
   </data>
-  <data name="Settings.AppIconDesc" xml:space="preserve">
-    <value>يغيّر الأيقونة في شريط العنوان وشريط المهام وعلبة النظام. يحتفظ اختصار سطح المكتب بالأيقونة الكلاسيكية.</value>
-    <comment>Subtitle of the App Icon card in Settings &gt; Appearance: the pick applies live to windows/taskbar/tray; the exe icon cannot change</comment>
-  </data>
   <data name="Settings.AppIcon.Classic" xml:space="preserve">
     <value>كلاسيكي</value>
     <comment>Name of an alternate app icon tile in Settings &gt; Appearance &gt; App Icon</comment>
@@ -11673,10 +11011,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.MonoAudio" xml:space="preserve">
     <value>صوت أحادي</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MonoAudioDesc" xml:space="preserve">
-    <value>يشغّل القناتين في الأذنين كلتيهما. مفيد مع سماعة أذن واحدة.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Balance" xml:space="preserve">
@@ -11743,10 +11077,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>صفوف قائمة الانتظار</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.QueueRowsHint" xml:space="preserve">
-    <value>ما تعرضه كل أغنية في قائمة الانتظار.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.QueueFirstLine" xml:space="preserve">
     <value>السطر الأول</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -11769,10 +11099,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.QueueWidth" xml:space="preserve">
     <value>عرض قائمة الانتظار</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.QueueWidthHint" xml:space="preserve">
-    <value>مدى اتساع قائمة الانتظار عند فتحها. انقر نقرًا مزدوجًا على المقبض لإعادة التعيين.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.QueueField.None" xml:space="preserve">
@@ -12011,40 +11337,20 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>الميزات المدمجة</value>
     <comment>Plugins page: section title above the switches for features that ship with Noctis</comment>
   </data>
-  <data name="Features.SectionLine" xml:space="preserve">
-    <value>مدمجة في Noctis. أوقف أي ميزة لا تحتاجها.</value>
-    <comment>Plugins page: line under the Built-in Features title</comment>
-  </data>
   <data name="Features.MiniPlayer.Title" xml:space="preserve">
     <value>المشغّل المصغّر</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.MiniPlayer.Line" xml:space="preserve">
-    <value>المشغّل الصغير الذي يبقى دائمًا في المقدمة: زره، والنقر على الغلاف، والاختصار.</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Features.AnimatedArtwork.Title" xml:space="preserve">
     <value>الأغلفة المتحركة</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
-  <data name="Features.AnimatedArtwork.Line" xml:space="preserve">
-    <value>أغلفة ألبومات متحركة في صفحات «قيد التشغيل الآن» والكلمات والألبومات.</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
   <data name="Features.AlbumCarousel.Title" xml:space="preserve">
     <value>دوّارة الألبومات</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
-  <data name="Features.AlbumCarousel.Line" xml:space="preserve">
-    <value>تصفح الألبومات واحدًا تلو الآخر، كأغلفة أو علب CD أو أسطوانات فينيل أو أشرطة كاسيت.</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
   <data name="Features.Visualizer.Title" xml:space="preserve">
     <value>المؤثرات البصرية للصوت</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.Visualizer.Line" xml:space="preserve">
-    <value>صفحة المؤثرات البصرية والطيف خلف الكلمات.</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Features.NewBadge.Title" xml:space="preserve">
@@ -12063,16 +11369,8 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>تنتظر الأغاني الجديدة في «الوارد» حتى تضيفها إلى مكتبتك.</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
-  <data name="Features.Discord.Line" xml:space="preserve">
-    <value>إظهار ما تستمع إليه في ملفك الشخصي على Discord.</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
   <data name="Features.Scrobbling.Title" xml:space="preserve">
     <value>تسجيل الاستماع</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.Scrobbling.Line" xml:space="preserve">
-    <value>إرسال تشغيلاتك إلى Last.fm وListenBrainz.</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Features.Scrobbling.NeedsAccount" xml:space="preserve">
@@ -12081,10 +11379,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Features.PlaylistSideRail.Title" xml:space="preserve">
     <value>الفنانون المميزون والاقتراحات</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.PlaylistSideRail.Line" xml:space="preserve">
-    <value>اللوحة على يمين قائمة التشغيل التي تضم فنانيها والأغاني المقترحة.</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Settings.PlaylistSideRail" xml:space="preserve">
@@ -12127,10 +11421,6 @@ Deezer وTIDAL: الصق الرابط.</value>
     <value>جودة الأغلفة المتحركة</value>
     <comment>Settings › Appearance › Artwork: quality fetched loops are downloaded at (GitHub #185)</comment>
   </data>
-  <data name="Settings.AnimArtQualityDesc" xml:space="preserve">
-    <value>دقة 2160p أوضح لكنها تشغل نحو 3 أضعاف المساحة. الأغلفة التي لا تتوفر بدقة 2160p تستخدم 1080p.</value>
-    <comment>Settings › Appearance › Artwork › Animated Artwork Quality hint</comment>
-  </data>
   <data name="Settings.AnimArtQuality2160" xml:space="preserve">
     <value>2160p (الأقصى)</value>
     <comment>Animated Artwork Quality option</comment>
@@ -12141,10 +11431,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   </data>
   <data name="Settings.DataFolder" xml:space="preserve">
     <value>مجلد البيانات</value>
-    <comment>Settings › Advanced › Data Folder (GitHub #165)</comment>
-  </data>
-  <data name="Settings.DataFolderHint" xml:space="preserve">
-    <value>مكان حفظ مكتبتك وأغلفتك وذاكرة التخزين المؤقت. انقله إلى قرص آخر لتوفير المساحة.</value>
     <comment>Settings › Advanced › Data Folder (GitHub #165)</comment>
   </data>
   <data name="Settings.DataFolderChange" xml:space="preserve">
@@ -14684,38 +13970,6 @@ Deezer وTIDAL: الصق الرابط.</value>
   <data name="BulkLyrics.UpgradeLine" xml:space="preserve">
     <value>تحسين الكلمات المتزامنة سطرًا بسطر إلى متزامنة كلمةً بكلمة أيضًا</value>
     <comment>Checkbox in the bulk lyrics dialog, shown when word-synced is the preferred type</comment>
-  </data>
-  <data name="BulkLyrics.FetchWord" xml:space="preserve">
-    <value>يبحث عن الكلمات عبر الإنترنت، متزامنة كلمةً بكلمة متى أمكن.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.FetchLine" xml:space="preserve">
-    <value>يبحث عن كلمات متزامنة سطرًا بسطر عبر الإنترنت.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.FetchPlain" xml:space="preserve">
-    <value>يبحث عن كلمات عادية عبر الإنترنت.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.SaveSidecar" xml:space="preserve">
-    <value>تُحفظ بجانب أغانيك.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.SaveEmbedded" xml:space="preserve">
-    <value>تُحفظ داخل ملفات الموسيقى.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.SaveBoth" xml:space="preserve">
-    <value>تُحفظ داخل ملفات الموسيقى وبجانبها.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.FollowsSettings" xml:space="preserve">
-    <value>يُحتفظ بكلماتك الخاصة.</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.NothingRemovedYet" xml:space="preserve">
-    <value>لم تتم إزالة أي شيء بعد.</value>
-    <comment>Fetch / remove lyrics in bulk dialog</comment>
   </data>
   <data name="BulkLyrics.Ready" xml:space="preserve">
     <value>جاهز.</value>
