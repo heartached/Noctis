@@ -81,47 +81,74 @@ problems on that repository.
 
 ---
 
-## Features
+<h2 align="center">Features</h2>
 
-### Sound
+<table>
+<tr>
+<td width="50%" valign="top" align="center">
 
-- Plays FLAC, ALAC, WAV, MP3, AAC, OGG, Opus and more, plus audio CDs
-- Bit-perfect exclusive output on Windows
-- Equalizer, ReplayGain, gapless playback and crossfade
-- Format converter and spectrogram
+**Playback**
 
-### Library
+- **Plays almost anything** — FLAC, ALAC, WAV, AIFF, APE, WavPack, MP3, AAC, OGG, Opus, WMA and more, plus audio CDs.
+- **Bit-perfect exclusive output** on Windows, at each track's own sample rate.
+- **Gapless playback with true crossfade**, adjustable 1–12s.
+- **AutoMix** — blends one song into the next using tempo and key.
+- **ReplayGain** — track, album or auto, with a built-in loudness scanner.
+- **Equalizer** — up to 10 bands, 18 presets and a curve you can drag.
+- **Playback speed and pitch** control.
+- **Sleep timer** — with a fade out at the end.
+- **Mono audio** and **headphone surround**.
+- **Format converter** and **spectrogram**.
 
-- Songs, Albums, Artists, Folders and Playlists, with smart playlists and ratings
-- Tag editor with artwork and metadata search (Deezer, MusicBrainz, Apple Music)
-- Artist pages with top songs, videos, biography and similar artists
-- Duplicate finder, file organizer and a Wishlist for albums you don't own yet
-- Listening stats with a monthly and yearly Wrap
+**Library**
 
-### Lyrics
+- **Songs, Albums, Artists, Folders and Playlists** — with smart playlists and ratings.
+- **Tag editor** — artwork and metadata search from Deezer, MusicBrainz and Apple Music.
+- **Artist pages** — top songs, videos, biography and similar artists.
+- **Hi-Res Lossless badges** — bit depth and sample rate shown for every file.
+- **Duplicate finder and file organizer**, plus a **Wishlist** for albums you don't own yet.
+- **Playlist import and export** — M3U, CSV or JSON files, or a Deezer or TIDAL link.
+- **Command palette** — search the whole library with Ctrl+K.
+- **Listening stats** — with a monthly and yearly Wrap.
 
-- Word-by-word karaoke lyrics, fetched automatically and kept offline
-- Reads LRC, word-level LRC, TTML and plain text
-- Lyrics editor, and Lyrics Studio to time lyrics on your own machine
-- Music videos and video backgrounds on the lyrics page
+</td>
+<td width="50%" valign="top" align="center">
 
-### Look and feel
+**Lyrics**
 
-- Themes, accent colors, a custom theme editor and Liquid Glass
-- Cover Flow, animated covers, and vinyl, CD or cassette artwork
-- Mini player with lyrics, queue and search
+- **Word-by-word karaoke lyrics** — fetched automatically and kept offline.
+- **Reads every common format** — LRC, word-level LRC, TTML and plain text.
+- **Lyrics editor and Lyrics Studio** — time lyrics on your own machine.
+- **Full screen lyrics** — with the cover's colors behind them.
+- **Music videos** and video backgrounds on the lyrics page.
 
-### Connect
+**Look and feel**
 
-- Stream from Jellyfin, Navidrome or any Subsonic server
-- Share your own library with Subsonic apps, or self-host `noctis-server` ([guide](docs/SELF-HOSTING.md))
-- Sync favorites, ratings, play counts and playlists between two computers (Settings › Account & Devices)
-- Last.fm and ListenBrainz scrobbling, Discord Rich Presence, media keys
-- Plugins, with official ones a click away in Settings › Plugins
+- **Themes and accent colors** — Dark, Gray, Midnight, Light or System, a custom theme editor and Liquid Glass.
+- **Cover Flow and animated covers** — plus vinyl, CD or cassette artwork you can drag like a DJ.
+- **Mini player** — with lyrics, queue and search.
+- **Tray icon** — close or minimize to the tray.
 
-### Languages
+**Connect**
+
+- **Stream from your server** — Jellyfin, Navidrome or any Subsonic server.
+- **Share your own library** with Subsonic apps, or self-host `noctis-server` ([guide](docs/SELF-HOSTING.md)).
+- **Sync between two computers** — favorites, ratings, play counts and playlists (Settings › Account & Devices).
+- **Scrobbling** to Last.fm and ListenBrainz, **Discord Rich Presence** and media keys.
+- **Plugins** — official ones a click away in Settings › Plugins.
+- **Local API** — other apps can read and control playback over HTTP ([docs](docs/LOCAL-API.md)).
+
+**Privacy**
+
+- **No telemetry, analytics or ads**, and no account needed.
+
+**Languages**
 
 English, Arabic, French, German, Japanese, Korean, Persian, Russian, Spanish, Turkish, Simplified Chinese and Traditional Chinese
+
+</td>
+</tr>
+</table>
 
 <p align="center">
   <img src="docs/images/discord.png" width="380" alt="Discord Rich Presence" />
@@ -240,6 +267,25 @@ docker build -t noctis-server .
 If you have any feedback about bugs, feature requests, etc. about the app, please let me know through [issues](https://github.com/heartached/Noctis/issues).
 
 Yours Truly, heartached.
+
+---
+
+## Privacy
+
+No telemetry. No analytics. No crash reporting. No ads. No account needed.
+
+Noctis only goes online for the features that need it: checking GitHub for a new version, fetching lyrics, artwork and metadata for your music, and talking to the services you connect yourself (Last.fm, ListenBrainz, Discord, your own media server). Your library and your listening history stay on your computer.
+
+---
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). The application is in review, so current releases are not signed yet.
+
+- Committers and reviewers: [heartached](https://github.com/heartached)
+- Approvers: [heartached](https://github.com/heartached)
+
+Signed files are built from this repository by GitHub Actions, and every release is approved by hand. See [Privacy](#privacy) for what the app sends over the network.
 
 ---
 
