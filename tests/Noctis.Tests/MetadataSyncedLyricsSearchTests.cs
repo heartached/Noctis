@@ -164,4 +164,25 @@ public class MetadataSyncedLyricsSearchTests
         Assert.Equal("[00:01.00]stored under letters", vm.SyncedLyrics);
         Assert.Equal("Lyrics found", vm.SyncedLyricsSearchStatus);
     }
+
+    [Fact]
+    public async Task NothingUnderTheArtist_IsFoundUnderTheAlbumArtist()
+    {
+        // The song is by "Test Artist" on an album by "The Album Band"; LRCLIB has it under the band only.
+        var lrcLib = new StubLrcLib
+        {
+            GetResult = null,
+            SearchBy = a => a == "The Album Band"
+                ? new List<LrcLibResult> { Synced("[00:01.00]stored under the album artist", artist: "The Album Band") }
+                : new List<LrcLibResult>(),
+        };
+        using var p = new TestPersistenceService();
+        var vm = Vm(lrcLib, p);
+        vm.AlbumArtist = "The Album Band";
+
+        await vm.SearchSyncedLyricsCommand.ExecuteAsync(null);
+
+        Assert.Equal("[00:01.00]stored under the album artist", vm.SyncedLyrics);
+        Assert.Equal("Lyrics found", vm.SyncedLyricsSearchStatus);
+    }
 }

@@ -1551,7 +1551,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             {
                 try
                 {
-                    var result = await FetchFromLrcLibAsync(_lrcLib, artist, title, duration, CancellationToken.None);
+                    var result = await FetchFromLrcLibAsync(_lrcLib, artist, title, duration, CancellationToken.None, track.AlbumArtist);
                     if (result is { Instrumental: true })
                     {
                         // The exact match says this track is instrumental — that is an
@@ -1770,8 +1770,8 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     /// <summary>LRCLIB's lookup for one track (<see cref="LrcLibLookup.FetchAsync"/>, shared
     /// with the phone).</summary>
     internal static Task<LrcLibResult?> FetchFromLrcLibAsync(
-        ILrcLibService lrcLib, string artist, string title, double duration, CancellationToken ct) =>
-        LrcLibLookup.FetchAsync(lrcLib, artist, title, duration, ct);
+        ILrcLibService lrcLib, string artist, string title, double duration, CancellationToken ct, string? albumArtist = null) =>
+        LrcLibLookup.FetchAsync(lrcLib, artist, title, duration, ct, albumArtist);
 
     /// <summary>One extra source's search, time-boxed by <see cref="ExtraSourceTimeout"/>; a source
     /// that runs past it throws <see cref="LyricsProviderException"/> like any other failure.</summary>

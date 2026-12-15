@@ -11,13 +11,21 @@ namespace Noctis.Services;
 /// lyrics) and never falls through to /search, which would surface a different song's lyrics.
 /// A miss is asked once more without a film credit or featured artists (<see cref="SimplifiedQuery"/>).
 /// An answer that is not word-synced is asked again under the artist's other spellings
-/// (<see cref="AlternateArtists"/>), and a richer answer found there wins.
+/// (<see cref="AlternateArtists"/>), and a richer answer found there wins. Last, under the album
+/// artist when the song's own credit is another name (<see cref="AlbumArtistAlternate"/>).
 /// </summary>
 public static partial class LrcLibLookup
 {
     public static async Task<LrcLibResult?> FetchAsync(
-        ILrcLibService lrcLib, string artist, string title, double duration, CancellationToken ct)
+        ILrcLibService lrcLib, string artist, string title, double duration, CancellationToken ct,
+        string? albumArtist = null)
     {
+        // A song with no artist of its own is looked up under its album's.
+        if (LyricsSearchSelector.IsUnknownArtist(artist) && AlbumArtistAlternate(string.Empty, albumArtist) is { } albumOnly)
+        {
+            artist = albumOnly;
+            albumArtist = null;
+        }
         // "Unknown Artist" is the library's placeholder default, not a name —
         // sending it verbatim guarantees a /get miss and poisons /search relevance.
         var hasKnownArtist = !LyricsSearchSelector.IsUnknownArtist(artist);
@@ -76,7 +84,7 @@ public static partial class LrcLibLookup
                 }
             }
         }
-        return hasKnownArtist ? await UpgradeFromAlternatesAsync(lrcLib, result, artist, title, duration, simplifiedArtist, ct) : result;
+        return hasKnownArtist ? await UpgradeFromAlternatesAsync(lrcLib, result, artist, albumArtist, title, duration, simplifiedArtist, ct) : result;
     }
 
     /// <summary>The /search as a task even when the service throws before its first await, so
@@ -106,39 +114,68 @@ public static partial class LrcLibLookup
     /// No extra request for a plain one-artist name.
     /// </summary>
     private static async Task<LrcLibResult?> UpgradeFromAlternatesAsync(
-        ILrcLibService lrcLib, LrcLibResult? result, string artist, string title, double duration,
+        ILrcLibService lrcLib, LrcLibResult? result, string artist, string? albumArtist, string title, double duration,
         string? alreadyAsked, CancellationToken ct)
     {
         if (result is { Instrumental: true }) return result;
-        foreach (var alternate in AlternateArtists(artist))
+        // Each spelling with the name its hits are checked against: the song's own credit, or
+        // for the album artist that name (the entry is stored under it, not under the guest).
+        var asks = AlternateArtists(artist).Select(a => (Ask: a, CheckedAs: artist)).ToList();
+        if (AlbumArtistAlternate(artist, albumArtist) is { } album) asks.Add((album, album));
+        foreach (var (ask, checkedAs) in asks)
         {
-            if (string.Equals(alternate, alreadyAsked, StringComparison.OrdinalIgnoreCase)) continue;
+            if (string.Equals(ask, alreadyAsked, StringComparison.OrdinalIgnoreCase)) continue;
             if (LyricsSearchSelector.FormatRank(result) >= LyricsSearchSelector.WordSyncedRank) break;
             List<LrcLibResult> more;
-            try { more = await lrcLib.SearchLyricsAsync(alternate, title, ct); }
+            try { more = await lrcLib.SearchLyricsAsync(ask, title, ct); }
             // What was found stays found; with nothing found the error says "not final".
             catch (LyricsProviderException) when (result is not null) { break; }
-            var better = LyricsSearchSelector.PickFromSearchResults(more, artist, title, duration);
+            var better = LyricsSearchSelector.PickFromSearchResults(more, checkedAs, title, duration);
             if (LyricsSearchSelector.FormatRank(better) > LyricsSearchSelector.FormatRank(result)) result = better;
         }
         return result;
     }
 
     /// <summary>
+    /// Discord 12-13 (Anonymoussaurus, "or only use the main artist / album artist"): the album
+    /// artist as one more spelling to ask under, when the song's own credit is another name (a
+    /// guest credited alone on one song of the main artist's album) and none of
+    /// <see cref="AlternateArtists"/> already is it. Null for no album artist, the library's
+    /// placeholder, or a compilation's "Various Artists".
+    /// </summary>
+    public static string? AlbumArtistAlternate(string artist, string? albumArtist)
+    {
+        var album = (albumArtist ?? string.Empty).Trim();
+        if (album.Length < 2 || LyricsSearchSelector.IsUnknownArtist(album) || IsVariousArtists(album)) return null;
+        var own = (artist ?? string.Empty).Trim();
+        if (string.Equals(album, own, StringComparison.OrdinalIgnoreCase)) return null;
+        return AlternateArtists(own).Contains(album, StringComparer.OrdinalIgnoreCase) ? null : album;
+    }
+
+    private static bool IsVariousArtists(string name) =>
+        name.Equals("Various Artists", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("Various", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("VA", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// The first validated /search answer under the artist's other spellings
     /// (<see cref="AlternateArtists"/>), for a caller that ran its own /get and /search and found
     /// nothing: Edit Info's lyrics search asked only under the tagged name, so a "$uicideboy$" song
-    /// found nothing there while the lyrics page showed LRCLIB's lyrics. Null for a plain
-    /// one-artist name (no request) or when nothing validates.
+    /// found nothing there while the lyrics page showed LRCLIB's lyrics. The album artist is
+    /// asked last (<see cref="AlbumArtistAlternate"/>). Null for a plain one-artist name with no
+    /// other album artist (no request) or when nothing validates.
     /// </summary>
     public static async Task<LrcLibResult?> SearchAlternatesAsync(
-        ILrcLibService lrcLib, string artist, string title, double duration, bool requireSynced, CancellationToken ct = default)
+        ILrcLibService lrcLib, string artist, string title, double duration, bool requireSynced, CancellationToken ct = default,
+        string? albumArtist = null)
     {
         if (LyricsSearchSelector.IsUnknownArtist(artist)) return null;
-        foreach (var alternate in AlternateArtists(artist))
+        var asks = AlternateArtists(artist).Select(a => (Ask: a, CheckedAs: artist)).ToList();
+        if (AlbumArtistAlternate(artist, albumArtist) is { } album) asks.Add((album, album));
+        foreach (var (ask, checkedAs) in asks)
         {
-            var more = await lrcLib.SearchLyricsAsync(alternate, title, ct);
-            var picked = LyricsSearchSelector.PickFromSearchResults(more, artist, title, duration, requireSynced);
+            var more = await lrcLib.SearchLyricsAsync(ask, title, ct);
+            var picked = LyricsSearchSelector.PickFromSearchResults(more, checkedAs, title, duration, requireSynced);
             if (picked is not null) return picked;
         }
         return null;

@@ -145,6 +145,61 @@ public class LrcLibLookupFallbackTests
         Assert.Equal("Suicideboys", r!.ArtistName);
     }
 
+    // ── The album artist (Discord 12-13, Anonymoussaurus: "or only use the main artist / album artist") ──
+
+    [Theory]
+    [InlineData("Don Toliver", "Travis Scott", "Travis Scott")]   // a guest credited alone on the main artist's album
+    [InlineData("Travis Scott", "Travis Scott", null)]             // the same name: nothing more to ask
+    [InlineData("Travis Scott, Don Toliver", "Travis Scott", null)] // already asked as the first credited artist
+    [InlineData("$uicideboy$", "suicideboys", null)]                // already asked as the letter spelling
+    [InlineData("Don Toliver", "Various Artists", null)]
+    [InlineData("Don Toliver", "Unknown Artist", null)]
+    [InlineData("Don Toliver", "", null)]
+    [InlineData("Don Toliver", null, null)]
+    public void AlbumArtist_IsAskedOnlyWhenItIsAnotherName(string artist, string? albumArtist, string? expected)
+        => Assert.Equal(expected, LrcLibLookup.AlbumArtistAlternate(artist, albumArtist));
+
+    [Fact]
+    public async Task NothingUnderTheSongsOwnCredit_IsFoundUnderTheAlbumArtist()
+    {
+        // Stored under the album's artist; the file credits only the guest. Another song of that
+        // name by the album artist, a minute longer, is not this one.
+        var lrcLib = new FakeLrcLib
+        {
+            Search = (a, _) => a == "Travis Scott"
+                ? new List<LrcLibResult> { Hit("Telekinesis", "Travis Scott", 413), Hit("Telekinesis", "Travis Scott", 353) }
+                : new List<LrcLibResult>(),
+        };
+
+        var r = await LrcLibLookup.FetchAsync(lrcLib, "Future", "Telekinesis", 353, CancellationToken.None, albumArtist: "Travis Scott");
+
+        Assert.Equal("Travis Scott", r!.ArtistName);
+        Assert.Equal(353, r.Duration);
+        Assert.Equal(new[] { ("Future", "Telekinesis"), ("Travis Scott", "Telekinesis") }, lrcLib.Searches);
+    }
+
+    [Fact]
+    public async Task TheAlbumArtist_IsNotAsked_ForItsOwnName_OrACompilation()
+    {
+        var same = new FakeLrcLib { Search = (_, _) => new List<LrcLibResult>() };
+        await LrcLibLookup.FetchAsync(same, "Michael Jackson", "Billie Jean", 294, CancellationToken.None, albumArtist: "Michael Jackson");
+        Assert.Single(same.Searches);
+
+        var compilation = new FakeLrcLib { Search = (_, _) => new List<LrcLibResult>() };
+        await LrcLibLookup.FetchAsync(compilation, "Michael Jackson", "Billie Jean", 294, CancellationToken.None, albumArtist: "Various Artists");
+        Assert.Single(compilation.Searches);
+    }
+
+    [Fact]
+    public async Task ASongWithNoArtistOfItsOwn_IsLookedUpUnderItsAlbumArtist()
+    {
+        var lrcLib = new FakeLrcLib { Search = (a, _) => a == "Travis Scott" ? new List<LrcLibResult> { Hit("Telekinesis", "Travis Scott", 353) } : new List<LrcLibResult>() };
+
+        var r = await LrcLibLookup.FetchAsync(lrcLib, "Unknown Artist", "Telekinesis", 353, CancellationToken.None, albumArtist: "Travis Scott");
+
+        Assert.Equal("Travis Scott", r!.ArtistName);
+    }
+
     [Fact]
     public async Task MovieSuffixMiss_IsAskedAgainWithoutIt_AndTheHitIsValidated()
     {

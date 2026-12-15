@@ -270,7 +270,7 @@ public sealed class LyricsStudioEngine : ILyricsStudioEngine
             {
                 // The lyrics page's lookup, not the exact /get alone: that missed a song stored under
                 // another spelling of the artist or a slightly different length.
-                var result = await LrcLibLookup.FetchAsync(_lrcLib, track.Artist ?? string.Empty, track.Title ?? string.Empty, track.Duration.TotalSeconds, ct).ConfigureAwait(false);
+                var result = await LrcLibLookup.FetchAsync(_lrcLib, track.Artist ?? string.Empty, track.Title ?? string.Empty, track.Duration.TotalSeconds, ct, track.AlbumArtist).ConfigureAwait(false);
                 var online = FirstText(result?.PlainLyrics, result?.SyncedLyrics);
                 if (online is not null) return (online, LyricsStudioSource.Lrclib);
             }

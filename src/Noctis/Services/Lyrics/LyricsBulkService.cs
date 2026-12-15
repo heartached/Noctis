@@ -536,7 +536,8 @@ public sealed class LyricsBulkService : ILyricsBulkService
     /// earlier source a tie. <c>Complete</c> is false when a source that might have done better
     /// was busy or failed, so the song is looked up again next run. GitHub #232: when nothing at
     /// all is found under a joined credit ("Tim Neuhaus &amp; The Cabinet"), the sources are asked
-    /// once more under its first name ("Tim Neuhaus"; live 11-11: LRCLIB 0 results, then 1 synced).
+    /// once more under its first name ("Tim Neuhaus"; live 11-11: LRCLIB 0 results, then 1 synced),
+    /// and after that under the album artist when that is another name.
     /// </summary>
     private async Task<(LrcLibResult? Best, string Source, bool Complete)> FindBestAsync(
         Track track, string artist, IReadOnlyList<LyricsBulkSource> sources, Dictionary<string, PoliteGate> gates, int target, CancellationToken ct)
@@ -544,9 +545,22 @@ public sealed class LyricsBulkService : ILyricsBulkService
         var first = await FindBestAsAsync(track, artist, sources, gates, target, ct).ConfigureAwait(false);
         if (first.Best is not null) return first;
         var primary = LyricsSearchSelector.PrimaryArtist(artist);
-        if (primary.Length == 0 || string.Equals(primary, artist.Trim(), StringComparison.OrdinalIgnoreCase)) return first;
-        var second = await FindBestAsAsync(track, primary, sources, gates, target, ct).ConfigureAwait(false);
-        return (second.Best, second.Source, first.Complete && second.Complete);
+        var complete = first.Complete;
+        if (primary.Length > 0 && !string.Equals(primary, artist.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            var second = await FindBestAsAsync(track, primary, sources, gates, target, ct).ConfigureAwait(false);
+            complete &= second.Complete;
+            if (second.Best is not null) return (second.Best, second.Source, complete);
+        }
+        // Still nothing: once more under the album artist when the song is credited to another
+        // name (Discord 12-13, Anonymoussaurus).
+        if (LrcLibLookup.AlbumArtistAlternate(artist, track.AlbumArtist) is { } album
+            && !string.Equals(album, primary, StringComparison.OrdinalIgnoreCase))
+        {
+            var third = await FindBestAsAsync(track, album, sources, gates, target, ct).ConfigureAwait(false);
+            return (third.Best, third.Source, complete && third.Complete);
+        }
+        return (null, first.Source, complete);
     }
 
     private async Task<(LrcLibResult? Best, string Source, bool Complete)> FindBestAsAsync(
