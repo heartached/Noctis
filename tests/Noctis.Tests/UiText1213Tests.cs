@@ -30,7 +30,10 @@ public class UiText1213Tests : IDisposable
 
     public void Dispose()
     {
-        Loc.Instance.SetCulture("en");
+        // Only a test that switched the language switches it back. After a plain [Fact] this runs
+        // off the UI thread, and a switch there reached views other tests had left attached
+        // ("the calling thread cannot access this object", Windows CI leg).
+        if (Loc.Instance.Culture.TwoLetterISOLanguageName != "en") Loc.Instance.SetCulture("en");
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         try { Directory.Delete(_root, true); } catch { }
     }
