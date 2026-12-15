@@ -111,6 +111,10 @@ problems on that repository.
 - **Command palette** — search the whole library with Ctrl+K.
 - **Listening stats** — with a monthly and yearly Wrap.
 
+**Privacy**
+
+- **No telemetry, analytics or ads**, and no account needed.
+
 </td>
 <td width="50%" valign="top" align="center">
 
@@ -138,10 +142,6 @@ problems on that repository.
 - **Plugins** — official ones a click away in Settings › Plugins.
 - **Local API** — other apps can read and control playback over HTTP ([docs](docs/LOCAL-API.md)).
 
-**Privacy**
-
-- **No telemetry, analytics or ads**, and no account needed.
-
 **Languages**
 
 English, Arabic, French, German, Japanese, Korean, Persian, Russian, Spanish, Turkish, Simplified Chinese and Traditional Chinese
@@ -149,10 +149,6 @@ English, Arabic, French, German, Japanese, Korean, Persian, Russian, Spanish, Tu
 </td>
 </tr>
 </table>
-
-<p align="center">
-  <img src="docs/images/discord.png" width="380" alt="Discord Rich Presence" />
-</p>
 
 ---
 
