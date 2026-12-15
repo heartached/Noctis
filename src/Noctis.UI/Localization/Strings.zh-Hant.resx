@@ -80,9 +80,6 @@
   <data name="Settings.Language.Title" xml:space="preserve">
     <value>語言</value>
   </data>
-  <data name="Settings.Language.Description" xml:space="preserve">
-    <value>選單和標籤。翻譯由社群完成。</value>
-  </data>
   <data name="Settings.Language.System" xml:space="preserve">
     <value>系統語言</value>
     <comment>Picker entry: follow the OS language</comment>
@@ -113,9 +110,6 @@
   </data>
   <data name="Import.Subtitle" xml:space="preserve">
     <value>從檔案或 Deezer、TIDAL 連結匯入。</value>
-  </data>
-  <data name="Import.ChooseFile" xml:space="preserve">
-    <value>選擇檔案…</value>
   </data>
   <data name="Import.DropHint" xml:space="preserve">
     <value>或將 .csv / .json / .m3u 檔案拖放到這個視窗的任何位置</value>
@@ -313,10 +307,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>用 Noctis 開啟音訊檔案</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AddNoctisWindowsOpen" xml:space="preserve">
-    <value>在「開啟檔案」和「預設應用程式」中為其可播放的格式列出 Noctis。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Register" xml:space="preserve">
     <value>註冊</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -327,10 +317,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.StartupWindowBehaviour" xml:space="preserve">
     <value>啟動與視窗行為</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ControlHowNoctisStarts" xml:space="preserve">
-    <value>Noctis 如何啟動，以及最小化和關閉時的行為。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OpenNoctisWhenComputer" xml:space="preserve">
@@ -353,16 +339,8 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>還原上次播放的曲目</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ReopenLastTrackPlaybar" xml:space="preserve">
-    <value>重新開啟時載入上次的曲目並暫停。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.TextAnimation" xml:space="preserve">
     <value>文字動畫</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ControlHowLongText" xml:space="preserve">
-    <value>捲動顯示放不下的長標題。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PLAYERBAR" xml:space="preserve">
@@ -405,32 +383,16 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>保持側邊欄展開</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PinSidebarOpenAt" xml:space="preserve">
-    <value>讓側邊欄隨時保持開啟。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HoverExpandSidebar" xml:space="preserve">
     <value>游標懸停時展開側邊欄</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SlideSidebarOpenHover" xml:space="preserve">
-    <value>游標移過去時,側邊欄會滑動展開。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SidebarStartPage" xml:space="preserve">
     <value>起始頁面</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SidebarStartPageHint" xml:space="preserve">
-    <value>Noctis 開啟時顯示的頁面。如果該頁面已隱藏，則改為顯示首頁。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.SidebarPages" xml:space="preserve">
     <value>頁面</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SidebarPagesHint" xml:space="preserve">
-    <value>顯示、隱藏側邊欄中的頁面並調整順序。設定一律顯示。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SidebarMoveUp" xml:space="preserve">
@@ -445,16 +407,8 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>合併專輯版本</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShowOneTilePer" xml:space="preserve">
-    <value>每個發行版本只顯示一個圖塊。其他版本顯示在「其他版本」下。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumGrouping" xml:space="preserve">
     <value>合併無標籤專輯</value>
-    <comment>Text in SettingsView.axaml (GitHub #193)</comment>
-  </data>
-  <data name="Settings.AlbumGroupingHint" xml:space="preserve">
-    <value>沒有專輯藝人標籤、且在同一資料夾中專輯名稱相同的歌曲會顯示為一張專輯。</value>
     <comment>Text in SettingsView.axaml (GitHub #193)</comment>
   </data>
   <data name="Settings.AlbumGroupingWriteTags" xml:space="preserve">
@@ -517,10 +471,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>從標題合併客串藝人</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TurnFeatXTrack" xml:space="preserve">
-    <value>將標題中的「(feat. X)」轉為藝人署名。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ShowArtistsAsTagged" xml:space="preserve">
     <value>依標籤原樣顯示藝人</value>
     <comment>Text in SettingsView.axaml (GitHub #187)</comment>
@@ -531,10 +481,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.GroupArtistsBy" xml:space="preserve">
     <value>藝人分類依據</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WhichTagArtistsSection" xml:space="preserve">
-    <value>「專輯藝人」會把合輯歸在一起，並忽略單曲中的客串藝人。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FirstCreditedArtistEachTip" xml:space="preserve">
@@ -589,10 +535,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>不拆分這些名稱</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.KeepNamesTogetherHint" xml:space="preserve">
-    <value>永遠不會被拆分的名稱，例如「Tyler, The Creator」或「AC/DC」。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.RemoveNameTip" xml:space="preserve">
     <value>移除名稱</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -607,10 +549,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.IgnoreLeadingWordsInArtistSort" xml:space="preserve">
     <value>藝人排序時忽略開頭的字詞</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.IgnoreLeadingWordsInArtistSortHint" xml:space="preserve">
-    <value>將「The Beatles」排在 B 之下。名稱仍完整顯示。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RemoveWordTip" xml:space="preserve">
@@ -677,10 +615,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>隨播放暫停影片</value>
     <comment>Appearance toggle title</comment>
   </data>
-  <data name="Settings.PauseVideoWithPlaybackDesc" xml:space="preserve">
-    <value>暫停歌曲時凍結背景影片。</value>
-    <comment>Appearance toggle description</comment>
-  </data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve">
     <value>歌詞背景影片</value>
     <comment>Album page menu</comment>
@@ -705,24 +639,8 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>官方網站</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.About.GitHubCaption" xml:space="preserve">
-    <value>為專案加星</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.DiscordCaption" xml:space="preserve">
-    <value>取得協助和更新</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.WebsiteCaption" xml:space="preserve">
-    <value>說明文件和下載</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.IncludePreReleaseUpdates" xml:space="preserve">
     <value>包含預先發布版更新</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.OfferBetaBuildsUpdater" xml:space="preserve">
-    <value>在更新程式中提供測試版本。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.YoursTrulyHeartached" xml:space="preserve">
@@ -731,14 +649,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.DeveloperMode" xml:space="preserve">
     <value>開發者模式</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ShowVersionManagerDebug" xml:space="preserve">
-    <value>顯示版本管理員與除錯記錄。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.DownloadInstallAnyRelease" xml:space="preserve">
-    <value>從 GitHub 安裝任何版本。安裝時會關閉應用程式。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoReleasesFound" xml:space="preserve">
@@ -765,10 +675,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>測試版</value>
     <comment>Badge on the Account and Phone app cards in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SessionLogTroubleshootingShare" xml:space="preserve">
-    <value>用於錯誤回報的工作階段記錄檔。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.CopyLogs" xml:space="preserve">
     <value>複製記錄</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -787,10 +693,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.Themes" xml:space="preserve">
     <value>佈景主題</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ChooseHowNoctisLooks" xml:space="preserve">
-    <value>選擇 Noctis 在你裝置上的外觀。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Dark" xml:space="preserve">
@@ -837,25 +739,13 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>強調色跟隨專輯封面</value>
     <comment>Appearance toggle in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AccentFollowsArtworkHint" xml:space="preserve">
-    <value>根據正在播放的封面改變強調色。</value>
-    <comment>Appearance toggle hint in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AccentTrackLinks" xml:space="preserve">
     <value>藝人和專輯名稱使用強調色</value>
     <comment>Appearance toggle in SettingsView.axaml (GitHub #125)</comment>
   </data>
-  <data name="Settings.AccentTrackLinksHint" xml:space="preserve">
-    <value>藝人、專輯和曲風名稱使用強調色。</value>
-    <comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment>
-  </data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve">
     <value>以強調色為視窗著色</value>
     <comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment>
-  </data>
-  <data name="Settings.TintWindowWithAccentHint" xml:space="preserve">
-    <value>為視窗和頁面背景加上一抹淡淡的強調色。</value>
-    <comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment>
   </data>
   <data name="Playlist.DragCount" xml:space="preserve">
     <value>{0} 首歌曲</value>
@@ -863,10 +753,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.AccentColor" xml:space="preserve">
     <value>強調色</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PickPresetOpenPicker" xml:space="preserve">
-    <value>選擇預設色,或開啟選色器挑選任何自訂顏色。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.CustomColorTip" xml:space="preserve">
@@ -889,48 +775,24 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>動態封面</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShowAnimatedCoverArt" xml:space="preserve">
-    <value>可用時顯示動態封面。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumPageColour" xml:space="preserve">
     <value>專輯頁面顏色</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TintEachAlbumS" xml:space="preserve">
-    <value>以封面顏色為每個專輯頁面著色。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumPageTintStrength" xml:space="preserve">
     <value>著色強度</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AlbumPageTintStrengthHint" xml:space="preserve">
-    <value>專輯頁面染上封面顏色的程度。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumPageTintWholePage" xml:space="preserve">
     <value>為整個頁面著色</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AlbumPageTintWholePageHint" xml:space="preserve">
-    <value>在「其他版本」和「更多作品」下方也延續封面顏色。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumPageTintWholeWindow" xml:space="preserve">
     <value>為整個視窗著色</value>
     <comment>Toggle in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AlbumPageTintWholeWindowHint" xml:space="preserve">
-    <value>側邊欄和播放器周圍的視窗區域也填滿封面顏色。</value>
-    <comment>Hint in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.NowPlayingArtwork" xml:space="preserve">
     <value>播放中封面</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HowCoverAppearsLyrics" xml:space="preserve">
-    <value>封面在歌詞頁面上的顯示方式。光碟會在播放時旋轉。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumCoverAsTip" xml:space="preserve">
@@ -961,10 +823,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>刷碟</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.DiscScratchingDesc" xml:space="preserve">
-    <value>像 DJ 一樣拖曳 CD 或黑膠唱片來在歌曲中移動。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Cassette" xml:space="preserve">
     <value>卡帶</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -973,17 +831,9 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>封面流版面</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowCoverFlowPage" xml:space="preserve">
-    <value>封面流頁面排列佇列封面的方式。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumsView" xml:space="preserve">
     <value>專輯檢視</value>
     <comment>Settings › Player card title</comment>
-  </data>
-  <data name="Settings.AlbumsViewDesc" xml:space="preserve">
-    <value>專輯頁面和輪播如何展示你的專輯。</value>
-    <comment>Settings › Player Albums View card subtitle</comment>
   </data>
   <data name="Settings.CarouselCase" xml:space="preserve">
     <value>輪播外殼</value>
@@ -992,10 +842,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   <data name="Settings.CarouselGlow" xml:space="preserve">
     <value>所選專輯發光</value>
     <comment>Settings › Player Albums View card: glow behind the carousel's centred album (GitHub #233)</comment>
-  </data>
-  <data name="Settings.CarouselGlowDesc" xml:space="preserve">
-    <value>輪播中間的專輯後方顯示一層封面顏色的柔光。</value>
-    <comment>Settings › Player Albums View card: glow toggle description</comment>
   </data>
   <data name="Menu.CarouselStyle" xml:space="preserve">
     <value>輪播樣式</value>
@@ -1033,10 +879,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>迷你播放器樣式</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowMiniPlayerLooks" xml:space="preserve">
-    <value>經典樣式隨視窗大小變化。膠囊和封套是固定設計。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve">
     <value>可調整大小的玻璃卡片:圖示、橫條、卡片、大圖示與歌詞形態</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -1044,10 +886,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   <data name="Settings.Classic" xml:space="preserve">
     <value>經典</value>
     <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve">
-    <value>圓形封面疊在淺色卡片上,附標題與播放控制</value>
-    <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Pill" xml:space="preserve">
     <value>藥丸</value>
@@ -1073,10 +911,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>前後跳轉</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.JumpFewSecondsEither" xml:space="preserve">
-    <value>不離開曲目,前後跳轉幾秒。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.10Seconds" xml:space="preserve">
     <value>10 秒</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1093,33 +927,17 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>播放速度</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.1ButtonOpensSpeed" xml:space="preserve">
-    <value>速度選單，從 0.75× 到 2×。下次啟動時重設。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.SleepTimer" xml:space="preserve">
     <value>睡眠定時</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SleepTimerOneClick" xml:space="preserve">
-    <value>一鍵開啟睡眠定時。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Shuffle" xml:space="preserve">
     <value>隨機播放</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShuffleButtonAfterRepeat" xml:space="preserve">
-    <value>「重複」旁邊的隨機播放按鈕。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.EqualizerButton" xml:space="preserve">
     <value>等化器</value>
     <comment>Player Island Buttons row: EQ on/off button (GitHub #94)</comment>
-  </data>
-  <data name="Settings.EqualizerButtonHint" xml:space="preserve">
-    <value>在隨機播放後加入一個 EQ 開關按鈕。</value>
-    <comment>Player Island Buttons row hint</comment>
   </data>
   <data name="Settings.PlaybackTime" xml:space="preserve">
     <value>播放時間</value>
@@ -1137,48 +955,24 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>曲目資訊框不透明度</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowSolidTrackBox" xml:space="preserve">
-    <value>播放列中歌曲資訊周圍方框的不透明程度。0% 時隱藏。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.RepeatButton" xml:space="preserve">
     <value>重複</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RepeatButtonNextToForward" xml:space="preserve">
-    <value>「下一首」之後的重複按鈕：循環切換 關閉 → 全部 → 單曲。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FavoriteButton" xml:space="preserve">
     <value>收藏</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FavoriteButtonHeart" xml:space="preserve">
-    <value>右側的愛心按鈕，一鍵收藏正在播放的歌曲。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MiniPlayerButton" xml:space="preserve">
     <value>迷你播放器</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MiniPlayerButtonHint" xml:space="preserve">
-    <value>右側的按鈕，用於切換到迷你播放器。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsButton" xml:space="preserve">
     <value>歌詞按鈕</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.LyricsButtonHint" xml:space="preserve">
-    <value>開啟歌詞頁面。隱藏後，仍可透過快速鍵或按一下封面開啟。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.QuickPlaylistButton" xml:space="preserve">
     <value>快速加入播放清單</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.QuickPlaylistButtonHint" xml:space="preserve">
-    <value>將正在播放的歌曲加入你在下方選擇的最多三個播放清單之一。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.QuickPlaylist1" xml:space="preserve">
@@ -1209,10 +1003,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>章節</value>
     <comment>Text in SettingsView.axaml: the island Chapters button toggle (Discord)</comment>
   </data>
-  <data name="Settings.ChaptersButtonHint" xml:space="preserve">
-    <value>開啟章節清單。僅在播放含章節的有聲書時顯示。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.StopButton" xml:space="preserve">
     <value>停止按鈕</value>
     <comment>Text in SettingsView.axaml: the island Stop button toggle (Discord)</comment>
@@ -1224,10 +1014,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   <data name="Settings.StopOnlyInExclusive" xml:space="preserve">
     <value>僅在獨佔模式下</value>
     <comment>Text in SettingsView.axaml: sub-toggle under the island Stop button</comment>
-  </data>
-  <data name="Settings.StopOnlyInExclusiveHint" xml:space="preserve">
-    <value>僅在獨佔模式開啟時顯示停止按鈕，以節省播放島上的空間。</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TrashFolder" xml:space="preserve">
     <value>回收資料夾</value>
@@ -1247,10 +1033,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.ArtworkClick" xml:space="preserve">
     <value>按一下封面</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ArtworkClickHint" xml:space="preserve">
-    <value>按一下播放島中的歌曲封面時開啟的內容。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ArtworkClick.MiniPlayer" xml:space="preserve">
@@ -1281,10 +1063,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>播放島寬度</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowWidePlayerIsland" xml:space="preserve">
-    <value>越寬，進度列的空間越大。按兩下滑桿可重設。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Narrower" xml:space="preserve">
     <value>更窄</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1295,10 +1073,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.SongProgressTaskbar" xml:space="preserve">
     <value>工作列顯示歌曲進度</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ShowHowFarAlong" xml:space="preserve">
-    <value>在工作列按鈕上顯示歌曲進度。暫停時顯示為琥珀色。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MediaControlsTaskbar" xml:space="preserve">
@@ -1317,25 +1091,13 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>專輯封面大小</value>
     <comment>Accessible name of the cover size slider (Smaller / Larger) in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FiveCoversPerRow" xml:space="preserve">
-    <value>每列五個封面。關閉後可自選封面大小。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumGridMasonry" xml:space="preserve">
     <value>瀑布流專輯格狀檢視</value>
     <comment>Settings toggle (GitHub #213)</comment>
   </data>
-  <data name="Settings.AlbumGridMasonryDesc" xml:space="preserve">
-    <value>封面依實際高度逐欄堆疊，較短的標題不會留下空隙。</value>
-    <comment>Settings toggle description (GitHub #213)</comment>
-  </data>
   <data name="Settings.AlbumGridWideSpacing" xml:space="preserve">
     <value>加大專輯間距</value>
     <comment>Settings toggle: GitHub #210 spacing for the album grids (1.6.9 spacing when off)</comment>
-  </data>
-  <data name="Settings.AlbumGridWideSpacingDesc" xml:space="preserve">
-    <value>封面之間留出更多空間。每列高度隨其標題自動調整。</value>
-    <comment>Settings toggle description</comment>
   </data>
   <data name="Settings.AlbumHoverZoom" xml:space="preserve">
     <value>暫留時放大專輯</value>
@@ -1361,16 +1123,8 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>音訊視覺化</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.DrawLiveSpectrumMusic" xml:space="preserve">
-    <value>沿歌詞頁面底部顯示的即時頻譜。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ArtworkColour" xml:space="preserve">
     <value>封面顏色</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TintBarsCurrentCover" xml:space="preserve">
-    <value>以封面顏色為頻譜條著色。關閉後顯示為白色。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FullSpectrum" xml:space="preserve">
@@ -1405,17 +1159,9 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>音樂影片</value>
     <comment>Lyrics Studio card in LyricsStudioView.axaml</comment>
   </data>
-  <data name="Settings.MusicVideosHint" xml:space="preserve">
-    <value>與歌曲同名的影片（放在歌曲旁或影片資料夾中）會取代歌詞頁面上的封面。</value>
-    <comment>Lyrics Studio card hint</comment>
-  </data>
   <data name="Settings.MusicVideoRounded" xml:space="preserve">
     <value>圓角</value>
     <comment>Lyrics Studio card toggle</comment>
-  </data>
-  <data name="Settings.MusicVideoRoundedHint" xml:space="preserve">
-    <value>像封面一樣的圓角，或平直的邊框</value>
-    <comment>Lyrics Studio card toggle tooltip</comment>
   </data>
   <data name="PlaybackBar.MusicVideo" xml:space="preserve">
     <value>音樂影片</value>
@@ -1425,17 +1171,9 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>使用音樂影片的音訊</value>
     <comment>Options menu toggle in PlaybackBarView.axaml, under Music video</comment>
   </data>
-  <data name="Settings.MusicVideoAudioHint" xml:space="preserve">
-    <value>播放影片本身的音訊，而不是歌曲檔案。從下一首歌曲開始生效。</value>
-    <comment>Music video audio toggle tooltip (Lyrics Studio card and options menu)</comment>
-  </data>
   <data name="PlaybackBar.WatchMusicVideo" xml:space="preserve">
     <value>觀看音樂影片</value>
     <comment>Options menu toggle in PlaybackBarView.axaml: the lyrics page plays the clip full size</comment>
-  </data>
-  <data name="Settings.MusicVideoBehindLyricsHint" xml:space="preserve">
-    <value>在歌詞後方播放影片，而不是取代封面</value>
-    <comment>Behind lyrics toggle tooltip (Lyrics Studio card)</comment>
   </data>
   <data name="Lyrics.MusicVideoAudioSide" xml:space="preserve">
     <value>音訊</value>
@@ -1447,10 +1185,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.LyricsBackgroundVideo" xml:space="preserve">
     <value>歌詞背景影片</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LoopVideoGIFBehind" xml:space="preserve">
-    <value>歌詞後方循環播放的影片或 GIF。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Choose" xml:space="preserve">
@@ -1613,10 +1347,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>全螢幕歌詞聚焦</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.DimAllButCurrent" xml:space="preserve">
-    <value>除目前行及其相鄰行外，其餘各行都變暗。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.LyricsFullScreenHideIsland" xml:space="preserve">
     <value>全螢幕時隱藏播放島</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1631,10 +1361,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.LyricsGlowAndLift" xml:space="preserve">
     <value>發光與浮動</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsGlowAndLiftHint" xml:space="preserve">
-    <value>已唱的詞會浮起，長音會發光。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsRenderer" xml:space="preserve">
@@ -1677,17 +1403,9 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>玻璃不透明度</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowSolidPlaybackBar" xml:space="preserve">
-    <value>播放器、佇列和選單的不透明程度。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.BackgroundBlur" xml:space="preserve">
     <value>背景模糊</value>
     <comment>Settings slider title: blur of the app behind pop-ups and Settings</comment>
-  </data>
-  <data name="Settings.BackgroundBlurHint" xml:space="preserve">
-    <value>快顯視窗和設定後方應用程式畫面的模糊程度。拖到最左側即關閉。</value>
-    <comment>Settings slider description (Background Blur)</comment>
   </data>
   <data name="Settings.BackgroundBlurOff" xml:space="preserve">
     <value>關</value>
@@ -1709,10 +1427,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>迷你播放器不透明度</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowMuchDesktopShows" xml:space="preserve">
-    <value>迷你播放器背景的不透明程度。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve">
     <value>毛玻璃背景</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1721,20 +1435,12 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>Windows 透明效果已關閉，因此桌面不會模糊。請在 Windows 設定 &gt; 個人化 &gt; 色彩中開啟，或提高迷你播放器不透明度以保持文字清晰可讀。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.BlurDesktopBehindMiniPlayer" xml:space="preserve">
-    <value>模糊迷你播放器後方的桌面。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>播放</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SongTransitions" xml:space="preserve">
     <value>歌曲過渡</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SongsBlendSmoothlyInto" xml:space="preserve">
-    <value>歌曲之間相互銜接。專輯播放時不使用過渡。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.UnavailableWhileExclusiveMode" xml:space="preserve">
@@ -1749,16 +1455,8 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>AutoMix</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TransitionsTimedUsingEach" xml:space="preserve">
-    <value>依每首歌的調性與節奏安排過渡時機。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Crossfade" xml:space="preserve">
     <value>交叉淡化</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SimpleFadeBetweenSongs" xml:space="preserve">
-    <value>以固定長度在歌曲之間做簡單的淡入淡出。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.CrossfadeDuration" xml:space="preserve">
@@ -1771,10 +1469,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.SoundCheck" xml:space="preserve">
     <value>音量平衡</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.KeepSongVolumeAt" xml:space="preserve">
-    <value>讓歌曲音量保持一致。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PlayPauseFade" xml:space="preserve">
@@ -1793,10 +1487,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>計為播放的時機</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PlayCountAfterHint" xml:space="preserve">
-    <value>歌曲需要播放多少才計入播放次數。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PlayCountAfterImmediately" xml:space="preserve">
     <value>立即</value>
     <comment>"Count a play after" choice: counted as soon as the song starts (SettingsViewModel)</comment>
@@ -1805,32 +1495,16 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>無間隙播放</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TracksFlowIntoEach" xml:space="preserve">
-    <value>曲目之間連續播放,沒有停頓。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Autoplay" xml:space="preserve">
     <value>自動播放</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WhenQueueEndsKeep" xml:space="preserve">
-    <value>佇列結束後，繼續播放相似的歌曲。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.KeepPlayedInQueue" xml:space="preserve">
     <value>保留已播放的歌曲</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.KeepPlayedInQueueHint" xml:space="preserve">
-    <value>已播放的歌曲會保留在佇列中目前歌曲的上方。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MissingSongs" xml:space="preserve">
     <value>遺失的歌曲</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MissingSongsHint" xml:space="preserve">
-    <value>如果佇列中某首歌曲的檔案已不存在，Noctis 會略過它。選擇如何處理該歌曲。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MissingSongsMark" xml:space="preserve">
@@ -1881,16 +1555,8 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>兒童不宜內容</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AllowExplicitSongsWhen" xml:space="preserve">
-    <value>關閉後會略過兒童不宜的歌曲，除非你直接播放它們。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.OutputDevice" xml:space="preserve">
     <value>輸出裝置</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.OutputDeviceDesc" xml:space="preserve">
-    <value>Noctis 播放音樂的裝置。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OutputDeviceDefault" xml:space="preserve">
@@ -1917,32 +1583,16 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>獨佔模式</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.BitPerfectOutputBypasses" xml:space="preserve">
-    <value>以位元完美的聲音直接輸出到裝置。其他應用程式會靜音，過渡效果會關閉。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AnalyzeTempoKey" xml:space="preserve">
     <value>分析節奏與調性</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.DetectBPMKeyAutoMix" xml:space="preserve">
-    <value>為 AutoMix 與曲目電台偵測 BPM 與調性。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SaveAnalysisFileTags" xml:space="preserve">
     <value>將分析結果存入檔案標籤</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.WriteBPMKeyInto" xml:space="preserve">
-    <value>將 BPM 和調性儲存到標籤中。這會修改你的檔案。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Equalizer" xml:space="preserve">
     <value>等化器</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ParametricEQTuneEach" xml:space="preserve">
-    <value>調整每個頻段的頻率、增益和寬度。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Preamp" xml:space="preserve">
@@ -2045,10 +1695,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>ffmpeg</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UsedByAudioConverter" xml:space="preserve">
-    <value>用於轉換器、頻譜圖和歌詞工作室。留空則自動偵測。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AutoDetect" xml:space="preserve">
     <value>(自動偵測)</value>
     <comment>Watermark in SettingsView.axaml</comment>
@@ -2061,20 +1707,12 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>開啟檔案的程式</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.RightClickSongOpen" xml:space="preserve">
-    <value>在歌曲上按右鍵即可用此程式開啟其檔案。留空則每次詢問。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.NotSet" xml:space="preserve">
     <value>(未設定)</value>
     <comment>Watermark in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ReplayGain" xml:space="preserve">
     <value>ReplayGain</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AdjustVolumeUsingReplayGain" xml:space="preserve">
-    <value>依 ReplayGain 標籤平衡響度。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Mode" xml:space="preserve">
@@ -2089,20 +1727,12 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>自動掃描新檔案</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ScanNewFilesReplayGainDesc" xml:space="preserve">
-    <value>專輯複製完成後，為新歌曲寫入 ReplayGain 標籤。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.REMOTECONTROL" xml:space="preserve">
     <value>遠端控制</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.WebRemote" xml:space="preserve">
     <value>網頁遙控</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ControlPlaybackFromPhone" xml:space="preserve">
-    <value>用手機瀏覽器控制 Noctis。請只在信任的 Wi-Fi 上使用。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TapEnlargeTip" xml:space="preserve">
@@ -2181,24 +1811,12 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>Discord Rich Presence</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShowCurrentSongDiscord" xml:space="preserve">
-    <value>在 Discord 上顯示你正在聽的歌曲。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ShowAlbumDiscord" xml:space="preserve">
     <value>在 Discord 上顯示專輯</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AddAlbumNameUnder" xml:space="preserve">
-    <value>在你的 Discord 卡片上，於藝人下方顯示專輯名稱。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.DiscordStatusDisplay" xml:space="preserve">
     <value>Discord 狀態</value>
-    <comment>Settings ▸ Integrations ▸ Discord, SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.DiscordStatusDisplayHint" xml:space="preserve">
-    <value>Discord 在成員清單中「正在聆聽」後顯示的內容。</value>
     <comment>Settings ▸ Integrations ▸ Discord, SettingsView.axaml</comment>
   </data>
   <data name="Settings.DiscordStatusDisplay.Artist" xml:space="preserve">
@@ -2211,10 +1829,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.LastFmScrobbling" xml:space="preserve">
     <value>Last.fm 記錄</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SendPlaysLastFm" xml:space="preserve">
-    <value>將播放記錄傳送到 Last.fm。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ACCOUNT" xml:space="preserve">
@@ -2235,10 +1849,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.ListenBrainzScrobbling" xml:space="preserve">
     <value>ListenBrainz 記錄</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SendPlaysListenBrainz" xml:space="preserve">
-    <value>將播放記錄傳送到 ListenBrainz。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ListenBrainzUserToken" xml:space="preserve">
@@ -2279,10 +1889,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.MusicServer" xml:space="preserve">
     <value>音樂伺服器</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.StreamLibraryFromJellyfin" xml:space="preserve">
-    <value>從 Jellyfin、Navidrome、Airsonic、Gonic 或任何 Subsonic 伺服器串流播放。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TYPE" xml:space="preserve">
@@ -2333,88 +1939,36 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>歌詞</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UseOnlineLyricsWhen" xml:space="preserve">
-    <value>本機沒有歌詞時,使用線上歌詞。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.LRCLIB" xml:space="preserve">
     <value>LRCLIB</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.CommunityLyricsDatabase" xml:space="preserve">
-    <value>社群歌詞資料庫</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NetEaseCloudMusic" xml:space="preserve">
     <value>網易雲音樂</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.LargeSyncedLyricsCatalog" xml:space="preserve">
-    <value>大型同步歌詞庫</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Kugou" xml:space="preserve">
     <value>酷狗</value>
     <comment>Text in SettingsView.axaml — lyrics provider name</comment>
   </data>
-  <data name="Settings.KugouHint" xml:space="preserve">
-    <value>逐字同步歌詞庫</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LrcRedHint" xml:space="preserve">
-    <value>含對唱的逐字同步歌詞。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.UnisonHint" xml:space="preserve">
-    <value>Better Lyrics 社群歌詞 · Lyrics from Unison (unison.boidu.dev)</value>
-    <comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment>
-  </data>
-  <data name="Settings.YouTubeMusicLyricsHint" xml:space="preserve">
-    <value>同步歌詞 · 查詢較慢</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsSourcesPickerHint" xml:space="preserve">
-    <value>歌詞頁面上的「選擇來源」仍可使用在此關閉的來源。</value>
-    <comment>Text in SettingsView.axaml, under the online lyrics providers</comment>
-  </data>
   <data name="Settings.METADATA" xml:space="preserve">
     <value>詮釋資料</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TagSourcesSearchMetadata" xml:space="preserve">
-    <value>搜尋詮釋資料時使用的標籤來源,依優先順序排列。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Deezer" xml:space="preserve">
     <value>Deezer</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MusicStreamingCatalog" xml:space="preserve">
-    <value>音樂串流曲庫</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MusicBrainz" xml:space="preserve">
     <value>MusicBrainz</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.OpenMusicEncyclopedia" xml:space="preserve">
-    <value>開放的音樂百科全書</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MediaFolderLocations" xml:space="preserve">
     <value>媒體資料夾位置</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FoldersWhereMusicStored" xml:space="preserve">
-    <value>存放你音樂的資料夾。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HiddenFolders" xml:space="preserve">
     <value>隱藏的資料夾</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiddenFoldersHint" xml:space="preserve">
-    <value>除「資料夾」頁面外，在所有地方隱藏。不會刪除任何內容。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ShowHiddenFolder" xml:space="preserve">
@@ -2429,20 +1983,12 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>匯入拖入的檔案</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ImportDroppedFilesHint" xml:space="preserve">
-    <value>將拖曳到 Noctis 上的檔案移入其匯入資料夾。關閉時，檔案保留在原位置。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve">
     <value>播放清單頁面</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve">
     <value>專輯標題</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve">
-    <value>在來自同一專輯的連續曲目上方顯示專輯名稱。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PlaylistNewBadge" xml:space="preserve">
@@ -2457,10 +2003,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>「加入日期」欄</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PlaylistAddedColumnHint" xml:space="preserve">
-    <value>顯示每首曲目的加入日期。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PlaylistFavoriteColumn" xml:space="preserve">
     <value>「收藏」欄</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2473,20 +2015,12 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>資料庫掃描</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FindNewTracksUpdate" xml:space="preserve">
-    <value>尋找新曲目並更新搜尋。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ScanLibrary" xml:space="preserve">
     <value>掃描資料庫</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OrganizeFiles" xml:space="preserve">
     <value>整理檔案</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RenameMoveFilesInto" xml:space="preserve">
-    <value>依標籤將檔案整理到資料夾中。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Organize" xml:space="preserve">
@@ -2497,10 +2031,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>尋找重複項</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FindDuplicateTracksRemove" xml:space="preserve">
-    <value>尋找並刪除重複的歌曲。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Find" xml:space="preserve">
     <value>尋找</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2509,16 +2039,8 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>尋找詮釋資料</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.IdentifyPoorlyTaggedTracks" xml:space="preserve">
-    <value>修復缺失或錯誤的標籤。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ImportPlaylist" xml:space="preserve">
     <value>匯入播放清單</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ImportM3UExportifyCSV" xml:space="preserve">
-    <value>從檔案或 Deezer/TIDAL 連結匯入。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Import" xml:space="preserve">
@@ -2529,40 +2051,20 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>啟動時掃描</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve">
-    <value>Noctis 啟動時掃描音樂資料夾。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.WatchFolders" xml:space="preserve">
     <value>監看資料夾</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve">
-    <value>檔案變動時自動更新資料庫。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Inbox" xml:space="preserve">
     <value>新音樂收件匣</value>
     <comment>Settings › Library switch</comment>
   </data>
-  <data name="Settings.InboxHint" xml:space="preserve">
-    <value>新歌曲會在收件匣中等待，直到你加入或刪除它們。關閉後會全部加入資料庫。</value>
-    <comment>Settings › Library switch hint</comment>
-  </data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve">
     <value>使用內嵌封面</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UseArtworkEmbeddedFile" xml:space="preserve">
-    <value>使用檔案標籤內嵌的圖片作為專輯封面。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.SnoozedTracks" xml:space="preserve">
     <value>暫時隱藏的曲目</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiddenFromShuffleRadio" xml:space="preserve">
-    <value>在暫時隱藏到期前，不會出現在隨機播放、電台和首頁推薦中。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoSnoozedTracks" xml:space="preserve">
@@ -2575,10 +2077,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.RemovedTracks" xml:space="preserve">
     <value>已移除的曲目</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve">
-    <value>已從資料庫移除，檔案仍保留在磁碟上。「還原」可將其重新加入。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve">
@@ -2595,10 +2093,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.DiskUsage" xml:space="preserve">
     <value>磁碟使用量</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SpaceUsedByNoctis" xml:space="preserve">
-    <value>Noctis 資料占用的空間。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OpenDataFolder" xml:space="preserve">
@@ -2635,10 +2129,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.ResetSettings" xml:space="preserve">
     <value>重設設定</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RestoreDefaultsClearSaved" xml:space="preserve">
-    <value>還原預設值並清除已儲存的資料庫資料。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AreYouSureAction" xml:space="preserve">
@@ -3011,10 +2501,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve">
     <value>已加入佇列</value>
-    <comment>Text in AlbumDetailView.axaml</comment>
-  </data>
-  <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve">
-    <value>收藏這張專輯的每一首歌</value>
     <comment>Text in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve">
@@ -3563,10 +3049,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="AudioConverter.StateConverting" xml:space="preserve">
     <value>轉換中</value>
-    <comment>Row state chip in AudioConverterDialog</comment>
-  </data>
-  <data name="AudioConverter.StateDone" xml:space="preserve">
-    <value>完成</value>
     <comment>Row state chip in AudioConverterDialog</comment>
   </data>
   <data name="AudioConverter.StateSkipped" xml:space="preserve">
@@ -6405,10 +5887,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>加入日期</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.FolderName" xml:space="preserve">
-    <value>資料夾名稱</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve">
     <value>標題</value>
     <comment>Text in MetadataSearchPanel.axaml</comment>
@@ -8035,10 +7513,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>正在繪製頻譜圖…</value>
     <comment>Spectrogram pop-up progress line once decoding finished</comment>
   </data>
-  <data name="Spectrogram.AnalysisCaption" xml:space="preserve">
-    <value>FFT {0} · 漢寧窗</value>
-    <comment>Spectrogram pop-up footer; {0} = FFT size</comment>
-  </data>
   <data name="Spectrogram.NeedsFfmpeg" xml:space="preserve">
     <value>頻譜圖需要 ffmpeg。請在設定中指定 ffmpeg 路徑後再試一次。</value>
     <comment>Spectrogram pop-up error</comment>
@@ -8808,14 +8282,8 @@ Deezer 和 TIDAL：貼上連結。</value>
   <data name="Plugins.LegacyBadge" xml:space="preserve">
     <value>舊版</value>
   </data>
-  <data name="Plugins.LegacyNote" xml:space="preserve">
-    <value>沒有 plugin.json：作為無權限的舊版外掛載入。作者加入資訊清單檔後即可啟用較新的功能。</value>
-  </data>
   <data name="Plugins.ContentBadge" xml:space="preserve">
     <value>內容套件</value>
-  </data>
-  <data name="Plugins.ContentNote" xml:space="preserve">
-    <value>僅含資料：主題、預設集和翻譯。不執行任何程式碼，因此無需核准，關閉社群外掛時也能使用。</value>
   </data>
   <data name="Plugins.ByPack" xml:space="preserve">
     <value>作者：{0}</value>
@@ -8843,9 +8311,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.LyricsPresets.Title" xml:space="preserve">
     <value>樣式預設集</value>
-  </data>
-  <data name="Settings.LyricsPresets.Description" xml:space="preserve">
-    <value>現成的歌詞頁面外觀。套用後仍可隨意調整。</value>
   </data>
   <data name="Settings.LyricsPresets.Apply" xml:space="preserve">
     <value>套用</value>
@@ -9278,10 +8743,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>登入後可透過連結匯入 TIDAL 播放清單。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TidalConnected" xml:space="preserve">
-    <value>已登入 — tidal.com 連結可直接匯入。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.FlowingOff" xml:space="preserve">
     <value>關閉</value>
     <comment>Flowing-background picker row</comment>
@@ -9635,9 +9096,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>動態封面</value>
     <comment>Dialog title (window)</comment>
   </data>
-  <data name="BulkArtwork.Subtitle" xml:space="preserve">
-    <value>為沒有動態封面的專輯加入來自 Apple Music 的動態封面。只儲存明確相符的結果。</value>
-  </data>
   <data name="BulkArtwork.Recheck" xml:space="preserve">
     <value>重新檢查之前未找到結果的專輯</value>
     <comment>Checkbox</comment>
@@ -9656,10 +9114,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.FindLibraryArtwork" xml:space="preserve">
     <value>尋找動態封面</value>
-    <comment>Settings Tools row</comment>
-  </data>
-  <data name="Settings.FindLibraryArtworkSub" xml:space="preserve">
-    <value>從 Apple Music 為專輯加入動態封面，僅限明確相符的結果。</value>
     <comment>Settings Tools row</comment>
   </data>
   <data name="Import.Hint.Spotify" xml:space="preserve">
@@ -9727,37 +9181,17 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>多聲道升混</value>
     <comment>Audio card title</comment>
   </data>
-  <data name="Upmix.Description" xml:space="preserve">
-    <value>透過 5.1 或 7.1 系統的所有喇叭播放立體聲。</value>
-    <comment>Audio card description</comment>
-  </data>
   <data name="Upmix.Off" xml:space="preserve">
     <value>關閉</value>
     <comment>Upmix mode</comment>
-  </data>
-  <data name="Upmix.OffHint" xml:space="preserve">
-    <value>僅立體聲</value>
-    <comment>Upmix mode hint</comment>
   </data>
   <data name="Upmix.Duplicate" xml:space="preserve">
     <value>所有聲道都放立體聲</value>
     <comment>Upmix mode</comment>
   </data>
-  <data name="Upmix.DuplicateHint" xml:space="preserve">
-    <value>每對喇叭播放相同的音樂，並補足中置和低音</value>
-    <comment>Upmix mode hint</comment>
-  </data>
   <data name="Upmix.Surround" xml:space="preserve">
     <value>環繞模式</value>
     <comment>Upmix mode</comment>
-  </data>
-  <data name="Upmix.SurroundHint" xml:space="preserve">
-    <value>環境聲送往後方，前方音場寬闊</value>
-    <comment>Upmix mode hint</comment>
-  </data>
-  <data name="Upmix.Note" xml:space="preserve">
-    <value>僅限內建輸出引擎。獨佔模式會保留檔案本身的聲道配置。</value>
-    <comment>Upmix footnote</comment>
   </data>
   <data name="Settings.HeadphoneSurround" xml:space="preserve">
     <value>耳機環繞音效</value>
@@ -9773,10 +9207,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.MultichannelOutput" xml:space="preserve">
     <value>多聲道輸出</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MultichannelOutputDesc" xml:space="preserve">
-    <value>在所有喇叭上播放 5.1 和 7.1 聲道檔案。開啟「耳機環繞音效」時無法使用。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MultichannelOutputRestart" xml:space="preserve">
@@ -9934,10 +9364,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   <data name="Pair.QrUnavailable" xml:space="preserve">
     <value>目前無法顯示 QR 碼。請先在上方建立帳號，或使用「手動輸入」。</value>
     <comment>Connect a phone, QR way, when no code can be shown</comment>
-  </data>
-  <data name="Phone.AdvancedDesc" xml:space="preserve">
-    <value>此電腦的名稱，以及其他音樂應用程式的存取權。</value>
-    <comment>Phone app card, Advanced row subtitle (folded by default)</comment>
   </data>
   <data name="AccountSync.SignedInDevices" xml:space="preserve">
     <value>你的手機</value>
@@ -10296,10 +9722,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   <data name="LyricsStudio.NudgeLater" xml:space="preserve">
     <value>所有行延後 0.1 秒 · 快速鍵 ]</value>
     <comment>Tooltip</comment>
-  </data>
-  <data name="LyricsStudio.Redo" xml:space="preserve">
-    <value>改為轉錄 · 實驗性</value>
-    <comment>Review "…" menu item</comment>
   </data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve">
     <value>忽略這些歌詞，讓 Lullaby 寫下所唱的內容。演唱的人聲常常轉錄不準，對齊前請先修正文字。</value>
@@ -10791,58 +10213,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>無法啟動 — 這台電腦無法載入語音引擎。請安裝 Microsoft Visual C++ Redistributable (x64)，然後重新啟動 Noctis。</value>
     <comment>Lyrics Studio status line on Windows when the speech engine (Whisper) fails to load. Keep "Microsoft Visual C++ Redistributable (x64)" in English: it is the download's name</comment>
   </data>
-  <data name="Settings.Desc.General" xml:space="preserve">
-    <value>語言、啟動，以及視窗和側邊欄的行為。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Appearance" xml:space="preserve">
-    <value>主題、強調色、玻璃效果、文字動畫和封面。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Player" xml:space="preserve">
-    <value>播放島、迷你播放器、Cover Flow 和播放中封面。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Lyrics" xml:space="preserve">
-    <value>歌詞頁、線上歌詞來源和歌詞工作室。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Shortcuts" xml:space="preserve">
-    <value>按一下按鍵即可變更。Esc 取消，Backspace 解除繫結。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Audio" xml:space="preserve">
-    <value>播放、輸出、分析和等化器。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Library" xml:space="preserve">
-    <value>媒體資料夾、掃描、藝人和專輯的整理方式，以及資料庫工具。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Advanced" xml:space="preserve">
-    <value>儲存空間、輔助程式、更新和重設。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.AccountDevices" xml:space="preserve">
-    <value>你的帳號、手機和遠端控制。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Integrations" xml:space="preserve">
-    <value>Discord、播放記錄、TIDAL 和音樂伺服器。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Plugins" xml:space="preserve">
-    <value>為 Noctis 加入額外功能。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Statistics" xml:space="preserve">
-    <value>一覽你的資料庫和聆聽情況。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.About" xml:space="preserve">
-    <value>版本、更新和連結。</value>
-    <comment>Settings page description</comment>
-  </data>
   <data name="Settings.Section.Language" xml:space="preserve">
     <value>語言</value>
     <comment>Settings section label</comment>
@@ -10879,33 +10249,17 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>重複播放中</value>
     <comment>Appearance › Home toggle</comment>
   </data>
-  <data name="Settings.HomeHeavyRotationDesc" xml:space="preserve">
-    <value>在首頁上顯示「最近兩週反覆聆聽」一列。</value>
-    <comment>Appearance › Home toggle description</comment>
-  </data>
   <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve">
     <value>最近播放的專輯</value>
     <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeRecentAlbumsCountDesc" xml:space="preserve">
-    <value>「專輯」一列顯示多少張你最近播放的專輯。</value>
-    <comment>Appearance › Home picker description</comment>
   </data>
   <data name="Settings.HomeNewAlbumsCount" xml:space="preserve">
     <value>資料庫新增項目</value>
     <comment>Appearance › Home picker</comment>
   </data>
-  <data name="Settings.HomeNewAlbumsCountDesc" xml:space="preserve">
-    <value>首頁依加入日期顯示多少張最新專輯，無論是否播放過。</value>
-    <comment>Appearance › Home picker description</comment>
-  </data>
   <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve">
     <value>資料庫新增項目優先</value>
     <comment>Appearance › Home toggle</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsFirstDesc" xml:space="preserve">
-    <value>將「資料庫新增項目」顯示在最近播放的專輯上方。</value>
-    <comment>Appearance › Home toggle description</comment>
   </data>
   <data name="Settings.Section.Taskbar" xml:space="preserve">
     <value>工作列</value>
@@ -10933,10 +10287,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.LyricsSaveTarget" xml:space="preserve">
     <value>歌詞儲存位置</value>
-    <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsSaveTargetHint" xml:space="preserve">
-    <value>Noctis 儲存歌詞的位置。</value>
     <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsSaveTarget.Sidecar" xml:space="preserve">
@@ -11267,10 +10617,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>徽章</value>
     <comment>v2 right-click menu submenu (colored song badges)</comment>
   </data>
-  <data name="Menu.NewBadge" xml:space="preserve">
-    <value>新增徽章…</value>
-    <comment>v2 right-click menu, Badge submenu</comment>
-  </data>
   <data name="Menu.RemoveBadge" xml:space="preserve">
     <value>移除徽章</value>
     <comment>v2 right-click menu, Badge submenu</comment>
@@ -11298,10 +10644,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   <data name="Phone.Title" xml:space="preserve">
     <value>在手機上使用 Noctis</value>
     <comment>Phone app card title; its switch turns Noctis Server on/off</comment>
-  </data>
-  <data name="Phone.Description" xml:space="preserve">
-    <value>在手機上串流播放和下載此資料庫。</value>
-    <comment>Phone app card subtitle</comment>
   </data>
   <data name="Phone.NeedsAccount" xml:space="preserve">
     <value>請先在上方建立帳號。</value>
@@ -11615,10 +10957,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>應用程式圖示</value>
     <comment>Title of the App Icon card in Settings &gt; Appearance (SettingsView.axaml)</comment>
   </data>
-  <data name="Settings.AppIconDesc" xml:space="preserve">
-    <value>變更標題列、工作列和系統匣中的圖示。桌面捷徑仍使用經典圖示。</value>
-    <comment>Subtitle of the App Icon card in Settings &gt; Appearance: the pick applies live to windows/taskbar/tray; the exe icon cannot change</comment>
-  </data>
   <data name="Settings.AppIcon.Classic" xml:space="preserve">
     <value>經典</value>
     <comment>Name of an alternate app icon tile in Settings &gt; Appearance &gt; App Icon</comment>
@@ -11661,10 +10999,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.MonoAudio" xml:space="preserve">
     <value>單聲道音訊</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MonoAudioDesc" xml:space="preserve">
-    <value>在雙耳中同時播放兩個聲道。只戴一邊耳機時很方便。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Balance" xml:space="preserve">
@@ -11731,10 +11065,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>佇列項目</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.QueueRowsHint" xml:space="preserve">
-    <value>佇列中每首歌曲顯示的內容。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.QueueFirstLine" xml:space="preserve">
     <value>第一行</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -11757,10 +11087,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.QueueWidth" xml:space="preserve">
     <value>佇列寬度</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.QueueWidthHint" xml:space="preserve">
-    <value>佇列開啟時的寬度。按兩下滑桿可重設。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.QueueField.None" xml:space="preserve">
@@ -11999,40 +11325,20 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>內建功能</value>
     <comment>Plugins page: section title above the switches for features that ship with Noctis</comment>
   </data>
-  <data name="Features.SectionLine" xml:space="preserve">
-    <value>Noctis 內建的功能。不需要的可以關閉。</value>
-    <comment>Plugins page: line under the Built-in Features title</comment>
-  </data>
   <data name="Features.MiniPlayer.Title" xml:space="preserve">
     <value>迷你播放器</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.MiniPlayer.Line" xml:space="preserve">
-    <value>永遠置頂的小型播放器：包括其按鈕、按一下封面開啟和快速鍵。</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Features.AnimatedArtwork.Title" xml:space="preserve">
     <value>動態封面</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
-  <data name="Features.AnimatedArtwork.Line" xml:space="preserve">
-    <value>在播放中、歌詞和專輯頁面上顯示動態專輯封面。</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
   <data name="Features.AlbumCarousel.Title" xml:space="preserve">
     <value>專輯輪播</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
-  <data name="Features.AlbumCarousel.Line" xml:space="preserve">
-    <value>逐張瀏覽專輯，可顯示為封面、CD 盒、黑膠唱片或卡帶。</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
   <data name="Features.Visualizer.Title" xml:space="preserve">
     <value>音訊視覺化</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.Visualizer.Line" xml:space="preserve">
-    <value>視覺化頁面以及歌詞後方的頻譜。</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Features.NewBadge.Title" xml:space="preserve">
@@ -12051,16 +11357,8 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>新歌曲會在收件匣中等待，直到你將其加入資料庫。</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
-  <data name="Features.Discord.Line" xml:space="preserve">
-    <value>在你的 Discord 個人檔案上顯示你正在聽的內容。</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
   <data name="Features.Scrobbling.Title" xml:space="preserve">
     <value>播放記錄</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.Scrobbling.Line" xml:space="preserve">
-    <value>將你的播放記錄傳送到 Last.fm 和 ListenBrainz。</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Features.Scrobbling.NeedsAccount" xml:space="preserve">
@@ -12069,10 +11367,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Features.PlaylistSideRail.Title" xml:space="preserve">
     <value>精選藝人與推薦</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.PlaylistSideRail.Line" xml:space="preserve">
-    <value>播放清單右側顯示其藝人和推薦歌曲的面板。</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Settings.PlaylistSideRail" xml:space="preserve">
@@ -12115,10 +11409,6 @@ Deezer 和 TIDAL：貼上連結。</value>
     <value>動態封面畫質</value>
     <comment>Settings › Appearance › Artwork: quality fetched loops are downloaded at (GitHub #185)</comment>
   </data>
-  <data name="Settings.AnimArtQualityDesc" xml:space="preserve">
-    <value>2160p 更清晰，但佔用空間約為 3 倍。沒有 2160p 的封面使用 1080p。</value>
-    <comment>Settings › Appearance › Artwork › Animated Artwork Quality hint</comment>
-  </data>
   <data name="Settings.AnimArtQuality2160" xml:space="preserve">
     <value>2160p（最高）</value>
     <comment>Animated Artwork Quality option</comment>
@@ -12129,10 +11419,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   </data>
   <data name="Settings.DataFolder" xml:space="preserve">
     <value>資料儲存位置</value>
-    <comment>Settings › Advanced › Data Folder (GitHub #165)</comment>
-  </data>
-  <data name="Settings.DataFolderHint" xml:space="preserve">
-    <value>Noctis 存放資料庫、封面和快取的位置。移到其他磁碟可節省空間。</value>
     <comment>Settings › Advanced › Data Folder (GitHub #165)</comment>
   </data>
   <data name="Settings.DataFolderChange" xml:space="preserve">
@@ -14672,38 +13958,6 @@ Deezer 和 TIDAL：貼上連結。</value>
   <data name="BulkLyrics.UpgradeLine" xml:space="preserve">
     <value>同時將逐行同步歌詞升級為逐字同步</value>
     <comment>Checkbox in the bulk lyrics dialog, shown when word-synced is the preferred type</comment>
-  </data>
-  <data name="BulkLyrics.FetchWord" xml:space="preserve">
-    <value>在線上尋找歌詞，盡可能使用逐字同步。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.FetchLine" xml:space="preserve">
-    <value>在線上尋找逐行同步歌詞。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.FetchPlain" xml:space="preserve">
-    <value>在線上尋找純文字歌詞。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.SaveSidecar" xml:space="preserve">
-    <value>儲存在歌曲旁邊。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.SaveEmbedded" xml:space="preserve">
-    <value>儲存在音樂檔案內。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.SaveBoth" xml:space="preserve">
-    <value>儲存在音樂檔案內及其旁邊。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.FollowsSettings" xml:space="preserve">
-    <value>你自己的歌詞會保留。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.NothingRemovedYet" xml:space="preserve">
-    <value>尚未移除任何內容。</value>
-    <comment>Fetch / remove lyrics in bulk dialog</comment>
   </data>
   <data name="BulkLyrics.Ready" xml:space="preserve">
     <value>就緒。</value>
