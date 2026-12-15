@@ -114,6 +114,9 @@ jobs:
       - name: Run tests
         if: matrix.run-tests
         continue-on-error: ${{ matrix.rid != 'win-x64' }}
+        # A hung test host held the macOS leg for six hours (the job limit) and no installer
+        # was built. The legs that do not gate stop at 100 minutes and go on to packaging.
+        timeout-minutes: ${{ matrix.rid == 'win-x64' && 240 || 100 }}
         shell: bash
         run: |
           if dotnet test tests/Noctis.Tests/Noctis.Tests.csproj -c Release -v minimal --logger "trx;LogFileName=run1.trx" --results-directory test-results; then
