@@ -347,7 +347,8 @@ public class MobileReduceGlassTests
             await rig.Shell.PendingPlayerBarSave;
             Assert.True((await rig.Persistence.LoadSettingsAsync()).MobileReduceGlass);
             // Dimmed (after the switch's 120 ms opacity glide): it reads as switched off by Reduce Glass, not as broken.
-            for (var i = 0; i < 40 && pill.Opacity > 0.46; i++) { await Task.Delay(25); Avalonia.Threading.Dispatcher.UIThread.RunJobs(); }
+            // Waits for the end of the glide: stopping at 0.46 left 0.4556 to be read, which rounds to 0.46 (Windows CI leg).
+            for (var i = 0; i < 80 && pill.Opacity > 0.4501; i++) { await Task.Delay(25); Avalonia.Threading.Dispatcher.UIThread.RunJobs(); }
             Assert.Equal(0.45, pill.Opacity, 2);
 
             reduce.IsChecked = false;

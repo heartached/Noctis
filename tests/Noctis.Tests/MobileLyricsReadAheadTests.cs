@@ -54,7 +54,8 @@ public class MobileLyricsReadAheadTests : IDisposable
         np.PlayTracks(new[] { a, b }, 0);
         await WaitForAsync(() => vm.HasLyrics);
         Assert.Equal("from a", vm.Lines[0].Text);
-        Assert.Same(b, vm.PrefetchedTrack);
+        // The read-ahead starts a few lines after HasLyrics is set, on the loading thread.
+        await WaitForAsync(() => ReferenceEquals(b, vm.PrefetchedTrack));
         await vm.PrefetchResult!;
 
         var clock = Stopwatch.StartNew();
