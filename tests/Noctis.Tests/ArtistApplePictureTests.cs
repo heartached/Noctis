@@ -257,6 +257,16 @@ public class ArtistApplePictureTests : IDisposable
         Assert.True(service.IsAppleSourced(artist.Id));
         await service.FetchAndCacheAsync(new[] { Weeknd() });
         Assert.Equal((2, 1), (_heads, _imageDownloads));
+
+        // 1.8.0's markers ("a2", before a guest artist with namesakes could be matched): its
+        // pictures stand, its "none" is asked again.
+        System.IO.File.WriteAllText(AppleMarker(artist), "a2" + Environment.NewLine + url + Environment.NewLine);
+        Assert.True(service.IsAppleSourced(artist.Id));
+        await service.FetchAndCacheAsync(new[] { Weeknd() });
+        Assert.Equal((2, 1), (_heads, _imageDownloads));
+        System.IO.File.WriteAllText(AppleMarker(artist), "a2" + Environment.NewLine + Environment.NewLine);
+        await service.FetchAndCacheAsync(new[] { Weeknd() });
+        Assert.Equal(3, _heads);
     }
 
     [Fact]
@@ -450,7 +460,7 @@ public class ArtistApplePictureTests : IDisposable
         var service = Service(null);
         var artist = Weeknd();
         var path = DeezerPictureOnDisk(service, artist);
-        System.IO.File.WriteAllText(ArtworkFile(artist, "apple"), "a2\n\n");
+        System.IO.File.WriteAllText(ArtworkFile(artist, "apple"), "a3\n\n");
         var reported = new List<string>();
         await service.FetchAndCacheAsync(new[] { artist }, (_, p) => reported.Add(p));
         Assert.Equal(new[] { string.Empty }, reported);
@@ -462,7 +472,7 @@ public class ArtistApplePictureTests : IDisposable
         var other = new Artist { Id = Guid.NewGuid(), Name = "Other" };
         var otherPath = service.GetCachedImagePath(other.Id);
         System.IO.File.WriteAllBytes(otherPath, Jpeg("deezer"));
-        System.IO.File.WriteAllText(ArtworkFile(other, "apple"), "a2\n\n");
+        System.IO.File.WriteAllText(ArtworkFile(other, "apple"), "a3\n\n");
         string? last = null;
         await service.FetchAndCacheAsync(new[] { other }, (_, p) => last = p);
         Assert.Equal(string.Empty, last);

@@ -413,8 +413,9 @@ public sealed partial class ITunesArtworkService
     /// <summary>
     /// The Apple artist of EXACTLY this name (case, accents and punctuation aside): the store
     /// search in the home storefront and the US; two different artists of that name are told
-    /// apart by the library's album titles among their releases (<see cref="PickNamesakeByAlbumsAsync"/>),
-    /// else <see cref="ArtistVideoOutcome.NoArtist"/>: never a guess. Failed when no search
+    /// apart by the library's album titles among their releases, or by one having by far the
+    /// largest catalogue (<see cref="PickNamesakeByAlbumsAsync"/>), else
+    /// <see cref="ArtistVideoOutcome.NoArtist"/>: never a guess between two that are close. Failed when no search
     /// answered. Shared by the artist video, the artist picture and the header lookups.
     /// </summary>
     internal async Task<(ArtistVideoOutcome Outcome, long Id, string? Slug)> ResolveArtistIdAsync(
@@ -643,24 +644,59 @@ public sealed partial class ITunesArtworkService
     /// Several store artists share the name (owner 11-27: "Drake" and "Juice WRLD" never got a
     /// video, the lookup would not guess between namesakes): each one's releases are read and
     /// the artist whose releases are the library's albums is taken (<see cref="PickNamesake"/>).
-    /// Without library albums, or when no namesake stands out, null: still never a guess.
+    /// When the library's albums say nothing (an artist who is only a guest on other people's
+    /// albums has none of their own there), the namesake with by far the largest catalogue is
+    /// taken (<see cref="PickNamesakeByCatalogue"/>). Otherwise null: still never a guess.
     /// </summary>
     private async Task<ArtistHit?> PickNamesakeByAlbumsAsync(
         string name, IReadOnlyList<ArtistHit> hits, IReadOnlyList<string>? libraryAlbums,
         string storefront, PoliteGate? gate, CancellationToken ct)
     {
-        if (libraryAlbums is not { Count: > 0 }) return null;
+        var albums = libraryAlbums ?? Array.Empty<string>();
         var scored = new List<(ArtistHit Hit, int InCommon)>();
+        var sized = new List<(ArtistHit Hit, int Releases)>();
         foreach (var hit in ExactNameHits(name, hits).Take(MaxNamesakes))
         {
             if (gate != null) await gate.WaitTurnAsync(ct).ConfigureAwait(false);
             var releases = await LookupArtistReleasesAsync(hit.Id, storefront, ct).ConfigureAwait(false);
-            scored.Add((hit, CountAlbumsInCommon(libraryAlbums, releases.Select(r => r.CollectionName))));
+            scored.Add((hit, albums.Count == 0 ? 0 : CountAlbumsInCommon(albums, releases.Select(r => r.CollectionName))));
+            sized.Add((hit, releases.Count));
         }
         var pick = PickNamesake(scored);
+        var how = "library albums";
+        // Only when no namesake shares an album with the library: two that do stay undecided.
+        if (pick == null && scored.All(s => s.InCommon == 0))
+        {
+            pick = PickNamesakeByCatalogue(sized);
+            how = "catalogue size";
+        }
         DebugLog.Write(LogSource, $"artist video: {scored.Count} artists named \"{name}\" in {storefront}; library albums in common: " +
-            string.Join(", ", scored.Select(x => $"{x.Hit.Id}={x.InCommon}")) + (pick == null ? "; none stands out" : $"; taking {pick.Id}"));
+            string.Join(", ", scored.Select(x => $"{x.Hit.Id}={x.InCommon}")) + "; releases: " +
+            string.Join(", ", sized.Select(x => $"{x.Hit.Id}={x.Releases}")) + (pick == null ? "; none stands out" : $"; taking {pick.Id} by {how}"));
         return pick;
+    }
+
+    /// <summary>The fewest releases a namesake needs to be taken by its catalogue alone.</summary>
+    internal const int NamesakeLeadReleases = 20;
+
+    /// <summary>How many times the runner-up's releases the leading namesake must have.</summary>
+    internal const int NamesakeLeadFactor = 4;
+
+    /// <summary>
+    /// Discord 12-15 (Riri, after 1.8.0: "online artist lookup just broke"): an artist the library
+    /// has only as a guest (Rick Ross, Gunna, Gucci Mane, Juicy J in the owner's own) has no album
+    /// there to tell Apple's namesakes apart, so the lookup said "no artist", and the picture went.
+    /// Measured 12-15: the known artist had 200 releases (the lookup's limit), the others of that
+    /// name 0 to 46 ("Nacho"), mostly under 10. So the namesake with at least
+    /// <see cref="NamesakeLeadReleases"/> releases and <see cref="NamesakeLeadFactor"/> times the
+    /// next one's is taken; anything closer stays undecided.
+    /// </summary>
+    internal static ArtistHit? PickNamesakeByCatalogue(IReadOnlyList<(ArtistHit Hit, int Releases)> sized)
+    {
+        var ranked = sized.OrderByDescending(s => s.Releases).ToList();
+        if (ranked.Count == 0 || ranked[0].Releases < NamesakeLeadReleases) return null;
+        if (ranked.Count > 1 && ranked[0].Releases < ranked[1].Releases * NamesakeLeadFactor) return null;
+        return ranked[0].Hit;
     }
 
     /// <summary>The artist rows of a /search?entity=musicArtist answer, with their page links.</summary>

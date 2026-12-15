@@ -23,8 +23,9 @@ public sealed class ArtistVideoAutoFetcher
         IReadOnlyList<string>? libraryAlbums, string quality);
 
     /// <summary>The miss ledger's generation: 1 since namesakes are told apart by the library's
-    /// albums, so the "more than one artist of that name" misses recorded before are asked again.</summary>
-    internal const int MissGeneration = 1;
+    /// albums, 2 since the one with by far the largest catalogue is taken when the albums say
+    /// nothing, so the "more than one artist of that name" misses recorded before are asked again.</summary>
+    internal const int MissGeneration = 2;
 
     /// <summary>The download of a picked variant to a part file.</summary>
     internal delegate Task<bool> DownloadFunc(ITunesArtworkService.AnimatedArtworkVariant variant, string partPath, CancellationToken ct);
