@@ -80,9 +80,6 @@
   <data name="Settings.Language.Title" xml:space="preserve">
     <value>言語</value>
   </data>
-  <data name="Settings.Language.Description" xml:space="preserve">
-    <value>翻訳はコミュニティによって行われています</value>
-  </data>
   <data name="Settings.Language.System" xml:space="preserve">
     <value>システムの言語</value>
     <comment>Picker entry: follow the OS language</comment>
@@ -113,9 +110,6 @@
   </data>
   <data name="Import.Subtitle" xml:space="preserve">
     <value>ファイル、または Deezer や TIDAL のリンクから読み込みます。</value>
-  </data>
-  <data name="Import.ChooseFile" xml:space="preserve">
-    <value>ファイルを選択…</value>
   </data>
   <data name="Import.DropHint" xml:space="preserve">
     <value>または .csv / .json / .m3u ファイルをこのウィンドウのどこにでもドロップしてください</value>
@@ -313,10 +307,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>オーディオファイルを Noctis で開く</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AddNoctisWindowsOpen" xml:space="preserve">
-    <value>再生できる形式について、「プログラムから開く」と「既定のアプリ」に Noctis を表示します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Register" xml:space="preserve">
     <value>登録</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -327,10 +317,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.StartupWindowBehaviour" xml:space="preserve">
     <value>起動とウィンドウの動作</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ControlHowNoctisStarts" xml:space="preserve">
-    <value>Noctis の起動方法と、最小化・閉じる操作時の動作。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OpenNoctisWhenComputer" xml:space="preserve">
@@ -353,16 +339,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>最後に再生したトラックを復元</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ReopenLastTrackPlaybar" xml:space="preserve">
-    <value>最後のトラックがロードされ一時停止した状態で再度開きます。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.TextAnimation" xml:space="preserve">
     <value>テキストアニメーション</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ControlHowLongText" xml:space="preserve">
-    <value>収まらない長いタイトルをスクロールします。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PLAYERBAR" xml:space="preserve">
@@ -405,32 +383,16 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>サイドバーを常に展開</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PinSidebarOpenAt" xml:space="preserve">
-    <value>サイドバーを常に開いた状態に固定します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HoverExpandSidebar" xml:space="preserve">
     <value>ホバーでサイドバーを展開</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SlideSidebarOpenHover" xml:space="preserve">
-    <value>カーソルを重ねるとサイドバーがスライドして開きます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SidebarStartPage" xml:space="preserve">
     <value>起動時のページ</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SidebarStartPageHint" xml:space="preserve">
-    <value>Noctis を開いたときに表示するページです。非表示のページを選んだ場合はホームが開きます。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.SidebarPages" xml:space="preserve">
     <value>ページ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SidebarPagesHint" xml:space="preserve">
-    <value>サイドバーのページを表示・非表示にしたり、並べ替えたりします。設定は常に表示されます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SidebarMoveUp" xml:space="preserve">
@@ -445,16 +407,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>アルバムのエディションをまとめる</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShowOneTilePer" xml:space="preserve">
-    <value>リリースごとに1つのタイルを表示します。他のエディションは「他のバージョン」に表示されます。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumGrouping" xml:space="preserve">
     <value>タグのないアルバムをまとめる</value>
-    <comment>Text in SettingsView.axaml (GitHub #193)</comment>
-  </data>
-  <data name="Settings.AlbumGroupingHint" xml:space="preserve">
-    <value>アルバムアーティストのタグがなく、同じフォルダー内で同じアルバム名を持つ曲を1枚のアルバムとして表示します。</value>
     <comment>Text in SettingsView.axaml (GitHub #193)</comment>
   </data>
   <data name="Settings.AlbumGroupingWriteTags" xml:space="preserve">
@@ -517,10 +471,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>タイトルのフィーチャリングをまとめる</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TurnFeatXTrack" xml:space="preserve">
-    <value>タイトル内の「(feat. X)」をアーティストのクレジットに変換します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ShowArtistsAsTagged" xml:space="preserve">
     <value>アーティストをタグの表記どおりに表示</value>
     <comment>Text in SettingsView.axaml (GitHub #187)</comment>
@@ -531,10 +481,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.GroupArtistsBy" xml:space="preserve">
     <value>アーティストの分類基準</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WhichTagArtistsSection" xml:space="preserve">
-    <value>アルバムアーティストではコンピレーションがまとまり、曲ごとのフィーチャリングは無視されます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FirstCreditedArtistEachTip" xml:space="preserve">
@@ -589,10 +535,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>分割しない名前</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.KeepNamesTogetherHint" xml:space="preserve">
-    <value>「Tyler, The Creator」や「AC/DC」のように、分割しない名前です。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.RemoveNameTip" xml:space="preserve">
     <value>名前を削除</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -607,10 +549,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.IgnoreLeadingWordsInArtistSort" xml:space="preserve">
     <value>アーティストの並べ替えで先頭の単語を無視</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.IgnoreLeadingWordsInArtistSortHint" xml:space="preserve">
-    <value>「The Beatles」を B の位置に並べます。名前は省略せずに表示されます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RemoveWordTip" xml:space="preserve">
@@ -677,10 +615,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>再生に合わせてビデオを一時停止</value>
     <comment>Appearance toggle title</comment>
   </data>
-  <data name="Settings.PauseVideoWithPlaybackDesc" xml:space="preserve">
-    <value>曲が一時停止中にバックグラウンドビデオを一時停止します。</value>
-    <comment>Appearance toggle description</comment>
-  </data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve">
     <value>歌詞の背景ビデオ</value>
     <comment>Album page menu</comment>
@@ -705,24 +639,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>公式サイト</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.About.GitHubCaption" xml:space="preserve">
-    <value>リポジトリにスターを付ける</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.DiscordCaption" xml:space="preserve">
-    <value>ヘルプと最新情報</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.About.WebsiteCaption" xml:space="preserve">
-    <value>ドキュメントとダウンロード</value>
-    <comment>About tile caption in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.IncludePreReleaseUpdates" xml:space="preserve">
     <value>プレリリース版の更新を含める</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.OfferBetaBuildsUpdater" xml:space="preserve">
-    <value>アップデーターでベータ版を案内します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.YoursTrulyHeartached" xml:space="preserve">
@@ -731,14 +649,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.DeveloperMode" xml:space="preserve">
     <value>開発者モード</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ShowVersionManagerDebug" xml:space="preserve">
-    <value>バージョンマネージャーとデバッグログを表示します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.DownloadInstallAnyRelease" xml:space="preserve">
-    <value>GitHub から任意のリリースをインストールします。インストール時にアプリは終了します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoReleasesFound" xml:space="preserve">
@@ -765,10 +675,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ベータ</value>
     <comment>Badge on the Account and Phone app cards in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SessionLogTroubleshootingShare" xml:space="preserve">
-    <value>バグレポートのセッションログ。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.CopyLogs" xml:space="preserve">
     <value>ログをコピー</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -787,10 +693,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.Themes" xml:space="preserve">
     <value>テーマ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ChooseHowNoctisLooks" xml:space="preserve">
-    <value>デバイスでの Noctis の外観を選びます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Dark" xml:space="preserve">
@@ -837,25 +739,13 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>アルバムアートにアクセントを追従させる</value>
     <comment>Appearance toggle in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AccentFollowsArtworkHint" xml:space="preserve">
-    <value>再生中のカバーからアクセントカラーを取ります。</value>
-    <comment>Appearance toggle hint in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AccentTrackLinks" xml:space="preserve">
     <value>アーティスト名とアルバム名にアクセントカラー</value>
     <comment>Appearance toggle in SettingsView.axaml (GitHub #125)</comment>
   </data>
-  <data name="Settings.AccentTrackLinksHint" xml:space="preserve">
-    <value>アーティスト名・アルバム名・ジャンル名をアクセントカラーで表示します。</value>
-    <comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment>
-  </data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve">
     <value>ウィンドウをアクセントカラーで色付け</value>
     <comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment>
-  </data>
-  <data name="Settings.TintWindowWithAccentHint" xml:space="preserve">
-    <value>ウィンドウとページの背景にアクセントカラーをほんのり加えます。</value>
-    <comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment>
   </data>
   <data name="Playlist.DragCount" xml:space="preserve">
     <value>{0} 曲</value>
@@ -863,10 +753,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.AccentColor" xml:space="preserve">
     <value>アクセントカラー</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PickPresetOpenPicker" xml:space="preserve">
-    <value>プリセットを選ぶか、ピッカーを開いて好きな色を指定してください。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.CustomColorTip" xml:space="preserve">
@@ -889,48 +775,24 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>アニメーションアートワーク</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShowAnimatedCoverArt" xml:space="preserve">
-    <value>利用できる場合はアニメーションするカバーアートを表示します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumPageColour" xml:space="preserve">
     <value>アルバムページの色</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TintEachAlbumS" xml:space="preserve">
-    <value>各アルバムページにそのカバーカラーを加えます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumPageTintStrength" xml:space="preserve">
     <value>色付けの強さ</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AlbumPageTintStrengthHint" xml:space="preserve">
-    <value>アルバムページにカバーの色をどれだけ強く反映するかを設定します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumPageTintWholePage" xml:space="preserve">
     <value>ページ全体に色付け</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AlbumPageTintWholePageHint" xml:space="preserve">
-    <value>「他のバージョン」と「このアーティストのその他の作品」の部分にもカバーの色を広げます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumPageTintWholeWindow" xml:space="preserve">
     <value>ウィンドウ全体に色付け</value>
     <comment>Toggle in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AlbumPageTintWholeWindowHint" xml:space="preserve">
-    <value>サイドバーとプレイヤーの周りのウィンドウもカバーの色で塗ります。</value>
-    <comment>Hint in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.NowPlayingArtwork" xml:space="preserve">
     <value>再生中のアートワーク</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HowCoverAppearsLyrics" xml:space="preserve">
-    <value>歌詞ページでのカバーの表示方法。ディスクは再生中に回転します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumCoverAsTip" xml:space="preserve">
@@ -961,10 +823,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ディスクスクラッチ</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.DiscScratchingDesc" xml:space="preserve">
-    <value>CD やレコードをドラッグして、DJ のように曲の中を移動します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Cassette" xml:space="preserve">
     <value>カセット</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -973,17 +831,9 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>カバーフローのレイアウト</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowCoverFlowPage" xml:space="preserve">
-    <value>カバーフローページでキューのカバーを並べる方法です。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumsView" xml:space="preserve">
     <value>アルバムの表示</value>
     <comment>Settings › Player card title</comment>
-  </data>
-  <data name="Settings.AlbumsViewDesc" xml:space="preserve">
-    <value>アルバムページとカルーセルでのアルバムの表示方法です。</value>
-    <comment>Settings › Player Albums View card subtitle</comment>
   </data>
   <data name="Settings.CarouselCase" xml:space="preserve">
     <value>カルーセルのケース</value>
@@ -992,10 +842,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   <data name="Settings.CarouselGlow" xml:space="preserve">
     <value>選択中のアルバムを光らせる</value>
     <comment>Settings › Player Albums View card: glow behind the carousel's centred album (GitHub #233)</comment>
-  </data>
-  <data name="Settings.CarouselGlowDesc" xml:space="preserve">
-    <value>カルーセル中央のアルバムの後ろに、カバーの色の柔らかな光を表示します。</value>
-    <comment>Settings › Player Albums View card: glow toggle description</comment>
   </data>
   <data name="Menu.CarouselStyle" xml:space="preserve">
     <value>カルーセルのスタイル</value>
@@ -1033,10 +879,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ミニプレイヤーのデザイン</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowMiniPlayerLooks" xml:space="preserve">
-    <value>クラシックはサイズに合わせて変わります。ピルとスリーブは固定デザインです。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve">
     <value>サイズ変更できるガラスのカード。アイコン、バー、カード、大アイコン、歌詞の形態</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -1044,10 +886,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   <data name="Settings.Classic" xml:space="preserve">
     <value>クラシック</value>
     <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RoundCoverOverlappingLightTip" xml:space="preserve">
-    <value>タイトルと操作ボタンの付いた明るいカードに重なる丸いカバー</value>
-    <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Pill" xml:space="preserve">
     <value>ピル</value>
@@ -1073,10 +911,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>前後にスキップ</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.JumpFewSecondsEither" xml:space="preserve">
-    <value>トラックから離れずに数秒前後へ移動します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.10Seconds" xml:space="preserve">
     <value>10秒</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1093,33 +927,17 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>再生速度</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.1ButtonOpensSpeed" xml:space="preserve">
-    <value>0.75×から2×までの速度メニュー。次回起動時にリセットされます。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.SleepTimer" xml:space="preserve">
     <value>スリープタイマー</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SleepTimerOneClick" xml:space="preserve">
-    <value>ワンクリックでスリープタイマーを設定できます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Shuffle" xml:space="preserve">
     <value>シャッフル</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShuffleButtonAfterRepeat" xml:space="preserve">
-    <value>リピートの隣にあるシャッフルボタン。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.EqualizerButton" xml:space="preserve">
     <value>イコライザー</value>
     <comment>Player Island Buttons row: EQ on/off button (GitHub #94)</comment>
-  </data>
-  <data name="Settings.EqualizerButtonHint" xml:space="preserve">
-    <value>シャッフルの後ろにイコライザーのオン/オフボタンを表示します。</value>
-    <comment>Player Island Buttons row hint</comment>
   </data>
   <data name="Settings.PlaybackTime" xml:space="preserve">
     <value>再生時間</value>
@@ -1137,48 +955,24 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>トラックボックスの不透明度</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowSolidTrackBox" xml:space="preserve">
-    <value>再生バーで曲情報を囲むボックスの濃さ。0% で非表示になります。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.RepeatButton" xml:space="preserve">
     <value>リピート</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RepeatButtonNextToForward" xml:space="preserve">
-    <value>「次へ」の後ろのリピートボタン。オフ → すべて → 1曲 の順に切り替わります。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FavoriteButton" xml:space="preserve">
     <value>お気に入り</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FavoriteButtonHeart" xml:space="preserve">
-    <value>右側のハートで、再生中の曲をワンクリックでお気に入りにします。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MiniPlayerButton" xml:space="preserve">
     <value>ミニプレイヤー</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MiniPlayerButtonHint" xml:space="preserve">
-    <value>ミニプレイヤーに切り替えるボタンを右側に表示します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsButton" xml:space="preserve">
     <value>歌詞ボタン</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.LyricsButtonHint" xml:space="preserve">
-    <value>歌詞ページを開きます。非表示にしても、ショートカットやアートワークから開けます。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.QuickPlaylistButton" xml:space="preserve">
     <value>プレイリストにすばやく追加</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.QuickPlaylistButtonHint" xml:space="preserve">
-    <value>再生中の曲を、下で選んだ最大3つのプレイリストのいずれかに追加します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.QuickPlaylist1" xml:space="preserve">
@@ -1209,10 +1003,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>チャプター</value>
     <comment>Text in SettingsView.axaml: the island Chapters button toggle (Discord)</comment>
   </data>
-  <data name="Settings.ChaptersButtonHint" xml:space="preserve">
-    <value>チャプターの一覧を開きます。チャプター付きのオーディオブックを再生中のときだけ表示されます。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.StopButton" xml:space="preserve">
     <value>停止ボタン</value>
     <comment>Text in SettingsView.axaml: the island Stop button toggle (Discord)</comment>
@@ -1224,10 +1014,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   <data name="Settings.StopOnlyInExclusive" xml:space="preserve">
     <value>排他モードのときだけ</value>
     <comment>Text in SettingsView.axaml: sub-toggle under the island Stop button</comment>
-  </data>
-  <data name="Settings.StopOnlyInExclusiveHint" xml:space="preserve">
-    <value>プレイヤーアイランドのスペースを節約するため、排他モードがオンのときだけ停止ボタンを表示します。</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TrashFolder" xml:space="preserve">
     <value>ごみ箱フォルダー</value>
@@ -1247,10 +1033,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.ArtworkClick" xml:space="preserve">
     <value>アートワークのクリック</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ArtworkClickHint" xml:space="preserve">
-    <value>プレイヤーアイランドで曲のアートワークをクリックしたときに開くものです。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ArtworkClick.MiniPlayer" xml:space="preserve">
@@ -1281,10 +1063,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>プレイヤーアイランドの幅</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowWidePlayerIsland" xml:space="preserve">
-    <value>広くするとシークバーが長くなります。リセットするにはノブをダブルクリックします。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Narrower" xml:space="preserve">
     <value>狭く</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1295,10 +1073,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.SongProgressTaskbar" xml:space="preserve">
     <value>タスクバーに曲の進行を表示</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ShowHowFarAlong" xml:space="preserve">
-    <value>タスクバーのボタンに曲の進行状況を表示します。一時停止中は琥珀色になります。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MediaControlsTaskbar" xml:space="preserve">
@@ -1317,25 +1091,13 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>アルバムカバーのサイズ</value>
     <comment>Accessible name of the cover size slider (Smaller / Larger) in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FiveCoversPerRow" xml:space="preserve">
-    <value>一列につき五枚のカバーを表示します。オフにすると好きなサイズを選べます。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AlbumGridMasonry" xml:space="preserve">
     <value>メイソンリー形式のアルバムグリッド</value>
     <comment>Settings toggle (GitHub #213)</comment>
   </data>
-  <data name="Settings.AlbumGridMasonryDesc" xml:space="preserve">
-    <value>カバーを実際の高さに合わせて列ごとに積み重ねるので、短いキャプションでも隙間ができません。</value>
-    <comment>Settings toggle description (GitHub #213)</comment>
-  </data>
   <data name="Settings.AlbumGridWideSpacing" xml:space="preserve">
     <value>アルバムの間隔を広げる</value>
     <comment>Settings toggle: GitHub #210 spacing for the album grids (1.6.9 spacing when off)</comment>
-  </data>
-  <data name="Settings.AlbumGridWideSpacingDesc" xml:space="preserve">
-    <value>カバーの間隔を広げます。各行の高さはキャプションに合わせて調整されます。</value>
-    <comment>Settings toggle description</comment>
   </data>
   <data name="Settings.AlbumHoverZoom" xml:space="preserve">
     <value>ホバー時にアルバムを拡大</value>
@@ -1361,16 +1123,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>オーディオビジュアライザー</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.DrawLiveSpectrumMusic" xml:space="preserve">
-    <value>歌詞ページの下部に沿ったライブスペクトル。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ArtworkColour" xml:space="preserve">
     <value>アートワークの色</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TintBarsCurrentCover" xml:space="preserve">
-    <value>カバーカラーでバーを色付けします。オフにすると、バーが白くなります。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FullSpectrum" xml:space="preserve">
@@ -1405,17 +1159,9 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ミュージックビデオ</value>
     <comment>Lyrics Studio card in LyricsStudioView.axaml</comment>
   </data>
-  <data name="Settings.MusicVideosHint" xml:space="preserve">
-    <value>曲と同じ名前のビデオを曲の隣か videos フォルダーに置くと、歌詞ページでカバーの代わりに表示されます。</value>
-    <comment>Lyrics Studio card hint</comment>
-  </data>
   <data name="Settings.MusicVideoRounded" xml:space="preserve">
     <value>角丸</value>
     <comment>Lyrics Studio card toggle</comment>
-  </data>
-  <data name="Settings.MusicVideoRoundedHint" xml:space="preserve">
-    <value>カバーのような丸みを帯びたコーナー、または平らなフレーム</value>
-    <comment>Lyrics Studio card toggle tooltip</comment>
   </data>
   <data name="PlaybackBar.MusicVideo" xml:space="preserve">
     <value>ミュージックビデオ</value>
@@ -1425,17 +1171,9 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ミュージックビデオの音声</value>
     <comment>Options menu toggle in PlaybackBarView.axaml, under Music video</comment>
   </data>
-  <data name="Settings.MusicVideoAudioHint" xml:space="preserve">
-    <value>曲のファイルではなく、ビデオ自体の音声を再生します。次の曲から適用されます。</value>
-    <comment>Music video audio toggle tooltip (Lyrics Studio card and options menu)</comment>
-  </data>
   <data name="PlaybackBar.WatchMusicVideo" xml:space="preserve">
     <value>ミュージックビデオを観る</value>
     <comment>Options menu toggle in PlaybackBarView.axaml: the lyrics page plays the clip full size</comment>
-  </data>
-  <data name="Settings.MusicVideoBehindLyricsHint" xml:space="preserve">
-    <value>カバーの代わりではなく、歌詞の背景でビデオを再生します</value>
-    <comment>Behind lyrics toggle tooltip (Lyrics Studio card)</comment>
   </data>
   <data name="Lyrics.MusicVideoAudioSide" xml:space="preserve">
     <value>オーディオ</value>
@@ -1447,10 +1185,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.LyricsBackgroundVideo" xml:space="preserve">
     <value>歌詞の背景動画</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LoopVideoGIFBehind" xml:space="preserve">
-    <value>歌詞の背後にあるループビデオまたはGIF。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Choose" xml:space="preserve">
@@ -1617,10 +1351,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>全画面の歌詞フォーカス</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.DimAllButCurrent" xml:space="preserve">
-    <value>現在の行とその前後の行以外をすべて暗くします。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.LyricsFullScreenHideIsland" xml:space="preserve">
     <value>全画面ではプレイヤーアイランドを隠す</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1635,10 +1365,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.LyricsGlowAndLift" xml:space="preserve">
     <value>グロー＆リフト</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsGlowAndLiftHint" xml:space="preserve">
-    <value>歌われた単語がふわりと浮き上がり、伸ばした音が光ります。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsRenderer" xml:space="preserve">
@@ -1681,17 +1407,9 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ガラスの不透明度</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowSolidPlaybackBar" xml:space="preserve">
-    <value>プレイヤー、キュー、メニューの背景の濃さ。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.BackgroundBlur" xml:space="preserve">
     <value>背景のぼかし</value>
     <comment>Settings slider title: blur of the app behind pop-ups and Settings</comment>
-  </data>
-  <data name="Settings.BackgroundBlurHint" xml:space="preserve">
-    <value>ポップアップや設定の背後でアプリをどれだけぼかすかを設定します。左端まで動かすとオフになります。</value>
-    <comment>Settings slider description (Background Blur)</comment>
   </data>
   <data name="Settings.BackgroundBlurOff" xml:space="preserve">
     <value>オフ</value>
@@ -1713,10 +1431,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ミニプレイヤーの不透明度</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HowMuchDesktopShows" xml:space="preserve">
-    <value>ミニプレイヤーの背景の濃さ。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve">
     <value>すりガラスの背景</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1725,20 +1439,12 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>Windows の透明効果がオフのため、デスクトップはぼかされません。Windows の設定 &gt; 個人用設定 &gt; 色 でオンにするか、ミニプレイヤーの不透明度を上げてテキストを読みやすくしてください。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.BlurDesktopBehindMiniPlayer" xml:space="preserve">
-    <value>ミニプレイヤーの背後のデスクトップをぼかします。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>再生</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SongTransitions" xml:space="preserve">
     <value>曲のトランジション</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SongsBlendSmoothlyInto" xml:space="preserve">
-    <value>曲は互いに混ざり合い、アルバムはトランジションなしで再生されます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.UnavailableWhileExclusiveMode" xml:space="preserve">
@@ -1753,16 +1459,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>AutoMix</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TransitionsTimedUsingEach" xml:space="preserve">
-    <value>各曲のキーとテンポを使ってトランジションのタイミングを合わせます。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Crossfade" xml:space="preserve">
     <value>クロスフェード</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SimpleFadeBetweenSongs" xml:space="preserve">
-    <value>決めた長さで曲間をシンプルにフェードします。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.CrossfadeDuration" xml:space="preserve">
@@ -1775,10 +1473,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.SoundCheck" xml:space="preserve">
     <value>サウンドチェック</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.KeepSongVolumeAt" xml:space="preserve">
-    <value>曲の音量を一定のレベルに保ちます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PlayPauseFade" xml:space="preserve">
@@ -1797,10 +1491,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>再生としてカウントするタイミング</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PlayCountAfterHint" xml:space="preserve">
-    <value>曲がどれだけ再生されたら再生回数に数えるかを設定します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PlayCountAfterImmediately" xml:space="preserve">
     <value>すぐに</value>
     <comment>"Count a play after" choice: counted as soon as the song starts (SettingsViewModel)</comment>
@@ -1809,32 +1499,16 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ギャップレス再生</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TracksFlowIntoEach" xml:space="preserve">
-    <value>トラックが途切れずに続けて再生されます。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Autoplay" xml:space="preserve">
     <value>自動再生</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WhenQueueEndsKeep" xml:space="preserve">
-    <value>キューが終了したら、同じような曲を再生し続けます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.KeepPlayedInQueue" xml:space="preserve">
     <value>再生済みの曲を残す</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.KeepPlayedInQueueHint" xml:space="preserve">
-    <value>再生済みの曲を、キュー内の再生中の曲の上に残します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MissingSongs" xml:space="preserve">
     <value>見つからない曲</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MissingSongsHint" xml:space="preserve">
-    <value>キュー内の曲のファイルがなくなっている場合、Noctis はその曲をスキップします。その曲の扱いを選んでください。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MissingSongsMark" xml:space="preserve">
@@ -1885,16 +1559,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>エクスプリシットな内容</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AllowExplicitSongsWhen" xml:space="preserve">
-    <value>オフにすると、直接再生した場合を除き、エクスプリシットな曲をスキップします。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.OutputDevice" xml:space="preserve">
     <value>出力デバイス</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.OutputDeviceDesc" xml:space="preserve">
-    <value>Noctis が音楽を再生する出力先です。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OutputDeviceDefault" xml:space="preserve">
@@ -1921,32 +1587,16 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>排他モード</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.BitPerfectOutputBypasses" xml:space="preserve">
-    <value>Windowsミキサーをバイパスするビットパーフェクトな出力。他のアプリはサイレントになり、トランジションはオフになります。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AnalyzeTempoKey" xml:space="preserve">
     <value>テンポとキーを解析</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.DetectBPMKeyAutoMix" xml:space="preserve">
-    <value>AutoMix とトラックラジオのために BPM とキーを検出します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SaveAnalysisFileTags" xml:space="preserve">
     <value>解析結果をファイルタグに保存</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.WriteBPMKeyInto" xml:space="preserve">
-    <value>BPMとキーをファイルのタグに書き込みます。これはファイルを変更します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Equalizer" xml:space="preserve">
     <value>イコライザー</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ParametricEQTuneEach" xml:space="preserve">
-    <value>各バンドの周波数、ゲイン、幅を調整します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Preamp" xml:space="preserve">
@@ -2049,10 +1699,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ffmpeg</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UsedByAudioConverter" xml:space="preserve">
-    <value>コンバーター、スペクトログラム、歌詞スタジオで使用されます。空欄にすると自動検出します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.AutoDetect" xml:space="preserve">
     <value>(自動検出)</value>
     <comment>Watermark in SettingsView.axaml</comment>
@@ -2065,20 +1711,12 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ファイルを開くプログラム</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.RightClickSongOpen" xml:space="preserve">
-    <value>曲を右クリックすると、このプログラムでファイルを開けます。空欄にすると毎回確認します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.NotSet" xml:space="preserve">
     <value>(未設定)</value>
     <comment>Watermark in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ReplayGain" xml:space="preserve">
     <value>ReplayGain</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AdjustVolumeUsingReplayGain" xml:space="preserve">
-    <value>ReplayGain タグで音量のばらつきを揃えます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Mode" xml:space="preserve">
@@ -2093,20 +1731,12 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>新しいファイルを自動でスキャン</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ScanNewFilesReplayGainDesc" xml:space="preserve">
-    <value>アルバムのコピーが完了したら、新しい曲に ReplayGain タグを書き込みます。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.REMOTECONTROL" xml:space="preserve">
     <value>リモート操作</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.WebRemote" xml:space="preserve">
     <value>ウェブリモコン</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ControlPlaybackFromPhone" xml:space="preserve">
-    <value>スマートフォンのブラウザーから Noctis を操作できます。信頼できる Wi-Fi でのみ使ってください。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TapEnlargeTip" xml:space="preserve">
@@ -2185,24 +1815,12 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>Discord Rich Presence</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ShowCurrentSongDiscord" xml:space="preserve">
-    <value>再生中の曲を Discord に表示します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ShowAlbumDiscord" xml:space="preserve">
     <value>Discord にアルバムを表示</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AddAlbumNameUnder" xml:space="preserve">
-    <value>Discordカードのアーティスト名の下にアルバム名を表示します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.DiscordStatusDisplay" xml:space="preserve">
     <value>Discord のステータス</value>
-    <comment>Settings ▸ Integrations ▸ Discord, SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.DiscordStatusDisplayHint" xml:space="preserve">
-    <value>メンバーリストのステータスに Discord が表示する内容です。</value>
     <comment>Settings ▸ Integrations ▸ Discord, SettingsView.axaml</comment>
   </data>
   <data name="Settings.DiscordStatusDisplay.Artist" xml:space="preserve">
@@ -2215,10 +1833,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.LastFmScrobbling" xml:space="preserve">
     <value>Last.fm スクロブリング</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SendPlaysLastFm" xml:space="preserve">
-    <value>再生履歴を Last.fm に送信します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ACCOUNT" xml:space="preserve">
@@ -2239,10 +1853,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.ListenBrainzScrobbling" xml:space="preserve">
     <value>ListenBrainz スクロブリング</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SendPlaysListenBrainz" xml:space="preserve">
-    <value>再生履歴を ListenBrainz に送信します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ListenBrainzUserToken" xml:space="preserve">
@@ -2283,10 +1893,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.MusicServer" xml:space="preserve">
     <value>音楽サーバー</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.StreamLibraryFromJellyfin" xml:space="preserve">
-    <value>Jellyfin、Navidrome、Airsonic、Gonic などの Subsonic 対応サーバーからストリーミング再生します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TYPE" xml:space="preserve">
@@ -2337,84 +1943,32 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>歌詞</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UseOnlineLyricsWhen" xml:space="preserve">
-    <value>ローカルの歌詞がないときにオンラインの歌詞を使います。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.LRCLIB" xml:space="preserve">
     <value>LRCLIB</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.CommunityLyricsDatabase" xml:space="preserve">
-    <value>コミュニティの歌詞データベース</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NetEaseCloudMusic" xml:space="preserve">
     <value>NetEase Cloud Music</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.LargeSyncedLyricsCatalog" xml:space="preserve">
-    <value>同期歌詞の大規模カタログ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.KugouHint" xml:space="preserve">
-    <value>単語同期の歌詞カタログ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LrcRedHint" xml:space="preserve">
-    <value>デュエットに対応した単語同期の歌詞。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.UnisonHint" xml:space="preserve">
-    <value>Better Lyrics コミュニティの歌詞 · Lyrics from Unison (unison.boidu.dev)</value>
-    <comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment>
-  </data>
-  <data name="Settings.YouTubeMusicLyricsHint" xml:space="preserve">
-    <value>同期歌詞 · 検索に時間がかかります</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsSourcesPickerHint" xml:space="preserve">
-    <value>歌詞ページの「ソースを選択」では、ここでオフにしたソースも使えます。</value>
-    <comment>Text in SettingsView.axaml, under the online lyrics providers</comment>
-  </data>
   <data name="Settings.METADATA" xml:space="preserve">
     <value>メタデータ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TagSourcesSearchMetadata" xml:space="preserve">
-    <value>検索メタデータに使うタグソースを優先順に並べます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Deezer" xml:space="preserve">
     <value>Deezer</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MusicStreamingCatalog" xml:space="preserve">
-    <value>音楽ストリーミングのカタログ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MusicBrainz" xml:space="preserve">
     <value>MusicBrainz</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.OpenMusicEncyclopedia" xml:space="preserve">
-    <value>オープンな音楽百科事典</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MediaFolderLocations" xml:space="preserve">
     <value>メディアフォルダーの場所</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FoldersWhereMusicStored" xml:space="preserve">
-    <value>音楽が保存されているフォルダーです。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HiddenFolders" xml:space="preserve">
     <value>非表示のフォルダー</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiddenFoldersHint" xml:space="preserve">
-    <value>「フォルダー」以外のすべての場所で非表示になります。何も削除されません。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ShowHiddenFolder" xml:space="preserve">
@@ -2429,20 +1983,12 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ドロップしたファイルを取り込む</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ImportDroppedFilesHint" xml:space="preserve">
-    <value>Noctis にドロップしたファイルを取り込み用フォルダーに移動します。オフの場合、ファイルは元の場所に残ります。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve">
     <value>プレイリストページ</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve">
     <value>アルバムの見出し</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve">
-    <value>同じアルバムのトラックが続く部分の上にアルバム名を表示します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PlaylistNewBadge" xml:space="preserve">
@@ -2457,10 +2003,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>追加日の列</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PlaylistAddedColumnHint" xml:space="preserve">
-    <value>各トラックを追加した日付を表示します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PlaylistFavoriteColumn" xml:space="preserve">
     <value>お気に入りの列</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2473,20 +2015,12 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ライブラリのスキャン</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FindNewTracksUpdate" xml:space="preserve">
-    <value>新しいトラックを見つけて検索を更新します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ScanLibrary" xml:space="preserve">
     <value>ライブラリをスキャン</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OrganizeFiles" xml:space="preserve">
     <value>ファイルを整理</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RenameMoveFilesInto" xml:space="preserve">
-    <value>タグに従ってファイルをフォルダーに振り分けます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Organize" xml:space="preserve">
@@ -2497,10 +2031,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>重複を検索</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FindDuplicateTracksRemove" xml:space="preserve">
-    <value>重複した曲を見つけて削除します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Find" xml:space="preserve">
     <value>検索</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2509,16 +2039,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>メタデータを検索</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.IdentifyPoorlyTaggedTracks" xml:space="preserve">
-    <value>欠けているタグや間違ったタグを修正します。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ImportPlaylist" xml:space="preserve">
     <value>プレイリストを読み込む</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ImportM3UExportifyCSV" xml:space="preserve">
-    <value>ファイルまたは Deezer/TIDAL リンクから。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Import" xml:space="preserve">
@@ -2529,40 +2051,20 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>起動時にスキャン</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve">
-    <value>Noctis の起動時に音楽フォルダーをスキャンします。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.WatchFolders" xml:space="preserve">
     <value>フォルダーを監視</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve">
-    <value>ファイルの変更に合わせてライブラリを自動的に更新します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Inbox" xml:space="preserve">
     <value>新しい音楽の受信トレイ</value>
     <comment>Settings › Library switch</comment>
   </data>
-  <data name="Settings.InboxHint" xml:space="preserve">
-    <value>新しい曲は、追加または削除するまで受信トレイで待機します。オフにすると、すべてライブラリに追加されます。</value>
-    <comment>Settings › Library switch hint</comment>
-  </data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve">
     <value>埋め込みアートワークを使用</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UseArtworkEmbeddedFile" xml:space="preserve">
-    <value>ファイルタグに埋め込まれたアートワークをアルバムカバーに使います。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.SnoozedTracks" xml:space="preserve">
     <value>スヌーズ中のトラック</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.HiddenFromShuffleRadio" xml:space="preserve">
-    <value>スヌーズが切れるまで、シャッフル、ラジオ、ホームのおすすめから除外されます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoSnoozedTracks" xml:space="preserve">
@@ -2575,10 +2077,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.RemovedTracks" xml:space="preserve">
     <value>削除したトラック</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve">
-    <value>ライブラリから削除されましたが、ファイルはディスクに残っています。「復元」で再びライブラリに追加されます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve">
@@ -2595,10 +2093,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.DiskUsage" xml:space="preserve">
     <value>ディスク使用量</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SpaceUsedByNoctis" xml:space="preserve">
-    <value>Noctis のデータが使用している容量です。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OpenDataFolder" xml:space="preserve">
@@ -2635,10 +2129,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.ResetSettings" xml:space="preserve">
     <value>設定をリセット</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.RestoreDefaultsClearSaved" xml:space="preserve">
-    <value>既定値に戻し、保存されたライブラリデータを消去します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AreYouSureAction" xml:space="preserve">
@@ -3011,10 +2501,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="AlbumDetail.AddedQueue" xml:space="preserve">
     <value>キューに追加しました</value>
-    <comment>Text in AlbumDetailView.axaml</comment>
-  </data>
-  <data name="AlbumDetail.FavoriteEverySongAlbum" xml:space="preserve">
-    <value>このアルバムの全曲をお気に入りに追加</value>
     <comment>Text in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.OptionsTip" xml:space="preserve">
@@ -3563,10 +3049,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="AudioConverter.StateConverting" xml:space="preserve">
     <value>変換中</value>
-    <comment>Row state chip in AudioConverterDialog</comment>
-  </data>
-  <data name="AudioConverter.StateDone" xml:space="preserve">
-    <value>完了</value>
     <comment>Row state chip in AudioConverterDialog</comment>
   </data>
   <data name="AudioConverter.StateSkipped" xml:space="preserve">
@@ -6401,10 +5883,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>追加日</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.FolderName" xml:space="preserve">
-    <value>フォルダー名</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="MetadataSearch.QueryTitle" xml:space="preserve">
     <value>タイトル</value>
     <comment>Text in MetadataSearchPanel.axaml</comment>
@@ -8035,10 +7513,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>スペクトログラムを描画しています…</value>
     <comment>Spectrogram pop-up progress line once decoding finished</comment>
   </data>
-  <data name="Spectrogram.AnalysisCaption" xml:space="preserve">
-    <value>FFT {0} · ハン窓</value>
-    <comment>Spectrogram pop-up footer; {0} = FFT size</comment>
-  </data>
   <data name="Spectrogram.NeedsFfmpeg" xml:space="preserve">
     <value>スペクトログラムには ffmpeg が必要です。設定で ffmpeg のパスを指定してから、もう一度お試しください。</value>
     <comment>Spectrogram pop-up error</comment>
@@ -8808,14 +8282,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   <data name="Plugins.LegacyBadge" xml:space="preserve">
     <value>レガシー</value>
   </data>
-  <data name="Plugins.LegacyNote" xml:space="preserve">
-    <value>plugin.json がありません: アクセス許可のないレガシープラグインとして読み込まれました。作成者がマニフェストを追加すると、新しい機能が使えるようになります。</value>
-  </data>
   <data name="Plugins.ContentBadge" xml:space="preserve">
     <value>コンテンツパック</value>
-  </data>
-  <data name="Plugins.ContentNote" xml:space="preserve">
-    <value>データのみ: テーマ、プリセット、翻訳。コードは実行されないため承認は不要で、コミュニティプラグインがオフでも動作します。</value>
   </data>
   <data name="Plugins.ByPack" xml:space="preserve">
     <value>作成: {0}</value>
@@ -8843,9 +8311,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.LyricsPresets.Title" xml:space="preserve">
     <value>スタイルプリセット</value>
-  </data>
-  <data name="Settings.LyricsPresets.Description" xml:space="preserve">
-    <value>歌詞ページの既成デザインです。適用後もすべて自由に変更できます。</value>
   </data>
   <data name="Settings.LyricsPresets.Apply" xml:space="preserve">
     <value>適用</value>
@@ -9282,10 +8747,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>リンクから TIDAL のプレイリストを読み込むにはサインインしてください。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TidalConnected" xml:space="preserve">
-    <value>サインイン済み — tidal.com のリンクを直接読み込めます。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.FlowingOff" xml:space="preserve">
     <value>オフ</value>
     <comment>Flowing-background picker row</comment>
@@ -9643,9 +9104,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>アニメーションアートワーク</value>
     <comment>Dialog title (window)</comment>
   </data>
-  <data name="BulkArtwork.Subtitle" xml:space="preserve">
-    <value>アニメーションカバーのないアルバムに、Apple Music の動くカバーを追加します。確実に一致したものだけが保存されます。</value>
-  </data>
   <data name="BulkArtwork.Recheck" xml:space="preserve">
     <value>以前の実行で見つからなかったアルバムも再検索する</value>
     <comment>Checkbox</comment>
@@ -9664,10 +9122,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.FindLibraryArtwork" xml:space="preserve">
     <value>アニメーションアートワークを探す</value>
-    <comment>Settings Tools row</comment>
-  </data>
-  <data name="Settings.FindLibraryArtworkSub" xml:space="preserve">
-    <value>Apple Music の動くカバーをアルバムに追加します (確実な一致のみ)。</value>
     <comment>Settings Tools row</comment>
   </data>
   <data name="Import.Hint.Spotify" xml:space="preserve">
@@ -9735,37 +9189,17 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>マルチチャンネルのアップミックス</value>
     <comment>Audio card title</comment>
   </data>
-  <data name="Upmix.Description" xml:space="preserve">
-    <value>5.1または7.1システムのすべてのスピーカーを通してステレオを再生します。</value>
-    <comment>Audio card description</comment>
-  </data>
   <data name="Upmix.Off" xml:space="preserve">
     <value>オフ</value>
     <comment>Upmix mode</comment>
-  </data>
-  <data name="Upmix.OffHint" xml:space="preserve">
-    <value>ステレオのみ</value>
-    <comment>Upmix mode hint</comment>
   </data>
   <data name="Upmix.Duplicate" xml:space="preserve">
     <value>全スピーカーでステレオ</value>
     <comment>Upmix mode</comment>
   </data>
-  <data name="Upmix.DuplicateHint" xml:space="preserve">
-    <value>すべてのペアで同じ音楽を流し、センターと低音も補います</value>
-    <comment>Upmix mode hint</comment>
-  </data>
   <data name="Upmix.Surround" xml:space="preserve">
     <value>サラウンド</value>
     <comment>Upmix mode</comment>
-  </data>
-  <data name="Upmix.SurroundHint" xml:space="preserve">
-    <value>リアにアンビエンス、フロントに広い音場</value>
-    <comment>Upmix mode hint</comment>
-  </data>
-  <data name="Upmix.Note" xml:space="preserve">
-    <value>内蔵の出力エンジンのみ。排他モードはファイル独自のレイアウトを保持します。</value>
-    <comment>Upmix footnote</comment>
   </data>
   <data name="Settings.HeadphoneSurround" xml:space="preserve">
     <value>ヘッドホンサラウンド</value>
@@ -9781,10 +9215,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.MultichannelOutput" xml:space="preserve">
     <value>マルチチャンネル出力</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MultichannelOutputDesc" xml:space="preserve">
-    <value>5.1ch と 7.1ch のファイルをすべてのスピーカーで再生します。ヘッドホンサラウンドがオンの間は無効です。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MultichannelOutputRestart" xml:space="preserve">
@@ -9942,10 +9372,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   <data name="Pair.QrUnavailable" xml:space="preserve">
     <value>今は QR コードを表示できません。上でアカウントを作成するか、「手動で入力」を使ってください。</value>
     <comment>Connect a phone, QR way, when no code can be shown</comment>
-  </data>
-  <data name="Phone.AdvancedDesc" xml:space="preserve">
-    <value>この PC の名前と、ほかの音楽アプリからのアクセス。</value>
-    <comment>Phone app card, Advanced row subtitle (folded by default)</comment>
   </data>
   <data name="AccountSync.SignedInDevices" xml:space="preserve">
     <value>お使いのスマートフォン</value>
@@ -10304,10 +9730,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   <data name="LyricsStudio.NudgeLater" xml:space="preserve">
     <value>すべての行を0.1秒遅らせる · ショートカット ]</value>
     <comment>Tooltip</comment>
-  </data>
-  <data name="LyricsStudio.Redo" xml:space="preserve">
-    <value>代わりに書き起こす · 試験的</value>
-    <comment>Review "…" menu item</comment>
   </data>
   <data name="LyricsStudio.RedoTip" xml:space="preserve">
     <value>これらの歌詞を無視して、歌われている内容を Lullaby に書き起こさせます。歌声はうまく書き起こせないことが多いため、タイミングを合わせる前に単語を修正してください。</value>
@@ -10799,58 +10221,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>開始できませんでした — この PC では音声エンジンを読み込めません。Microsoft Visual C++ Redistributable (x64) をインストールしてから、Noctis を再起動してください。</value>
     <comment>Lyrics Studio status line on Windows when the speech engine (Whisper) fails to load. Keep "Microsoft Visual C++ Redistributable (x64)" in English: it is the download's name</comment>
   </data>
-  <data name="Settings.Desc.General" xml:space="preserve">
-    <value>言語や起動時、ウィンドウとサイドバーの動作についての設定</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Appearance" xml:space="preserve">
-    <value>テーマ、アクセントカラー、ガラス、テキストアニメーション、アートワーク。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Player" xml:space="preserve">
-    <value>プレイヤーアイランド、ミニプレイヤー、Cover Flow、再生中のアートワーク。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Lyrics" xml:space="preserve">
-    <value>歌詞ページ、オンラインの歌詞ソース、歌詞スタジオ。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Shortcuts" xml:space="preserve">
-    <value>キーをクリックして変更します。Esc でキャンセル、Backspace で割り当てを解除します。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Audio" xml:space="preserve">
-    <value>再生、出力、解析、イコライザー。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Library" xml:space="preserve">
-    <value>メディアフォルダー、スキャン、アーティストやアルバムの構成方法、およびライブラリツール。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Advanced" xml:space="preserve">
-    <value>ストレージ、ヘルパープログラム、更新とリセット。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.AccountDevices" xml:space="preserve">
-    <value>アカウント、スマートフォン、リモート操作。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Integrations" xml:space="preserve">
-    <value>Discord、スクロブリング、TIDAL、音楽サーバー。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Plugins" xml:space="preserve">
-    <value>Noctis に機能を追加します。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.Statistics" xml:space="preserve">
-    <value>ライブラリと再生の傾向をひと目で確認。</value>
-    <comment>Settings page description</comment>
-  </data>
-  <data name="Settings.Desc.About" xml:space="preserve">
-    <value>バージョン、更新およびリンク。</value>
-    <comment>Settings page description</comment>
-  </data>
   <data name="Settings.Section.Language" xml:space="preserve">
     <value>言語</value>
     <comment>Settings section label</comment>
@@ -10887,33 +10257,17 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>ヘビーローテーション</value>
     <comment>Appearance › Home toggle</comment>
   </data>
-  <data name="Settings.HomeHeavyRotationDesc" xml:space="preserve">
-    <value>ホームに「この二週間繰り返し聴いている曲」の行を表示します。</value>
-    <comment>Appearance › Home toggle description</comment>
-  </data>
   <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve">
     <value>最近再生したアルバム</value>
     <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeRecentAlbumsCountDesc" xml:space="preserve">
-    <value>「アルバム」の列に表示する、最近再生したアルバムの数です。</value>
-    <comment>Appearance › Home picker description</comment>
   </data>
   <data name="Settings.HomeNewAlbumsCount" xml:space="preserve">
     <value>ライブラリの新着</value>
     <comment>Appearance › Home picker</comment>
   </data>
-  <data name="Settings.HomeNewAlbumsCountDesc" xml:space="preserve">
-    <value>ホームに表示する、追加日が新しいアルバムの数です (再生の有無は問いません)。</value>
-    <comment>Appearance › Home picker description</comment>
-  </data>
   <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve">
     <value>ライブラリの新着を先に表示</value>
     <comment>Appearance › Home toggle</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsFirstDesc" xml:space="preserve">
-    <value>「ライブラリの新着」を最近再生したアルバムの上に表示します。</value>
-    <comment>Appearance › Home toggle description</comment>
   </data>
   <data name="Settings.Section.Taskbar" xml:space="preserve">
     <value>タスクバー</value>
@@ -10941,10 +10295,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.LyricsSaveTarget" xml:space="preserve">
     <value>歌詞の保存先</value>
-    <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsSaveTargetHint" xml:space="preserve">
-    <value>Noctis が歌詞を保存する場所です。</value>
     <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsSaveTarget.Sidecar" xml:space="preserve">
@@ -11283,10 +10633,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>バッジ</value>
     <comment>v2 right-click menu submenu (colored song badges)</comment>
   </data>
-  <data name="Menu.NewBadge" xml:space="preserve">
-    <value>新しいバッジ…</value>
-    <comment>v2 right-click menu, Badge submenu</comment>
-  </data>
   <data name="Menu.RemoveBadge" xml:space="preserve">
     <value>バッジを削除</value>
     <comment>v2 right-click menu, Badge submenu</comment>
@@ -11314,10 +10660,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   <data name="Phone.Title" xml:space="preserve">
     <value>スマートフォンでNoctisを使う</value>
     <comment>Phone app card title; its switch turns Noctis Server on/off</comment>
-  </data>
-  <data name="Phone.Description" xml:space="preserve">
-    <value>このライブラリをスマートフォンでストリーミング再生したり、ダウンロードしたりできます。</value>
-    <comment>Phone app card subtitle</comment>
   </data>
   <data name="Phone.NeedsAccount" xml:space="preserve">
     <value>先に上でアカウントを作成してください。</value>
@@ -11631,10 +10973,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>アプリアイコン</value>
     <comment>Title of the App Icon card in Settings &gt; Appearance (SettingsView.axaml)</comment>
   </data>
-  <data name="Settings.AppIconDesc" xml:space="preserve">
-    <value>タイトルバー、タスクバー、通知領域のアイコンを変更します。デスクトップのショートカットはクラシックのアイコンのままです。</value>
-    <comment>Subtitle of the App Icon card in Settings &gt; Appearance: the pick applies live to windows/taskbar/tray; the exe icon cannot change</comment>
-  </data>
   <data name="Settings.AppIcon.Classic" xml:space="preserve">
     <value>クラシック</value>
     <comment>Name of an alternate app icon tile in Settings &gt; Appearance &gt; App Icon</comment>
@@ -11677,10 +11015,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.MonoAudio" xml:space="preserve">
     <value>モノラルオーディオ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.MonoAudioDesc" xml:space="preserve">
-    <value>左右のチャンネルを両耳で再生します。片耳だけイヤホンを使うときに便利です。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Balance" xml:space="preserve">
@@ -11747,10 +11081,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>キューの行</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.QueueRowsHint" xml:space="preserve">
-    <value>キューの各曲に表示する内容です。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.QueueFirstLine" xml:space="preserve">
     <value>1行目</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -11773,10 +11103,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.QueueWidth" xml:space="preserve">
     <value>キューの幅</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.QueueWidthHint" xml:space="preserve">
-    <value>キューを開いたときの幅です。つまみをダブルクリックするとリセットされます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.QueueField.None" xml:space="preserve">
@@ -12015,40 +11341,20 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>内蔵機能</value>
     <comment>Plugins page: section title above the switches for features that ship with Noctis</comment>
   </data>
-  <data name="Features.SectionLine" xml:space="preserve">
-    <value>Noctis に組み込まれた機能です。不要なものはオフにできます。</value>
-    <comment>Plugins page: line under the Built-in Features title</comment>
-  </data>
   <data name="Features.MiniPlayer.Title" xml:space="preserve">
     <value>ミニプレイヤー</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.MiniPlayer.Line" xml:space="preserve">
-    <value>常に手前に表示される小さなプレイヤー (ボタン、アートワークのクリック、ショートカット)。</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Features.AnimatedArtwork.Title" xml:space="preserve">
     <value>アニメーションアートワーク</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
-  <data name="Features.AnimatedArtwork.Line" xml:space="preserve">
-    <value>再生中、歌詞、アルバムの各ページで動くアルバムカバー。</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
   <data name="Features.AlbumCarousel.Title" xml:space="preserve">
     <value>アルバムカルーセル</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
-  <data name="Features.AlbumCarousel.Line" xml:space="preserve">
-    <value>アルバムを1枚ずつ、カバー、ジュエルケース、レコード、カセットの姿で閲覧します。</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
   <data name="Features.Visualizer.Title" xml:space="preserve">
     <value>オーディオビジュアライザー</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.Visualizer.Line" xml:space="preserve">
-    <value>ビジュアライザーのページと、歌詞の背後のスペクトラム。</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Features.NewBadge.Title" xml:space="preserve">
@@ -12067,16 +11373,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>新しい曲は、ライブラリに追加するまで受信トレイで待機します。</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
-  <data name="Features.Discord.Line" xml:space="preserve">
-    <value>聴いている曲を Discord のプロフィールに表示します。</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
   <data name="Features.Scrobbling.Title" xml:space="preserve">
     <value>スクロブリング</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.Scrobbling.Line" xml:space="preserve">
-    <value>再生記録を Last.fm と ListenBrainz に送信します。</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Features.Scrobbling.NeedsAccount" xml:space="preserve">
@@ -12085,10 +11383,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Features.PlaylistSideRail.Title" xml:space="preserve">
     <value>注目のアーティストとおすすめ</value>
-    <comment>Settings › Plugins › Built-in Features</comment>
-  </data>
-  <data name="Features.PlaylistSideRail.Line" xml:space="preserve">
-    <value>プレイリストの右側に、そのアーティストとおすすめの曲を表示するパネル。</value>
     <comment>Settings › Plugins › Built-in Features</comment>
   </data>
   <data name="Settings.PlaylistSideRail" xml:space="preserve">
@@ -12131,10 +11425,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
     <value>アニメーションアートワークの画質</value>
     <comment>Settings › Appearance › Artwork: quality fetched loops are downloaded at (GitHub #185)</comment>
   </data>
-  <data name="Settings.AnimArtQualityDesc" xml:space="preserve">
-    <value>2160p はより鮮明ですが、容量は約3倍になります。2160p がないカバーは 1080p を使用します。</value>
-    <comment>Settings › Appearance › Artwork › Animated Artwork Quality hint</comment>
-  </data>
   <data name="Settings.AnimArtQuality2160" xml:space="preserve">
     <value>2160p (最高)</value>
     <comment>Animated Artwork Quality option</comment>
@@ -12145,10 +11435,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   </data>
   <data name="Settings.DataFolder" xml:space="preserve">
     <value>データフォルダー</value>
-    <comment>Settings › Advanced › Data Folder (GitHub #165)</comment>
-  </data>
-  <data name="Settings.DataFolderHint" xml:space="preserve">
-    <value>ライブラリ、カバー、キャッシュの保存場所です。別のドライブに移して容量を節約できます。</value>
     <comment>Settings › Advanced › Data Folder (GitHub #165)</comment>
   </data>
   <data name="Settings.DataFolderChange" xml:space="preserve">
@@ -14684,38 +13970,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value>
   <data name="BulkLyrics.UpgradeLine" xml:space="preserve">
     <value>行同期の歌詞も単語同期にアップグレードする</value>
     <comment>Checkbox in the bulk lyrics dialog, shown when word-synced is the preferred type</comment>
-  </data>
-  <data name="BulkLyrics.FetchWord" xml:space="preserve">
-    <value>オンラインで歌詞を探します (可能な場合は単語同期)。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.FetchLine" xml:space="preserve">
-    <value>オンラインで行同期の歌詞を探します。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.FetchPlain" xml:space="preserve">
-    <value>オンラインで通常の歌詞を探します。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.SaveSidecar" xml:space="preserve">
-    <value>曲と同じ場所に保存されます。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.SaveEmbedded" xml:space="preserve">
-    <value>音楽ファイル内に保存されます。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.SaveBoth" xml:space="preserve">
-    <value>音楽ファイル内と、その横の両方に保存されます。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.FollowsSettings" xml:space="preserve">
-    <value>自分で用意した歌詞はそのまま残ります。</value>
-    <comment>Fetch / remove lyrics in bulk dialog (GitHub #203)</comment>
-  </data>
-  <data name="BulkLyrics.NothingRemovedYet" xml:space="preserve">
-    <value>まだ何も削除していません。</value>
-    <comment>Fetch / remove lyrics in bulk dialog</comment>
   </data>
   <data name="BulkLyrics.Ready" xml:space="preserve">
     <value>準備完了。</value>
