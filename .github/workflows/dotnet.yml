@@ -109,8 +109,9 @@ jobs:
       # step still runs and reports, but only the Windows leg gates the build.
       # Wall-clock UI tests share one headless UI thread and a 2-4 core runner, so every
       # full run fails a different 1-4 of ~9,300 (v1.6.8: four runs, no test failed twice).
-      # A failed run retries ONLY the failed tests once; a test that fails twice in a row
-      # still fails the step.
+      # A failed run retries ONLY the failed tests, up to twice; a test that fails three times
+      # in a row still fails the step. One retry was not enough for v1.8.0: three Windows runs
+      # in a row each had a different timing test fail twice, 75 minutes a run.
       - name: Run tests
         if: matrix.run-tests
         continue-on-error: ${{ matrix.rid != 'win-x64' }}
@@ -119,12 +120,22 @@ jobs:
         timeout-minutes: ${{ matrix.rid == 'win-x64' && 240 || 100 }}
         shell: bash
         run: |
-          if dotnet test tests/Noctis.Tests/Noctis.Tests.csproj -c Release -v minimal --logger "trx;LogFileName=run1.trx" --results-directory test-results; then
+          # --blame-hang: a test with no progress for 20 minutes ends the run and is named in
+          # the log (no dump), instead of a silent wait for the step limit.
+          run_tests() {
+            dotnet test tests/Noctis.Tests/Noctis.Tests.csproj -c Release -v minimal \
+              --blame-hang --blame-hang-timeout 20m --blame-hang-dump-type none \
+              --logger "trx;LogFileName=$1.trx" --results-directory test-results "${@:2}"
+          }
+          failed_in() {
+            grep -o '<UnitTestResult [^>]*outcome="Failed"' "test-results/$1.trx" | grep -o 'testName="[^"]*"' | sed -e 's/^testName="//' -e 's/"$//' -e 's/(.*//' | sort -u
+          }
+          if run_tests run1; then
             exit 0
           fi
-          failed=$(grep -o '<UnitTestResult [^>]*outcome="Failed"' test-results/run1.trx | grep -o 'testName="[^"]*"' | sed -e 's/^testName="//' -e 's/"$//' -e 's/(.*//' | sort -u)
+          failed=$(failed_in run1 || true)
           if [ -z "$failed" ]; then
-            echo "::error::Tests failed but no failed test was found in the TRX (crash or build error)."
+            echo "::error::Tests failed but no failed test was found in the TRX (crash, hang or build error)."
             exit 1
           fi
           count=$(echo "$failed" | wc -l)
@@ -132,9 +143,20 @@ jobs:
             echo "::error::$count tests failed; not retrying."
             exit 1
           fi
-          echo "Retrying $count failed test(s) once:"; echo "$failed"
-          filter=$(echo "$failed" | sed 's/^/FullyQualifiedName~/' | paste -sd'|' -)
-          dotnet test tests/Noctis.Tests/Noctis.Tests.csproj -c Release -v minimal --no-build --filter "$filter"
+          for attempt in 2 3; do
+            echo "Retry $((attempt - 1)) of 2 for $(echo "$failed" | wc -l) failed test(s):"; echo "$failed"
+            filter=$(echo "$failed" | sed 's/^/FullyQualifiedName~/' | paste -sd'|' -)
+            if run_tests "run$attempt" --no-build --filter "$filter"; then
+              exit 0
+            fi
+            failed=$(failed_in "run$attempt" || true)
+            if [ -z "$failed" ]; then
+              echo "::error::The retry failed but no failed test was found in the TRX (crash or hang)."
+              exit 1
+            fi
+          done
+          echo "::error::Still failing after two retries:"; echo "$failed"
+          exit 1
 
       - name: Publish self-contained
         run: >

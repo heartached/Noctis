@@ -152,6 +152,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.WINGET_PAT }}
         run: |
           set -euo pipefail
+          # v1.7.3 to v1.8.0 all failed here with "does not have the correct permissions to
+          # execute CreateRef": the fork had fallen 42,911 commits behind, and a branch cut from
+          # upstream then carries workflow-file changes the fork has never seen, which WINGET_PAT
+          # may not push without the "workflow" scope. A fork kept level has nothing new to
+          # carry. If the sync itself is refused, add that scope to the token.
+          komac sync-fork || echo "::warning::Could not sync heartached/winget-pkgs with upstream (WINGET_PAT needs the workflow scope when upstream changed its workflows)."
           if curl -fsSL -o /dev/null \
               -H "Authorization: Bearer $GITHUB_TOKEN" \
               "https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/h/heartached/Noctis"; then
