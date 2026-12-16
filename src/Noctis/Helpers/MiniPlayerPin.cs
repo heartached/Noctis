@@ -224,7 +224,8 @@ public static class LinuxBelowLayer
 
         var reachable = Decide(gnomeWayland, extensions, noShell);
         DebugLogger.Info(DebugLogger.Category.UI, "MiniPlayer.DesktopLayer",
-            reachable ? "GNOME Wayland, no desktop-icons extension: Desktop offered"
+            noShell ? "GNOME Wayland without GNOME Shell on the bus: Desktop offered"
+            : reachable ? "GNOME Wayland, no desktop-icons extension: Desktop offered"
             : extensions is null ? "GNOME Wayland, shell did not answer: Desktop not offered"
             : "GNOME Wayland with a desktop-icons extension (its window covers below windows): Desktop not offered");
         return reachable;
